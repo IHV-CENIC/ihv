@@ -48,6 +48,15 @@ spec:
           dnsPolicy: ClusterFirst
           nodeSelector:
             topology.kubernetes.io/region: us-west
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: influx-snapshot-west
+                          - gpu-01.csusb.edu
           restartPolicy: OnFailure
           schedulerName: default-scheduler
           securityContext: {}

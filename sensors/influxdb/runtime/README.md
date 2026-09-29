@@ -238,7 +238,11 @@ The weekly `influxdb-restore-drill` uses West backups. `influxdb-restore-drill-c
 Central backups. Each passes one root through `SNAP_POOLS` and mounts it read-only. The
 restored database uses local temporary files, which the script removes on success or failure.
 These drills verify metadata startup and recovered objects, not time-series shard contents.
-West jobs select Nautilus `us-west`. Central jobs retain their existing RWO node placement.
+West jobs select Nautilus `us-west`. Central jobs retain their existing RWO node placement. The
+West snapshot check excludes `gpu-01.csusb.edu` while its backup RBD mount reports an existing
+Ceph CSI operation. This exclusion applies only to the snapshot-check CronJob; the
+[September 29 incident](../../../k8s/monitoring/incidents/2026-09-29-influx-snapshot-mount.md)
+sets its recheck condition.
 
 `WATCHDOG_MODE=all` preserves the old combined check mode for direct callers. Unknown modes,
 missing service credentials, and empty snapshot selections fail before checks start. Each new
@@ -347,13 +351,20 @@ the manifest, and checked the completion record. All gzip files passed validatio
 Job. The full gate passed 3,711 main tests and 126 Dagster tests. Both reviews found no
 blockers. Live definitions match their single-PVC regional configuration.
 
-This run retains a pre-existing qualification: Influx reported 13 removed-shard warnings. The
-old 03:17 backup reported exactly the same IDs. None has a current shard data directory on the
-primary. These warnings are not classified as harmless or waived. The CLI skips a shard when
-its backup request returns not found, as shown in the
-[upstream backup implementation](https://raw.githubusercontent.com/influxdata/influx-cli/v2.7.5/clients/backup/backup.go).
-Restore completeness remains a separate open TODO item. The regional isolation test passed, but
-no clean full-restore result is claimed. Evidence is in `/tmp/ihv-full-backup-split/`.
+The September 14 run reported 13 removed-shard warnings. In the September 28 West backup, 17
+warnings correspond exactly to undeleted metadata groups with empty shard lists; the set
+changed as retention advanced. All 85 referenced shards had archives, and an isolated full
+restore read all 85 and recovered four buckets. Four of five sampled historical count windows
+matched the live primary. The July 27–August 3 `ihv` window differed: the restore exposed five
+measurements absent from live, totaling 89,013 extra Flux records. Counts for the 52 shared
+measurements matched exactly, and the archived shard TSM file matched the live file by SHA-256.
+The cause and recovery semantics of the reappearing measurements remain open. See the
+[restore drill](../../../storage/influx-full-backup-restore-2026-09-28.md) and the open TODO.
+
+A later read-only listing found only the TSM file inside the July shard 53 archive. It did not
+contain the live TSI index or a tombstone file. TSM index scans found keys for all five
+restored-only measurements. This supports lost delete or index state during restore, but the
+exact mechanism and a safe recovery procedure still need proof.
 
 ## Central maintenance
 

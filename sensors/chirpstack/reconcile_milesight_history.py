@@ -21,7 +21,9 @@ from sensors.thingsboard.thingsboard_device_queries import (
     load_device_snapshot,
 )
 from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
-from sensors.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
+from sensors.thingsboard.thingsboard_telemetry_window_reads import (
+    fetch_complete_timeseries_rows,
+)
 from sensors.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
 from common.json_helpers import load_json_object, write_json
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
@@ -109,7 +111,7 @@ def reconcile(
     keys = sorted({key for record in records for key in record.values})
     start_ts = min(record.timestamp_ms for record in records)
     end_ts = max(record.timestamp_ms for record in records)
-    existing = fetch_timeseries_rows(
+    existing = fetch_complete_timeseries_rows(
         session,
         device_id=current_id,
         keys=keys,
@@ -136,7 +138,7 @@ def reconcile(
         return result
     result["written_records"] = len(planned)
     result["written_values"] = result["planned_values"]
-    verified = fetch_timeseries_rows(
+    verified = fetch_complete_timeseries_rows(
         session,
         device_id=current_id,
         keys=keys,

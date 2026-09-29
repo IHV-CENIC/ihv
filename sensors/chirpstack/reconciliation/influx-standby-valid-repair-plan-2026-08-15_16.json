@@ -1,0 +1,580 @@
+{
+  "apply": false,
+  "destination": "InfluxDB standby ihv bucket only",
+  "frame_counter_count": 18,
+  "live_prewrite": {
+    "checked_row_count": 3216,
+    "csv_sha256": "478165949a10e8ef941626b26d11980431af9c1f7651ccd0544de64ae38e57a5",
+    "readback_completed_at_utc": "2026-09-29T07:26:53.616541Z",
+    "target_frame_counter_collisions": 0,
+    "target_nearby_1s_collisions": 0,
+    "target_timestamp_collisions": 0
+  },
+  "point_count": 36,
+  "points": [
+    {
+      "device_name": "SE0X-LS-1",
+      "field": "f_cnt",
+      "frame_counter": 38936,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE0X-LS",
+        "dev_eui": "a84041d7245dcd90",
+        "device_name": "SE0X-LS-1",
+        "dr": "3",
+        "frequency": "903100000"
+      },
+      "timestamp_ns": 1786767626388117258,
+      "value": 38936,
+      "value_type": "integer"
+    },
+    {
+      "device_name": "SE0X-LS-3",
+      "field": "f_cnt",
+      "frame_counter": 39005,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE0X-LS",
+        "dev_eui": "a840417c755dd3cf",
+        "device_name": "SE0X-LS-3",
+        "dr": "3",
+        "frequency": "902500000"
+      },
+      "timestamp_ns": 1786850364726183563,
+      "value": 39005,
+      "value_type": "integer"
+    },
+    {
+      "device_name": "SE0X-LS-1",
+      "field": "f_cnt",
+      "frame_counter": 39005,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE0X-LS",
+        "dev_eui": "a84041d7245dcd90",
+        "device_name": "SE0X-LS-1",
+        "dr": "3",
+        "frequency": "902500000"
+      },
+      "timestamp_ns": 1786850406280284609,
+      "value": 39005,
+      "value_type": "integer"
+    },
+    {
+      "device_name": "SE0X-LS-4",
+      "field": "f_cnt",
+      "frame_counter": 39007,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE0X-LS",
+        "dev_eui": "a84041d8ec5dcd94",
+        "device_name": "SE0X-LS-4",
+        "dr": "3",
+        "frequency": "903500000"
+      },
+      "timestamp_ns": 1786850420949276262,
+      "value": 39007,
+      "value_type": "integer"
+    },
+    {
+      "device_name": "SE01-LS-3",
+      "field": "value",
+      "frame_counter": 39038,
+      "measurement": "device_frmpayload_data_temp_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-3",
+        "dev_eui": "a8404101e35dd92b",
+        "device_name": "SE01-LS-3",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786850483622616460,
+      "value": "27.17",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-3",
+      "field": "value",
+      "frame_counter": 39038,
+      "measurement": "device_frmpayload_data_water_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-3",
+        "dev_eui": "a8404101e35dd92b",
+        "device_name": "SE01-LS-3",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786850483622616460,
+      "value": "10.33",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-3",
+      "field": "f_cnt",
+      "frame_counter": 39038,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE01-LS-3",
+        "dev_eui": "a8404101e35dd92b",
+        "device_name": "SE01-LS-3",
+        "dr": "3",
+        "frequency": "903300000"
+      },
+      "timestamp_ns": 1786850483622616460,
+      "value": 39038,
+      "value_type": "integer"
+    },
+    {
+      "device_name": "SE01-LS-2",
+      "field": "value",
+      "frame_counter": 39028,
+      "measurement": "device_frmpayload_data_temp_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-2",
+        "dev_eui": "a84041d4915dcaab",
+        "device_name": "SE01-LS-2",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786850524242319001,
+      "value": "25.05",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-2",
+      "field": "value",
+      "frame_counter": 39028,
+      "measurement": "device_frmpayload_data_water_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-2",
+        "dev_eui": "a84041d4915dcaab",
+        "device_name": "SE01-LS-2",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786850524242319001,
+      "value": "14.15",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-2",
+      "field": "f_cnt",
+      "frame_counter": 39028,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE01-LS-2",
+        "dev_eui": "a84041d4915dcaab",
+        "device_name": "SE01-LS-2",
+        "dr": "3",
+        "frequency": "903100000"
+      },
+      "timestamp_ns": 1786850524242319001,
+      "value": 39028,
+      "value_type": "integer"
+    },
+    {
+      "device_name": "SE01-LS-4",
+      "field": "value",
+      "frame_counter": 39029,
+      "measurement": "device_frmpayload_data_temp_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-4",
+        "dev_eui": "a840412f365dd933",
+        "device_name": "SE01-LS-4",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786850538039557500,
+      "value": "23.2",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-4",
+      "field": "value",
+      "frame_counter": 39029,
+      "measurement": "device_frmpayload_data_water_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-4",
+        "dev_eui": "a840412f365dd933",
+        "device_name": "SE01-LS-4",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786850538039557500,
+      "value": "15.32",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-4",
+      "field": "f_cnt",
+      "frame_counter": 39029,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE01-LS-4",
+        "dev_eui": "a840412f365dd933",
+        "device_name": "SE01-LS-4",
+        "dr": "3",
+        "frequency": "903500000"
+      },
+      "timestamp_ns": 1786850538039557500,
+      "value": 39029,
+      "value_type": "integer"
+    },
+    {
+      "device_name": "SE01-LS-1",
+      "field": "value",
+      "frame_counter": 7924,
+      "measurement": "device_frmpayload_data_temp_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-1",
+        "dev_eui": "a8404169155dcab2",
+        "device_name": "SE01-LS-1",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786850538534212171,
+      "value": "24.92",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-1",
+      "field": "value",
+      "frame_counter": 7924,
+      "measurement": "device_frmpayload_data_water_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-1",
+        "dev_eui": "a8404169155dcab2",
+        "device_name": "SE01-LS-1",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786850538534212171,
+      "value": "16.46",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-1",
+      "field": "f_cnt",
+      "frame_counter": 7924,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE01-LS-1",
+        "dev_eui": "a8404169155dcab2",
+        "device_name": "SE01-LS-1",
+        "dr": "3",
+        "frequency": "903300000"
+      },
+      "timestamp_ns": 1786850538534212171,
+      "value": 7924,
+      "value_type": "integer"
+    },
+    {
+      "device_name": "SE01-LS-3",
+      "field": "value",
+      "frame_counter": 39047,
+      "measurement": "device_frmpayload_data_temp_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-3",
+        "dev_eui": "a8404101e35dd92b",
+        "device_name": "SE01-LS-3",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786861280825215466,
+      "value": "27.59",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-3",
+      "field": "value",
+      "frame_counter": 39047,
+      "measurement": "device_frmpayload_data_water_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-3",
+        "dev_eui": "a8404101e35dd92b",
+        "device_name": "SE01-LS-3",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786861280825215466,
+      "value": "10.32",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-3",
+      "field": "f_cnt",
+      "frame_counter": 39047,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE01-LS-3",
+        "dev_eui": "a8404101e35dd92b",
+        "device_name": "SE01-LS-3",
+        "dr": "3",
+        "frequency": "903300000"
+      },
+      "timestamp_ns": 1786861280825215466,
+      "value": 39047,
+      "value_type": "integer"
+    },
+    {
+      "device_name": "SE01-LS-2",
+      "field": "value",
+      "frame_counter": 39037,
+      "measurement": "device_frmpayload_data_temp_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-2",
+        "dev_eui": "a84041d4915dcaab",
+        "device_name": "SE01-LS-2",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786861321724279225,
+      "value": "24.63",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-2",
+      "field": "value",
+      "frame_counter": 39037,
+      "measurement": "device_frmpayload_data_water_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-2",
+        "dev_eui": "a84041d4915dcaab",
+        "device_name": "SE01-LS-2",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786861321724279225,
+      "value": "14.16",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-2",
+      "field": "f_cnt",
+      "frame_counter": 39037,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE01-LS-2",
+        "dev_eui": "a84041d4915dcaab",
+        "device_name": "SE01-LS-2",
+        "dr": "3",
+        "frequency": "902300000"
+      },
+      "timestamp_ns": 1786861321724279225,
+      "value": 39037,
+      "value_type": "integer"
+    },
+    {
+      "device_name": "SE0X-LS-3",
+      "field": "f_cnt",
+      "frame_counter": 39027,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE0X-LS",
+        "dev_eui": "a840417c755dd3cf",
+        "device_name": "SE0X-LS-3",
+        "dr": "3",
+        "frequency": "903500000"
+      },
+      "timestamp_ns": 1786876758370249863,
+      "value": 39027,
+      "value_type": "integer"
+    },
+    {
+      "device_name": "SE0X-LS-3",
+      "field": "f_cnt",
+      "frame_counter": 39059,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE0X-LS",
+        "dev_eui": "a840417c755dd3cf",
+        "device_name": "SE0X-LS-3",
+        "dr": "3",
+        "frequency": "902300000"
+      },
+      "timestamp_ns": 1786915148812526476,
+      "value": 39059,
+      "value_type": "integer"
+    },
+    {
+      "device_name": "SE0X-LS-1",
+      "field": "f_cnt",
+      "frame_counter": 39059,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE0X-LS",
+        "dev_eui": "a84041d7245dcd90",
+        "device_name": "SE0X-LS-1",
+        "dr": "3",
+        "frequency": "903700000"
+      },
+      "timestamp_ns": 1786915190436116409,
+      "value": 39059,
+      "value_type": "integer"
+    },
+    {
+      "device_name": "SE0X-LS-4",
+      "field": "f_cnt",
+      "frame_counter": 39061,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE0X-LS",
+        "dev_eui": "a84041d8ec5dcd94",
+        "device_name": "SE0X-LS-4",
+        "dr": "3",
+        "frequency": "902300000"
+      },
+      "timestamp_ns": 1786915208077949175,
+      "value": 39061,
+      "value_type": "integer"
+    },
+    {
+      "device_name": "SE0X-LS-2",
+      "field": "f_cnt",
+      "frame_counter": 39061,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE0X-LS",
+        "dev_eui": "a840418ea85dcd91",
+        "device_name": "SE0X-LS-2",
+        "dr": "3",
+        "frequency": "903100000"
+      },
+      "timestamp_ns": 1786915214707797466,
+      "value": 39061,
+      "value_type": "integer"
+    },
+    {
+      "device_name": "SE01-LS-2",
+      "field": "value",
+      "frame_counter": 39083,
+      "measurement": "device_frmpayload_data_temp_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-2",
+        "dev_eui": "a84041d4915dcaab",
+        "device_name": "SE01-LS-2",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786915309755485067,
+      "value": "23.92",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-2",
+      "field": "value",
+      "frame_counter": 39083,
+      "measurement": "device_frmpayload_data_water_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-2",
+        "dev_eui": "a84041d4915dcaab",
+        "device_name": "SE01-LS-2",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786915309755485067,
+      "value": "14.01",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-2",
+      "field": "f_cnt",
+      "frame_counter": 39083,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE01-LS-2",
+        "dev_eui": "a84041d4915dcaab",
+        "device_name": "SE01-LS-2",
+        "dr": "3",
+        "frequency": "902700000"
+      },
+      "timestamp_ns": 1786915309755485067,
+      "value": 39083,
+      "value_type": "integer"
+    },
+    {
+      "device_name": "SE01-LS-4",
+      "field": "value",
+      "frame_counter": 39084,
+      "measurement": "device_frmpayload_data_temp_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-4",
+        "dev_eui": "a840412f365dd933",
+        "device_name": "SE01-LS-4",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786915322205263717,
+      "value": "22.52",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-4",
+      "field": "value",
+      "frame_counter": 39084,
+      "measurement": "device_frmpayload_data_water_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-4",
+        "dev_eui": "a840412f365dd933",
+        "device_name": "SE01-LS-4",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786915322205263717,
+      "value": "15.35",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-4",
+      "field": "f_cnt",
+      "frame_counter": 39084,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE01-LS-4",
+        "dev_eui": "a840412f365dd933",
+        "device_name": "SE01-LS-4",
+        "dr": "3",
+        "frequency": "902500000"
+      },
+      "timestamp_ns": 1786915322205263717,
+      "value": 39084,
+      "value_type": "integer"
+    },
+    {
+      "device_name": "SE01-LS-1",
+      "field": "value",
+      "frame_counter": 7979,
+      "measurement": "device_frmpayload_data_temp_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-1",
+        "dev_eui": "a8404169155dcab2",
+        "device_name": "SE01-LS-1",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786915324314539571,
+      "value": "23.69",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-1",
+      "field": "value",
+      "frame_counter": 7979,
+      "measurement": "device_frmpayload_data_water_SOIL",
+      "tags": {
+        "application_name": "SE01-LS-1",
+        "dev_eui": "a8404169155dcab2",
+        "device_name": "SE01-LS-1",
+        "f_port": "2"
+      },
+      "timestamp_ns": 1786915324314539571,
+      "value": "16.5",
+      "value_type": "float"
+    },
+    {
+      "device_name": "SE01-LS-1",
+      "field": "f_cnt",
+      "frame_counter": 7979,
+      "measurement": "device_uplink",
+      "tags": {
+        "application_name": "SE01-LS-1",
+        "dev_eui": "a8404169155dcab2",
+        "device_name": "SE01-LS-1",
+        "dr": "3",
+        "frequency": "902500000"
+      },
+      "timestamp_ns": 1786915324314539571,
+      "value": 7979,
+      "value_type": "integer"
+    }
+  ],
+  "policy": "valid source values and frame metadata only; disconnected-probe sentinel decision pending",
+  "source_sha256": {
+    "influx-standby-missing-frames-2026-08-03_17.json": "2b9d9fdce94d1b9f0da3a99e56142c3e0a20b569a6f8dd96eba3ad7edf0c730a",
+    "influx-standby-primary-fcnt-2026-08-15_16.json": "525f9c6e752f9dad3fd7289025002431b388234d370457d79ff021d9c359e594"
+  },
+  "valid_soil_value_count": 18
+}

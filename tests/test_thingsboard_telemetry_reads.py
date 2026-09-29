@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from importlib.util import find_spec
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -11,6 +12,7 @@ from sensors.thingsboard import (
     thingsboard_telemetry_window_reads,
 )
 from sensors.thingsboard.thingsboard_telemetry_window_reads import (
+    fetch_complete_timeseries_rows,
     inclusive_time_ranges,
     timeseries_path,
 )
@@ -52,10 +54,80 @@ def test_timeseries_path_supports_raw_and_aggregated_queries() -> None:
     assert "DEVICE/device-1/values/timeseries" in raw_path
     assert "keys=raw%2Ctemperature" in raw_path
     assert "agg=NONE" in raw_path
+    assert "startTs=9" in raw_path
+    assert "endTs=21" in raw_path
+    assert "limit=27" in raw_path
     assert "interval=" not in raw_path
     assert "DEVICE/device-2/values/timeseries" in aggregate_path
     assert "interval=101" in aggregate_path
     assert "agg=AVG" in aggregate_path
+    assert "startTs=100" in aggregate_path
+    assert "endTs=200" in aggregate_path
+    assert "limit=1" in aggregate_path
+
+
+def test_exact_point_read_keeps_only_the_stored_point(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Recover a stored point when ThingsBoard rejects equal query bounds."""
+
+    source = [
+        {"ts": 999, "value": "before"},
+        {"ts": 1000, "value": "stored"},
+        {"ts": 1001, "value": "after"},
+    ]
+
+    def fake_request(*_args: object, **kwargs: object) -> object:
+        query = parse_qs(urlsplit(str(kwargs["path"])).query)
+        start = int(query["startTs"][0])
+        end = int(query["endTs"][0])
+        limit = int(query["limit"][0])
+        if start == end:
+            return {"f_cnt": []}
+        return {"f_cnt": [row for row in source if start <= row["ts"] <= end][:limit]}
+
+    monkeypatch.setattr(thingsboard_telemetry_window_reads, "_session_request", fake_request)
+
+    assert thingsboard_telemetry_window_reads.fetch_timeseries_rows(
+        object(),
+        device_id="device-1",
+        keys=("f_cnt",),
+        start_ts=1000,
+        end_ts=1000,
+        limit=1,
+    ) == {"f_cnt": [{"ts": 1000, "value": "stored"}]}
+
+
+def test_raw_read_includes_both_bounds_without_neighbor_values(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep an inclusive interval when the server omits its query endpoints."""
+
+    source = [{"ts": ts, "value": str(ts)} for ts in (9, 10, 15, 20, 21)]
+
+    def fake_request(*_args: object, **kwargs: object) -> object:
+        query = parse_qs(urlsplit(str(kwargs["path"])).query)
+        start = int(query["startTs"][0])
+        end = int(query["endTs"][0])
+        limit = int(query["limit"][0])
+        return {"key": [row for row in source if start < row["ts"] < end][:limit]}
+
+    monkeypatch.setattr(thingsboard_telemetry_window_reads, "_session_request", fake_request)
+
+    assert thingsboard_telemetry_window_reads.fetch_timeseries(
+        object(),
+        device_id="device-1",
+        keys=("key",),
+        start_ts=10,
+        end_ts=20,
+        limit=3,
+    ) == {
+        "key": [
+            {"ts": 10, "value": "10"},
+            {"ts": 15, "value": "15"},
+            {"ts": 20, "value": "20"},
+        ]
+    }
 
 
 def test_timeseries_read_owner_normalizes_rows(
@@ -153,6 +225,67 @@ def test_timeseries_row_reader_rejects_a_non_object_response(
         )
 
 
+def test_complete_row_reader_splits_saturated_windows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Read every requested key after a per-key API limit is reached."""
+
+    source = {
+        "soil": [{"ts": ts, "value": str(ts)} for ts in (10, 11, 12, 13)],
+        "battery": [{"ts": 12, "value": "3.4"}],
+    }
+    requested: list[tuple[int, int]] = []
+
+    def fake_request(*_args: object, **kwargs: object) -> object:
+        query = parse_qs(urlsplit(str(kwargs["path"])).query)
+        start = int(query["startTs"][0])
+        end = int(query["endTs"][0])
+        limit = int(query["limit"][0])
+        requested.append((start, end))
+        return {
+            key: [row for row in rows if start < row["ts"] < end][:limit]
+            for key, rows in source.items()
+        }
+
+    monkeypatch.setattr(thingsboard_telemetry_window_reads, "_session_request", fake_request)
+
+    result = fetch_complete_timeseries_rows(
+        object(),
+        device_id="device-1",
+        keys=("soil", "battery"),
+        start_ts=10,
+        end_ts=13,
+        limit=2,
+    )
+
+    assert result == source
+    assert len(requested) > 1
+
+
+def test_complete_row_reader_fails_on_saturated_single_millisecond(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Reject a window that cannot be split below the server's row cap."""
+
+    monkeypatch.setattr(
+        thingsboard_telemetry_window_reads,
+        "fetch_timeseries_rows",
+        lambda *_args, **_kwargs: {
+            "soil": [{"ts": 10, "value": "1"}, {"ts": 10, "value": "2"}]
+        },
+    )
+
+    with pytest.raises(ValueError, match="row limit reached at 10 milliseconds"):
+        fetch_complete_timeseries_rows(
+            object(),
+            device_id="device-1",
+            keys=("soil",),
+            start_ts=10,
+            end_ts=10,
+            limit=2,
+        )
+
+
 def test_timeseries_read_owners_export_only_their_direct_contracts() -> None:
     """Keep snapshot and window contracts separate and the retired mixed owner absent."""
 
@@ -161,6 +294,7 @@ def test_timeseries_read_owners_export_only_their_direct_contracts() -> None:
         "fetch_timeseries_keys",
     ]
     assert thingsboard_telemetry_window_reads.__all__ == [
+        "fetch_complete_timeseries_rows",
         "fetch_timeseries",
         "fetch_timeseries_rows",
         "inclusive_time_ranges",

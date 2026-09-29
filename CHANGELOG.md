@@ -1,7 +1,185 @@
 # Changelog
 
+## 2026-09-29
+
+- Match all 36 August 15–16 source sensor values to a read-only primary TSM/WAL export at exact
+  frame times. A narrow Flux query still hides soil values; keep index diagnosis and live
+  repair open.
+- Check the 18 missing standby frame identities against a fresh live read. Stage 36 valid frame
+  and soil points with original timestamps and tag shapes in a review-only plan. Keep sentinel
+  policy and live repair open.
+- Exclude the same failing RBD mount node from the West metadata snapshot schedule after its
+  07:00 UTC Job stalled before container startup. Keep the existing one-node registry profile.
+  The next natural run completed on another West node and stored a verified snapshot.
+- Find all 18 missing standby frame counters in the primary's August 15–17 data. Stage their
+  exact nanosecond timestamps and original tags as a review-only artifact. Keep the primary
+  sensor read defect and the guarded standby repair open.
+- Match all 23,710 August 3–17 standby Dragino sensor rows to ThingsBoard by device, frame
+  counter, key, and value. Identify 18 absent standby frame-counter pairs and 36 checked sensor
+  values. Stage a read-only source artifact and flag 18 disconnected-probe sentinel values;
+  keep live repair and primary index diagnosis open.
+- Decode all 1,077 retained SE01 FPort 3 archive frames without sink writes. Record two
+  identical duplicate observations and the embedded-time offset from archive arrival. Align the
+  pure history decoder's conductivity scale with a paired FPort 2 measurement. Keep bulk
+  history requests blocked while clock policy and dual-sink replay remain open.
+- Add a pure SDI-12 unit 4–6 history decoder for the deployed raw, battery, and UV keys at
+  embedded timestamps. Tests wrap retained FPort 2 bytes in constructed history entries. Reject
+  unknown profiles, invalid response lengths, and malformed UV readings before sink replay.
+- Split saturated ThingsBoard history reads before Milesight replay planning or verification.
+  Fail when a one-millisecond window still reaches the row limit.
+- Reject stored-value and duplicate-row conflicts in the timestamped ThingsBoard history
+  planner before a replay can skip an existing key and timestamp.
+- Emit canonical flattened `data_*` soil keys from the pure SE01 history decoder at each
+  embedded timestamp, ready for both sink reconciliation paths.
+- Match all 89,010 disputed July Dragino rows on the running Influx standby to their
+  ThingsBoard source key, device, timestamp, and value. Preserve those rows and investigate why
+  the primary hides them. Early August does not have exact source parity yet.
+- Scope West Influx snapshot-check scheduling away from one node whose backup RBD mount
+  repeatedly stalled before the watchdog could start. A fresh Job and the next natural run
+  passed on another West node; the latter verified 192 snapshots. The deployed node registry
+  reported no due reviews. Keep the backup writer and database placement unchanged, and review
+  the affected node mount path by October 1.
+
 ## 2026-09-28
 
+- Parse SDI-12 FPort 3 history entries at their embedded timestamps, retaining the vendor's
+  battery, version, and exact sensor response bytes. The pure parser passes the first two
+  vendor example entries and rejects malformed frames. Keep live history requests disabled
+  until device-specific decoding and both timestamp-safe sink paths are complete.
+- Start the full Mac Studio checksum audit after the Tailscale file move completed with 9,816
+  files and zero errors. The installed LaunchAgent reports `running`; retain the checksum alert
+  until its full content report passes.
+- Restore the September 29 Influx backup in isolation. It contains four August 17 points that
+  the standby lacks. A destructive delete on the disposable copy reproduced the primary's
+  bounded query result, but the August 11 canonical rebuild reported equal replicas after a
+  14,212,738-line reload. A second restore with the same shard 58 TSM bytes and Influx image
+  returned 2,812 early-August DS18B20 rows that the live primary hides. Preserve live history
+  while testing the index-state hypothesis and canonical source.
+- Review the last 12 overdue node exclusions. Nine current-image Dagster dependency Jobs and
+  two local Kaniko scratch builds passed. A West A100 Dagster Job never scheduled at its 4 CPU
+  request. Retain all paths pending active workload checks or capacity and stability rechecks;
+  the deployed registry and a fresh review Job report zero overdue records.
+- Extend Influx standby parity checks. Disjoint August windows show a 46,506-record standby
+  count excess across three Dragino measurements. A full-month primary query hides valid
+  DS18B20 rows that shorter windows return. An August 17 row comparison found four primary
+  points missing from standby. Keep promotion blocked and validate by bounded ranges.
+- Review two Nebraska Shore backup exclusions. The pinned PostgreSQL image started from cache
+  on c5930, and a read-only mount of the live backup claim succeeded on c5226. Keep both
+  excluded pending fresh-pull, separate-day mount, and full backup checks; 12 records remain
+  due.
+- Review `ry-gpu-16`: a bounded CVAT dependency read passed, while monitoring and Dagster
+  health Jobs timed out unscheduled for lack of CPU. Keep all three exclusions; 14 records
+  remain due.
+- Find the same 89,013 July records on the running Influx standby that appeared only after
+  backup restore. Keep standby promotion blocked until its historical parity is verified.
+- Test an isolated Influx series delete followed by a new write to the same key. Its July TSM
+  removed the deleted value, so the live restore discrepancy remains open.
+- Capture a West Fullerton recurrence with field-capture `NodeNotReady`, replacement recovery,
+  and a Calico sandbox deletion timeout. Retain its five exclusions while the node has a
+  remediation taint; 15 node records remain due.
+- Review Hartford's monitoring image startup. Its bounded Job failed during image pull before
+  the workload check ran, repeating the earlier failure. Keep four excluded paths pending
+  diagnosis and direct checks; 16 node records remain due.
+- Review Pitt's monitoring and Dagster health exclusions. Both bounded Jobs failed during image
+  pulls before their workload checks started. Keep the exclusions for node-side diagnosis and a
+  path-specific recheck; 17 node records remain due.
+- Review NYU's monitoring and Dagster health exclusions. Both Jobs completed on the node;
+  monitoring now has two days of evidence. Keep Dagster health excluded until a separate-day
+  check covers its active run path; 18 node records remain due.
+- Review USD's monitoring, CVAT, and Dagster health exclusions. All three bounded Jobs
+  completed on the node. Keep the exclusions until CVAT and Dagster health pass on a separate
+  day; 19 node records remain due.
+- Review Mizzou's three excluded workload paths. Authenticated monitoring, CVAT Redis and scale
+  reads, and full Dagster health checks completed on the node. Keep its exclusions because
+  Ready changed today and the CVAT and Dagster paths need another day; 20 node records remain
+  due.
+- Size the East ChirpStack backup claim against the 10 GiB free-space floor. At the current
+  dump size, 40 GiB holds 152 copies if size stays flat. No deletion policy is active.
+- Record a later Ready transition on West Fullerton. The current tenant Pod and event snapshots
+  show no IHV workload on that node or matching interruption event; keep the cause open.
+- Review Nebraska Shore and Clemson monitoring exclusions with completed, authenticated deadman
+  reads. Shore has its first workload-path pass after a prior scheduling failure; Clemson has a
+  separate-day pass but logged an NVIDIA module fallback. Retain both for the specified repeat
+  or scoped release; 21 other node records remain due.
+- Review Great Plains Cisco1 with current CVAT, Dagster health, and archive deadman probes. All
+  three Jobs expired during delayed image startup. A monitoring heartbeat read completed only
+  after its Job failed. The Pods later terminated normally. Keep its exclusions and recheck
+  startup by October 1; 23 other node records remain due.
+- Inspect the discrepant Influx backup shard archive. It contains only its TSM file; the live
+  TSM index still contains keys for all five measurements exposed only after restore. Lost
+  delete or index state is a stronger explanation, but exact restore fidelity remains open.
+- Review Nebraska's PurpleAir exclusion with the current deployed collector. The image passed a
+  pull and start check, and a source-only dry run completed without sink writes. Its container
+  ran 131 seconds; the maintained CronJob image and command also differ from live. Retain the
+  exclusion and review that drift and latency by October 1. Twenty-four other records remain
+  due.
+- Review Northwestern's monitoring exclusion after separate-day checks. The node remained Ready
+  since September 17; 80 normal and 80 TCP DNS lookups and an authenticated archive heartbeat
+  read passed on September 28. Retain its exclusion pending the original CoreDNS endpoint path
+  and a scoped release that avoids an unplanned database rollout. Review by October 1; 25 other
+  node records remain due.
+- Restore the latest West Influx full backup into an isolated Pod. Its 17 warning IDs match
+  empty undeleted shard groups; all 85 archived shards restored and four buckets opened. Four
+  sampled historical windows match live counts. One July window has 89,013 extra restored Flux
+  records in five measurements absent from live. A simple isolated delete and restore fixture
+  matched its source, so exact restore fidelity remains open for the live case.
+- Capture the recurring reference-ingestion failure before Pod evidence expires. Both scheduled
+  Pods completed setup, then failed to start the indexer on Patternlab. An email-bridge init
+  container later failed there with the same containerd message. A one-off ingestion Job
+  completed on another node with 744 PDFs skipped and zero failures. Scope a temporary node
+  exclusion to those two CronJobs. The first natural email-bridge run with the exclusion
+  passed. Keep the node cause and next scheduled ingestion run open.
+- Add a tenant-owned East CephFS copy for encrypted ChirpStack archive dumps. Copy two West
+  objects without deleting completed East files. A separate read-only Job without West
+  credentials verified both full SHA-256 values and byte counts. A natural hourly run passed on
+  East compute. Restore the first ciphertext from an East-only Pod on an isolated workstation;
+  raw-table counts and fingerprints match. Add a 10 GiB free-space floor to the hourly Job.
+  Keep retention and West-outage tests open.
+- Split the Mac archive backup heartbeat from aggregate archive health. Add a dedicated cluster
+  deadman and Prometheus rule so a backup failure can alert while the checksum audit remains
+  unhealthy. The new heartbeat, scheduled Job, and inactive Prometheus rule passed live checks.
+  Keep alert-delivery proof open.
+- Record encrypted archive backup failures in owner-only state. Add a separate Mac watchdog
+  check for failed, missing, invalid, or overdue backup receipts. Deploy it on the Studio; the
+  check passed live and the cluster deadman still reported only the checksum audit. The 36-hour
+  deadline enters the existing local transition and cluster deadman state. Keep backup alert
+  delivery proof open while the aggregate checksum alert fires.
+- Encrypt a consistent ChirpStack archive dump before writing to the Studio external volume.
+  Copy it privately to versioned West S3, verify complete byte readback, and restore it on a
+  separate workstation with matching raw-table fingerprints. Install a daily backup LaunchAgent
+  with internal encrypted staging; macOS denies its access to the removable volume. A manual
+  LaunchAgent run completed a fresh dump and S3 readback. Keep natural scheduled-day proof, key
+  escrow, retention, and alert-delivery proof open.
+- Restore the live ChirpStack archive database into an isolated PostgreSQL container. All
+  295,331 application events and 333,864 gateway frames at the dump snapshot matched full
+  raw-table fingerprints. Remove the probe.
+- Preserve leading-zero decimal source text in ThingsBoard with an exact prefixed companion.
+  Deploy the replay image on the Mac Studio; both old SenseCAP deliveries settled after direct
+  readback verified all source values. The deadman now reports only the separate checksum audit
+  failure. Keep a full audit pending until the Tailscale file move finishes.
+- Capture the live archive backlog and checksum-audit alerts. Two retained SenseCAP deliveries
+  have a leading-zero payload mismatch in ThingsBoard; keep exact verification and retries. The
+  targeted July 3 path repair still needs a full checksum-audit confirmation.
+- Fix inclusive raw ThingsBoard reads by widening the API query and filtering to the requested
+  interval. The known ATMOS exact point now reads back live; focused tests and both reviews
+  pass.
+- Capture the September 28 scheduled node-review failure with its Pod termination, events, and
+  logs. The checker found 44 overdue exclusions. The September 14 cause remains undetermined
+  because its Pod evidence expired. Separate-day CVAT dependency probes passed on both Haosu
+  nodes, and a disposable Map claim passed a fresh-Pod PostGIS readback. Keep node
+  qualification open. A later condition readback supported retaining seven nodes. One briefly
+  recovered, but a scheduled probe never started before PLEG failed again. Four more Ready
+  nodes retained blocking taints and stayed unscheduled in bounded probes. A fifth taint
+  cleared before deployment. Later CVAT reads passed on that node and a recovered Nebraska
+  node. Nebraska also started monitoring and Dagster health probes, while Ry lacked CPU to
+  schedule those workload paths. Retain both exclusions for a short recheck. Review the two
+  Haosu and Map nodes with their separate-day probes. Keep Haosu-15 excluded while its current
+  `CPUFailed=True` condition remains; keep the other two excluded pending sustained CVAT and
+  production PostGIS checks. Tusk passed a full read-only Dagster health script with no active
+  run Pods. Great Plains Cisco2 passed CVAT, Dagster health, and authenticated deadman reads;
+  retain both exclusions for separate-day path checks. Another 26 overdue records need review.
+- Exclude oblique video frames from all orthomosaic trials. Retire the July 13 B North and May
+  29 Cb video raster candidates; retain their sources and held trial evidence as context.
 - Screen the private July 24 Ca–Cc raster along all three outer boundaries and in three
   spectral windows. Reconcile 18 omitted Green cameras; keep the raster held for gaps and
   source checks.

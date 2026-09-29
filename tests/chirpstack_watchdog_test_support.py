@@ -37,6 +37,8 @@ def watchdog_config(tmp_path: Path) -> watchdog.WatchdogConfig:
         nightly_upload_state_file=tmp_path / "nightly-upload-state.json",
         nightly_upload_reconcile_max_age_seconds=900,
         nightly_upload_max_age_seconds=129_600,
+        archive_backup_state_file=tmp_path / "chirpstack-archive-backup-state.json",
+        archive_backup_max_age_seconds=129_600,
         checksum_audit_state_file=tmp_path / "checksum-audit-state.json",
         checksum_audit_max_age_seconds=864_000,
         checksum_audit_run_max_age_seconds=259_200,

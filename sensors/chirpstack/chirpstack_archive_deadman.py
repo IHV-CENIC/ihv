@@ -93,11 +93,14 @@ def _fetch_heartbeat() -> dict[str, Any]:
 
 
 def evaluate_heartbeat(
-    payload: Mapping[str, Any], maximum_age_seconds: float
+    payload: Mapping[str, Any],
+    maximum_age_seconds: float,
+    *,
+    expected_watchdog_id: str = "chirpstack-archive",
 ) -> tuple[bool, str]:
     """Require fresh receipt and observation times before reporting external health."""
 
-    if payload.get("watchdogId") != "chirpstack-archive":
+    if payload.get("watchdogId") != expected_watchdog_id:
         raise ValueError("heartbeat response has the wrong watchdogId")
     age_value = payload.get("ageSeconds")
     if isinstance(age_value, bool) or not isinstance(age_value, (int, float)):
@@ -157,7 +160,7 @@ def _send_transition(
     return send_transition_with_json_details(
         AlertTransition(
             resource_type=RESOURCE_TYPE,
-            resource_name=RESOURCE_NAME,
+            resource_name=_required_text_env("DEADMAN_RESOURCE_NAME", RESOURCE_NAME),
             namespace=namespace,
             status=status,
             reason=reason,
@@ -176,7 +179,13 @@ def run_deadman() -> int:
     maximum_age_seconds = _positive_float_env("DEADMAN_MAX_AGE_SECONDS", 180)
     try:
         payload = _fetch_heartbeat()
-        healthy, reason = evaluate_heartbeat(payload, maximum_age_seconds)
+        healthy, reason = evaluate_heartbeat(
+            payload,
+            maximum_age_seconds,
+            expected_watchdog_id=_required_text_env(
+                "DEADMAN_WATCHDOG_ID", "chirpstack-archive"
+            ),
+        )
         details: dict[str, Any] = {
             "watchdogId": payload.get("watchdogId"),
             "observedAt": payload.get("observedAt"),

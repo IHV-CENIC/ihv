@@ -185,9 +185,10 @@
   - [x] Review retention of the retired August 11 standalone COG after confirming no live
         references. Its sole S3 version was removed; the source, ODM output TIFF, and combined
         public COG remain. See `AUG11_DUPLICATE_PRODUCT_REVIEW.md`.
-  - [ ] Resolve July 13 `DJI_202607131232_005` as a raster candidate. Its paired video source
-        is registered with mixed B North/B South scope; the processing hold remains open. See
-        `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
+  - [x] Exclude July 13 `DJI_202607131232_005` from orthomosaic processing. Its paired video
+        is oblique at about −45° pitch. Keep the mixed B North/B South source registered as
+        context and retain held trial evidence; the historical processing hold is not raster
+        approval. See `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
     - [x] Select bounded down-camera RGB frames, link SRT poses, and test adjacent overlap and
           sparse geometry. Two 3 fps windows support a small processor trial; 1 fps fails on
           some passes.
@@ -204,11 +205,8 @@
           an isolated dense trial. The matched-settings raster has 2,911,963 valid B North
           pixels but still has torn margins and lower-row warp. Keep all trial COGs
           unpublished. See `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
-    - [ ] Resolve edge tearing and lower texture warp before any partial COG or public mosaic.
-          Corrected source-frame poses did not clear the defects. Review camera calibration or
-          a capture with better overlap; verify row placement against independent control, then
-          remeasure native valid pixels after any quality mask. Keep absolute accuracy
-          unverified without surveyed checkpoints.
+    - [x] Retire the partial COG path. Corrected poses did not clear edge tearing or lower-row
+          warp, and the oblique capture is ineligible regardless of any later quality mask.
   - [/] Diagnose the held July 27 Big 1–4 mosaic's cross-source pose jumps. The isolated
     `1308_003` trial reconstructed all 71 Green shots, but the full combined product remains
     held. Verify a complete replacement before restoring its public raster asset. See
@@ -369,47 +367,11 @@
       approach and verify geometry before replacing the published layer. See
       `JULY27_H4_FLIGHT_SETTINGS.md`.
 
-- [/] Resolve the May 29 Cb video's frame-extraction hold only with verified frames, GPS, and
-  optical overlap for a Cb raster candidate. Keep its contextual Cb video link; do not claim H4
-  coverage from it. See `MAY29_CB_VIDEO_FOLLOWUP.md`.
-  - [x] Check two short Cb frame windows and their SRT poses. A 6 fps pass has local feature
-        matches. A link between passes is unproved.
-  - [x] Reconstruct one 6 fps pass. All 72 frames register. A fixed 640 px focal length fits
-        the SRT path. Free calibration fails.
-  - [x] Repeat the 640 px camera setting on an independent moving pass. All 72 frames register,
-        and its camera path fits the SRT track at 0.250 m horizontal RMS.
-  - [x] Screen frame pairs near the two sample paths by GPS. The strongest cross-pass test has
-        six inliers, so it does not prove a shared ground link.
-  - [/] Verify camera calibration and a shared ground link between passes against timed SRT.
-    - [x] Test two other revisits: 195–213 and 264–282 seconds have strong image matches, but
-          the joint sparse path misses SRT by 13.4 m RMS while isolated paths fit within 0.43 m
-          RMS. Retain the models and hold; see `MAY29_CB_VIDEO_FOLLOWUP.md`.
-    - [x] Filter weak cross-pass matches in a copy of the match graph. Three nearby settings
-          link 84 sample frames with 0.56–0.57 m path RMS against timed SRT; see
-          `MAY29_CB_VIDEO_FOLLOWUP.md`.
-    - [x] Screen all 765 frames in the 165–420 second oblique interval. Neighboring frames
-          match, and four of six same-direction revisit pairs have at least 25 inliers in a
-          tested pair. This is match support, not a joined model or Cb coverage.
-    - [x] Reconstruct the full 765-frame oblique interval with selected revisit links. All
-          frames register, but the original camera path misses timed SRT by 91.593 m RMS.
-          Stronger revisit selection reduces this to 21.891 m, still with large turn jumps. See
-          `MAY29_CB_VIDEO_FOLLOWUP.md`.
-    - [x] Isolate the 204–205 and 281–282 second turn links in separate copies of the stronger
-          revisit graph. Removing the first loses one frame and worsens path fit; removing the
-          second splits the model. See `MAY29_CB_VIDEO_FOLLOWUP.md`.
-    - [x] Inspect match spread at both failed turns and restore the two SW2–SW3 revisit edges
-          excluded by the SRT distance filter, separately and together. All three models still
-          fail the full-path gate; see `MAY29_CB_VIDEO_FOLLOWUP.md`.
-    - [ ] Verify turn and cross-pass point identity against distinct stable landmarks or
-          independent control, including the weak SW2–SW3 link. Establish a continuous six-pass
-          path before accepting full-interval geometry.
-    - [x] Cross-check the 640 px trial focal setting against three same-day M3M D JPGs. Their
-          24 mm equivalent lens supports it if video keeps the full horizontal view. Video crop
-          and distortion remain unverified.
-    - [ ] Verify native video intrinsics or independent ground control. Extend the geometry
-          check to every frame intended for a Cb raster before accepting its full path.
-  - [ ] Make a held raster after geometry checks. Verify its location, native valid pixels, and
-        Cb optical coverage before clearing the hold.
+- [x] Retire the May 29 Cb video as an orthomosaic candidate. Its tested windows are oblique
+      and the full D video has mixed camera pitch. Keep its contextual Cb video link, do not
+      claim H4 coverage from it, and retain the failed sparse trials as diagnostic evidence.
+      The unresolved match identity and camera-calibration questions are not raster admission
+      tasks. See `MAY29_CB_VIDEO_FOLLOWUP.md`.
 - [x] Make scheduled intake regenerate the same-day area assessment before future move batches.
       Retain individual and union coverage with overlap counted once. The September 18 deferred
       move queue was applied; do not replay it. See `DEFERRED_M3M_MOVE_RECONCILIATION.md`,

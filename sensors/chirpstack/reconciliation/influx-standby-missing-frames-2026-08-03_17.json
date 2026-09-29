@@ -1,0 +1,206 @@
+{
+  "apply": false,
+  "destination": "InfluxDB standby",
+  "disconnected_probe_sentinel_count": 18,
+  "frames": [
+    {
+      "device_name": "SE0X-LS-1",
+      "f_port": 2,
+      "frame_counter": 38936,
+      "source_timestamp_ms": 1786767626312,
+      "values": {
+        "data_temp_DS18B20": "327.6"
+      }
+    },
+    {
+      "device_name": "SE0X-LS-3",
+      "f_port": 2,
+      "frame_counter": 39005,
+      "source_timestamp_ms": 1786850364719,
+      "values": {
+        "data_temp_DS18B20": "327.6"
+      }
+    },
+    {
+      "device_name": "SE0X-LS-1",
+      "f_port": 2,
+      "frame_counter": 39005,
+      "source_timestamp_ms": 1786850406280,
+      "values": {
+        "data_temp_DS18B20": "327.6"
+      }
+    },
+    {
+      "device_name": "SE0X-LS-4",
+      "f_port": 2,
+      "frame_counter": 39007,
+      "source_timestamp_ms": 1786850420949,
+      "values": {
+        "data_temp_DS18B20": "327.6"
+      }
+    },
+    {
+      "device_name": "SE01-LS-3",
+      "f_port": 2,
+      "frame_counter": 39038,
+      "source_timestamp_ms": 1786850483622,
+      "values": {
+        "data_temp_DS18B20": "327.6",
+        "data_temp_SOIL": "27.17",
+        "data_water_SOIL": "10.33"
+      }
+    },
+    {
+      "device_name": "SE01-LS-2",
+      "f_port": 2,
+      "frame_counter": 39028,
+      "source_timestamp_ms": 1786850524242,
+      "values": {
+        "data_temp_DS18B20": "327.6",
+        "data_temp_SOIL": "25.05",
+        "data_water_SOIL": "14.15"
+      }
+    },
+    {
+      "device_name": "SE01-LS-4",
+      "f_port": 2,
+      "frame_counter": 39029,
+      "source_timestamp_ms": 1786850538039,
+      "values": {
+        "data_temp_DS18B20": "327.6",
+        "data_temp_SOIL": "23.2",
+        "data_water_SOIL": "15.32"
+      }
+    },
+    {
+      "device_name": "SE01-LS-1",
+      "f_port": 2,
+      "frame_counter": 7924,
+      "source_timestamp_ms": 1786850538534,
+      "values": {
+        "data_temp_DS18B20": "327.6",
+        "data_temp_SOIL": "24.92",
+        "data_water_SOIL": "16.46"
+      }
+    },
+    {
+      "device_name": "SE01-LS-3",
+      "f_port": 2,
+      "frame_counter": 39047,
+      "source_timestamp_ms": 1786861280825,
+      "values": {
+        "data_temp_DS18B20": "327.6",
+        "data_temp_SOIL": "27.59",
+        "data_water_SOIL": "10.32"
+      }
+    },
+    {
+      "device_name": "SE01-LS-2",
+      "f_port": 2,
+      "frame_counter": 39037,
+      "source_timestamp_ms": 1786861321724,
+      "values": {
+        "data_temp_DS18B20": "327.6",
+        "data_temp_SOIL": "24.63",
+        "data_water_SOIL": "14.16"
+      }
+    },
+    {
+      "device_name": "SE0X-LS-3",
+      "f_port": 2,
+      "frame_counter": 39027,
+      "source_timestamp_ms": 1786876758213,
+      "values": {
+        "data_temp_DS18B20": "327.6"
+      }
+    },
+    {
+      "device_name": "SE0X-LS-3",
+      "f_port": 2,
+      "frame_counter": 39059,
+      "source_timestamp_ms": 1786915148788,
+      "values": {
+        "data_temp_DS18B20": "327.6"
+      }
+    },
+    {
+      "device_name": "SE0X-LS-1",
+      "f_port": 2,
+      "frame_counter": 39059,
+      "source_timestamp_ms": 1786915190274,
+      "values": {
+        "data_temp_DS18B20": "327.6"
+      }
+    },
+    {
+      "device_name": "SE0X-LS-4",
+      "f_port": 2,
+      "frame_counter": 39061,
+      "source_timestamp_ms": 1786915208054,
+      "values": {
+        "data_temp_DS18B20": "327.6"
+      }
+    },
+    {
+      "device_name": "SE0X-LS-2",
+      "f_port": 2,
+      "frame_counter": 39061,
+      "source_timestamp_ms": 1786915214684,
+      "values": {
+        "data_temp_DS18B20": "327.6"
+      }
+    },
+    {
+      "device_name": "SE01-LS-2",
+      "f_port": 2,
+      "frame_counter": 39083,
+      "source_timestamp_ms": 1786915309738,
+      "values": {
+        "data_temp_DS18B20": "327.6",
+        "data_temp_SOIL": "23.92",
+        "data_water_SOIL": "14.01"
+      }
+    },
+    {
+      "device_name": "SE01-LS-4",
+      "f_port": 2,
+      "frame_counter": 39084,
+      "source_timestamp_ms": 1786915322043,
+      "values": {
+        "data_temp_DS18B20": "327.6",
+        "data_temp_SOIL": "22.52",
+        "data_water_SOIL": "15.35"
+      }
+    },
+    {
+      "device_name": "SE01-LS-1",
+      "f_port": 2,
+      "frame_counter": 7979,
+      "source_timestamp_ms": 1786915324289,
+      "values": {
+        "data_temp_DS18B20": "327.6",
+        "data_temp_SOIL": "23.69",
+        "data_water_SOIL": "16.5"
+      }
+    }
+  ],
+  "matched_checked_value_count": 23710,
+  "missing_checked_value_count": 36,
+  "missing_frame_counter_count": 18,
+  "quality_note": "All 18 DS18B20 values are the historical 327.6 disconnected-probe sentinel, not valid physical temperatures. Choose an explicit repair policy before any write.",
+  "schema_version": 1,
+  "source": "ThingsBoard ts_kv",
+  "source_export_sha256": {
+    "standby_frame_counters": "8f1bba3db480226e12e5fd24579d162b6e665aa6e3e04a18bfdae652b28c81fb",
+    "standby_values": "0d11c76e55ca361e72451db7bc2af7e029efcf8cdeb20df155c592ac6f3a72c0",
+    "thingsboard_frame_counters": "34ed963ebdf09121d115e0d7c04d5658388eaa054368b1b06ea56a664b308097",
+    "thingsboard_ports": "b0306d9277c72971706891363afb4141080c7a8ed75d4e29f1694b720368bd88",
+    "thingsboard_values": "49021a74d7cc7356fe539e87b0b3d3137838f4bdcd9ecf777d854273db646802"
+  },
+  "standby_checked_value_count": 23710,
+  "standby_frame_count": 19987,
+  "thingsboard_checked_value_count": 23746,
+  "thingsboard_frame_count": 20005,
+  "window_end_utc_exclusive": "2026-08-17T00:00:00Z",
+  "window_start_utc": "2026-08-03T00:00:00Z"
+}

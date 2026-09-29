@@ -14,6 +14,7 @@ COVERAGE = ROOT / "k8s/monitoring/MONITOR_COVERAGE.md"
 RECONCILER = ROOT / "k8s/monitoring/reconcile_thingsboard_influxdb_alerts.sh"
 
 EXPECTED_CRONJOBS = {
+    "chirpstack-archive-backup-east",
     "cephfs-webdav-restart",
     "cvat-import-worker-autoscaler",
     "cvat-postgres-tls-health",
@@ -22,6 +23,7 @@ EXPECTED_CRONJOBS = {
     "direct-odm-state-backup-pacific",
     "ihv-cephfs-free-space-health",
     "ihv-chirpstack-archive-deadman",
+    "ihv-chirpstack-archive-backup-deadman",
     "ihv-mcp-restart",
     "ihv-prometheus-alert-email",
     "ihv-purpleair-sync",
@@ -117,11 +119,27 @@ def test_bridge_and_deadman_freshness_are_independent_critical_rules() -> None:
     """Alert on a missing bridge or deadman metric as two independent critical rules."""
 
     alerts = {rule["alert"]: rule for rule in _alert_rules()}
-    for name in ("IHVChirpStackArchiveDeadmanStale", "IHVPrometheusAlertEmailStale"):
+    for name in (
+        "IHVChirpStackArchiveDeadmanStale",
+        "IHVChirpStackArchiveBackupStale",
+        "IHVPrometheusAlertEmailStale",
+    ):
         assert alerts[name]["labels"]["severity"] == "critical"
         assert "absent(ihv:cronjob_last_success_time_seconds:max" in alerts[name]["expr"]
     assert "> 180" in alerts["IHVChirpStackArchiveDeadmanStale"]["expr"]
+    assert "> 180" in alerts["IHVChirpStackArchiveBackupStale"]["expr"]
     assert "> 420" in alerts["IHVPrometheusAlertEmailStale"]["expr"]
+
+
+def test_east_archive_copy_has_independent_freshness_alert() -> None:
+    """Keep East copy failure visible even when the Mac and West backup are healthy."""
+
+    alerts = {rule["alert"]: rule for rule in _alert_rules()}
+    rule = alerts["IHVChirpStackArchiveEastCopyStale"]
+    assert rule["labels"]["cronjob"] == "chirpstack-archive-backup-east"
+    assert rule["labels"]["severity"] == "critical"
+    assert "> 10800" in rule["expr"]
+    assert "absent(ihv:cronjob_last_success_time_seconds:max" in rule["expr"]
 
 
 def test_run_failure_deadline_and_cephfs_metrics_close_legacy_blind_spots() -> None:

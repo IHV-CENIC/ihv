@@ -1,0 +1,218 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: chirpstack-archive-backup-east
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: chirpstack-archive-backup-east
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: rook-cephfs-east
+  resources:
+    requests:
+      storage: 50Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: chirpstack-archive-backup-east
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: chirpstack-archive-backup-east
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  schedule: "30 * * * *"
+  timeZone: Etc/UTC
+  suspend: false
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: chirpstack-archive-backup-east
+            app.kubernetes.io/part-of: ihv-data-protection
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-east
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: monitoring
+                          - k8s-chase-ci-05.calit2.optiputer.net
+                          - gpn-cisco1-nautilus.greatplains.net
+                          - gpn-cisco2-nautilus.greatplains.net
+                          - gpn-fiona-mizzou-7.rnet.missouri.edu
+                          - pas.pitt.net.internet2.edu
+                          - pas.hart2.net.internet2.edu
+                          - hcc-chase-shor-c4705.unl.edu
+                          - hcc-nrp-sec-c1109.unl.edu
+                          - hcc-nrp-shor-c5834.unl.edu
+                          - nautilus01.hsrn.nyu.edu
+                          - nautilus02.hsrn.nyu.edu
+                          - bak-hpc1.csub.edu
+                          - bak-hpc2.csub.edu
+                          - k8s-3090-01.clemson.edu
+                          - k8s-3090-01.usd.edu
+                          - ry-gpu-15.sdsc.optiputer.net
+                          - ry-gpu-16.sdsc.optiputer.net
+                          - nautilus-ext-gpu01.fullerton.edu
+                          - hcc-prp-c5038.unl.edu
+                          - hcc-chase-shor-c4709.unl.edu
+                          - starlightdtn108.scidmz.northwestern.edu
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            runAsGroup: 0
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: copy
+              image: rclone/rclone:1.75.0
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/ash
+                - -euc
+              args:
+                - |
+                  set -o pipefail
+                  umask 077
+                  : "${AWS_ACCESS_KEY_ID:?Missing West S3 access key}"
+                  : "${AWS_SECRET_ACCESS_KEY:?Missing West S3 secret key}"
+                  : "${S3_ENDPOINT_URL:?Missing West S3 endpoint}"
+                  case "${S3_ENDPOINT_URL}" in
+                    http://rook-ceph-rgw-nautiluss3.rook|https://s3-west.nrp-nautilus.io) ;;
+                    *) echo "Expected the West S3 source endpoint." >&2; exit 1 ;;
+                  esac
+                  export RCLONE_CONFIG_ARCHIVE_TYPE=s3
+                  export RCLONE_CONFIG_ARCHIVE_PROVIDER=Other
+                  export RCLONE_CONFIG_ARCHIVE_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID}"
+                  export RCLONE_CONFIG_ARCHIVE_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY}"
+                  export RCLONE_CONFIG_ARCHIVE_ENDPOINT="${S3_ENDPOINT_URL}"
+                  export RCLONE_CONFIG_ARCHIVE_NO_CHECK_BUCKET=true
+                  export HOME=/tmp
+                  export XDG_CACHE_HOME=/tmp
+                  export RCLONE_CONFIG=/tmp/rclone.conf
+                  : > "${RCLONE_CONFIG}"
+                  chmod 600 "${RCLONE_CONFIG}"
+                  source_root=archive:ihv-cenic/_backups/chirpstack_integration
+                  target_root=/archive/chirpstack_integration
+                  mkdir -p "${target_root}/.incoming"
+                  chmod 700 "${target_root}" "${target_root}/.incoming"
+                  check_free_space() {
+                    available_bytes="$(df -P -B1 "${target_root}" | awk 'NR == 2 { print $4 }')"
+                    printf '%s\n' "${available_bytes}" | grep -Eq '^[0-9]+$' || {
+                      echo "Could not read East archive claim free space." >&2
+                      exit 1
+                    }
+                    [ "${available_bytes}" -ge 10737418240 ] || {
+                      echo "East archive claim has less than 10 GiB free." >&2
+                      exit 1
+                    }
+                  }
+                  check_free_space
+                  names=/tmp/chirpstack-archive-backup-names
+                  rclone lsf "${source_root}" --files-only > "${names}"
+                  test -s "${names}" || {
+                    echo "West S3 has no encrypted ChirpStack archive backups." >&2
+                    exit 1
+                  }
+                  LC_ALL=C sort -o "${names}" "${names}"
+                  latest=
+                  copied=0
+                  while IFS= read -r filename; do
+                    printf '%s\n' "${filename}" |
+                      grep -Eq '^chirpstack_integration-[0-9]{8}T[0-9]{6}Z\.dump\.age$' || {
+                        echo "Unexpected name in the archive backup prefix." >&2
+                        exit 1
+                      }
+                    source_file="${source_root}/${filename}"
+                    target_file="${target_root}/${filename}"
+                    hash_file="${target_file}.sha256"
+                    if [ -f "${target_file}" ] && [ ! -f "${hash_file}" ]; then
+                      source_sha="$(rclone cat "${source_file}" --bwlimit 8M | sha256sum | cut -d ' ' -f 1)"
+                      target_sha="$(sha256sum "${target_file}" | cut -d ' ' -f 1)"
+                      [ "${source_sha}" = "${target_sha}" ] || {
+                        echo "The existing East copy differs from the West encrypted backup." >&2
+                        exit 1
+                      }
+                      printf '%s  %s\n' "${target_sha}" "${filename}" > "${hash_file}.new"
+                      chmod 600 "${hash_file}.new"
+                      mv -f -- "${hash_file}.new" "${hash_file}"
+                    elif [ ! -f "${target_file}" ]; then
+                      part_file="${target_root}/.incoming/${filename}.part"
+                      part_hash="${part_file}.sha256"
+                      rm -f -- "${part_file}" "${part_hash}"
+                      rclone copyto "${source_file}" "${part_file}" --immutable --bwlimit 8M
+                      source_sha="$(rclone cat "${source_file}" --bwlimit 8M | sha256sum | cut -d ' ' -f 1)"
+                      target_sha="$(sha256sum "${part_file}" | cut -d ' ' -f 1)"
+                      [ "${source_sha}" = "${target_sha}" ] || {
+                        echo "East copy differs from the West encrypted backup." >&2
+                        exit 1
+                      }
+                      printf '%s  %s\n' "${target_sha}" "${filename}" > "${part_hash}"
+                      chmod 600 "${part_file}" "${part_hash}"
+                      mv -f -- "${part_file}" "${target_file}"
+                      mv -f -- "${part_hash}" "${hash_file}"
+                      copied=$((copied + 1))
+                    fi
+                    latest="${filename}"
+                  done < "${names}"
+                  [ -n "${latest}" ] || exit 1
+                  saved_sha="$(cut -d ' ' -f 1 "${target_root}/${latest}.sha256")"
+                  printf '%s\n' "${saved_sha}" | grep -Eq '^[0-9a-f]{64}$' || exit 1
+                  actual_sha="$(sha256sum "${target_root}/${latest}" | cut -d ' ' -f 1)"
+                  [ "${saved_sha}" = "${actual_sha}" ] || {
+                    echo "The latest East encrypted backup failed checksum verification." >&2
+                    exit 1
+                  }
+                  check_free_space
+                  echo "East encrypted archive copy verified: ${latest}; new files: ${copied}."
+              envFrom:
+                - secretRef:
+                    name: s3-credentials
+              resources:
+                requests:
+                  cpu: "1"
+                  memory: 2Gi
+                limits:
+                  cpu: "1"
+                  memory: 2Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: archive
+                  mountPath: /archive
+                - name: temporary
+                  mountPath: /tmp
+          volumes:
+            - name: archive
+              persistentVolumeClaim:
+                claimName: chirpstack-archive-backup-east
+            - name: temporary
+              emptyDir:
+                sizeLimit: 16Mi

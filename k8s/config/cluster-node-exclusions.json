@@ -3,6 +3,7 @@
   "owner": "IHV cluster operators",
   "review_interval_days": 30,
   "profiles": {
+    "influx-snapshot-west": ["gpu-01.csusb.edu"],
     "monitoring": [
       "k8s-chase-ci-05.calit2.optiputer.net",
       "gpn-cisco1-nautilus.greatplains.net",
@@ -26,6 +27,7 @@
       "hcc-chase-shor-c4709.unl.edu",
       "starlightdtn108.scidmz.northwestern.edu"
     ],
+    "email-bridge": ["patternlab.calit2.optiputer.net"],
     "internet2-hartford": ["pas.hart2.net.internet2.edu"],
     "csub-storage": ["bak-hpc2.csub.edu"],
     "dagster-runs": [
@@ -76,7 +78,7 @@
       "nrp-c11.nysernet.org",
       "gpu-17.nrp.mghpcc.org"
     ],
-    "reference-ingest": ["hcc-chase-shor-c4705.unl.edu"],
+    "reference-ingest": ["hcc-chase-shor-c4705.unl.edu", "patternlab.calit2.optiputer.net"],
     "nerfstudio-build": [
       "k8s-chase-ci-02.calit2.optiputer.net",
       "k8s-haosu-18.sdsc.optiputer.net",
@@ -119,19 +121,20 @@
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: the Ready node has nautilus.io/issue=1731:NoSchedule. A normal-scheduling probe remained Pending with FailedScheduling. Recheck the monitoring path after the issue taint clears.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-05"
     },
     "bak-hpc2.csub.edu": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: the Ready node has nautilus.io/issue=1731:NoSchedule. A normal-scheduling probe remained Pending with FailedScheduling. Recheck monitoring, CSUB storage, and CVAT paths after the issue taint clears.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -142,23 +145,25 @@
         "map/ARCHITECTURE.md",
         "sensors/thingsboard/UPGRADE.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-05"
     },
     "dtn-sp.testbeds.rnp.br": {
-      "reason": "Retain: the bounded workload check passed after sampled Ready interruptions. Sustained recovery is not established. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: the Ready node now has nautilus.io/issue=1739:NoSchedule. A normal-scheduling probe remained Pending with FailedScheduling. Recheck Dagster run and step paths after the issue taint clears.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-05"
     },
     "gpn-cisco1-nautilus.greatplains.net": {
-      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: all three CVAT, Dagster health, and monitoring Jobs reached their 180-second deadlines during delayed image startup. CVAT and the authenticated monitoring read started after their Jobs had failed; no Job completed. Recheck the workload paths with a sufficient image-pull budget; review by October 1.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -166,13 +171,14 @@
         "yolo/k8s/cvat-import-worker-autoscaler.yaml",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "gpn-cisco2-nautilus.greatplains.net": {
-      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: CVAT Redis and scale reads, a full Dagster health read, and an authenticated deadman heartbeat read passed on the node. The September 17 workload probe covered monitoring only. Repeat the CVAT and Dagster health paths on a separate day before changing those exclusions; review by October 1.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -180,13 +186,14 @@
         "yolo/k8s/cvat-import-worker-autoscaler.yaml",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "gpn-fiona-mizzou-7.rnet.missouri.edu": {
-      "reason": "Retain: the bounded workload check passed after sampled Ready interruptions. Sustained recovery is not established. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: authenticated monitoring, CVAT Redis and scale reads, and full Dagster health checks completed on the node. The health check saw no active run Pod. Ready changed again on September 28, and CVAT and Dagster health have only one successful day. Repeat those paths and check stability before removal; review by October 1.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -194,23 +201,25 @@
         "yolo/k8s/cvat-import-worker-autoscaler.yaml",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "gpu-17.nrp.mghpcc.org": {
-      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: a separate-day read-only Dagster startup and dependency Job passed at the 4 CPU/16 GiB run request. The current run Pod is West-pinned while this node is East; no active step was tested. Review the step path before removal by October 1.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "hcc-chase-shor-c4705.unl.edu": {
-      "reason": "Retain after September 17 review: the bounded workload probe did not schedule. Current metrics show issue 1733, unschedulable, and unreachable taints. Earlier PurpleAir and Dagster failures remain unqualified. Preserve normal scheduling controls.",
+      "reason": "Retain after September 28 review: Ready=Unknown (NodeStatusUnknown); kubelet stopped posting status; node.kubernetes.io/unreachable NoSchedule taint. Normal-scheduling workload qualification is blocked. Recheck the original failure path after Ready recovery. See the September 28 node-review follow-up.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -218,60 +227,65 @@
         "mcp/k8s/reference-ingest-cronjob.yaml",
         "yolo/k8s/cvat-import-worker-autoscaler.yaml",
         "k8s/monitoring/incidents/2026-09-13-alert-investigation.md",
-        "k8s/monitoring/incidents/2026-09-17-node-qualification.md"
+        "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-05"
     },
     "hcc-nrp-sec-c1109.unl.edu": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: PLEG made Ready=False at 21:27 UTC; Ready briefly recovered at 21:39, then reverted to False at 21:44. A normal-scheduling node-review startup probe was assigned but stayed Pending with no container status or image-pull event through a 180-second observation. Monitoring startup and the CVAT autoscaler and PurpleAir paths remain unqualified. See the September 28 node-review follow-up.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "k8s/monitoring/incidents/2026-09-10-alert-causes.md",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "hcc-nrp-shor-c5834.unl.edu": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: the node recovered from September 17 scheduling failure, and a bounded authenticated archive heartbeat read completed on the maintained monitoring image. This is its first successful workload-path check. Repeat on a separate day before a scoped removal; review by October 1.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "hpc-nrp-g1.nmsu.edu": {
-      "reason": "Retain: the bounded workload check passed after sampled Ready interruptions. Sustained recovery is not established. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: a separate-day read-only Dagster startup and dependency Job passed at the 4 CPU/16 GiB run request. Ready only stabilized September 24 after earlier interruptions, and no active step was tested. Review stability and the step path by October 1.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "k8s-3090-01.clemson.edu": {
-      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: the maintained monitoring image and authenticated archive heartbeat read passed after the September 17 monitoring probe. The container logged that NVIDIA modules were not loaded before falling back to runc. Plan a scoped removal that avoids an unplanned database rollout and review the warning by October 5.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-05"
     },
     "k8s-3090-01.usd.edu": {
-      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: an authenticated monitoring heartbeat read repeated the September 17 monitoring success. CVAT Redis and scale reads and the full Dagster health script also passed, but the latter saw no active run Pod. Repeat CVAT and Dagster health on a separate day before removal; review by October 1.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -279,35 +293,38 @@
         "yolo/k8s/cvat-import-worker-autoscaler.yaml",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "k8s-a100-01.suncorridor.org": {
-      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: the Ready West node could not schedule a normal 4 CPU/16 GiB Dagster run-dependency Job within 600 seconds because the target lacked requested CPU. No container started. Recheck capacity and active run and step paths by October 1.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "k8s-chase-ci-02.calit2.optiputer.net": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: a bounded Kaniko scratch build and local tar verification passed at the maintained 2 CPU/8 GiB/24 GiB ephemeral-storage request after the earlier no-placement result. Full Nerfstudio and ML builds and publication remain untested; review by October 1.",
       "evidence": [
         "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
         "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "k8s-chase-ci-05.calit2.optiputer.net": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: Ready=Unknown (NodeStatusUnknown); kubelet stopped posting status; node.kubernetes.io/unreachable NoSchedule taint. Normal-scheduling workload qualification is blocked. Recheck the original failure path after Ready recovery. See the September 28 node-review follow-up.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -315,137 +332,149 @@
         "yolo/k8s/cvat-import-worker-autoscaler.yaml",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-05"
     },
     "k8s-haosu-17.sdsc.optiputer.net": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: Ready=Unknown (NodeStatusUnknown); kubelet stopped posting status; node.kubernetes.io/unreachable NoSchedule taint. Normal-scheduling workload qualification is blocked. Recheck the original failure path after Ready recovery. See the September 28 node-review follow-up.",
       "evidence": [
         "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
         "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-05"
     },
     "k8s-haosu-18.sdsc.optiputer.net": {
-      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: a separate-day bounded Kaniko scratch build and local tar verification passed at the maintained 2 CPU/8 GiB/24 GiB ephemeral-storage request. Full Nerfstudio and ML builds and publication remain untested; review by October 1.",
       "evidence": [
         "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
         "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "k8s-haosu-23.sdsc.optiputer.net": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: Ready=False (KubeletNotReady); container runtime down; node.kubernetes.io/not-ready NoSchedule taint. Normal-scheduling workload qualification is blocked. Recheck the original failure path after Ready recovery. See the September 28 node-review follow-up.",
       "evidence": [
         "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
         "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-05"
     },
     "msu-nrp.aglt2.org": {
-      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: a separate-day read-only Dagster startup and dependency Job passed at the 4 CPU/16 GiB run request. The current run Pod is West-pinned while this node is East; no active step was tested. Review the step path before removal by October 1.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "nautilus-ext-gpu01.fullerton.edu": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: a live field-capture Pod on this node received NodeNotReady and was replaced on another node. A second Pod had a Calico sandbox deletion timeout to the Kubernetes service IP. The node changed Ready state again and has a remediation NoSchedule taint, so a normal probe cannot schedule. Diagnose the node and recheck the five excluded paths after stability returns; review by October 1.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-17-west-node-interruption.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "nautilus-it-gpu05.fullerton.edu": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
-      "evidence": [
-        "ingestion/dagster/k8s/dagster.yaml",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
-      ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
-    },
-    "nautilus-it-gpu06.fullerton.edu": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
-      "evidence": [
-        "ingestion/dagster/k8s/dagster.yaml",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
-      ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
-    },
-    "nautilus01.hsrn.nyu.edu": {
-      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal. See the September 17 review for prior evidence and removal criteria.",
-      "evidence": [
-        "k8s/monitoring/chirpstack-archive-deadman.yaml",
-        "k8s/monitoring/prometheus-email-bridge.yaml",
-        "ingestion/dagster/k8s/dagster.yaml",
-        "k8s/monitoring/README.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
-      ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
-    },
-    "nautilus02.hsrn.nyu.edu": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
-      "evidence": [
-        "k8s/monitoring/chirpstack-archive-deadman.yaml",
-        "k8s/monitoring/prometheus-email-bridge.yaml",
-        "k8s/monitoring/README.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
-      ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
-    },
-    "nrp-c11.nysernet.org": {
-      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal. See the September 17 review for prior evidence and removal criteria.",
-      "evidence": [
-        "ingestion/dagster/k8s/dagster.yaml",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
-      ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
-    },
-    "nrp-c17.nysernet.org": {
-      "reason": "Retain after September 17 review: cached Dagster startup and a later read-only West claim check passed. Earlier image-pull delays and slow Pod deletion have no confirmed cause. Repeat workload checks on separate days before removal.",
+      "reason": "Retain after September 28 review: the first current-image Dagster startup and read-only dependency Job passed at the 4 CPU/16 GiB run request after the earlier no-placement result. No active run or step was tested. Review by October 1.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-17-node-qualification.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
+    },
+    "nautilus-it-gpu06.fullerton.edu": {
+      "reason": "Retain after September 28 review: the first current-image Dagster startup and read-only dependency Job passed at the 4 CPU/16 GiB run request after the earlier no-placement result. No active run or step was tested. Review by October 1.",
+      "evidence": [
+        "ingestion/dagster/k8s/dagster.yaml",
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+      ],
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
+    },
+    "nautilus01.hsrn.nyu.edu": {
+      "reason": "Retain after September 28 review: the authenticated monitoring heartbeat read repeated the September 17 monitoring success. The full Dagster health script passed but saw no active run Pod. Repeat Dagster health on a separate day and qualify the active run path before removal; review by October 1.",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "ingestion/dagster/k8s/dagster.yaml",
+        "k8s/monitoring/README.md",
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+      ],
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
+    },
+    "nautilus02.hsrn.nyu.edu": {
+      "reason": "Retain after September 28 review: Ready=Unknown (NodeStatusUnknown); kubelet stopped posting status; node.kubernetes.io/unreachable NoSchedule taint. Normal-scheduling workload qualification is blocked. Recheck the original failure path after Ready recovery. See the September 28 node-review follow-up.",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "k8s/monitoring/README.md",
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+      ],
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-05"
+    },
+    "nrp-c11.nysernet.org": {
+      "reason": "Retain after September 28 review: a separate-day read-only Dagster startup and dependency Job passed at the 4 CPU/16 GiB run request. The current run Pod is West-pinned while this node is East; no active step was tested. Review the step path before removal by October 1.",
+      "evidence": [
+        "ingestion/dagster/k8s/dagster.yaml",
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+      ],
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
+    },
+    "nrp-c17.nysernet.org": {
+      "reason": "Retain after September 28 review: a separate-day read-only Dagster startup and dependency Job passed at the 4 CPU/16 GiB run request. The current run Pod is West-pinned while this node is East; earlier image-pull and PVC concerns need an active step recheck. Review by October 1.",
+      "evidence": [
+        "ingestion/dagster/k8s/dagster.yaml",
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+      ],
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "pas.hart2.net.internet2.edu": {
-      "reason": "Retain after September 17 review: the maintained monitoring image stalled again without PVC or ConfigMap mounts. The same image passed on a control node. Pod-level layer reads passed, but they do not verify the container-runtime path.",
+      "reason": "Retain after September 28 review: the maintained monitoring image failed to pull on this Ready node and its 600-second Job reached DeadlineExceeded before its workload container started. This repeats the September 17 startup failure. Diagnose node-side image startup and qualify monitoring, Dagster health, PurpleAir, and Hartford paths before removal; review by October 1.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -456,46 +485,50 @@
         "storage/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-17-node-qualification.md"
+        "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "pas.loui.net.internet2.edu": {
-      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: a separate-day read-only Dagster startup and dependency Job passed at the 4 CPU/16 GiB run request. The current run Pod is West-pinned while this node is East; no active step was tested. Review the step path before removal by October 1.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "pas.pitt.net.internet2.edu": {
-      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: the maintained monitoring image and Dagster health runtime image both failed to pull on this Ready node. Both Jobs reached their 600-second deadlines before a workload container started. Qualify both original paths after image startup succeeds; review by October 1.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "ren-gp-argo-01.madren.org": {
-      "reason": "Retain: the bounded workload check passed after sampled Ready interruptions. Sustained recovery is not established. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: a read-only Dagster startup and dependency Job passed at the 4 CPU/16 GiB run request. Ready changed again on September 29, and no active step or service path was tested. Review stability and those paths by October 1.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "ry-gpu-15.sdsc.optiputer.net": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: a 50m CVAT dependency probe passed, but normal monitoring and Dagster probes at 500m or 1 CPU did not schedule because the node lacked CPU capacity. DiskPressure also appeared and cleared that day. Recheck full workload paths and node stability by October 1.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -504,13 +537,14 @@
         "k8s/monitoring/incidents/2026-09-11-alert-recovery.md",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "ry-gpu-16.sdsc.optiputer.net": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: a 50m CVAT Redis and scale read completed on this Ready node, but monitoring at 1 CPU and Dagster health at 500m could not schedule because CPU capacity was unavailable. Repeat CVAT on a separate day and qualify both higher-request paths when capacity allows; review by October 1.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -518,125 +552,161 @@
         "yolo/k8s/cvat-import-worker-autoscaler.yaml",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "ucsd-nrp.cern.ch": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: the Ready node has nautilus.io/reservation=sense:NoSchedule. A normal-scheduling probe remained Pending with FailedScheduling. Recheck the ML build path when tenant scheduling is available.",
       "evidence": [
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
         "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-05"
     },
     "hcc-nrp-shor-c5930.unl.edu": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: the current pinned PostgreSQL backup image started and exited zero on this Ready node, but the image was already cached. The September 10 two-hour image-pull failure has not been rechecked with a fresh pull or a full backup. Repeat the backup path before removal; review by October 1.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-alert-causes.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "hcc-nrp-shor-c5226.unl.edu": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: a disposable Job mounted the live backup claim read-only and listed a dump on this Ready node. The September 10 MountDevice timeout did not recur, but a full writable backup and separate-day mount have not passed. Recheck before removal; review by October 1.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-alert-causes.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "hcc-nrp-pki-c1703.unl.edu": {
-      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: the current deployed PurpleAir image pulled and a source-only dry run completed on this node, but its container ran 131 seconds and the maintained CronJob image and command differ from live. Reconcile that drift and recheck the normal path before removal; review by October 1.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-alert-causes.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "tusk-ps.sox.net": {
-      "reason": "Retain: the bounded workload check passed after sampled Ready interruptions. Sustained recovery is not established. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: the Dagster health init and full read-only script passed on the target node. It found no active run Pods. The earlier PodInitializing cause and behavior under an active run remain unverified; recheck on a separate day by October 1.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-alert-causes.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "hcc-prp-c5038.unl.edu": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: CVAT reads, monitoring image startup, and Dagster health init and import passed after Ready recovery. These bounded starts do not prove sustained recovery from runtime EOF and repeated boot changes. Repeat workload paths on a separate day by October 1.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "hcc-chase-shor-c4709.unl.edu": {
-      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: Ready=Unknown (NodeStatusUnknown); kubelet stopped posting status; node.kubernetes.io/unreachable NoSchedule taint. Normal-scheduling workload qualification is blocked. Recheck the original failure path after Ready recovery. See the September 28 node-review follow-up.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-05"
     },
     "starlightdtn108.scidmz.northwestern.edu": {
-      "reason": "Retain: the bounded workload check passed after sampled Ready interruptions. Sustained recovery is not established. See the September 17 review for prior evidence and removal criteria.",
+      "reason": "Retain after September 28 review: normal and TCP DNS and authenticated monitoring reads passed on a separate day, with Ready continuous since September 17. The original failing CoreDNS endpoint path and network cause remain unverified. Removal would also roll database Pod templates that share this profile; plan a scoped, safe release and review by October 1.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json"
+        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "k8s-haosu-07.sdsc.optiputer.net": {
-      "reason": "Retain after September 17 review: maintained autoscaler module, Redis reads, and read-only Kubernetes scale queries passed. Earlier deadline failures still require separate-day workload checks before removal.",
+      "reason": "Retain after September 28 review: separate-day CVAT autoscaler Redis and scale reads passed, but the image was cached and sustained recovery from earlier deadline failures is unverified. Recheck the normal CVAT path and node stability by October 5.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-12-alert-investigation.md",
-        "k8s/monitoring/incidents/2026-09-17-node-qualification.md"
+        "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-05"
     },
     "k8s-haosu-15.sdsc.optiputer.net": {
-      "reason": "Retain after September 17 review: autoscaler module, Redis reads, and read-only scale queries passed, but current metrics report CPUFailed. Earlier deadline failures and this condition require review before separate-day qualification can support removal.",
+      "reason": "Retain after September 28 review: separate-day CVAT Redis and scale reads passed, but the current node condition still reports CPUFailed=True (NVRMRPCSendFailed). Ready recovered only on September 28. Keep CVAT excluded pending node-side diagnosis and review by October 1.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-12-alert-investigation.md",
-        "k8s/monitoring/incidents/2026-09-17-node-qualification.md"
+        "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-01"
     },
     "gp-engine.usd.edu": {
-      "reason": "Retain after September 17 review: PostGIS writes and a fresh-Pod reopen passed on a disposable PVC. Original incident cause and sustained recovery remain unverified. Repeat workload checks on separate days before removal.",
+      "reason": "Retain after September 28 review: separate-day disposable PostGIS block-volume writes and fresh-Pod reads passed. Production database recovery and the original node incident remain unverified. Keep the Map exclusion and review by October 5.",
       "evidence": [
         "map/k8s/postgis-pgstac.yaml",
         "storage/map-postgis-regional-replication.md",
-        "k8s/monitoring/incidents/2026-09-17-node-qualification.md"
+        "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
       ],
-      "last_reviewed": "2026-09-17",
-      "review_due": "2026-09-24"
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-05"
+    },
+    "gpu-01.csusb.edu": {
+      "reason": "The September 29 West Influx snapshot checks at 04:37 and 05:07 UTC and the 07:00 metadata snapshot could not start on this node because the backup RBD mount reported an operation already in progress. Earlier runs of both schedules succeeded on other West nodes. Keep this narrow exclusion until the mount path starts and verifies both workloads on a separate day; review by October 1.",
+      "evidence": [
+        "sensors/influxdb/runtime/influxdb-snapshot-check-west.yaml",
+        "sensors/influxdb/runtime/influxdb-metadata-snapshot.yaml",
+        "k8s/monitoring/incidents/2026-09-29-influx-snapshot-mount.md"
+      ],
+      "last_reviewed": "2026-09-29",
+      "review_due": "2026-10-01"
+    },
+    "patternlab.calit2.optiputer.net": {
+      "reason": "Retain for reference ingestion and alert email: both September 28 ingestion attempts and an email-bridge attempt failed before application startup with containerd context canceled. The node reports Ready, but its affected container startup path is not qualified. Review after node-side diagnosis and separate-day workload starts.",
+      "evidence": [
+        "k8s/monitoring/incidents/2026-09-28-patternlab-start-errors.md",
+        "mcp/k8s/reference-ingest-cronjob.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml"
+      ],
+      "last_reviewed": "2026-09-28",
+      "review_due": "2026-10-05"
     }
   },
   "targets": [
+    "sensors/influxdb/runtime/influxdb-snapshot-check-west.yaml",
+    "sensors/influxdb/runtime/influxdb-metadata-snapshot.yaml",
+    "storage/k8s/chirpstack-archive-backup-east.yaml",
+    "k8s/monitoring/chirpstack-archive-backup-deadman.yaml",
     "k8s/monitoring/chirpstack-archive-deadman.yaml",
     "k8s/monitoring/prometheus-email-bridge.yaml",
     "sensors/purpleair/k8s/purpleair-sync.yaml",

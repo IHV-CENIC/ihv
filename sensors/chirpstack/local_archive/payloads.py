@@ -10,6 +10,21 @@ from sensors.influxdb.line_protocol import render_line
 from common.numeric_values import finite_number as _finite_number
 
 
+EXACT_NUMERIC_TEXT_PREFIX = "ihv_archive_exact_"
+
+
+def leading_zero_decimal_text(value: object) -> bool:
+    """Identify text that ThingsBoard stores without its leading zeroes."""
+
+    return (
+        isinstance(value, str)
+        and len(value) > 1
+        and value.startswith("0")
+        and value.isascii()
+        and value.isdigit()
+    )
+
+
 def thingsboard_attributes(item: ReplayItem) -> dict[str, str]:
     """Return the same stable device attributes as ChirpStack's native integration."""
 
@@ -26,6 +41,9 @@ def thingsboard_telemetry(item: ReplayItem) -> list[dict[str, Any]]:
     """Return one timestamped ThingsBoard record using the original receive time."""
 
     telemetry = dict(_flatten_thingsboard("data", item.object))
+    for key, value in tuple(telemetry.items()):
+        if leading_zero_decimal_text(value):
+            telemetry[f"{EXACT_NUMERIC_TEXT_PREFIX}{key}"] = f"s:{value}"
     telemetry.update(
         {
             "f_port": item.f_port,

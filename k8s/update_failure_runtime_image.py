@@ -39,8 +39,8 @@ def update_image(image: str, *, root: Path = ROOT, check: bool = False) -> int:
             count += matches
             if updated != source:
                 updates.append((path, updated))
-    if count != 20:
-        raise ValueError(f"Expected 20 failure runtime image references, found {count}.")
+    if count != 21:
+        raise ValueError(f"Expected 21 failure runtime image references, found {count}.")
     if not check:
         for path, updated in updates:
             path.write_text(updated)
@@ -58,7 +58,7 @@ def main() -> int:
     except ValueError as exc:
         parser.error(str(exc))
     action = "need updates" if args.check else "updated"
-    print(f"Validated 20 references; {changed} files {action}.")
+    print(f"Validated 21 references; {changed} files {action}.")
     return int(args.check and changed > 0)
 
 

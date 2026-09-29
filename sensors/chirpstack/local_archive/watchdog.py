@@ -57,6 +57,8 @@ class WatchdogConfig:
         nightly_upload_state_file: Internal-disk nightly-upload stage state path.
         nightly_upload_reconcile_max_age_seconds: Reconcile-stage alert deadline.
         nightly_upload_max_age_seconds: Maximum age of any other active upload stage.
+        archive_backup_state_file: Encrypted archive backup completion state path.
+        archive_backup_max_age_seconds: Maximum age of the last verified backup.
         checksum_audit_state_file: Independent weekly checksum-audit state path.
         checksum_audit_max_age_seconds: Maximum time since its last run began.
         checksum_audit_run_max_age_seconds: Maximum active checksum-audit duration.
@@ -82,6 +84,8 @@ class WatchdogConfig:
     nightly_upload_state_file: Path
     nightly_upload_reconcile_max_age_seconds: float
     nightly_upload_max_age_seconds: float
+    archive_backup_state_file: Path
+    archive_backup_max_age_seconds: float
     checksum_audit_state_file: Path
     checksum_audit_max_age_seconds: float
     checksum_audit_run_max_age_seconds: float
@@ -152,6 +156,10 @@ class WatchdogConfig:
             ),
             nightly_upload_max_age_seconds=_positive_float_env(
                 "IHV_NIGHTLY_UPLOAD_MAX_AGE_SECONDS", 129_600
+            ),
+            archive_backup_state_file=state_directory / "chirpstack-archive-backup-state.json",
+            archive_backup_max_age_seconds=_positive_float_env(
+                "IHV_ARCHIVE_BACKUP_MAX_AGE_SECONDS", 129_600
             ),
             checksum_audit_state_file=state_directory / "checksum-audit-state.json",
             checksum_audit_max_age_seconds=_positive_float_env(
@@ -245,11 +253,13 @@ def _bounded_percent(name: str, default: int) -> int:
     return value
 
 
-def _publish_heartbeat(
+def _post_heartbeat(
     config: WatchdogConfig,
+    watchdog_id: str,
+    result_name: str,
     checks: Sequence[_CheckResult],
 ) -> _CheckResult:
-    """Publish one heartbeat naming every check that failed.
+    """Publish one named heartbeat with its failed check names.
 
     The heartbeat is what proves the watchdog itself is alive, so it reports the run
     even when checks failed.
@@ -266,7 +276,7 @@ def _publish_heartbeat(
     failed_checks = [check.name for check in checks if not check.ok]
     body = json.dumps(
         {
-            "watchdogId": "chirpstack-archive",
+            "watchdogId": watchdog_id,
             "time": observed_at,
             "healthy": not failed_checks,
             "failedChecks": failed_checks,
@@ -292,18 +302,35 @@ def _publish_heartbeat(
         if status_code != 204:
             raise RuntimeError(f"heartbeat endpoint returned HTTP {status_code}")
         return _CheckResult(
-            "external-heartbeat",
+            result_name,
             True,
             "cluster heartbeat accepted with HTTP 204",
             {"observed_at": observed_at, "status_code": status_code},
         )
     except Exception as exc:
         return _CheckResult(
-            "external-heartbeat",
+            result_name,
             False,
             f"cluster heartbeat failed: {type(exc).__name__}: {exc}",
             {"observed_at": observed_at, "error_type": type(exc).__name__},
         )
+
+
+def _publish_heartbeats(
+    config: WatchdogConfig, checks: Sequence[_CheckResult]
+) -> tuple[_CheckResult, _CheckResult]:
+    """Publish backup health separately before the aggregate archive health."""
+
+    backup = next((check for check in checks if check.name == "archive-backup"), None)
+    if backup is None:
+        backup = _CheckResult("archive-backup", False, "backup check was not collected", {})
+    backup_publish = _post_heartbeat(
+        config, "chirpstack-archive-backup", "archive-backup-heartbeat", (backup,)
+    )
+    aggregate_publish = _post_heartbeat(
+        config, "chirpstack-archive", "external-heartbeat", (*checks, backup_publish)
+    )
+    return backup_publish, aggregate_publish
 
 
 def _send_check(config: WatchdogConfig, check: _CheckResult) -> None:
@@ -400,7 +427,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     for check in checks:
         _send_check(config, check)
-    checks.append(_publish_heartbeat(config, checks))
+    checks.extend(_publish_heartbeats(config, checks))
     healthy = all(check.ok for check in checks)
     print(
         json.dumps(

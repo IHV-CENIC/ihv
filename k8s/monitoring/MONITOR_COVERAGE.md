@@ -43,44 +43,46 @@ email. Latest-run failures and last-success outages retain notification ownershi
 `IHVCronJobLastSuccessStale` is authoritative for scheduled-service outages. Its grace window
 for a CronJob that has never succeeded equals the listed maximum age.
 
-| Namespace         | CronJob                              | Schedule         | Maximum last-success age             | Prior/custom monitor                                                  |
-| ----------------- | ------------------------------------ | ---------------- | ------------------------------------ | --------------------------------------------------------------------- |
-| `nrp-thingsboard` | `ihv-chirpstack-archive-deadman`     | Every minute     | 180 seconds, dedicated critical rule | Direct SMTP dead-man                                                  |
-| `nrp-thingsboard` | `ihv-prometheus-alert-email`         | Every minute     | 420 seconds, dedicated critical rule | External monitor and Alertmanager                                     |
-| `ihv-cenic`       | `cvat-import-worker-autoscaler`      | Every minute     | 10 minutes                           | Generic cluster Job monitoring only                                   |
-| `ihv-cenic`       | `ihv-purpleair-sync`                 | Every 10 minutes | 30 minutes                           | Generic cluster Job monitoring only                                   |
-| `ihv-cenic`       | `map-dagster-run-pod-health`         | Every 10 minutes | 30 minutes                           | Wrapper SMTP and S3 diagnostics                                       |
-| `ihv-cenic`       | `map-postgis-tls-health`             | Every 15 minutes | 30 minutes                           | Active database certificate expiry                                    |
-| `ihv-cenic`       | `map-postgis-native-reload-health`   | Every 15 minutes | 30 minutes                           | Native certificate reload health                                      |
-| `ihv-cenic`       | `cvat-postgres-tls-health`           | Every 15 minutes | 30 minutes                           | Certificate expiry and reload health; suspended before source rollout |
-| `nrp-thingsboard` | `influxdb-metadata-snapshot`         | Every 15 minutes | 45 minutes                           | InfluxDB chart watchdog path                                          |
-| `nrp-thingsboard` | `influxdb-metadata-snapshot-central` | Every 15 minutes | 45 minutes                           | InfluxDB chart watchdog path                                          |
-| `nrp-thingsboard` | `influxdb-watchdog`                  | Minutes 7 and 37 | 3 hours                              | InfluxDB chart watchdog path                                          |
-| `nrp-thingsboard` | `influxdb-snapshot-check-west`       | Minutes 7 and 37 | 3 hours                              | InfluxDB chart watchdog path                                          |
-| `nrp-thingsboard` | `influxdb-snapshot-check-central`    | Minutes 7 and 37 | 3 hours                              | InfluxDB chart watchdog path                                          |
-| `ihv-cenic`       | `ihv-cephfs-free-space-health`       | Hourly           | 3 hours                              | Wrapper SMTP and S3 diagnostics                                       |
-| `ihv-cenic`       | `ihv-weather-gov-observation-sync`   | Hourly           | 3 hours                              | Generic cluster Job monitoring only                                   |
-| `nrp-thingsboard` | `influxdb-standby-reconcile`         | Hourly           | 3 hours                              | InfluxDB chart reconciliation path                                    |
-| `ihv-cenic`       | `direct-odm-state-backup-s3`         | Daily 09:11 UTC  | 30 hours                             | Verified S3 approval and history archive                              |
-| `ihv-cenic`       | `direct-odm-state-backup-pacific`    | Daily 09:21 UTC  | 30 hours                             | Verified Pacific approval and history archive                         |
-| `ihv-cenic`       | `jhub-proxy-restart`                 | Daily            | 30 hours                             | Wrapper SMTP and S3 diagnostics                                       |
-| `nrp-thingsboard` | `influxdb-backup`                    | Daily            | 30 hours                             | InfluxDB chart backup path                                            |
-| `nrp-thingsboard` | `influxdb-backup-central`            | Daily            | 30 hours                             | InfluxDB chart backup path                                            |
-| `nrp-thingsboard` | `thingsboard-native-postgres-backup` | Daily            | 30 hours                             | Generic cluster Job monitoring only                                   |
-| `ihv-cenic`       | `ihv-reference-ingest-nightly`       | Daily            | 40 hours                             | Generic cluster Job monitoring only                                   |
-| `ihv-cenic`       | `ihv-sort-unsorted-nightly`          | Daily            | 40 hours                             | Wrapper SMTP and S3 diagnostics                                       |
-| `ihv-cenic`       | `ihv-s3-to-cephfs-nightly`           | Daily            | 50 hours                             | Wrapper SMTP and S3 diagnostics                                       |
-| `ihv-cenic`       | `cephfs-webdav-restart`              | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                       |
-| `ihv-cenic`       | `dagster-webdav-restart`             | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                       |
-| `ihv-cenic`       | `ihv-mcp-restart`                    | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                       |
-| `ihv-cenic`       | `jhub-hub-restart`                   | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                       |
-| `ihv-cenic`       | `map-dagster-restart`                | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                       |
-| `ihv-cenic`       | `map-postgis-restart`                | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                       |
-| `ihv-cenic`       | `map-stac-api-restart`               | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                       |
-| `ihv-cenic`       | `qdrant-restart`                     | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                       |
-| `nrp-thingsboard` | `influxdb-restore-drill`             | Weekly           | 8 days                               | InfluxDB chart restore-drill path                                     |
-| `nrp-thingsboard` | `influxdb-restore-drill-central`     | Weekly           | 8 days                               | InfluxDB chart restore-drill path                                     |
-| `nrp-thingsboard` | `ihv-cluster-node-review`            | Monday 16:00 UTC | 8 days                               | Node registry review deadlines                                        |
+| Namespace         | CronJob                                 | Schedule         | Maximum last-success age             | Prior/custom monitor                                                  |
+| ----------------- | --------------------------------------- | ---------------- | ------------------------------------ | --------------------------------------------------------------------- |
+| `nrp-thingsboard` | `ihv-chirpstack-archive-deadman`        | Every minute     | 180 seconds, dedicated critical rule | Direct SMTP dead-man                                                  |
+| `nrp-thingsboard` | `ihv-chirpstack-archive-backup-deadman` | Every minute     | 180 seconds, dedicated critical rule | Encrypted archive backup state                                        |
+| `ihv-cenic`       | `chirpstack-archive-backup-east`        | Every hour       | 3 hours, dedicated critical rule     | East CephFS encrypted archive copy                                    |
+| `nrp-thingsboard` | `ihv-prometheus-alert-email`            | Every minute     | 420 seconds, dedicated critical rule | External monitor and Alertmanager                                     |
+| `ihv-cenic`       | `cvat-import-worker-autoscaler`         | Every minute     | 10 minutes                           | Generic cluster Job monitoring only                                   |
+| `ihv-cenic`       | `ihv-purpleair-sync`                    | Every 10 minutes | 30 minutes                           | Generic cluster Job monitoring only                                   |
+| `ihv-cenic`       | `map-dagster-run-pod-health`            | Every 10 minutes | 30 minutes                           | Wrapper SMTP and S3 diagnostics                                       |
+| `ihv-cenic`       | `map-postgis-tls-health`                | Every 15 minutes | 30 minutes                           | Active database certificate expiry                                    |
+| `ihv-cenic`       | `map-postgis-native-reload-health`      | Every 15 minutes | 30 minutes                           | Native certificate reload health                                      |
+| `ihv-cenic`       | `cvat-postgres-tls-health`              | Every 15 minutes | 30 minutes                           | Certificate expiry and reload health; suspended before source rollout |
+| `nrp-thingsboard` | `influxdb-metadata-snapshot`            | Every 15 minutes | 45 minutes                           | InfluxDB chart watchdog path                                          |
+| `nrp-thingsboard` | `influxdb-metadata-snapshot-central`    | Every 15 minutes | 45 minutes                           | InfluxDB chart watchdog path                                          |
+| `nrp-thingsboard` | `influxdb-watchdog`                     | Minutes 7 and 37 | 3 hours                              | InfluxDB chart watchdog path                                          |
+| `nrp-thingsboard` | `influxdb-snapshot-check-west`          | Minutes 7 and 37 | 3 hours                              | InfluxDB chart watchdog path                                          |
+| `nrp-thingsboard` | `influxdb-snapshot-check-central`       | Minutes 7 and 37 | 3 hours                              | InfluxDB chart watchdog path                                          |
+| `ihv-cenic`       | `ihv-cephfs-free-space-health`          | Hourly           | 3 hours                              | Wrapper SMTP and S3 diagnostics                                       |
+| `ihv-cenic`       | `ihv-weather-gov-observation-sync`      | Hourly           | 3 hours                              | Generic cluster Job monitoring only                                   |
+| `nrp-thingsboard` | `influxdb-standby-reconcile`            | Hourly           | 3 hours                              | InfluxDB chart reconciliation path                                    |
+| `ihv-cenic`       | `direct-odm-state-backup-s3`            | Daily 09:11 UTC  | 30 hours                             | Verified S3 approval and history archive                              |
+| `ihv-cenic`       | `direct-odm-state-backup-pacific`       | Daily 09:21 UTC  | 30 hours                             | Verified Pacific approval and history archive                         |
+| `ihv-cenic`       | `jhub-proxy-restart`                    | Daily            | 30 hours                             | Wrapper SMTP and S3 diagnostics                                       |
+| `nrp-thingsboard` | `influxdb-backup`                       | Daily            | 30 hours                             | InfluxDB chart backup path                                            |
+| `nrp-thingsboard` | `influxdb-backup-central`               | Daily            | 30 hours                             | InfluxDB chart backup path                                            |
+| `nrp-thingsboard` | `thingsboard-native-postgres-backup`    | Daily            | 30 hours                             | Generic cluster Job monitoring only                                   |
+| `ihv-cenic`       | `ihv-reference-ingest-nightly`          | Daily            | 40 hours                             | Generic cluster Job monitoring only                                   |
+| `ihv-cenic`       | `ihv-sort-unsorted-nightly`             | Daily            | 40 hours                             | Wrapper SMTP and S3 diagnostics                                       |
+| `ihv-cenic`       | `ihv-s3-to-cephfs-nightly`              | Daily            | 50 hours                             | Wrapper SMTP and S3 diagnostics                                       |
+| `ihv-cenic`       | `cephfs-webdav-restart`                 | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                       |
+| `ihv-cenic`       | `dagster-webdav-restart`                | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                       |
+| `ihv-cenic`       | `ihv-mcp-restart`                       | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                       |
+| `ihv-cenic`       | `jhub-hub-restart`                      | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                       |
+| `ihv-cenic`       | `map-dagster-restart`                   | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                       |
+| `ihv-cenic`       | `map-postgis-restart`                   | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                       |
+| `ihv-cenic`       | `map-stac-api-restart`                  | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                       |
+| `ihv-cenic`       | `qdrant-restart`                        | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                       |
+| `nrp-thingsboard` | `influxdb-restore-drill`                | Weekly           | 8 days                               | InfluxDB chart restore-drill path                                     |
+| `nrp-thingsboard` | `influxdb-restore-drill-central`        | Weekly           | 8 days                               | InfluxDB chart restore-drill path                                     |
+| `nrp-thingsboard` | `ihv-cluster-node-review`               | Monday 16:00 UTC | 8 days                               | Node registry review deadlines                                        |
 
 ## Direct metric replacements
 

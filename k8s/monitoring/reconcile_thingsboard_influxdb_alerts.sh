@@ -17,6 +17,7 @@ readonly PUBLIC_API_MANIFEST="${SCRIPT_DIR}/influx-public-api.yaml"
 readonly RESOURCE_MANIFEST="${SCRIPT_DIR}/pod-resource-alerts.yaml"
 readonly BRIDGE_MANIFEST="${SCRIPT_DIR}/prometheus-email-bridge.yaml"
 readonly DEADMAN_MANIFEST="${SCRIPT_DIR}/chirpstack-archive-deadman.yaml"
+readonly BACKUP_DEADMAN_MANIFEST="${SCRIPT_DIR}/chirpstack-archive-backup-deadman.yaml"
 readonly SMTP_SOURCE_NAMESPACE="${SMTP_SOURCE_NAMESPACE:-ihv-cenic}"
 readonly SMTP_SOURCE_SECRET="${SMTP_SOURCE_SECRET:-jhub-hub-restart-email}"
 readonly SMTP_TARGET_SECRET="ihv-prometheus-email-smtp"
@@ -95,16 +96,19 @@ kubectl apply --dry-run=server -f "${PUBLIC_API_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${CRONJOB_MONITOR_MANIFEST}" >/dev/null
 kubectl apply --dry-run=client -f "${BRIDGE_MANIFEST}" >/dev/null
 kubectl apply --dry-run=client -f "${DEADMAN_MANIFEST}" >/dev/null
+kubectl apply --dry-run=client -f "${BACKUP_DEADMAN_MANIFEST}" >/dev/null
 sync_smtp_secret
 sync_deadman_token_secret
 kubectl apply -f "${RESOURCE_MANIFEST}"
 kubectl apply -f "${MANIFEST}"
 kubectl apply -f "${PUBLIC_API_MANIFEST}"
-kubectl apply -f "${CRONJOB_MONITOR_MANIFEST}"
 kubectl apply -f "${BRIDGE_MANIFEST}"
 kubectl apply -f "${DEADMAN_MANIFEST}"
+kubectl apply -f "${BACKUP_DEADMAN_MANIFEST}"
+kubectl apply -f "${CRONJOB_MONITOR_MANIFEST}"
 kubectl apply --dry-run=server -f "${BRIDGE_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${DEADMAN_MANIFEST}" >/dev/null
+kubectl apply --dry-run=server -f "${BACKUP_DEADMAN_MANIFEST}" >/dev/null
 kubectl -n "${NAMESPACE}" get \
   service/ihv-influxdb-standby-metrics \
   servicemonitor/ihv-influxdb-primary \
@@ -115,4 +119,5 @@ kubectl -n "${NAMESPACE}" get \
   secret/ihv-prometheus-email-smtp \
   cronjob/ihv-prometheus-alert-email \
   secret/ihv-chirpstack-archive-deadman-token \
-  cronjob/ihv-chirpstack-archive-deadman
+  cronjob/ihv-chirpstack-archive-deadman \
+  cronjob/ihv-chirpstack-archive-backup-deadman

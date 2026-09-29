@@ -1,6 +1,7 @@
 """Catch accepted but unstored telemetry at the archive delivery interface."""
 
 from dataclasses import replace
+import json
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -69,6 +70,65 @@ def test_http_acceptance_does_not_settle_missing_storage(monkeypatch):
     )
     assert len(posts) == 2, "A delayed successful write must not be posted again"
     saved["f_cnt"][0]["ts"] += 1
+    assert not thingsboard_verification.is_stored(
+        item, server="https://tb.example", device_token="device-token", api_key="read-key"
+    )
+
+
+@pytest.mark.parametrize("source", ["0" + "1234567890" * 4 + "12345", "00123", "0000"])
+def test_replay_preserves_leading_zero_numeric_text(monkeypatch, source):
+    """A stored numeric form cannot settle until exact source text is also stored."""
+    normalized = source.lstrip("0") or "0"
+    item = replace(replay_item(), sink="thingsboard", object={"payload": source})
+    integrations = DeviceIntegrations(
+        variables={"ThingsBoardAccessToken": "device-token"},
+        configurations={"thingsboard": {"server": "https://tb.example"}},
+    )
+    thingsboard_verification._named_device_id.cache_clear()
+    record = thingsboard_telemetry(item)[0]
+    timestamp = record["ts"]
+    saved = {
+        key: [{"ts": timestamp, "value": str(value)}]
+        for key, value in record["values"].items()
+        if key != "ihv_archive_exact_data_payload"
+    }
+    saved["data_payload"][0]["value"] = normalized
+    posts = []
+
+    def read(url, **kwargs):
+        if "/api/tenant/devices?" in url:
+            return {"id": {"id": "device-id"}}
+        if "/credentials" in url:
+            return {"credentialsType": "ACCESS_TOKEN", "credentialsId": "device-token"}
+        return saved
+
+    def post(url, **kwargs):
+        posts.append(url)
+        if url.endswith("/telemetry"):
+            body = json.loads(kwargs["payload"])
+            values = body[0]["values"]
+            for key, value in values.items():
+                stored = normalized if key == "data_payload" else str(value)
+                saved[key] = [{"ts": timestamp, "value": stored}]
+        return HttpResponse(200, b"")
+
+    monkeypatch.setattr(delivery_sinks.http_transport, "get_json", read)
+    monkeypatch.setattr(delivery_sinks.http_transport, "post_bytes", post)
+    assert not thingsboard_verification.is_stored(
+        item, server="https://tb.example", device_token="device-token", api_key="read-key"
+    )
+    assert (
+        delivery_sinks.deliver(
+            item,
+            integrations,
+            postgres_http_path_suffix="/chirpstack-integration",
+            thingsboard_api_key="read-key",
+        )
+        == 200
+    )
+    assert len(posts) == 2
+    assert saved["ihv_archive_exact_data_payload"][0]["value"] == "s:" + source
+    saved["ihv_archive_exact_data_payload"][0]["value"] = "s:wrong"
     assert not thingsboard_verification.is_stored(
         item, server="https://tb.example", device_token="device-token", api_key="read-key"
     )

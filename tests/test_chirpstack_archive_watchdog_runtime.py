@@ -56,9 +56,10 @@ def test_main_emits_every_check_to_transition_alert_path(
     monkeypatch.setattr(watchdog, "_send_check", lambda _config, check: sent.append(check))
     monkeypatch.setattr(
         watchdog,
-        "_publish_heartbeat",
-        lambda _config, _checks: watchdog_contracts.CheckResult(
-            "external-heartbeat", True, "accepted", {}
+        "_publish_heartbeats",
+        lambda _config, _checks: (
+            watchdog_contracts.CheckResult("archive-backup-heartbeat", True, "accepted", {}),
+            watchdog_contracts.CheckResult("external-heartbeat", True, "accepted", {}),
         ),
     )
 
@@ -96,20 +97,94 @@ def test_heartbeat_publishes_bounded_health_without_exposing_token(
         return Response()
 
     monkeypatch.setattr(watchdog.urllib.request, "urlopen", open_request)
-    result = watchdog._publish_heartbeat(
+    result = watchdog._publish_heartbeats(
         config,
-        [watchdog_contracts.CheckResult("mqtt-bridge", False, "down", {"secret": "omit"})],
+        [
+            watchdog_contracts.CheckResult("mqtt-bridge", False, "down", {"secret": "omit"}),
+            watchdog_contracts.CheckResult("archive-backup", True, "fresh", {}),
+        ],
     )
 
-    request = requests[0]
-    assert isinstance(request.data, bytes)
-    payload = json.loads(request.data)
-    assert result.ok
-    assert payload["watchdogId"] == "chirpstack-archive"
-    assert payload["healthy"] is False
-    assert payload["failedChecks"] == ["mqtt-bridge"]
-    assert b"heartbeat-secret" not in request.data
-    assert request.headers["Authorization"] == "Bearer heartbeat-secret"
+    assert len(requests) == 2
+    backup, aggregate = [json.loads(request.data) for request in requests]
+    assert all(item.ok for item in result)
+    assert backup["watchdogId"] == "chirpstack-archive-backup"
+    assert backup["healthy"] is True
+    assert backup["failedChecks"] == []
+    assert aggregate["watchdogId"] == "chirpstack-archive"
+    assert aggregate["healthy"] is False
+    assert aggregate["failedChecks"] == ["mqtt-bridge"]
+    for request in requests:
+        assert isinstance(request.data, bytes)
+        assert b"heartbeat-secret" not in request.data
+        assert request.headers["Authorization"] == "Bearer heartbeat-secret"
+
+
+def test_backup_failure_has_its_own_heartbeat(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep backup failure visible when another archive check already fails."""
+
+    requests: list[Request] = []
+
+    class Response:
+        status = 204
+
+        def __enter__(self) -> "Response":
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+    def open_request(request: Request, *, timeout: int) -> Response:
+        requests.append(request)
+        return Response()
+
+    monkeypatch.setattr(watchdog.urllib.request, "urlopen", open_request)
+    result = watchdog._publish_heartbeats(
+        watchdog_config(tmp_path),
+        [
+            watchdog_contracts.CheckResult("checksum-audit", False, "overdue", {}),
+            watchdog_contracts.CheckResult("archive-backup", False, "failed", {}),
+        ],
+    )
+    payloads = [json.loads(request.data) for request in requests]
+    assert not payloads[0]["healthy"]
+    assert payloads[0]["failedChecks"] == ["archive-backup"]
+    assert payloads[1]["failedChecks"] == ["checksum-audit", "archive-backup"]
+    assert all(item.ok for item in result)
+
+
+def test_backup_heartbeat_transport_failure_fails_aggregate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Report a backup heartbeat publish failure through the aggregate heartbeat."""
+
+    requests: list[Request] = []
+
+    class Response:
+        status = 204
+
+        def __enter__(self) -> "Response":
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+    def open_request(request: Request, *, timeout: int) -> Response:
+        requests.append(request)
+        if len(requests) == 1:
+            raise TimeoutError("backup heartbeat timeout")
+        return Response()
+
+    monkeypatch.setattr(watchdog.urllib.request, "urlopen", open_request)
+    backup, aggregate = watchdog._publish_heartbeats(
+        watchdog_config(tmp_path),
+        [watchdog_contracts.CheckResult("archive-backup", True, "fresh", {})],
+    )
+    assert not backup.ok
+    assert aggregate.ok
+    assert json.loads(requests[1].data)["failedChecks"] == ["archive-backup-heartbeat"]
 
 
 def test_launchagent_and_deployer_contract() -> None:

@@ -94,6 +94,18 @@ class WatchdogCheckConfig(Protocol):
         ...
 
     @property
+    def archive_backup_state_file(self) -> Path:
+        """Return the encrypted archive backup state path."""
+
+        ...
+
+    @property
+    def archive_backup_max_age_seconds(self) -> float:
+        """Return the deadline since the last verified archive backup."""
+
+        ...
+
+    @property
     def checksum_audit_state_file(self) -> Path:
         """Return the separate weekly checksum-audit state path."""
 

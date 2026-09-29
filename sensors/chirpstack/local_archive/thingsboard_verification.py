@@ -2,6 +2,7 @@
 
 Device identity must match the configured access token. Reads span the source timestamp,
 then match it exactly; a zero-width query does not return stored ThingsBoard values.
+Leading-zero decimal text requires an exact prefixed companion as well as the original key.
 """
 
 from __future__ import annotations
@@ -13,7 +14,11 @@ from urllib.parse import urlencode
 
 from sensors import http_transport
 from sensors.chirpstack.local_archive.delivery_contracts import ReplayItem
-from sensors.chirpstack.local_archive.payloads import thingsboard_telemetry
+from sensors.chirpstack.local_archive.payloads import (
+    EXACT_NUMERIC_TEXT_PREFIX,
+    leading_zero_decimal_text,
+    thingsboard_telemetry,
+)
 
 
 def is_stored(
@@ -59,13 +64,30 @@ def is_stored(
         if row.get("ts") == timestamp and not _same_value(row.get("value"), item.f_cnt):
             raise ValueError("ThingsBoard source timestamp has a different packet counter")
     return all(
-        any(
-            row.get("ts") == timestamp and _same_value(row.get("value"), value)
-            for row in rows.get(key, [])
-            if isinstance(row, dict)
-        )
+        _source_value_is_stored(rows.get(key, []), key, value, timestamp, expected)
         for key, value in expected.items()
     )
+
+
+def _source_value_is_stored(
+    rows: object,
+    key: str,
+    value: Any,
+    timestamp: int,
+    expected: dict[str, Any],
+) -> bool:
+    """Require the original key and a lossless companion when storage strips zeroes."""
+
+    if not isinstance(rows, list):
+        return False
+    exact_rows = [row for row in rows if isinstance(row, dict) and row.get("ts") == timestamp]
+    if any(_same_value(row.get("value"), value) for row in exact_rows):
+        return True
+    companion_key = f"{EXACT_NUMERIC_TEXT_PREFIX}{key}"
+    if companion_key not in expected or not leading_zero_decimal_text(value):
+        return False
+    normalized = value.lstrip("0") or "0"
+    return any(str(row.get("value")) == normalized for row in exact_rows)
 
 
 def _device_id(server: str, name: str, token: str, api_key: str, identifier: str = "") -> str:

@@ -48,6 +48,26 @@ def test_heartbeat_evaluation_uses_cluster_received_age() -> None:
     assert "180.1s old" in stale_summary
 
 
+def test_backup_identity_evaluates_independently() -> None:
+    """Accept only the dedicated backup identity for backup dead-man runs."""
+
+    payload = {
+        "watchdogId": "chirpstack-archive-backup",
+        "observedAt": "2026-08-21T23:00:00Z",
+        "receivedAt": "2026-08-21T23:00:00Z",
+        "ageSeconds": 1,
+        "healthy": False,
+        "failedChecks": ["archive-backup"],
+    }
+    healthy, summary = deadman.evaluate_heartbeat(
+        payload, 180, expected_watchdog_id="chirpstack-archive-backup"
+    )
+    assert not healthy
+    assert "archive-backup" in summary
+    with pytest.raises(ValueError, match="wrong watchdogId"):
+        deadman.evaluate_heartbeat(payload, 180)
+
+
 @pytest.mark.parametrize(
     "payload",
     [
@@ -341,6 +361,30 @@ def test_reconciler_copies_only_heartbeat_token_and_uses_deadman_image() -> None
     assert "ihv-chirpstack-archive-deadman-token" in source
     assert "SENSOR_INGESTION_TOKEN: .data.SENSOR_INGESTION_TOKEN" in source
     assert not hasattr(deadman, "_positive_float")
+
+
+def test_backup_deadman_has_separate_state_and_shared_token() -> None:
+    """Read backup health with a distinct dead-man state and the existing narrow token."""
+
+    path = ROOT / "k8s/monitoring/chirpstack-archive-backup-deadman.yaml"
+    documents = [document for document in yaml.safe_load_all(path.read_text()) if document]
+    role = next(document for document in documents if document["kind"] == "Role")
+    cronjob = next(document for document in documents if document["kind"] == "CronJob")
+    container = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    environment = {
+        entry["name"]: entry["value"] for entry in container["env"] if "value" in entry
+    }
+
+    assert role["rules"][0]["resourceNames"] == ["ihv-chirpstack-archive-backup-deadman"]
+    assert environment["DEADMAN_WATCHDOG_ID"] == "chirpstack-archive-backup"
+    assert environment["DEADMAN_RESOURCE_NAME"] == "chirpstack-archive-backup-watchdog"
+    assert environment["DEADMAN_STATE_OWNER"] == "ihv-chirpstack-archive-backup-deadman"
+    assert environment["DEADMAN_HEARTBEAT_STATUS_URL"].endswith(
+        "watchdog_id=chirpstack-archive-backup"
+    )
+    assert container["envFrom"][-1] == {
+        "secretRef": {"name": "ihv-chirpstack-archive-deadman-token"}
+    }
 
 
 def test_delayed_healthy_observation_cannot_send_recovery(monkeypatch):

@@ -8,6 +8,7 @@ and replay decoding deterministic and unit-testable.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from enum import StrEnum
 from typing import Any
 
@@ -15,6 +16,7 @@ from common.time_helpers import (
     format_unix_timestamp_ms,
     parse_aware_rfc3339_utc as _parse_aware_rfc3339_utc,
 )
+from sensors.thingsboard.apogee_uv_records import parse_uv_w_m2
 
 
 class MilesightFamily(StrEnum):
@@ -38,7 +40,17 @@ class HistoricalRecord:
     """Represent one decoded observation at its original device timestamp."""
 
     timestamp_ms: int
-    values: dict[str, int | float]
+    values: dict[str, int | float | str]
+
+
+@dataclass(frozen=True)
+class Sdi12HistoryEntry:
+    """Keep one SDI-12 datalog entry intact until its sensor payload is decoded."""
+
+    timestamp_ms: int
+    battery_mv: int
+    payload_version: int
+    sensor_payload: bytes
 
 
 def parse_utc_timestamp(value: str) -> int:
@@ -136,7 +148,7 @@ def decode_milesight_history(
             raise ValueError(f"Invalid {family.value} history channel header")
         timestamp_ms = int.from_bytes(record[2:6], "little") * 1000
         if family is MilesightFamily.EM500_CO2:
-            values: dict[str, int | float] = {
+            values: dict[str, int | float | str] = {
                 "data_co2": int.from_bytes(record[6:8], "little"),
                 "data_pressure": int.from_bytes(record[8:10], "little") / 10,
                 "data_temperature": int.from_bytes(record[10:12], "little", signed=True) / 10,
@@ -149,7 +161,7 @@ def decode_milesight_history(
 
 
 def decode_se01_history(payload: bytes) -> list[HistoricalRecord]:
-    """Decode SE01 FPort 3 records at their embedded observation timestamps."""
+    """Decode SE01 FPort 3 records to flattened sink keys at device timestamps."""
 
     record_size = 11
     if not payload or len(payload) % record_size:
@@ -169,46 +181,162 @@ def decode_se01_history(payload: bytes) -> list[HistoricalRecord]:
             HistoricalRecord(
                 timestamp_ms=timestamp * 1_000,
                 values={
-                    "water_SOIL": int.from_bytes(record[0:2], "big", signed=True) / 100,
-                    "temp_SOIL": int.from_bytes(record[2:4], "big", signed=True) / 100,
-                    "conduct_SOIL": (int.from_bytes(record[4:6], "big") & 0x0FFF) / 10,
+                    "data_water_SOIL": int.from_bytes(record[0:2], "big", signed=True) / 100,
+                    "data_temp_SOIL": int.from_bytes(record[2:4], "big", signed=True) / 100,
+                    # FPort 2 sends the same field as an unscaled conductivity value.
+                    "data_conduct_SOIL": int.from_bytes(record[4:6], "big") & 0x0FFF,
                 },
             )
         )
     return records
 
 
+def decode_sdi12_history(payload: bytes) -> list[Sdi12HistoryEntry]:
+    """Parse concatenated SDI-12 FPort 3 entries at their embedded UTC times.
+
+    Each entry holds a four-byte Unix timestamp, one payload-length byte, two
+    battery bytes, one version byte, and the sensor's opaque response. A separate
+    device-specific decoder must interpret that response before writing telemetry.
+    """
+
+    if not payload:
+        raise ValueError("SDI-12 history payload is empty")
+    entries: list[Sdi12HistoryEntry] = []
+    offset = 0
+    while offset < len(payload):
+        if len(payload) - offset < 5:
+            raise ValueError("SDI-12 history entry has an incomplete header")
+        timestamp = int.from_bytes(payload[offset : offset + 4], "big")
+        length = payload[offset + 4]
+        if timestamp == 0:
+            raise ValueError("SDI-12 history timestamp is zero")
+        if not 3 <= length <= 58:
+            raise ValueError(f"Invalid SDI-12 history entry length: {length}")
+        end = offset + 5 + length
+        if end > len(payload):
+            raise ValueError("SDI-12 history entry is truncated")
+        body = payload[offset + 5 : end]
+        entries.append(
+            Sdi12HistoryEntry(
+                timestamp_ms=timestamp * 1_000,
+                battery_mv=int.from_bytes(body[:2], "big"),
+                payload_version=body[2],
+                sensor_payload=body[3:],
+            )
+        )
+        offset = end
+    return entries
+
+
+def decode_sdi12_observation(device_name: str, entry: Sdi12HistoryEntry) -> HistoricalRecord:
+    """Decode a stored SDI response using the deployed unit 4–6 profile contract.
+
+    These three configured nodes use one `F1` command. The response length and
+    payload version must match that contract before a sink receives an observation.
+    """
+
+    if device_name not in {
+        "SDI-12-LS-US915-4",
+        "SDI-12-LS-US915-5",
+        "SDI-12-LS-US915-6",
+    }:
+        raise ValueError(f"Unsupported SDI-12 history device: {device_name}")
+    if entry.payload_version != 1:
+        raise ValueError(f"Unsupported SDI-12 history version: {entry.payload_version}")
+    payload = entry.sensor_payload
+    if len(payload) < 3 or payload[0] != 0xF1 or payload[1] != len(payload) - 2:
+        raise ValueError("SDI-12 history response has an invalid F1 length")
+    response_bytes = payload[2:]
+    if any(byte not in (9, 10, 13) and not 32 <= byte <= 126 for byte in response_bytes):
+        raise ValueError("SDI-12 history response has an invalid character")
+    response = "".join(
+        chr(byte) for byte in response_bytes if byte in (10, 13) or 32 <= byte <= 126
+    )
+    if not response:
+        raise ValueError("SDI-12 history response is empty")
+    battery_mv = entry.battery_mv & 0x7FFF
+    values: dict[str, int | float | str] = {
+        "data_EXTI_Trigger": "TRUE" if entry.battery_mv & 0x8000 else "FALSE",
+        "data_Payver": entry.payload_version,
+        "data_data_sum": response,
+        "data_Node_type": "SDI12-LS",
+    }
+    if battery_mv != 7_200:
+        values["data_BatV"] = battery_mv / 1_000
+    if device_name == "SDI-12-LS-US915-6":
+        uv_value = parse_uv_w_m2(response)
+        if uv_value is None:
+            raise ValueError("SDI-12 Apogee history has no UV-A measurement")
+        values["data_uv_a_irradiance_w_m2"] = uv_value
+    return HistoricalRecord(timestamp_ms=entry.timestamp_ms, values=values)
+
+
 def missing_thingsboard_records(
     records: list[HistoricalRecord],
     existing: dict[str, list[dict[str, Any]]],
 ) -> list[dict[str, Any]]:
-    """Return timestamped ThingsBoard writes containing only absent key/timestamp pairs."""
+    """Plan absent values and reject conflicts with stored telemetry."""
 
-    known = {
-        key: {
-            row.get("ts")
-            for row in rows
-            if isinstance(row, dict) and isinstance(row.get("ts"), int)
-        }
-        for key, rows in existing.items()
-    }
-    merged: dict[int, dict[str, int | float]] = {}
+    merged: dict[int, dict[str, int | float | str]] = {}
+    text_keys: dict[str, bool] = {}
     for record in records:
         target = merged.setdefault(record.timestamp_ms, {})
         for key, value in record.values.items():
+            is_text = isinstance(value, str)
+            if key in text_keys and text_keys[key] != is_text:
+                raise ValueError(f"Mixed recovered value types for {key}")
+            text_keys[key] = is_text
             if key in target and target[key] != value:
                 raise ValueError(
                     f"Conflicting recovered values for {key} at {record.timestamp_ms}"
                 )
             target[key] = value
 
+    known: dict[str, dict[int, Decimal | str]] = {}
+    for key, rows in existing.items():
+        if key not in text_keys:
+            continue
+        by_timestamp: dict[int, Decimal | str] = {}
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            timestamp = row.get("ts")
+            if not isinstance(timestamp, int) or isinstance(timestamp, bool):
+                continue
+            raw_value = row.get("value")
+            if text_keys[key]:
+                if not isinstance(raw_value, str):
+                    raise ValueError(f"Invalid stored value for {key} at {timestamp}")
+                stored_value: Decimal | str = raw_value
+            else:
+                try:
+                    stored_value = Decimal(str(raw_value))
+                except InvalidOperation as error:
+                    raise ValueError(
+                        f"Invalid stored value for {key} at {timestamp}"
+                    ) from error
+                if not stored_value.is_finite():
+                    raise ValueError(f"Invalid stored value for {key} at {timestamp}")
+            previous = by_timestamp.setdefault(timestamp, stored_value)
+            if previous != stored_value:
+                raise ValueError(f"Conflicting stored values for {key} at {timestamp}")
+        known[key] = by_timestamp
+
     planned: list[dict[str, Any]] = []
     for timestamp_ms, recovered_values in sorted(merged.items()):
-        values = {
-            key: value
-            for key, value in recovered_values.items()
-            if timestamp_ms not in known.get(key, set())
-        }
+        values: dict[str, int | float | str] = {}
+        for key, value in recovered_values.items():
+            if isinstance(value, str):
+                expected: Decimal | str = value
+            else:
+                expected = Decimal(str(value))
+                if not expected.is_finite():
+                    raise ValueError(f"Invalid recovered value for {key} at {timestamp_ms}")
+            stored = known.get(key, {}).get(timestamp_ms)
+            if stored is None:
+                values[key] = value
+            elif stored != expected:
+                raise ValueError(f"Conflicting stored value for {key} at {timestamp_ms}")
         if values:
             planned.append({"ts": timestamp_ms, "values": values})
     return planned
@@ -245,7 +373,10 @@ __all__ = [
     "DownlinkQuery",
     "HistoricalRecord",
     "MilesightFamily",
+    "Sdi12HistoryEntry",
     "decode_milesight_history",
+    "decode_sdi12_history",
+    "decode_sdi12_observation",
     "decode_se01_history",
     "dragino_time_range_query",
     "dragino_uplink_interval_command",

@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 from typing import Any, Mapping
@@ -290,6 +291,99 @@ def _nightly_upload_check(
     )
 
 
+def _archive_backup_check(
+    config: watchdog_contracts.WatchdogCheckConfig,
+    *,
+    now: datetime | None = None,
+) -> watchdog_contracts.CheckResult:
+    """Report a failed or overdue encrypted archive backup."""
+
+    path = config.archive_backup_state_file
+    if not path.exists():
+        return watchdog_contracts.CheckResult(
+            name="archive-backup",
+            ok=False,
+            summary="encrypted archive backup has not published state",
+            details={"state_recorded": False},
+        )
+    payload = _load_json_object(path)
+    status = str(payload.get("status", ""))
+    if status == "failing":
+        exit_code = payload.get("exit_code")
+        return watchdog_contracts.CheckResult(
+            name="archive-backup",
+            ok=False,
+            summary=f"encrypted archive backup failed with exit code {exit_code}",
+            details={
+                "status": status,
+                "exit_code": exit_code,
+                "failed_at": payload.get("failed_at"),
+            },
+        )
+    if status != "ok":
+        return watchdog_contracts.CheckResult(
+            name="archive-backup",
+            ok=False,
+            summary=f"encrypted archive backup has unsupported status {status!r}",
+            details={"status": status},
+        )
+    completed_at = str(payload.get("completed_at", ""))
+    try:
+        completed = _parse_aware_rfc3339_utc(completed_at)
+    except (TypeError, ValueError) as exc:
+        return watchdog_contracts.CheckResult(
+            name="archive-backup",
+            ok=False,
+            summary=f"encrypted archive backup has an invalid completion time: {exc}",
+            details={"status": status, "completed_at": completed_at},
+        )
+    backup_file = payload.get("backup_file")
+    backup_bytes = payload.get("bytes")
+    sha256 = payload.get("sha256")
+    valid_receipt = (
+        isinstance(backup_file, str)
+        and backup_file.endswith(".dump.age")
+        and isinstance(backup_bytes, int)
+        and not isinstance(backup_bytes, bool)
+        and backup_bytes > 0
+        and isinstance(sha256, str)
+        and re.fullmatch(r"[0-9a-f]{64}", sha256) is not None
+    )
+    observed_at = now or datetime.now(timezone.utc)
+    age_seconds = (observed_at - completed).total_seconds()
+    future_dated = age_seconds < 0
+    ok = (
+        valid_receipt
+        and not future_dated
+        and age_seconds <= config.archive_backup_max_age_seconds
+    )
+    if not valid_receipt:
+        summary = "encrypted archive backup state has an incomplete success receipt"
+    elif future_dated:
+        summary = "encrypted archive backup completion time is in the future"
+    elif not ok:
+        summary = (
+            f"encrypted archive backup is {age_seconds:.1f}s old "
+            f"(limit {config.archive_backup_max_age_seconds:.0f}s)"
+        )
+    else:
+        summary = f"encrypted archive backup verified {age_seconds:.1f}s ago"
+    return watchdog_contracts.CheckResult(
+        name="archive-backup",
+        ok=ok,
+        summary=summary,
+        details={
+            "status": status,
+            "completed_at": completed_at,
+            "backup_file": backup_file,
+            "bytes": backup_bytes,
+            "sha256": sha256,
+            "age_seconds": age_seconds,
+            "maximum_age_seconds": config.archive_backup_max_age_seconds,
+        },
+    )
+
+
 def _checksum_audit_check(
     config: watchdog_contracts.WatchdogCheckConfig,
     *,
@@ -502,6 +596,7 @@ def collect_checks(
             _disk_check(config, runner),
             _nextcloud_temp_file_check(config),
             _nightly_upload_check(config),
+            _archive_backup_check(config),
             _checksum_audit_check(config),
         ]
     )

@@ -39,6 +39,13 @@ Append each set name to its listed location to get the current source prefix.
 
 ## July 13 B North video source review
 
+September 28 decision: The paired video is oblique (reported gimbal pitch about −45°). Exclude
+it and frames extracted from it from orthomosaic processing under `ODM_QUALITY.md`. The held
+ODX rasters below are diagnostic evidence only; do not retry, mask, publish, or count them as
+coverage. Keep the original video and its catalog record for context. The historical processing
+hold remains recorded until the source-selection state is reconciled; it is not permission to
+submit another raster Job.
+
 On September 27, the sorted `DJI_202607131232_005` folder held one paired D/F video and two SRT
 files. All four current object sizes matched the saved acceptance inventory. The two current
 MP4 ETags differ from their old unsorted ETags after the copy. Both SRT ETags still match. This
@@ -235,9 +242,9 @@ differs. That count change is not proof of better optical quality or placement.
 
 The corrected preview still shows torn margins and warped lower-row texture. Central vine rows
 are recognizable, but camera calibration and row placement against independent control remain
-unverified. Keep this partial raster unpublished. Review camera calibration or obtain a capture
-with better cross-track overlap before testing a quality mask; then remeasure native valid
-pixels.
+unverified. Keep this partial raster unpublished. The September 28 oblique-capture exclusion
+ends this source's orthomosaic trial path; a quality mask or another pose correction does not
+change its eligibility.
 
 The
 [corrected-pose trial evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july13-bnorth-corrected-poses-20260928/evidence.tgz)

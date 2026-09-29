@@ -18,6 +18,47 @@ Reopen the node diagnosis on a natural recurrence. Capture namespace events, aff
 termination states, placement, and application logs before cleanup. Correlate available
 monitoring data with those timestamps. Do not infer node repair from replacement readiness.
 
+## September 28 transition check
+
+A later node-list readback shows `Ready=True` with a transition at 23:05:04 UTC on
+September 28. Network, GPU, and NVRM conditions also reported recovery near that time. One
+intermediate list showed a remediation `NoSchedule` taint; a later list did not. Current Pod
+snapshots in both IHV tenant namespaces contain no Pod on the node. Their event snapshots
+contain no matching node-specific event for this transition. These records show another state
+change but do not identify a tenant workload interruption or its node-side cause. Keep the
+original incident open and capture Pod evidence if a future IHV workload is affected.
+
+## September 28 field-capture interruption
+
+A later namespace-event snapshot found a live IHV workload on the node. Pod
+`map-field-capture-api-74fbc97d57-fcjjb` started its migration and API containers on
+`nautilus-ext-gpu01.fullerton.edu` at 23:29 UTC. It received `NodeNotReady` at 23:35:22 UTC.
+The taint eviction controller marked it for deletion at 23:37:24 UTC. Replacement Pod
+`map-field-capture-api-74fbc97d57-6dsb5` started on `pas.jack.net.internet2.edu` at 23:37 UTC.
+The Deployment became available at 23:37:54 UTC. Its replacement Pod is now Ready, and its
+current API log has successful `/healthz` responses. These records show workload interruption
+and replacement recovery. They do not establish the effect on user requests.
+
+An event for another field-capture Pod, `map-field-capture-api-74fbc97d57-qtkt4`, reports a
+`FailedKillPod` at 23:34:13 UTC. Calico could not delete its sandbox network because a request
+to the Kubernetes service IP `10.96.0.1:443` timed out. This is a node-network cleanup symptom,
+not a proven cause of the Ready transitions. Both old Pods were gone before this capture, so
+their termination states and application logs are unavailable. Cluster-wide node events are not
+readable with the tenant identity.
+
+A node-list snapshot shows another `Ready=True` transition at 00:22:38 UTC on September 29. The
+remediation `NoSchedule` taint was still present on the next readback. The normal probe
+template does not tolerate that taint, so no probe Job was launched. The node cause remains
+open. Retain its monitoring, Dagster health and steps, CVAT autoscaler, and weather-gov
+exclusions. Recheck each path after node stability returns; review by October 1. The event,
+node, replacement Pod, Deployment, and current log snapshots are in
+`/tmp/ihv-sections-1-2-20260928/node-review/`.
+
+Both review axes passed. We deployed the retained node record. The live ConfigMap matches the
+local registry byte for byte with SHA-256
+`6fdccccaa00fae7ddae38dbdfec9249387aff49dc16777138324a2c44e823a9c`. The review CronJob and
+Prometheus rule were unchanged. The deployed registry has 15 due records.
+
 ## JavaScript availability repair
 
 The live HPA allowed one JavaScript replica despite the Deployment's declared two replicas.

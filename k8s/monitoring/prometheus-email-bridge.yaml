@@ -109,6 +109,10 @@ spec:
                           - hcc-prp-c5038.unl.edu
                           - hcc-chase-shor-c4709.unl.edu
                           - starlightdtn108.scidmz.northwestern.edu
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: email-bridge
+                          - patternlab.calit2.optiputer.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532

@@ -173,6 +173,20 @@ The repository implementation has three complementary layers:
   integrations at cutover. Its writes use the original observation timestamp and stable
   device/event identities, making retries idempotent at each destination.
 
+ThingsBoard removes leading zeroes from ASCII decimal strings before storing telemetry, even
+when the JSON request holds a string. Replay keeps the original telemetry key for existing
+consumers. For a decimal string with leading zeroes, it also writes `ihv_archive_exact_<key>`
+as `s:<original text>` at the source timestamp. The nonnumeric prefix preserves the exact
+string. Storage verification requires both the original key and the exact companion before it
+settles delivery. The raw local archive always retains the original envelope.
+
+An isolated September 28 PostgreSQL restore matched all archived application and gateway
+payloads at its dump snapshot. See the
+[restore record](../storage/recovery/chirpstack-archive-restore-2026-09-28.md). A separate
+encrypted dump on the Studio external volume also passed off-host restore and full S3 byte
+readback. The daily backup wrapper and key-custody limits are in the
+[backup runbook](../storage/recovery/chirpstack-archive-backup.md).
+
 Both brokers use disk persistence and named data volumes. The primary broker upgrades delivery
 to its fixed, persistent archive bridge and queues QoS-0 source messages while that bridge is
 disconnected. The private broker delivers to the fixed archive subscriber at QoS 1. The unused
@@ -229,11 +243,13 @@ checks the primary and private Mosquitto containers, archive consumer, replay wo
 retained `$SYS/broker/connection/ihv-archive-bridge/state`. It checks application and gateway
 receipt age and QoS-0 rows after the durable-handoff cutoff. It checks delivery backlog
 count/age, blocked rows, and increases in container restart counts or container replacements.
-It also checks the host filesystem and both broker plus PostgreSQL data filesystems. Current
-thresholds are 180 seconds for receipt freshness and 300 rows or 300 seconds for outstanding
-delivery work. Any blocked delivery or 85% disk use also triggers an alert. A restart-count
-increase or container replacement alerts once and recovers on the next steady observation.
-Persistent failures remain failing until fixed.
+It checks the encrypted archive backup receipt for a failed run or a last success older than 36
+hours. A missing or invalid receipt also fails the separate `archive-backup` check. It also
+checks the host filesystem and both broker plus PostgreSQL data filesystems. Current thresholds
+are 180 seconds for receipt freshness and 300 rows or 300 seconds for outstanding delivery
+work. Any blocked delivery or 85% disk use also triggers an alert. A restart-count increase or
+container replacement alerts once and recovers on the next steady observation. Persistent
+failures remain failing until fixed.
 
 `sensors.chirpstack.local_archive.watchdog_contracts` owns the shared typed result,
 configuration, and command-runner contracts. `watchdog_compose_checks` owns Compose service and
@@ -277,6 +293,11 @@ suppressed. Its ServiceAccount can read and patch only that CronJob, and its Sec
 only the sensor-ingestion token. This detects a stopped LaunchAgent, unreachable Mac, failed
 heartbeat publisher, unavailable public heartbeat ingress, and unavailable heartbeat API
 without treating a single worker-to-public-ingress TLS failure as a Mac outage.
+
+The Mac also posts a `chirpstack-archive-backup` heartbeat with only the `archive-backup`
+check. `nrp-thingsboard/ihv-chirpstack-archive-backup-deadman` reads it each minute. Its
+separate Prometheus rule gives backup failures an alert identity even when the aggregate
+checksum audit is already failing.
 
 Deploy or refresh only the watchdog, without recreating any Compose service, with:
 
@@ -841,13 +862,30 @@ checks.
 
 Do not send Dragino `0x31` range requests yet. The pure builder and SE01 history decoder in
 `sensors/chirpstack/history_recovery.py` are covered against the vendor byte formats and the
-SE01 decoder now returns typed soil measurements at each embedded timestamp. The live SE01
-FPort 3 branch also works under ChirpStack 4.19 strict mode after declaring the vendor codec's
-previously implicit `data_sum` accumulator. The remaining boundary is the effectful replay:
-SDI-12 history decoding and idempotent writes into both telemetry sinks must preserve embedded
-timestamps before a bulk request is safe. Future storage remains enabled and behaviorally
-verified on SDI-12 units 4–6 and SE01 units 1–4. Bulk retransmission before the replay boundary
-is complete could still create duplicated or incorrectly timed data.
+SE01 decoder now returns the canonical `data_*` soil keys at each embedded timestamp. The live
+SE01 FPort 3 branch also works under ChirpStack 4.19 strict mode after declaring the vendor
+codec's previously implicit `data_sum` accumulator. The remaining boundary is the effectful
+replay: the pure SDI-12 parser preserves each vendor FPort 3 entry's embedded timestamp,
+battery, version, and sensor response. A pure unit 4–6 decoder now validates one `F1` response
+and emits the same flattened raw, battery, status, and UV keys as the deployed profiles. Its
+tests wrap retained FPort 2 bytes from all three nodes with a constructed history timestamp. No
+live SDI FPort 3 response has been decoded. A read-only audit decoded 1,077 retained SE01 FPort
+3 frames. Most embedded device times follow archive arrival; compare those times with canonical
+readings before replay. See the
+[SE01 archive audit](chirpstack/reconciliation/se01-fport3-archive-audit-2026-09-29.md). The
+deployed SE01 FPort 3 `DATALOG` divides conductivity by ten although the same raw field in
+FPort 2 stays unscaled. The pure replay decoder uses the FPort 2 scale for canonical
+`data_conduct_SOIL`. Live FPort 3 codec behavior and idempotent writes into both telemetry
+sinks must preserve embedded timestamps before a bulk request is safe. Future storage remains
+enabled and behaviorally verified on SDI-12 units 4–6 and SE01 units 1–4. Bulk retransmission
+before the replay boundary is complete could still create duplicated or incorrectly timed data.
+
+The shared ThingsBoard history planner compares an existing numeric value at each key and
+timestamp before it skips that value. It rejects a conflict or a malformed stored value. This
+guard also applies to Milesight history reconciliation. It does not check InfluxDB or prove
+that a bounded ThingsBoard read includes every stored record. The Milesight caller now splits
+raw reads when any key reaches the per-key limit. It fails if a one-millisecond window still
+reaches that limit, before planning writes or verifying them.
 
 Do not prompt SenseCAP S2103 devices for history. The current S210X guide limits its `0x7f`
 offline-packet examples to S2107. Its LoRaWAN downlink section documents only interval changes

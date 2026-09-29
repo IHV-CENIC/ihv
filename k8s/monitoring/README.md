@@ -268,6 +268,18 @@ timestamp is therefore the aggregate contract for the Mac checks. Those checks c
 Compose, receipt, backlog, disk, Nextcloud, and nightly upload. Failed-check names remain in
 the Job output for diagnosis.
 
+The watchdog also posts `chirpstack-archive-backup`, which contains only the `archive-backup`
+check. `ihv-chirpstack-archive-backup-deadman` reads that identity every minute. The separate
+`IHVChirpStackArchiveBackupStale` rule alerts after its last success is older than 180 seconds.
+This gives a new backup failure its own alert while another archive check is already failing.
+Both dead-men use the same 180-second receipt and observation age rule. A failed backup
+heartbeat post also fails the aggregate Mac heartbeat.
+
+The `ihv-cenic/chirpstack-archive-backup-east` CronJob copies encrypted files from West S3 to
+East CephFS each hour. `IHVChirpStackArchiveEastCopyStale` alerts when that Job has no
+successful run for three hours. Its own critical alert can fire while the Studio backup and its
+deadman remain healthy. The East readback Job mounts the claim without the West S3 Secret.
+
 The `nextcloud-temp-files` check is a standalone cached audit. It scans the local unsorted tree
 at most every six hours. It treats exact transfer chunks older than 24 hours as candidates. The
 audit marks a candidate as orphaned only when path, size, and nanosecond mtime remain

@@ -46,7 +46,7 @@ spec:
                   )
                   * on (namespace, job_name) group_left (owner_name)
                   max by (namespace, job_name, owner_name)
-                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(cephfs-webdav-restart|direct-odm-state-backup-s3|direct-odm-state-backup-pacific|cvat-import-worker-autoscaler|dagster-webdav-restart|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-cluster-node-review|ihv-mcp-restart|ihv-prometheus-alert-email|ihv-purpleair-sync|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-weather-gov-observation-sync|influxdb-backup|influxdb-backup-central|influxdb-metadata-snapshot|influxdb-metadata-snapshot-central|influxdb-restore-drill|influxdb-restore-drill-central|influxdb-standby-reconcile|influxdb-snapshot-check-west|influxdb-snapshot-check-central|influxdb-watchdog|jhub-hub-restart|jhub-proxy-restart|map-dagster-restart|map-dagster-run-pod-health|map-postgis-restart|map-postgis-tls-health|map-postgis-native-reload-health|cvat-postgres-tls-health|map-stac-api-restart|qdrant-restart|thingsboard-native-postgres-backup)"})
+                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(chirpstack-archive-backup-east|cephfs-webdav-restart|direct-odm-state-backup-s3|direct-odm-state-backup-pacific|cvat-import-worker-autoscaler|dagster-webdav-restart|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-chirpstack-archive-backup-deadman|ihv-cluster-node-review|ihv-mcp-restart|ihv-prometheus-alert-email|ihv-purpleair-sync|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-weather-gov-observation-sync|influxdb-backup|influxdb-backup-central|influxdb-metadata-snapshot|influxdb-metadata-snapshot-central|influxdb-restore-drill|influxdb-restore-drill-central|influxdb-standby-reconcile|influxdb-snapshot-check-west|influxdb-snapshot-check-central|influxdb-watchdog|jhub-hub-restart|jhub-proxy-restart|map-dagster-restart|map-dagster-run-pod-health|map-postgis-restart|map-postgis-tls-health|map-postgis-native-reload-health|cvat-postgres-tls-health|map-stac-api-restart|qdrant-restart|thingsboard-native-postgres-backup)"})
                 ),
                 "cronjob", "$1", "owner_name", "(.+)"
               )
@@ -68,6 +68,40 @@ spec:
             description: >-
               The cluster-side archive dead-man has not succeeded in 180 seconds. This covers a
               stale or unhealthy Mac watchdog heartbeat and dead-man scheduling or runtime failure.
+        - alert: IHVChirpStackArchiveBackupStale
+          expr: >-
+            ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-chirpstack-archive-backup-deadman"} > 180
+            or
+            absent(ihv:cronjob_last_success_time_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-chirpstack-archive-backup-deadman"})
+          for: 1m
+          labels:
+            cronjob: ihv-chirpstack-archive-backup-deadman
+            namespace: nrp-thingsboard
+            runbook: ihv-monitoring
+            severity: critical
+            team: ihv
+          annotations:
+            summary: Mac Studio encrypted archive backup has no fresh healthy report
+            description: >-
+              The backup dead-man has not succeeded in 180 seconds. Check the Mac backup state,
+              dedicated heartbeat, and backup dead-man Job before recovery.
+        - alert: IHVChirpStackArchiveEastCopyStale
+          expr: >-
+            ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob="chirpstack-archive-backup-east"} > 10800
+            or
+            absent(ihv:cronjob_last_success_time_seconds:max{namespace="ihv-cenic", cronjob="chirpstack-archive-backup-east"})
+          for: 2m
+          labels:
+            cronjob: chirpstack-archive-backup-east
+            namespace: ihv-cenic
+            runbook: ihv-monitoring
+            severity: critical
+            team: ihv
+          annotations:
+            summary: East ChirpStack archive backup has no recent verified copy run
+            description: >-
+              The East ciphertext copy Job has not succeeded in three hours. Check its Job,
+              East CephFS claim, and West S3 source before recovery.
         - alert: IHVPrometheusAlertEmailStale
           expr: >-
             ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-prometheus-alert-email"} > 420
@@ -238,7 +272,7 @@ spec:
                   )
                   * on (namespace, job_name) group_left (owner_name)
                   max by (namespace, job_name, owner_name)
-                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(direct-odm-state-backup-s3|direct-odm-state-backup-pacific|cvat-import-worker-autoscaler|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-cluster-node-review|ihv-purpleair-sync|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-weather-gov-observation-sync|map-dagster-run-pod-health|thingsboard-native-postgres-backup)"})
+                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(chirpstack-archive-backup-east|direct-odm-state-backup-s3|direct-odm-state-backup-pacific|cvat-import-worker-autoscaler|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-chirpstack-archive-backup-deadman|ihv-cluster-node-review|ihv-purpleair-sync|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-weather-gov-observation-sync|map-dagster-run-pod-health|thingsboard-native-postgres-backup)"})
                 ),
                 "cronjob", "$1", "owner_name", "(.+)"
               )

@@ -18,7 +18,10 @@ from sensors.chirpstack.client import (
 from sensors.chirpstack.history_recovery import (
     HistoricalRecord,
     MilesightFamily,
+    Sdi12HistoryEntry,
     decode_milesight_history,
+    decode_sdi12_history,
+    decode_sdi12_observation,
     decode_se01_history,
     dragino_time_range_query,
     dragino_uplink_interval_command,
@@ -208,12 +211,16 @@ def test_decodes_em500_pp_history_and_rejects_other_payload_shapes() -> None:
 
 
 def test_decodes_se01_history_at_embedded_timestamp() -> None:
-    """Recover typed soil values from single- and multi-record FPort 3 payloads."""
+    """Recover canonical soil keys from single- and multi-record FPort 3 payloads."""
 
     assert decode_se01_history(bytes.fromhex("03fd0adc000e806a86fbac")) == [
         HistoricalRecord(
             timestamp_ms=1_787_231_148_000,
-            values={"water_SOIL": 10.21, "temp_SOIL": 27.8, "conduct_SOIL": 1.4},
+            values={
+                "data_water_SOIL": 10.21,
+                "data_temp_SOIL": 27.8,
+                "data_conduct_SOIL": 14,
+            },
         )
     ]
     assert (
@@ -223,6 +230,171 @@ def test_decodes_se01_history_at_embedded_timestamp() -> None:
     assert decode_se01_history(bytes(11)) == []
     with pytest.raises(ValueError, match="Unsupported SE01 history mode"):
         decode_se01_history(bytes.fromhex("03fd0adc000e848a86fbac"))
+
+
+def test_decodes_archived_se01_fport3_frames_at_device_time() -> None:
+    """Use embedded time and the conductivity scale of the matching FPort 2 bytes."""
+
+    # FPort 2 at 06:01:51 carried 0x05a7, 0x0860, 0x0022 and reported 14.47, 21.44, 34.
+    assert decode_se01_history(bytes.fromhex("05a708600022806abb58f4")) == [
+        HistoricalRecord(
+            timestamp_ms=1_790_662_900_000,
+            values={
+                "data_water_SOIL": 14.47,
+                "data_temp_SOIL": 21.44,
+                "data_conduct_SOIL": 34,
+            },
+        )
+    ]
+    two_entries = bytes.fromhex("03b4097b000a806abb347703b4097b000a806abb35a3")
+    assert decode_se01_history(two_entries) == [
+        HistoricalRecord(
+            timestamp_ms=1_790_653_559_000,
+            values={
+                "data_water_SOIL": 9.48,
+                "data_temp_SOIL": 24.27,
+                "data_conduct_SOIL": 10,
+            },
+        ),
+        HistoricalRecord(
+            timestamp_ms=1_790_653_859_000,
+            values={
+                "data_water_SOIL": 9.48,
+                "data_temp_SOIL": 24.27,
+                "data_conduct_SOIL": 10,
+            },
+        ),
+    ]
+
+
+def test_decodes_first_two_vendor_sdi12_history_entries_without_losing_sensor_bytes() -> None:
+    """Keep the first two vendor entries' times, batteries, and raw responses."""
+
+    payload = bytes.fromhex(
+        "68253B6E 12 0C7801F10D302B312E31372B32362E390D0A "
+        "68253C5D 12 0C7801F10D302B312E31372B32372E340D0A"
+    )
+    assert decode_sdi12_history(payload) == [
+        Sdi12HistoryEntry(
+            timestamp_ms=1_747_270_510_000,
+            battery_mv=3_192,
+            payload_version=1,
+            sensor_payload=bytes.fromhex("F10D302B312E31372B32362E390D0A"),
+        ),
+        Sdi12HistoryEntry(
+            timestamp_ms=1_747_270_749_000,
+            battery_mv=3_192,
+            payload_version=1,
+            sensor_payload=bytes.fromhex("F10D302B312E31372B32372E340D0A"),
+        ),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("payload", "message"),
+    [
+        (b"", "empty"),
+        (bytes.fromhex("68253B6E"), "incomplete header"),
+        (bytes.fromhex("00000000120C7801") + bytes(15), "timestamp is zero"),
+        (bytes.fromhex("68253B6E020C78"), "entry length"),
+        (bytes.fromhex("68253B6E120C7801"), "truncated"),
+    ],
+)
+def test_sdi12_history_rejects_invalid_entry_boundaries(payload: bytes, message: str) -> None:
+    """Reject partial or impossible entries before a sink can assign receive time."""
+
+    with pytest.raises(ValueError, match=message):
+        decode_sdi12_history(payload)
+
+
+@pytest.mark.parametrize(
+    ("device_name", "live_uplink", "expected"),
+    [
+        (
+            "SDI-12-LS-US915-4",
+            "0d3e01f10b092d3539302e342033322e",
+            {
+                "data_EXTI_Trigger": "FALSE",
+                "data_BatV": 3.39,
+                "data_Payver": 1,
+                "data_data_sum": "-590.4 32.",
+                "data_Node_type": "SDI12-LS",
+            },
+        ),
+        (
+            "SDI-12-LS-US915-5",
+            "0d5001f10a092d3633302e31203239",
+            {
+                "data_EXTI_Trigger": "FALSE",
+                "data_BatV": 3.408,
+                "data_Payver": 1,
+                "data_data_sum": "-630.1 29",
+                "data_Node_type": "SDI12-LS",
+            },
+        ),
+        (
+            "SDI-12-LS-US915-6",
+            "0d5c01f11230092d302e303134342035370d384e380d0a",
+            {
+                "data_EXTI_Trigger": "FALSE",
+                "data_BatV": 3.42,
+                "data_Payver": 1,
+                "data_data_sum": "0-0.0144 57\r8N8\r\n",
+                "data_uv_a_irradiance_w_m2": -0.0144,
+                "data_Node_type": "SDI12-LS",
+            },
+        ),
+    ],
+)
+def test_sdi12_history_matches_deployed_profile_outputs(
+    device_name: str, live_uplink: str, expected: dict[str, int | float | str]
+) -> None:
+    """Decode retained unit 4–6 bytes at an embedded time with live profile keys."""
+
+    body = bytes.fromhex(live_uplink)
+    history = (1_747_270_510).to_bytes(4, "big") + bytes([len(body)]) + body
+    entry = decode_sdi12_history(history)[0]
+
+    assert decode_sdi12_observation(device_name, entry) == HistoricalRecord(
+        timestamp_ms=1_747_270_510_000,
+        values=expected,
+    )
+
+
+def test_sdi12_history_rejects_unqualified_or_malformed_sensor_responses() -> None:
+    """Fail before writing a partial or unexpected SDI history observation."""
+
+    entry = Sdi12HistoryEntry(1_000, 3_400, 1, bytes.fromhex("F103302B31"))
+    with pytest.raises(ValueError, match="Unsupported SDI-12 history device"):
+        decode_sdi12_observation("SDI-12-LS-US915-3", entry)
+    with pytest.raises(ValueError, match="history version"):
+        decode_sdi12_observation(
+            "SDI-12-LS-US915-6", Sdi12HistoryEntry(1_000, 3_400, 2, entry.sensor_payload)
+        )
+    with pytest.raises(ValueError, match="invalid F1 length"):
+        decode_sdi12_observation(
+            "SDI-12-LS-US915-6", Sdi12HistoryEntry(1_000, 3_400, 1, b"\xf1\x04" + b"0+1")
+        )
+    with pytest.raises(ValueError, match="invalid character"):
+        decode_sdi12_observation(
+            "SDI-12-LS-US915-6", Sdi12HistoryEntry(1_000, 3_400, 1, b"\xf1\x02\x000")
+        )
+    with pytest.raises(ValueError, match="no UV-A measurement"):
+        decode_sdi12_observation(
+            "SDI-12-LS-US915-6", Sdi12HistoryEntry(1_000, 3_400, 1, b"\xf1\x04\x09bad")
+        )
+
+
+def test_sdi12_history_preserves_trigger_and_omits_battery_sentinel() -> None:
+    """Match the live profile's status flag and invalid battery guard."""
+
+    record = decode_sdi12_observation(
+        "SDI-12-LS-US915-4",
+        Sdi12HistoryEntry(1_000, 0x8000 | 7_200, 1, b"\xf1\x0a\x09-630.1 29"),
+    )
+
+    assert record.values["data_EXTI_Trigger"] == "TRUE"
+    assert "data_BatV" not in record.values
 
 
 def test_missing_plan_is_timestamp_idempotent_and_merges_duplicate_replays() -> None:
@@ -241,6 +413,41 @@ def test_missing_plan_is_timestamp_idempotent_and_merges_duplicate_replays() -> 
         missing_thingsboard_records(
             [record, HistoricalRecord(1_000, {"data_co2": 501})],
             {},
+        )
+
+
+def test_missing_plan_rejects_stored_value_conflicts() -> None:
+    """Do not treat a matching timestamp as proof that a value agrees."""
+
+    record = HistoricalRecord(1_000, {"data_co2": 500})
+    with pytest.raises(ValueError, match="Conflicting stored value for data_co2 at 1000"):
+        missing_thingsboard_records([record], {"data_co2": [{"ts": 1_000, "value": "501"}]})
+    with pytest.raises(ValueError, match="Conflicting stored values for data_co2 at 1000"):
+        missing_thingsboard_records(
+            [record],
+            {"data_co2": [{"ts": 1_000, "value": "500"}, {"ts": 1_000, "value": 501}]},
+        )
+    with pytest.raises(ValueError, match="Invalid stored value for data_co2 at 1000"):
+        missing_thingsboard_records(
+            [record], {"data_co2": [{"ts": 1_000, "value": "not-a-number"}]}
+        )
+
+
+def test_missing_plan_compares_raw_sdi_text_without_numeric_coercion() -> None:
+    """Keep an exact raw response while planning only absent numeric fields."""
+
+    record = HistoricalRecord(
+        1_000,
+        {"data_data_sum": "0-0.0144 57\r8N8\r\n", "data_uv_a_irradiance_w_m2": -0.0144},
+    )
+    existing = {"data_data_sum": [{"ts": 1_000, "value": "0-0.0144 57\r8N8\r\n"}]}
+
+    assert missing_thingsboard_records([record], existing) == [
+        {"ts": 1_000, "values": {"data_uv_a_irradiance_w_m2": -0.0144}}
+    ]
+    with pytest.raises(ValueError, match="Conflicting stored value for data_data_sum"):
+        missing_thingsboard_records(
+            [record], {"data_data_sum": [{"ts": 1_000, "value": "0-0.0144 57"}]}
         )
 
 

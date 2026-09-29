@@ -52,49 +52,7 @@ must not make West operation depend on Central recovery or administrator action.
 
 ### 1. Immediate: core service health and operational alerts
 
-- [x] Investigate the September 16 reference-ingestion failure. The existing recovery Job
-      completed at 22:04:59 UTC with 542 PDFs skipped and no failures. A separate West GPU
-      probe indexed one PDF from fresh state, verified 20 stored parent/child vectors, and
-      passed the second-run skip check. Its isolated collection was removed. Recovery is
-      verified, but the original cause remains unknown. Retain the watch-only follow-up below.
-      Evidence: `/tmp/ihv-reference-task-20260916/`.
-
-- [x] Stabilize sensor ingestion, Dagster, and their storage and monitoring dependencies.
-      Current application checks and all 13 scrape targets pass. Native ThingsBoard readiness
-      is three of three. Reference recovery and fresh-state PDF indexing passed. Repair
-      measured archive-check CPU throttling with the default 1 CPU and 2 GiB RAM allocation.
-      Normal checks now finish in seconds, old runs drained, and the near-deadline alert
-      cleared at 23:35 UTC. Keep node-review, deferred CVAT work, and Central recovery in their
-      separate items. See the
-      [September 16 health review](k8s/monitoring/incidents/2026-09-16-health-and-alert-review.md).
-
-- [/] Finish the September 14 node-review failure investigation. Historical Prometheus data
-  confirms Job `ihv-cluster-node-review-29823360` was created at 16:00:09 UTC and started at
-  16:00:11 UTC. Samples from 16:02 UTC show `BackoffLimitExceeded` and no success. The deployed
-  checker returned 1 for 30 overdue exclusions before the review. This does not prove the old
-  failure cause. The exclusion review is complete. A manual run passed September 17 at 04:10:15
-  UTC and updated the last-success time. Verify the September 21 run at 16:00 UTC. The last
-  scheduled run remains September 14. Evidence: `/tmp/ihv-health-continuation-20260916/`. See
-  the
-  [September 15 health note](k8s/monitoring/incidents/2026-09-15-health-and-alert-reconciliation.md).
-  The pre-review September 17 UTC replay reported 40 due records. No historical Pod or event
-  remains. See the
-  [evidence audit](k8s/monitoring/incidents/2026-09-16-node-review-evidence.md). Live readback
-  at 04:18 UTC on September 17 confirms the schedule is enabled and unchanged. Manual Job logs
-  report zero due reviews. Completion remains blocked until the September 21 scheduled run.
-  Capture its Job, Pod termination state, and logs before cleanup. Fresh evidence:
-  `/tmp/ihv-node-review-check-20260917/`. Readback at 05:34 UTC confirmed the same schedule,
-  last scheduled time, and successful manual Job with zero due reviews. Evidence:
-  `/tmp/ihv-node-review-check-20260917-0533/`.
-
-- [x] Review the 30 overdue node exclusions in the deployed registry. Include ten records newly
-      due September 17 UTC. Retain all 40 with per-node evidence and September 24 review dates.
-      Nineteen workload probes passed. Two image pulls did not finish within their deadlines.
-      Nineteen initial probes could not schedule. All probe resources were removed. The
-      deployed ConfigMap matches the maintained registry and script, including the Map entry.
-      The manual checker passed at 04:10:15 UTC with zero due reviews. Workload memberships are
-      unchanged. See the
-      [node review](k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md).
+<!-- working-on: Finish the September 14 node-review failure investigation. -->
 
 - [/] Qualify retained node exclusions before their next reviews. The September 17 review
   retained the four earliest-due exclusions after bounded checks. Their next reviews are
@@ -109,57 +67,82 @@ must not make West operation depend on Central recovery or administrator action.
   registry update passed the full gate. Standards and Intent reviews cleared the six record
   changes. The deployed ConfigMap now matches the maintained registry and checker. Keep
   separate-day qualification open. Deployment evidence:
-  `/tmp/ihv-node-qualification-deploy-20260917/`.
+  `/tmp/ihv-node-qualification-deploy-20260917/`. All 44 retained exclusions became due
+  September 24. The September 28 scheduled review failed as designed. Review each record with
+  current conditions, recent workload failures, and a bounded workload probe before making a
+  retain or remove decision. Do not advance dates merely to clear the alert. See the
+  [September 28 follow-up](k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md). On
+  September 28, separate-day CVAT dependency probes passed on both Haosu nodes. Their Pods and
+  Jobs completed, and normal cleanup removed the probes. The image was cached; Haosu-15's
+  `CPUFailed=True` node condition persists and needs node-side review by October 1. Haosu-07
+  needs a sustained CVAT-path recheck by October 5. A disposable Map PostGIS claim on
+  `gp-engine.usd.edu` also passed a separate-day write, checkpoint, and fresh-Pod readback.
+  Production database recovery remains untested; retain Map and review it by October 5. A fresh
+  September 28 condition readback supported retaining seven other nodes that were `Ready=False`
+  or `Ready=Unknown`. One briefly recovered, but a scheduled probe never started and the node
+  reverted to PLEG-related `Ready=False`; review it by October 1. The other six are due
+  October 5. Four more Ready nodes retained blocking issue or reservation taints through a
+  normal-scheduling probe and pre-deployment readback; review them by October 5. A fifth node's
+  disk-pressure taint cleared before deployment. A later 50m CVAT read passed there, but normal
+  monitoring and Dagster probes could not schedule at their CPU requests. A Nebraska node that
+  also cleared its blocking taints passed bounded CVAT, monitoring, and Dagster health startup
+  checks. Both remain excluded and need separate-day reviews by October 1. A full read-only
+  Dagster health script passed on Tusk but saw no active run Pod. Great Plains Cisco2 passed
+  bounded CVAT, Dagster health, and authenticated deadman reads. Keep both excluded until the
+  missing path-specific separate-day checks pass; review them by October 1. Northwestern's
+  monitoring DNS checks passed again on September 28, including 80 normal and 80 TCP lookups,
+  and an authenticated heartbeat read. Its node has been Ready since September 17. Keep its
+  exclusion until the earlier failing CoreDNS endpoint path is checked and a scoped release
+  avoids an unplanned database rollout; review by October 1. The deployed PurpleAir image
+  pulled and a source-only dry run passed on the Nebraska node, but its container ran for 131
+  seconds, and the maintained CronJob image and command differ from the live schedule. Keep
+  that exclusion until the drift and normal-path latency are checked; review by October 1.
+  Great Plains Cisco1 had three scheduled workload probes, but all reached their 180-second
+  deadlines during delayed image startup. A CVAT container and an authenticated monitoring read
+  started only after their Jobs failed. The disposable Pods later terminated without force
+  deletion. Keep its exclusions and recheck with a longer image-pull budget by October 1.
+  Nebraska Shore passed its first monitoring heartbeat read after September 17 could not
+  schedule; repeat it on a separate day before release and review by October 1. Clemson passed
+  a second-day monitoring read, but its container logged an NVIDIA module fallback and removal
+  would change database Pod templates; review the warning and plan a scoped release by
+  October 5. Mizzou passed monitoring, CVAT, and Dagster health Jobs, but CVAT and Dagster
+  health have only one successful day and its Ready condition changed today. Repeat those paths
+  and check stability by October 1. USD also passed monitoring, CVAT, and Dagster health Jobs;
+  its monitoring path now has two days of evidence, while CVAT and Dagster health need a second
+  day. The Dagster check saw no active run Pod. Review USD by October 1. NYU passed a
+  separate-day monitoring read and its first direct Dagster health check. Repeat Dagster health
+  with an active run path before removing its exclusions; review by October 1. Pitt's
+  monitoring and Dagster health Jobs both failed their 600-second deadlines during image pulls;
+  neither workload container started. Keep both paths excluded, investigate node-side image
+  startup, and recheck the original paths by October 1. Hartford's monitoring Job again failed
+  during image startup before the workload ran. Keep its monitoring, Dagster health, PurpleAir,
+  and Hartford paths excluded. Diagnose the node startup path and review by October 1. The
+  `ry-gpu-16` passed a 50m CVAT Redis and scale read, but normal monitoring and Dagster health
+  probes could not schedule at 1 CPU and 500m. Repeat CVAT on a separate day and qualify the
+  other two paths when CPU capacity permits; review by October 1. Both Nebraska Shore backup
+  nodes passed bounded checks on September 28: the current PostgreSQL image started from cache
+  on c5930, and a disposable Job attached and read the backup claim on c5226. Retain both
+  exclusions until a fresh image pull, separate-day mount, and full writable backup path are
+  qualified as applicable; review by October 1. The remaining 12 records received individual
+  September 28 reviews. Nine Dagster dependency Jobs passed with the current image at the run
+  Pod's 4 CPU/16 GiB request. The West A100 run Job could not schedule for lack of CPU and
+  failed its 600-second deadline. Chase02 and Haosu18 passed local Kaniko scratch builds at the
+  maintained build request. Keep all exclusions until active run and step, full build, and
+  stability checks pass as applicable; review by October 1. The deployed registry matches the
+  maintained file and has zero due records on September 29. A one-off Job from the deployed
+  review CronJob completed and reported no due nodes. See the
+  [September 28 follow-up](k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md).
 
-- [x] Investigate the locale warning in the maintained PostGIS Alpine image. The pinned image
-      lacks `locale`, so PostgreSQL cannot enumerate system collations. C and ICU checks passed
-      in the disposable database. Record a narrow qualification-only warning exemption.
-      Preserve production images and database settings. See the
-      [qualification record](k8s/monitoring/incidents/2026-09-17-node-qualification.md).
-
-- [x] Add a tenant-controlled TimescaleDB readiness check. Native-sidecar SQL readiness and the
-      ready-writer Service are deployed. Bridge and watchdog routing uses the ready Service.
-      Isolated denied-login and recovery checks passed. Production SQL passed full TLS
-      verification, and the PVC identity is unchanged. The writer restart exposed unmanaged
-      replication-slot deletion. Operator-managed permanent declarations restored both regional
-      streams with zero measured lag. Bridge progress and watchdog SQL connectivity passed. The
-      full gate and both semantic reviews passed. See the
-      [runtime record](sensors/influxdb/runtime/README.md#tenant-controlled-sql-readiness).
-
-- [x] Review the September 16 West node interruption on `nautilus-ext-gpu01.fullerton.edu`.
-      Saved events confirm interruption and replacement, not the node cause. Raise the
-      JavaScript HPA minimum to two and add hostname spreading. Both replacement executors are
-      ready on separate hosts, joined Kafka, and passed local health checks. The full gate
-      passed 4,001 main tests and 145 Dagster tests. Both semantic reviews found no blockers.
-      See the [incident record](k8s/monitoring/incidents/2026-09-17-west-node-interruption.md).
-
-- [ ] Watch for natural recurrence of the West node interruption on
-      `nautilus-ext-gpu01.fullerton.edu`. Capture namespace events, Pod identities, termination
-      states, and application logs before cleanup. Correlate available monitoring timestamps.
-      The node cause remains unknown. Keep exclusions unchanged until evidence supports a
-      change. See the
-      [incident record](k8s/monitoring/incidents/2026-09-17-west-node-interruption.md).
-
-- [x] Review the September 17 06:19–06:21 UTC archive deadman delivery-backlog reports.
-      Retained samples prove the age threshold failed and cleared at 06:21:45 UTC. All 357
-      delivery records in the 06:00–06:22 window are delivered. The current checker reproduced
-      all 19 retained verdicts. Transport cause remains unknown. See the
-      [review](k8s/monitoring/incidents/2026-09-17-archive-delivery-backlog.md).
-
-- [ ] Watch for archive delivery-backlog recurrence. Capture destination, attempt count, HTTP
-      status, and sanitized transport errors before replay clears them. Correlate watchdog and
-      destination health. Preserve queued records and retry policy. See the
-      [review](k8s/monitoring/incidents/2026-09-17-archive-delivery-backlog.md).
-
-- [x] Review the September 17 InfluxDB standby reconcile timeout. Retained Pod states confirm
-      the failed attempt and successful retry. The 12:37 and 13:37 UTC runs report two buckets,
-      two streams, and zero drift. The failing endpoint and cause remain unknown. See the
-      [review](k8s/monitoring/incidents/2026-09-17-influx-standby-reconcile.md).
-
-- [ ] Watch for InfluxDB standby reconcile timeout recurrence. Capture the full traceback,
-      request method and endpoint, Pod identity and placement, and retry result before cleanup.
-      Correlate endpoint health and events. Keep tokens and payloads out of evidence. See the
-      [review](k8s/monitoring/incidents/2026-09-17-influx-standby-reconcile.md).
+- [ ] Confirm a full Mac Studio checksum audit after the July 3 path alignment. The September
+      27 scheduled audit still reports `failing`. Targeted local and S3 hashes and inventories
+      match, but they do not replace a full content audit. The earlier run read 3.092 TiB from
+      the raw tree and took about 20 hours. The Tailscale file move completed at 04:48 UTC on
+      September 29 with 9,816 of 9,816 files moved and zero errors. The installed Mac Studio
+      LaunchAgent started a full read-only audit at 04:50 UTC. Its state is `running`; wait for
+      the terminal result. Keep the independent `checksum-audit` alert until the full run
+      passes. The separate September 28 ThingsBoard backlog settled after lossless companion
+      values passed live readback. See the
+      [September 28 review](k8s/monitoring/incidents/2026-09-28-archive-health-recurrence.md).
 
 ### 2. Next: data protection and regional recovery
 
@@ -185,20 +168,6 @@ must not make West operation depend on Central recovery or administrator action.
     replication before continuing. See the
     [operational checkpoint](storage/operational-status-2026-09-15.md).
 
-  - [x] Add durable backup coverage for direct-ODM approval and history files. Daily S3 and
-        Pacific copies verify 140 files and retain 30 archive versions. Independent restores
-        matched 44 completed approvals against the live PostGIS catalog and preserved one
-        failed approval. The full gate passed 4,016 main tests and 145 Dagster tests. Both
-        reviews have no blockers. See the
-        [backup runbook](storage/recovery/odm-state-backup.md).
-
-  - [x] Register `direct-odm-state-backup-s3` and `direct-odm-state-backup-pacific` in the
-        CronJob failure, daily last-success, and near-deadline alert rules. Prometheus loaded
-        the rules with healthy evaluation. Both destinations passed seven lifecycle replay
-        cases against the live expressions. The full gate passed 4,018 main tests and 145
-        Dagster tests. Both reviews passed. Notification delivery was not tested. See the
-        [backup runbook](storage/recovery/odm-state-backup.md#september-17-alert-verification).
-
   - [/] Remove avoidable shared Ceph mounts from Dagster service startup. Startup isolation,
     separate-Pod S3 log reads, West worker recovery, and normal direct-ODM execution passed.
     Finish historical-output and log recovery, then prove independent regional artifact copies.
@@ -212,9 +181,13 @@ must not make West operation depend on Central recovery or administrator action.
     17 authenticated recheck found both East and Central unavailable in the portal. All three
     existing S3 credential Secrets target West. Public HTTPS responses do not prove
     authenticated regional access. Evidence: `/tmp/ihv-regional-artifacts-20260917/`. Recheck
-    public-pool access after recovery. Use tenant-owned credentials, not administrator-only HA
+    public-pool access after recovery. The September 29 IHV browser recheck reached the portal,
+    but its S3 credential request returned `unauthorized` even after Retry; current East and
+    Central availability is unverified. Use tenant-owned credentials, not administrator-only HA
     access. Deploy separate destination jobs with retained versions and prove destination reads
-    during source unavailability. Keep historical logs and durable approval files in scope.
+    during source unavailability. The ChirpStack archive now has a verified East CephFS copy,
+    made with a tenant-owned Job and read without West S3 credentials. Other artifacts and
+    regional S3 access remain open. Keep historical logs and durable approval files in scope.
 
   - [/] Prepare West primary storage and independent database, object, and filesystem replicas.
     See the [remaining workload inventory](storage/regional-workload-inventory.md). Map and
@@ -277,38 +250,155 @@ must not make West operation depend on Central recovery or administrator action.
         retained history expires. Target independent copies in other accessible regions.
         Exclude replication mechanisms that require administrator setup.
 
-- [ ] Investigate the 13 pre-existing Influx shard omissions in full backups. Both the old
-      03:17 backup and the isolated West backup warn for IDs 59, 91, 100, 109, 118, 125, 127,
-      128, 129, 132, 133, 134, and 136. These IDs have no current shard data directory.
-      Determine whether metadata references empty or deleted shards and prove restore coverage
-      before declaring the backup complete for recovery. Do not delete metadata or recreate
-      shards without evidence. See `/tmp/ihv-full-backup-split/` and the runtime README.
+- [/] Qualify full Influx backup restore fidelity. The September 28 West backup warned for 17
+  shard IDs; each is an undeleted metadata group with an empty `shards` list. All 85 referenced
+  shards had archives, and an isolated full restore read all 85 and recovered four buckets.
+  Four of five historical count windows matched the live primary. In the July 27–August 3 `ihv`
+  window, the restore exposed five measurements absent from live: 89,013 extra Flux records.
+  Counts for the 52 shared measurements matched exactly, and the archived shard TSM bytes
+  matched live. A live shard inspection finds 9,730 `temp_DS18B20` values in its TSM index,
+  while a direct live query returns none. The August 11 numeric rebuild recorded accepted
+  deletes for the three Dragino measurements. A simple isolated delete and full-restore fixture
+  matched its source and did not reproduce this case. Determine why all five measurements
+  reappear and how to preserve exact recovery semantics. A read-only archive listing found only
+  the shard TSM file, while the live TSM index still contains keys for all five measurements
+  and the live server hides them. This strengthens the lost delete/index-state explanation
+  without proving each delete path. An isolated delete-then-recreate test rewrote its July TSM
+  and removed the old value, so it did not reproduce the live state. Investigate the live
+  shard's delete and compaction history. Do not delete metadata or recreate shards without
+  evidence. A fresh read-only comparison found the running standby has the same five extra
+  measurements and 89,013 July field records as the isolated restore, while the primary has
+  none. The August 11 rebuild reported accepted deletes on both servers, so the current drift
+  still needs a cause. Do not promote the standby as an exact copy. Verify and repair its
+  historical parity before a failover drill. Two July subwindows preserve the 89,013-record
+  discrepancy. Four disjoint August windows show a 46,506-record standby count excess in the
+  three Dragino measurements. A single full-month primary query returned zero DS18B20 records
+  despite 25,684 in shorter August windows. A primary query including shard 53 returned zero;
+  one starting at the August 3 shard boundary returned 25,684. Diagnose this range-dependent
+  result and use partitioned parity checks. An August 17 full-row comparison found four primary
+  DS18B20 points missing from standby, so a delete-only repair is insufficient. All four are
+  `327.6` disconnected-probe sentinels, one per SE0X device. A 52,974-row August 17–September 1
+  primary comparison found only those four missing standby points. A September 29 isolated
+  restore contained all four. Deleting the five disputed measurements through August 16 on that
+  disposable copy made the checked ranges match the primary query, but the August 11 canonical
+  rebuild report recorded 14,212,738 lines loaded and equal replica counts then. The primary
+  may now hide valid history, so do not apply that deletion to the live standby. Determine
+  which copy matches canonical source readings and repair the primary query/index path before
+  promoting either copy. A fresh September 29 restore with byte-identical shard 58 TSM and the
+  same InfluxDB image returned 2,812 DS18B20 rows with either query start; the live primary
+  returned zero or six. Its live TSI has deleted and unmarked entries for the same soil series,
+  while the restored index has active entries. Test that index-state hypothesis on an isolated
+  live-data copy before any production rebuild. September counts match. A September 29
+  read-only canonical-source comparison found all 89,010 disputed July Dragino rows on the
+  standby match ThingsBoard by device, key, millisecond timestamp, and value; the primary still
+  returns none for those measurements. Do not delete those standby rows. An August 3–17
+  frame-counter join now matches all 23,710 standby sensor rows to ThingsBoard and identifies
+  18 absent frame-counter pairs and their 36 checked sensor values. A review-only source
+  artifact lists the 18 FPort 2 counter pairs and 36 values. Its 18 DS18B20 values are the
+  documented `327.6` disconnected-probe sentinel. Set the historical parity versus current
+  quality policy before writing. The bounded repair has 18 absent frame counters and 18 valid
+  SE01 soil values; exact historical parity would add 22 sentinel values, including the four
+  August 17 gaps. A bounded primary query found all 18 missing standby frame counters once,
+  with original nanosecond times and `dr`/`frequency` tags; a review-only sidecar retains them.
+  The primary sensor query still returned no rows in that window. Confirm live source parity,
+  use the primary frame times and original tag shapes, then apply a guarded repair and verify
+  parity. A fresh standby read found no target frame, timestamp, or nearby one-second
+  collision. A review-only plan now records the 18 frame counters and 18 valid SE01 soil points
+  with those times and tag shapes. It excludes the 22 sentinel temperatures pending the
+  historical policy choice. Repeat live guards before writing. Determine why the standby missed
+  the counters. A read-only primary TSM/WAL export matched all 36 source sensor values at their
+  primary frame times, while a narrow Flux query returned the frame counter but no soil values.
+  The primary query/index path remains open. See
+  [the restore drill](storage/influx-full-backup-restore-2026-09-28.md).
 
 - [ ] Add a durable raw-uplink archive. Retain original ChirpStack timestamps, DevEUI, frame
       counter, FPort, raw payload, and receive metadata. This prevents another situation where
       only sink-arrival timestamps survive and canonical backfill becomes impossible. Much of
-      this work has been done, confirm the implementation and complete any remaining steps.
-
-- [ ] Audit ThingsBoard time-range boundaries in `thingsboard_telemetry_window_reads.py` and
-      callers. Equal start/end timestamps returned no data for a known stored point; a window
-      from one millisecond before to one millisecond after returned it. Correct the
-      inclusive-bound contract and add a meaningful regression before using exact-point reads
-      as overwrite guards. The ATMOS recovery preflight limitation is in the incident.
+      this work has been done, confirm the implementation and complete any remaining steps. The
+      maintained MQTT subscriber stores the exact application envelope and nanosecond event
+      time before acknowledgement. The envelope contains DevEUI, frame counter, FPort, raw
+      data, and receive metadata. The September 4 rollout reported 111,612 application events.
+      A fresh September 28 Mac Studio readback over UniFi Teleport counted 294,917 application
+      events, 294,923 application receipts, and 333,396 gateway frames. The exact archive
+      appears active. A September 28 isolated PostgreSQL restore recovered 295,331 application
+      events and 333,864 gateway frames. Full raw-table fingerprints matched the live source at
+      the dump snapshot. The probe container and volume were removed. See the
+      [restore record](storage/recovery/chirpstack-archive-restore-2026-09-28.md). A consistent
+      encrypted dump now has an independent external-volume copy and a private, versioned West
+      S3 copy. Full S3 byte readback and an off-host restore matched the source raw-table
+      fingerprints. A daily Mac Studio LaunchAgent is installed with internal encrypted staging
+      because macOS denies its access to the removable volume. A manual LaunchAgent kickstart
+      completed a fresh encrypted dump, private S3 upload, and full readback. Confirm a fresh
+      natural scheduled day. Escrow the recovery identity outside its current workstation, add
+      retention. The September 28 inventory found only a West rclone remote on the Studio. A
+      tenant-owned hourly Job now copies encrypted dumps to a 50 GiB `rook-cephfs-east` claim.
+      Both files passed full readback from a separate read-only Pod without West credentials. A
+      natural 20:30 UTC controller run passed on an `us-east` node. An East-only Pod then
+      served the first ciphertext to an isolated PostgreSQL restore. Counts and full raw-table
+      fingerprints matched the earlier off-host restore. Test a West outage and set a retention
+      policy before relying on the East claim long term. The hourly copy now fails below 10 GiB
+      free, so existing CronJob alerts report a low-capacity claim. At the current dump size,
+      the floor permits 152 copies in total if size stays flat; two are already stored. No
+      deletion policy is active. The deployed Mac watchdog reports the backup check as healthy,
+      and the cluster heartbeat retains only `checksum-audit` as a failed check. The separate
+      `chirpstack-archive-backup` heartbeat, cluster deadman, and Prometheus rule give backup
+      failure its own alert identity. A September 28 scheduled backup deadman Job passed, and
+      Prometheus evaluated the new rule as inactive while the aggregate checksum alert fired.
+      Verify end-to-end notification delivery before closing that alert work. An email-bridge
+      Job failed during init on `patternlab.calit2.optiputer.net` at 20:29 UTC with
+      `context canceled`; a later scheduled Job succeeded. That recovery does not prove
+      backup-alert delivery. The live database still uses one local Docker volume. See the
+      [backup runbook](storage/recovery/chirpstack-archive-backup.md). The September 28
+      ThingsBoard delivery mismatch is resolved in section 1's incident record.
 
 - [ ] Make Dragino replay timestamp-safe for the seven already-configured nodes. Update the
       SDI-12 and SE01 FPort 3 codecs to preserve embedded observation timestamps and canonical
       measurement keys. Add idempotent reconciliation into both ThingsBoard and InfluxDB, with
       duplicate and conflict rejection. Do not issue 0x31 history requests until this is
-      complete; the current risk is recording recovered observations as new data. See the
-      Dragino and SenseCAP guardrails in [sensors/CHIRPSTACK.md](sensors/CHIRPSTACK.md).
-
-- [ ] Verify the September 11 Dagster event-tailer mitigation under representative demand. A
-      real PostgreSQL replay reproduced a missed late commit. The configured reread recovers it
-      without duplicates. Confirm the next operator report completes. Identify the Mac archive
-      container restart and obtain southeast Ceph logs for the replication timeout. See the
-      [September 11 investigation](k8s/monitoring/incidents/2026-09-11-alert-recovery.md).
+      complete; the current risk is recording recovered observations as new data. A pure SDI-12
+      FPort 3 parser now passes the first two vendor example entries and rejects malformed
+      frames. It retains each embedded timestamp and sensor payload without writing to a sink.
+      The pure SE01 decoder now emits the canonical `data_*` sink keys at embedded timestamps.
+      The shared ThingsBoard replay planner now rejects stored numeric values that conflict at
+      the same key and timestamp. The Milesight history caller now splits ThingsBoard reads at
+      the per-key limit. A pure decoder for SDI units 4–6 now reproduces each deployed
+      profile's flattened keys from retained FPort 2 bytes and a constructed history wrapper. A
+      read-only Mac Studio archive audit decoded all 1,077 retained SE01 FPort 3 frames into
+      1,235 observations. Two repeat identical device-time values; 1,086 observations carry
+      embedded times after archive arrival. Compare these times with canonical source readings
+      and set a clock-skew policy before replay. No live SDI FPort 3 response has been decoded.
+      A paired SE01 FPort 2 and FPort 3 archive sample exposed a tenfold conductivity scale
+      difference in the deployed history codec. The pure replay decoder now matches FPort 2.
+      Live codec changes and complete Dragino reconciliation in both sinks remain open. See the
+      [SE01 audit](sensors/chirpstack/reconciliation/se01-fport3-archive-audit-2026-09-29.md)
+      and the Dragino and SenseCAP guardrails in
+      [sensors/CHIRPSTACK.md](sensors/CHIRPSTACK.md).
 
 ### 3. Maintenance and other active project work
+
+- [ ] Restore the repository Prettier gate for the three active map documents. `make lint`
+      stops at `npm run format:check` because `map/MAY29_CB_VIDEO_FOLLOWUP.md`,
+      `map/ODM_QUALITY.md`, and `map/TODO.md` need formatting. Preserve their in-progress map
+      edits and run Prettier with their owner before rerunning the full gate.
+
+- [ ] Restore the repository Mypy gate for the committed SAM3 and YOLO code. The September 28
+      `make mypy` run found 23 errors in 10 files under `yolo/`, including missing or untyped
+      imports, invalid OpenCV arguments, and type errors in export and controller code. The
+      changed archive watchdog and deadman modules passed their focused Mypy checks. Fix the
+      YOLO typing contracts without weakening the repository gate.
+
+- [ ] Check whether one declared CronJob inventory can keep monitoring lists in step. The
+      backup deadman required edits to two alert owner regexes, the coverage table, and test
+      inventories. Preserve each alert's different scope and the exact image-reference guard if
+      these lists are generated.
+
+- [ ] Reconcile the SAM3 I360 hostname exclusions with the node registry. The September 28
+      `make test` run stopped at
+      `test_checked_in_outputs_and_all_static_exclusions_are_managed`:
+      `yolo/k8s/sam3-i360-p-20260724-dense.yaml` has an unmanaged `NotIn` list. The same two
+      hostnames occur in other SAM3 manifests and the semantic controller. Check their incident
+      evidence and scheduling need. Register supported exclusions with review dates, or remove
+      them after safe workload proof. Keep the existing test strict.
 
 - [ ] Investigate sensor count differences across query intervals. On September 16, the public
       endpoint returned 4,080,626 for a February 1 to March 1, 2026 Pacific count. Counts for
@@ -365,19 +455,6 @@ must not make West operation depend on Central recovery or administrator action.
 - [/] Share packet-permanent storage diagnostics through one standalone payload. Preserve the
   common query, device filtering, output fields, and detailed renamed-device errors.
 
-- [x] generate a list of sensors (including their 'nice' labels and block/slope) that are
-      dropping packets due to rf signal issues; give a brief summary of things we have done to
-      mitigate these issues, and how effective they have been; give a brief list of additional
-      steps we could take to improve without adding new hardware.
-
-  The September 6–9 report covers 25 active devices. See the
-  [sensor RF report](sensors/chirpstack/sensor-rf-summary-2026-09-09.md) for 12 likely RF-loss
-  candidates, labels, trial results, and recommendations. Each quad counts as one device.
-
-  Attribution remains open. Obtain Kona receiver/forwarder logs to exclude loss before primary
-  broker acceptance. Of 1,141 candidate gaps, 1,140 are absent from the gateway archive.
-  ChirpStack rejected the remaining packet after reception.
-
 - [ ] Complete the namespace inventory for `ihv-jupyterlab` and `ihv-llm` with authorized read
       access. Current Kubernetes requests return HTTP 403.
 
@@ -419,7 +496,7 @@ must not make West operation depend on Central recovery or administrator action.
 
 - [ ] Verify Central snapshot checks and metadata restores after maintenance. Do not count
       configured jobs as successful regional recovery. Preserve the separate full-data restore
-      requirement and investigate the existing shard omissions.
+      requirement and the open West restore-fidelity finding above.
 
 - [ ] Complete the remaining tenant checks from the September 14 Ceph incident. Central
       maintenance is known. Active Dagster and Influx work has recovered on West. Investigate
@@ -453,12 +530,12 @@ Capture new evidence during normal work. Do not treat a successful retry as proo
       recurred during the TimescaleDB certificate wait. Direct readback confirmed the new
       certificate generation was Ready. Evidence: `/tmp/ihv-timescale-readiness-20260917/`.
 
-- [ ] Capture the reference-ingestion failure if it recurs naturally. The September 16 morning
-      Job has no retained Pod logs or expected failure bundle. Recovery and a separate
-      fresh-state PDF test passed. Capture container logs, termination reasons, and failure
-      bundles before cleanup on recurrence. The retained failed Job still alerts. ONNX
-      provider-placement warnings appeared during successful indexing. Investigate them if
-      indexing fails or measured performance regresses. Do not infer the original cause.
+- [ ] Capture a future unexplained reference-ingestion failure with container logs, termination
+      state, events, and any failure bundle before cleanup. The September 16 Job has no
+      retained Pod-level cause evidence; the separate September 28 container start failure does
+      not explain it. Recovery and a fresh-state PDF test had passed before this recurrence.
+      ONNX provider-placement warnings also appeared during successful indexing. Investigate
+      those warnings only if indexing fails or measured performance regresses.
 
 - [ ] Recheck the Dagster worker image-pull failure if it recurs naturally. The September 16
       15:30 UTC pod-health run found `dagster-run-9adbcbcb-f8f5-4a1f-b0fd-a74b3b23f2e0-8tjdc`
@@ -558,3 +635,12 @@ Capture new evidence during normal work. Do not treat a successful retry as proo
 - [ ] Harden CVAT deployment checks for deleting legacy resources. Reject deletion before
       selecting bootstrap or regional values. Document the resource inputs and return modes in
       `yolo/cvat_postgres_deployment.py`. Review found these gaps after the West move.
+
+- [ ] **SKIP FOR NOW** Recover the two missing March 25 M3M D videos before moving their source
+      folders.
+  - [ ] Obtain an owner-side Nextcloud deleted-files check or another original backup for
+        `DJI_202603251241_001` and `DJI_202603251254_002`. The current account cannot read the
+        shared-folder owner's trash.
+  - [ ] Verify complete video bytes and reconcile the second set's four-part upload before
+        clearing either integrity hold. Preserve the existing chunks and folders meanwhile. See
+        `MARCH25_VIDEO_RECOVERY_AUDIT.md`.

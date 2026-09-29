@@ -120,6 +120,43 @@ def test_nightly_upload_check_alerts_on_failure_and_reconcile_deadline(
     assert watchdog_checks._nightly_upload_check(config, now=now).ok
 
 
+def test_archive_backup_reports_missing_failed_and_stale_receipts(tmp_path: Path) -> None:
+    """Alert on a missed or failed daily backup, using its verified completion time."""
+
+    config = watchdog_config(tmp_path)
+    now = datetime(2026, 9, 28, 19, 0, tzinfo=timezone.utc)
+    missing = watchdog_checks._archive_backup_check(config, now=now)
+    assert missing.name == "archive-backup" and not missing.ok
+
+    receipt = {
+        "status": "ok",
+        "backup_file": "chirpstack_integration-20260928T184632Z.dump.age",
+        "bytes": 282_050_126,
+        "sha256": "a" * 64,
+        "completed_at": "2026-09-28T18:51:25+00:00",
+    }
+    config.archive_backup_state_file.write_text(json.dumps(receipt), encoding="utf-8")
+    assert watchdog_checks._archive_backup_check(config, now=now).ok
+    stale = watchdog_checks._archive_backup_check(config, now=now + timedelta(hours=36))
+    assert not stale.ok and "limit 129600s" in stale.summary
+
+    receipt.update(status="failing", failed_at="2026-09-29T01:00:00Z", exit_code=1)
+    config.archive_backup_state_file.write_text(json.dumps(receipt), encoding="utf-8")
+    failed = watchdog_checks._archive_backup_check(config, now=now)
+    assert not failed.ok and "exit code 1" in failed.summary
+
+    receipt.update(status="ok", completed_at="not a timestamp")
+    config.archive_backup_state_file.write_text(json.dumps(receipt), encoding="utf-8")
+    assert not watchdog_checks._archive_backup_check(config, now=now).ok
+    receipt.update(completed_at="2026-09-28T18:51:25+00:00", sha256="bad")
+    config.archive_backup_state_file.write_text(json.dumps(receipt), encoding="utf-8")
+    assert not watchdog_checks._archive_backup_check(config, now=now).ok
+    receipt.update(sha256="a" * 64, completed_at="2026-09-28T19:00:01+00:00")
+    config.archive_backup_state_file.write_text(json.dumps(receipt), encoding="utf-8")
+    future = watchdog_checks._archive_backup_check(config, now=now)
+    assert not future.ok and "in the future" in future.summary
+
+
 def test_checksum_audit_has_separate_alert_identity_and_weekly_freshness(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
