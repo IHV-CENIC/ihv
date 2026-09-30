@@ -2,6 +2,9 @@
 
 ## 2026-09-30
 
+- Close the verified West-primary recovery foundation. Track incomplete Dagster and regional
+  artifact copies, production writer fencing and failover, and recovery targets as separate
+  follow-up tasks.
 - Move Qdrant and MCP together to West compute. The safe restart now stops and starts both Pods
   in order, verifies that they are Ready on the same node, and uses a Job marker and serialized
   retries to recover after interruption. Read an East snapshot while the West Qdrant Service
