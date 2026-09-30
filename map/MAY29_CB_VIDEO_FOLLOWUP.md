@@ -8,8 +8,8 @@ earlier May 29 `DJI_202605291338_005` Cb and H4 video survey.
 
 September 28 decision: Do not use oblique or mixed-view video frames from this source to make
 an orthomosaic. The sampled raster windows have about −30.4° gimbal pitch, and the first D
-video spans roughly −90° to +3°. Retain the sparse trials below as diagnostic evidence only;
-do not continue them as a route to a Cb raster. Keep the source video as context. The existing
+video spans roughly −90° to +3°. Retain the sparse trials below as diagnostic evidence only; do
+not continue them as a route to a Cb raster. Keep the source video as context. The existing
 frame-extraction hold is not an approval to process video frames for an orthomosaic.
 
 Keep the Cb link and its earlier 14.32% track estimate. The same-day Cb group estimate is

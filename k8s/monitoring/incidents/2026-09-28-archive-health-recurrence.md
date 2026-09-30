@@ -87,3 +87,8 @@ errors, and its process exited. UniFi Teleport then connected while Tailscale st
 The Mac Studio's installed `com.ihv.checksum-audit` LaunchAgent started at 04:50:03 UTC. Its
 separate state reports `running`. This is a full read-only audit, but it has no terminal result
 yet. Keep the independent alert until that result and its raw and sorted reports pass.
+
+On September 29, that audit finished with `status=ok` and launchd exit status 0. Its full raw
+and sorted reports contain 506,094 and 242,892 matches, with zero differences. The September 30
+cluster deadman reported a healthy heartbeat and no failed checks. See the
+[full audit evidence](../../../storage/CHECKSUM_AUDIT_20260927.md#full-audit-after-path-alignment).

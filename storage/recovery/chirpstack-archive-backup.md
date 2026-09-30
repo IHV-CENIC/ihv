@@ -6,21 +6,20 @@ one consistent `chirpstack_integration` PostgreSQL dump per UTC day. It encrypts
 before writing to `~/Library/Application Support/IHV/archive-backups/chirpstack_integration/`
 on the Studio. It keeps completed local files when S3 is unavailable and retries their upload
 on the next run. After all five encrypted backups have successful current UTC-day receipts, the
-final service-state wrapper removes local files older than seven full days. It never
-copies the live PostgreSQL data directory. The first, separately made encrypted copy also
-resides on the external `ihv-studio-ext` volume. macOS denies the backup LaunchAgent access to
-that removable volume, so scheduled dumps use the internal staging path.
+final service-state wrapper removes local files older than seven full days. It never copies the
+live PostgreSQL data directory. The first, separately made encrypted copy also resides on the
+external `ihv-studio-ext` volume. macOS denies the backup LaunchAgent access to that removable
+volume, so scheduled dumps use the internal staging path.
 
 The final daily service-state wrapper also runs the
 [`West S3 retention`](../macos/prune-chirpstack-west-s3.py) check. It requires a complete
 current UTC-day local set, a matching current West S3 set, and enabled bucket versioning. It
 lists the three dedicated backup prefixes and deletes specific expired object versions and
-delete markers only when their timestamp is older than 90 full days.
-An unexpected key or more than 50 deletion candidates stops the run. This bounds both visible
-objects and older versions within those prefixes. The September 29 live no-op run found zero
-eligible versions. The matching [`Mac retention`](../macos/prune-chirpstack-local-backups.py)
-no-op run found zero eligible files. No aged production file has yet exercised either delete
-path.
+delete markers only when their timestamp is older than 90 full days. An unexpected key or more
+than 50 deletion candidates stops the run. This bounds both visible objects and older versions
+within those prefixes. The September 29 live no-op run found zero eligible versions. The
+matching [`Mac retention`](../macos/prune-chirpstack-local-backups.py) no-op run found zero
+eligible files. No aged production file has yet exercised either delete path.
 
 The wrapper checks the SHA-256 of the public recipient before writing. It uploads ciphertext to
 `nrp:ihv-cenic/_backups/chirpstack_integration/` with a private ACL and no overwrite, then
@@ -80,12 +79,12 @@ holds 150 raw copies if they are stored alone. The core dump and three service-s
 use this claim. One daily set at the recorded file sizes totals 806,310,859 bytes, or 0.751
 GiB. Thirty daily sets would use 22.53 GiB; 90 would use 67.58 GiB and exceed the space above
 the 10 GiB floor. These are sizing estimates. Database growth, duplicate dumps, and other claim
-use reduce the available time. The East Job keeps files for at least 30 full days. It
-skips older West objects during copy and removes older East ciphertext and checksum sidecars
-only after a recent, complete matching-day set passes readback. A stale set or unexpected name
-stops pruning. An isolated fixture removed five expired files and preserved five boundary-day
-files. A live Job from the deployed CronJob verified all five September 29 files and removed
-zero, because none has expired.
+use reduce the available time. The East Job keeps files for at least 30 full days. It skips
+older West objects during copy and removes older East ciphertext and checksum sidecars only
+after a recent, complete matching-day set passes readback. A stale set or unexpected name stops
+pruning. An isolated fixture removed five expired files and preserved five boundary-day files.
+A live Job from the deployed CronJob verified all five September 29 files and removed zero,
+because none has expired.
 
 The new CephFS claim mounted as UID 0, GID 0, with mode 0755. A nonroot transfer could not
 create its backup directory. The tenant admission policy rejected the `CHOWN` capability. The

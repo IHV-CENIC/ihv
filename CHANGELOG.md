@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-09-30
+
+- Confirm the full Mac Studio checksum audit after the July 3 path alignment: 506,094 raw and
+  242,892 sorted files matched S3 with zero differences. The cluster deadman reported no failed
+  checks after the audit completed.
+- Restore the repository formatting checks for three map records, an archive backup record, and
+  three tests. The full lint gate remains blocked by the tracked YOLO Mypy errors.
+
 ## 2026-09-29
 
 - Deploy the selected ChirpStack backup retention: seven UTC days on Mac staging, 30 on East

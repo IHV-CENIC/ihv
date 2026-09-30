@@ -66,3 +66,22 @@ has 6,586 bytes and SHA-256 `5b4a718885cbbe9ac4df79471a59ec62c3e8b5ede3db106cc3a
 Exact S3 readback matched. It contains the preflight and final inventories, hashes, guarded
 scripts, and local and S3 operation receipts. It also records the six old F versions and the
 current delete markers.
+
+## Full audit after path alignment
+
+The installed Mac Studio LaunchAgent started a full read-only audit at 04:50:03 UTC on
+September 29. It finished at 20:37:32 UTC with `status=ok`. Launchd records exit status 0, and
+the audit process has ended. The state file is
+`~/Library/Application Support/IHV/checksum-audit-state.json`.
+
+The raw `IHV_UPLOAD` check found zero differences and 506,094 matching files. The sorted
+`IHV/SORTED` check found zero differences and 242,892 matching files. Both complete reports
+contain only `=` match markers. The reports are under
+`~/Library/Logs/ihv/checksum-audit/20260929T045003Z/`. The raw `raw.txt` SHA-256 is
+`5c8cd6039474bf9f326d2dabfb2cc945cdbffaa70498789934e32ef00c571146`. The sorted `sorted.txt`
+SHA-256 is `0c2cbb55fa49072aff4215a239baba8a5e4e051adc8039a5086f7fed500a2593`. The audit log
+ends with `OK: content audit complete`.
+
+At 13:58 UTC on September 30, the cluster deadman read a fresh Mac Studio heartbeat. It
+reported `watchdogHealthy=true` and `failedChecks=[]`. This confirms that the independent
+checksum check cleared after the full audit. It does not change the September 27 failed result.

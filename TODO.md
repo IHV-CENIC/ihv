@@ -52,16 +52,10 @@ must not make West operation depend on Central recovery or administrator action.
 
 ### 1. Immediate: core service health and operational alerts
 
-- [ ] Confirm a full Mac Studio checksum audit after the July 3 path alignment. The September
-      27 scheduled audit still reports `failing`. Targeted local and S3 hashes and inventories
-      match, but they do not replace a full content audit. The earlier run read 3.092 TiB from
-      the raw tree and took about 20 hours. The Tailscale file move completed at 04:48 UTC on
-      September 29 with 9,816 of 9,816 files moved and zero errors. The installed Mac Studio
-      LaunchAgent started a full read-only audit at 04:50 UTC. Its state is `running`; wait for
-      the terminal result. Keep the independent `checksum-audit` alert until the full run
-      passes. The separate September 28 ThingsBoard backlog settled after lossless companion
-      values passed live readback. See the
-      [September 28 review](k8s/monitoring/incidents/2026-09-28-archive-health-recurrence.md).
+- [x] Confirm a full Mac Studio checksum audit after the July 3 path alignment. The September
+      29 full run finished with `status=ok` and zero differences across 506,094 raw and 242,892
+      sorted files. The September 30 cluster deadman reported no failed checks. See the
+      [full audit evidence](storage/CHECKSUM_AUDIT_20260927.md#full-audit-after-path-alignment).
 
 ### 2. Next: data protection and regional recovery
 
@@ -385,10 +379,10 @@ must not make West operation depend on Central recovery or administrator action.
 
 ### 3. Maintenance and other active project work
 
-- [ ] Restore the repository Prettier gate for the three active map documents. `make lint`
-      stops at `npm run format:check` because `map/MAY29_CB_VIDEO_FOLLOWUP.md`,
-      `map/ODM_QUALITY.md`, and `map/TODO.md` need formatting. Preserve their in-progress map
-      edits and run Prettier with their owner before rerunning the full gate.
+- [x] Restore the repository Prettier gate for the three active map documents. Format the three
+      map documents, one archive backup record, and three test files flagged by the next Ruff
+      check. Prettier and Ruff format checks now pass. The full lint gate still stops at the
+      separate YOLO Mypy item below.
 
 - [ ] Restore the repository Mypy gate for the committed SAM3 and YOLO code. The September 28
       `make mypy` run found 23 errors in 10 files under `yolo/`, including missing or untyped

@@ -185,8 +185,8 @@
   - [x] Review retention of the retired August 11 standalone COG after confirming no live
         references. Its sole S3 version was removed; the source, ODM output TIFF, and combined
         public COG remain. See `AUG11_DUPLICATE_PRODUCT_REVIEW.md`.
-  - [x] Exclude July 13 `DJI_202607131232_005` from orthomosaic processing. Its paired video
-        is oblique at about −45° pitch. Keep the mixed B North/B South source registered as
+  - [x] Exclude July 13 `DJI_202607131232_005` from orthomosaic processing. Its paired video is
+        oblique at about −45° pitch. Keep the mixed B North/B South source registered as
         context and retain held trial evidence; the historical processing hold is not raster
         approval. See `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
     - [x] Select bounded down-camera RGB frames, link SRT poses, and test adjacent overlap and

@@ -8,9 +8,9 @@ secondary.
 Exclude whole oblique or mixed nadir/oblique sets from orthomosaic processing, as directed on
 September 20. Preserve their sources for other uses. Do not retry them with a boundary crop or
 silently remove the oblique images. Review a grouped job's other members separately before
-processing them alone. Unknown camera pitch does not establish nadir eligibility.
-This exclusion also applies to still frames extracted from oblique video and to private dense
-or orthophoto trials. Geotagging those frames, improving sparse geometry, or masking a warped
+processing them alone. Unknown camera pitch does not establish nadir eligibility. This
+exclusion also applies to still frames extracted from oblique video and to private dense or
+orthophoto trials. Geotagging those frames, improving sparse geometry, or masking a warped
 raster does not make the capture eligible. Keep the video available as context imagery.
 
 The low-resource ODM metadata Job requires every selected source image to appear exactly once

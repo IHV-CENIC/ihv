@@ -14,13 +14,13 @@ def test_state_backup_captures_and_verifies_all_three_sources() -> None:
 
     script = SCRIPT.read_text()
     assert "components=(redis mosquitto mosquitto_archive)" in script
-    assert 'redis-cli BGSAVE' in script
-    assert 'rdb_last_bgsave_status:ok' in script
-    assert 'docker kill --signal=SIGUSR1' in script
-    assert 'raw_sha_before' in script and 'raw_sha_after' in script
+    assert "redis-cli BGSAVE" in script
+    assert "rdb_last_bgsave_status:ok" in script
+    assert "docker kill --signal=SIGUSR1" in script
+    assert "raw_sha_before" in script and "raw_sha_after" in script
     assert 'docker exec "$container" cat "$source" | age -R "$recipient"' in script
-    assert 'rclone copyto --immutable --s3-acl private' in script
-    assert 'rclone cat --bwlimit 4M' in script
+    assert "rclone copyto --immutable --s3-acl private" in script
+    assert "rclone cat --bwlimit 4M" in script
     assert '[[ "$status" == 403 ]]' in script
     assert '"status": "failing"' in script
 
