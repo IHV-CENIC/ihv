@@ -8,21 +8,21 @@ separately in [regional PostgreSQL](thingsboard-regional-postgres.md).
 
 ## Existing storage dependencies
 
-| Workload                            | Observed storage                                         | Recovery work still required                                                            |
-| ----------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Map PostGIS                         | West RBD, 50 GiB                                         | Independent native replicas, bounded retention, fencing, and recovery tests             |
-| ThingsBoard TimescaleDB             | West RBD, 100 GiB                                        | Verify native replication capability and independent replicas                           |
-| ThingsBoard Kafka and ZooKeeper     | West RBD                                                 | Verify regional message durability and coordinated recovery                             |
-| ThingsBoard Valkey                  | West RBD, 2 GiB                                          | Establish authoritative versus rebuildable state and recovery behavior                  |
-| InfluxDB                            | West primary RBD; South East standby RBD                 | Verify standby parity, full restore coverage, and promotion                             |
-| CVAT PostgreSQL                     | West RBD, 20 GiB                                         | Independent native replica and coordinated application recovery                         |
-| CVAT ClickHouse, Kvrocks, Redis     | West RBD                                                 | Classify persisted state and implement required independent copies                      |
-| Qdrant                              | West RBD, 10 GiB                                         | Independent data copy and measured restore or replica recovery                          |
-| CVAT files and shared IHV files     | Pacific CephFS                                           | Versioned independent copies and West consumer migration                                |
-| Dagster workers and historical logs | West CephFS for active workers; retained Central history | Direct-ODM state recovery, historical log reconciliation, and independent object copies |
-| IHV MCP                             | West CephFS and RBD                                      | Separate database state from files and verify regional recovery                         |
-| NodeODM results                     | West RBD                                                 | Confirm publication of durable results and recoverability                               |
-| JupyterHub database                 | West RBD                                                 | Assess shared-service ownership and backup/recovery scope before mutation               |
+| Workload                            | Observed storage                                         | Recovery work still required                                                                   |
+| ----------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Map PostGIS                         | West RBD, 50 GiB                                         | Independent native replicas, bounded retention, fencing, and recovery tests                    |
+| ThingsBoard TimescaleDB             | West RBD, 100 GiB                                        | Verify native replication capability and independent replicas                                  |
+| ThingsBoard Kafka and ZooKeeper     | West RBD                                                 | Verify regional message durability and coordinated recovery                                    |
+| ThingsBoard Valkey                  | West RBD, 2 GiB                                          | Establish authoritative versus rebuildable state and recovery behavior                         |
+| InfluxDB                            | West primary RBD; South East standby RBD                 | Verify standby parity, full restore coverage, and promotion                                    |
+| CVAT PostgreSQL                     | West RBD, 20 GiB                                         | Independent native replica and coordinated application recovery                                |
+| CVAT ClickHouse, Kvrocks, Redis     | West RBD                                                 | Classify persisted state and implement required independent copies                             |
+| Qdrant                              | West RBD, 10 GiB; East CephFS snapshot claim, 5 GiB      | East-only full-snapshot restore passed; source compute placement and production handoff remain |
+| CVAT files and shared IHV files     | Pacific CephFS                                           | Versioned independent copies and West consumer migration                                       |
+| Dagster workers and historical logs | West CephFS for active workers; retained Central history | Direct-ODM state recovery, historical log reconciliation, and independent object copies        |
+| IHV MCP                             | West CephFS and RBD                                      | Separate database state from files and verify regional recovery                                |
+| NodeODM results                     | West RBD                                                 | Confirm publication of durable results and recoverability                                      |
+| JupyterHub database                 | West RBD                                                 | Assess shared-service ownership and backup/recovery scope before mutation                      |
 
 The table describes storage classes, not compute placement. Existing manifests often have no
 regional compute selector. Verify live node labels before moving each workload. Personal

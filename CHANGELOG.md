@@ -2,6 +2,8 @@
 
 ## 2026-09-30
 
+- Add a daily full Qdrant snapshot on East CephFS. Verify checksum, collection counts, and
+  sampled vector search in an East-only restore before enabling the schedule.
 - Prove an isolated TimescaleDB West-to-East handoff, mirror-outage catch-up, and return
   through a fresh West claim. Align promoted database credentials before accepting TLS Service
   access.

@@ -1,0 +1,181 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: qdrant-snapshot-east
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: qdrant-snapshot-east
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: rook-cephfs-east
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: qdrant-snapshot-east
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: qdrant-snapshot-east
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  schedule: "43 3 * * *"
+  timeZone: Etc/UTC
+  suspend: false
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1800
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: qdrant-snapshot-east
+            app.kubernetes.io/part-of: ihv-data-protection
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/arch: amd64
+            topology.kubernetes.io/region: us-west
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            runAsGroup: 0
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: copy
+              image: python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc
+              imagePullPolicy: IfNotPresent
+              command: ["python", "-u", "-c"]
+              args:
+                - |
+                  import hashlib
+                  import fcntl
+                  import json
+                  import os
+                  from pathlib import Path
+                  import re
+                  import shutil
+                  import sys
+                  import urllib.parse
+                  import urllib.request
+
+                  base = "http://qdrant:6333"
+                  root = Path("/backup")
+                  os.umask(0o077)
+                  snapshots = root / "snapshots"
+                  receipts = root / "receipts"
+                  name_pattern = re.compile(r"^full-snapshot-[0-9-]+\.snapshot$")
+                  digest_pattern = re.compile(r"^[0-9a-f]{64}$")
+
+                  def request(path, method="GET"):
+                      req = urllib.request.Request(base + path, method=method,
+                                                   data=b"" if method == "POST" else None)
+                      with urllib.request.urlopen(req, timeout=300) as response:
+                          return json.load(response)
+
+                  def write_atomic(path, data):
+                      temporary = path.with_name(path.name + ".new")
+                      with temporary.open("w", encoding="utf-8") as output:
+                          output.write(data)
+                          output.flush()
+                          os.fsync(output.fileno())
+                      temporary.replace(path)
+
+                  snapshots.mkdir(mode=0o700, exist_ok=True)
+                  receipts.mkdir(mode=0o700, exist_ok=True)
+                  lock = (root / ".copy.lock").open("w")
+                  fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                  collection_result = request("/collections")["result"]["collections"]
+                  collections = sorted(item["name"] for item in collection_result)
+                  if not collections:
+                      raise RuntimeError("Qdrant has no collection to protect.")
+                  before = {
+                      name: request("/collections/" + urllib.parse.quote(name, safe=""))["result"]["points_count"]
+                      for name in collections
+                  }
+                  if any(count <= 0 for count in before.values()):
+                      raise RuntimeError("A Qdrant collection has no points.")
+                  snapshot_name = None
+                  try:
+                      result = request("/snapshots?wait=true", "POST")["result"]
+                      snapshot_name = result["name"]
+                      checksum = result["checksum"]
+                      size = result["size"]
+                      if not name_pattern.fullmatch(snapshot_name) or not digest_pattern.fullmatch(checksum):
+                          raise RuntimeError("Qdrant returned invalid snapshot metadata.")
+                      if not isinstance(size, int) or size <= 0:
+                          raise RuntimeError("Qdrant returned an empty snapshot.")
+                      if shutil.disk_usage(root).free < size + 1073741824:
+                          raise RuntimeError("East claim needs the snapshot size and 1 GiB free.")
+                      target = snapshots / snapshot_name
+                      temporary = snapshots / (snapshot_name + ".part")
+                      if target.exists() or temporary.exists():
+                          raise RuntimeError("The East snapshot name already exists.")
+                      digest = hashlib.sha256()
+                      count = 0
+                      url = base + "/snapshots/" + urllib.parse.quote(snapshot_name, safe="")
+                      try:
+                          with urllib.request.urlopen(url, timeout=300) as source, temporary.open("xb") as output:
+                              while chunk := source.read(1024 * 1024):
+                                  output.write(chunk)
+                                  digest.update(chunk)
+                                  count += len(chunk)
+                              output.flush()
+                              os.fsync(output.fileno())
+                          if count != size or digest.hexdigest() != checksum:
+                              raise RuntimeError("The East snapshot differs from the Qdrant checksum.")
+                          temporary.replace(target)
+                      finally:
+                          temporary.unlink(missing_ok=True)
+                      receipt = {"name": snapshot_name, "size": size, "sha256": checksum,
+                                 "creation_time": result["creation_time"], "collections": before}
+                      write_atomic(receipts / (snapshot_name + ".json"),
+                                   json.dumps(receipt, sort_keys=True) + "\n")
+                      write_atomic(root / "latest-success", snapshot_name + "\n")
+                      print("East Qdrant snapshot verified:", json.dumps(receipt, sort_keys=True))
+                      retained = sorted(path.name for path in snapshots.glob("full-snapshot-*.snapshot"))
+                      for old_name in retained[:-7]:
+                          if old_name == snapshot_name or not name_pattern.fullmatch(old_name):
+                              continue
+                          old_receipt = receipts / (old_name + ".json")
+                          if not old_receipt.is_file():
+                              continue
+                          (snapshots / old_name).unlink()
+                          old_receipt.unlink()
+                  finally:
+                      if snapshot_name and name_pattern.fullmatch(snapshot_name):
+                          try:
+                              request("/snapshots/" + urllib.parse.quote(snapshot_name, safe=""), "DELETE")
+                          except Exception as error:
+                              print("Could not remove the temporary West snapshot:", error, file=sys.stderr)
+                              raise
+              resources:
+                requests:
+                  cpu: 500m
+                  memory: 512Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: qdrant-snapshot-east

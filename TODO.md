@@ -107,7 +107,11 @@ must not make West operation depend on Central recovery or administrator action.
     during source unavailability. The ChirpStack archive now has a verified East CephFS copy,
     made with a tenant-owned Job and read without West S3 credentials. A separate Dagster East
     CephFS copy is being populated and still needs full readback. Other artifacts and regional
-    S3 access remain open. Keep historical logs and durable approval files in scope.
+    S3 access remain open. A Qdrant full snapshot now has an independent East CephFS copy and
+    an East-only restore with sampled search parity. The daily copy is enabled. Production
+    routing and writer fencing remain open. See the
+    [Qdrant restore drill](storage/qdrant-east-snapshot-recovery.md). Keep historical logs and
+    durable approval files in scope.
 
   - [/] Prepare West primary storage and independent database, object, and filesystem replicas.
     See the [remaining workload inventory](storage/regional-workload-inventory.md). Map and

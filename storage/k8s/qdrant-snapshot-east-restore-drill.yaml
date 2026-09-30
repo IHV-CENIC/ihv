@@ -1,0 +1,121 @@
+# Disposable East-only restore. Delete this Pod after the drill.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: qdrant-snapshot-east-restore-drill
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: qdrant-snapshot-east-restore-drill
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  nodeSelector:
+    kubernetes.io/arch: amd64
+    topology.kubernetes.io/region: us-east
+  securityContext:
+    runAsNonRoot: false
+    runAsUser: 0
+    runAsGroup: 0
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: check-east-copy
+      image: python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc
+      imagePullPolicy: IfNotPresent
+      command: ["python", "-u", "-c"]
+      args:
+        - |
+          import hashlib
+          import json
+          from pathlib import Path
+          import re
+
+          root = Path("/backup")
+          name = (root / "latest-success").read_text(encoding="utf-8").strip()
+          if not re.fullmatch(r"full-snapshot-[0-9-]+\.snapshot", name):
+              raise RuntimeError("The East snapshot name is invalid.")
+          receipt = json.loads((root / "receipts" / (name + ".json")).read_text())
+          if receipt["name"] != name or not re.fullmatch(r"[0-9a-f]{64}", receipt["sha256"]):
+              raise RuntimeError("The East snapshot receipt is invalid.")
+          if not receipt["collections"] or any(count <= 0 for count in receipt["collections"].values()):
+              raise RuntimeError("The East snapshot has no recorded points.")
+          digest = hashlib.sha256()
+          size = 0
+          with (root / "snapshots" / name).open("rb") as source:
+              while chunk := source.read(1024 * 1024):
+                  digest.update(chunk)
+                  size += len(chunk)
+          if size != receipt["size"] or digest.hexdigest() != receipt["sha256"]:
+              raise RuntimeError("The East snapshot failed checksum verification.")
+          Path("/run/snapshot-name").write_text(name + "\n", encoding="utf-8")
+          print("East-only snapshot checksum verified:", name, size)
+      resources:
+        requests:
+          cpu: 500m
+          memory: 512Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+      volumeMounts:
+        - name: backup
+          mountPath: /backup
+          readOnly: true
+        - name: run
+          mountPath: /run
+  containers:
+    - name: qdrant
+      image: qdrant/qdrant:v1.19.0
+      imagePullPolicy: IfNotPresent
+      workingDir: /qdrant
+      command: ["/bin/sh", "-ec"]
+      args:
+        - |
+          snapshot="$(cat /run/snapshot-name)"
+          exec ./qdrant --storage-snapshot "/backup/snapshots/${snapshot}" --disable-telemetry
+      ports:
+        - name: http
+          containerPort: 6333
+      readinessProbe:
+        httpGet:
+          path: /healthz
+          port: http
+        periodSeconds: 5
+        failureThreshold: 24
+      resources:
+        requests:
+          cpu: "1"
+          memory: 2Gi
+        limits:
+          cpu: "1"
+          memory: 2Gi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+      volumeMounts:
+        - name: backup
+          mountPath: /backup
+          readOnly: true
+        - name: run
+          mountPath: /run
+          readOnly: true
+        - name: storage
+          mountPath: /qdrant/storage
+  volumes:
+    - name: backup
+      persistentVolumeClaim:
+        claimName: qdrant-snapshot-east
+        readOnly: true
+    - name: run
+      emptyDir:
+        sizeLimit: 1Mi
+    - name: storage
+      emptyDir:
+        sizeLimit: 2Gi
