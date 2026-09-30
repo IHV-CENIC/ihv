@@ -311,27 +311,27 @@ def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> Non
             "values": [
                 "k8s-chase-ci-05.calit2.optiputer.net",
                 "gpn-cisco1-nautilus.greatplains.net",
-                "gpn-cisco2-nautilus.greatplains.net",
                 "gpn-fiona-mizzou-7.rnet.missouri.edu",
                 "pas.pitt.net.internet2.edu",
                 "pas.hart2.net.internet2.edu",
                 "hcc-chase-shor-c4705.unl.edu",
                 "hcc-nrp-sec-c1109.unl.edu",
-                "hcc-nrp-shor-c5834.unl.edu",
-                "nautilus01.hsrn.nyu.edu",
                 "nautilus02.hsrn.nyu.edu",
                 "bak-hpc1.csub.edu",
                 "bak-hpc2.csub.edu",
                 "k8s-3090-01.clemson.edu",
-                "k8s-3090-01.usd.edu",
                 "ry-gpu-15.sdsc.optiputer.net",
                 "ry-gpu-16.sdsc.optiputer.net",
                 "nautilus-ext-gpu01.fullerton.edu",
                 "hcc-prp-c5038.unl.edu",
                 "hcc-chase-shor-c4709.unl.edu",
-                "starlightdtn108.scidmz.northwestern.edu",
             ],
-        }
+        },
+        {
+            "key": "kubernetes.io/hostname",
+            "operator": "NotIn",
+            "values": ["patternlab.calit2.optiputer.net"],
+        },
     ]
     assert environment["DEADMAN_HEARTBEAT_STATUS_URL"]["value"] == deadman.DEFAULT_STATUS_URL
     assert environment["DEADMAN_MAX_AGE_SECONDS"]["value"] == "180"
@@ -370,12 +370,20 @@ def test_backup_deadman_has_separate_state_and_shared_token() -> None:
     documents = [document for document in yaml.safe_load_all(path.read_text()) if document]
     role = next(document for document in documents if document["kind"] == "Role")
     cronjob = next(document for document in documents if document["kind"] == "CronJob")
-    container = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    pod_spec = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    container = pod_spec["containers"][0]
     environment = {
         entry["name"]: entry["value"] for entry in container["env"] if "value" in entry
     }
 
     assert role["rules"][0]["resourceNames"] == ["ihv-chirpstack-archive-backup-deadman"]
+    assert pod_spec["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"][0]["matchExpressions"][1] == {
+        "key": "kubernetes.io/hostname",
+        "operator": "NotIn",
+        "values": ["patternlab.calit2.optiputer.net"],
+    }
     assert environment["DEADMAN_WATCHDOG_ID"] == "chirpstack-archive-backup"
     assert environment["DEADMAN_RESOURCE_NAME"] == "chirpstack-archive-backup-watchdog"
     assert environment["DEADMAN_STATE_OWNER"] == "ihv-chirpstack-archive-backup-deadman"

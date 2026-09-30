@@ -1,0 +1,67 @@
+# ChirpStack core database backup
+
+The Mac Studio runs `com.ihv.chirpstack-core-backup` at 01:10 local time, after the raw archive
+backup. Its [`run-chirpstack-core-backup.sh`](../macos/run-chirpstack-core-backup.sh) wrapper
+makes one consistent PostgreSQL custom-format dump of the live `chirpstack` database per UTC
+day. It encrypts the dump before it writes to local staging, then copies the ciphertext to
+private, versioned West S3. It compares the full S3 byte stream with the local SHA-256 and
+requires anonymous HTTP 403 before it records success. The recovery identity has restricted
+copies on the Studio and recovery workstation; an independent 1Password copy remains open.
+
+The wrapper keeps a local copy when S3 is unavailable and retries uploads on the next run. It
+does not copy the live PostgreSQL data directory.
+
+The hourly [`East copy`](../k8s/chirpstack-archive-backup-east.yaml) also retains the encrypted
+core dump on the `rook-cephfs-east` claim. It keeps older completed files if West removes an
+object. The 10 GiB free-space floor applies to the shared East claim. No deletion policy is
+active.
+
+## September 29 recovery check
+
+A manual run created `chirpstack-20260929T110948Z.dump.age`, 4,239,707 bytes, SHA-256
+`456e9ff432ddc1990dafa7c487402d1a5ff7b7699e74964443ac2a255d31859b`. The wrapper passed the full
+private West S3 readback. An encrypted copy reached an off-host workstation through UniFi
+Teleport. The transfer kept the Tailscale file move running. Its SHA-256 matched before
+decryption.
+
+An isolated PostgreSQL 16.9 container with no network restored the decrypted PostgreSQL 14 dump
+without error. All 25 public table counts matched a live readback. Full-row digests matched for
+23 tables. The live `device` and `gateway` tables changed while ingestion continued. Their
+digests matched after excluding status fields that can change between the dump and live
+readback. The restored database includes 27 devices, one gateway, 11 applications, 12 device
+profiles, and 4,699 profile templates. These checks prove this dump can be read and restored.
+They do not establish an exact live snapshot comparison for the two changing tables.
+
+The LaunchAgent is loaded for its next natural daily run. The Mac watchdog now checks the core
+receipt in the shared backup heartbeat; its first live check and the next cluster deadman Job
+passed. A natural core run, failure notification delivery, and independent 1Password identity
+escrow remain open. The selected 7 / 30 / 90 day retention is deployed, but no aged production
+file has exercised its delete paths. The core PostgreSQL dump does not include Redis or
+Mosquitto volume state. Their separate encrypted captures and isolated loads are recorded in
+the [service-state runbook](chirpstack-service-state-backup.md). A complete ChirpStack service
+failover still needs live client recovery checks.
+
+The updated hourly East copy Job copied the ciphertext to the independent CephFS claim. A
+separate read-only Job hashed every stored archive and core dump without West S3 credentials. A
+temporary Pod on `usra-sti-01.uah.edu` in `us-east` mounted only that claim read-only. Its file
+hash matched the Mac receipt.
+
+The off-host isolated database then restored the East ciphertext without error. All 25 table
+counts and full-table digests matched the earlier restore from the Mac copy. I removed the Pod
+and restore container. This is an East-origin restore. An actual West outage remains untested.
+The first natural hourly East Job after deployment passed at 11:30 UTC and checked both the
+archive and core backup files.
+
+The off-host working files and probe manifests are under
+`/tmp/ihv-sections-1-2-20260929/core-backup/`. The bundle includes the Mac success receipt,
+full West S3 readback hash, anonymous HTTP status, East Job logs and terminal states, and the
+East Pod state. It also records the transferred ciphertext hash, restore exit code, and table
+comparisons. A later East-only Job on `dtn-crispie.njedge.net` confirmed the same file hash.
+The temporary ciphertext and restore containers are gone. These local files are evidence, not a
+durable backup. Use the stored encrypted copies and the separate recovery identity for an
+actual restore.
+
+An [isolated application check](chirpstack-application-recovery-2026-09-29.md) then started the
+matching ChirpStack image with this East core dump and the East Redis and broker files. Its
+authenticated API read returned 11 applications and matched an eight-device database count. The
+check did not test a West outage or original MQTT session continuity.

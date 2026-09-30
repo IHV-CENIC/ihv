@@ -1,0 +1,161 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: map-dagster-artifacts-east-v1
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: map-dagster-artifacts-east
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: rook-cephfs-east
+  resources:
+    requests:
+      storage: 100Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: map-dagster-artifacts-east
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: map-dagster-artifacts-east
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  schedule: "13 4 * * *"
+  timeZone: Etc/UTC
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 21600
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: map-dagster-artifacts-east
+            app.kubernetes.io/part-of: ihv-data-protection
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/arch: amd64
+            topology.kubernetes.io/region: us-west
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            runAsGroup: 0
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: copy
+              image: rclone/rclone:1.75.0
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/ash
+                - -euc
+              args:
+                - |
+                  set -o pipefail
+                  umask 077
+                  export HOME=/tmp
+                  export XDG_CACHE_HOME=/tmp
+                  export RCLONE_CONFIG=/tmp/rclone.conf
+                  : > "${RCLONE_CONFIG}"
+                  source_root=/source
+                  backup_root=/backup
+                  test -d "${source_root}/map-ingestion-west/reports"
+                  test -d "${source_root}/map-ingestion-west/dagster-storage"
+                  test -d "${source_root}/map-ingestion/reports"
+                  test -d "${source_root}/map-ingestion/cache"
+                  test -d "${source_root}/map-ingestion/compute-logs"
+                  if [ -n "$(find "${source_root}" -type l -print -quit)" ]; then
+                    echo "Dagster source contains a symbolic link; review it before copying." >&2
+                    exit 1
+                  fi
+                  file_list=/tmp/dagster-source-files
+                  rclone lsf "${source_root}" --recursive --files-only \
+                    --min-age 1h > "${file_list}"
+                  source_files="$(wc -l < "${file_list}" | tr -d ' ')"
+                  [ "${source_files}" -ge 50000 ] || {
+                    echo "Dagster source file count is below the checked recovery floor." >&2
+                    exit 1
+                  }
+                  source_used="$(df -P -B1 "${source_root}" | awk 'NR == 2 { print $3 }')"
+                  [ "${source_used}" -ge 42949672960 ] || {
+                    echo "Dagster source volume use is below the checked recovery floor." >&2
+                    exit 1
+                  }
+                  mkdir -p "${backup_root}/current" "${backup_root}/versions" \
+                    "${backup_root}/receipts/.incoming"
+                  exec 9> "${backup_root}/.copy.lock"
+                  flock -n 9 || {
+                    echo "Another Dagster East copy holds the lock." >&2
+                    exit 1
+                  }
+                  check_free_space() {
+                    available="$(df -P -B1 "${backup_root}" | awk 'NR == 2 { print $4 }')"
+                    [ "${available}" -ge 21474836480 ] || {
+                      echo "East Dagster claim has less than 20 GiB free." >&2
+                      exit 1
+                    }
+                  }
+                  check_free_space
+                  run_id="$(date -u +%Y%m%dT%H%M%SZ)-${HOSTNAME}"
+                  receipt_tmp="${backup_root}/receipts/.incoming/${run_id}.md5"
+                  receipt="${backup_root}/receipts/${run_id}.md5"
+                  rclone copy "${source_root}" "${backup_root}/current" \
+                    --checksum --backup-dir "${backup_root}/versions/${run_id}" \
+                    --files-from "${file_list}" \
+                    --transfers 2 --checkers 4 --bwlimit 20M --stats 60s
+                  rclone md5sum "${source_root}" --files-from "${file_list}" \
+                    --output-file "${receipt_tmp}"
+                  receipt_files="$(wc -l < "${receipt_tmp}" | tr -d ' ')"
+                  [ "${receipt_files}" -eq "${source_files}" ] || {
+                    echo "Dagster source changed during the copy; retry later." >&2
+                    exit 1
+                  }
+                  rclone md5sum "${backup_root}/current" -C "${receipt_tmp}"
+                  check_free_space
+                  mv -- "${receipt_tmp}" "${receipt}"
+                  printf '%s\n' "${run_id}" > "${backup_root}/latest-success.new"
+                  mv -- "${backup_root}/latest-success.new" \
+                    "${backup_root}/latest-success"
+                  echo "East Dagster copy verified: ${receipt_files} files; receipt ${run_id}."
+              resources:
+                requests:
+                  cpu: "1"
+                  memory: 2Gi
+                limits:
+                  cpu: "1"
+                  memory: 2Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: source
+                  mountPath: /source
+                  readOnly: true
+                - name: backup
+                  mountPath: /backup
+                - name: temporary
+                  mountPath: /tmp
+          volumes:
+            - name: source
+              persistentVolumeClaim:
+                claimName: map-dagster-data-west-v1
+                readOnly: true
+            - name: backup
+              persistentVolumeClaim:
+                claimName: map-dagster-artifacts-east-v1
+            - name: temporary
+              emptyDir:
+                sizeLimit: 64Mi

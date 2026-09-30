@@ -38,6 +38,73 @@ def test_checked_in_outputs_and_all_static_exclusions_are_managed():
             assert name in data["targets"]
 
 
+def test_archive_heartbeat_releases_keep_other_workload_exclusions():
+    data = load_manifest(MANIFEST)
+    shore = "hcc-nrp-shor-c5834.unl.edu"
+    assert shore in data["profiles"]["monitoring"]
+    assert shore not in data["profiles"]["archive-heartbeat"]
+    archive = (ROOT / "k8s/monitoring/chirpstack-archive-deadman.yaml").read_text()
+    assert "# node-exclusions: archive-heartbeat" in archive
+    assert shore not in archive
+
+    for node in (
+        "nautilus01.hsrn.nyu.edu",
+        "k8s-3090-01.usd.edu",
+        "gpn-cisco2-nautilus.greatplains.net",
+    ):
+        assert node in data["profiles"]["monitoring"]
+        assert node in data["profiles"]["dagster-health"]
+        assert node not in data["profiles"]["archive-heartbeat"]
+        assert node not in archive
+
+    northwestern = "starlightdtn108.scidmz.northwestern.edu"
+    cisco2 = "gpn-cisco2-nautilus.greatplains.net"
+    assert northwestern in data["profiles"]["monitoring"]
+    assert northwestern not in data["profiles"]["archive-heartbeat"]
+    assert northwestern not in archive
+
+    retained_targets = (
+        "k8s/monitoring/chirpstack-archive-backup-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "k8s/monitoring/cluster-node-review.yaml",
+        "storage/k8s/chirpstack-archive-backup-east.yaml",
+        "map/k8s/postgis-pgstac.yaml",
+        "map/k8s/postgis-tls-health.yaml",
+        "map/k8s/postgis-regional-replicas.yaml",
+        "map/k8s/postgis-west-replica.yaml",
+        "yolo/k8s/cvat-postgres-tls-health.yaml",
+        "yolo/k8s/cvat-postgres-regional-replicas.yaml",
+    )
+    for target in retained_targets:
+        source = (ROOT / target).read_text()
+        assert "# node-exclusions: monitoring" in source
+        assert shore in source
+        assert northwestern in source
+        assert cisco2 in source
+
+
+def test_cvat_releases_keep_other_workload_exclusions():
+    data = load_manifest(MANIFEST)
+    autoscaler = (ROOT / "yolo/k8s/cvat-import-worker-autoscaler.yaml").read_text()
+    assert "# node-exclusions: cvat-autoscaler" in autoscaler
+    for node in ("ry-gpu-16.sdsc.optiputer.net", "k8s-3090-01.usd.edu"):
+        assert node not in data["profiles"]["cvat-autoscaler"]
+        assert node in data["profiles"]["monitoring"]
+        assert node in data["profiles"]["dagster-health"]
+        assert node not in autoscaler
+
+    assert "ry-gpu-16.sdsc.optiputer.net" in data["profiles"]["archive-heartbeat"]
+
+    hartford = "pas.hart2.net.internet2.edu"
+    assert hartford in data["profiles"]["cvat-autoscaler"]
+    assert hartford in autoscaler
+
+    haosu07 = "k8s-haosu-07.sdsc.optiputer.net"
+    assert haosu07 not in data["nodes"]
+    assert all(haosu07 not in nodes for nodes in data["profiles"].values())
+    assert haosu07 not in autoscaler
+
+
 def test_render_preserves_other_constraints_and_scopes():
     source = """matchExpressions:
   - key: kubernetes.io/hostname

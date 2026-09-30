@@ -870,8 +870,12 @@ battery, version, and sensor response. A pure unit 4–6 decoder now validates o
 and emits the same flattened raw, battery, status, and UV keys as the deployed profiles. Its
 tests wrap retained FPort 2 bytes from all three nodes with a constructed history timestamp. No
 live SDI FPort 3 response has been decoded. A read-only audit decoded 1,077 retained SE01 FPort
-3 frames. Most embedded device times follow archive arrival; compare those times with canonical
-readings before replay. See the
+3 frames. Most embedded device times follow archive arrival. Eight candidate history and normal
+uplink pairs matched all 24 sampled ThingsBoard soil values at the normal uplink time; the
+embedded times were 26 to 936 seconds later. Equal values do not prove event identity. Retain
+embedded time as provenance and admit a replay time only with independent source proof. Require
+event identity before skipping a matching value. Hold unmatched or ambiguous observations
+without applying a device-wide time correction. See the
 [SE01 archive audit](chirpstack/reconciliation/se01-fport3-archive-audit-2026-09-29.md). The
 deployed SE01 FPort 3 `DATALOG` divides conductivity by ten although the same raw field in
 FPort 2 stays unscaled. The pure replay decoder uses the FPort 2 scale for canonical

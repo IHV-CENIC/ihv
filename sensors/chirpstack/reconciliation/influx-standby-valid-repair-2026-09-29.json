@@ -1,0 +1,62 @@
+{
+  "applied": true,
+  "scope": "Valid-only partial historical repair on InfluxDB standby ihv bucket",
+  "source_plan": "sensors/chirpstack/reconciliation/influx-standby-valid-repair-plan-2026-08-15_16.json",
+  "source_plan_sha256": "41073aa395ca9e219e62e1a0a430160768a6e65551501e0f90f91316af3cfbaa",
+  "source_plan_remains_review_only": true,
+  "destination": {
+    "namespace": "nrp-thingsboard",
+    "pod": "influxdb-standby-0",
+    "host_inside_pod": "http://127.0.0.1:8086",
+    "org": "Iron Horse Vineyards",
+    "bucket_id": "68146e83879c56c4",
+    "precision": "ns"
+  },
+  "backup": {
+    "job": "influxdb-standby-valid-prewrite-20260929",
+    "path": "/backup/standby-valid-prewrite-20260929/full/2026-09-29T160259Z",
+    "completed_at_utc": "2026-09-29T16:04:55Z",
+    "isolated_full_restore": true,
+    "restore_query_matches_prewrite": true,
+    "baseline_query_rows": 3216,
+    "restore_query_payload_sha256": "478165949a10e8ef941626b26d11980431af9c1f7651ccd0544de64ae38e57a5"
+  },
+  "guard": {
+    "checked_at_utc": "2026-09-29T16:13:26.749464+00:00",
+    "planned_points": 36,
+    "live_standby_query_rows": 3216,
+    "live_standby_physical_lines": 18972,
+    "live_primary_physical_lines": 19202,
+    "source_match_count": 36,
+    "physical_conflicts": 0,
+    "query_conflicts": 0,
+    "standby_query_sha256": "478165949a10e8ef941626b26d11980431af9c1f7651ccd0544de64ae38e57a5",
+    "standby_physical_sha256": "e2c5a6dbe8cff48891dde25c5ccc41ee767d49cf4d0af5628bd0f2eb72008f87",
+    "primary_physical_sha256": "5eb402841adbcae3aeae0e366eea744bf82ba0a75ec66eea11cf614d66c4eb5a",
+    "write_file_sha256": "96973bbd6a1653c08377a05c26da4a4c423c5d2081f751d34f596b2d98c3ecff"
+  },
+  "write": {
+    "completed_before_utc": "2026-09-29T16:13:55.591573+00:00",
+    "line_count": 36,
+    "frame_counter_points": 18,
+    "valid_soil_points": 18,
+    "disconnected_probe_sentinel_points": 0,
+    "line_protocol_sha256": "96973bbd6a1653c08377a05c26da4a4c423c5d2081f751d34f596b2d98c3ecff"
+  },
+  "postcheck": {
+    "query_rows_before": 3216,
+    "query_rows_after": 3252,
+    "exact_planned_rows_added": 36,
+    "prior_rows_lost": 0,
+    "physical_lines_before": 18972,
+    "physical_lines_after": 19008,
+    "physical_extra_or_lost_lines": 0,
+    "query_csv_sha256": "166a3594f4e829fee5b479bd02b45c077ae0848d62af85e19a6c645c44dd0832",
+    "physical_export_sha256": "b30fbfdb9dc177d06c9d87e2f07c4a278d59f2521c29c658348dd079ec4c8402"
+  },
+  "limitations": [
+    "The 22 known disconnected-probe sentinel values remain unresolved.",
+    "This bounded stage does not establish full historical parity or standby promotion readiness."
+  ],
+  "local_evidence_dir": "/tmp/ihv-sections-1-2-20260929/standby-valid-write"
+}

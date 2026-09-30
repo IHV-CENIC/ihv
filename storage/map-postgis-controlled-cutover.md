@@ -125,3 +125,36 @@ absent. Its SQL and HTTP results remain in the evidence directory.
 
 The return follows the
 [CNPG 1.29 distributed promotion procedure](https://cloudnative-pg.io/docs/1.29/replica_cluster/#promoting-a-replica-to-a-primary-cluster).
+
+## Regional certificate health scheduling, September 29
+
+The active `map-postgis-tls-health` CronJob selected West compute. During a West compute
+outage, that selector would stop its certificate check even after the canonical Service moved
+to a regional writer. I generated full Jobs from the deployed CronJob and changed only each
+disposable Job's region selector. The East Job completed on `usra-sti-01.uah.edu`; the Pacific
+Job completed on `dtn-gpu2.kreonet.net`. Both reached the canonical Service over TLS and
+reported the same certificate fingerprint and December 14 expiry. Their terminal Job and Pod
+states and logs are in `/tmp/ihv-sections-1-2-20260929/map-tls-health-regional/`.
+
+The maintained canonical check now prefers West at scheduler weight 100 and keeps its required
+hostname exclusions. The suspended native reload check still selects West. This change lets the
+canonical certificate check schedule in another region. It does not prove that every
+application can reach a promoted writer during a West outage, or that a certificate renews
+successfully during failover.
+
+Both review axes passed. A guarded live patch removed the hard West selector and added the West
+preference. Readback confirms the 21 required hostname exclusions stayed unchanged. The live
+CronJob diff now returns zero. A full Job generated from the deployed template then ran on East
+compute at `usra-sti-01.uah.edu` with no affinity edit. It verified the same certificate
+fingerprint and expiry. Its terminal Job, Pod, and log are in the same evidence directory. The
+native reload CronJob remains suspended and pinned to West.
+
+An unpinned full Job from the deployed template then completed on `rci-nrp-cpu-04.sdsu.edu`, a
+Ready `us-west` node. It reported the same certificate fingerprint and expiry. Its terminal
+Job, Pod, and log are in the evidence directory. This confirms one normal scheduler placement
+under the new preference; it does not guarantee every run uses West.
+
+The first natural 11:00 UTC Job after deployment completed on `igrok-la.cenic.net`, a Ready
+`us-west` node. It reported the same fingerprint and expiry, and the CronJob recorded a new
+last-success time. Its Job, Pod, and log are in the evidence directory. The deployed placement
+supports a regional fallback while observed normal scheduling still used West.

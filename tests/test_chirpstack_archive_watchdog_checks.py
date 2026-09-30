@@ -157,6 +157,52 @@ def test_archive_backup_reports_missing_failed_and_stale_receipts(tmp_path: Path
     assert not future.ok and "in the future" in future.summary
 
 
+def test_companion_backups_require_complete_fresh_receipts(tmp_path: Path) -> None:
+    """Fail each backup check when its Mac receipt is missing, stale, or incomplete."""
+
+    config = watchdog_config(tmp_path)
+    now = datetime(2026, 9, 29, 12, 0, tzinfo=timezone.utc)
+    core_path = tmp_path / "chirpstack-core-backup-state.json"
+    state_path = tmp_path / "chirpstack-service-state-backup-state.json"
+    assert not watchdog_checks._companion_backup_check(config, "core-backup", now=now).ok
+    assert not watchdog_checks._companion_backup_check(
+        config, "service-state-backup", now=now
+    ).ok
+
+    core = {
+        "status": "ok",
+        "completed_at": "2026-09-29T11:10:00Z",
+        "backup_file": "chirpstack-20260929T110948Z.dump.age",
+        "bytes": 4_239_707,
+        "sha256": "a" * 64,
+    }
+    state = {
+        "status": "ok",
+        "completed_at": "2026-09-29T11:45:00Z",
+        "backups": {
+            component: {"backup_file": filename, "bytes": 100, "sha256": "b" * 64}
+            for component, filename in (
+                ("redis", "redis-20260929T113720Z.rdb.age"),
+                ("mosquitto", "mosquitto-20260929T114230Z.db.age"),
+                ("mosquitto_archive", "mosquitto_archive-20260929T114230Z.db.age"),
+            )
+        },
+    }
+    core_path.write_text(json.dumps(core), encoding="utf-8")
+    state_path.write_text(json.dumps(state), encoding="utf-8")
+    assert watchdog_checks._companion_backup_check(config, "core-backup", now=now).ok
+    assert watchdog_checks._companion_backup_check(config, "service-state-backup", now=now).ok
+
+    del state["backups"]["mosquitto_archive"]
+    state_path.write_text(json.dumps(state), encoding="utf-8")
+    assert not watchdog_checks._companion_backup_check(
+        config, "service-state-backup", now=now
+    ).ok
+    assert not watchdog_checks._companion_backup_check(
+        config, "core-backup", now=now + timedelta(days=2)
+    ).ok
+
+
 def test_checksum_audit_has_separate_alert_identity_and_weekly_freshness(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

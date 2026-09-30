@@ -1,0 +1,78 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: map-dagster-artifacts-east-readback-20260929
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: map-dagster-artifacts-east-readback
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 21600
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: map-dagster-artifacts-east-readback
+        app.kubernetes.io/part-of: ihv-data-protection
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        topology.kubernetes.io/region: us-east
+      securityContext:
+        runAsNonRoot: false
+        runAsUser: 0
+        runAsGroup: 0
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: readback
+          image: rclone/rclone:1.75.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/ash
+            - -euc
+          args:
+            - |
+              set -o pipefail
+              export HOME=/tmp
+              export XDG_CACHE_HOME=/tmp
+              export RCLONE_CONFIG=/tmp/rclone.conf
+              : > "${RCLONE_CONFIG}"
+              test -s /backup/latest-success
+              run_id="$(cat /backup/latest-success)"
+              printf '%s\n' "${run_id}" | grep -Eq \
+                '^[0-9]{8}T[0-9]{6}Z-[a-z0-9-]+$'
+              receipt="/backup/receipts/${run_id}.md5"
+              test -s "${receipt}"
+              rclone md5sum /backup/current -C "${receipt}"
+              echo "East-only Dagster readback verified receipt ${run_id}."
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: backup
+              mountPath: /backup
+              readOnly: true
+            - name: temporary
+              mountPath: /tmp
+      volumes:
+        - name: backup
+          persistentVolumeClaim:
+            claimName: map-dagster-artifacts-east-v1
+            readOnly: true
+        - name: temporary
+          emptyDir:
+            sizeLimit: 64Mi

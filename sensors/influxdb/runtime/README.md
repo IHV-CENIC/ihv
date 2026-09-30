@@ -569,11 +569,11 @@ changing reconciliation. No administrator action is part of the recovery path.
 
 ### TimescaleDB regional monitoring
 
-`timescaledb-monitoring.yaml` discovers the existing West and East Patroni `/metrics` endpoints
-on port 8008. It adds no database container, password, or restart. Services carry
-`ihv_expected_role=writer` for West and `standby` for East. A coordinated cutover must update
-these labels with writer fencing and application routing. Changing a label does not promote a
-database. The
+`timescaledb-monitoring.yaml` discovers the West, East, and Pacific Patroni `/metrics`
+endpoints on port 8008. It adds no database container, password, or restart. Services carry
+`ihv_expected_role=writer` for West and `standby` for East and Pacific. A coordinated cutover
+must update these labels with writer fencing and application routing. Changing a label does not
+promote a database. The
 [Patroni metrics reference](https://patroni.readthedocs.io/en/latest/rest_api.html#monitoring-endpoint)
 describes the exposed values. The deployed image was checked for every metric used here.
 
@@ -585,11 +585,15 @@ replay timestamp without lag. The rules therefore compare source and replica WAL
 Timeline mismatch has a separate alert because WAL positions alone cannot establish shared
 recovery history.
 
-The candidate passed server admission and 20 focused checks with actual PromQL evaluation. The
-cases include missing targets, missing metrics, stopped streaming, idle health, sustained lag,
-lag recovery, and a coordinated role change. Deployment and live verification remain pending.
-Create metric discovery first. Verify fresh series and healthy evaluations before enabling the
-alert rules.
+The three-region rules passed server admission and 30 focused checks with actual PromQL
+evaluation. The cases include Pacific target and metric loss, paused replay, high lag, wrong
+timeline, multiple writers, low or missing volume space, idle health, lag recovery, and a
+coordinated role change. The Pacific metrics Service was deployed after confirming its
+endpoint. Prometheus then reported fresh Patroni and volume series, including `up=1`,
+`primary=0`, and `streaming=1`. All ten expressions evaluated empty in this healthy state
+before the alert rule was created. Prometheus loaded the rule group and evaluated all ten
+alerts as healthy and inactive. Notification delivery and an actual regional outage remain
+untested.
 
 Patroni does not expose source-slot invalidation, per-slot retained bytes, or the receiver TLS
 policy in these metrics. Defer added SQL monitoring until core recovery works. Keep explicit

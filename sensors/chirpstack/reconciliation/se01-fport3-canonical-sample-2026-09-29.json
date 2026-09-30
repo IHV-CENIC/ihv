@@ -1,0 +1,306 @@
+{
+  "apply": false,
+  "scope": "Read-only SE01 paired-history canonical timestamp sample",
+  "selection": "First and latest unique FPort 2/FPort 3 six-byte soil match within three seconds per device",
+  "thingsboard_window_ms": 30000,
+  "source_tsv_sha256": {
+    "fport2.tsv": "08082e8ec125dff96f094704c44e9bc5b899f9f019f94403cc306a8ac201c978",
+    "fport3.tsv": "904cebe50fa4b287e2fa654af1623b54086a40b4ea9815556b5bf8c73bc2783a"
+  },
+  "sample_count": 8,
+  "matched_key_values": 24,
+  "samples": [
+    {
+      "device": "SE01-LS-1",
+      "normal_utc": "2026-08-21T23:05:33.528080+00:00",
+      "history_arrival_utc": "2026-08-21T23:05:34.615589+00:00",
+      "embedded_timestamp_ms": 1787353563000,
+      "values": {
+        "data_water_SOIL": 16.25,
+        "data_temp_SOIL": 25.34,
+        "data_conduct_SOIL": 33
+      },
+      "matching_canonical_rows": {
+        "data_water_SOIL": [
+          {
+            "ts": 1787353533528,
+            "value": "16.25"
+          }
+        ],
+        "data_temp_SOIL": [
+          {
+            "ts": 1787353533528,
+            "value": "25.34"
+          }
+        ],
+        "data_conduct_SOIL": [
+          {
+            "ts": 1787353533528,
+            "value": "33"
+          }
+        ]
+      },
+      "window_row_counts": {
+        "data_water_SOIL": 1,
+        "data_temp_SOIL": 1,
+        "data_conduct_SOIL": 1
+      }
+    },
+    {
+      "device": "SE01-LS-1",
+      "normal_utc": "2026-09-27T17:59:13.576580+00:00",
+      "history_arrival_utc": "2026-09-27T17:59:14.697962+00:00",
+      "embedded_timestamp_ms": 1790532670000,
+      "values": {
+        "data_water_SOIL": 15.42,
+        "data_temp_SOIL": 20.62,
+        "data_conduct_SOIL": 30
+      },
+      "matching_canonical_rows": {
+        "data_water_SOIL": [
+          {
+            "ts": 1790531953576,
+            "value": "15.42"
+          }
+        ],
+        "data_temp_SOIL": [
+          {
+            "ts": 1790531953576,
+            "value": "20.62"
+          }
+        ],
+        "data_conduct_SOIL": [
+          {
+            "ts": 1790531953576,
+            "value": "30"
+          }
+        ]
+      },
+      "window_row_counts": {
+        "data_water_SOIL": 1,
+        "data_temp_SOIL": 1,
+        "data_conduct_SOIL": 1
+      }
+    },
+    {
+      "device": "SE01-LS-2",
+      "normal_utc": "2026-08-21T06:10:29.387911+00:00",
+      "history_arrival_utc": "2026-08-21T06:10:30.476061+00:00",
+      "embedded_timestamp_ms": 1787292655000,
+      "values": {
+        "data_water_SOIL": 14.11,
+        "data_temp_SOIL": 26.08,
+        "data_conduct_SOIL": 44
+      },
+      "matching_canonical_rows": {
+        "data_water_SOIL": [
+          {
+            "ts": 1787292629387,
+            "value": "14.11"
+          }
+        ],
+        "data_temp_SOIL": [
+          {
+            "ts": 1787292629387,
+            "value": "26.08"
+          }
+        ],
+        "data_conduct_SOIL": [
+          {
+            "ts": 1787292629387,
+            "value": "44"
+          }
+        ]
+      },
+      "window_row_counts": {
+        "data_water_SOIL": 1,
+        "data_temp_SOIL": 1,
+        "data_conduct_SOIL": 1
+      }
+    },
+    {
+      "device": "SE01-LS-2",
+      "normal_utc": "2026-09-29T00:53:13.206830+00:00",
+      "history_arrival_utc": "2026-09-29T00:53:14.322346+00:00",
+      "embedded_timestamp_ms": 1790643962000,
+      "values": {
+        "data_water_SOIL": 13.65,
+        "data_temp_SOIL": 23.5,
+        "data_conduct_SOIL": 40
+      },
+      "matching_canonical_rows": {
+        "data_water_SOIL": [
+          {
+            "ts": 1790643193206,
+            "value": "13.65"
+          }
+        ],
+        "data_temp_SOIL": [
+          {
+            "ts": 1790643193206,
+            "value": "23.5"
+          }
+        ],
+        "data_conduct_SOIL": [
+          {
+            "ts": 1790643193206,
+            "value": "40"
+          }
+        ]
+      },
+      "window_row_counts": {
+        "data_water_SOIL": 1,
+        "data_temp_SOIL": 1,
+        "data_conduct_SOIL": 1
+      }
+    },
+    {
+      "device": "SE01-LS-3",
+      "normal_utc": "2026-08-21T18:09:21.780030+00:00",
+      "history_arrival_utc": "2026-08-21T18:09:22.904301+00:00",
+      "embedded_timestamp_ms": 1787335852000,
+      "values": {
+        "data_water_SOIL": 10.12,
+        "data_temp_SOIL": 26.44,
+        "data_conduct_SOIL": 13
+      },
+      "matching_canonical_rows": {
+        "data_water_SOIL": [
+          {
+            "ts": 1787335761780,
+            "value": "10.12"
+          }
+        ],
+        "data_temp_SOIL": [
+          {
+            "ts": 1787335761780,
+            "value": "26.44"
+          }
+        ],
+        "data_conduct_SOIL": [
+          {
+            "ts": 1787335761780,
+            "value": "13"
+          }
+        ]
+      },
+      "window_row_counts": {
+        "data_water_SOIL": 1,
+        "data_temp_SOIL": 1,
+        "data_conduct_SOIL": 1
+      }
+    },
+    {
+      "device": "SE01-LS-3",
+      "normal_utc": "2026-09-28T17:50:22.754075+00:00",
+      "history_arrival_utc": "2026-09-28T17:50:23.837886+00:00",
+      "embedded_timestamp_ms": 1790618759000,
+      "values": {
+        "data_water_SOIL": 9.55,
+        "data_temp_SOIL": 21.91,
+        "data_conduct_SOIL": 10
+      },
+      "matching_canonical_rows": {
+        "data_water_SOIL": [
+          {
+            "ts": 1790617822754,
+            "value": "9.55"
+          }
+        ],
+        "data_temp_SOIL": [
+          {
+            "ts": 1790617822754,
+            "value": "21.91"
+          }
+        ],
+        "data_conduct_SOIL": [
+          {
+            "ts": 1790617822754,
+            "value": "10"
+          }
+        ]
+      },
+      "window_row_counts": {
+        "data_water_SOIL": 1,
+        "data_temp_SOIL": 1,
+        "data_conduct_SOIL": 1
+      }
+    },
+    {
+      "device": "SE01-LS-4",
+      "normal_utc": "2026-08-21T06:10:32.905273+00:00",
+      "history_arrival_utc": "2026-08-21T06:10:34.015449+00:00",
+      "embedded_timestamp_ms": 1787292694000,
+      "values": {
+        "data_water_SOIL": 15.24,
+        "data_temp_SOIL": 24.22,
+        "data_conduct_SOIL": 37
+      },
+      "matching_canonical_rows": {
+        "data_water_SOIL": [
+          {
+            "ts": 1787292632905,
+            "value": "15.24"
+          }
+        ],
+        "data_temp_SOIL": [
+          {
+            "ts": 1787292632905,
+            "value": "24.22"
+          }
+        ],
+        "data_conduct_SOIL": [
+          {
+            "ts": 1787292632905,
+            "value": "37"
+          }
+        ]
+      },
+      "window_row_counts": {
+        "data_water_SOIL": 1,
+        "data_temp_SOIL": 1,
+        "data_conduct_SOIL": 1
+      }
+    },
+    {
+      "device": "SE01-LS-4",
+      "normal_utc": "2026-09-28T20:46:59.582427+00:00",
+      "history_arrival_utc": "2026-09-28T20:47:00.680694+00:00",
+      "embedded_timestamp_ms": 1790629300000,
+      "values": {
+        "data_water_SOIL": 14.52,
+        "data_temp_SOIL": 20.34,
+        "data_conduct_SOIL": 34
+      },
+      "matching_canonical_rows": {
+        "data_water_SOIL": [
+          {
+            "ts": 1790628419582,
+            "value": "14.52"
+          }
+        ],
+        "data_temp_SOIL": [
+          {
+            "ts": 1790628419582,
+            "value": "20.34"
+          }
+        ],
+        "data_conduct_SOIL": [
+          {
+            "ts": 1790628419582,
+            "value": "34"
+          }
+        ]
+      },
+      "window_row_counts": {
+        "data_water_SOIL": 1,
+        "data_temp_SOIL": 1,
+        "data_conduct_SOIL": 1
+      }
+    }
+  ],
+  "limitations": [
+    "Eight selected matches do not prove source times for all retained history observations.",
+    "No InfluxDB comparison or replay write was made."
+  ]
+}

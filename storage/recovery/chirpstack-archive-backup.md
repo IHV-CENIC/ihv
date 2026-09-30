@@ -5,9 +5,22 @@ The Mac Studio runs `com.ihv.chirpstack-archive-backup` at 01:00 local time. Its
 one consistent `chirpstack_integration` PostgreSQL dump per UTC day. It encrypts the dump
 before writing to `~/Library/Application Support/IHV/archive-backups/chirpstack_integration/`
 on the Studio. It keeps completed local files when S3 is unavailable and retries their upload
-on the next run. It never copies the live PostgreSQL data directory. The first, separately made
-encrypted copy also resides on the external `ihv-studio-ext` volume. macOS denies the backup
-LaunchAgent access to that removable volume, so scheduled dumps use the internal staging path.
+on the next run. After all five encrypted backups have successful current UTC-day receipts, the
+final service-state wrapper removes local files older than seven full days. It never
+copies the live PostgreSQL data directory. The first, separately made encrypted copy also
+resides on the external `ihv-studio-ext` volume. macOS denies the backup LaunchAgent access to
+that removable volume, so scheduled dumps use the internal staging path.
+
+The final daily service-state wrapper also runs the
+[`West S3 retention`](../macos/prune-chirpstack-west-s3.py) check. It requires a complete
+current UTC-day local set, a matching current West S3 set, and enabled bucket versioning. It
+lists the three dedicated backup prefixes and deletes specific expired object versions and
+delete markers only when their timestamp is older than 90 full days.
+An unexpected key or more than 50 deletion candidates stops the run. This bounds both visible
+objects and older versions within those prefixes. The September 29 live no-op run found zero
+eligible versions. The matching [`Mac retention`](../macos/prune-chirpstack-local-backups.py)
+no-op run found zero eligible files. No aged production file has yet exercised either delete
+path.
 
 The wrapper checks the SHA-256 of the public recipient before writing. It uploads ciphertext to
 `nrp:ihv-cenic/_backups/chirpstack_integration/` with a private ACL and no overwrite, then
@@ -32,12 +45,21 @@ delivery remains unverified. An email-bridge Job failed before its main containe
 reconciled 14 firing alert series. This recovery does not prove delivery of the new backup
 alert.
 
+A separate scheduled email-bridge Job was evicted at 07:08 UTC on September 29 because
+`cph-blade15.humboldt.edu` reported `DiskPressure`. At 12:52 UTC, live node metrics reported
+`Ready=True`, `DiskPressure=False`, and no taint for that node. A later scheduled bridge Job
+completed on another node and reconciled 10 firing IHV alert series. The transient eviction
+does not justify a node exclusion or prove receipt of a backup alert. The failed and recovered
+Job records and node metric response are in
+`/tmp/ihv-sections-1-2-20260929/email-bridge-eviction/`.
+
 The public recipient is
 [`chirpstack-archive-backup-recipient.txt`](chirpstack-archive-backup-recipient.txt). The
-private identity is on a separate workstation at
-`~/.config/ihv/archive-backup/identity.agekey`, mode 0600. The Studio and S3 hold no private
-identity. Preserve and escrow that identity before relying on these backups after loss of the
-workstation. Do not print or upload it.
+private identity is at `~/.config/ihv/archive-backup/identity.agekey` on both the recovery
+workstation and Mac Studio. On September 29, a restricted SSH transfer put the 189-byte
+identity on the Studio with mode 0600; SHA-256 matched the workstation original. The Studio
+directory has mode 0700. The user plans an independent 1Password copy; verify that copy before
+treating identity escrow as complete. Do not print the identity or upload it to S3.
 
 ## East regional copy
 
@@ -51,13 +73,19 @@ transfer ran on September 28 and copied both available encrypted dumps. The hour
 the East claim has less than 10 GiB free before or after a transfer. The existing Job-failure
 and three-hour stale-copy alerts then report the condition. A September 28 read-only probe
 measured the 50 GiB quota, 562,036,736 bytes used, and 53,125,054,464 bytes free. The floor
-gives time to expand the claim or apply an approved retention policy. It does not remove stored
-copies.
+gives time to expand the claim or investigate retention before the claim fills.
 
-At the current 282,050,126-byte dump size, the 40 GiB above the free-space floor holds 152
-copies. Ninety copies would use 23.64 GiB and leave 26.36 GiB on an otherwise empty claim.
-These are sizing estimates. Database growth, duplicate dumps, and other claim use reduce the
-available time. No backup deletion is configured.
+At the September 29 raw dump size of 286,196,678 bytes, the 40 GiB above the free-space floor
+holds 150 raw copies if they are stored alone. The core dump and three service-state files also
+use this claim. One daily set at the recorded file sizes totals 806,310,859 bytes, or 0.751
+GiB. Thirty daily sets would use 22.53 GiB; 90 would use 67.58 GiB and exceed the space above
+the 10 GiB floor. These are sizing estimates. Database growth, duplicate dumps, and other claim
+use reduce the available time. The East Job keeps files for at least 30 full days. It
+skips older West objects during copy and removes older East ciphertext and checksum sidecars
+only after a recent, complete matching-day set passes readback. A stale set or unexpected name
+stops pruning. An isolated fixture removed five expired files and preserved five boundary-day
+files. A live Job from the deployed CronJob verified all five September 29 files and removed
+zero, because none has expired.
 
 The new CephFS claim mounted as UID 0, GID 0, with mode 0755. A nonroot transfer could not
 create its backup directory. The tenant admission policy rejected the `CHOWN` capability. The
@@ -71,8 +99,48 @@ The first natural hourly CronJob run passed at 20:30 UTC on an `us-east` compute
 rechecked the newest file. A separate East-only Pod then streamed the first ciphertext to an
 isolated workstation. Its full SHA-256 matched, and PostgreSQL restored it with the same raw
 table counts and fingerprints as the earlier off-host restore. The Pod and temporary restore
-were removed. An actual West outage remains untested. Capacity monitoring is active; a
-retention policy remains open.
+were removed. An actual West outage remains untested. Capacity monitoring remains active.
+
+The copy Job also requires the newest raw archive dump, core database dump, Redis file, and
+both broker files to have the same UTC backup day. A mixed-day set fails the Job so the
+existing Job-failure alert reports an incomplete recovery set. Completed East files remain in
+place for readback and recovery. A shared day does not make the sequential snapshots atomic or
+prove that the source backups are fresh; the Mac backup heartbeat checks their age separately.
+The deployed generation 8 CronJob's manual `chirpstack-east-set-check-20260929` Job completed
+at 15:40:25 UTC on September 29. Its log verified the latest raw, core, and all three state
+files from September 29, with zero new files copied. A local shell test also passed the
+matching-day case and rejected a mixed-day case; the live Job exercised the matching-day path
+only.
+
+The 08:30 UTC natural copy on September 29 added that day's encrypted dump. A separate
+read-only Job, without West credentials, hashed all three East files. The new file had
+286,196,678 bytes and SHA-256
+`45eab97bedd59c1c3d8493dfabe4bbb1f3aa79694f3bb13f67e258d3a2365394`, matching the Mac receipt. A
+temporary Job restricted to `us-east` compute then read the same file from the East claim and
+matched its full hash and byte count. It ran on `k8s-3090-01.clemson.edu` and was removed after
+its log and Pod state were saved locally. The container logged the known NVIDIA module
+fallback, but the hash command completed. The September 28 ciphertext passed an East-only
+restore.
+
+On September 29, a new Pod on `usra-sti-02.uah.edu` in `us-east` mounted only the East claim
+read-only. It had no West S3 Secret or Kubernetes API token. It checked the latest file against
+its East checksum record. A direct stream stopped early, so the off-host transfer resumed in
+small checked chunks. The complete 286,196,678-byte file matched the Mac receipt SHA-256
+`45eab97bedd59c1c3d8493dfabe4bbb1f3aa79694f3bb13f67e258d3a2365394` before decryption. An
+isolated PostgreSQL 18 instance restored the daily dump without error. It held 299,740
+application events, 338,922 gateway frames, 899,259 deliveries, 1,015,418 delivery attempts,
+and 299,753 native `event_up` rows.
+
+At the restored maximum application capture time and gateway frame ID, the live source had
+299,740 application events and 338,922 gateway frames. Full ordered row fingerprints also
+matched for those two raw tables: application events
+`fc2a28d56a84d0956a2e715cca518247c21925b07faa80c0f8a41b129d7f932c` and gateway frames
+`72a56d902fb08836ba60972531c04c4abe154476215d5b35ef53cb87cb8bf87d`. The fingerprint rows
+include source identity, timestamps, MQTT metadata, stored payload SHA-256, and a fresh payload
+MD5. The temporary Pod, local PostgreSQL instance, and ciphertext were removed after the check.
+Evidence is under `/tmp/ihv-sections-1-2-20260929/east-latest-restore/`. This verifies the
+first natural daily dump from the East copy against its source snapshot. It does not test a
+West outage or restore the core ChirpStack database and broker state.
 
 To repeat the East readback, remove the earlier completed readback Job and create a new one:
 
@@ -108,6 +176,17 @@ LaunchAgent kickstart then completed a new encrypted dump on internal storage. I
 `chirpstack_integration-20260928T184632Z.dump.age` to S3 and passed full byte readback. The
 file has 282,050,126 bytes and SHA-256
 `effb61aced299209660654773e4186374bb76a5ec746a642a70febbd08de955f`. The agent exited 0 and
-recorded success at `2026-09-28T18:51:25Z`. A natural daily run and key escrow remain open.
-Retention, alert delivery, and core database and broker recovery also remain open. The East
-CephFS copy is separate from West S3. It does not establish full regional failover.
+recorded success at `2026-09-28T18:51:25Z`. The first natural 01:00 local run on September 29
+then created `chirpstack_integration-20260929T080005Z.dump.age`. The agent exited 0 after a
+full West S3 byte readback and an anonymous HTTP 403 check. Its success receipt at
+`2026-09-29T08:05:05Z` records 286,196,678 bytes and SHA-256
+`45eab97bedd59c1c3d8493dfabe4bbb1f3aa79694f3bb13f67e258d3a2365394`. The 08:22 UTC dedicated
+deadman Job saw a healthy Mac heartbeat with no failed backup checks. After two pre-start
+failures on Patternlab, both archive deadman schedules gained a narrow hostname exclusion.
+Their first natural 08:33 UTC Jobs completed on another node; the backup deadman again read a
+healthy heartbeat. See the
+[Patternlab incident](../../k8s/monitoring/incidents/2026-09-28-patternlab-start-errors.md). An
+independent 1Password identity copy, alert delivery, and broker recovery remain open. The core
+PostgreSQL database now has a separate encrypted backup and East-origin restore; see the
+[core backup record](chirpstack-core-backup.md). The East CephFS copy is separate from West S3.
+These checks do not establish full regional failover.

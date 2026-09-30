@@ -11,13 +11,14 @@ ROOT = Path("sensors/influxdb/runtime")
 
 
 def test_discovery_uses_existing_patroni_endpoints():
-    """Discover both databases without changing their workloads or credentials."""
+    """Discover all three databases without changing workloads or credentials."""
     docs = list(yaml.safe_load_all((ROOT / "timescaledb-monitoring.yaml").read_text()))
     services = [d for d in docs if d["kind"] == "Service"]
     monitor = next(d for d in docs if d["kind"] == "ServiceMonitor")["spec"]
     assert {s["spec"]["selector"]["cluster-name"] for s in services} == {
         "thingsboard-timescaledb",
         "thingsboard-timescaledb-east",
+        "thingsboard-timescaledb-pacific",
     }
     assert monitor["targetLabels"] == ["ihv_expected_role"]
     assert monitor["namespaceSelector"] == {"matchNames": ["nrp-thingsboard"]}
@@ -35,23 +36,33 @@ def test_discovery_uses_existing_patroni_endpoints():
     [
         ("healthy_idle", []),
         ("target_missing", ["Unavailable"]),
+        ("pacific_target_missing", ["Unavailable"]),
         ("target_down", ["Unavailable"]),
+        ("pacific_target_down", ["Unavailable"]),
         ("metric_missing", ["MetricsMissing"]),
+        ("pacific_metric_missing", ["MetricsMissing"]),
         ("paused", ["StreamingStopped"]),
+        ("pacific_paused", ["StreamingStopped"]),
         ("receiver_stopped", ["StreamingStopped"]),
         ("lag", ["ReplayLagHigh"]),
+        ("pacific_lag", ["ReplayLagHigh"]),
         ("lag_recovered", []),
         ("small_lag", []),
         ("timeline", ["TimelineMismatch"]),
+        ("pacific_timeline", ["TimelineMismatch"]),
         ("unexpected_writer", ["RoleMismatch", "MultipleWriters"]),
+        ("pacific_unexpected_writer", ["RoleMismatch", "MultipleWriters"]),
         ("writer_readonly", ["RoleMismatch"]),
         ("database_down", ["RoleMismatch"]),
         ("role_missing", ["ExpectedRoleInvalid"]),
+        ("pacific_role_missing", ["ExpectedRoleInvalid"]),
         ("role_invalid", ["ExpectedRoleInvalid"]),
         ("approved_switchover", []),
         ("disk", ["VolumeSpaceLow"]),
+        ("pacific_disk", ["VolumeSpaceLow"]),
         ("other_disk", []),
         ("missing_volume_stats", ["VolumeMetricsMissing"]),
+        ("pacific_missing_volume_stats", ["VolumeMetricsMissing"]),
     ],
 )
 def test_alerts_detect_failures_without_idle_false_alarms(tmp_path, scenario, expected):
@@ -62,9 +73,9 @@ def test_alerts_detect_failures_without_idle_false_alarms(tmp_path, scenario, ex
     rules = tmp_path / "rules.yaml"
     rules.write_text(yaml.safe_dump({"groups": groups}))
     data = {}
-    roles = {"west": "writer", "east": "standby"}
+    roles = {"west": "writer", "east": "standby", "pacific": "standby"}
     if scenario == "approved_switchover":
-        roles = {"west": "standby", "east": "writer"}
+        roles = {"west": "standby", "east": "writer", "pacific": "standby"}
     for region, role in roles.items():
         primary = int(role == "writer")
         data[region] = {
@@ -81,9 +92,12 @@ def test_alerts_detect_failures_without_idle_false_alarms(tmp_path, scenario, ex
         }
     mutations = {
         "target_down": ("east", "up", "0+0x24"),
+        "pacific_target_down": ("pacific", "up", "0+0x24"),
         "paused": ("east", "patroni_xlog_paused", "1+0x24"),
+        "pacific_paused": ("pacific", "patroni_xlog_paused", "1+0x24"),
         "receiver_stopped": ("east", "patroni_postgres_streaming", "0+0x24"),
         "lag": ("east", "patroni_xlog_replayed_location", "100000000+0x24"),
+        "pacific_lag": ("pacific", "patroni_xlog_replayed_location", "100000000+0x24"),
         "lag_recovered": (
             "east",
             "patroni_xlog_replayed_location",
@@ -91,7 +105,9 @@ def test_alerts_detect_failures_without_idle_false_alarms(tmp_path, scenario, ex
         ),
         "small_lag": ("east", "patroni_xlog_replayed_location", "199000000+0x24"),
         "timeline": ("east", "patroni_postgres_timeline", "38+0x24"),
+        "pacific_timeline": ("pacific", "patroni_postgres_timeline", "38+0x24"),
         "unexpected_writer": ("east", "patroni_primary", "1+0x24"),
+        "pacific_unexpected_writer": ("pacific", "patroni_primary", "1+0x24"),
         "writer_readonly": ("west", "patroni_primary", "0+0x24"),
         "database_down": ("east", "patroni_postgres_running", "0+0x24"),
     }
@@ -100,13 +116,19 @@ def test_alerts_detect_failures_without_idle_false_alarms(tmp_path, scenario, ex
         data[region][metric] = values
     if scenario == "target_missing":
         del data["east"]["up"]
+    if scenario == "pacific_target_missing":
+        del data["pacific"]["up"]
     if scenario == "metric_missing":
         del data["east"]["patroni_xlog_replayed_location"]
+    if scenario == "pacific_metric_missing":
+        del data["pacific"]["patroni_xlog_replayed_location"]
     if scenario in {"role_missing", "role_invalid"}:
         roles["east"] = "" if scenario == "role_missing" else "unknown"
+    if scenario == "pacific_role_missing":
+        roles["pacific"] = ""
     series = []
     for region, metrics in data.items():
-        cluster = "thingsboard-timescaledb" + ("-east" if region == "east" else "")
+        cluster = "thingsboard-timescaledb" + ("" if region == "west" else f"-{region}")
         labels = (
             f'namespace="nrp-thingsboard",service="{cluster}-metrics",'
             f'pod="{cluster}-0",scope="{cluster}"'
@@ -117,15 +139,27 @@ def test_alerts_detect_failures_without_idle_false_alarms(tmp_path, scenario, ex
             {"series": f"{metric}{{{labels}}}", "values": values}
             for metric, values in metrics.items()
         )
-    for claim in ("pgdata-thingsboard-timescaledb-0", "pgdata-thingsboard-timescaledb-east-0"):
+    for claim in (
+        "pgdata-thingsboard-timescaledb-0",
+        "pgdata-thingsboard-timescaledb-east-0",
+        "pgdata-thingsboard-timescaledb-pacific-0",
+    ):
         for metric, value in [("available", 80), ("capacity", 100)]:
             if (
-                scenario == "missing_volume_stats"
-                and claim.endswith("-east-0")
+                scenario in {"missing_volume_stats", "pacific_missing_volume_stats"}
+                and claim.endswith(
+                    "-pacific-0" if scenario == "pacific_missing_volume_stats" else "-east-0"
+                )
                 and metric == "capacity"
             ):
                 continue
             if scenario == "disk" and claim.endswith("-east-0") and metric == "available":
+                value = 10
+            if (
+                scenario == "pacific_disk"
+                and claim.endswith("-pacific-0")
+                and metric == "available"
+            ):
                 value = 10
             series.append(
                 {

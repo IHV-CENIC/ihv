@@ -64,18 +64,15 @@ spec:
                         values: # node-exclusions: cvat-autoscaler
                           - k8s-chase-ci-05.calit2.optiputer.net
                           - gpn-cisco1-nautilus.greatplains.net
-                          - gpn-cisco2-nautilus.greatplains.net
                           - gpn-fiona-mizzou-7.rnet.missouri.edu
+                          - pas.hart2.net.internet2.edu
                           - hcc-chase-shor-c4705.unl.edu
                           - bak-hpc2.csub.edu
-                          - k8s-3090-01.usd.edu
                           - ry-gpu-15.sdsc.optiputer.net
-                          - ry-gpu-16.sdsc.optiputer.net
                           - hcc-nrp-sec-c1109.unl.edu
                           - nautilus-ext-gpu01.fullerton.edu
                           - hcc-prp-c5038.unl.edu
                           - hcc-chase-shor-c4709.unl.edu
-                          - k8s-haosu-07.sdsc.optiputer.net
                           - k8s-haosu-15.sdsc.optiputer.net
           securityContext:
             seccompProfile:

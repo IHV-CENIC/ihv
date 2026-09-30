@@ -102,6 +102,8 @@ def test_heartbeat_publishes_bounded_health_without_exposing_token(
         [
             watchdog_contracts.CheckResult("mqtt-bridge", False, "down", {"secret": "omit"}),
             watchdog_contracts.CheckResult("archive-backup", True, "fresh", {}),
+            watchdog_contracts.CheckResult("core-backup", True, "fresh", {}),
+            watchdog_contracts.CheckResult("service-state-backup", True, "fresh", {}),
         ],
     )
 
@@ -118,6 +120,36 @@ def test_heartbeat_publishes_bounded_health_without_exposing_token(
         assert isinstance(request.data, bytes)
         assert b"heartbeat-secret" not in request.data
         assert request.headers["Authorization"] == "Bearer heartbeat-secret"
+
+
+def test_backup_heartbeat_fails_when_a_receipt_check_is_not_collected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A missing companion check must not appear as a healthy backup heartbeat."""
+
+    requests: list[Request] = []
+
+    class Response:
+        status = 204
+
+        def __enter__(self) -> "Response":
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+    def open_request(request: Request, *, timeout: int) -> Response:
+        requests.append(request)
+        return Response()
+
+    monkeypatch.setattr(watchdog.urllib.request, "urlopen", open_request)
+    watchdog._publish_heartbeats(
+        watchdog_config(tmp_path),
+        [watchdog_contracts.CheckResult("archive-backup", True, "fresh", {})],
+    )
+    backup = json.loads(requests[0].data)
+    assert backup["healthy"] is False
+    assert backup["failedChecks"] == ["core-backup", "service-state-backup"]
 
 
 def test_backup_failure_has_its_own_heartbeat(
@@ -146,12 +178,14 @@ def test_backup_failure_has_its_own_heartbeat(
         [
             watchdog_contracts.CheckResult("checksum-audit", False, "overdue", {}),
             watchdog_contracts.CheckResult("archive-backup", False, "failed", {}),
+            watchdog_contracts.CheckResult("core-backup", False, "stale", {}),
+            watchdog_contracts.CheckResult("service-state-backup", True, "fresh", {}),
         ],
     )
     payloads = [json.loads(request.data) for request in requests]
     assert not payloads[0]["healthy"]
-    assert payloads[0]["failedChecks"] == ["archive-backup"]
-    assert payloads[1]["failedChecks"] == ["checksum-audit", "archive-backup"]
+    assert payloads[0]["failedChecks"] == ["archive-backup", "core-backup"]
+    assert payloads[1]["failedChecks"] == ["checksum-audit", "archive-backup", "core-backup"]
     assert all(item.ok for item in result)
 
 

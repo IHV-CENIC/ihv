@@ -279,6 +279,56 @@ templates and can restart production databases. Retain the exclusion without cha
 workload template. Review the network path and plan a scoped release by October 1. The other 25
 records remain due.
 
+On September 29, two more read-only Jobs queried the historical CoreDNS address
+`10.244.182.140` and DNS Service `10.96.0.10` from Northwestern and control node
+`nrp-c15.nysernet.org`. Each node made 10 UDP and 10 TCP queries to each address. All 40
+queries to the historical endpoint timed out across both nodes. All 40 Service queries passed
+across both nodes, with a maximum response time of 0.122 seconds. Both Jobs exited 1 because
+the old address did not answer. Their Pods started on the intended nodes; normal deletion
+removed the Jobs and Pods. The manifests, logs, and terminal objects are under
+`/tmp/ihv-sections-1-2-20260929/starlight-direct-dns/`.
+
+The shared timeout does not show a Northwestern-specific failure. The historical Pod IP may no
+longer identify a current CoreDNS endpoint. Tenant access cannot read endpoint objects in
+`kube-system`, so this test alone did not qualify a current direct endpoint path.
+
+The tenant-visible Prometheus `kube_pod_info` and ready metrics then identified 16 current,
+ready CoreDNS Pods. None used the historical IP. A second pair of Jobs sent three UDP and three
+TCP queries to each Pod IP and the DNS Service from Northwestern and the control node. Each
+node received 102 valid answers with no failures. The slowest Northwestern response took 0.104
+seconds; the slowest control response took 0.122 seconds. The metric responses, Jobs, Pods, and
+logs are in the same evidence directory. These bounded reads do not identify the September 10
+fault or prove sustained network stability.
+
+A full Job generated from the deployed archive deadman CronJob used its maintained image,
+service account, command, and 300-second deadline. I removed Northwestern only from this
+probe's exclusion expression and pinned the Pod there. It reported a healthy archive heartbeat
+27.2 seconds old and no failed checks. The CronJob controller collected the first completed Job
+before its log was saved. A second Job used the same Pod template without an owner reference;
+its terminal Job, Pod, and log are in the evidence directory. Both Jobs completed. Normal
+deletion removed the second Job and both DNS Jobs.
+
+Release Northwestern only from the `archive-heartbeat` profile and archive deadman schedule.
+Keep it in shared `monitoring` so the backup deadman, email bridge, node-review Job, and
+database templates stay excluded. Keep the October 1 review for those paths and watch natural
+archive deadman placement. The original network cause remains unknown.
+
+Both review axes found no blocker. The deployed archive deadman CronJob and node-review
+ConfigMap match the maintained files. The live CronJob is generation 29. A full Job generated
+from that deployed template passed on Northwestern without changing its affinity. It reported a
+healthy heartbeat 58.8 seconds old and no failed checks. The terminal Job, Pod, and log are in
+the same evidence directory. Normal deletion removed the Job and Pod. Natural placement on
+Northwestern remains unobserved.
+
+Two more Jobs from the deployed backup deadman and node-review CronJobs completed on
+Northwestern on September 29. The backup deadman reported a healthy receipt heartbeat 36.1
+seconds old with no failed checks. The node-review Job read the deployed registry and reported
+`due: []`. Both terminal Jobs, Pods, and logs are in
+`/tmp/ihv-sections-1-2-20260929/starlight-other-monitoring/`; normal deletion removed them.
+Notifications were disabled for the backup probe. These are first-day checks for these workload
+paths. Keep Northwestern in shared `monitoring` pending separate-day repeats and qualification
+of the email bridge and database-template effects.
+
 ## Nebraska PurpleAir collector review
 
 The September 10 PurpleAir Pod on `hcc-nrp-pki-c1703.unl.edu` remained in `ContainerCreating`
@@ -302,6 +352,14 @@ the working live image and command. Retain the PurpleAir exclusion and reconcile
 before changing placement. Review by October 1. The terminal Job, Pod, events, source-only
 report, and live-manifest diff are in the node-review evidence directory. Normal deletion
 removed the disposable Job and Pod. The other 24 records remain due.
+
+On September 29, a second source-only Job ran on the Nebraska node with the **maintained**
+image and command. It completed in 139 seconds and returned a 25-field sample with zero sink
+writes. Its terminal Job, Pod, and log are in
+`/tmp/ihv-sections-1-2-20260929/purpleair-drift/`. Normal deletion removed the probe. This
+checks source access from the maintained image on a separate day. The live CronJob still uses
+the older image and command, and a full sink write from the maintained image has not been
+checked. Keep the exclusion and the deployed schedule unchanged.
 
 ## Great Plains Cisco1 startup review
 
@@ -596,3 +654,371 @@ The live ConfigMap matches the maintained registry byte for byte with SHA-256
 Prometheus rule were unchanged. A new Job from that CronJob completed on September 29 and
 reported `due: []`. Normal cleanup removed the Job and Pod. The deployed registry has zero
 overdue records.
+
+## September 29 USD and Mizzou recheck
+
+I repeated the CVAT autoscaler dependency read and the Dagster run-pod health script on
+`k8s-3090-01.usd.edu` and `gpn-fiona-mizzou-7.rnet.missouri.edu`. The four disposable Jobs used
+the current pinned operations and runtime images. They used normal hostname scheduling and the
+September 28 resource requests. They ran one at a time. Each Job completed on its target node,
+with zero exits for its workload and, where present, runtime init container. Both CVAT reads
+reported zero queued imports, zero active imports, and zero replicas. Both Dagster health
+scripts completed their API checks and reported no launcher issue, but each saw zero active run
+Pods. A run Pod was active before the USD probe. It had finished when the health check ran.
+This is a second-day dependency pass, not an active-run check.
+
+Both nodes were Ready before and after the Jobs. USD's Ready condition has held since
+September 25. Mizzou's latest transition was September 29 at 05:03:51 UTC, after an earlier
+September 28 transition, so sustained stability is not yet established. The only listed taint
+on each was `nvidia.com/gpu=Exists:PreferNoSchedule`; normal scheduling placed the probes. Keep
+all listed exclusions. For USD, check the Dagster path with an active run before release. For
+Mizzou, also check Ready stability. Review both by October 1. The Job and Pod states, logs,
+events, node snapshots, and probe manifests are in
+`/tmp/ihv-sections-1-2-20260929/node-review/`. Normal cleanup removed all four Jobs and Pods.
+No profile membership or production schedule changed.
+
+## September 29 NYU Dagster health recheck
+
+A second disposable Dagster health Job completed on `nautilus01.hsrn.nyu.edu` with the current
+runtime init and operations images. Both containers exited zero. The script completed its
+Kubernetes API reads and found zero active run Pods, so it did not inspect an active launcher.
+The node remained Ready, with its Ready transition still at August 31 at 01:40:09 UTC. This is
+a second-day health dependency pass. Keep the Dagster exclusion until the active run path
+passes, and review by October 1. The Job and Pod states, log, events, and manifest are in
+`/tmp/ihv-sections-1-2-20260929/node-review/`. Normal cleanup removed the Job and Pod.
+
+## September 29 Shore archive heartbeat recheck
+
+A second disposable monitoring Job ran on `hcc-nrp-shor-c5834.unl.edu` with normal hostname
+scheduling. It used the maintained archive deadman image and token Secret. Its authenticated,
+read-only request returned `heartbeat-read=True` at 09:09:01 UTC. The Job completed, and its
+Pod and container exited zero. Normal cleanup removed them. The node was Ready before and after
+the check, with its Ready transition still at September 21 at 19:58:45 UTC. The September 28
+probe passed the same path. This gives the archive heartbeat path two successful days.
+
+The shared `monitoring` profile also guards the backup deadman, email bridge, node-review Job,
+and database and storage workloads. Those paths did not run in the Shore probes. The registry
+now has a separate `archive-heartbeat` profile with the same exclusions as `monitoring` except
+Shore. Only the archive deadman schedule uses it. The other schedules and stateful workloads
+retain Shore in `monitoring`. The archive CronJob diff removes only that hostname from its
+required affinity. Keep the node's October 1 review for the other paths. The probe manifest,
+Job and Pod states, log, events, and node snapshots are in
+`/tmp/ihv-sections-1-2-20260929/node-review/`.
+
+The registry ConfigMap and archive deadman CronJob were deployed after both review axes passed.
+The live registry matches the maintained file with SHA-256
+`3b3ca5d9c5b6a8433c1ddbd74c77047b21a3f2f0508d678b624e8a4b6b7a9a8d`. A live CronJob diff
+returned zero. Its first scheduled Job at 09:23 UTC completed on another node and read a
+healthy Mac heartbeat. A bounded Job generated from the deployed CronJob then ran on Shore. It
+used the same service account, image, token, and command. At 09:24:27 UTC it read a healthy
+heartbeat and exited zero. Notifications were disabled in that Job template. Normal cleanup
+removed the forced Job and Pod. Live readback confirmed that the backup deadman, email bridge,
+and node-review schedules still exclude Shore. The Job and Pod states, logs, generated
+manifest, and post-deployment ConfigMap and CronJob are under
+`/tmp/ihv-sections-1-2-20260929/shore-monitoring-release/`. No database or storage workload was
+rolled out. A one-off Job from the deployed node-review CronJob then completed with `due: []`.
+Its Pod and container exited zero, and normal cleanup removed them.
+
+Full Jobs from the deployed backup deadman and node-review CronJobs then ran on Shore on
+September 29. The backup deadman read a healthy receipt heartbeat 11.0 seconds old with no
+failed checks. Its notifications were disabled. The node-review Job reported `due: []`. Both
+Jobs and Pods succeeded on Shore, and normal deletion removed them. Their deployed templates,
+probe manifests, terminal states, and logs are in
+`/tmp/ihv-sections-1-2-20260929/shore-other-monitoring/`. These are first-day checks for the
+two paths. Keep Shore in shared `monitoring` pending separate-day checks and qualification of
+the email bridge and database and storage workloads.
+
+## September 29 Ry16 CVAT recheck
+
+A second disposable 50m CVAT autoscaler dependency Job completed on
+`ry-gpu-16.sdsc.optiputer.net`. The current pinned operations image started with normal
+hostname scheduling. The read-only Redis and Deployment scale checks reported zero queued
+imports, zero active imports, and zero replicas. The Job and container exited zero, and normal
+cleanup removed the Pod and Job. Its September 28 counterpart passed the same checks. The
+September 28 monitoring and Dagster health Jobs did not schedule at their 1 CPU and 500m
+requests, so those paths remain excluded.
+
+The two-day CVAT checks qualify this node for the autoscaler's 50m dependency path. The
+`cvat-autoscaler` profile now omits only Ry16. Its CronJob affinity diff removes only that
+hostname. The shared monitoring, archive heartbeat, and Dagster health profiles still exclude
+Ry16. The CVAT checks did not exercise an active import or a scale write. Keep its October 1
+review for those paths. Probe manifests, terminal Job and Pod states, events, and logs are in
+`/tmp/ihv-sections-1-2-20260929/node-review/`.
+
+The registry ConfigMap and CVAT CronJob were deployed after both review axes passed. The live
+registry matched the maintained file with SHA-256
+`a35531787064d50f919f83154a1d497a7fa16bf53a4ab54df3fe311aeb5c554e`, and a live CronJob diff
+returned zero. The first two scheduled Jobs completed on other nodes. A full Job generated from
+the deployed CronJob was forced onto Ry16 under its maintained service account, image, command,
+and resource request. It completed on Ry16 and reported zero queued and active imports, zero
+replicas, and `changed=false`. Normal cleanup removed the Job and Pod. The live ConfigMap,
+CronJob, generated Job, terminal states, and log are under
+`/tmp/ihv-sections-1-2-20260929/ry16-cvat-release/`.
+
+## September 29 Cisco1 longer startup budget
+
+Three disposable Jobs on `gpn-cisco1-nautilus.greatplains.net` repeated the September 28 CVAT,
+Dagster health, and authenticated monitoring paths with 600-second deadlines. They ran one at a
+time with normal hostname scheduling. All three Jobs and workload containers completed. CVAT
+reported zero queued imports, zero active imports, and zero replicas. Dagster health completed
+its API checks and found no active run Pod, so it did not inspect an active launcher. The
+monitoring Job read a healthy archive heartbeat. The health image pulled and its container
+started after the earlier 180-second limit; the longer budget allowed the path to finish.
+
+This is the first successful day for all three paths after the September 28 startup failures.
+Keep Cisco1 in the monitoring, CVAT autoscaler, and Dagster health exclusions. Repeat the paths
+on a separate day, and test active Dagster and CVAT work before a scoped release. Review by
+October 1. The probe manifests, terminal Job and Pod states, events, and logs are in
+`/tmp/ihv-sections-1-2-20260929/node-review/`. Normal cleanup removed all three Jobs and Pods.
+Only the Cisco1 review reason and date changed in the registry. A live ConfigMap readback
+matches the maintained file with SHA-256
+`f51581d31e1e0a0e19d2a36b689888a8e4afac35e79c124ce1ac84d528abcc13`.
+
+## September 29 USD CVAT-only release
+
+The 50m CVAT Redis and Deployment scale reads passed on `k8s-3090-01.usd.edu` on September 28
+and 29. Both Jobs used the pinned operations image, the autoscaler service account and Secret,
+and normal hostname scheduling. They reported zero queued imports, zero active imports, and
+zero replicas. The node has stayed Ready since September 25. It has only a preferred GPU taint.
+
+The `cvat-autoscaler` profile now omits USD. Its CronJob diff removes only that hostname. The
+monitoring, archive heartbeat, and Dagster health profiles still exclude USD. The CVAT checks
+did not exercise an active import or scale write. The Dagster health checks saw no active run
+Pod, and the other monitoring paths remain unqualified. Keep the October 1 review for those
+paths. September 29 probe states, logs, events, and manifests are in
+`/tmp/ihv-sections-1-2-20260929/node-review/`.
+
+The registry ConfigMap and CVAT CronJob were deployed after both review axes passed. The live
+registry matched the maintained file with SHA-256
+`66e867aba7833462244d0bfb1c235ff21698d37c3c73bde0fc9bddc8f7c66bc2`, and a live CronJob diff
+returned zero. A full Job generated from the deployed CronJob was forced onto USD. It completed
+on that node under the maintained service account, image, command, and resource request. It
+reported zero queued and active imports, zero replicas, and `changed=false`. Normal cleanup
+removed the Job and Pod. The ConfigMap, CronJob, generated Job, terminal states, and log are in
+`/tmp/ihv-sections-1-2-20260929/usd-cvat-release/`.
+
+## September 29 Hartford CVAT image-start failure
+
+The natural CVAT autoscaler Job `cvat-import-worker-autoscaler-29844603` scheduled on
+`pas.hart2.net.internet2.edu` at 10:03 UTC. The Pod received an IP and began pulling the pinned
+operations image. It stayed in `ContainerCreating` until its normal 300-second Job deadline.
+The final Job condition was `Failed: DeadlineExceeded`; the Pod event reported `ErrImagePull`
+and containerd `context canceled`. The workload container did not start. The node was Ready
+with no taints. The CronJob's `Forbid` policy held later reconciliations while this Job ran.
+The Pod was no longer present after failure.
+
+This is a CVAT-specific schedule failure on a node already excluded from monitoring, Dagster
+health, PurpleAir, and Hartford transfer paths after earlier image-start failures. The event
+does not establish why the image pull stalled. A fast deterministic reproducer is unavailable
+within tenant privileges, so the node-side cause remains open. Add Hartford to only the
+`cvat-autoscaler` exclusion profile. Keep the October 1 review. Requalify the normal CVAT image
+startup before removal. The natural Job state and events are in
+`/tmp/ihv-sections-1-2-20260929/hartford-cvat-exclusion/`.
+
+Both review axes passed. The deployed registry matches the maintained file with SHA-256
+`c8dd4ecaff4d85bbddf5a3162b6d791e42e5f528388e87746461175c9b6e4a29`, and a live CVAT CronJob
+diff returned zero. Its first natural Job after the change completed on `moff.sdstate.edu` at
+10:13 UTC. It reported zero queued and active imports, zero replicas, and `changed=false`. This
+shows the schedule recovered on another node; it does not identify the Hartford pull cause. The
+post-deployment ConfigMap, CronJob, Job, Pod, and log are in the same evidence directory. A
+one-off Job from the deployed node-review CronJob then completed with `due: []`. Normal cleanup
+removed the Job and Pod.
+
+## September 29 Haosu-07 CVAT release
+
+The September 17 and 28 disposable Jobs passed the Redis and Deployment scale reads on
+`k8s-haosu-07.sdsc.optiputer.net`. On September 29, a full Job generated from the deployed CVAT
+CronJob ran there with its maintained image, service account, command, 50m request, and
+300-second deadline. The disposable Job changed only the hostname schedule and removed Haosu-07
+from that Job's exclusion list. It completed in about 26 seconds. Its log reported zero queued
+and active imports, zero replicas, and `changed=false`. The node stayed Ready from September 15
+with only a preferred GPU taint. Several Dagster runs and steps also completed there. The Job
+and Pod were removed after capture.
+
+This passes the normal CVAT dependency and startup path on a third day. Haosu-07's only
+exclusion was `cvat-autoscaler`, so the registry and generated CronJob affinity now omit it.
+The earlier deadline failures and their root cause remain unresolved. No active import or scale
+write occurred in this check. Watch natural scheduling and those active-work paths. The probe,
+terminal Job and Pod, log, and events are in
+`/tmp/ihv-sections-1-2-20260929/haosu07-cvat-release/`.
+
+Both review axes passed. The deployed registry matches the maintained file with SHA-256
+`afcc25a9da58fc8e7b0902c71ecc041937ec2001d4e221ec6a27561485e6b606`. The live CVAT CronJob diff
+returned zero. A second full Job generated from the deployed CronJob was pinned to Haosu-07
+without changing its affinity. It completed on that node and reported zero queued and active
+imports, zero replicas, and `changed=false`. Its terminal Job, Pod, and log are in the same
+evidence directory. Normal cleanup removed that Job and Pod.
+
+## September 29 NYU archive heartbeat release
+
+NYU passed authenticated archive heartbeat reads on September 17 and 28. It remained Ready
+through September 29. Its last Ready transition was August 31 at 01:40:09 UTC.
+
+I generated a full Job from the deployed archive deadman CronJob. I removed only NYU from that
+Job's exclusion list and pinned it to `nautilus01.hsrn.nyu.edu`. It used the maintained image,
+service account, command, and 300-second deadline. The Job completed on NYU. It reported a
+healthy watchdog heartbeat 3.0 seconds old and no failed checks. I captured the terminal Job,
+Pod, and log in `/tmp/ihv-sections-1-2-20260929/nyu-archive-heartbeat/`. Normal cleanup removed
+the Job and Pod.
+
+Remove NYU only from the narrow `archive-heartbeat` profile and its deadman schedule. Shared
+monitoring still excludes NYU for the backup deadman, email bridge, node-review Job, and
+stateful workloads. Dagster health also retains NYU because neither September 28 nor 29 check
+found an active run Pod. Review those paths by October 1. Natural archive-deadman placement on
+NYU remains unobserved.
+
+Both review axes passed. The deployed registry matches the maintained file with SHA-256
+`9ed14695b97d0dd30dd3952fd15517d8ac173fe442d7c11da14cf78fa6c1219a`. The live archive deadman
+CronJob diff returned zero. A full Job generated from that deployed CronJob and pinned to NYU
+completed there.
+
+The CronJob's successful Job history cleanup removed that first Job before I captured its log.
+I ran a second Job with the same deployed Pod specification and no CronJob owner reference.
+This kept the natural minute run from collecting it. I captured its terminal Job, Pod, and
+healthy heartbeat log in the same evidence directory. Normal cleanup removed the second Job and
+Pod.
+
+## September 29 USD archive heartbeat release
+
+The authenticated archive heartbeat read passed on USD on September 28. The node remained Ready
+since September 25 with only a preferred GPU taint. On September 29, I generated a full Job
+from the deployed archive deadman CronJob. I removed only USD from that disposable Job's
+exclusion list and pinned it to `k8s-3090-01.usd.edu`. I also removed the Job's CronJob owner
+reference so the next natural run could not collect the probe before capture. The Job used the
+maintained image, service account, command, 1 CPU and 2 GiB requests, and 300-second deadline.
+It completed on USD and reported a healthy watchdog heartbeat 11.0 seconds old with no failed
+checks. I captured its terminal Job, Pod, and log in
+`/tmp/ihv-sections-1-2-20260929/usd-archive-heartbeat/` and removed the probe.
+
+The `archive-heartbeat` profile and its deadman schedule now omit USD. Shared monitoring still
+excludes USD from the backup deadman, email bridge, node-review Job, and stateful workloads.
+Dagster health also retains USD because its checks saw no active run Pod. Review those paths by
+October 1. Natural archive-deadman placement on USD remains unobserved.
+
+Both review axes passed. The deployed registry matches the maintained file with SHA-256
+`ee3149f991079d201c04cca4d5f1fb4f68c268ed34106bbe056ab98e8dd05dcf`. The live archive deadman
+CronJob diff returned zero. A second full Job generated from the deployed CronJob ran on USD
+with unchanged exclusion affinity and a USD hostname selector. It reported a healthy heartbeat
+30.3 seconds old and no failed checks. Its terminal Job, Pod, and log are in the same evidence
+directory. Normal cleanup removed that Job and Pod.
+
+## September 29 Shore backup write checks
+
+The two backup-excluded Shore nodes remained Ready with no blocking taint. The live backup
+claim was Bound at 100 GiB, and no running Pod held it before the probes. I derived two
+single-run Jobs from the deployed ThingsBoard PostgreSQL backup CronJob. Each kept the pinned
+PostgreSQL 16.9 image, database Secret references, PVC, and 1 CPU/2 GiB resources. Each used an
+exact node selector, a 600-second deadline, and a unique probe filename. The probe command ran
+`pg_dump`, `pg_restore --list`, and SHA-256 verification. It omitted the production retention
+deletes, so it could not remove an existing backup.
+
+The c5930 Job requested the image with `Always` pull policy. It mounted the backup claim and
+started the image. Kubernetes reported a successful pull in 18 ms, which is consistent with
+cached layers. The Job completed at 12:24:13 UTC and wrote a 533,492,141-byte dump. A fresh Pod
+on c5930 passed the stored SHA-256 and archive-list checks, then removed only that probe dump
+and its checksum file. The September 10 two-hour image-pull failure did not recur, but this
+cached run does not explain it or prove a fresh layer download.
+
+The c5226 Job mounted the same claim and completed at 12:31:53 UTC. It wrote a 533,496,848-byte
+dump with a matching SHA-256. A fresh Pod on c5226 reopened the dump, passed checksum and
+archive-list checks, then removed only its probe files. This proves a writable backup and a
+fresh-Pod read on the original MountDevice failure node. The prior read-only mount and this
+write were both on September 29, so a separate-day mount is still required.
+
+The first c5930 readback Pod received CPU and memory request-to-limit ratio warnings. I used
+equal requests and limits on the c5226 readback; its server dry run had no warning. Both
+readbacks completed. The Job manifests, node snapshot, terminal Job and Pod states, events, and
+logs are under `/tmp/ihv-sections-1-2-20260929/shore-backup-review/`. Normal deletion removed
+all probe Jobs and Pods. Both nodes remain in only the `postgres-backup` exclusion profile.
+Review them by October 1: check c5930 startup on a separate day and seek node-side pull
+evidence; check c5226's mount on a separate day. Neither probe proves sustained recovery.
+
+Both review axes passed after I corrected the TODO date of c5226's earlier read-only mount to
+03:47 UTC on September 29. I deployed the two retained review records. The live ConfigMap
+registry matches the maintained file byte for byte with SHA-256
+`4b87732a3cd9cb9bb2a2c10414462d771f88c4537bc6f157170a616282c2034a`; its review script also
+matches byte for byte. The review CronJob and Prometheus rule were unchanged. A one-off Job
+from the deployed review CronJob completed and reported zero due records on September 29. Its
+terminal Job, Pod, log, and deployed ConfigMap are in the same evidence directory. Normal
+cleanup removed the Job and Pod.
+
+## September 29 Great Plains Cisco2 separate-day checks
+
+`gpn-cisco2-nautilus.greatplains.net` remained Ready without pressure conditions or taints. The
+current CVAT autoscaler image and 50m CPU/64 MiB request matched the September 28 probe. A new
+Job on the node read zero queued and active imports and zero worker replicas. A separate Job
+from the live autoscaler CronJob then completed its full command on Cisco2 with zero queued and
+active imports. It kept zero replicas and made no scale write. This is a second-day check of
+the normal autoscaler path, although no active import was available to test a scale-up.
+
+The current Dagster health image and 500m CPU/768 MiB request also ran on Cisco2. Its init and
+full health script completed, but it found no active Dagster run Pod to inspect. A separate
+authenticated archive heartbeat fetch succeeded without sending or changing an alert. This
+repeats the read on a second day, but does not test the full deadman transition or all shared
+monitoring paths.
+
+The CVAT autoscaler exclusion alone is removed. Keep the monitoring, archive-heartbeat, and
+Dagster health exclusions until their untested paths qualify; review them by October 1. The
+terminal Jobs, Pods, logs, live CronJob template, and probe manifests are in
+`/tmp/ihv-sections-1-2-20260929/cisco2-separate-day/`. Normal deletion removed all probes.
+
+Both review axes passed. I deployed the updated node registry and CVAT CronJob. The live
+registry matches the maintained file with SHA-256
+`4b092c55ae9549199d0ee229cfee07da308e8d77640aeea427ff77c540b59851`. The live CVAT CronJob diff
+returned zero, and Cisco2 is absent from only its hostname exclusion. A full Job derived from
+that deployed CronJob completed on Cisco2 with unchanged affinity and an exact hostname
+selector. It reported zero queued or active imports, zero replicas, and no scale write. Its
+terminal Job, Pod, and log are in the same evidence directory. Normal deletion removed it.
+Natural placement on Cisco2 and an active import remain unobserved.
+
+## September 29 Cisco2 archive heartbeat release
+
+Cisco2 passed authenticated heartbeat reads on September 28 and 29. A full Job from the live
+archive deadman CronJob then used its maintained image, service account, command, and
+300-second deadline on Cisco2. I removed Cisco2 only from the probe's hostname exclusion and
+pinned the Pod there. It completed with a healthy archive heartbeat 63.0 seconds old and no
+failed checks. The terminal Job, Pod, log, and live source CronJob are under
+`/tmp/ihv-sections-1-2-20260929/cisco2-archive-heartbeat/`. Normal deletion removed the Job and
+Pod.
+
+Release Cisco2 only from `archive-heartbeat`. Keep it excluded from shared `monitoring` and
+Dagster health. The archive deadman Job did not test other monitoring paths or an active
+Dagster run. Review those paths by October 1. Natural archive deadman placement on Cisco2
+remains unobserved.
+
+Both review axes found no blocker. The deployed archive deadman CronJob is generation 30, and
+its diff against the maintained manifest is empty. The deployed node-review ConfigMap matches
+the registry and checker. A full Job from the deployed CronJob ran on Cisco2 with unchanged
+affinity and an exact hostname selector. It reported a healthy heartbeat 14.9 seconds old and
+no failed checks. Its terminal Job, Pod, and log are in the evidence directory. Normal deletion
+removed that Job and Pod.
+
+## September 29 Ry GPU-15 and Nebraska c5038 reviews
+
+`ry-gpu-15.sdsc.optiputer.net` was Ready without a blocking taint or a current pressure
+condition. A second-day 50m CVAT Job read zero queued imports, zero active imports, and zero
+replicas. A separate full Job from the live CVAT autoscaler CronJob completed on Ry GPU-15 and
+kept zero replicas with `changed=false`. Both Pods exited zero on the target node, and normal
+deletion removed them. Neither run exercised an active import or a scale write.
+
+A 15-hour Prometheus readback changed the decision: `Ready=True` had 16 changes, including
+eight down intervals from September 28 at 22:14 UTC through September 29 at 08:36 UTC. No
+`DiskPressure=True` sample appeared in that period. The current Ready state and two bounded
+CVAT passes do not prove node stability. Keep Ry GPU-15 excluded from CVAT, monitoring,
+archive-heartbeat, and both Dagster profiles. The higher-request paths also remain unqualified
+after their September 28 CPU scheduling failures. Review by October 1.
+
+`hcc-prp-c5038.unl.edu` was Ready on September 29, but a current node metric again reported
+`remediation.medik8s.io/self-node-remediation:NoSchedule`. Normal workload scheduling is
+blocked, so the September 28 startup checks cannot qualify this node for release. Keep its
+CVAT, monitoring, archive-heartbeat, and Dagster health exclusions. Recheck after the taint
+clears; review by October 1. The Ry probe manifests, terminal states, logs, and 15-hour node
+trace are in `/tmp/ihv-sections-1-2-20260929/ry15-separate-day/`. The Nebraska node metrics are
+in `/tmp/ihv-sections-1-2-20260929/c5038-review/`.
+
+Both review axes passed. The updated retained records are deployed. The live ConfigMap registry
+and checker match the maintained files byte for byte; the registry SHA-256 is
+`00c30e25d90513e10f2c698face5ae56d12f0b137cfd696f6b7c302efbdbdbfb`. The review CronJob and
+alert rule were unchanged. A one-off Job from the deployed review CronJob completed with zero
+due records on September 29. Its terminal Job, Pod, and log are in
+`/tmp/ihv-sections-1-2-20260929/ry15-c5038-review/`. Normal deletion removed that Job and Pod.

@@ -71,6 +71,27 @@ Existing S3 report parts and caches remain at their current locations. Independe
 object copies, historical log recovery, and failover verification remain pending. One S3 bucket
 alone is not proof of independent regional replication.
 
+### September 29 East CephFS artifact copy
+
+The West `map-dagster-data-west-v1` claim holds 85,475 files and used 55,595,499,520 bytes in a
+read-only source preflight. The WebDAV subpath covers only part of the claim. The maintained
+[`East copy`](k8s/dagster-artifacts-east.yaml) therefore mounts the full West claim read-only
+and copies its eligible files to a dedicated 100 GiB `rook-cephfs-east` claim. It keeps changed
+destination files under `versions/`, verifies an MD5 receipt against the source and copied
+files, and publishes `latest-success` only after verification. Files modified within one hour
+are left for a later pass. The Job has no Kubernetes API token or S3 credential. Its daily
+CronJob remains suspended while the first full copy and an
+[`East-only readback`](k8s/dagster-artifacts-east-readback.job.yaml) are checked. The readback
+template mounts only East read-only and verifies the published receipt.
+
+A disposable mount probe copied and hashed a West file on the East claim, then removed the
+probe. An isolated two-run fixture using the deployed rclone image copied five representative
+paths, verified all five on both runs, and retained one overwritten version. The first full
+copy Job, `map-dagster-artifacts-east-first-20260929`, began on West compute September 29 and
+is still in progress. Neither the fixture nor a running copy proves the full East recovery set.
+The retained Central history, PostgreSQL run state, S3 logs, and West outage behavior require
+separate checks.
+
 ## Regional object access
 
 The September 15 access check found only a West endpoint in the local storage configuration.

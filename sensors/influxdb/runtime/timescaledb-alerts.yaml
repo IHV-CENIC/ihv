@@ -12,9 +12,10 @@ spec:
       rules:
         - alert: IHVTimescaleDBUnavailable
           expr: |
-            max by (namespace, service) (up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"}) == 0
+            max by (namespace, service) (up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"}) == 0
             or absent(up{namespace="nrp-thingsboard",service="thingsboard-timescaledb-metrics"})
             or absent(up{namespace="nrp-thingsboard",service="thingsboard-timescaledb-east-metrics"})
+            or absent(up{namespace="nrp-thingsboard",service="thingsboard-timescaledb-pacific-metrics"})
           for: 5m
           labels:
             severity: warning
@@ -26,13 +27,13 @@ spec:
               the existing database and PVC.
         - alert: IHVTimescaleDBMetricsMissing
           expr: |
-            (up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"} == 1 unless on (namespace, pod) patroni_postgres_running{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"})
-            or (up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"} == 1 unless on (namespace, pod) patroni_primary{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"})
-            or (up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"} == 1 unless on (namespace, pod) patroni_postgres_streaming{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"})
-            or (up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"} == 1 unless on (namespace, pod) patroni_xlog_location{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"})
-            or (up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"} == 1 unless on (namespace, pod) patroni_xlog_replayed_location{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"})
-            or (up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"} == 1 unless on (namespace, pod) patroni_xlog_paused{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"})
-            or (up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"} == 1 unless on (namespace, pod) patroni_postgres_timeline{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"})
+            (up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"} == 1 unless on (namespace, pod) patroni_postgres_running{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"})
+            or (up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"} == 1 unless on (namespace, pod) patroni_primary{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"})
+            or (up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"} == 1 unless on (namespace, pod) patroni_postgres_streaming{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"})
+            or (up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"} == 1 unless on (namespace, pod) patroni_xlog_location{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"})
+            or (up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"} == 1 unless on (namespace, pod) patroni_xlog_replayed_location{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"})
+            or (up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"} == 1 unless on (namespace, pod) patroni_xlog_paused{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"})
+            or (up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"} == 1 unless on (namespace, pod) patroni_postgres_timeline{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"})
           for: 5m
           labels:
             severity: warning
@@ -44,7 +45,7 @@ spec:
               before claiming healthy replication.
         - alert: IHVTimescaleDBExpectedRoleInvalid
           expr: |
-            up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics",ihv_expected_role!~"writer|standby"} == 1
+            up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics",ihv_expected_role!~"writer|standby"} == 1
           for: 3m
           labels:
             severity: warning
@@ -56,9 +57,9 @@ spec:
               to clear this alert.
         - alert: IHVTimescaleDBRoleMismatch
           expr: |
-            (patroni_primary{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics",ihv_expected_role="writer"} != 1)
-            or (patroni_primary{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics",ihv_expected_role="standby"} != 0)
-            or (patroni_postgres_running{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"} != 1)
+            (patroni_primary{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics",ihv_expected_role="writer"} != 1)
+            or (patroni_primary{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics",ihv_expected_role="standby"} != 0)
+            or (patroni_postgres_running{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"} != 1)
           for: 3m
           labels:
             severity: warning
@@ -70,7 +71,7 @@ spec:
               one writer and fence stale writers before promotion.
         - alert: IHVTimescaleDBMultipleWriters
           expr: |
-            sum by (namespace) (patroni_primary{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"}) > 1
+            sum by (namespace) (patroni_primary{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"}) > 1
           for: 1m
           labels:
             severity: warning
@@ -82,8 +83,8 @@ spec:
               divergent database histories automatically.
         - alert: IHVTimescaleDBStreamingStopped
           expr: |
-            (patroni_postgres_streaming{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics",ihv_expected_role="standby"} == 0)
-            or (patroni_xlog_paused{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics",ihv_expected_role="standby"} == 1)
+            (patroni_postgres_streaming{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics",ihv_expected_role="standby"} == 0)
+            or (patroni_xlog_paused{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics",ihv_expected_role="standby"} == 1)
           for: 3m
           labels:
             severity: warning
@@ -95,8 +96,8 @@ spec:
               }}. Keep primary writes available. Reseed if required history expired.
         - alert: IHVTimescaleDBReplayLagHigh
           expr: |
-            (max by (namespace) (patroni_xlog_location{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics",ihv_expected_role="writer"} and on (namespace, pod) patroni_primary{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics"} == 1)
-            - on (namespace) group_right() patroni_xlog_replayed_location{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics",ihv_expected_role="standby"}) > 67108864
+            (max by (namespace) (patroni_xlog_location{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics",ihv_expected_role="writer"} and on (namespace, pod) patroni_primary{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"} == 1)
+            - on (namespace) group_right() patroni_xlog_replayed_location{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics",ihv_expected_role="standby"}) > 67108864
           for: 5m
           labels:
             severity: warning
@@ -108,7 +109,7 @@ spec:
               This threshold is an early warning, not a data-loss guarantee.
         - alert: IHVTimescaleDBTimelineMismatch
           expr: |
-            max by (namespace) (patroni_postgres_timeline{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics",ihv_expected_role="writer"}) != on (namespace) group_right() patroni_postgres_timeline{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east)?-metrics",ihv_expected_role="standby"}
+            max by (namespace) (patroni_postgres_timeline{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics",ihv_expected_role="writer"}) != on (namespace) group_right() patroni_postgres_timeline{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics",ihv_expected_role="standby"}
           for: 3m
           labels:
             severity: warning
@@ -120,8 +121,8 @@ spec:
               }}.
         - alert: IHVTimescaleDBVolumeSpaceLow
           expr: |
-            kubelet_volume_stats_available_bytes{namespace="nrp-thingsboard",persistentvolumeclaim=~"pgdata-thingsboard-timescaledb(-east)?-[0-9]+"}
-            / kubelet_volume_stats_capacity_bytes{namespace="nrp-thingsboard",persistentvolumeclaim=~"pgdata-thingsboard-timescaledb(-east)?-[0-9]+"} < 0.20
+            kubelet_volume_stats_available_bytes{namespace="nrp-thingsboard",persistentvolumeclaim=~"pgdata-thingsboard-timescaledb(-east|-pacific)?-[0-9]+"}
+            / kubelet_volume_stats_capacity_bytes{namespace="nrp-thingsboard",persistentvolumeclaim=~"pgdata-thingsboard-timescaledb(-east|-pacific)?-[0-9]+"} < 0.20
           for: 5m
           labels:
             severity: warning
@@ -137,6 +138,8 @@ spec:
             or absent(kubelet_volume_stats_capacity_bytes{namespace="nrp-thingsboard",persistentvolumeclaim="pgdata-thingsboard-timescaledb-0"})
             or absent(kubelet_volume_stats_available_bytes{namespace="nrp-thingsboard",persistentvolumeclaim="pgdata-thingsboard-timescaledb-east-0"})
             or absent(kubelet_volume_stats_capacity_bytes{namespace="nrp-thingsboard",persistentvolumeclaim="pgdata-thingsboard-timescaledb-east-0"})
+            or absent(kubelet_volume_stats_available_bytes{namespace="nrp-thingsboard",persistentvolumeclaim="pgdata-thingsboard-timescaledb-pacific-0"})
+            or absent(kubelet_volume_stats_capacity_bytes{namespace="nrp-thingsboard",persistentvolumeclaim="pgdata-thingsboard-timescaledb-pacific-0"})
           for: 5m
           labels:
             severity: warning

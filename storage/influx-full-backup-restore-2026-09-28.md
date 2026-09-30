@@ -165,8 +165,8 @@ comparison, not whole-bucket parity.
 
 The four primary-only August 17 points are each `327.6`, the disconnected-probe sentinel: one
 from each SE0X device between 00:19 and 00:21 UTC. They carry FPort 2 tags. This value is no
-longer emitted by the live decoder and sink policy, so any repair must apply the selected
-historical sentinel policy to these four points as well.
+longer emitted by the live decoder and sink policy. The selected quality policy excludes these
+four points from standby writes and valid-data parity.
 
 The primary's single August 1–September 1 query returned no `temp_DS18B20` rows, even though
 shorter August queries returned 25,684 rows in disjoint intervals. Starting the query on August
@@ -241,6 +241,16 @@ Deleting the standby's three July Dragino measurements would discard rows that s
 stored canonical source. This does not prove sensor quality, explain the primary index
 behavior, or establish parity for the rest of the bucket. Preserve those rows and repair the
 primary query path before deciding how to reconcile the replicas.
+
+A read-only `influxd inspect export-lp` then extracted the same three measurements from the
+primary's July 27–August 3 TSM/WAL data. It returned exactly 89,010 rows, all at millisecond
+precision. A multiset comparison of key, device, timestamp, and numeric value matched all rows
+in both ThingsBoard and the running standby. There were no extra, missing, or duplicate tuples.
+The physical export's SHA-256 is
+`1e5a4d4d48f998bd9b10f8b6bf322345a455774458f0e3880132a5216df5939c`. This establishes that the
+primary stores the canonical July rows that its Flux query does not return. It does not settle
+whether a past delete intentionally hid them or establish sensor quality. Preserve both live
+databases while testing the query/index state in isolation.
 
 A separate August 3–17 read returned 23,710 standby rows and 23,746 ThingsBoard rows for the
 same three keys. Only 16,817 tuples matched exactly; 6,916 standby timestamps carried
@@ -321,10 +331,10 @@ and the primary sensor read failure remains open.
 
 The bounded repair has 18 absent `device_uplink` frame counters and 18 valid SE01 soil values
 (nine water and nine temperature). Those 36 candidate points do not depend on the DS18B20
-policy. Exact historical parity would add the 18 source sentinel values in the artifact and the
-four August 17 primary-only sentinel points. Applying current sensor-quality policy would omit
-those 22 invalid temperatures and compare parity with the sentinel filtered out. Neither branch
-changes the decision to preserve the 89,010 July rows that match ThingsBoard.
+policy. Physical historical parity would add the 18 source sentinel values in the artifact and
+the four August 17 primary-only sentinel points. The selected sensor-quality policy omits those
+22 invalid temperatures and compares parity with the sentinel filtered out. This does not
+change the decision to preserve the 89,010 July rows that match ThingsBoard.
 
 A fresh read-only standby query on September 29 returned 1,061 frame counters for the eight
 devices in the August 15–17 window. None of the 18 missing device and counter pairs appeared.
@@ -336,19 +346,171 @@ now combines the two source artifacts into 18 frame-counter points and 18 valid 
 with the original nanosecond frame times and the observed tag shapes. Its SHA-256 is
 `41073aa395ca9e219e62e1a0a430160768a6e65551501e0f90f91316af3cfbaa`. It excludes all DS18B20
 sentinel values and has `apply: false`. This is a plan, not a live repair. Repeat source,
-destination, and conflict checks immediately before any write, and settle the historical
-sentinel policy before applying it.
+destination, and conflict checks immediately before any write. Set the historical sentinel
+policy before writing excluded sentinel values or claiming full parity.
 
 A three-second primary Flux query around the first SE01 gap returned its frame counter but no
 soil values. A read-only `influxd inspect export-lp` of the primary's August 15–17 engine data
 then returned 2,191 records across the three checked sensor measurements. At all 18 selected
 primary frame times, its 36 sensor values matched the ThingsBoard source by device, frame
-counter, field, and numeric value. Their tags also matched the planned sensor series. The
-export's SHA-256 is `378b9c0b1160cf326cb84589167f1be9dc1885eadf22921c1a6228b2b2bd6695`. This
-direct storage read shows the 36 values exist in the primary's TSM or WAL data even though Flux
-hides them. It does not identify which index or delete state hides them, or prove that every
-stored value should be query-visible. Do not rebuild the production index without an isolated
-proof.
+counter, field, and numeric value. Their tags also matched the expected FPort 2 sensor series.
+The 36 sensor values comprise 18 DS18B20 sentinels and 18 valid SE01 soil values. The review
+plan's 36 points include 18 frame counters instead of the sentinels. The export's SHA-256 is
+`378b9c0b1160cf326cb84589167f1be9dc1885eadf22921c1a6228b2b2bd6695`. This direct storage read
+shows the 36 values exist in the primary's TSM or WAL data even though Flux hides them. It does
+not identify which index or delete state hides them, or prove that every stored value should be
+query-visible. Do not rebuild the production index without an isolated proof.
+
+The 18 missing frame counters and 18 valid SE01 soil values are independent of the historical
+DS18B20 sentinel policy. Treat a guarded write of only those 36 points as a separate, partial
+standby repair. Keep the review artifact at `apply: false`; use a derived, checked write set
+and record a separate execution receipt. Do not write any of the 22 invalid `327.6` values or
+claim valid-data parity from this bounded write. Before this partial write, verify the source
+and destination physical rows, check live destination collisions, and restore a fresh standby
+backup in isolation.
+
+## Isolated live-file index test
+
+A private copy used the running primary engine files and the pinned InfluxDB 2.7.12 image.
+Docker had no network. Two queries reproduced the missing reads. A narrow August 16 query
+returned one frame counter and no soil values. A bounded July query returned no soil rows.
+Repeated live August queries gave the same result before and after this test.
+
+I stopped the copy and rebuilt the TSI index for shard 90. The August query did not change. I
+rebuilt the shard 53 index. The July query did not change. I then rebuilt the copied `ihv`
+series file and all 58 shard indexes. Both queries still hid the rows.
+
+Each rebuild exited zero. The shard 53 and 90 TSM hashes matched the live files before and
+after. A simple TSI or series-file rebuild is therefore not a verified repair for this copied
+state. The copy came from a running primary, so it is not a consistent snapshot. This test does
+not identify the remaining cause. No production file, index, or database record changed. The
+private clone, saved indexes, and copied token were removed after the test.
+
+## Isolated shard field-file test
+
+InfluxDB [issue #25965](https://github.com/influxdata/influxdb/issues/25965) reports hidden TSM
+values alongside missing shard field metadata. I tested a new private copy of the running
+primary with the same InfluxDB 2.7.12 image and no network. The transfer warned that one active
+queue file changed, so this was not a consistent snapshot.
+
+I stopped the copy and saved its field files. I removed `fields.idx` and `fields.idxl` from
+shard 53 and `fields.idxl` from shard 90. InfluxDB rebuilt a `fields.idx` in each shard on
+restart. Separate queries then gave these results:
+
+| Field files in copy | July five-measurement count | August 16 soil values | August 1–September 1 DS18B20 count |
+| ------------------- | --------------------------: | --------------------: | ---------------------------------: |
+| Original            |                           0 |                     0 |                                  0 |
+| Rebuilt 53 only     |                      89,013 |                     0 |                                  0 |
+| Rebuilt 90 only     |                           0 |                     2 |                                  0 |
+| Rebuilt both        |                      89,013 |                     2 |                             28,490 |
+| Original restored   |                           0 |                     0 |                       Not retested |
+
+The July count with shard 53 rebuilt was 9,730 DS18B20, 39,640 soil temperature, 39,640 soil
+water, one `proxy_test`, and two `replication_test` records. It matches the full restore and
+standby. The August soil values were 27.17 and 10.33 at the original nanosecond time. A
+separate query still returned frame counter 39038. The August DS18B20 count was 28,490 with
+both files rebuilt, versus 28,468 on standby. The 22-row difference equals the known sentinel
+gaps, but a count alone does not prove full row parity. Starting the same count on August 3
+returned 25,684 with the original files and 28,490 after both rebuilds. The shard 53 and 90 TSM
+SHA-256 values remained `d87d4794b9260049098b7145281b43b067c329120680df94f22be8b5a35ea52d` and
+`1dcb85c3e3bfaeb994cdd6dbe8850d0f66979cda66bb39167c8f2143a7a4450f`.
+
+This reversible test shows that the copied field files hide the checked rows. TSI rebuilds did
+not restore them. The test does not show when the files changed or whether every hidden value
+should appear in live queries. A fresh read of the unchanged production server still returned
+frame counter 39038, no July five-measurement rows, and no August 16 soil values. Before a
+production repair, take a consistent rollback copy, check the affected shards and source rows,
+and rehearse the offline field-file change and rollback. Then verify reads and parity after a
+scoped maintenance change. I removed the private clone and copied token. The query results and
+saved field files remain in `/tmp/ihv-sections-1-2-20260929/field-index-review/`.
+
+## Consistent restore field-file rehearsal
+
+I restored the verified September 29 West full backup into a disposable InfluxDB 2.7.12 Pod.
+The backup claim was read-only. The server used only an `emptyDir` and a loopback listener.
+Before changing files, the July five-measurement query returned 89,013 records. The August 16
+soil query returned 27.17 and 10.33, the August 1–September 1 DS18B20 query returned 28,490,
+and the adjacent frame-counter query returned 39038.
+
+I stopped the disposable server and installed the three saved **live-primary** field files:
+`fields.idx` and `fields.idxl` in shard 53, and `fields.idxl` in shard 90. After restart, the
+July, soil, and DS18B20 queries each returned no rows. The frame-counter query still
+returned 39038. I then stopped the server, restored its original field files, and restarted it.
+All four query CSVs matched their initial results byte for byte.
+
+For a repair rehearsal, I installed the saved live field files again and confirmed the July
+query returned no rows. I stopped the server, removed those three field files, and restarted
+it. InfluxDB created a new `fields.idx` in each shard. All four query CSVs again matched the
+initial restored results byte for byte. The shard 53 and 90 TSM SHA-256 values matched before
+the swap, after the live-file swap, and after the rebuild:
+`d87d4794b9260049098b7145281b43b067c329120680df94f22be8b5a35ea52d` and
+`1dcb85c3e3bfaeb994cdd6dbe8850d0f66979cda66bb39167c8f2143a7a4450f`. The disposable Pod was
+removed. The manifest, restore log, hashes, and query CSVs are under
+`/tmp/ihv-sections-1-2-20260929/field-index-review/`.
+
+This test isolates the live field files as the cause of these four query results on a
+consistent restored data set. It also rehearses a reversible offline repair on a copy. It does
+not establish that every newly visible reading meets the current quality policy or that all
+replica rows match. Keep the production repair gated on a current, consistent rollback copy,
+source and replica parity checks, and a maintenance window with post-change verification.
+
+## Fresh rollback backup on September 29
+
+At 15:47 UTC, a one-off Job from the live West full-backup CronJob captured
+`/backup/full/2026-09-29T154741Z`. A read-only claim check found 28,768,731,136 bytes free
+before the run. The Job used a retention value of 1,000 for this run so it did not prune the 14
+existing snapshots. It completed at 15:48:38 UTC and published a verified backup. The backup
+claim remains in West; this is a rollback copy, not an independent regional copy. The normal
+daily job still retains 14 snapshots and will eventually remove this one.
+
+A new isolated Pod mounted the backup claim read-only and restored this snapshot into a 20 GiB
+`emptyDir`. The Pod ran the same InfluxDB 2.7.12 image as the primary and bound HTTP to
+loopback. The full restore completed, loaded 85 shard archives, and listed four buckets. The
+July five-measurement query returned 9,730 DS18B20, 39,640 soil-temperature, 39,640 soil-water,
+and three test records. The narrow August 16 query returned soil values 27.17 and 10.33
+alongside frame counter 39038. The August 1–September 1 DS18B20 count was 28,490. Fresh
+live-primary queries still returned no July or narrow August soil rows. These checks confirm
+the new backup can restore the affected data; they do not prove whole-bucket parity.
+
+The three affected live field files have the same SHA-256 values as the copies used in the
+earlier isolated repair rehearsal. The temporary restore Pod was removed. Evidence is under
+`/tmp/ihv-sections-1-2-20260929/influx-rollback-backup/`. Before changing production, take
+another current rollback backup, verify its restore, settle historical sentinel handling, check
+broader source and standby parity, and arrange a maintenance window. No production field file
+was changed in this check.
+
+## Valid-only standby repair on September 29
+
+The standby had 18 missing `device_uplink` frame counters and 18 valid SE01 soil values in the
+August 15–17 window. Their review artifact remains `apply: false`. A separate 36-line write set
+used the exact source timestamps, field types, and tags. It contains no disconnected-probe
+sentinel. A fresh primary TSM/WAL export contained all 36 lines. The standby's query returned
+3,216 checked rows, while its physical TSM/WAL export had no target point, matching frame
+counter, or same-device measurement within one second of a target time.
+
+Before the write, `influxdb-standby-valid-prewrite-20260929` backed up the standby to the West
+backup claim at `/backup/standby-valid-prewrite-20260929/full/2026-09-29T160259Z`. The Job
+completed at 16:04:55 UTC. An isolated full restore listed four buckets. Its 3,216-row query
+CSV matched the live standby byte for byte after separating the bucket-count output line. A
+physical export from that restore also had no target collision. In an isolated write rehearsal,
+the 36-line set added exactly 36 rows and removed none. The temporary restore Pod was removed
+after the live write.
+
+At 16:13 UTC, fresh primary and live standby physical exports and a new standby query passed
+the source and collision guards. The write used the standby Pod's loopback host, the verified
+`ihv` bucket ID, and nanosecond precision. The live query then rose from 3,216 to 3,252 rows.
+Its multiset gained exactly the 36 planned rows and lost none. A second physical export rose
+from 18,972 to 19,008 lines, with exactly those 36 new lines and no other difference. Both
+InfluxDB Pods remained Ready. The
+[execution receipt](../sensors/chirpstack/reconciliation/influx-standby-valid-repair-2026-09-29.json)
+records hashes, backup identity, guards, and row counts. Local working evidence is under
+`/tmp/ihv-sections-1-2-20260929/standby-valid-write/`.
+
+This is a partial historical repair. The chosen quality policy excludes the 22 known `327.6`
+disconnected-probe values from standby writes and valid-data parity. Keep the source evidence
+and do not erase primary records to force physical equality. No sentinel was written. This
+bounded result does not prove whole-bucket valid-data parity or make the standby ready for
+promotion. The West primary was not changed.
 
 The September 29 CSVs and comparison summaries are in
 `/tmp/ihv-sections-1-2-20260929/influx-snapshot-mount/` and

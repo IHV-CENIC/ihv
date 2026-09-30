@@ -321,11 +321,19 @@ def _publish_heartbeats(
 ) -> tuple[_CheckResult, _CheckResult]:
     """Publish backup health separately before the aggregate archive health."""
 
-    backup = next((check for check in checks if check.name == "archive-backup"), None)
-    if backup is None:
-        backup = _CheckResult("archive-backup", False, "backup check was not collected", {})
+    backup_by_name = {
+        check.name: check
+        for check in checks
+        if check.name in {"archive-backup", "core-backup", "service-state-backup"}
+    }
+    backup_checks = tuple(
+        backup_by_name.get(
+            name, _CheckResult(name, False, "backup check was not collected", {})
+        )
+        for name in ("archive-backup", "core-backup", "service-state-backup")
+    )
     backup_publish = _post_heartbeat(
-        config, "chirpstack-archive-backup", "archive-backup-heartbeat", (backup,)
+        config, "chirpstack-archive-backup", "archive-backup-heartbeat", backup_checks
     )
     aggregate_publish = _post_heartbeat(
         config, "chirpstack-archive", "external-heartbeat", (*checks, backup_publish)

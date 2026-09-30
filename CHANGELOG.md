@@ -2,6 +2,150 @@
 
 ## 2026-09-29
 
+- Deploy the selected ChirpStack backup retention: seven UTC days on Mac staging, 30 on East
+  CephFS, and 90 on versioned West S3. Require a complete current set before Mac and West
+  pruning, and a recent verified set before East pruning. A live East no-op Job and Mac/West
+  no-op checks passed; an isolated East fixture removed five expired files. Aged production
+  deletion and the next natural Mac run remain open.
+- Create a dedicated 100 GiB East CephFS claim and a suspended, versioned Dagster artifact copy
+  schedule. A West-to-East mount probe and two-run fixture passed. The first full copy is in
+  progress; East-only readback and schedule activation remain open.
+- Exclude 22 historical `327.6` disconnected-probe readings from InfluxDB standby repair and
+  valid-data parity under the selected quality policy. Preserve their source evidence; no
+  sentinel was written or deleted. Full valid-data parity and promotion remain open.
+- Copy the ChirpStack age recovery identity to the Mac Studio with mode 0600 and a matching
+  SHA-256. An independent 1Password escrow copy remains a user step.
+- Check eight candidate SE01 history and normal uplink pairs against ThingsBoard. All 24
+  sampled soil values occur at the normal uplink time, while embedded history times are 26 to
+  936 seconds later. Require source-time and event-identity proof before replay decisions.
+- Repair 18 historical frame counters and 18 valid SE01 soil values on the InfluxDB standby.
+  Restore a dedicated prewrite backup, verify the source and physical destination, rehearse the
+  write in isolation, and confirm the live query and TSM/WAL deltas. Leave full valid-data
+  parity open; the selected policy excludes 22 invalid sentinel values.
+- Capture a fresh West InfluxDB full backup without pruning older snapshots. Restore it in an
+  isolated Pod and confirm the July and August readings hidden by the live field metadata. The
+  live field-file hashes still match the isolated repair rehearsal; production remains
+  unchanged.
+- Reject an East ChirpStack backup copy as a complete daily set when its newest raw, core, and
+  Redis/MQTT files come from different UTC days. Keep completed files and surface the mismatch
+  through the existing Job-failure alert. A manual Job from the deployed CronJob verified the
+  September 29 matching-day set; a local shell test rejected a mixed-day set.
+- Extend the isolated ChirpStack East-backup recovery check to its PostgreSQL integration. Two
+  retained gateway frames decoded as uplinks, added two native archive rows, and produced one
+  broker-observed downlink command. Remove the isolated stack after verification.
+- Confirm the raw-uplink archive is still capturing on the Mac Studio. A read-only check found
+  302,034 application events and 341,563 gateway frames with fresh capture times and no empty
+  raw payloads; the archive container is healthy. Keep retention and regional failover open.
+- Extend TimescaleDB role, lag, and volume alert rules to the Pacific replica. Its live Patroni
+  endpoint and storage metrics passed preflight; the three-region rules passed 30 PromQL
+  checks. The new Pacific metrics Service yielded fresh Prometheus series, and all ten
+  expressions evaluated empty before the rule was created. Prometheus loaded all ten alerts
+  with healthy, inactive evaluations.
+- Restore the East ChirpStack core, Redis, and two broker backups into one isolated application
+  stack. The matching ChirpStack image served 11 applications and an eight-device list that
+  matched PostgreSQL. Size one daily set at 0.751 GiB; 90 sets exceed the current East claim's
+  free-space floor. Keep the West outage and original MQTT session checks open.
+- Run the maintained PurpleAir collector image and command in a source-only Job on the excluded
+  Nebraska node. It returned a 25-field sample with no sink writes. Keep the live schedule and
+  exclusion pending a full sink check and drift reconciliation.
+- Run full backup deadman and node-review Jobs on Nebraska Shore. Both passed from their
+  deployed templates. Retain its shared monitoring exclusion pending separate-day and
+  remaining-path checks.
+- Release Cisco2 only from the archive-heartbeat exclusion after separate-day authenticated
+  reads and a full archive deadman Job on that node. The deployed CronJob and registry match
+  the maintained files, and a full Job from that CronJob passed on Cisco2. Retain shared
+  monitoring and Dagster health exclusions pending their untested paths.
+- Check the historical Northwestern CoreDNS address from that node and a control. The old IP
+  timed out from both; all direct DNS Service queries passed. Tenant-visible metrics identified
+  16 current ready CoreDNS Pods. Direct UDP and TCP reads passed to every Pod from both nodes.
+  A full archive deadman Job on Northwestern reported a healthy heartbeat. Release only its
+  archive-heartbeat exclusion. The deployed CronJob and registry match the maintained files,
+  and a full Job from that CronJob passed on Northwestern. Retain shared monitoring and
+  database-template exclusions. Full backup deadman and node-review Jobs also passed there on
+  September 29. Keep that shared exclusion pending separate-day and remaining-path checks.
+- Restore East-only Redis and both MQTT broker files into isolated services and verify client
+  reads, writes, subscriptions, and new QoS 1 session replay after restarts. Add a bounded,
+  hash-checked Pod file transfer after a direct large `kubectl exec -- cat` exited zero with a
+  short result. The original `ihv-chirpstack` session expired on restore; real client recovery
+  and a West outage test remain open.
+- Retain Ry GPU-15's exclusions after its full CVAT cycle passed but a 15-hour node trace
+  showed eight Ready interruptions. Retain Nebraska c5038 after a `NoSchedule` remediation
+  taint returned. Keep their October 1 reviews due.
+- Release only Great Plains Cisco2 from the CVAT autoscaler node exclusion after separate-day
+  Redis and scale reads and a full zero-work autoscaler Job on that node. Deploy the narrow
+  release and pass a full Job from the live CronJob on Cisco2. Retain monitoring,
+  archive-heartbeat, and Dagster health exclusions pending their untested active paths.
+- Prove full writable ThingsBoard PostgreSQL backups on the two Nebraska Shore nodes retained
+  in the backup exclusion. Fresh Pods passed dump checksum and archive-list readback, and the
+  probe files were removed. The updated review registry is deployed, and a Job from its live
+  CronJob reported zero due records. Keep c5930 excluded pending separate-day pull evidence and
+  c5226 pending a separate-day mount.
+- Add a daily encrypted Mac backup for Redis and both ChirpStack MQTT brokers. Manual files
+  passed private West readback, complete East copy and readback, and isolated East-only service
+  loads. Require all three latest state files from the same UTC day in the East copy Job. The
+  Mac watchdog now checks raw, core, and service-state backup receipts in one backup heartbeat;
+  its first live check and a subsequent cluster deadman Job passed. The first natural hourly
+  East state copy then checked all three files. Keep natural Mac runs, identity escrow,
+  retention, notification delivery, and live recovery open.
+- Add a daily encrypted backup for the ChirpStack core PostgreSQL database. A manual run passed
+  private West S3 byte readback and an off-host restore with matching table counts. Extend the
+  East ciphertext copy to include this database. An East-only readback and off-host restore
+  matched every table count and digest from the first restore. The first natural hourly East
+  copy checked both backup types. Keep Redis, Mosquitto, the first natural Mac core run, key
+  escrow, and retention open.
+- Let the canonical Map PostgreSQL TLS health Job schedule outside West while preferring West.
+  Full Jobs passed on East and Pacific. Keep the suspended native reload check West-pinned.
+- Release USD from only the archive heartbeat deadman schedule after its September 28
+  authenticated read and a full September 29 Job. Keep shared monitoring and Dagster health
+  exclusions.
+- Release NYU from only the archive heartbeat deadman schedule after two days of authenticated
+  reads and a full Job on that node. Keep shared monitoring and Dagster health exclusions.
+- Release Haosu-07 from its sole CVAT autoscaler exclusion after separate-day dependency probes
+  and a full forced Job passed. Keep natural placement and active import or scale-write checks
+  open.
+- Exclude Hartford from the CVAT autoscaler after a natural Job stalled pulling its image and
+  failed its 300-second deadline. The next natural Job passed on another node. Keep node-side
+  startup diagnosis and path qualification open.
+- Release USD from only the 50m CVAT autoscaler exclusion after two days of Redis and scale
+  reads. Keep its monitoring and Dagster health exclusions until their paths pass.
+- Restore the first natural daily ChirpStack archive dump from its East CephFS copy on an
+  isolated workstation. Its ciphertext hash matched the Mac receipt. Bounded counts and ordered
+  fingerprints of both raw tables matched the live database. Remove the temporary Pod and
+  restore.
+- Complete Cisco1 CVAT, Dagster health, and archive heartbeat Jobs with a longer startup
+  budget. Keep all three exclusions until separate-day and active-work checks pass.
+- Release Ry16 from only the 50m CVAT autoscaler exclusion after two days of Redis and scale
+  reads. Keep the monitoring and Dagster health exclusions because their normal CPU requests
+  could not schedule. Active import and scale-write behavior remain untested on this node.
+- Release Shore from only the archive heartbeat deadman schedule after two days of
+  authenticated reads. The first natural Job and a full Job on Shore passed. Keep the other
+  monitoring and stateful exclusions until their own paths are checked.
+- Repeat the read-only CVAT and Dagster health paths on USD and Mizzou, plus Dagster health on
+  NYU, on a second day. All five Jobs completed on their target nodes. Keep exclusions because
+  no health script saw an active run Pod and Mizzou's Ready condition changed again today.
+- Reproduce the primary's hidden July and August rows by placing its field files into a
+  consistent, isolated full-backup restore. Replacing or rebuilding those files restored all
+  checked queries with unchanged TSM hashes. Keep production repair gated on a current rollback
+  copy, source parity, and a maintenance check.
+- Exclude Patternlab from the two archive deadman schedules after repeat containerd start
+  failures. The deployed CronJobs and node-review registry match the maintained files; the
+  first natural Jobs completed on another node. Keep Patternlab diagnosis and backup-alert
+  delivery open.
+- Isolate the Influx hidden-row cause in a private live-file copy. Rebuilding shard 53 and 90
+  field metadata exposed exact July restore counts and August soil values; restoring the
+  original files hid them again with unchanged TSM hashes. Keep production repair gated on a
+  consistent rollback copy and source parity.
+- Verify the first natural Mac Studio daily ChirpStack archive backup. The LaunchAgent exited 0
+  after a fresh encrypted dump, private West S3 upload, and full byte readback. Its dedicated
+  deadman then reported a healthy heartbeat. The next natural East copy and separate reads
+  without West credentials, including one on East compute, matched the Mac receipt. Keep key
+  escrow, retention, alert delivery, and West-outage recovery open.
+- Reproduce July and August hidden-row reads in a network-isolated copy of the primary's live
+  files. Rebuilding the copied shard indexes and then the full `ihv` series/index state did not
+  reveal those rows; keep production index changes blocked.
+- Match all 89,010 disputed July Dragino values in the primary's read-only TSM/WAL export to
+  ThingsBoard and the standby. Keep the primary query/index discrepancy open; preserve both
+  copies.
 - Match all 36 August 15–16 source sensor values to a read-only primary TSM/WAL export at exact
   frame times. A narrow Flux query still hides soil values; keep index diagnosis and live
   repair open.

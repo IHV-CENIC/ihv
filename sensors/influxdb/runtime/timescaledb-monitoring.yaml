@@ -32,6 +32,23 @@ spec:
     application: spilo
     cluster-name: thingsboard-timescaledb-east
 ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-timescaledb-pacific-metrics
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: ihv-timescaledb-metrics
+    ihv_expected_role: standby
+spec:
+  ports:
+    - name: metrics
+      port: 8008
+      targetPort: 8008
+  selector:
+    application: spilo
+    cluster-name: thingsboard-timescaledb-pacific
+---
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:

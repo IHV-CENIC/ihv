@@ -33,10 +33,12 @@ spec:
             - -euc
           args:
             - |
-              cd /archive/chirpstack_integration
-              sha256sum -c -- *.sha256
-              sha256sum -- *.dump.age
-              stat -c '%n %s bytes' -- *.dump.age
+              for database in chirpstack_integration chirpstack chirpstack_state; do
+                cd "/archive/${database}"
+                sha256sum -c -- *.sha256
+                sha256sum -- *.age
+                stat -c '%n %s bytes' -- *.age
+              done
           resources:
             requests:
               cpu: "1"

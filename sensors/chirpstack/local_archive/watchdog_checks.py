@@ -384,6 +384,103 @@ def _archive_backup_check(
     )
 
 
+def _companion_backup_check(
+    config: watchdog_contracts.WatchdogCheckConfig,
+    name: str,
+    *,
+    now: datetime | None = None,
+) -> watchdog_contracts.CheckResult:
+    """Check a core or service-state receipt from the same Mac backup directory."""
+
+    path = config.archive_backup_state_file.with_name(f"chirpstack-{name}-state.json")
+    if not path.exists():
+        return watchdog_contracts.CheckResult(
+            name=name,
+            ok=False,
+            summary=f"{name} has not published backup state",
+            details={"state_recorded": False},
+        )
+    payload = _load_json_object(path)
+    status = payload.get("status")
+    if status != "ok":
+        return watchdog_contracts.CheckResult(
+            name=name,
+            ok=False,
+            summary=f"{name} backup status is {status!r}",
+            details={"status": status, "exit_code": payload.get("exit_code")},
+        )
+    try:
+        completed = _parse_aware_rfc3339_utc(str(payload.get("completed_at", "")))
+    except (TypeError, ValueError):
+        completed = None
+    age_seconds = (
+        ((now or datetime.now(timezone.utc)) - completed).total_seconds()
+        if completed is not None
+        else None
+    )
+    files: object
+    if name == "core-backup":
+        file = payload.get("backup_file")
+        files = {
+            "core": {
+                "backup_file": file,
+                "bytes": payload.get("bytes"),
+                "sha256": payload.get("sha256"),
+            }
+        }
+        patterns = {"core": r"chirpstack-[0-9]{8}T[0-9]{6}Z\.dump\.age"}
+    else:
+        files = payload.get("backups")
+        patterns = {
+            "redis": r"redis-[0-9]{8}T[0-9]{6}Z\.rdb\.age",
+            "mosquitto": r"mosquitto-[0-9]{8}T[0-9]{6}Z\.db\.age",
+            "mosquitto_archive": r"mosquitto_archive-[0-9]{8}T[0-9]{6}Z\.db\.age",
+        }
+    receipt_ok = False
+    if isinstance(files, dict) and set(files) == set(patterns):
+        receipt_ok = True
+        for component, pattern in patterns.items():
+            entry = files[component]
+            if not isinstance(entry, dict):
+                receipt_ok = False
+                break
+            filename = entry.get("backup_file")
+            size = entry.get("bytes")
+            digest = entry.get("sha256")
+            if not (
+                isinstance(filename, str)
+                and re.fullmatch(pattern, filename) is not None
+                and isinstance(size, int)
+                and not isinstance(size, bool)
+                and size > 0
+                and isinstance(digest, str)
+                and re.fullmatch(r"[0-9a-f]{64}", digest) is not None
+            ):
+                receipt_ok = False
+                break
+    ok = (
+        receipt_ok
+        and age_seconds is not None
+        and 0 <= age_seconds <= config.archive_backup_max_age_seconds
+    )
+    return watchdog_contracts.CheckResult(
+        name=name,
+        ok=ok,
+        summary=(
+            f"{name} backup verified {age_seconds:.1f}s ago"
+            if ok and age_seconds is not None
+            else f"{name} backup receipt is incomplete or stale"
+        ),
+        details={
+            "status": status,
+            "completed_at": payload.get("completed_at"),
+            "age_seconds": age_seconds,
+            "maximum_age_seconds": config.archive_backup_max_age_seconds,
+            "receipt_complete": receipt_ok,
+        },
+    )
+
+
 def _checksum_audit_check(
     config: watchdog_contracts.WatchdogCheckConfig,
     *,
@@ -597,6 +694,8 @@ def collect_checks(
             _nextcloud_temp_file_check(config),
             _nightly_upload_check(config),
             _archive_backup_check(config),
+            _companion_backup_check(config, "core-backup"),
+            _companion_backup_check(config, "service-state-backup"),
             _checksum_audit_check(config),
         ]
     )

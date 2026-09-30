@@ -566,8 +566,10 @@ routing stayed unchanged. Evidence is in
 Keep the native check active while the native writer remains in use. Suspend it only after that
 writer is durably fenced and deliberately retired. Canonical certificate checks must remain
 active throughout writer changes. Native source metric retirement remains a separate step. The
-health Jobs currently select West compute. Regional failover must also move their scheduling
-when West compute is unavailable.
+canonical TLS health Job now prefers West compute but can run in another region. Its hostname
+exclusions remain required. The suspended native reload check stays pinned to West because it
+targets only the retired native source. A regional promotion still needs a live certificate
+check against the routed writer.
 
 ### Routing and checkpoint requirements for promotion
 

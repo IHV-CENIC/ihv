@@ -23,6 +23,21 @@ backup alert reached its recipient.
 Prometheus reported Patternlab `Ready=true` and schedulable. Tenant RBAC denied a direct Node
 read. Ready status does not verify the container start path.
 
+## September 29 archive deadman recurrence
+
+The dedicated ChirpStack backup deadman Jobs scheduled at 03:35 and 04:54 UTC each failed on
+Patternlab before the `deadman` process started. Their Pods recorded `StartError` and
+`failed to create containerd task: failed to create shim task: context canceled`. Neither Pod
+wrote an application log. The 08:22 UTC Job completed and read a healthy Mac backup heartbeat
+with no failed checks; this does not qualify Patternlab.
+
+The registry now has a narrow `archive-deadman` exclusion for Patternlab. Both ChirpStack
+archive deadman CronJobs use it. Their existing monitoring exclusions remain in place. The
+deployed CronJobs and node-review ConfigMap match the maintained files. Their first natural
+08:33 UTC Jobs completed on `nautilus-it-cpu07.fullerton.edu`; the backup check read a healthy
+heartbeat with no failed checks. This validates the alternate scheduled path. Review the two
+deadman start paths on Patternlab on a separate day before removing its exclusion.
+
 ## Scoped recovery
 
 A one-off ingestion Job used the deployed CronJob template with a Patternlab hostname

@@ -115,8 +115,20 @@ spec:
                   export RCLONE_CONFIG=/tmp/rclone.conf
                   : > "${RCLONE_CONFIG}"
                   chmod 600 "${RCLONE_CONFIG}"
-                  source_root=archive:ihv-cenic/_backups/chirpstack_integration
-                  target_root=/archive/chirpstack_integration
+                  backup_set_day=
+                  check_set_day() {
+                    if [ -z "${backup_set_day}" ]; then
+                      backup_set_day="$1"
+                    elif [ "${backup_set_day}" != "$1" ]; then
+                      echo "The latest ChirpStack backups have different UTC days." >&2
+                      exit 1
+                    fi
+                  }
+                  now_epoch="$(date -u +%s)"
+                  cutoff_stamp="$(date -u -d "@$((now_epoch - 2592000))" +%Y%m%dT%H%M%SZ)"
+                  for database in chirpstack_integration chirpstack chirpstack_state; do
+                  source_root="archive:ihv-cenic/_backups/${database}"
+                  target_root="/archive/${database}"
                   mkdir -p "${target_root}/.incoming"
                   chmod 700 "${target_root}" "${target_root}/.incoming"
                   check_free_space() {
@@ -131,21 +143,36 @@ spec:
                     }
                   }
                   check_free_space
-                  names=/tmp/chirpstack-archive-backup-names
+                  names="/tmp/chirpstack-backup-names-${database}"
                   rclone lsf "${source_root}" --files-only > "${names}"
                   test -s "${names}" || {
-                    echo "West S3 has no encrypted ChirpStack archive backups." >&2
+                    echo "West S3 has no encrypted ${database} backups." >&2
                     exit 1
                   }
                   LC_ALL=C sort -o "${names}" "${names}"
                   latest=
+                  latest_redis=
+                  latest_mosquitto=
+                  latest_mosquitto_archive=
                   copied=0
+                  if [ "${database}" = chirpstack_state ]; then
+                    pattern='^(redis-[0-9]{8}T[0-9]{6}Z\.rdb|mosquitto(_archive)?-[0-9]{8}T[0-9]{6}Z\.db)\.age$'
+                  else
+                    pattern="^${database}-[0-9]{8}T[0-9]{6}Z\\.dump\\.age$"
+                  fi
                   while IFS= read -r filename; do
                     printf '%s\n' "${filename}" |
-                      grep -Eq '^chirpstack_integration-[0-9]{8}T[0-9]{6}Z\.dump\.age$' || {
+                      grep -Eq "${pattern}" || {
                         echo "Unexpected name in the archive backup prefix." >&2
                         exit 1
                       }
+                    if [ "${database}" = chirpstack_state ]; then
+                      source_stamp="${filename#*-}"
+                    else
+                      source_stamp="${filename#"${database}"-}"
+                    fi
+                    source_stamp="${source_stamp%%.*}"
+                    [ "${source_stamp}" \< "${cutoff_stamp}" ] && continue
                     source_file="${source_root}/${filename}"
                     target_file="${target_root}/${filename}"
                     hash_file="${target_file}.sha256"
@@ -177,17 +204,96 @@ spec:
                       copied=$((copied + 1))
                     fi
                     latest="${filename}"
+                    if [ "${database}" = chirpstack_state ]; then
+                      case "${filename}" in
+                        redis-*) latest_redis="${filename}" ;;
+                        mosquitto_archive-*) latest_mosquitto_archive="${filename}" ;;
+                        mosquitto-*) latest_mosquitto="${filename}" ;;
+                      esac
+                    fi
                   done < "${names}"
                   [ -n "${latest}" ] || exit 1
-                  saved_sha="$(cut -d ' ' -f 1 "${target_root}/${latest}.sha256")"
-                  printf '%s\n' "${saved_sha}" | grep -Eq '^[0-9a-f]{64}$' || exit 1
-                  actual_sha="$(sha256sum "${target_root}/${latest}" | cut -d ' ' -f 1)"
-                  [ "${saved_sha}" = "${actual_sha}" ] || {
-                    echo "The latest East encrypted backup failed checksum verification." >&2
+                  if [ "${database}" = chirpstack_state ]; then
+                    [ -n "${latest_redis}" ] &&
+                      [ -n "${latest_mosquitto}" ] &&
+                      [ -n "${latest_mosquitto_archive}" ] || {
+                        echo "West S3 has no complete Redis and Mosquitto backup set." >&2
+                        exit 1
+                      }
+                    redis_day="${latest_redis#redis-}"
+                    redis_day="${redis_day%%T*}"
+                    mosquitto_day="${latest_mosquitto#mosquitto-}"
+                    mosquitto_day="${mosquitto_day%%T*}"
+                    archive_day="${latest_mosquitto_archive#mosquitto_archive-}"
+                    archive_day="${archive_day%%T*}"
+                    [ "${redis_day}" = "${mosquitto_day}" ] &&
+                      [ "${redis_day}" = "${archive_day}" ] || {
+                        echo "The latest Redis and Mosquitto backups have different UTC days." >&2
+                        exit 1
+                      }
+                    set -- "${latest_redis}" "${latest_mosquitto}" "${latest_mosquitto_archive}"
+                  else
+                    set -- "${latest}"
+                  fi
+                  for verified_file do
+                    saved_sha="$(cut -d ' ' -f 1 "${target_root}/${verified_file}.sha256")"
+                    printf '%s\n' "${saved_sha}" | grep -Eq '^[0-9a-f]{64}$' || exit 1
+                    actual_sha="$(sha256sum "${target_root}/${verified_file}" | cut -d ' ' -f 1)"
+                    [ "${saved_sha}" = "${actual_sha}" ] || {
+                      echo "The latest East encrypted backup failed checksum verification." >&2
+                      exit 1
+                    }
+                  done
+                  check_free_space
+                  if [ "${database}" = chirpstack_state ]; then
+                    backup_day="${redis_day}"
+                  else
+                    backup_day="${latest#"${database}"-}"
+                    backup_day="${backup_day%%T*}"
+                  fi
+                  check_set_day "${backup_day}"
+                  echo "East encrypted ${database} copy verified: $*; new files: ${copied}."
+                  done
+                  latest_allowed_day="$(date -u -d "@$((now_epoch - 172800))" +%Y%m%d)"
+                  [ "${backup_set_day}" -ge "${latest_allowed_day}" ] || {
+                    echo "Latest complete backup set is stale; preserve all East files." >&2
                     exit 1
                   }
-                  check_free_space
-                  echo "East encrypted archive copy verified: ${latest}; new files: ${copied}."
+                  old_files=/tmp/chirpstack-east-retention-candidates
+                  : > "${old_files}"
+                  for database in chirpstack_integration chirpstack chirpstack_state; do
+                    for target_file in "/archive/${database}"/*.age; do
+                      [ -e "${target_file}" ] || continue
+                      [ -f "${target_file}" ] && [ ! -L "${target_file}" ] || {
+                        echo "Unexpected East backup entry." >&2
+                        exit 1
+                      }
+                      filename="${target_file##*/}"
+                      if [ "${database}" = chirpstack_state ]; then
+                        pattern='^(redis-[0-9]{8}T[0-9]{6}Z\.rdb|mosquitto(_archive)?-[0-9]{8}T[0-9]{6}Z\.db)\.age$'
+                        backup_stamp="${filename#*-}"
+                      else
+                        pattern="^${database}-[0-9]{8}T[0-9]{6}Z\\.dump\\.age$"
+                        backup_stamp="${filename#"${database}"-}"
+                      fi
+                      printf '%s\n' "${filename}" | grep -Eq "${pattern}" || {
+                        echo "Unexpected East backup filename." >&2
+                        exit 1
+                      }
+                      backup_stamp="${backup_stamp%%.*}"
+                      [ -f "${target_file}.sha256" ] || {
+                        echo "East backup has no checksum record; preserve all files." >&2
+                        exit 1
+                      }
+                      if [ "${backup_stamp}" \< "${cutoff_stamp}" ]; then
+                        printf '%s\n' "${target_file}" >> "${old_files}"
+                      fi
+                    done
+                  done
+                  while IFS= read -r old_file; do
+                    rm -- "${old_file}" "${old_file}.sha256"
+                  done < "${old_files}"
+                  echo "East 30-day retention removed $(wc -l < "${old_files}" | tr -d ' ') encrypted files."
               envFrom:
                 - secretRef:
                     name: s3-credentials

@@ -37,12 +37,34 @@ def test_certificate_monitor_follows_canonical_endpoint_without_native_reload_de
     assert monitor["spec"]["concurrencyPolicy"] == "Forbid"
     spec = job["template"]["spec"]
     assert spec["automountServiceAccountToken"] is False
+    assert "nodeSelector" not in spec
+    node_affinity = spec["affinity"]["nodeAffinity"]
+    assert node_affinity["preferredDuringSchedulingIgnoredDuringExecution"] == [
+        {
+            "weight": 100,
+            "preference": {
+                "matchExpressions": [
+                    {
+                        "key": "topology.kubernetes.io/region",
+                        "operator": "In",
+                        "values": ["us-west"],
+                    }
+                ]
+            },
+        }
+    ]
+    assert node_affinity["requiredDuringSchedulingIgnoredDuringExecution"][
+        "nodeSelectorTerms"
+    ][0]["matchExpressions"][0]["key"] == "kubernetes.io/hostname"
     command = spec["containers"][0]["command"]
     assert command[command.index("--minimum-validity-days") + 1] == "21"
     assert command[command.index("--host") + 1] == "map-postgis.ihv-cenic.svc"
     assert "--reload-health-port" not in command
     assert native["metadata"]["name"] == "map-postgis-native-reload-health"
     assert native["spec"]["suspend"] is True
+    assert native["spec"]["jobTemplate"]["spec"]["template"]["spec"][
+        "nodeSelector"
+    ] == {"topology.kubernetes.io/region": "us-west"}
     assert monitor["spec"].get("suspend", False) is False
     assert len(spec["volumes"]) == 1
     assert spec["volumes"][0]["secret"]["items"] == [{"key": "tls.crt", "path": "tls.crt"}]

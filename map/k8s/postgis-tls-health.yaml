@@ -23,6 +23,14 @@ spec:
           automountServiceAccountToken: false
           affinity:
             nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
               requiredDuringSchedulingIgnoredDuringExecution:
                 nodeSelectorTerms:
                   - matchExpressions:
@@ -50,8 +58,6 @@ spec:
                           - hcc-prp-c5038.unl.edu
                           - hcc-chase-shor-c4709.unl.edu
                           - starlightdtn108.scidmz.northwestern.edu
-          nodeSelector:
-            topology.kubernetes.io/region: us-west
           containers:
             - name: tls-health
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:ea0e4fd615e342c99ec139c71a8b320c2012ea5a46036fa4ae9183e1fe1ff51b

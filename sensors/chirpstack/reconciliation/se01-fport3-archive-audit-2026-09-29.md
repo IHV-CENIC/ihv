@@ -37,7 +37,37 @@ entries, 400 have an embedded time after the normal frame. Repeated measurements
 across different samples, so this comparison does not prove that each pair is one observation.
 It does show that an unqualified embedded timestamp is unsafe as a canonical time.
 
-Before replay, compare the embedded times with canonical source readings and set a clock-skew
-policy. Preserve each original payload and timestamp for the comparison. Keep bulk `0x31`
-requests blocked until both telemetry sinks have idempotent, conflict-aware replay at the
-selected observation time.
+Compare embedded times with canonical source readings before replay. Preserve each original
+payload and timestamp for the comparison. Keep bulk `0x31` requests blocked until both
+telemetry sinks have idempotent, conflict-aware replay at the selected observation time.
+
+## Canonical ThingsBoard sample and replay-time rule
+
+A follow-up read selected the first and latest unique, near-simultaneous FPort 2/FPort 3
+measurement match for each device. The two frames in each pair arrived within three seconds and
+had identical six-byte soil values. For each normal frame, a read-only ThingsBoard query
+checked all three canonical `data_*_SOIL` keys within 30 seconds of its archive event time. All
+24 values in the eight samples matched one ThingsBoard row per key at the normal frame's
+millisecond timestamp. The history timestamp was later by the amounts below.
+
+| Device    | First sample offset | Latest sample offset | Matched values |
+| --------- | ------------------: | -------------------: | -------------: |
+| SE01-LS-1 |           +29.472 s |           +716.423 s |              6 |
+| SE01-LS-2 |           +25.612 s |           +768.793 s |              6 |
+| SE01-LS-3 |           +90.220 s |           +936.246 s |              6 |
+| SE01-LS-4 |           +61.095 s |           +880.418 s |              6 |
+
+The [credential-free sample](se01-fport3-canonical-sample-2026-09-29.json) records each
+ThingsBoard timestamp and value, plus hashes of the source TSV files. The query used the
+existing bounded ThingsBoard read helper and returned one row per key in each sample window.
+This confirms the normal frame's canonical timestamp for these eight samples. It does not
+establish a clock correction for the other history observations or prove their source time.
+
+For SE01 replay, retain the raw payload and embedded timestamp as provenance. Do not use an
+embedded timestamp as a sink write time unless independent source evidence validates that
+timestamp. An exact six-byte FPort 2 value match and a canonical sink row are candidate
+evidence only. Repeated values can represent distinct observations. Require independent event
+identity before treating a history entry as already stored; require source-time proof before
+writing a missing entry. Hold unmatched or ambiguous history observations for review. Do not
+shift them by a device-wide offset inferred from these samples. Keep `0x31` requests disabled
+until both sinks can reject duplicates and conflicts at an admitted time.
