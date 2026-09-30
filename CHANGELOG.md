@@ -2,6 +2,10 @@
 
 ## 2026-09-30
 
+- Move Qdrant and MCP together to West compute. The safe restart now stops and starts both Pods
+  in order, verifies that they are Ready on the same node, and uses a Job marker and serialized
+  retries to recover after interruption. Read an East snapshot while the West Qdrant Service
+  had no endpoints.
 - Add a daily full Qdrant snapshot on East CephFS. Verify checksum, collection counts, and
   sampled vector search in an East-only restore before enabling the schedule.
 - Prove an isolated TimescaleDB West-to-East handoff, mirror-outage catch-up, and return

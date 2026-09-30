@@ -77,10 +77,10 @@ must not make West operation depend on Central recovery or administrator action.
   - [/] Finish West compute preference for normal sensor, backup, and monitoring workloads.
     Audit remaining normal services and jobs, then verify admitted regions after each rollout.
     Sensor API, ThingsBoard application services, Kafka, ZooKeeper, Valkey, TimescaleDB, proxy,
-    bridge, and the tested scheduled jobs have passed West placement checks. Node-review
-    execution and its overdue exclusions remain open above. Preserve regional mirrors, hardware
-    constraints, quorum, and PVC identities. Roll quorum members one at a time and verify
-    replication before continuing. See the
+    bridge, Qdrant with colocated MCP, and the tested scheduled jobs have passed West placement
+    checks. Node-review execution and its overdue exclusions remain open above. Preserve
+    regional mirrors, hardware constraints, quorum, and PVC identities. Roll quorum members one
+    at a time and verify replication before continuing. See the
     [operational checkpoint](storage/operational-status-2026-09-15.md).
 
   - [/] Remove avoidable shared Ceph mounts from Dagster service startup. Startup isolation,
@@ -108,8 +108,9 @@ must not make West operation depend on Central recovery or administrator action.
     made with a tenant-owned Job and read without West S3 credentials. A separate Dagster East
     CephFS copy is being populated and still needs full readback. Other artifacts and regional
     S3 access remain open. A Qdrant full snapshot now has an independent East CephFS copy and
-    an East-only restore with sampled search parity. The daily copy is enabled. Production
-    routing and writer fencing remain open. See the
+    an East-only restore with sampled search parity. The restore also served reads while the
+    West Qdrant Service had no endpoints. The daily copy is enabled. Production routing and
+    writer fencing remain open. See the
     [Qdrant restore drill](storage/qdrant-east-snapshot-recovery.md). Keep historical logs and
     durable approval files in scope.
 

@@ -11,8 +11,7 @@ The September 30 first Job, `qdrant-snapshot-east-first-20260930`, completed. It
 `full-snapshot-2026-09-30-18-15-20.snapshot` (204,856,320 bytes). The verified SHA-256 was
 `d7ec679d1d10148c818e432c0dc7cdae86d1d351f86c2f0f642168ea2d739384`. The East claim UID is
 `3b98f303-dd2d-49eb-9f63-7fc6bb48c2df`. The copy Pod ran on `nrp-01.laccd.edu` in `us-west`.
-The source Qdrant Pod ran on Central compute while its claim remained on West RBD. West compute
-preference for the source remains open.
+The source Qdrant Pod first ran on Central compute while its claim remained on West RBD.
 
 A repeat Job used the enabled schedule template and copied
 `full-snapshot-2026-09-30-18-19-24.snapshot`. Its verified SHA-256 was
@@ -34,6 +33,27 @@ indexes and 100 sampled IDs matched. A 768-value vector had the same SHA-256 on 
 five-result vector query returned the same IDs in the same order. This proves an East-only
 restore and sampled search parity at this snapshot. It does not prove source fencing,
 production routing, or a live regional outage.
+
+At 18:39 UTC, the West Qdrant Service had zero EndpointSlice endpoints while its source
+StatefulSet was stopped. A fresh East restore ran on `pas.jack.net.internet2.edu`. It read
+18,602 points and returned the same five query IDs. The restore had no West PVC or source
+credentials. This proves snapshot reads during source unavailability. It does not prove a
+physical regional outage or production application routing.
+
+The `qdrant-restart-west-pair-20260930` Job stopped MCP and Qdrant, waited five minutes for the
+claims, and started Qdrant before MCP. Both returned Ready on `k8s-gpu-6.ucsc.edu`, a verified
+`us-west` node, at 18:44 UTC. Their original claims kept UIDs
+`9804c4d6-89c5-44f9-9310-aea263b56e45` and `3b9aa548-bc1b-4ac3-8f1d-3dd4ecc9c3fa`. Qdrant
+returned a green 18,602-point collection. Authenticated MCP `/health` and `/search` requests
+returned HTTP 200. The search returned three results. The restart Job verified that both Pods
+were Ready on the same node. The East drill Pod was removed after the test.
+
+The revised `qdrant-restart-marker-20260930` Job also completed. It cleared its ownership
+marker and returned both Pods Ready on `fiona8.ucsc.edu`, a live verified `us-west` node. The
+source collection remained green with 18,602 points and 16,800 indexed vectors. Authenticated
+MCP `/health` and `/search` each returned HTTP 200; the search returned three results. The
+Job's `podReplacementPolicy: Failed` was accepted by the cluster for future interrupted runs.
+The interruption paths were tested with a fake Kubernetes API, not by killing this live Job.
 
 ## Repeat the readback
 
