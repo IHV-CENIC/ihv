@@ -2,6 +2,9 @@
 
 ## 2026-09-30
 
+- Prove an isolated TimescaleDB West-to-East handoff, mirror-outage catch-up, and return
+  through a fresh West claim. Align promoted database credentials before accepting TLS Service
+  access.
 - Restore the YOLO and SAM3 Mypy gate with scoped import typing, concrete SDK and OpenCV types,
   and checks for missing marker keys. The focused Mypy run passed all source groups.
 - Register eight SAM3 Job hostname lists with review dates. Keep the three existing node

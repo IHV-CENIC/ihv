@@ -152,9 +152,13 @@ must not make West operation depend on Central recovery or administrator action.
     database identities, claims, and bounded source retention. Production uses 128 MiB retained
     WAL and a 4 GiB slot bound. The completed disposable test used 16 MiB and 64 MiB
     respectively. Do not apply those fixture settings to production. Evidence:
-    `/tmp/ihv-timescale-recovery-20260916/` and `/tmp/ihv-timescale-pacific-20260916/`. Resume
-    the paused handoff fixture only after core service recovery. No production promotion is
-    verified.
+    `/tmp/ihv-timescale-recovery-20260916/` and `/tmp/ihv-timescale-pacific-20260916/`. An
+    isolated September 30 fixture passed West-to-East promotion, continued East writes during a
+    three-minute West mirror outage, catch-up on the same West claim, and return through a
+    fresh West claim. It caught a promoted-standby password mismatch and verified its repair
+    through TLS Services. See the
+    [handoff drill](storage/timescaledb-handoff-drill-2026-09-30.md). Production promotion,
+    application routing, and unreachable-writer fencing remain open.
 
   - [/] Implement storage selection and application-level writer fencing within tenant
     privileges. Keep recovery read-only if exclusive write ownership cannot be established.
