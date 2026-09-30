@@ -133,6 +133,8 @@
       "hcc-chase-shor-c4705.unl.edu"
     ],
     "weather-gov": ["nautilus-ext-gpu01.fullerton.edu"],
+    "sam3-gpu": ["hcc-nrp-shor-c5809.unl.edu", "hcc-nrp-shor-c6017.unl.edu"],
+    "sam3-dirt": ["node-1-1.sdsc.optiputer.net"],
     "map-postgis-existing": ["gp-engine.usd.edu"]
   },
   "nodes": {
@@ -698,6 +700,24 @@
       "last_reviewed": "2026-09-29",
       "review_due": "2026-10-01"
     },
+    "hcc-nrp-shor-c5809.unl.edu": {
+      "reason": "Retain the existing SAM3 A10 workload exclusion. The node is Ready, but no SAM3 qualification or original failure evidence is recorded. Review the exclusion after a bounded workload test.",
+      "evidence": ["k8s/monitoring/incidents/2026-09-30-sam3-node-exclusions.md"],
+      "last_reviewed": "2026-09-30",
+      "review_due": "2026-10-07"
+    },
+    "hcc-nrp-shor-c6017.unl.edu": {
+      "reason": "Retain the existing SAM3 A10 workload exclusion. The node is Ready, but no SAM3 qualification or original failure evidence is recorded. Review the exclusion after a bounded workload test.",
+      "evidence": ["k8s/monitoring/incidents/2026-09-30-sam3-node-exclusions.md"],
+      "last_reviewed": "2026-09-30",
+      "review_due": "2026-10-07"
+    },
+    "node-1-1.sdsc.optiputer.net": {
+      "reason": "Retain the existing SAM3 dirt Job exclusion. The node is Ready, but no dirt Job qualification or original failure evidence is recorded. Review the exclusion after a bounded workload test.",
+      "evidence": ["k8s/monitoring/incidents/2026-09-30-sam3-node-exclusions.md"],
+      "last_reviewed": "2026-09-30",
+      "review_due": "2026-10-07"
+    },
     "patternlab.calit2.optiputer.net": {
       "reason": "Retain for reference ingestion, alert email, and archive deadman checks: both September 28 ingestion attempts, an email-bridge attempt, and two September 29 backup-deadman attempts failed before application startup with containerd context canceled. The node reports Ready, but its affected container startup path is not qualified. Review after node-side diagnosis and separate-day workload starts.",
       "evidence": [
@@ -737,6 +757,14 @@
     "map/k8s/postgis-regional-replicas.yaml",
     "map/k8s/postgis-west-replica.yaml",
     "yolo/k8s/cvat-postgres-tls-health.yaml",
-    "yolo/k8s/cvat-postgres-regional-replicas.yaml"
+    "yolo/k8s/cvat-postgres-regional-replicas.yaml",
+    "yolo/k8s/sam3-i360-p-20260724-dense.yaml",
+    "yolo/k8s/sam3-i360-p-20260724-segment0-stream1.yaml",
+    "yolo/k8s/sam3-i360-p-20260724-v2-dense.yaml",
+    "yolo/k8s/sam3-i360-p-20260724-v2-dirt.yaml",
+    "yolo/k8s/sam3-i360-p-20260724-v2-pilot.yaml",
+    "yolo/k8s/sam3-i360-p-20260724-v2-prompt-tune.yaml",
+    "yolo/k8s/sam3-i360-p-20260724-v2-segment29-pilot.yaml",
+    "yolo/k8s/sam3-i360-p-20260724-v2-trunk-oom-pilot.yaml"
   ]
 }

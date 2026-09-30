@@ -15,9 +15,9 @@ import boto3
 from botocore.exceptions import ClientError
 import cv2
 import numpy as np
-import torch
+import torch  # type: ignore[import-not-found]
 import zstandard as zstd
-from sam3.model_builder import build_sam3_video_predictor
+from sam3.model_builder import build_sam3_video_predictor  # type: ignore[import-not-found]
 
 BUCKET = "ihv-cenic"
 DEFAULT_PREFIX = "_cvat/semantic/i360-p-20260724-161356-001"

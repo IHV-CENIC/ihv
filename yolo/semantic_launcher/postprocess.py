@@ -177,7 +177,7 @@ def derive_dirt() -> None:
 
 def verify_all(s3, manifest: dict, prefix: str) -> dict:
     """Read and validate every mask array before any CVAT write."""
-    summary = {"streams": []}
+    summary: dict[str, list[dict]] = {"streams": []}
     with tempfile.TemporaryDirectory(prefix="semantic-verify-") as temporary:
         compressed = Path(temporary) / "mask.zst"
         raw = Path(temporary) / "mask.npy"

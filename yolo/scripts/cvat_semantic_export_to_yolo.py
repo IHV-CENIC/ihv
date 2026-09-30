@@ -78,9 +78,10 @@ def convert_export(export: Path, dataset: Path, split: str) -> dict[str, object]
     with zipfile.ZipFile(export) as archive:
         root = ET.fromstring(archive.read("annotations.xml"))
         task = root.find("meta/task")
-        if task is None or task.findtext("id") is None:
+        task_id_text = task.findtext("id") if task is not None else None
+        if task is None or task_id_text is None:
             raise ValueError("CVAT task identity is missing")
-        task_id = int(task.findtext("id"))
+        task_id = int(task_id_text)
         labels = tuple(label.findtext("name") for label in task.findall("labels/label"))
         if labels != SEMANTIC_LABELS:
             raise ValueError("CVAT export labels do not match the YOLO semantic contract")

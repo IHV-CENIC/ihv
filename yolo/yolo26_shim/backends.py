@@ -187,7 +187,7 @@ class UltralyticsBackend:
         configured area floor is dropped as annotation noise.
         """
 
-        import cv2  # type: ignore[import-not-found]
+        import cv2
         import numpy as np
 
         class_map = result.semantic_mask.data
@@ -198,7 +198,9 @@ class UltralyticsBackend:
             if label not in labels_for_kind("semantic"):
                 continue
             binary = (array == class_id).astype("uint8")
-            component_count, components, stats, _ = cv2.connectedComponentsWithStats(binary, 8)
+            component_count, components, stats, _ = cv2.connectedComponentsWithStats(
+                binary, connectivity=8
+            )
             for component_id in range(1, component_count):
                 if int(stats[component_id, cv2.CC_STAT_AREA]) < self.min_component_area:
                     continue

@@ -24,9 +24,9 @@ class TiTilerAlphaTests(unittest.TestCase):
 
     def fixture(self, dtype: str, opaque: float) -> Path:
         """Write a bounded image with valid pixels and a transparent border."""
+        from affine import Affine
         import rasterio  # type: ignore[import-not-found]
         from rasterio.enums import ColorInterp  # type: ignore[import-not-found]
-        from rasterio.transform import from_origin  # type: ignore[import-not-found]
 
         path = Path(self.temp.name) / "alpha.tif"
         data = np.ones((4, 64, 64), dtype=dtype)
@@ -46,7 +46,7 @@ class TiTilerAlphaTests(unittest.TestCase):
             count=4,
             dtype=dtype,
             crs="EPSG:4326",
-            transform=from_origin(-123, 39, 0.001, 0.001),
+            transform=Affine(0.001, 0, -123, 0, -0.001, 39),
         ) as dataset:
             dataset.write(data)
             dataset.colorinterp = (

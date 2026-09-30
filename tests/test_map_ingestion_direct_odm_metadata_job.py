@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from direct_odm_batch_runner_test_support import BatchApiDouble
+from ingestion.direct_odm_batch_job_support import DIRECT_ODM_SCRATCH_CLAIM
 from ingestion.direct_odm_batch_transitions import advance_execution_state
 from ingestion.direct_odm_local_job import build_local_odm_job
 from ingestion.direct_odm_metadata_job import (
@@ -493,8 +494,14 @@ def test_local_processor_waits_for_metadata_and_verifies_download(monkeypatch) -
     advance_execution_state(entry, execution, {}, product, context=context)
     assert execution["state"] == "local_odm_submitted"
     pod = api.created[-1]["spec"]["template"]["spec"]
-    assert pod["volumes"][-1]["name"] == "metadata"
+    assert {
+        "name": "diagnostics",
+        "persistentVolumeClaim": {"claimName": DIRECT_ODM_SCRATCH_CLAIM},
+    } in pod["volumes"]
     download, process = pod["initContainers"]
+    assert {"name": "diagnostics", "mountPath": "/odm-metadata", "readOnly": True} in process[
+        "volumeMounts"
+    ]
     assert "verify" not in download["args"][0]  # check is inline Python, not a helper binary
     assert "ODM source bytes changed" in process["args"][0]
     assert "odm-source-rtk-summary.json" in process["args"][0]

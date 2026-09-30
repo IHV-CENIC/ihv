@@ -27,7 +27,9 @@ spec:
                     values: ["NVIDIA-A10"]
                   - key: kubernetes.io/hostname
                     operator: NotIn
-                    values: ["hcc-nrp-shor-c5809.unl.edu", "hcc-nrp-shor-c6017.unl.edu"]
+                    values: # node-exclusions: sam3-gpu
+                      - hcc-nrp-shor-c5809.unl.edu
+                      - hcc-nrp-shor-c6017.unl.edu
       initContainers:
         - name: fetch-runtime-and-model
           image: amazon/aws-cli:2.36.25

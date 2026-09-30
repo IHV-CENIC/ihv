@@ -11,10 +11,10 @@ import boto3
 import cv2
 import numpy as np
 from PIL import Image
-import torch
+import torch  # type: ignore[import-not-found]
 
-from sam3.model.sam3_image_processor import Sam3Processor
-from sam3.model_builder import build_sam3_image_model
+from sam3.model.sam3_image_processor import Sam3Processor  # type: ignore[import-not-found]
+from sam3.model_builder import build_sam3_image_model  # type: ignore[import-not-found]
 
 
 BUCKET = "ihv-cenic"

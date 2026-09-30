@@ -469,7 +469,7 @@ def create_run(spec: dict, files: dict[str, bytes]) -> dict:
     return json.loads(old.data["controls.json"])
 
 
-def load_run(identifier: str) -> tuple[dict, dict, object]:
+def load_run(identifier: str) -> tuple[dict, dict, client.V1ConfigMap]:
     cm = CORE.read_namespaced_config_map(f"semantic-run-{identifier}", NAMESPACE)
     return json.loads(cm.data["spec.json"]), json.loads(cm.data["controls.json"]), cm
 

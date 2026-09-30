@@ -10,6 +10,7 @@ from pathlib import Path
 import boto3
 
 from yolo.scripts.import_sam3_i360_p_review_masks import secret_data
+from yolo.scripts.sam3_marker_validation import has_matching_data_object
 
 
 BUCKET = "ihv-cenic"
@@ -95,7 +96,7 @@ def main() -> None:
                     and marker.get("shape") == [expected_frames, 294912]
                     and marker.get("dtype") == "uint8"
                     and marker.get("bit_order") == "big"
-                    and objects.get(marker.get("data_key")) == marker.get("data_bytes")
+                    and has_matching_data_object(marker, objects)
                 )
                 if name in PROMPTS:
                     valid = valid and marker.get("prompt") == PROMPTS[name]

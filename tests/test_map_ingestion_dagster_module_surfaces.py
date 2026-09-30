@@ -425,6 +425,7 @@ def test_dagster_configuration_modules_expose_only_configuration_operations() ->
     ):
         assert name not in dagster_operator_schemas.__dict__
     assert set(dagster_operator_schemas.__all__) == {
+        "REVIEWED_COVERAGE_CONFIG_SCHEMA",
         "SORTED_MEDIA_METADATA_CONFIG_SCHEMA",
         "SORTED_MEDIA_REGISTRATION_CONFIG_SCHEMA",
         "UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA",

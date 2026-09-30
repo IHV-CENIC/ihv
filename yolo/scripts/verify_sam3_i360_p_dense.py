@@ -9,6 +9,7 @@ import json
 import boto3
 
 from yolo.scripts.import_sam3_i360_p_review_masks import secret_data
+from yolo.scripts.sam3_marker_validation import has_matching_data_object
 
 
 BUCKET = "ihv-cenic"
@@ -83,7 +84,7 @@ def main() -> None:
                     or marker.get("bit_order") != "big"
                     or marker.get("height") != 1536
                     or marker.get("width") != 1536
-                    or objects.get(marker.get("data_key")) != marker.get("data_bytes")
+                    or not has_matching_data_object(marker, objects)
                 ):
                     failures.append(f"invalid marker or data: {key}")
                 if name == "canopy_refined":

@@ -2,6 +2,19 @@
 
 ## 2026-09-30
 
+- Restore the YOLO and SAM3 Mypy gate with scoped import typing, concrete SDK and OpenCV types,
+  and checks for missing marker keys. The focused Mypy run passed all source groups.
+- Register eight SAM3 Job hostname lists with review dates. Keep the three existing node
+  exclusions until the affected workloads pass bounded node tests.
+- Pin the SAM3 helper and CVAT semantic launcher Python base images to registry digests. Update
+  two raster test fixtures for the current Affine warning and correct the direct ODM test's
+  diagnostics mount assertion. Read the alert bridge and reference-ingest node lists from the
+  registry in their tests.
+- Align the Dagster export contract test with the reviewed coverage defaults used by run
+  configuration and operator schemas.
+- Extend the Dagster East artifact copy and readback deadlines after the first 51.8 GiB copy
+  timed out before publishing its 85,472-file receipt. Keep the daily schedule suspended
+  pending a completed retry and East-only readback.
 - Confirm the full Mac Studio checksum audit after the July 3 path alignment: 506,094 raw and
   242,892 sorted files matched S3 with zero differences. The cluster deadman reported no failed
   checks after the audit completed.

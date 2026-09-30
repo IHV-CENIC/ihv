@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from affine import Affine
 import numpy as np
 import pytest
 import rasterio
 from rasterio.enums import MaskFlags
-from rasterio.transform import from_origin
 
 from ingestion.h4_native_validity_mask import SENTINEL, attach_mask
 
@@ -24,7 +24,7 @@ def _source(path: Path, data: np.ndarray) -> None:
         count=4,
         dtype="float32",
         crs="EPSG:32610",
-        transform=from_origin(0, 256, 1, 1),
+        transform=Affine(1, 0, 0, 0, -1, 256),
         tiled=True,
         blockxsize=128,
         blockysize=128,

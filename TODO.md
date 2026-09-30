@@ -59,6 +59,8 @@ must not make West operation depend on Central recovery or administrator action.
 
 ### 2. Next: data protection and regional recovery
 
+<!-- working-on: Implement West-primary operation with independent regional replicas and tested failover. -->
+
 - [/] Implement West-primary operation with independent regional replicas and tested failover.
   Prioritize the core outcome: healthy West services, independent authoritative data copies,
   continued writes during mirror outages, verified catch-up or reseeding, and coordinated
@@ -86,10 +88,11 @@ must not make West operation depend on Central recovery or administrator action.
     Finish historical-output and log recovery, then prove independent regional artifact copies.
     Preserve database and run-state semantics. Accessible archive verification does not prove
     completeness against unavailable Central storage. A dedicated 100 GiB East CephFS claim
-    passed a West-to-East mount probe and a two-run version-retention fixture. Its suspended
-    daily copy schedule has a first full run in progress. Verify the full receipt from an
-    East-only Pod before enabling the schedule. See
-    [startup isolation](storage/dagster-startup-isolation.md).
+    passed a West-to-East mount probe and a two-run version-retention fixture. The first full
+    Job hit its six-hour deadline after copying 85,472 East files and writing an unpublished
+    source receipt. An 18-hour retry started September 30 on West with 86,381 eligible files.
+    Keep the daily schedule suspended until that Job publishes a receipt and an East-only Pod
+    verifies it. See [startup isolation](storage/dagster-startup-isolation.md).
 
   - [/] Establish tenant-owned regional S3 access and deploy verified artifact copies. Existing
     runtime credentials target West. The authenticated NRP portal now shows the West account,
@@ -384,24 +387,22 @@ must not make West operation depend on Central recovery or administrator action.
       check. Prettier and Ruff format checks now pass. The full lint gate still stops at the
       separate YOLO Mypy item below.
 
-- [ ] Restore the repository Mypy gate for the committed SAM3 and YOLO code. The September 28
-      `make mypy` run found 23 errors in 10 files under `yolo/`, including missing or untyped
-      imports, invalid OpenCV arguments, and type errors in export and controller code. The
-      changed archive watchdog and deadman modules passed their focused Mypy checks. Fix the
-      YOLO typing contracts without weakening the repository gate.
+- [x] Restore the repository Mypy gate for the committed SAM3 and YOLO code. Resolve the 23
+      errors in 10 files with scoped import typing and concrete API and data checks. The
+      September 30 `make mypy` run passed 1,344 main sources, eight Dagster sources, and one
+      GIS source.
 
 - [ ] Check whether one declared CronJob inventory can keep monitoring lists in step. The
       backup deadman required edits to two alert owner regexes, the coverage table, and test
       inventories. Preserve each alert's different scope and the exact image-reference guard if
       these lists are generated.
 
-- [ ] Reconcile the SAM3 I360 hostname exclusions with the node registry. The September 28
-      `make test` run stopped at
-      `test_checked_in_outputs_and_all_static_exclusions_are_managed`:
-      `yolo/k8s/sam3-i360-p-20260724-dense.yaml` has an unmanaged `NotIn` list. The same two
-      hostnames occur in other SAM3 manifests and the semantic controller. Check their incident
-      evidence and scheduling need. Register supported exclusions with review dates, or remove
-      them after safe workload proof. Keep the existing test strict.
+- [ ] Qualify the retained SAM3 hostname exclusions. The node registry now owns eight static
+      Job lists, and the strict exclusion test passes. Two A10 nodes and one A100 node report
+      Ready, but no current SAM3 or dirt Job qualifies them and the original exclusion cause is
+      not recorded. Review by October 7. Test the maintained workload before release, then
+      update the registry and semantic controller together. See the
+      [review record](k8s/monitoring/incidents/2026-09-30-sam3-node-exclusions.md).
 
 - [ ] Investigate sensor count differences across query intervals. On September 16, the public
       endpoint returned 4,080,626 for a February 1 to March 1, 2026 Pacific count. Counts for

@@ -87,10 +87,13 @@ template mounts only East read-only and verifies the published receipt.
 A disposable mount probe copied and hashed a West file on the East claim, then removed the
 probe. An isolated two-run fixture using the deployed rclone image copied five representative
 paths, verified all five on both runs, and retained one overwritten version. The first full
-copy Job, `map-dagster-artifacts-east-first-20260929`, began on West compute September 29 and
-is still in progress. Neither the fixture nor a running copy proves the full East recovery set.
-The retained Central history, PostgreSQL run state, S3 logs, and West outage behavior require
-separate checks.
+copy Job, `map-dagster-artifacts-east-first-20260929`, began on West compute September 29. It
+reached the six-hour deadline before it published a verified receipt. An East-only inspection
+found 51.8 GiB in `current/` and an unpublished 85,472-file source checksum receipt. The copy
+and readback Jobs now allow 18 hours for full verification. Keep the schedule suspended until a
+retry publishes a receipt and the East-only readback passes. Neither the fixture nor a partial
+copy proves the full East recovery set. The retained Central history, PostgreSQL run state, S3
+logs, and West outage behavior require separate checks.
 
 ## Regional object access
 

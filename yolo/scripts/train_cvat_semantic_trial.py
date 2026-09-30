@@ -13,7 +13,7 @@ from pathlib import Path
 import tarfile
 
 import boto3
-from ultralytics import YOLO
+from ultralytics import YOLO  # type: ignore[import-not-found]
 import yaml
 
 BUCKET = "ihv-cenic"
@@ -52,10 +52,10 @@ def main() -> None:
     if sha256(archive) != expected:
         raise ValueError("accepted CVAT dataset archive digest mismatch")
     with tarfile.open(archive) as bundle:
-        names = bundle.getnames()
+        archive_names = bundle.getnames()
         if any(
             (name != "dataset" and not name.startswith("dataset/")) or ".." in Path(name).parts
-            for name in names
+            for name in archive_names
         ):
             raise ValueError("dataset archive contains an unsafe path")
         bundle.extractall(WORK, filter="data")

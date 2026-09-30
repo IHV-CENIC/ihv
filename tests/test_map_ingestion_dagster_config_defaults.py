@@ -86,9 +86,11 @@ def test_dagster_run_config_modules_expose_only_declared_operations() -> None:
         dagster_operational_config: {
             "MAP_CLUSTER_SMOKE_DEFAULTS",
             "MAP_VALIDATION_REPORTS_DEFAULTS",
+            "REVIEWED_COVERAGE_DEFAULTS",
             "UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS",
             "map_cluster_smoke_defaults",
             "map_validation_reports_defaults",
+            "reviewed_coverage_defaults",
             "unsorted_media_review_table_defaults",
         },
         dagster_run_config_helpers: {
@@ -117,6 +119,7 @@ def test_dagster_run_config_modules_expose_only_declared_operations() -> None:
         "DEFAULT_UNSORTED_MEDIA_URI",
         "MAP_CLUSTER_SMOKE_DEFAULTS",
         "MAP_VALIDATION_REPORTS_DEFAULTS",
+        "REVIEWED_COVERAGE_DEFAULTS",
         "SORTED_MEDIA_METADATA_REPORT_DEFAULTS",
         "SORTED_MEDIA_REGISTRATION_DEFAULTS",
         "UNSORTED_MEDIA_INTAKE_DEFAULTS",
@@ -128,6 +131,7 @@ def test_dagster_run_config_modules_expose_only_declared_operations() -> None:
         "local_sorted_registration_config",
         "ops_run_config",
         "review_unsorted_intake_config",
+        "reviewed_coverage_defaults",
         "sorted_media_store_root_default",
     }
 

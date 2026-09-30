@@ -6,6 +6,9 @@ from pathlib import Path
 
 import yaml
 
+from k8s.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
+from k8s.cluster_node_exclusions import load_manifest
+
 
 MANIFEST = Path("mcp/k8s/reference-ingest-cronjob.yaml")
 
@@ -49,7 +52,7 @@ def test_reference_cronjob_syncs_s3_then_runs_incremental_indexing() -> None:
         {
             "key": "kubernetes.io/hostname",
             "operator": "NotIn",
-            "values": ["hcc-chase-shor-c4705.unl.edu"],
+            "values": load_manifest(NODE_MANIFEST)["profiles"]["reference-ingest"],
         }
     ]
 

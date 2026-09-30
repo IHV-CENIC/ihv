@@ -7,6 +7,9 @@ import subprocess
 
 import yaml
 
+from k8s.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
+from k8s.cluster_node_exclusions import load_manifest
+
 ROOT = Path(__file__).parents[1]
 MANIFEST = ROOT / "k8s/monitoring/prometheus-email-bridge.yaml"
 RECONCILER = ROOT / "k8s/monitoring/reconcile_thingsboard_influxdb_alerts.sh"
@@ -57,36 +60,20 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
     )
     assert job_spec["activeDeadlineSeconds"] == 360
     assert job_spec["activeDeadlineSeconds"] >= bounded_network_seconds + 250
+    profiles = load_manifest(NODE_MANIFEST)["profiles"]
     assert pod_spec["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"][0]["matchExpressions"] == [
         {
             "key": "kubernetes.io/hostname",
             "operator": "NotIn",
-            "values": [
-                "k8s-chase-ci-05.calit2.optiputer.net",
-                "gpn-cisco1-nautilus.greatplains.net",
-                "gpn-cisco2-nautilus.greatplains.net",
-                "gpn-fiona-mizzou-7.rnet.missouri.edu",
-                "pas.pitt.net.internet2.edu",
-                "pas.hart2.net.internet2.edu",
-                "hcc-chase-shor-c4705.unl.edu",
-                "hcc-nrp-sec-c1109.unl.edu",
-                "hcc-nrp-shor-c5834.unl.edu",
-                "nautilus01.hsrn.nyu.edu",
-                "nautilus02.hsrn.nyu.edu",
-                "bak-hpc1.csub.edu",
-                "bak-hpc2.csub.edu",
-                "k8s-3090-01.clemson.edu",
-                "k8s-3090-01.usd.edu",
-                "ry-gpu-15.sdsc.optiputer.net",
-                "ry-gpu-16.sdsc.optiputer.net",
-                "nautilus-ext-gpu01.fullerton.edu",
-                "hcc-prp-c5038.unl.edu",
-                "hcc-chase-shor-c4709.unl.edu",
-                "starlightdtn108.scidmz.northwestern.edu",
-            ],
-        }
+            "values": profiles["monitoring"],
+        },
+        {
+            "key": "kubernetes.io/hostname",
+            "operator": "NotIn",
+            "values": profiles["email-bridge"],
+        },
     ]
     assert container["image"] == (
         "python:3.14.7-slim-trixie@"
