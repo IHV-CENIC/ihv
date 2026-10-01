@@ -16,6 +16,8 @@ from sensors.chirpstack.client import load_settings
 from sensors.chirpstack.profile_sync_arguments import parse_profile_sync_args
 from sensors.chirpstack.device_management import ChirpStackDeviceManager
 from sensors.chirpstack.dragino_codec_safety import harden_dragino_codec
+from sensors.chirpstack.dragino_history_codec import add_dragino_history_codec
+from sensors.chirpstack.history_recovery import decode_se01_history
 from sensors.chirpstack.milesight_profile_decoder import execute_decoder
 from common.json_helpers import run_json_report_command, write_json
 from common.time_helpers import utc_now_iso
@@ -47,6 +49,7 @@ _SDI_NORMAL = bytes.fromhex("0d6201f10b092d3535352e302032312e")
 _SDI_BAD_BATTERY = bytes.fromhex("1c2001f10b092d3534312e372032352e")
 _SDI_HISTORY = bytes.fromhex("6a96186c100d4401f10b092d3632332e392032362e")
 _SE01_SENTINEL = bytes.fromhex("0d620ccc006408fc006400")
+_SE01_HISTORY = bytes.fromhex("05a708600022806abb58f4")
 _SE0X_SENTINEL = bytes.fromhex("0d620ccc00000000000000000000000000")
 
 
@@ -112,10 +115,24 @@ def validate_hardened_codec(profile_name: str, script: str) -> dict[str, Any]:
             raise ValueError(f"{profile_name} retained the 7.2 V battery sentinel")
         if history:
             raise ValueError(f"{profile_name} decoded unsupported FPort 6 telemetry")
+        history_records = execute_decoder(
+            script, _SDI_HISTORY, device_label=profile_name, f_port=3
+        )["data"].get("history")
+        normal_from_history = execute_decoder(
+            script, _SDI_HISTORY[5:], device_label=profile_name, f_port=2
+        )["data"]
+        if history_records != [
+            {
+                "timestamp_ms": int.from_bytes(_SDI_HISTORY[:4], "big") * 1000,
+                "values": normal_from_history,
+            }
+        ]:
+            raise ValueError(f"{profile_name} history did not preserve source time and keys")
         return {
             "valid_fport_2": normal,
             "batv_sentinel_fport_2": invalid_battery,
             "unsupported_fport_6": history,
+            "timestamped_fport_3": history_records,
         }
 
     sample = _SE01_SENTINEL if profile_name == "SE01-LS" else _SE0X_SENTINEL
@@ -124,7 +141,23 @@ def validate_hardened_codec(profile_name: str, script: str) -> dict[str, Any]:
         raise ValueError(f"{profile_name} retained the 327.6 C DS18B20 sentinel")
     if decoded.get("externalTemperatureSensorAvailable") is not False:
         raise ValueError(f"{profile_name} omitted disconnected DS18B20 availability")
-    return {"ds18b20_sentinel_fport_2": decoded}
+    samples = {"ds18b20_sentinel_fport_2": decoded}
+    if profile_name == "SE01-LS":
+        expected = decode_se01_history(_SE01_HISTORY)[0]
+        history_records = execute_decoder(
+            script, _SE01_HISTORY, device_label=profile_name, f_port=3
+        )["data"].get("history")
+        if history_records != [
+            {
+                "timestamp_ms": expected.timestamp_ms,
+                "values": {
+                    key.removeprefix("data_"): value for key, value in expected.values.items()
+                },
+            }
+        ]:
+            raise ValueError("SE01-LS history did not preserve source time and keys")
+        samples["timestamped_fport_3"] = history_records
+    return samples
 
 
 def prepare_profiles(
@@ -198,7 +231,8 @@ def _plan_profile(
     }
     if nonempty_queues:
         raise ValueError(f"{profile_name} downlink queues must be empty: {nonempty_queues}")
-    patched, changes = harden_dragino_codec(profile_name, original.payload_codec_script)
+    guarded, changes = harden_dragino_codec(profile_name, original.payload_codec_script)
+    patched, history_added = add_dragino_history_codec(profile_name, guarded)
     sample_outputs = validate_hardened_codec(profile_name, patched)
     record = {
         "id": original.id,
@@ -209,7 +243,7 @@ def _plan_profile(
         "downlink_queue_count": 0,
         "original_sha256": _sha256(original.payload_codec_script),
         "hardened_sha256": _sha256(patched),
-        "new_guards": list(changes),
+        "new_guards": [*changes, *(["timestamped-fport3-history"] if history_added else [])],
         "already_current": original.payload_codec_script == patched,
         "sample_outputs": sample_outputs,
         "updated": False,

@@ -1,0 +1,13 @@
+{
+  "apply": true,
+  "candidates": 40,
+  "canonical_writes": 0,
+  "conflicts": [],
+  "influx_missing": 40,
+  "influx_written": 40,
+  "mode": "quarantined_history_candidates",
+  "source_sha256": "c5d1624ff4502e39c5dc756d7e6aa00dfd341d1ffb4ae13d1c1c3c3a8c6cbf0c",
+  "thingsboard_missing": 40,
+  "thingsboard_written": 40,
+  "verified": 40
+}

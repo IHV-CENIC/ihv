@@ -131,6 +131,7 @@ def test_runtime_bundle_pins_dependencies_and_hardens_both_publishers() -> None:
     assert "USER archiveworker" in dockerfile
     for dependency in (
         "sensors/http_transport.py",
+        "sensors/chirpstack/dragino_history_codec.py",
         "sensors/chirpstack/sensor_telemetry_safety.py",
         "common/environment.py",
         "common/json_helpers.py",

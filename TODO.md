@@ -45,33 +45,44 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
-- [ ] Make Dragino replay timestamp-safe for the seven already-configured nodes. Update the
-      SDI-12 and SE01 FPort 3 codecs to preserve embedded observation timestamps and canonical
-      measurement keys. Add idempotent reconciliation into both ThingsBoard and InfluxDB, with
-      duplicate and conflict rejection. Do not issue 0x31 history requests until this is
-      complete; the current risk is recording recovered observations as new data. A pure SDI-12
-      FPort 3 parser now passes the first two vendor example entries and rejects malformed
-      frames. It retains each embedded timestamp and sensor payload without writing to a sink.
-      The pure SE01 decoder now emits the canonical `data_*` sink keys at embedded timestamps.
-      The shared ThingsBoard replay planner now rejects stored numeric values that conflict at
-      the same key and timestamp. The Milesight history caller now splits ThingsBoard reads at
-      the per-key limit. A pure decoder for SDI units 4–6 now reproduces each deployed
-      profile's flattened keys from retained FPort 2 bytes and a constructed history wrapper. A
-      read-only Mac Studio archive audit decoded all 1,077 retained SE01 FPort 3 frames into
-      1,235 observations. Two repeat identical device-time values; 1,086 observations carry
-      embedded times after archive arrival. Eight candidate FPort 2/FPort 3 pairs across all
-      four SE01 devices passed a read-only ThingsBoard value check: the 24 matching values were
-      stored at the normal uplink time, while the history times were 26 to 936 seconds later.
-      Retain each embedded time as provenance. Admit a replay time only with independent source
-      proof and require event identity before skipping a matching value. Hold unmatched or
-      ambiguous history records without a device-wide time correction. No live SDI FPort 3
-      response has been decoded. A paired SE01 FPort 2 and FPort 3 archive sample exposed a
-      tenfold conductivity scale difference in the deployed history codec. The pure replay
-      decoder now matches FPort 2. Live codec changes and complete Dragino reconciliation in
-      both sinks remain open. See the
-      [SE01 audit](sensors/chirpstack/reconciliation/se01-fport3-archive-audit-2026-09-29.md)
-      and the Dragino and SenseCAP guardrails in
-      [sensors/CHIRPSTACK.md](sensors/CHIRPSTACK.md).
+<!-- working-on: Make Dragino replay timestamp-safe for the seven already-configured nodes. -->
+
+- [/] Make Dragino replay timestamp-safe for the seven already-configured nodes. Update the
+  SDI-12 and SE01 FPort 3 codecs to preserve embedded observation timestamps and canonical
+  measurement keys. Add idempotent reconciliation into both ThingsBoard and InfluxDB, with
+  duplicate and conflict rejection. Do not issue 0x31 history requests until this is complete;
+  the current risk is recording recovered observations as new data. A pure SDI-12 FPort 3
+  parser now passes the first two vendor example entries and rejects malformed frames. It
+  retains each embedded timestamp and sensor payload without writing to a sink. The pure SE01
+  decoder now emits the canonical `data_*` sink keys at embedded timestamps. The shared
+  ThingsBoard replay planner now rejects stored numeric values that conflict at the same key
+  and timestamp. The Milesight history caller now splits ThingsBoard reads at the per-key
+  limit. A pure decoder for SDI units 4–6 now reproduces each deployed profile's flattened keys
+  from retained FPort 2 bytes and a constructed history wrapper. A read-only Mac Studio archive
+  audit decoded all 1,077 retained SE01 FPort 3 frames into 1,235 observations. Two repeat
+  identical device-time values; 1,086 observations carry embedded times after archive arrival.
+  Eight candidate FPort 2/FPort 3 pairs across all four SE01 devices passed a read-only
+  ThingsBoard value check: the 24 matching values were stored at the normal uplink time, while
+  the history times were 26 to 936 seconds later. Retain each embedded time as provenance.
+  Admit a replay time only with independent source proof and require event identity before
+  skipping a matching value. Hold unmatched or ambiguous history records without a device-wide
+  time correction. A paired SE01 FPort 2 and FPort 3 sample exposed a tenfold conductivity
+  scale error. The replay decoder and deployed codec now match the normal FPort 2 scale. The
+  archive worker now withholds Dragino FPort 3 payload values from receive-time sink writes.
+  The archive and replay workers restarted healthy, and delivery counters advanced. The three
+  affected SDI/SE01 profiles now return timestamped history with normal measurement keys.
+  ChirpStack readback found all profiles current and all downlink queues empty. The live SE01
+  script decoded eight retained real FPort 3 frames into 18 timestamped entries. `SE0X-LS`
+  needed no change. A new archive plan holds 1,240 SE01 entries and identifies 40 likely gaps.
+  Its 387 accepted clock anchors give estimated normal receive times, but cannot prove each
+  missing event's source time. The 40 records were stored and read back in both sinks as
+  noncanonical candidate JSON with exact source identity and `sample_time_proven=false`. The
+  rerun found zero missing candidates and zero conflicts. No canonical soil measurements were
+  written. Do not promote these estimates without independent event and source-time evidence.
+  No live SDI FPort 3 response has been decoded, and a post-rollout natural SE01 FPort 3 frame
+  still needs readback. Keep `0x31` requests blocked. See the
+  [SE01 audit](sensors/chirpstack/reconciliation/se01-fport3-archive-audit-2026-09-29.md) and
+  [Dragino guardrails](sensors/CHIRPSTACK.md).
 
 - [ ] Complete independent regional artifact copies and East-only readback. Finish the Dagster
       East copy, verify its receipt from an East-only Pod, and then enable the daily schedule.

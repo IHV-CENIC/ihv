@@ -173,6 +173,7 @@ def test_deployer_uses_last_working_vpn_alias_and_explicit_runtime_path() -> Non
     assert '"${alert_assets[@]}"' in deployer
     for dependency in (
         "sensors/http_transport.py",
+        "sensors/chirpstack/dragino_history_codec.py",
         "sensors/chirpstack/sensor_telemetry_safety.py",
         "common/numeric_values.py",
     ):

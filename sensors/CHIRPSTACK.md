@@ -306,7 +306,15 @@ sensors/chirpstack/deploy_local_archive_watchdog.sh
 make thingsboard-influxdb-monitoring-reconcile
 ```
 
-When UniFi and another VPN are both connected, source-bind SSH without changing either tunnel:
+Before a Mac Studio archive check, connect UniFi Teleport and verify its state:
+
+```bash
+scutil --nc start 'UniFi Teleport'
+scutil --nc status 'UniFi Teleport'
+```
+
+Wait for `Connected`. When UniFi and another VPN are both connected, source-bind SSH without
+changing either tunnel:
 
 ```bash
 unifi_address="$(scutil --nc status 'UniFi Teleport' | \
@@ -883,6 +891,26 @@ FPort 2 stays unscaled. The pure replay decoder uses the FPort 2 scale for canon
 sinks must preserve embedded timestamps before a bulk request is safe. Future storage remains
 enabled and behaviorally verified on SDI-12 units 4–6 and SE01 units 1–4. Bulk retransmission
 before the replay boundary is complete could still create duplicated or incorrectly timed data.
+
+The repository's Dragino codec updater now prepares structured FPort 3 history with each
+embedded timestamp and the normal measurement keys. The archive sink renderer withholds this
+history from receive-time ThingsBoard and InfluxDB payloads. Retained SE01 frames and
+constructed SDI history wrappers pass local decoder checks. The archive guard and three
+affected profile codecs were deployed on September 30 local time. Both archive workers are
+healthy, and ChirpStack readback found each profile current with empty downlink queues. A
+natural post-rollout FPort 3 frame still needs readback. The history observations still need
+independent source-time and event-identity proof before canonical replay. Do not send `0x31`
+requests before that proof.
+
+A bounded SE01 archive plan identifies 40 possible gap records and holds 1,240 others. Its
+clock check uses 387 accepted normal/history pairs and has a maximum held-out receive-time
+error of 1.167 seconds. This does not prove a missing observation's source time. The
+[candidate plan](chirpstack/reconciliation/se01-replay-plan-2026-09-30.json) records each
+source entry and estimate. `reconcile_dragino_se01_history.py` can store these entries in
+separate ThingsBoard and InfluxDB candidate series. It checks for nearby canonical data,
+rejects source conflicts, and reads back both stores. It does not write canonical soil
+measurements. The 40 candidate records were written and read back in both sinks. An idempotent
+rerun found no missing candidate record or conflict. Keep `0x31` disabled.
 
 The shared ThingsBoard history planner compares an existing numeric value at each key and
 timestamp before it skips that value. It rejects a conflict or a malformed stored value. This

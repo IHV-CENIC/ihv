@@ -50,6 +50,7 @@ rsync -aR \
   -e "$rsync_ssh" \
   sensors/http_transport.py \
   sensors/chirpstack/__init__.py \
+  sensors/chirpstack/dragino_history_codec.py \
   sensors/chirpstack/sensor_telemetry_safety.py \
   sensors/chirpstack/local_archive \
   sensors/influxdb/line_protocol.py \

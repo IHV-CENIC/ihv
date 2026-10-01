@@ -55,6 +55,67 @@ def test_replay_payloads_use_original_timestamp_and_native_field_names() -> None
     )
 
 
+@pytest.mark.parametrize(
+    ("profile_name", "device_name"),
+    [
+        ("SE01-LS", "SE01-LS-1"),
+        ("SDI-12-LS", "SDI-12-LS-US915-4"),
+        ("SDI-12-LS-Apogee", "SDI-12-LS-US915-6"),
+    ],
+)
+def test_dragino_history_stays_in_archive_until_timestamp_admission(
+    profile_name: str, device_name: str
+) -> None:
+    """Send packet metadata, but never write history at its receive time."""
+
+    item = replace(
+        replay_item(),
+        device_profile_name=profile_name,
+        device_name=device_name,
+        f_port=3,
+        object={
+            "history": [{"timestamp_ms": 1_747_270_510_000, "values": {"water_SOIL": 13.8}}]
+        },
+    )
+
+    values = thingsboard_telemetry(item)[0]["values"]
+    assert values["f_port"] == 3
+    assert "data_history_0_values_water_SOIL" not in values
+    assert not any(key.startswith("data_") for key in values)
+    lines = influx_line_protocol(item).decode().splitlines()
+    assert len(lines) == 1
+    assert lines[0].startswith("device_uplink,")
+
+
+def test_other_history_payloads_keep_existing_sink_behavior() -> None:
+    """Limit the receive-time guard to the reviewed Dragino profiles."""
+
+    item = replace(
+        replay_item(),
+        device_profile_name="EM500-CO2",
+        f_port=85,
+        object={"history": [{"timestamp": 123, "co2": 500}]},
+    )
+
+    assert thingsboard_telemetry(item)[0]["values"]["data_history_0_co2"] == 500.0
+    assert b"device_frmpayload_data_history_0_co2" in influx_line_protocol(item)
+
+
+def test_dragino_history_guard_uses_device_when_profile_name_is_missing() -> None:
+    """Keep a configured node safe if its archived profile name is absent."""
+
+    item = replace(
+        replay_item(),
+        device_profile_name="",
+        device_name="SE01-LS-4",
+        f_port=3,
+        object={"history": [{"timestamp_ms": 1_000, "values": {"water_SOIL": 13.8}}]},
+    )
+
+    assert not any(key.startswith("data_") for key in thingsboard_telemetry(item)[0]["values"])
+    assert len(influx_line_protocol(item).decode().splitlines()) == 1
+
+
 def test_replay_omits_unavailable_radio_metadata_without_dropping_payload() -> None:
     """Leave missing radio metadata out of both sinks and keep the decoded payload."""
 

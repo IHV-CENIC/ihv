@@ -2,6 +2,9 @@
 
 ## 2026-09-30
 
+- Deploy timestamped Dragino FPort 3 codecs and the archive sink guard. Store 40 SE01 gap
+  candidates in separate ThingsBoard and InfluxDB series with source identity and estimated
+  time. Canonical replay and `0x31` requests remain blocked without source-time proof.
 - Qualify the Influx full restore and raw-uplink archive against source data. Track primary
   field-metadata repair, standby parity, and ChirpStack regional recovery as separate tasks.
 - Close the verified West-primary recovery foundation. Track incomplete Dagster and regional

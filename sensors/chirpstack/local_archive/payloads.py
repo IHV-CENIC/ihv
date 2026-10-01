@@ -6,11 +6,26 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from sensors.chirpstack.local_archive.delivery_contracts import ReplayItem
+from sensors.chirpstack.dragino_history_codec import (
+    DRAGINO_HISTORY_DEVICES,
+    DRAGINO_HISTORY_PROFILES,
+)
 from sensors.influxdb.line_protocol import render_line
 from common.numeric_values import finite_number as _finite_number
 
 
 EXACT_NUMERIC_TEXT_PREFIX = "ihv_archive_exact_"
+
+
+def _live_payload(item: ReplayItem) -> Mapping[str, Any]:
+    """Withhold stored Dragino history from receive-time sink payloads."""
+
+    if item.f_port == 3 and (
+        item.device_profile_name in DRAGINO_HISTORY_PROFILES
+        or item.device_name in DRAGINO_HISTORY_DEVICES
+    ):
+        return {}
+    return item.object
 
 
 def leading_zero_decimal_text(value: object) -> bool:
@@ -40,7 +55,7 @@ def thingsboard_attributes(item: ReplayItem) -> dict[str, str]:
 def thingsboard_telemetry(item: ReplayItem) -> list[dict[str, Any]]:
     """Return one timestamped ThingsBoard record using the original receive time."""
 
-    telemetry = dict(_flatten_thingsboard("data", item.object))
+    telemetry = dict(_flatten_thingsboard("data", _live_payload(item)))
     for key, value in tuple(telemetry.items()):
         if leading_zero_decimal_text(value):
             telemetry[f"{EXACT_NUMERIC_TEXT_PREFIX}{key}"] = f"s:{value}"
@@ -86,7 +101,7 @@ def influx_line_protocol(item: ReplayItem) -> bytes:
         _influx_measurements(
             payload_tags,
             "device_frmpayload_data",
-            item.object,
+            _live_payload(item),
             item.event_time_ns,
         )
     )

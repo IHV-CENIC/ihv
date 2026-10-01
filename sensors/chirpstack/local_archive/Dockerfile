@@ -11,6 +11,7 @@ RUN python -m pip install --disable-pip-version-check --no-cache-dir \
       --requirement /workspace/requirements.txt
 
 COPY sensors/chirpstack/__init__.py /workspace/sensors/chirpstack/__init__.py
+COPY sensors/chirpstack/dragino_history_codec.py /workspace/sensors/chirpstack/dragino_history_codec.py
 COPY sensors/chirpstack/sensor_telemetry_safety.py /workspace/sensors/chirpstack/sensor_telemetry_safety.py
 COPY sensors/chirpstack/local_archive/ /workspace/sensors/chirpstack/local_archive/
 COPY sensors/http_transport.py /workspace/sensors/http_transport.py

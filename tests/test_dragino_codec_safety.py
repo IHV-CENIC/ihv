@@ -165,6 +165,9 @@ def test_profile_apply_snapshots_updates_and_verifies_all_profiles(
         "harden_dragino_codec",
         lambda name, script: (f"{script}-hardened", (f"guard-{name}",)),
     )
+    monkeypatch.setattr(
+        synchronizer, "add_dragino_history_codec", lambda _name, script: (script, False)
+    )
     monkeypatch.setattr(synchronizer, "validate_hardened_codec", lambda _name, _script: {})
     snapshot = tmp_path / "before.json"
 
@@ -192,6 +195,9 @@ def test_profile_apply_rolls_back_every_prior_update_on_failed_readback(
         "harden_dragino_codec",
         lambda name, script: (f"{script}-hardened", (f"guard-{name}",)),
     )
+    monkeypatch.setattr(
+        synchronizer, "add_dragino_history_codec", lambda _name, script: (script, False)
+    )
     monkeypatch.setattr(synchronizer, "validate_hardened_codec", lambda _name, _script: {})
 
     with pytest.raises(ValueError, match="Hardened SE01-LS decoder did not persist"):
@@ -213,6 +219,9 @@ def _hardening_stub(monkeypatch: pytest.MonkeyPatch) -> None:
         synchronizer,
         "harden_dragino_codec",
         lambda name, script: (f"{script}-hardened", (f"guard-{name}",)),
+    )
+    monkeypatch.setattr(
+        synchronizer, "add_dragino_history_codec", lambda _name, script: (script, False)
     )
     monkeypatch.setattr(synchronizer, "validate_hardened_codec", lambda _name, _script: {})
 
