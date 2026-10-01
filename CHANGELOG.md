@@ -2,6 +2,10 @@
 
 ## 2026-10-01
 
+- Verify all 86,381 files in the East Dagster copy against the unpublished source receipt.
+  Publish that exact receipt under lock, check it from a fresh East-only Pod, and enable the
+  daily schedule. Track S3 reports, retained Central history, West outage reads, and the first
+  scheduled runs as separate tasks. Add failure and deadline alerts for the Dagster copy.
 - Fix the regional S3 copy check to use the source file list captured at the start of each run.
   New West log objects arrived during the first transfers and caused the East check to fail
   after 17,253 files matched. Correct an archive filename check, then pass both regional copies

@@ -80,9 +80,9 @@ and copies its eligible files to a dedicated 100 GiB `rook-cephfs-east` claim. I
 destination files under `versions/`, verifies an MD5 receipt against the source and copied
 files, and publishes `latest-success` only after verification. Files modified within one hour
 are left for a later pass. The Job has no Kubernetes API token or S3 credential. Its daily
-CronJob remains suspended while the first full copy and an
-[`East-only readback`](k8s/dagster-artifacts-east-readback.job.yaml) are checked. The readback
-template mounts only East read-only and verifies the published receipt.
+CronJob was enabled after a full East-only hash audit and published-receipt readback. The
+[`East-only readback`](k8s/dagster-artifacts-east-readback.job.yaml) template mounts only East
+read-only and verifies the published receipt.
 
 A disposable mount probe copied and hashed a West file on the East claim, then removed the
 probe. An isolated two-run fixture using the deployed rclone image copied five representative
@@ -90,19 +90,31 @@ paths, verified all five on both runs, and retained one overwritten version. The
 copy Job, `map-dagster-artifacts-east-first-20260929`, began on West compute September 29. It
 reached the six-hour deadline before it published a verified receipt. An East-only inspection
 found 51.8 GiB in `current/` and an unpublished 85,472-file source checksum receipt. The copy
-and readback Jobs now allow 18 hours for full verification. Keep the schedule suspended until a
-retry publishes a receipt and the East-only readback passes. Neither the fixture nor a partial
-copy proves the full East recovery set. The retained Central history, PostgreSQL run state, S3
+and readback Jobs now allow 18 hours for full verification. Neither the fixture nor a partial
+copy proved the full East recovery set. The retained Central history, PostgreSQL run state, S3
 logs, and West outage behavior require separate checks.
 
 The September 30 retry copied 86,381 paths and wrote an unpublished source checksum receipt. It
 failed before receipt publication. Its Pod logs were unavailable when the failure was
 investigated. An East-only inventory found exactly 86,381 paths in both the receipt and
 `current/`, with no missing or extra paths. Path parity does not prove file content. An
-East-only full hash check against the unpublished receipt is running. The copy and readback
-manifests now limit checksum checks to the receipt's file list. This permits retained files
-outside a receipt without treating them as a failed copy. The daily schedule remains suspended
-until the full check, receipt publication, and separate East-only readback pass.
+East-only full hash check against the unpublished receipt passed on October 1: all 86,381 files
+matched with zero differences. The copy and readback manifests limit checksum checks to the
+receipt's file list. This permits retained files outside a receipt without treating them as a
+failed copy. A locked East-only Job checked the receipt's pinned SHA-256 digest and published
+the exact audited file as `latest-success`. A fresh East-only Pod read the published marker and
+receipt, then matched 16 sampled JSON hashes. The full audit occurred before publication; the
+sample check after publication confirmed the published receipt and continued East access. The
+daily CronJob is enabled. Its first scheduled run and any files newer than the audited receipt
+remain to be checked.
+
+Both the promotion and readback checked receipt SHA-256
+`8fdd814fff241fde5c8b9352d2b50e658ebe9d831da207bb33de20aa33a567b7`.
+
+The audit, locked promotion, and published-receipt readback Jobs were
+`map-dagster-east-unpublished-verify-20260930`, `map-dagster-east-promote-verified-20261001`,
+and `map-dagster-east-published-readback-20261001`. Their logs are in
+`/tmp/ihv-dagster-east-retry-diagnosis-20260930/`.
 
 ## Regional object access
 

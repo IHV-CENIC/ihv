@@ -47,6 +47,10 @@ after 30 hours of suspension, the regional S3 copy alert fires as soon as the sc
 enabled. This intentionally reports that no CronJob-owned copy has succeeded yet. Check its
 first run and clear the alert with a verified success.
 
+Dagster East copy has no CronJob-owned success yet. Its terminal-failure and near-deadline
+rules are active for the first run. Add last-success freshness after that run passes. The
+October 1 Prometheus rules API showed both Dagster rules loaded with health `ok`.
+
 | Namespace         | CronJob                                 | Schedule         | Maximum last-success age             | Prior/custom monitor                                                  |
 | ----------------- | --------------------------------------- | ---------------- | ------------------------------------ | --------------------------------------------------------------------- |
 | `nrp-thingsboard` | `ihv-chirpstack-archive-deadman`        | Every minute     | 180 seconds, dedicated critical rule | Direct SMTP dead-man                                                  |
@@ -69,8 +73,9 @@ first run and clear the alert with a verified success.
 | `nrp-thingsboard` | `influxdb-standby-reconcile`            | Hourly           | 3 hours                              | InfluxDB chart reconciliation path                                    |
 | `ihv-cenic`       | `direct-odm-state-backup-s3`            | Daily 09:11 UTC  | 30 hours                             | Verified S3 approval and history archive                              |
 | `ihv-cenic`       | `direct-odm-state-backup-pacific`       | Daily 09:21 UTC  | 30 hours                             | Verified Pacific approval and history archive                         |
-| `ihv-cenic`       | `regional-s3-artifacts-central`         | Daily 05:37 UTC  | 30 hours                             | Suspended until regional log and approval readback passes             |
-| `ihv-cenic`       | `regional-s3-artifacts-east`            | Daily 05:47 UTC  | 30 hours                             | Suspended until regional log and approval readback passes             |
+| `ihv-cenic`       | `map-dagster-artifacts-east`            | Daily 04:13 UTC  | First success pending                | Terminal failure and near-deadline rules cover the first run          |
+| `ihv-cenic`       | `regional-s3-artifacts-central`         | Daily 05:37 UTC  | 30 hours                             | Central log and approval copy; enabled after readback                 |
+| `ihv-cenic`       | `regional-s3-artifacts-east`            | Daily 05:47 UTC  | 30 hours                             | East log and approval copy; enabled after readback                    |
 | `ihv-cenic`       | `jhub-proxy-restart`                    | Daily            | 30 hours                             | Wrapper SMTP and S3 diagnostics                                       |
 | `nrp-thingsboard` | `influxdb-backup`                       | Daily            | 30 hours                             | InfluxDB chart backup path                                            |
 | `nrp-thingsboard` | `influxdb-backup-central`               | Daily            | 30 hours                             | InfluxDB chart backup path                                            |

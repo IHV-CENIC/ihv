@@ -57,51 +57,41 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       [SE01 audit](sensors/chirpstack/reconciliation/se01-fport3-archive-audit-2026-09-29.md)
       and [Dragino guardrails](sensors/CHIRPSTACK.md).
 
-<!-- working-on: Complete independent regional artifact copies and East-only readback. Finish the Dagster East copy, verify its receipt from an East-only Pod, and then enable the daily schedule. Verify regional object access and retained copies without administrator privileges. Preserve historical logs and durable approval files. -->
+- [x] Verify the East Dagster copy and regional S3 log and approval copies. Publish and read
+      back the East receipt, enable the daily schedules, and verify shared-credential regional
+      access and version retention with tenant privileges.
 
-- [/] Complete independent regional artifact copies and East-only readback. Finish the Dagster
-  East copy, verify its receipt from an East-only Pod, and then enable the daily schedule.
-  Verify regional object access and retained copies without administrator privileges. Preserve
-  historical logs and durable approval files.
-
-  - [ ] Finish Dagster historical artifact recovery and East readback. Startup isolation,
-        separate-Pod S3 log reads, West worker recovery, and normal direct-ODM execution
-        passed. Finish historical-output and log recovery, then prove independent regional
-        artifact copies. Preserve database and run-state semantics. Accessible archive
-        verification does not prove completeness against unavailable Central storage. A
-        dedicated 100 GiB East CephFS claim passed a West-to-East mount probe and a two-run
-        version-retention fixture. The first full Job hit its six-hour deadline after copying
-        85,472 East files and writing an unpublished source receipt. An 18-hour retry started
-        September 30 on West with 86,381 eligible files. It copied all 86,381 paths and wrote
-        an unpublished source receipt, then failed before publication. An East-only inventory
-        found the same 86,381 paths in the receipt and current copy. A full East-only hash
-        check is running. Keep the daily schedule suspended until a receipt is published and an
-        East-only Pod verifies it. See
+  - [x] Recover West Dagster artifacts to East CephFS. An East-only audit matched all 86,381
+        files to the source receipt. A locked Job published that exact receipt. A fresh
+        East-only Pod checked the published marker, receipt digest, and 16 sampled file hashes.
+        The daily [copy schedule](storage/k8s/dagster-artifacts-east.yaml) is enabled. See
         [startup isolation](storage/dagster-startup-isolation.md).
+  - [x] Use the same `s3-credentials` Secret for West, Central, and East. Tenant-owned
+        versioned buckets retain the copies. Central and East byte checks passed for their
+        compute-log snapshots and both approval archives. Destination-only Pods downloaded the
+        copied logs and checked both archive hashes. Both daily
+        [regional S3 schedules](storage/k8s/regional-s3-artifacts.yaml) are enabled. See the
+        [regional S3 record](storage/regional-s3-artifacts.md).
 
-  - [ ] Establish tenant-owned regional S3 access and deploy verified artifact copies. Earlier
-        portal checks reported Central and East unavailable, and a September 29 credential
-        request returned `unauthorized`. That portal evidence did not test the S3 API. The
-        September 30 API probe showed that the existing `s3-credentials` Secret authenticates
-        to West, Central, and East. The same Secret created tenant-owned `ihv-cenic` buckets in
-        Central and East and read back `Enabled` versioning in both. The two West approval
-        archives passed full byte comparisons after copying to both regions. Separate Central
-        and East Pods downloaded and hashed both archives through only their destination
-        endpoint. A separate probe read both the current and older object versions in each
-        bucket, then removed only its test versions. The 17,251-object Dagster compute-log
-        copies and full byte checks passed after the script fixed its source file list per run.
-        East matched 17,259 logs and Central matched 17,265 logs, with both approval archives
-        in each region. Separate destination-only Jobs downloaded 17,259 East and 17,265
-        Central logs and checked both archive hashes. Both daily
-        [regional copy schedules](storage/k8s/regional-s3-artifacts.yaml) are enabled. Test
-        regional reads during a West source outage. The 67,057-object, 188 GB S3 report prefix
-        is outside those schedules; plan its independent coverage before closing the broader
-        artifact task. The ChirpStack archive has a verified East CephFS copy. Qdrant has a
-        verified East snapshot and a read-only restore during a West Service outage. The
-        separate Dagster East CephFS copy still needs full readback. See the
-        [regional S3 artifact record](storage/regional-s3-artifacts.md),
-        [Qdrant restore drill](storage/qdrant-east-snapshot-recovery.md), and September 17
-        access evidence in `/tmp/ihv-regional-artifacts-20260917/`.
+- [ ] Copy the remaining Dagster S3 report prefix to Central and East. The September 30 West
+      inventory held 67,057 objects and 188,305,559,033 bytes. Verify tenant capacity and
+      throughput, then use separate destination jobs. Check full initial copy parity,
+      destination-only reads, version retention, and a sustainable update schedule. Keep the
+      existing West and regional copies intact during the rollout.
+
+- [ ] Reconcile retained Central Dagster history against the recovered West and East copies.
+      Obtain an authoritative Central inventory when that storage is accessible. Identify any
+      historical outputs or logs absent from West, recover them without overwriting current
+      files, and verify counts and content before claiming full legacy completeness.
+
+- [ ] Test regional S3 reads while West S3 is unavailable to the test client. Read compute logs
+      and approval archives through Central and East only, check content and version access,
+      and confirm production West writes stay available. Record the recovery limits and
+      results.
+
+- [ ] Verify the first natural daily artifact-copy runs. Check CronJob-owned success, new file
+      coverage, the Dagster East receipt and readback, both regional S3 copies, and alerts. Add
+      a Dagster East last-success freshness alert after its first CronJob-owned success.
 
 - [ ] Prove coordinated West-primary regional failover and return. Prioritize the core outcome:
       healthy West services, independent authoritative data copies, continued writes during

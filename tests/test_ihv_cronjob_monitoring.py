@@ -44,6 +44,7 @@ EXPECTED_CRONJOBS = {
     "influxdb-watchdog",
     "jhub-hub-restart",
     "jhub-proxy-restart",
+    "map-dagster-artifacts-east",
     "map-dagster-restart",
     "map-dagster-run-pod-health",
     "map-postgis-restart",
@@ -163,6 +164,22 @@ def test_regional_s3_copy_alerts_cover_failure_staleness_and_deadline(cronjob: s
     assert stale.count(cronjob) == 3
     assert "kube_cronjob_spec_suspend" in stale
     assert cronjob in deadline
+
+
+def test_dagster_east_copy_alerts_cover_first_run_failure_and_deadline() -> None:
+    """Watch the first long East run before it has a CronJob-owned success time."""
+
+    rules = _rule()["spec"]["groups"][0]["rules"]
+    failure = next(
+        rule
+        for rule in rules
+        if rule.get("record") == "ihv:cronjob_last_failed_start_time_seconds:max"
+    )
+    alerts = {rule["alert"]: rule for rule in rules if "alert" in rule}
+    name = "map-dagster-artifacts-east"
+    assert name in failure["expr"]
+    assert name in alerts["IHVCronJobRunNearDeadline"]["expr"]
+    assert name not in alerts["IHVCronJobLastSuccessStale"]["expr"]
 
 
 def test_run_failure_deadline_and_cephfs_metrics_close_legacy_blind_spots() -> None:
