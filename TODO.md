@@ -45,33 +45,109 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
-- [x] Make Dragino replay timestamp-safe for the seven already-configured nodes. The deployed
-      SDI-12 and SE01 FPort 3 codecs preserve embedded timestamps and normal measurement keys.
-      The archive keeps raw FPort 3 frames, while replay withholds their decoded values from
-      receive-time sink writes. Both workers restarted healthy. ChirpStack readback found the
-      three affected profiles current, with empty downlink queues. The live SE01 script decoded
-      eight retained frames into 18 timestamped entries. An archive plan held 1,240 SE01
-      entries and identified 40 likely gaps. The 40 were stored and read back as noncanonical
-      candidate records in ThingsBoard and InfluxDB. A rerun found no missing candidates or
-      conflicts. No canonical soil values were written, and no `0x31` request was sent. See the
-      [SE01 audit](sensors/chirpstack/reconciliation/se01-fport3-archive-audit-2026-09-29.md)
-      and [Dragino guardrails](sensors/CHIRPSTACK.md).
+- [ ] Finish West compute preference for normal sensor, backup, and monitoring workloads. Audit
+      remaining normal services and jobs, then verify admitted regions after each rollout.
+      Sensor API, ThingsBoard application services, Kafka, ZooKeeper, Valkey, TimescaleDB,
+      proxy, bridge, Qdrant with colocated MCP, and the tested scheduled jobs have passed West
+      placement checks. Node-review execution and its overdue exclusions remain open above.
+      Preserve regional mirrors, hardware constraints, quorum, and PVC identities. Roll quorum
+      members one at a time and verify replication before continuing. See the
+      [operational checkpoint](storage/operational-status-2026-09-15.md).
 
-- [x] Verify the East Dagster copy and regional S3 log and approval copies. Publish and read
-      back the East receipt, enable the daily schedules, and verify shared-credential regional
-      access and version retention with tenant privileges.
+- [ ] Prepare West primary storage and independent database, object, and filesystem replicas.
+      See the [remaining workload inventory](storage/regional-workload-inventory.md). Map and
+      ThingsBoard regional copies passed initial TLS, read-only parity, and short mirror-outage
+      checks. Verify copies before migrating PVC consumers. Preserve hardware constraints, node
+      exclusions, and placement outside West for regional mirrors. Finish Map extended-outage
+      and reseed tests with the writer-fencing task below. Retain the initial rehearsal
+      connection-failure trace and capture diagnostics if it recurs naturally. For ThingsBoard,
+      verify extended outages, expired-history reseeding, credential rotation, and controlled
+      promotion. Keep image, settings, and credential-reference parity tests. Synchronize
+      credentials before promotion. Use shared generation if more templates are added. Mitigate
+      confirmed South East synchronization stalls before another expiration drill. September 17
+      probes reproduced 109–156 second fsync stalls on fresh volumes on both Gatech nodes. The
+      live receiver also stalled in `WALSync`. The temporary hostname selector is removed.
+      Storage-path diagnosis is recorded. A disposable replica with `wal_init_zero=off` still
+      had not flushed or replayed the target after 123 seconds. It still waited in `WALSync`.
+      Reject sparse initialization as a sufficient mitigation. Qualify another storage path or
+      replacement with isolated replay and recovery tests. South East CephFS failed bootstrap.
+      South East RBD also exceeded the 60-second replay limit from MGHPCC compute. Neither
+      alternative qualified. Keep South East expiration drills paused and preserve its claims.
+      Continue independent recovery tests on healthy East and Pacific storage with an isolated
+      writer. Do not generate production WAL to retest these failed paths. Evidence:
+      `/tmp/ihv-wal-cephfs-20260917/`. A verified mitigation remains open. Evidence:
+      `/tmp/ihv-wal-mitigation-20260917/`. Two guarded drills stopped after four WAL switches;
+      an alternate Gatech node also failed shared-position checks. Cleanup and subsequent
+      parity passed. No drill is running. Preserve both traces, both production mirrors, and
+      `thingsboard-postgres-east-expiry-drill`. Do not repeat WAL generation on the same
+      failing topology. Post-cleanup parity passed on all five remote copies. The original
+      claims remain intact. See [Map replication](storage/map-postgis-regional-replication.md)
+      and [ThingsBoard replication](storage/thingsboard-regional-postgres.md).
 
-  - [x] Recover West Dagster artifacts to East CephFS. An East-only audit matched all 86,381
-        files to the source receipt. A locked Job published that exact receipt. A fresh
-        East-only Pod checked the published marker, receipt digest, and 16 sampled file hashes.
-        The daily [copy schedule](storage/k8s/dagster-artifacts-east.yaml) is enabled. See
-        [startup isolation](storage/dagster-startup-isolation.md).
-  - [x] Use the same `s3-credentials` Secret for West, Central, and East. Tenant-owned
-        versioned buckets retain the copies. Central and East byte checks passed for their
-        compute-log snapshots and both approval archives. Destination-only Pods downloaded the
-        copied logs and checked both archive hashes. Both daily
-        [regional S3 schedules](storage/k8s/regional-s3-artifacts.yaml) are enabled. See the
-        [regional S3 record](storage/regional-s3-artifacts.md).
+- [ ] Prove production TimescaleDB promotion, reseeding, and return. West, East, and Pacific
+      copies passed TLS, read-only replica checks, replay, and sampled parity. The Pacific
+      replica's Patroni metrics endpoint is healthy. The Pacific metrics Service is deployed.
+      Prometheus has fresh target, role, streaming, and volume series. The three-region alert
+      candidate passed 30 PromQL checks. All ten expressions evaluated empty before the rule
+      was created. Prometheus loaded all ten alerts and evaluated them as healthy and inactive.
+      Notification delivery and a real regional outage remain open. Short East link-outage
+      recovery and an isolated expired-WAL reseed passed. Remaining: extended outages,
+      production reseeding, coordinated promotion, and return to West. Verify compatible
+      binaries, independent storage, authenticated TLS, parity, and catch-up. Preserve West
+      writes, database identities, claims, and bounded source retention. Production uses 128
+      MiB retained WAL and a 4 GiB slot bound. The completed disposable test used 16 MiB and 64
+      MiB respectively. Do not apply those fixture settings to production. Evidence:
+      `/tmp/ihv-timescale-recovery-20260916/` and `/tmp/ihv-timescale-pacific-20260916/`. An
+      isolated September 30 fixture passed West-to-East promotion, continued East writes during
+      a three-minute West mirror outage, catch-up on the same West claim, and return through a
+      fresh West claim. It caught a promoted-standby password mismatch and verified its repair
+      through TLS Services. See the
+      [handoff drill](storage/timescaledb-handoff-drill-2026-09-30.md). Production promotion,
+      application routing, and unreachable-writer fencing remain open.
+
+- [ ] Prove Qdrant and MCP recovery routing through East and return to West. Restore a verified
+      East snapshot, fence the West writer before routing reads or index writes to East, and
+      measure recovery. Reconcile writes or reseed West before returning traffic. Preserve both
+      source claims and require an exclusive writer throughout the drill. See the
+      [Qdrant restore drill](storage/qdrant-east-snapshot-recovery.md).
+
+- [ ] Implement storage selection and application-level writer fencing within tenant
+      privileges. Keep recovery read-only if exclusive write ownership cannot be established.
+      Controlled Map production handoff through East and back to CNPG West passed, including
+      identity, parity, replicated writes, credentials, TLS, and regional monitoring. Native
+      remains scaled to zero with its original fenced PVC retained. Verifier cleanup passed.
+      Remaining: unreachable-writer fencing, extended primary/mirror outages, network
+      partitions, and reseeding. A successful controlled stop does not prove an unreachable
+      writer stopped. Verify application progress and measured recovery, then reconcile
+      replicas before return to West. Test certificate renewal. The canonical TLS health Job
+      now prefers West but can run from East or Pacific; both regional checks passed. The
+      suspended native reload check stays West-pinned. Preserve the original fenced claim. See
+      the [controlled cutover](storage/map-postgis-controlled-cutover.md) and
+      [Map replication](storage/map-postgis-regional-replication.md).
+
+- [ ] Repair primary InfluxDB field metadata and prove valid-data standby parity before
+      promotion. Verify a fresh rollback restore, repair shards 53 and 90 in a maintenance
+      window, and compare partitioned source and query rows. Exclude the 22 invalid `327.6`
+      temperatures under the quality policy. See the
+      [restore drill](storage/influx-full-backup-restore-2026-09-28.md).
+
+- [ ] Complete ChirpStack regional recovery proof. Verify independent recovery-key escrow,
+      natural core and state backup runs, aged-file pruning, backup-alert delivery, broker
+      client continuity, and East recovery during a West outage. See the
+      [backup record](storage/recovery/chirpstack-archive-backup.md) and
+      [application recovery check](storage/recovery/chirpstack-application-recovery-2026-09-29.md).
+
+- [ ] Validate live Dragino history and resolve canonical replay for the seven configured
+      nodes. Read back a naturally received SE01 FPort 3 frame after the codec rollout and a
+      real SDI-12 FPort 3 frame when one is available. Use retained source records to test
+      sample time and event identity for each proposed canonical observation. If independent
+      proof exists, extend duplicate- and conflict-aware reconciliation to canonical values in
+      both ThingsBoard and InfluxDB, then verify the writes in both stores. If the records
+      cannot prove time and identity, retain candidate-only data and record that limit. Do not
+      promote estimated times or issue `0x31` requests until replay is timestamp-safe. The
+      [SE01 candidate plan](sensors/chirpstack/reconciliation/se01-replay-plan-2026-09-30.json)
+      contains 40 candidates; their stored records have `sample_time_proven=false`. Another
+      1,240 entries remain held.
 
 - [ ] Copy the remaining Dagster S3 report prefix to Central and East. The September 30 West
       inventory held 67,057 objects and 188,305,559,033 bytes. Verify tenant capacity and
@@ -105,112 +181,6 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       placement, Ceph locations, and S3 endpoints separately. Design every replication and
       recovery step to work without administrator action or new privileges. Use tenant-owned
       transfer jobs, application controls, and database replication.
-
-  - [ ] Finish West compute preference for normal sensor, backup, and monitoring workloads.
-        Audit remaining normal services and jobs, then verify admitted regions after each
-        rollout. Sensor API, ThingsBoard application services, Kafka, ZooKeeper, Valkey,
-        TimescaleDB, proxy, bridge, Qdrant with colocated MCP, and the tested scheduled jobs
-        have passed West placement checks. Node-review execution and its overdue exclusions
-        remain open above. Preserve regional mirrors, hardware constraints, quorum, and PVC
-        identities. Roll quorum members one at a time and verify replication before continuing.
-        See the [operational checkpoint](storage/operational-status-2026-09-15.md).
-
-  - [ ] Prepare West primary storage and independent database, object, and filesystem replicas.
-        See the [remaining workload inventory](storage/regional-workload-inventory.md). Map and
-        ThingsBoard regional copies passed initial TLS, read-only parity, and short
-        mirror-outage checks. Verify copies before migrating PVC consumers. Preserve hardware
-        constraints, node exclusions, and placement outside West for regional mirrors. Finish
-        Map extended-outage and reseed tests with the writer-fencing task below. Retain the
-        initial rehearsal connection-failure trace and capture diagnostics if it recurs
-        naturally. For ThingsBoard, verify extended outages, expired-history reseeding,
-        credential rotation, and controlled promotion. Keep image, settings, and
-        credential-reference parity tests. Synchronize credentials before promotion. Use shared
-        generation if more templates are added. Mitigate confirmed South East synchronization
-        stalls before another expiration drill. September 17 probes reproduced 109–156 second
-        fsync stalls on fresh volumes on both Gatech nodes. The live receiver also stalled in
-        `WALSync`. The temporary hostname selector is removed. Storage-path diagnosis is
-        recorded. A disposable replica with `wal_init_zero=off` still had not flushed or
-        replayed the target after 123 seconds. It still waited in `WALSync`. Reject sparse
-        initialization as a sufficient mitigation. Qualify another storage path or replacement
-        with isolated replay and recovery tests. South East CephFS failed bootstrap. South East
-        RBD also exceeded the 60-second replay limit from MGHPCC compute. Neither alternative
-        qualified. Keep South East expiration drills paused and preserve its claims. Continue
-        independent recovery tests on healthy East and Pacific storage with an isolated writer.
-        Do not generate production WAL to retest these failed paths. Evidence:
-        `/tmp/ihv-wal-cephfs-20260917/`. A verified mitigation remains open. Evidence:
-        `/tmp/ihv-wal-mitigation-20260917/`. Two guarded drills stopped after four WAL
-        switches; an alternate Gatech node also failed shared-position checks. Cleanup and
-        subsequent parity passed. No drill is running. Preserve both traces, both production
-        mirrors, and `thingsboard-postgres-east-expiry-drill`. Do not repeat WAL generation on
-        the same failing topology. Post-cleanup parity passed on all five remote copies. The
-        original claims remain intact. See
-        [Map replication](storage/map-postgis-regional-replication.md) and
-        [ThingsBoard replication](storage/thingsboard-regional-postgres.md).
-
-  - [ ] Prove production TimescaleDB promotion, reseeding, and return. West, East, and Pacific
-        copies passed TLS, read-only replica checks, replay, and sampled parity. The Pacific
-        replica's Patroni metrics endpoint is healthy. The Pacific metrics Service is deployed.
-        Prometheus has fresh target, role, streaming, and volume series. The three-region alert
-        candidate passed 30 PromQL checks. All ten expressions evaluated empty before the rule
-        was created. Prometheus loaded all ten alerts and evaluated them as healthy and
-        inactive. Notification delivery and a real regional outage remain open. Short East
-        link-outage recovery and an isolated expired-WAL reseed passed. Remaining: extended
-        outages, production reseeding, coordinated promotion, and return to West. Verify
-        compatible binaries, independent storage, authenticated TLS, parity, and catch-up.
-        Preserve West writes, database identities, claims, and bounded source retention.
-        Production uses 128 MiB retained WAL and a 4 GiB slot bound. The completed disposable
-        test used 16 MiB and 64 MiB respectively. Do not apply those fixture settings to
-        production. Evidence: `/tmp/ihv-timescale-recovery-20260916/` and
-        `/tmp/ihv-timescale-pacific-20260916/`. An isolated September 30 fixture passed
-        West-to-East promotion, continued East writes during a three-minute West mirror outage,
-        catch-up on the same West claim, and return through a fresh West claim. It caught a
-        promoted-standby password mismatch and verified its repair through TLS Services. See
-        the [handoff drill](storage/timescaledb-handoff-drill-2026-09-30.md). Production
-        promotion, application routing, and unreachable-writer fencing remain open.
-
-  - [ ] Prove Qdrant and MCP recovery routing through East and return to West. Restore a
-        verified East snapshot, fence the West writer before routing reads or index writes to
-        East, and measure recovery. Reconcile writes or reseed West before returning traffic.
-        Preserve both source claims and require an exclusive writer throughout the drill. See
-        the [Qdrant restore drill](storage/qdrant-east-snapshot-recovery.md).
-
-  - [ ] Implement storage selection and application-level writer fencing within tenant
-        privileges. Keep recovery read-only if exclusive write ownership cannot be established.
-        Controlled Map production handoff through East and back to CNPG West passed, including
-        identity, parity, replicated writes, credentials, TLS, and regional monitoring. Native
-        remains scaled to zero with its original fenced PVC retained. Verifier cleanup passed.
-        Remaining: unreachable-writer fencing, extended primary/mirror outages, network
-        partitions, and reseeding. A successful controlled stop does not prove an unreachable
-        writer stopped. Verify application progress and measured recovery, then reconcile
-        replicas before return to West. Test certificate renewal. The canonical TLS health Job
-        now prefers West but can run from East or Pacific; both regional checks passed. The
-        suspended native reload check stays West-pinned. Preserve the original fenced claim.
-        See the [controlled cutover](storage/map-postgis-controlled-cutover.md) and
-        [Map replication](storage/map-postgis-regional-replication.md).
-
-- [ ] Repair primary InfluxDB field metadata and prove valid-data standby parity before
-      promotion. Verify a fresh rollback restore, repair shards 53 and 90 in a maintenance
-      window, and compare partitioned source and query rows. Exclude the 22 invalid `327.6`
-      temperatures under the quality policy. See the
-      [restore drill](storage/influx-full-backup-restore-2026-09-28.md).
-
-- [ ] Complete ChirpStack regional recovery proof. Verify independent recovery-key escrow,
-      natural core and state backup runs, aged-file pruning, backup-alert delivery, broker
-      client continuity, and East recovery during a West outage. See the
-      [backup record](storage/recovery/chirpstack-archive-backup.md) and
-      [application recovery check](storage/recovery/chirpstack-application-recovery-2026-09-29.md).
-
-- [ ] Validate live Dragino history and resolve canonical replay for the seven configured
-      nodes. Read back a naturally received SE01 FPort 3 frame after the codec rollout and a
-      real SDI-12 FPort 3 frame when one is available. Use retained source records to test
-      sample time and event identity for each proposed canonical observation. If independent
-      proof exists, extend duplicate- and conflict-aware reconciliation to canonical values in
-      both ThingsBoard and InfluxDB, then verify the writes in both stores. If the records
-      cannot prove time and identity, retain candidate-only data and record that limit. Do not
-      promote estimated times or issue `0x31` requests until replay is timestamp-safe. The
-      [SE01 candidate plan](sensors/chirpstack/reconciliation/se01-replay-plan-2026-09-30.json)
-      contains 40 candidates; their stored records have `sample_time_proven=false`. Another
-      1,240 entries remain held.
 
 ### 3. Maintenance and other active project work
 
