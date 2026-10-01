@@ -45,202 +45,6 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
-Work from the urgency groups below. Restore core services before further regional hardening.
-Completed work is recorded in [CHANGELOG.md](CHANGELOG.md). This list retains open work only.
-Watch-only entries are recovered incidents, not confirmed current failures. Conditional work
-must not make West operation depend on Central recovery or administrator action.
-
-### 1. Immediate: core service health and operational alerts
-
-- [x] Confirm a full Mac Studio checksum audit after the July 3 path alignment. The September
-      29 full run finished with `status=ok` and zero differences across 506,094 raw and 242,892
-      sorted files. The September 30 cluster deadman reported no failed checks. See the
-      [full audit evidence](storage/CHECKSUM_AUDIT_20260927.md#full-audit-after-path-alignment).
-
-### 2. Next: data protection and regional recovery
-
-- [x] Establish West-primary recovery foundations and prove independent regional reads. The
-      tested normal services now prefer West compute. Independent Qdrant snapshots restored on
-      East and served reads while the West source had no endpoints. Map passed a controlled
-      production handoff and return; TimescaleDB passed an isolated handoff and return.
-      Remaining copy and failover gates are in the follow-up tasks below.
-
-- [/] Qualify full Influx backup restore fidelity. The September 28 West backup warned for 17
-  shard IDs; each is an undeleted metadata group with an empty `shards` list. All 85 referenced
-  shards had archives, and an isolated full restore read all 85 and recovered four buckets.
-  Four of five historical count windows matched the live primary. In the July 27–August 3 `ihv`
-  window, the restore exposed five measurements absent from live: 89,013 extra Flux records.
-  Counts for the 52 shared measurements matched exactly, and the archived shard TSM bytes
-  matched live. A live shard inspection finds 9,730 `temp_DS18B20` values in its TSM index,
-  while a direct live query returns none. The August 11 numeric rebuild recorded accepted
-  deletes for the three Dragino measurements. A simple isolated delete and full-restore fixture
-  matched its source and did not reproduce this case. Determine why all five measurements
-  reappear and how to preserve exact recovery semantics. A read-only archive listing found only
-  the shard TSM file, while the live TSM index still contains keys for all five measurements
-  and the live server hides them. This strengthens the lost delete/index-state explanation
-  without proving each delete path. An isolated delete-then-recreate test rewrote its July TSM
-  and removed the old value, so it did not reproduce the live state. Investigate the live
-  shard's delete and compaction history. Do not delete metadata or recreate shards without
-  evidence. A fresh read-only comparison found the running standby has the same five extra
-  measurements and 89,013 July field records as the isolated restore, while the primary has
-  none. The August 11 rebuild reported accepted deletes on both servers, so the current drift
-  still needs a cause. Do not promote the standby as an exact copy. Verify and repair its
-  historical parity before a failover drill. Two July subwindows preserve the 89,013-record
-  discrepancy. Four disjoint August windows show a 46,506-record standby count excess in the
-  three Dragino measurements. A single full-month primary query returned zero DS18B20 records
-  despite 25,684 in shorter August windows. A primary query including shard 53 returned zero;
-  one starting at the August 3 shard boundary returned 25,684. Diagnose this range-dependent
-  result and use partitioned parity checks. An August 17 full-row comparison found four primary
-  DS18B20 points missing from standby, so a delete-only repair is insufficient. All four are
-  `327.6` disconnected-probe sentinels, one per SE0X device. A 52,974-row August 17–September 1
-  primary comparison found only those four missing standby points. A September 29 isolated
-  restore contained all four. Deleting the five disputed measurements through August 16 on that
-  disposable copy made the checked ranges match the primary query, but the August 11 canonical
-  rebuild report recorded 14,212,738 lines loaded and equal replica counts then. The primary
-  hides canonical July source history from queries, so do not apply that deletion to the live
-  standby. Determine which copy matches the other canonical source windows and repair the
-  primary query/index path before promoting either copy. A fresh September 29 restore with
-  byte-identical shard 58 TSM and the same InfluxDB image returned 2,812 DS18B20 rows with
-  either query start; the live primary returned zero or six. Its live TSI has deleted and
-  unmarked entries for the same soil series, while the restored index has active entries. A
-  private copy of the running primary reproduced the July and August query failures. Rebuilding
-  shard 53 and 90 TSI indexes, then the copied `ihv` series file and all 58 shard TSI indexes,
-  did not reveal the hidden rows. A separate isolated copy did reveal them after its shard 53
-  and 90 field metadata was rebuilt. Each shard had an independent effect, and restoring the
-  original field files hid the rows again with unchanged TSM hashes. A consistent September 29
-  full-backup restore then returned the expected July and August rows. Installing the saved
-  live field files hid them, restoring the saved good files recovered them, and removing the
-  live files rebuilt good indexes with byte-identical query results and unchanged TSM hashes.
-  This identifies the live field metadata as the cause for the checked query failures. A fresh
-  15:47 UTC full backup restored into an isolated Pod and returned the expected July rows,
-  August soil values, frame counter, and DS18B20 count. The affected live field-file hashes
-  still match the isolated rehearsal. The backup is on the West claim and normal retention will
-  eventually prune it. Repeat the backup and restore check immediately before a production
-  repair, then verify canonical parity. Do not rebuild production TSI indexes based on the
-  earlier hypothesis. September counts match. A September 29 read-only canonical-source
-  comparison found all 89,010 disputed July Dragino rows on the standby match ThingsBoard by
-  device, key, millisecond timestamp, and value; the primary still returns none for those
-  measurements. A direct primary TSM/WAL export also matched all 89,010 July rows to
-  ThingsBoard and standby by the same tuple. Do not delete those standby rows. An August 3–17
-  frame-counter join matched all 23,710 standby sensor rows to ThingsBoard and identified 18
-  missing frame-counter pairs and their 36 checked sensor values. A review-only source artifact
-  lists the 18 FPort 2 counter pairs and 36 values. Its 18 DS18B20 values are the documented
-  `327.6` disconnected-probe sentinel. Exclude those invalid values from the standby repair and
-  quality-policy parity checks. Preserve the source evidence. That stage is only a partial
-  standby repair. The source gap had 18 absent frame counters and 18 valid SE01 soil values;
-  exact historical parity would add 22 sentinel values, including the four August 17 gaps. A
-  bounded primary query found all 18 missing standby frame counters once, with original
-  nanosecond times and `dr`/`frequency` tags; a review-only sidecar retains them. The primary
-  sensor query still returned no rows in that window. A fresh standby read found no target
-  frame, timestamp, or nearby one-second collision. A review-only plan now records the 18 frame
-  counters and 18 valid SE01 soil points with those times and tag shapes. It excludes the 22
-  sentinel temperatures under the chosen quality policy. Fresh source and physical destination
-  guards passed before a valid-only write on September 29. An isolated restore of a new standby
-  backup returned the same 3,216 checked rows as the live standby. The live write added exactly
-  the planned 18 frame counters and 18 valid soil values: the query rose to 3,252 rows and a
-  physical export showed the same 36-line delta, with no other loss. The 22 sentinel values
-  remain excluded; no sentinel was written. This is partial repair, not full valid-data parity
-  or promotion readiness. Determine why the standby missed the counters. A read-only primary
-  TSM/WAL export matched all 36 source sensor values at their primary frame times, while a
-  narrow Flux query returned the frame counter but no soil values. The primary read path now
-  has an isolated field-metadata repair candidate; production repair and post-repair parity
-  remain open. See [the restore drill](storage/influx-full-backup-restore-2026-09-28.md).
-
-- [/] Add a durable raw-uplink archive. Retain original ChirpStack timestamps, DevEUI, frame
-  counter, FPort, raw payload, and receive metadata. This prevents another situation where only
-  sink-arrival timestamps survive and canonical backfill becomes impossible. Much of this work
-  has been done, confirm the implementation and complete any remaining steps. The maintained
-  MQTT subscriber stores the exact application envelope and nanosecond event time before
-  acknowledgement. The envelope contains DevEUI, frame counter, FPort, raw data, and receive
-  metadata. The September 4 rollout reported 111,612 application events. A fresh September 28
-  Mac Studio readback over UniFi Teleport counted 294,917 application events, 294,923
-  application receipts, and 333,396 gateway frames. The exact archive appears active. A
-  September 28 isolated PostgreSQL restore recovered 295,331 application events and 333,864
-  gateway frames. Full raw-table fingerprints matched the live source at the dump snapshot. The
-  probe container and volume were removed. See the
-  [restore record](storage/recovery/chirpstack-archive-restore-2026-09-28.md). A September 29
-  read-only check found the live archive container healthy, 302,034 application events and
-  341,563 gateway frames. Both tables had fresh capture times and zero empty raw payloads in
-  the checked rows; application events had no missing nanosecond event times. This confirms
-  ongoing capture, while regional failover remains open. A consistent encrypted dump now has an
-  independent external-volume copy and a private, versioned West S3 copy. Full S3 byte readback
-  and an off-host restore matched the source raw-table fingerprints. A daily Mac Studio
-  LaunchAgent uses internal encrypted staging because macOS denies its access to the removable
-  volume. Its first natural daily run completed on September 29 with a fresh encrypted dump,
-  private S3 upload, and full byte readback. Escrow the recovery identity independently in
-  1Password. A September 29 restricted SSH copy placed the identity on the Mac Studio with mode
-  0600 and matching SHA-256. The September 28 inventory found only a West rclone remote on the
-  Studio. A tenant-owned hourly Job now copies encrypted dumps to a 50 GiB `rook-cephfs-east`
-  claim. Both files passed full readback from a separate read-only Pod without West
-  credentials. A natural 20:30 UTC controller run passed on an `us-east` node. An East-only Pod
-  then served the first ciphertext to an isolated PostgreSQL restore. Counts and full raw-table
-  fingerprints matched the earlier off-host restore. The September 29 natural 08:30 UTC copy
-  added the first scheduled daily dump. A separate read-only Job hashed all three East files,
-  and a temporary East-compute Job read the new file with the same full SHA-256 and byte count
-  as the Mac receipt. A separate East-only Pod then served the first natural daily dump to an
-  isolated PostgreSQL restore. Its full ciphertext hash, bounded raw-table counts, and full
-  application and gateway fingerprints matched the live source snapshot. The Pod and local
-  restore were removed. Test a West outage and observe an aged-file retention run before
-  relying on the East claim long term. The hourly copy fails below 10 GiB free, so existing
-  CronJob alerts report a low-capacity claim. At the September 29 sizes, a daily raw, core, and
-  three-file state set uses 0.751 GiB. Thirty sets would use 22.53 GiB. Ninety sets would
-  exceed the 40 GiB above the free-space floor. Existing copies and growth reduce headroom. The
-  East copy now checks that all three latest backup groups share one UTC day before reporting
-  success. A mixed-day set fails the Job without deleting stored files. The deployed generation
-  8 CronJob's manual Job completed at 15:40 UTC on September 29 and verified the matching-day
-  path for all five files. A local shell test rejected a mixed-day set. The selected retention
-  is seven UTC days on the Mac, 30 on East CephFS, and 90 on versioned West S3. The Mac service
-  wrapper runs the local and West pruning checks after all five daily files are verified. The
-  East CronJob skips older West files and prunes East ciphertext and checksums after a recent
-  complete set. An isolated East fixture removed five expired files and kept five boundary-day
-  files. A live East Job checked all five September 29 files and removed zero; both Mac and
-  West live no-op runs found zero eligible files or versions. Aged production deletion and the
-  next natural Mac run remain unverified. The deployed Mac watchdog reports the backup check as
-  healthy. On September 28, the aggregate cluster heartbeat retained only `checksum-audit` as a
-  failed check. The separate `chirpstack-archive-backup` heartbeat, cluster deadman, and
-  Prometheus rule give backup failure its own alert identity. A September 28 scheduled backup
-  deadman Job passed, and Prometheus evaluated the new rule as inactive while the aggregate
-  checksum alert fired. Verify end-to-end notification delivery before closing that alert work.
-  An email-bridge Job failed during init on `patternlab.calit2.optiputer.net` at 20:29 UTC with
-  `context canceled`; a later scheduled Job succeeded. A separate September 29 bridge Job was
-  evicted on a node with disk pressure; the node later reported Ready without pressure or
-  taints, and another bridge Job succeeded. These recoveries do not prove backup-alert
-  delivery. Two September 29 backup-deadman Jobs failed to start on the same node. A narrow
-  exclusion is deployed for both archive deadman CronJobs, and their first natural Jobs then
-  passed elsewhere. The live database still uses one local Docker volume. See the
-  [backup runbook](storage/recovery/chirpstack-archive-backup.md). The September 28 ThingsBoard
-  delivery mismatch is resolved in section 1's incident record. The Mac now backs up the core
-  ChirpStack database to encrypted local files and private West S3. An off-host restore passed
-  counts for all 25 tables. Digests matched 23 full tables. After excluding changing status
-  fields, digests matched the live device and gateway tables. The Mac loaded the daily
-  LaunchAgent. An East-only readback and restore matched all 25 counts and digests from the
-  first restore. The first natural hourly East copy passed for both backup types. The Mac also
-  has a daily LaunchAgent for encrypted Redis and both Mosquitto persistence files. Manual
-  captures passed private West S3 readback, complete East copy and readback, and East-only
-  isolated service loads. The three state files are sequential snapshots, not one atomic cut.
-  The first natural hourly East state copy passed at 12:31 UTC on September 29 and checked all
-  three state files. A separate East-only recovery loaded the files into isolated Redis and
-  Mosquitto services. Redis client PING and a key read after save and restart passed. MQTT
-  publish and subscribe passed on both brokers. New QoS 1 clients received queued messages
-  after broker restarts. A direct `kubectl exec -- cat` silently cut a large broker file short.
-  A bounded transfer helper now checks each chunk and the full SHA-256. The primary broker
-  expired four original saved clients during restore, including `ihv-chirpstack`. The first
-  natural Mac core and state runs remain open. Independent 1Password escrow, aged-file
-  retention, failure notification delivery, original client recovery, and a West outage test
-  also remain open. An isolated stack built from East files then loaded the core, Redis, and
-  both broker files. The matching ChirpStack image served 11 applications and a device list
-  matching the restored database. It did not test gateway traffic, the PostgreSQL integration,
-  or an actual West outage. A second isolated stack loaded the East core and archive databases
-  with Redis, then enabled the matching ChirpStack PostgreSQL integration and an empty test
-  broker. Two later retained gateway frames decoded as uplinks and added two native archive
-  rows; a test subscriber received a 143-byte downlink command. The internal test network had
-  no published port. Saved broker-session continuity, live radio delivery, and an actual West
-  outage remain open. The Mac watchdog now checks all three backup receipts in its shared
-  backup heartbeat. All three passed, and the next cluster backup deadman Job passed. See the
-  [core backup record](storage/recovery/chirpstack-core-backup.md) and
-  [service-state record](storage/recovery/chirpstack-service-state-backup.md) and the
-  [application recovery check](storage/recovery/chirpstack-application-recovery-2026-09-29.md).
-
 - [ ] Make Dragino replay timestamp-safe for the seven already-configured nodes. Update the
       SDI-12 and SE01 FPort 3 codecs to preserve embedded observation timestamps and canonical
       measurement keys. Add idempotent reconciliation into both ThingsBoard and InfluxDB, with
@@ -402,17 +206,19 @@ must not make West operation depend on Central recovery or administrator action.
         See the [controlled cutover](storage/map-postgis-controlled-cutover.md) and
         [Map replication](storage/map-postgis-regional-replication.md).
 
+- [ ] Repair primary InfluxDB field metadata and prove valid-data standby parity before
+      promotion. Verify a fresh rollback restore, repair shards 53 and 90 in a maintenance
+      window, and compare partitioned source and query rows. Exclude the 22 invalid `327.6`
+      temperatures under the quality policy. See the
+      [restore drill](storage/influx-full-backup-restore-2026-09-28.md).
+
+- [ ] Complete ChirpStack regional recovery proof. Verify independent recovery-key escrow,
+      natural core and state backup runs, aged-file pruning, backup-alert delivery, broker
+      client continuity, and East recovery during a West outage. See the
+      [backup record](storage/recovery/chirpstack-archive-backup.md) and
+      [application recovery check](storage/recovery/chirpstack-application-recovery-2026-09-29.md).
+
 ### 3. Maintenance and other active project work
-
-- [x] Restore the repository Prettier gate for the three active map documents. Format the three
-      map documents, one archive backup record, and three test files flagged by the next Ruff
-      check. Prettier and Ruff format checks now pass. The full lint gate still stops at the
-      separate YOLO Mypy item below.
-
-- [x] Restore the repository Mypy gate for the committed SAM3 and YOLO code. Resolve the 23
-      errors in 10 files with scoped import typing and concrete API and data checks. The
-      September 30 `make mypy` run passed 1,344 main sources, eight Dagster sources, and one
-      GIS source.
 
 - [ ] Check whether one declared CronJob inventory can keep monitoring lists in step. The
       backup deadman required edits to two alert owner regexes, the coverage table, and test

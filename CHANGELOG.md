@@ -2,6 +2,8 @@
 
 ## 2026-09-30
 
+- Qualify the Influx full restore and raw-uplink archive against source data. Track primary
+  field-metadata repair, standby parity, and ChirpStack regional recovery as separate tasks.
 - Close the verified West-primary recovery foundation. Track incomplete Dagster and regional
   artifact copies, production writer fencing and failover, and recovery targets as separate
   follow-up tasks.
