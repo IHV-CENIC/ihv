@@ -57,18 +57,6 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       [SE01 audit](sensors/chirpstack/reconciliation/se01-fport3-archive-audit-2026-09-29.md)
       and [Dragino guardrails](sensors/CHIRPSTACK.md).
 
-- [ ] Validate live Dragino history and resolve canonical replay for the seven configured
-      nodes. Read back a naturally received SE01 FPort 3 frame after the codec rollout and a
-      real SDI-12 FPort 3 frame when one is available. Use retained source records to test
-      sample time and event identity for each proposed canonical observation. If independent
-      proof exists, extend duplicate- and conflict-aware reconciliation to canonical values in
-      both ThingsBoard and InfluxDB, then verify the writes in both stores. If the records
-      cannot prove time and identity, retain candidate-only data and record that limit. Do not
-      promote estimated times or issue `0x31` requests until replay is timestamp-safe. The
-      [SE01 candidate plan](sensors/chirpstack/reconciliation/se01-replay-plan-2026-09-30.json)
-      contains 40 candidates; their stored records have `sample_time_proven=false`. Another
-      1,240 entries remain held.
-
 - [ ] Complete independent regional artifact copies and East-only readback. Finish the Dagster
       East copy, verify its receipt from an East-only Pod, and then enable the daily schedule.
       Verify regional object access and retained copies without administrator privileges.
@@ -213,6 +201,18 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       client continuity, and East recovery during a West outage. See the
       [backup record](storage/recovery/chirpstack-archive-backup.md) and
       [application recovery check](storage/recovery/chirpstack-application-recovery-2026-09-29.md).
+
+- [ ] Validate live Dragino history and resolve canonical replay for the seven configured
+      nodes. Read back a naturally received SE01 FPort 3 frame after the codec rollout and a
+      real SDI-12 FPort 3 frame when one is available. Use retained source records to test
+      sample time and event identity for each proposed canonical observation. If independent
+      proof exists, extend duplicate- and conflict-aware reconciliation to canonical values in
+      both ThingsBoard and InfluxDB, then verify the writes in both stores. If the records
+      cannot prove time and identity, retain candidate-only data and record that limit. Do not
+      promote estimated times or issue `0x31` requests until replay is timestamp-safe. The
+      [SE01 candidate plan](sensors/chirpstack/reconciliation/se01-replay-plan-2026-09-30.json)
+      contains 40 candidates; their stored records have `sample_time_proven=false`. Another
+      1,240 entries remain held.
 
 ### 3. Maintenance and other active project work
 
