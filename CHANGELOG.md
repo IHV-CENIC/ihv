@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-10-01
+
+- Fix the regional S3 copy check to use the source file list captured at the start of each run.
+  New West log objects arrived during the first transfers and caused the East check to fail
+  after 17,253 files matched. Correct an archive filename check, then pass both regional copies
+  and destination-only log and archive readback. Enable the Central and East schedules.
+
 ## 2026-09-30
 
 - Deploy timestamped Dragino FPort 3 codecs and the archive sink guard. Store 40 SE01 gap

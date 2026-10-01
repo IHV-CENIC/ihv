@@ -7,12 +7,13 @@ reported temporary unavailability, but the S3 API accepted the same credential.
 
 The [copy manifest](k8s/regional-s3-artifacts.yaml) has separate Central and East CronJobs. It
 copies the Dagster `IHV_UPLOAD/_dagster_artifacts/map-ingestion/compute-logs/` prefix and the
-content-addressed approval archives under `IHV/BACKUPS/direct-odm-state/v1/`. Each Job reads
-West, checks a source object-count floor, copies without deleting destination objects, and
-compares all current source and destination bytes. Bucket versioning retains overwritten
-objects. It does not by itself set a retention period. A separate tenant-owned probe read
-current and older versions in each bucket, then removed its exact test versions. Both CronJobs
-are suspended pending first-run verification.
+content-addressed approval archives under `IHV/BACKUPS/direct-odm-state/v1/`. Each Job saves
+the West source file list at the start and checks an object-count floor. It then copies those
+files without deleting destination objects and compares their bytes. The next run includes new
+objects that are still present. Bucket versioning retains overwritten objects. It does not by
+itself set a retention period. A separate tenant-owned probe read current and older versions in
+each bucket, then removed its exact test versions. Both CronJobs are enabled after copy and
+destination-only readback passed on October 1.
 
 The [CronJob reliability rules](../k8s/monitoring/ihv-cronjob-alerts.yaml) include both copy
 schedules. After they are enabled, the rules alert on a terminal failure, a run near its
@@ -23,8 +24,8 @@ enabled, the stale alert can fire until its first successful owned Job. Check th
 loaded in Prometheus: its live rules API listed both regional names in the failure recording
 rule, stale-success alert, and near-deadline alert.
 
-The ConfigMap and both suspended CronJobs were applied in the namespace on September 30. The
-live CronJobs read back `suspend: true`. Reapply the maintained manifest after changes:
+The ConfigMap and both CronJobs were applied in the namespace on September 30. Both schedules
+were enabled on October 1. Reapply the maintained manifest after changes:
 
 ```bash
 kubectl apply -f storage/k8s/regional-s3-artifacts.yaml
@@ -78,11 +79,26 @@ Pod passed the same check. Neither readback Pod configured the West endpoint. A 
 version probe read both versions of a test object in Central and East, then removed the test
 versions. The initial combined log Job was stopped after partial Central progress. The
 maintained `regional-s3-artifacts-central-manual-20260930` and
-`regional-s3-artifacts-east-manual-20260930` Jobs now copy the logs separately. A West S3
-outage drill has not run. Completed Job logs and status are in
+`regional-s3-artifacts-east-manual-20260930` Jobs copied the logs separately. The East Job's
+final check found four West objects that appeared during the transfer. The Central check also
+reported objects arriving during its transfer. A fixed source file list now defines each run's
+copy and check set. A West S3 outage drill has not run. Completed Job logs and status are in
 `/tmp/ihv-s3-regional-artifacts-20260930/`.
 
 The S3 Dagster report prefix held 67,057 objects totaling 188,305,559,033 bytes. It is outside
 this log and approval schedule. Its independent regional copy remains open, as does the full
 East CephFS Dagster receipt and readback. Do not treat these limited S3 copies as full Dagster
 artifact recovery or a production failover test.
+
+## October 1 copy and readback
+
+The first log checks failed because new West objects arrived during the transfers. The copy
+script now uses one source file list for its copy and byte check. The corrected East run
+matched 17,259 compute logs and two approval archives with no differences. The corrected
+Central run matched 17,265 compute logs and two archives with no differences.
+
+The first East readback downloaded the logs but rejected valid `.tar` archive names. The fixed
+name check accepts a 64-character SHA-256 digest followed by `.tar`. A new East-only Job then
+downloaded 17,259 logs and checked both archive hashes. A Central-only Job downloaded 17,265
+logs and checked both archive hashes. Each Job configured only its destination endpoint. Both
+schedules now have `suspend: false` and a successful CronJob-owned manual run.

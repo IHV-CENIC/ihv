@@ -89,15 +89,17 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
         and East Pods downloaded and hashed both archives through only their destination
         endpoint. A separate probe read both the current and older object versions in each
         bucket, then removed only its test versions. The 17,251-object Dagster compute-log
-        copies are running as separate Central and East Jobs. Complete the
-        [destination-only log readback](storage/k8s/regional-s3-artifacts-readback.job.yaml)
-        and test regional reads during a West source outage. The 67,057-object, 188 GB S3
-        report prefix is outside the new suspended
-        [regional copy schedule](storage/k8s/regional-s3-artifacts.yaml); plan its independent
-        coverage before closing the broader artifact task. The ChirpStack archive has a
-        verified East CephFS copy. Qdrant has a verified East snapshot and a read-only restore
-        during a West Service outage. The separate Dagster East CephFS copy still needs full
-        readback. See the [regional S3 artifact record](storage/regional-s3-artifacts.md),
+        copies and full byte checks passed after the script fixed its source file list per run.
+        East matched 17,259 logs and Central matched 17,265 logs, with both approval archives
+        in each region. Separate destination-only Jobs downloaded 17,259 East and 17,265
+        Central logs and checked both archive hashes. Both daily
+        [regional copy schedules](storage/k8s/regional-s3-artifacts.yaml) are enabled. Test
+        regional reads during a West source outage. The 67,057-object, 188 GB S3 report prefix
+        is outside those schedules; plan its independent coverage before closing the broader
+        artifact task. The ChirpStack archive has a verified East CephFS copy. Qdrant has a
+        verified East snapshot and a read-only restore during a West Service outage. The
+        separate Dagster East CephFS copy still needs full readback. See the
+        [regional S3 artifact record](storage/regional-s3-artifacts.md),
         [Qdrant restore drill](storage/qdrant-east-snapshot-recovery.md), and September 17
         access evidence in `/tmp/ihv-regional-artifacts-20260917/`.
 

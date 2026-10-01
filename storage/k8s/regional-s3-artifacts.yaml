@@ -38,14 +38,18 @@ data:
       minimum="${entry#*:}"
       source="west:ihv-cenic/${prefix}"
       destination="dest:ihv-cenic/${prefix}"
-      source_count="$(rclone lsf "${source}" --recursive --files-only | wc -l | tr -d ' ')"
+      file_list="/tmp/source-files-${DEST_REGION}-${minimum}.txt"
+      rclone lsf "${source}" --recursive --files-only > "${file_list}"
+      source_count="$(wc -l < "${file_list}" | tr -d ' ')"
       [ "${source_count}" -ge "${minimum}" ] || {
         echo "${prefix} has fewer than ${minimum} source objects." >&2
         exit 1
       }
       rclone copy "${source}" "${destination}" \
-        --transfers 8 --checkers 16 --retries 3 --low-level-retries 5
-      rclone check "${source}" "${destination}" --download --one-way --checkers 16
+        --files-from "${file_list}" --transfers 8 --checkers 16 \
+        --retries 3 --low-level-retries 5
+      rclone check "${source}" "${destination}" \
+        --files-from "${file_list}" --download --one-way --checkers 16
       echo "${DEST_REGION} ${prefix}: ${source_count} source objects copied and compared"
     done
 ---
@@ -59,7 +63,7 @@ metadata:
 spec:
   schedule: "37 5 * * *"
   timeZone: Etc/UTC
-  suspend: true
+  suspend: false
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600
   successfulJobsHistoryLimit: 2
@@ -120,7 +124,7 @@ metadata:
 spec:
   schedule: "47 5 * * *"
   timeZone: Etc/UTC
-  suspend: true
+  suspend: false
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600
   successfulJobsHistoryLimit: 2
