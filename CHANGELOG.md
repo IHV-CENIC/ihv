@@ -32,6 +32,12 @@
 - Extend the Dagster East artifact copy and readback deadlines after the first 51.8 GiB copy
   timed out before publishing its 85,472-file receipt. Keep the daily schedule suspended
   pending a completed retry and East-only readback.
+- Scope Dagster East checksum checks to receipt files. The retry copied 86,381 paths but failed
+  before receipt publication; East path parity passed, and full hash readback remains open.
+- Recheck regional S3 access. The existing namespace credential authenticated to West, Central,
+  and East. Create versioned tenant buckets in Central and East, copy and compare both approval
+  archives, and pass Central and East archive readback. Deploy suspended regional log and
+  approval copy schedules while the remaining readback is in progress.
 - Confirm the full Mac Studio checksum audit after the July 3 path alignment: 506,094 raw and
   242,892 sorted files matched S3 with zero differences. The cluster deadman reported no failed
   checks after the audit completed.

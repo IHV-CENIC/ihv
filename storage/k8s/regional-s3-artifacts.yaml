@@ -1,0 +1,172 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: regional-s3-artifact-copy
+  namespace: ihv-cenic
+data:
+  copy.sh: |
+    #!/bin/ash
+    set -euo pipefail
+    umask 077
+    : "${AWS_ACCESS_KEY_ID:?Missing S3 access key}"
+    : "${AWS_SECRET_ACCESS_KEY:?Missing S3 secret key}"
+    : "${S3_ENDPOINT_URL:?Missing West S3 endpoint}"
+    case "${S3_ENDPOINT_URL}" in
+      http://rook-ceph-rgw-nautiluss3.rook|https://s3-west.nrp-nautilus.io) ;;
+      *) echo "Expected the West S3 source endpoint." >&2; exit 1 ;;
+    esac
+    case "${DEST_REGION:?Missing destination region}" in
+      central|east) ;;
+      *) echo "Expected Central or East destination." >&2; exit 1 ;;
+    esac
+    export HOME=/tmp XDG_CACHE_HOME=/tmp RCLONE_CONFIG=/tmp/rclone.conf
+    : > "${RCLONE_CONFIG}"
+    export RCLONE_CONFIG_WEST_TYPE=s3 RCLONE_CONFIG_WEST_PROVIDER=Other
+    export RCLONE_CONFIG_WEST_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID}"
+    export RCLONE_CONFIG_WEST_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY}"
+    export RCLONE_CONFIG_WEST_ENDPOINT="${S3_ENDPOINT_URL}"
+    export RCLONE_CONFIG_WEST_NO_CHECK_BUCKET=true
+    export RCLONE_CONFIG_DEST_TYPE=s3 RCLONE_CONFIG_DEST_PROVIDER=Other
+    export RCLONE_CONFIG_DEST_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID}"
+    export RCLONE_CONFIG_DEST_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY}"
+    export RCLONE_CONFIG_DEST_ENDPOINT="https://s3-${DEST_REGION}.nrp-nautilus.io"
+    export RCLONE_CONFIG_DEST_NO_CHECK_BUCKET=true
+    for entry in \
+      IHV_UPLOAD/_dagster_artifacts/map-ingestion/compute-logs:17251 \
+      IHV/BACKUPS/direct-odm-state/v1:2; do
+      prefix="${entry%:*}"
+      minimum="${entry#*:}"
+      source="west:ihv-cenic/${prefix}"
+      destination="dest:ihv-cenic/${prefix}"
+      source_count="$(rclone lsf "${source}" --recursive --files-only | wc -l | tr -d ' ')"
+      [ "${source_count}" -ge "${minimum}" ] || {
+        echo "${prefix} has fewer than ${minimum} source objects." >&2
+        exit 1
+      }
+      rclone copy "${source}" "${destination}" \
+        --transfers 8 --checkers 16 --retries 3 --low-level-retries 5
+      rclone check "${source}" "${destination}" --download --one-way --checkers 16
+      echo "${DEST_REGION} ${prefix}: ${source_count} source objects copied and compared"
+    done
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: regional-s3-artifacts-central
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  schedule: "37 5 * * *"
+  timeZone: Etc/UTC
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 43200
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/arch: amd64
+            topology.kubernetes.io/region: us-west
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            runAsGroup: 0
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: copy
+              image: rclone/rclone:1.75.0
+              imagePullPolicy: IfNotPresent
+              command: [/bin/ash, /scripts/copy.sh]
+              env:
+                - name: DEST_REGION
+                  value: central
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom: { secretKeyRef: { name: s3-credentials, key: AWS_ACCESS_KEY_ID } }
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    { secretKeyRef: { name: s3-credentials, key: AWS_SECRET_ACCESS_KEY } }
+                - name: S3_ENDPOINT_URL
+                  valueFrom: { secretKeyRef: { name: s3-credentials, key: S3_ENDPOINT_URL } }
+              resources:
+                requests: { cpu: "1", memory: 1Gi }
+                limits: { cpu: "1", memory: 1Gi }
+              volumeMounts:
+                - name: script
+                  mountPath: /scripts
+                  readOnly: true
+          volumes:
+            - name: script
+              configMap:
+                name: regional-s3-artifact-copy
+                defaultMode: 0555
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: regional-s3-artifacts-east
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  schedule: "47 5 * * *"
+  timeZone: Etc/UTC
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 43200
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/arch: amd64
+            topology.kubernetes.io/region: us-west
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            runAsGroup: 0
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: copy
+              image: rclone/rclone:1.75.0
+              imagePullPolicy: IfNotPresent
+              command: [/bin/ash, /scripts/copy.sh]
+              env:
+                - name: DEST_REGION
+                  value: east
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom: { secretKeyRef: { name: s3-credentials, key: AWS_ACCESS_KEY_ID } }
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    { secretKeyRef: { name: s3-credentials, key: AWS_SECRET_ACCESS_KEY } }
+                - name: S3_ENDPOINT_URL
+                  valueFrom: { secretKeyRef: { name: s3-credentials, key: S3_ENDPOINT_URL } }
+              resources:
+                requests: { cpu: "1", memory: 1Gi }
+                limits: { cpu: "1", memory: 1Gi }
+              volumeMounts:
+                - name: script
+                  mountPath: /scripts
+                  readOnly: true
+          volumes:
+            - name: script
+              configMap:
+                name: regional-s3-artifact-copy
+                defaultMode: 0555

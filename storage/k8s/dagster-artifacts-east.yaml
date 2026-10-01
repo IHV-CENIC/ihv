@@ -120,7 +120,8 @@ spec:
                     echo "Dagster source changed during the copy; retry later." >&2
                     exit 1
                   }
-                  rclone md5sum "${backup_root}/current" -C "${receipt_tmp}"
+                  rclone md5sum "${backup_root}/current" \
+                    --files-from "${file_list}" -C "${receipt_tmp}"
                   check_free_space
                   mv -- "${receipt_tmp}" "${receipt}"
                   printf '%s\n' "${run_id}" > "${backup_root}/latest-success.new"

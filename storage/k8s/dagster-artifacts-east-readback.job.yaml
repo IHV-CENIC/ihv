@@ -47,7 +47,20 @@ spec:
                 '^[0-9]{8}T[0-9]{6}Z-[a-z0-9-]+$'
               receipt="/backup/receipts/${run_id}.md5"
               test -s "${receipt}"
-              rclone md5sum /backup/current -C "${receipt}"
+              file_list=/tmp/dagster-receipt-files
+              awk '
+                length($0) < 35 || substr($0, 33, 2) != "  " ||
+                  substr($0, 1, 32) !~ /^[0-9a-f]+$/ { exit 1 }
+                { print substr($0, 35) }
+              ' "${receipt}" > "${file_list}"
+              receipt_files="$(wc -l < "${file_list}" | tr -d ' ')"
+              # Match the copy Job's checked recovery floor.
+              [ "${receipt_files}" -ge 50000 ] || {
+                echo "Dagster East receipt is below the source recovery floor." >&2
+                exit 1
+              }
+              rclone md5sum /backup/current --files-from "${file_list}" \
+                -C "${receipt}"
               echo "East-only Dagster readback verified receipt ${run_id}."
           resources:
             requests:

@@ -20,7 +20,9 @@ The accepted [regional storage policy](regional-storage-policy.md) prefers West 
 compute and primary storage, with independent copies in other regions. Primary sensor storage
 and Dagster are operating on West. See the
 [verified operational status](operational-status-2026-09-15.md) for current health, placement
-exceptions, and next steps. Regional failover tests remain pending.
+exceptions, and next steps. Regional failover tests remain pending. The
+[regional S3 artifact record](regional-s3-artifacts.md) tracks the tenant-owned Central and
+East buckets, approval archive readback, and suspended log-copy schedules.
 
 ## Historical migration docs
 
@@ -72,17 +74,19 @@ into `/home/shared/ihv-data/IHV_UPLOAD/` on CephFS. It does not walk the entire 
 
 ## Kubernetes manifests (`storage/k8s/`)
 
-| File                                     | Purpose                                                    |
-| ---------------------------------------- | ---------------------------------------------------------- |
-| `ihv-data-cephfs-pvc.yaml`               | 10 TiB RWX CephFS PVC (`ihv-data-cephfs`)                  |
-| `cephfs-webdav.yaml`                     | rclone WebDAV server exposing the PVC over HTTPS           |
-| `cephfs-webdav-credentials.yaml.example` | Credential secret scaffold (copy → fill → apply)           |
-| `s3-to-cephfs-cronjob.yaml`              | Nightly S3 → CephFS sync, Lease lock, and free-space alert |
-| `seed-ihv-data-cephfs-from-s3.job.yaml`  | One-time full-bucket S3 → CephFS seed Job                  |
-| `check-s3-mirror.job.yaml`               | Small S3 read probe Job for validating the mirrored prefix |
-| `notebook-cephfs-pvc.yaml`               | 100 GiB CephFS PVC for JupyterHub notebooks                |
-| `notebook-cephfs-transfer-pod.yaml`      | Helper pod that mounts notebook PVC at `/pvc`              |
-| `storage-copy-pod.yaml`                  | Ephemeral pod for ad-hoc data copies between PVCs          |
+| File                                      | Purpose                                                    |
+| ----------------------------------------- | ---------------------------------------------------------- |
+| `ihv-data-cephfs-pvc.yaml`                | 10 TiB RWX CephFS PVC (`ihv-data-cephfs`)                  |
+| `cephfs-webdav.yaml`                      | rclone WebDAV server exposing the PVC over HTTPS           |
+| `cephfs-webdav-credentials.yaml.example`  | Credential secret scaffold (copy → fill → apply)           |
+| `s3-to-cephfs-cronjob.yaml`               | Nightly S3 → CephFS sync, Lease lock, and free-space alert |
+| `seed-ihv-data-cephfs-from-s3.job.yaml`   | One-time full-bucket S3 → CephFS seed Job                  |
+| `check-s3-mirror.job.yaml`                | Small S3 read probe Job for validating the mirrored prefix |
+| `regional-s3-artifacts.yaml`              | Suspended Central and East log and approval copy schedules |
+| `regional-s3-artifacts-readback.job.yaml` | Destination-only log and approval readback Jobs            |
+| `notebook-cephfs-pvc.yaml`                | 100 GiB CephFS PVC for JupyterHub notebooks                |
+| `notebook-cephfs-transfer-pod.yaml`       | Helper pod that mounts notebook PVC at `/pvc`              |
+| `storage-copy-pod.yaml`                   | Ephemeral pod for ad-hoc data copies between PVCs          |
 
 ### One-time cluster setup
 

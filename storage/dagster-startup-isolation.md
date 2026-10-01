@@ -95,6 +95,15 @@ retry publishes a receipt and the East-only readback passes. Neither the fixture
 copy proves the full East recovery set. The retained Central history, PostgreSQL run state, S3
 logs, and West outage behavior require separate checks.
 
+The September 30 retry copied 86,381 paths and wrote an unpublished source checksum receipt. It
+failed before receipt publication. Its Pod logs were unavailable when the failure was
+investigated. An East-only inventory found exactly 86,381 paths in both the receipt and
+`current/`, with no missing or extra paths. Path parity does not prove file content. An
+East-only full hash check against the unpublished receipt is running. The copy and readback
+manifests now limit checksum checks to the receipt's file list. This permits retained files
+outside a receipt without treating them as a failed copy. The daily schedule remains suspended
+until the full check, receipt publication, and separate East-only readback pass.
+
 ## Regional object access
 
 The September 15 access check found only a West endpoint in the local storage configuration.
@@ -116,15 +125,27 @@ unrelated secret contents.
 
 Unauthenticated requests to the documented West, East, and Central HTTPS endpoints returned
 HTTP 200. That proves endpoint response only. It does not prove tenant authentication, bucket
-access, or usable storage. Regional object-copy deployment remains blocked on tenant access. No
-credentials, buckets, workloads, or source files changed during this check.
+access, or usable storage. At that point, regional object-copy deployment was blocked on tenant
+access. No credentials, buckets, workloads, or source files changed during this check.
 
-Resume by obtaining an available public-pool credential through the portal. Verify
-authenticated bucket access and version support before deploying a bounded copy job. Then
-verify destination hashes and reads from a separate Pod without source access. Keep historical
-log completeness and independent object copies open. Existing approval backups on S3 and
-Pacific CephFS remain separate, verified coverage. Evidence is in
-`/tmp/ihv-regional-artifacts-20260917/`.
+The September 17 next step was to obtain a regional credential and verify authenticated bucket
+access. The September 30 API probe below superseded that access assumption: the existing Secret
+works in all three pools. Historical log completeness and independent object copies remain
+open. Existing approval backups on S3 and Pacific CephFS provide separate coverage. The
+September 17 evidence is in `/tmp/ihv-regional-artifacts-20260917/`.
+
+### September 30 portal recheck
+
+The authenticated portal now shows a Central S3 account with no buckets. East still reports
+temporary unavailability after Refresh. A namespace Pod used the existing `s3-credentials`
+Secret to list buckets through all three regional endpoints. West returned five buckets.
+Central and East each returned zero. The existing credential authenticates in each pool despite
+the East portal error. A tenant-owned Job created an `ihv-cenic` bucket in each destination and
+read back `Enabled` versioning. Two approval archives passed full copy comparisons in both
+regions. Separate Central and East Pods downloaded and hashed both archives through their
+destination endpoints. Dagster compute-log copying remains in progress. The suspended regional
+schedule and remaining checks are in the
+[regional S3 artifact record](regional-s3-artifacts.md).
 
 ## Deployment verification
 

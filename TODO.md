@@ -57,10 +57,12 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       [SE01 audit](sensors/chirpstack/reconciliation/se01-fport3-archive-audit-2026-09-29.md)
       and [Dragino guardrails](sensors/CHIRPSTACK.md).
 
-- [ ] Complete independent regional artifact copies and East-only readback. Finish the Dagster
-      East copy, verify its receipt from an East-only Pod, and then enable the daily schedule.
-      Verify regional object access and retained copies without administrator privileges.
-      Preserve historical logs and durable approval files.
+<!-- working-on: Complete independent regional artifact copies and East-only readback. Finish the Dagster East copy, verify its receipt from an East-only Pod, and then enable the daily schedule. Verify regional object access and retained copies without administrator privileges. Preserve historical logs and durable approval files. -->
+
+- [/] Complete independent regional artifact copies and East-only readback. Finish the Dagster
+  East copy, verify its receipt from an East-only Pod, and then enable the daily schedule.
+  Verify regional object access and retained copies without administrator privileges. Preserve
+  historical logs and durable approval files.
 
   - [ ] Finish Dagster historical artifact recovery and East readback. Startup isolation,
         separate-Pod S3 log reads, West worker recovery, and normal direct-ODM execution
@@ -70,30 +72,34 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
         dedicated 100 GiB East CephFS claim passed a West-to-East mount probe and a two-run
         version-retention fixture. The first full Job hit its six-hour deadline after copying
         85,472 East files and writing an unpublished source receipt. An 18-hour retry started
-        September 30 on West with 86,381 eligible files. Keep the daily schedule suspended
-        until that Job publishes a receipt and an East-only Pod verifies it. See
+        September 30 on West with 86,381 eligible files. It copied all 86,381 paths and wrote
+        an unpublished source receipt, then failed before publication. An East-only inventory
+        found the same 86,381 paths in the receipt and current copy. A full East-only hash
+        check is running. Keep the daily schedule suspended until a receipt is published and an
+        East-only Pod verifies it. See
         [startup isolation](storage/dagster-startup-isolation.md).
 
-  - [ ] Establish tenant-owned regional S3 access and deploy verified artifact copies. Existing
-        runtime credentials target West. The authenticated NRP portal now shows the West
-        account, but reports East temporarily unavailable. Sign-in is no longer the blocker.
-        The September 17 authenticated recheck found both East and Central unavailable in the
-        portal. All three existing S3 credential Secrets target West. Public HTTPS responses do
-        not prove authenticated regional access. Evidence:
-        `/tmp/ihv-regional-artifacts-20260917/`. Recheck public-pool access after recovery. The
-        September 29 IHV browser recheck reached the portal, but its S3 credential request
-        returned `unauthorized` even after Retry; current East and Central availability is
-        unverified. Use tenant-owned credentials, not administrator-only HA access. Deploy
-        separate destination jobs with retained versions and prove destination reads during
-        source unavailability. The ChirpStack archive now has a verified East CephFS copy, made
-        with a tenant-owned Job and read without West S3 credentials. A separate Dagster East
-        CephFS copy is being populated and still needs full readback. Other artifacts and
-        regional S3 access remain open. A Qdrant full snapshot now has an independent East
-        CephFS copy and an East-only restore with sampled search parity. The restore also
-        served reads while the West Qdrant Service had no endpoints. The daily copy is enabled.
-        Production routing and writer fencing remain open. See the
-        [Qdrant restore drill](storage/qdrant-east-snapshot-recovery.md). Keep historical logs
-        and durable approval files in scope.
+  - [ ] Establish tenant-owned regional S3 access and deploy verified artifact copies. Earlier
+        portal checks reported Central and East unavailable, and a September 29 credential
+        request returned `unauthorized`. That portal evidence did not test the S3 API. The
+        September 30 API probe showed that the existing `s3-credentials` Secret authenticates
+        to West, Central, and East. The same Secret created tenant-owned `ihv-cenic` buckets in
+        Central and East and read back `Enabled` versioning in both. The two West approval
+        archives passed full byte comparisons after copying to both regions. Separate Central
+        and East Pods downloaded and hashed both archives through only their destination
+        endpoint. A separate probe read both the current and older object versions in each
+        bucket, then removed only its test versions. The 17,251-object Dagster compute-log
+        copies are running as separate Central and East Jobs. Complete the
+        [destination-only log readback](storage/k8s/regional-s3-artifacts-readback.job.yaml)
+        and test regional reads during a West source outage. The 67,057-object, 188 GB S3
+        report prefix is outside the new suspended
+        [regional copy schedule](storage/k8s/regional-s3-artifacts.yaml); plan its independent
+        coverage before closing the broader artifact task. The ChirpStack archive has a
+        verified East CephFS copy. Qdrant has a verified East snapshot and a read-only restore
+        during a West Service outage. The separate Dagster East CephFS copy still needs full
+        readback. See the [regional S3 artifact record](storage/regional-s3-artifacts.md),
+        [Qdrant restore drill](storage/qdrant-east-snapshot-recovery.md), and September 17
+        access evidence in `/tmp/ihv-regional-artifacts-20260917/`.
 
 - [ ] Prove coordinated West-primary regional failover and return. Prioritize the core outcome:
       healthy West services, independent authoritative data copies, continued writes during
