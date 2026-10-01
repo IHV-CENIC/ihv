@@ -51,6 +51,8 @@ EXPECTED_CRONJOBS = {
     "map-postgis-native-reload-health",
     "map-stac-api-restart",
     "qdrant-restart",
+    "regional-s3-artifacts-central",
+    "regional-s3-artifacts-east",
     "thingsboard-native-postgres-backup",
 }
 
@@ -140,6 +142,27 @@ def test_east_archive_copy_has_independent_freshness_alert() -> None:
     assert rule["labels"]["severity"] == "critical"
     assert "> 10800" in rule["expr"]
     assert "absent(ihv:cronjob_last_success_time_seconds:max" in rule["expr"]
+
+
+@pytest.mark.parametrize(
+    "cronjob", ("regional-s3-artifacts-central", "regional-s3-artifacts-east")
+)
+def test_regional_s3_copy_alerts_cover_failure_staleness_and_deadline(cronjob: str) -> None:
+    """Keep each regional copy visible after its daily schedule is enabled."""
+
+    rules = _rule()["spec"]["groups"][0]["rules"]
+    last_failure = next(
+        rule
+        for rule in rules
+        if rule.get("record") == "ihv:cronjob_last_failed_start_time_seconds:max"
+    )
+    alerts = {rule["alert"]: rule for rule in rules if "alert" in rule}
+    stale = alerts["IHVCronJobLastSuccessStale"]["expr"]
+    deadline = alerts["IHVCronJobRunNearDeadline"]["expr"]
+    assert cronjob in last_failure["expr"]
+    assert stale.count(cronjob) == 3
+    assert "kube_cronjob_spec_suspend" in stale
+    assert cronjob in deadline
 
 
 def test_run_failure_deadline_and_cephfs_metrics_close_legacy_blind_spots() -> None:
@@ -237,7 +260,15 @@ def test_failure_logging_fixture_inherits_legacy_notification_suppression() -> N
     assert {"secretRef": {"name": "jhub-hub-restart-email", "optional": True}} in env_from
 
 
-@pytest.mark.parametrize("cronjob", ["influxdb-watchdog", "cvat-postgres-tls-health"])
+@pytest.mark.parametrize(
+    "cronjob",
+    [
+        "influxdb-watchdog",
+        "cvat-postgres-tls-health",
+        "regional-s3-artifacts-central",
+        "regional-s3-artifacts-east",
+    ],
+)
 def test_suspended_cronjob_freshness_with_real_prometheus(
     tmp_path: Path, cronjob: str
 ) -> None:
@@ -254,6 +285,7 @@ def test_suspended_cronjob_freshness_with_real_prometheus(
     rule_file.write_text(yaml.safe_dump({"groups": [{"name": "freshness", "rules": [alert]}]}))
     namespace = "ihv-cenic"
     labels = f'namespace="{namespace}",cronjob="{cronjob}"'
+    stale_age = "144000+0x12" if cronjob.startswith("regional-s3-") else "36000+0x12"
     cases = [
         ("active", labels, "0+0x12", True),
         ("suspended", labels, "1+0x12", False),
@@ -268,7 +300,7 @@ def test_suspended_cronjob_freshness_with_real_prometheus(
         series = [
             {
                 "series": f"ihv:cronjob_last_success_age_seconds:max{{{labels}}}",
-                "values": "36000+0x12",
+                "values": stale_age,
             }
         ]
         if suspended_labels is not None:

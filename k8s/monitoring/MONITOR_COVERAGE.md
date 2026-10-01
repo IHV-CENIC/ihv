@@ -41,7 +41,11 @@ execution. Near-deadline warnings remain Prometheus diagnostics and do not trigg
 email. Latest-run failures and last-success outages retain notification ownership.
 
 `IHVCronJobLastSuccessStale` is authoritative for scheduled-service outages. Its grace window
-for a CronJob that has never succeeded equals the listed maximum age.
+for a CronJob that has never succeeded equals the listed maximum age. Suspension suppresses the
+alert but does not reset the creation-time grace clock. If a CronJob has no recorded success
+after 30 hours of suspension, the regional S3 copy alert fires as soon as the schedule is
+enabled. This intentionally reports that no CronJob-owned copy has succeeded yet. Check its
+first run and clear the alert with a verified success.
 
 | Namespace         | CronJob                                 | Schedule         | Maximum last-success age             | Prior/custom monitor                                                  |
 | ----------------- | --------------------------------------- | ---------------- | ------------------------------------ | --------------------------------------------------------------------- |
@@ -65,6 +69,8 @@ for a CronJob that has never succeeded equals the listed maximum age.
 | `nrp-thingsboard` | `influxdb-standby-reconcile`            | Hourly           | 3 hours                              | InfluxDB chart reconciliation path                                    |
 | `ihv-cenic`       | `direct-odm-state-backup-s3`            | Daily 09:11 UTC  | 30 hours                             | Verified S3 approval and history archive                              |
 | `ihv-cenic`       | `direct-odm-state-backup-pacific`       | Daily 09:21 UTC  | 30 hours                             | Verified Pacific approval and history archive                         |
+| `ihv-cenic`       | `regional-s3-artifacts-central`         | Daily 05:37 UTC  | 30 hours                             | Suspended until regional log and approval readback passes             |
+| `ihv-cenic`       | `regional-s3-artifacts-east`            | Daily 05:47 UTC  | 30 hours                             | Suspended until regional log and approval readback passes             |
 | `ihv-cenic`       | `jhub-proxy-restart`                    | Daily            | 30 hours                             | Wrapper SMTP and S3 diagnostics                                       |
 | `nrp-thingsboard` | `influxdb-backup`                       | Daily            | 30 hours                             | InfluxDB chart backup path                                            |
 | `nrp-thingsboard` | `influxdb-backup-central`               | Daily            | 30 hours                             | InfluxDB chart backup path                                            |

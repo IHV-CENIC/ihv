@@ -14,6 +14,15 @@ objects. It does not by itself set a retention period. A separate tenant-owned p
 current and older versions in each bucket, then removed its exact test versions. Both CronJobs
 are suspended pending first-run verification.
 
+The [CronJob reliability rules](../k8s/monitoring/ihv-cronjob-alerts.yaml) include both copy
+schedules. After they are enabled, the rules alert on a terminal failure, a run near its
+deadline, or more than 30 hours without success. Suspension suppresses stale-success alerts.
+Suspension does not reset that 30-hour clock. If a CronJob has no recorded success when it is
+enabled, the stale alert can fire until its first successful owned Job. Check the live
+`status.lastSuccessfulTime` and watch the first scheduled run. The September 30 rule update
+loaded in Prometheus: its live rules API listed both regional names in the failure recording
+rule, stale-success alert, and near-deadline alert.
+
 The ConfigMap and both suspended CronJobs were applied in the namespace on September 30. The
 live CronJobs read back `suspend: true`. Reapply the maintained manifest after changes:
 

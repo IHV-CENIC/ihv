@@ -38,6 +38,8 @@
   and East. Create versioned tenant buckets in Central and East, copy and compare both approval
   archives, and pass Central and East archive readback. Deploy suspended regional log and
   approval copy schedules while the remaining readback is in progress.
+- Add the Central and East S3 copy schedules to CronJob failure, 30-hour freshness, and
+  near-deadline alerts. Verify the updated rules through the live Prometheus API.
 - Confirm the full Mac Studio checksum audit after the July 3 path alignment: 506,094 raw and
   242,892 sorted files matched S3 with zero differences. The cluster deadman reported no failed
   checks after the audit completed.
