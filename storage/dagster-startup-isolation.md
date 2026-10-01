@@ -107,13 +107,12 @@ until the full check, receipt publication, and separate East-only readback pass.
 ## Regional object access
 
 The September 15 access check found only a West endpoint in the local storage configuration.
-The namespace has no dedicated East or Central S3 credential Secret. The
-[NRP S3 guide](https://nrp.ai/documentation/userdocs/storage/ceph-s3/) lists independent public
-West, Central, and East endpoints, with credentials available through the tenant portal. The
-September 16 browser check found an authenticated West account. The portal reports East
-temporarily unavailable. Sign-in is no longer the blocker. No credentials were changed. Do not
-use the administrator-only HA pool as a dependency. Prepare separate destination jobs and
-verify credentials, version retention, and reads from each independent copy before rollout.
+The namespace has no dedicated East or Central S3 credential Secret. That did not establish a
+need for separate credentials. The existing `s3-credentials` Secret later authenticated to the
+independent West, Central, and East endpoints through the S3 API. The
+[NRP S3 guide](https://nrp.ai/documentation/userdocs/storage/ceph-s3/) lists those public
+endpoints. The portal's East error did not prevent S3 API access. The tenant-owned regional
+copies and readbacks use the same Secret. They do not depend on the administrator-only HA pool.
 
 ### September 17 access recheck
 
@@ -143,8 +142,8 @@ Central and East each returned zero. The existing credential authenticates in ea
 the East portal error. A tenant-owned Job created an `ihv-cenic` bucket in each destination and
 read back `Enabled` versioning. Two approval archives passed full copy comparisons in both
 regions. Separate Central and East Pods downloaded and hashed both archives through their
-destination endpoints. Dagster compute-log copying remains in progress. The suspended regional
-schedule and remaining checks are in the
+destination endpoints. The October 1 log copies and destination-only readbacks passed, and both
+regional schedules were enabled. The remaining checks are in the
 [regional S3 artifact record](regional-s3-artifacts.md).
 
 ## Deployment verification
