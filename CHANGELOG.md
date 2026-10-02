@@ -2,6 +2,9 @@
 
 ## 2026-10-01
 
+- Prefer West for reference ingest, S3-to-CephFS sync, free-space health, and nightly sorting.
+  Keep node exclusions and resource needs. Three placement probes reached West, and the real
+  free-space health Job passed there. Reference ingest still needs GPU admission proof.
 - Verify all 86,381 files in the East Dagster copy against the unpublished source receipt.
   Publish that exact receipt under lock, check it from a fresh East-only Pod, and enable the
   daily schedule. Track S3 reports, retained Central history, West outage reads, and the first

@@ -45,14 +45,22 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
-- [ ] Finish West compute preference for normal sensor, backup, and monitoring workloads. Audit
-      remaining normal services and jobs, then verify admitted regions after each rollout.
-      Sensor API, ThingsBoard application services, Kafka, ZooKeeper, Valkey, TimescaleDB,
-      proxy, bridge, Qdrant with colocated MCP, and the tested scheduled jobs have passed West
-      placement checks. Node-review execution and its overdue exclusions remain open above.
-      Preserve regional mirrors, hardware constraints, quorum, and PVC identities. Roll quorum
-      members one at a time and verify replication before continuing. See the
-      [operational checkpoint](storage/operational-status-2026-09-15.md).
+<!-- working-on: Finish West compute preference for normal sensor, backup, and monitoring workloads. -->
+
+- [/] Finish West compute preference for normal sensor, backup, and monitoring workloads. Audit
+  remaining normal services and jobs, then verify admitted regions after each rollout. Sensor
+  API, ThingsBoard application services, Kafka, ZooKeeper, Valkey, TimescaleDB, proxy, bridge,
+  Qdrant with colocated MCP, and the tested scheduled jobs have passed West placement checks.
+  Node-review execution and its overdue exclusions remain open above. Preserve regional
+  mirrors, hardware constraints, quorum, and PVC identities. Roll quorum members one at a time
+  and verify replication before continuing. Four remaining normal CronJobs now prefer West.
+  Three resource-matched probes reached West, and a real CephFS health Job completed there.
+  Reference ingest could not get an eligible GPU during two bounded probes. Its prior natural
+  Job reached West before this rollout but failed when the device plugin reported a lost GPU.
+  Verify a new Pod's admission and Job result, plus the next natural sorter and S3-to-CephFS
+  runs, before closing this task. See the
+  [October 1 placement record](storage/west-compute-preference-2026-10-01.md) and
+  [operational checkpoint](storage/operational-status-2026-09-15.md).
 
 - [ ] Prepare West primary storage and independent database, object, and filesystem replicas.
       See the [remaining workload inventory](storage/regional-workload-inventory.md). Map and
@@ -183,6 +191,12 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       transfer jobs, application controls, and database replication.
 
 ### 3. Maintenance and other active project work
+
+- [ ] Diagnose the intermittent Dagster restart contract-test timeout under the full suite. The
+      first October 1 `make test` stopped after 1,629 passes and 19 skips when the
+      `strategy_changed_before_restart` shell case exceeded its 10-second limit. Ten focused
+      runs passed in 2.5–5.5 seconds, and the next full run passed. Build a repeatable
+      load-sensitive check before changing the test timeout or the restart script.
 
 - [ ] Check whether one declared CronJob inventory can keep monitoring lists in step. The
       backup deadman required edits to two alert owner regexes, the coverage table, and test

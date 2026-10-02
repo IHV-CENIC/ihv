@@ -46,6 +46,22 @@ def test_reference_cronjob_syncs_s3_then_runs_incremental_indexing() -> None:
 
     pod = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
     assert "hostAliases" not in pod
+    assert pod["affinity"]["nodeAffinity"][
+        "preferredDuringSchedulingIgnoredDuringExecution"
+    ] == [
+        {
+            "weight": 100,
+            "preference": {
+                "matchExpressions": [
+                    {
+                        "key": "topology.kubernetes.io/region",
+                        "operator": "In",
+                        "values": ["us-west"],
+                    }
+                ]
+            },
+        }
+    ]
     assert pod["affinity"]["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][
         "nodeSelectorTerms"
     ][0]["matchExpressions"] == [

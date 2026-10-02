@@ -49,6 +49,22 @@ def test_cephfs_cronjobs_avoid_node_with_observed_startup_failures() -> None:
     for name in ("ihv-s3-to-cephfs-nightly", "ihv-cephfs-free-space-health"):
         pod_spec = _cronjob(name)["spec"]["jobTemplate"]["spec"]["template"]["spec"]
         assert pod_spec["affinity"]["nodeAffinity"][
+            "preferredDuringSchedulingIgnoredDuringExecution"
+        ] == [
+            {
+                "weight": 100,
+                "preference": {
+                    "matchExpressions": [
+                        {
+                            "key": "topology.kubernetes.io/region",
+                            "operator": "In",
+                            "values": ["us-west"],
+                        }
+                    ]
+                },
+            }
+        ]
+        assert pod_spec["affinity"]["nodeAffinity"][
             "requiredDuringSchedulingIgnoredDuringExecution"
         ]["nodeSelectorTerms"][0]["matchExpressions"] == [
             {

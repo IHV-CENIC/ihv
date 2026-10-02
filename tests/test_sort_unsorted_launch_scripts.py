@@ -6,8 +6,71 @@ import os
 import subprocess
 from pathlib import Path
 
+import yaml
+
 from shell_script_test_support import read_lines, write_executable
 from sort_unsorted_launch_support import build_env, setup_sort_unsorted_repo
+
+
+def test_nightly_sorter_keeps_west_preference_with_optional_node_exclusion(
+    tmp_path: Path,
+) -> None:
+    """An added hostname exclusion must keep the nightly West preference."""
+
+    manifest = tmp_path / "sort-unsorted-cronjob.yaml"
+    manifest.write_text(
+        Path("mcp/k8s/sort-unsorted-cronjob.yaml").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    env = os.environ.copy()
+    env["SORT_UNSORTED_AVOID_NODES"] = "test-node.example.org"
+    proc = subprocess.run(
+        [
+            "/bin/bash",
+            "-c",
+            'source "$1"; source "$2"; sort_unsorted_patch_rendered_manifest "$3"',
+            "bash",
+            "mcp/scripts/sort_unsorted_common.sh",
+            "mcp/scripts/sort_unsorted_manifest.sh",
+            str(manifest),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert proc.returncode == 0, proc.stderr
+    pod = yaml.safe_load(manifest.read_text(encoding="utf-8"))["spec"]["jobTemplate"]["spec"][
+        "template"
+    ]["spec"]
+    affinity = pod["affinity"]["nodeAffinity"]
+    assert affinity["preferredDuringSchedulingIgnoredDuringExecution"] == [
+        {
+            "weight": 100,
+            "preference": {
+                "matchExpressions": [
+                    {
+                        "key": "topology.kubernetes.io/region",
+                        "operator": "In",
+                        "values": ["us-west"],
+                    }
+                ]
+            },
+        }
+    ]
+    assert affinity["requiredDuringSchedulingIgnoredDuringExecution"] == {
+        "nodeSelectorTerms": [
+            {
+                "matchExpressions": [
+                    {
+                        "key": "kubernetes.io/hostname",
+                        "operator": "NotIn",
+                        "values": ["test-node.example.org"],
+                    }
+                ]
+            }
+        ]
+    }
 
 
 def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
