@@ -33,7 +33,7 @@ fi
 kafka_json=$(kubectl -n "$namespace" get statefulset thingsboard-native-kafka -o json)
 jq -e '(.status.readyReplicas // 0) == .spec.replicas' <<<"$kafka_json" >/dev/null
 
-for statefulset in thingsboard-native-zookeeper thingsboard-native-valkey-v2; do
+for statefulset in thingsboard-native-zookeeper thingsboard-native-valkey-v3; do
   kubectl -n "$namespace" rollout status "statefulset/$statefulset" --timeout=2m
 done
 for deployment in core rule-engine js http mqtt coap web-ui gateway; do

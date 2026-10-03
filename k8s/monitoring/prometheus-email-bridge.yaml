@@ -195,7 +195,7 @@ spec:
                 - name: FAILURE_ALERT_AUDIT_REQUIRED
                   value: "1"
                 - name: FAILURE_ALERT_AUDIT_URL
-                  value: http://map-sensor-ingestion.ihv-cenic.svc.cluster.local:8080/chirpstack-integration?event=alert_delivery
+                  value: http://ihv-alert-audit.ihv-cenic.svc:8080/chirpstack-integration?event=alert_delivery
                 - name: FAILURE_ALERT_AUDIT_TOKEN
                   valueFrom:
                     secretKeyRef:

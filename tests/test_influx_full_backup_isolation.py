@@ -36,8 +36,19 @@ def test_full_backup_jobs_have_independent_pvc_dependencies():
         scripts.add(container["args"][0])
         if claim == "influx-backup":
             assert pod["nodeSelector"] == {"topology.kubernetes.io/region": "us-west"}
+            excluded = pod["affinity"]["nodeAffinity"][
+                "requiredDuringSchedulingIgnoredDuringExecution"
+            ]["nodeSelectorTerms"][0]["matchExpressions"]
+            assert excluded == [
+                {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "NotIn",
+                    "values": ["bw6600-01.ts.fresnostate.edu"],
+                }
+            ]
         else:
             assert pod["nodeSelector"] == {"kubernetes.io/hostname": "nrp-c16.nysernet.org"}
+            assert "affinity" not in pod
     assert claims == {"influx-backup", "influx-backup-central"}
     assert len(scripts) == 1
 

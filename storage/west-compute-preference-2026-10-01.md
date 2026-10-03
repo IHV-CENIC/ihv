@@ -55,3 +55,109 @@ node now has a remediation `NoSchedule` taint.
 The older West assignment does not prove admission after the rollout or a successful ingest
 run. Keep the task open until a new Pod reaches a node and its Job result is checked. Evidence
 for this recheck is in `/tmp/ihv-reference-admission-20261001/`.
+
+## October 1 evening recheck
+
+Observed October 1 at 22:07–22:14 Pacific (October 2 at 05:07–05:14 UTC). The live audit
+covered both namespaces again. Normal sensor, backup, and monitoring templates retain their
+West preference or existing West placement constraints. Regional mirrors and hardware
+constraints remain in place. MCP uses Pod affinity to stay with Qdrant. CVAT, map UI,
+JupyterHub, WebDAV, and their restart jobs remain outside this slice. No source or live
+placement configuration changed during this recheck.
+
+The new natural sync Job, `ihv-s3-to-cephfs-nightly-29848440`, reached
+`k8s-haosu-24.sdsc.optiputer.net` in West. Its Pod remained Pending more than three hours after
+assignment. Neither init container started. Events report a CSI mount failure on the Pacific
+`ihv-data-cephfs` claim. The latest event says an operation with the volume ID already exists.
+The sync lease was absent, consistent with the lock container not starting. West assignment
+proves scheduling, but this Job has not proved successful execution.
+
+The 21:00 and 22:00 Pacific free-space health Jobs also failed with `DeadlineExceeded`. The
+latter Pod reported a mount timeout, followed by an existing-operation error, before its
+five-minute deadline. Kubernetes deleted that Pod. These events establish the startup failure,
+but do not establish its underlying CSI or storage cause.
+
+An existing WebDAV Pod on `k8s-usra-01.calit2.optiputer.net` returned directory metadata and a
+short directory listing from the same mounted claim within a ten-second bound. This check does
+not prove new-Pod mount recovery or full filesystem health. A new read-only health Job,
+`ihv-west-cephfs-health-20261001b`, reached `k8s-chase-ci-01.calit2.optiputer.net` in West. It
+reported the same mount timeout and existing-operation error. No container started. The Job
+failed at 22:14:37 Pacific with `DeadlineExceeded`. This reproduces fresh-Pod startup failure
+on a second West node. The diagnostic Job was removed after its terminal state and events were
+saved.
+
+A new reference probe copied the current node selector, affinity, and indexer resources. It
+requested one GPU, 4 CPUs, and 10 GiB of memory, with the original limits. It remained
+unschedulable for 122 seconds. Events reported GPU, CPU, and memory shortages, taints, and
+unschedulable nodes. The probe was removed. No new reference Job ran. The prior failed Job
+remains the only retained natural run.
+
+The retained sorter Job, `ihv-sort-unsorted-nightly-29847360`, completed on Central before the
+preference rollout. It cannot verify admission after that rollout. The next natural sorter and
+reference runs are due at 01:00 and 04:00 Pacific on October 2. No overlapping manual sorter or
+sync Job was started.
+
+The placement task remains open. Fresh reference admission, its Job result, the next sorter
+result, and successful natural sync execution remain unverified. The TODO now tracks fresh-Pod
+CephFS recovery and the observed West snapshot-check failures separately. The focused manifest
+and helper checks passed all 34 tests. Repository lint passed, including Mypy and prose checks.
+Only evidence and task records changed. Semantic code review was skipped because no runtime
+contract or configuration changed.
+
+Evidence: `/tmp/ihv-west-task-20261001-recheck/` contains the immutable slice baseline, both
+namespace inventories, node labels, Pod states, events, probe configuration, and the
+existing-mount read result.
+
+## October 2 reference-ingest result
+
+The October 2 natural Job, `ihv-reference-ingest-nightly-29848980`, completed at 04:08:44
+Pacific (11:08:44 UTC). Its Pod, `ihv-reference-ingest-nightly-29848980-8kwkx`, ran on
+`ry-gpu-15.sdsc.optiputer.net`. Fresh node labels identify that node as `us-west`. The Job
+belongs to the current CronJob and was created after the preference rollout.
+
+The admitted Pod retained the configured node selector, affinity, and resource values. The
+indexer requested one GPU, 4 CPUs, and 10 GiB of memory. Its limits remained one GPU, 4 CPUs,
+and 12 GiB of memory. Admission also supplied ephemeral-storage defaults. Both init containers
+and the indexer exited zero. The sync completed, and the payload-index setup reported both
+keyword indexes. The indexer reported `processed=0, skipped=744, failed=0`.
+
+This natural run proves GPU allocation, West placement, and incremental execution after the
+rollout. It clears the earlier reference-ingest admission blocker. All PDFs were unchanged, so
+this run does not prove fresh embedding throughput or GPU utilization. The indexer log contains
+ONNX Runtime execution-provider warnings about node assignment and CPU shape operations. Those
+warnings remain in the saved log. This record does not claim a warning-free run or a measured
+performance result.
+
+The retry check did not create another probe or ingest Job. The TODO now removes the reference
+admission requirement from the remaining placement proof. Sorter and S3-to-CephFS proof remain
+open. No runtime configuration changed. The existing October 1 record and its pending recovery
+work remain intact.
+
+Evidence: `/tmp/ihv-reference-retry-20261002/` contains the pre-edit baseline, current CronJob,
+Job ownership and terminal state, admitted Pod, current node labels, and all three container
+logs. Evidence assertions verified ownership, configured resource parity, West placement, zero
+exit codes, and the incremental summary.
+
+## October 2 sorter and sync recheck
+
+The next natural sorter Job, `ihv-sort-unsorted-nightly-29848800`, reached
+`cph-dgx-node9.humboldt.edu` in West. At 11:00:13 Pacific it reached its ten-hour deadline
+without starting its application container. The Job reports `FailureTarget` with
+`DeadlineExceeded`. At the 12:21 Pacific recheck, one Pod remained terminating. The sync Job,
+`ihv-s3-to-cephfs-nightly-29848440`, remained active on West after seventeen hours. Neither
+init container had started. Its latest event reports an existing CSI operation for the claim.
+The three retained hourly health Jobs also failed at their five-minute deadlines.
+
+These results verify sorter and sync scheduling on West. They do not verify successful
+execution. The original resource needs, exclusions, images, claims, and schedules remain
+unchanged. The placement task remains in progress until usable filesystem access and natural
+sorter and sync results pass.
+
+A fresh read-only Pod on the existing West WebDAV node mounted `ihv-data-cephfs` and started.
+Its Python process then stalled on a directory read, with kernel disk-wait state and
+`iterate_dir` as its wait channel. The existing WebDAV read returned directory metadata but not
+a directory listing. This extends the recovery scope beyond new-Pod mount failures. See the
+[October 2 incident](../k8s/monitoring/incidents/2026-10-02-pacific-cephfs-read.md).
+
+Evidence: `/tmp/ihv-west-placement-20261002/` contains the immutable dirty baseline, current
+CronJobs, Jobs, Pods, node labels, claim identity, events, and read-only probe records.

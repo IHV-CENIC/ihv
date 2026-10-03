@@ -21,6 +21,13 @@ notification owners. Both owners also require the authenticated PostgreSQL deliv
 That path archives every SMTP message under its UUID/`Message-ID` as `prepared` and then
 `smtp-accepted`.
 
+The October 3 recovery moved the cluster bridge to independent audit storage. Natural runs
+passed, and 17 actual SMTP-accepted records match West and East. The public audit path is
+qualified, and the Studio monitor is deployed. Its natural run passed all five external checks.
+Exact synthetic audit writes reached West and East, with notification state retained. Archive
+heartbeat checks still use the unavailable Map API. See the
+[audit recovery record](incidents/2026-10-03-alert-audit-recovery.md).
+
 ## Kubernetes CronJobs
 
 `IHVCronJobRunFailed` covers every listed CronJob. It fires when the newest failed Job started
@@ -73,6 +80,7 @@ October 1 Prometheus rules API showed both Dagster rules loaded with health `ok`
 | `nrp-thingsboard` | `influxdb-standby-reconcile`            | Hourly           | 3 hours                              | InfluxDB chart reconciliation path                                    |
 | `ihv-cenic`       | `direct-odm-state-backup-s3`            | Daily 09:11 UTC  | 30 hours                             | Verified S3 approval and history archive                              |
 | `ihv-cenic`       | `direct-odm-state-backup-pacific`       | Daily 09:21 UTC  | 30 hours                             | Verified Pacific approval and history archive                         |
+| `ihv-cenic`       | `direct-odm-state-backup-east`          | Daily 04:31 UTC  | 30 hours                             | Verified East approval and history archive                            |
 | `ihv-cenic`       | `map-dagster-artifacts-east`            | Daily 04:13 UTC  | First success pending                | Terminal failure and near-deadline rules cover the first run          |
 | `ihv-cenic`       | `regional-s3-artifacts-central`         | Daily 05:37 UTC  | 30 hours                             | Central log and approval copy; enabled after readback                 |
 | `ihv-cenic`       | `regional-s3-artifacts-east`            | Daily 05:47 UTC  | 30 hours                             | East log and approval copy; enabled after readback                    |
@@ -162,9 +170,9 @@ Deploy the independent monitor:
 make ihv-external-cluster-monitor-deploy
 ```
 
-The deployer normally uses `ihv-mac-studio.localdomain`. Another VPN can prevent macOS from
-resolving that name while UniFi Teleport is connected. In that case, query the Studio address
-through UniFi DNS. Set `IHV_EXTERNAL_MONITOR_SSH_HOST` to that address. Set
+The deployer normally uses the documented `ihv-mac-studio` SSH alias. Another VPN can prevent
+macOS from resolving that name while UniFi Teleport is connected. In that case, query the
+Studio address through UniFi DNS. Set `IHV_EXTERNAL_MONITOR_SSH_HOST` to that address. Set
 `IHV_EXTERNAL_MONITOR_SSH_BIND_ADDRESS` to the local IPv4 address on the UniFi tunnel. This
 prevents SSH and rsync from taking the other VPN route.
 
@@ -186,6 +194,20 @@ was injected for those tests.
 See the
 [TimescaleDB monitoring procedure](../../sensors/influxdb/runtime/README.md#timescaledb-regional-monitoring)
 for expected-role labels, idle-source behavior, and the remaining SQL monitoring gaps.
+
+## Independent audit database monitoring
+
+`alert-audit-monitoring.yaml` includes regional metrics discovery and four reliability rules.
+They cover failed or missing targets, stopped or missing East WAL receivers, replay lag above
+60 seconds or missing lag data, and WAL claims below 30 percent free or without statistics.
+Target and receiver failures must persist for two minutes. Lag and WAL failures must persist
+for five minutes. The WAL check uses actual PVC capacity statistics. The lag metric reports
+zero when received and replayed WAL positions match, so a caught-up idle source stays healthy.
+The rules retain the existing notification owner and do not change writer ownership. All four
+deployed rules loaded with healthy, inactive evaluations. The focused suite passed 27 actual
+Prometheus replays of failure, missing data, threshold boundaries, and recovery. No production
+failure was injected for alarm qualification. Regional failover and partition tests remain
+open.
 
 ## Regional PostgreSQL monitoring
 

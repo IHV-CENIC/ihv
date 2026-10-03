@@ -1,0 +1,107 @@
+# Run through k8s.sensor_migration_deploy with --bootstrap --api-name ihv-alert-audit.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: ihv-alert-audit-schema-
+  namespace: ihv-cenic
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 660
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: map-sensor-schema-migration
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: # node-exclusions: csub-storage
+                      - bak-hpc2.csub.edu
+      containers:
+        - name: migrate
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-sensor-ingestion@sha256:0ae3e2ea818a7b3372d4759cdfe38509ba7a9d9e23cf53f14c65bb6c094945a8
+          imagePullPolicy: IfNotPresent
+          command:
+            - python
+            - -m
+            - ingestion.sensors.migrate
+          env:
+            - name: SENSOR_INGESTION_MIGRATION_POD_UID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.uid
+            - name: SENSOR_INGESTION_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: map-sensor-ingestion-runtime
+                  key: SENSOR_INGESTION_TOKEN
+            - name: SENSOR_INGESTION_POSTGRES_HOST
+              value: ihv-alert-audit-postgres-rw.ihv-cenic.svc
+            - name: SENSOR_INGESTION_POSTGRES_PORT
+              value: "5432"
+            - name: SENSOR_INGESTION_POSTGRES_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: ihv-alert-audit-postgres-app
+                  key: dbname
+            - name: SENSOR_INGESTION_POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: ihv-alert-audit-postgres-app
+                  key: username
+            - name: SENSOR_INGESTION_POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ihv-alert-audit-postgres-app
+                  key: password
+            - name: PGSSLMODE
+              value: verify-full
+            - name: PGSSLROOTCERT
+              value: /postgres-ca/tls.crt
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+          volumeMounts:
+            - name: postgres-ca
+              mountPath: /postgres-ca
+              readOnly: true
+      volumes:
+        - name: postgres-ca
+          secret:
+            secretName: map-postgis-native-ca
+            items:
+              - key: tls.crt
+                path: tls.crt

@@ -1,0 +1,91 @@
+# Independent audit database. Create and qualify the Certificate before the Cluster.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ihv-alert-audit-postgres
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-alert-audit
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  secretName: ihv-alert-audit-postgres-server
+  secretTemplate:
+    labels:
+      cnpg.io/reload: "true"
+  duration: 2160h
+  renewBefore: 720h
+  dnsNames:
+    - ihv-alert-audit-postgres-rw
+    - ihv-alert-audit-postgres-rw.ihv-cenic
+    - ihv-alert-audit-postgres-rw.ihv-cenic.svc
+    - ihv-alert-audit-postgres-rw.ihv-cenic.svc.cluster.local
+    - ihv-alert-audit-postgres-r
+    - ihv-alert-audit-postgres-r.ihv-cenic
+    - ihv-alert-audit-postgres-r.ihv-cenic.svc
+    - ihv-alert-audit-postgres-r.ihv-cenic.svc.cluster.local
+    - ihv-alert-audit-postgres-ro
+    - ihv-alert-audit-postgres-ro.ihv-cenic
+    - ihv-alert-audit-postgres-ro.ihv-cenic.svc
+    - ihv-alert-audit-postgres-ro.ihv-cenic.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - server auth
+  issuerRef:
+    name: map-postgis-native-ca
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: ihv-alert-audit-postgres
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-alert-audit
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  instances: 1
+  imageName: postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025319c18c70cf8e1bcebb742b9b7
+  postgresUID: 70
+  postgresGID: 70
+  enableSuperuserAccess: false
+  enablePDB: true
+  certificates:
+    serverTLSSecret: ihv-alert-audit-postgres-server
+    serverCASecret: map-postgis-native-ca
+  bootstrap:
+    initdb:
+      database: ihv_alert_audit
+      owner: ihv_alert_audit
+      dataChecksums: true
+  affinity:
+    nodeSelector:
+      topology.kubernetes.io/region: us-west
+      kubernetes.io/arch: amd64
+  postgresql:
+    parameters:
+      max_connections: "100"
+      shared_buffers: 1GB
+      effective_cache_size: 3GB
+      max_wal_size: 2GB
+      min_wal_size: 512MB
+      wal_compression: "on"
+      wal_keep_size: 1GB
+      max_slot_wal_keep_size: 2GB
+  resources:
+    requests:
+      cpu: "1"
+      memory: 4Gi
+    limits:
+      cpu: "1"
+      memory: 4Gi
+  storage:
+    storageClass: rook-ceph-block
+    size: 10Gi
+  walStorage:
+    storageClass: rook-ceph-block
+    size: 5Gi

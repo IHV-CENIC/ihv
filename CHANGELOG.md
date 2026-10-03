@@ -1,6 +1,82 @@
 # Changelog
 
+## 2026-10-03
+
+- Deploy independent audit alarms for missing regional targets, stopped East replication,
+  replay lag, and low or unverified WAL space. Verify four healthy, inactive live rules and
+  replay 27 metric-loss, threshold, short-failure, and recovery cases with actual Prometheus
+  evaluation. Keep writer promotion guarded.
+
+- Prepare an independent authenticated alert audit database and receiver. Verify exact writes,
+  duplicate handling, TLS, namespace transport, and persistence across a normal primary
+  restart. Qualify a native read-only East copy and writes during a stopped mirror, then verify
+  catch-up. Bound retained WAL and add regional scrape targets. Preserve Map claims and
+  notification ownership.
+
+- Restore the cluster alert bridge through the independent audit endpoint. Verify 17 actual
+  SMTP-accepted records on West and East, natural scheduled success, and retained sender state.
+  Qualify an authenticated public audit path and deploy the Studio monitor after Teleport
+  reconnection. Verify a natural healthy run, exact audit writes, and retained notification
+  state. Verify an encrypted off-host snapshot through an isolated native restore, with exact
+  counts and fingerprints for both source tables.
+
+## 2026-10-02
+
+- Restore the full West Influx backup through a scoped missing-CSI exclusion. Confirm normal
+  replacement of the never-started Job, full backup completion, and independent read-only
+  verification. Match removed-shard warnings to empty manifest groups. Resume the original
+  schedule and preserve the source, claim, resources, and retention.
+
+- Add an independent East ODM state backup during the Pacific storage outage. Verify the
+  142-file archive through a separate read-only restore. Retain the required catalog check,
+  record 14 candidate mismatches, and keep approval activation blocked. Preserve old claims.
+
+- Fix and deploy the media worker startup call. Qualify the image with real PostGIS idle and
+  synthetic-photo checks. Production reaches its unavailable database and remains unready.
+  Preserve media jobs and retain the Map writer recovery task.
+
+- Restore public Scout reads through the East standby with verified TLS and read-only
+  transactions. Verify fresh West database startup, catalog and sampled uplink readback, and
+  TLS on independent claims. Keep Map writes blocked until the old writer confirms shutdown and
+  exclusive ownership is proven.
+
+- Install a guarded CNPG stop request for the unreachable Map writer. Stage a fresh read-only
+  West copy from East on independent block claims. Preserve original claims and packet retries.
+  Keep writes blocked until exclusive writer ownership and database recovery are verified.
+
+- Restore 1,581 retained Studio packets across 25 devices with exact database readback. Verify
+  all 13,820 approved public readings. Deploy fair sink selection across batches and verify
+  newly captured packets through both databases and the public API. Preserve Map retries until
+  safe writer recovery.
+
+- Recover the ThingsBoard cache on a new West block claim with persistence readback. Preserve
+  the canonical Service and older claims. Restore both stateless Influx proxies. Exclude the
+  Fresno node missing the CephFS driver from two backup schedules, then verify a new snapshot
+  and separate readback. Keep Map writer recovery open.
+
+- Audit current alerts and service behavior. Confirm degraded field telemetry, Map database
+  workflows, notification delivery, and backup execution. Preserve alerts and failed Job
+  evidence. Record cache recovery, independent alert auditing, and application-freshness gaps.
+
+- Restore STAC catalog reads through the East standby during the West database node outage.
+  Disable PgSTAC cache writes, verify database TLS, and use a database-backed readiness probe.
+  Keep writer routing and all database claims unchanged. Track West recovery and replica
+  catch-up before returning catalog reads.
+
+- Verify natural sorter admission on West, then capture its startup deadline failure and the
+  continuing sync mount failure. A fresh read-only Pod on the WebDAV node mounted the Pacific
+  claim but stalled on a directory read. Expand the recovery task to cover usable filesystem
+  reads. Preserve the live Jobs, claim, and placement rules.
+
+- Verify natural reference-ingest admission and completion on a West GPU node. All containers
+  exited zero. The indexer skipped 744 unchanged PDFs and reported zero failures. Clear the
+  reference placement blocker while retaining the remaining sorter and sync proof.
+
 ## 2026-10-01
+
+- Recheck West job placement. The natural sync reached West but stalled before initialization
+  with CephFS mount errors. Record failed health Jobs and another unschedulable GPU probe. Keep
+  placement proof open and add focused CephFS and West snapshot-check follow-ups.
 
 - Prefer West for reference ingest, S3-to-CephFS sync, free-space health, and nightly sorting.
   Keep node exclusions and resource needs. Three placement probes reached West, and the real

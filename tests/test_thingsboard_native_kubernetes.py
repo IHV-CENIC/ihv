@@ -192,10 +192,10 @@ def test_stateful_reliability_contracts():
     assert kafka_container["startupProbe"]["tcpSocket"]["port"] == "client"
     assert kafka_container["startupProbe"]["failureThreshold"] == 720
 
-    valkey = documents[("StatefulSet", "thingsboard-native-valkey-v2")]["spec"]
-    assert valkey["selector"]["matchLabels"]["valkey-generation"] == "2"
+    valkey = documents[("StatefulSet", "thingsboard-native-valkey-v3")]["spec"]
+    assert valkey["selector"]["matchLabels"]["valkey-generation"] == "3"
     valkey_service = documents[("Service", "thingsboard-native-valkey")]["spec"]
-    assert valkey_service["selector"]["valkey-generation"] == "2"
+    assert valkey_service["selector"]["valkey-generation"] == "3"
     valkey_terms = valkey["template"]["spec"]["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"]
@@ -380,7 +380,7 @@ def test_stage_restore_is_in_cluster_checksum_guarded_and_legacy_pod_independent
     assert "port-forward service/thingsboard-native-postgres-rw" not in script
     assert "host.docker.internal" not in script
     assert "docker run" not in script
-    assert "statefulset/thingsboard-native-valkey-v2" in script
+    assert "statefulset/thingsboard-native-valkey-v3" in script
     assert "restart_stale_kafka_brokers" in script
     assert "refusing Kafka refresh without three Ready brokers" in script
 
@@ -452,7 +452,7 @@ def test_valkey_probes_require_successful_pong(tmp_path, probe_name, reply, cli_
         d
         for _, d in _documents()
         if d["kind"] == "StatefulSet"
-        and d["metadata"]["name"] == "thingsboard-native-valkey-v2"
+        and d["metadata"]["name"] == "thingsboard-native-valkey-v3"
     )
     probe = document["spec"]["template"]["spec"]["containers"][0][probe_name]
     assert "tcpSocket" not in probe

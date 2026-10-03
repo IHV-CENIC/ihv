@@ -1,0 +1,218 @@
+# Incident-only read-only recovery copy on fresh West claims.
+# Create the Certificate and verify Ready before creating the Cluster.
+# Do not route writes or promote without exclusive writer proof.
+# Keep original claims and the pending West fence request.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: map-postgis-west-recovery-20261002
+  namespace: ihv-cenic
+  labels:
+    ihv-recovery-incident: "2026-10-02"
+spec:
+  secretName: map-postgis-west-recovery-20261002-server
+  secretTemplate:
+    labels:
+      cnpg.io/reload: "true"
+  duration: 2160h
+  renewBefore: 720h
+  dnsNames:
+    - map-postgis
+    - map-postgis.ihv-cenic
+    - map-postgis.ihv-cenic.svc
+    - map-postgis.ihv-cenic.svc.cluster.local
+    - map-postgis-west-recovery-20261002-rw
+    - map-postgis-west-recovery-20261002-rw.ihv-cenic
+    - map-postgis-west-recovery-20261002-rw.ihv-cenic.svc
+    - map-postgis-west-recovery-20261002-rw.ihv-cenic.svc.cluster.local
+    - map-postgis-west-recovery-20261002-r
+    - map-postgis-west-recovery-20261002-r.ihv-cenic
+    - map-postgis-west-recovery-20261002-r.ihv-cenic.svc
+    - map-postgis-west-recovery-20261002-r.ihv-cenic.svc.cluster.local
+    - map-postgis-west-recovery-20261002-ro
+    - map-postgis-west-recovery-20261002-ro.ihv-cenic
+    - map-postgis-west-recovery-20261002-ro.ihv-cenic.svc
+    - map-postgis-west-recovery-20261002-ro.ihv-cenic.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - server auth
+  issuerRef:
+    name: map-postgis-native-ca
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: map-postgis-west-recovery-20261002
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: map-postgis
+    ihv-storage-region: west
+    ihv-recovery-incident: "2026-10-02"
+spec:
+  instances: 1
+  imageName: postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025319c18c70cf8e1bcebb742b9b7
+  postgresUID: 70
+  postgresGID: 70
+  enablePDB: true
+  certificates:
+    serverTLSSecret: map-postgis-west-recovery-20261002-server
+    serverCASecret: map-postgis-west-recovery-20261002-server
+    clientCASecret: map-postgis-native-replication
+    replicationTLSSecret: map-postgis-native-replication
+  bootstrap:
+    pg_basebackup:
+      source: map-postgis-east
+      database: ihv-cenic
+      owner: ihv-cenic
+      secret:
+        name: map-postgis-regional-app
+  replica:
+    primary: map-postgis-west
+    source: map-postgis-east
+  affinity:
+    nodeSelector:
+      topology.kubernetes.io/region: us-west
+      kubernetes.io/arch: amd64
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: # node-exclusions: monitoring
+                  - k8s-chase-ci-05.calit2.optiputer.net
+                  - gpn-cisco1-nautilus.greatplains.net
+                  - gpn-cisco2-nautilus.greatplains.net
+                  - gpn-fiona-mizzou-7.rnet.missouri.edu
+                  - pas.pitt.net.internet2.edu
+                  - pas.hart2.net.internet2.edu
+                  - hcc-chase-shor-c4705.unl.edu
+                  - hcc-nrp-sec-c1109.unl.edu
+                  - hcc-nrp-shor-c5834.unl.edu
+                  - nautilus01.hsrn.nyu.edu
+                  - nautilus02.hsrn.nyu.edu
+                  - bak-hpc1.csub.edu
+                  - bak-hpc2.csub.edu
+                  - k8s-3090-01.clemson.edu
+                  - k8s-3090-01.usd.edu
+                  - ry-gpu-15.sdsc.optiputer.net
+                  - ry-gpu-16.sdsc.optiputer.net
+                  - nautilus-ext-gpu01.fullerton.edu
+                  - hcc-prp-c5038.unl.edu
+                  - hcc-chase-shor-c4709.unl.edu
+                  - starlightdtn108.scidmz.northwestern.edu
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: # node-exclusions: map-west-outage-recovery
+                  - cph-blade12.humboldt.edu
+                  - cph-blade16.humboldt.edu
+  postgresql:
+    parameters:
+      max_connections: "100"
+      shared_buffers: 1GB
+      effective_cache_size: 3GB
+      wal_keep_size: 2GB
+      max_slot_wal_keep_size: 4GB
+      max_wal_size: 4GB
+      min_wal_size: 1GB
+      wal_compression: "on"
+  resources:
+    requests:
+      cpu: "1"
+      memory: 4Gi
+    limits:
+      cpu: "1"
+      memory: 4Gi
+  storage:
+    storageClass: rook-ceph-block
+    size: 50Gi
+  walStorage:
+    storageClass: rook-ceph-block
+    size: 10Gi
+  externalClusters:
+    - name: map-postgis
+      connectionParameters:
+        host: map-postgis.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: map-postgis-west-recovery-20261002
+      sslKey:
+        name: map-postgis-native-replication
+        key: tls.key
+      sslCert:
+        name: map-postgis-native-replication
+        key: tls.crt
+      sslRootCert:
+        name: map-postgis-native-ca
+        key: tls.crt
+    - name: map-postgis-east
+      connectionParameters:
+        host: map-postgis-east-rw.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: map-postgis-west-recovery-20261002
+      sslKey:
+        name: map-postgis-native-replication
+        key: tls.key
+      sslCert:
+        name: map-postgis-native-replication
+        key: tls.crt
+      sslRootCert:
+        name: map-postgis-native-ca
+        key: tls.crt
+    - name: map-postgis-pacific
+      connectionParameters:
+        host: map-postgis-pacific-rw.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: map-postgis-west-recovery-20261002
+      sslKey:
+        name: map-postgis-native-replication
+        key: tls.key
+      sslCert:
+        name: map-postgis-native-replication
+        key: tls.crt
+      sslRootCert:
+        name: map-postgis-native-ca
+        key: tls.crt
+    - name: map-postgis-west
+      connectionParameters:
+        host: map-postgis-west-rw.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: map-postgis-west-recovery-20261002
+      sslKey:
+        name: map-postgis-native-replication
+        key: tls.key
+      sslCert:
+        name: map-postgis-native-replication
+        key: tls.crt
+      sslRootCert:
+        name: map-postgis-native-ca
+        key: tls.crt
+    - name: map-postgis-west-recovery-20261002
+      connectionParameters:
+        host: map-postgis-west-recovery-20261002-rw.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: map-postgis-west-recovery-20261002
+      sslKey:
+        name: map-postgis-native-replication
+        key: tls.key
+      sslCert:
+        name: map-postgis-native-replication
+        key: tls.crt
+      sslRootCert:
+        name: map-postgis-native-ca
+        key: tls.crt

@@ -302,6 +302,9 @@ spec:
       labels:
         app: map-stac-api
     spec:
+      # Keep temporary catalog serving near the East mirror and away from Central maintenance.
+      nodeSelector:
+        topology.kubernetes.io/region: us-east
       containers:
         - name: stac-api
           image: ghcr.io/stac-utils/stac-fastapi-pgstac:6.3.1
@@ -314,9 +317,17 @@ spec:
                 name: map-pgstac-readonly-credentials
           env:
             - name: PGHOST
-              value: map-postgis
+              # Temporary catalog reads during the West node outage; writer routing stays West.
+              value: map-postgis-east-rw.ihv-cenic.svc
             - name: PGPORT
               value: "5432"
+            - name: PGSSLMODE
+              value: verify-full
+            - name: PGSSLROOTCERT
+              value: /tls-ca/tls.crt
+            - name: SERVER_SETTINGS
+              # PgSTAC search normally writes caches, which a standby cannot accept.
+              value: '{"search_path":"pgstac,public","pgstac.readonly":"true","default_transaction_read_only":"on"}'
             - name: SEARCH_PATH
               value: pgstac,public
             - name: STAC_FASTAPI_TITLE
@@ -334,7 +345,7 @@ spec:
             - "8080"
           readinessProbe:
             httpGet:
-              path: /
+              path: /collections
               port: http
             initialDelaySeconds: 15
             periodSeconds: 10
@@ -353,6 +364,17 @@ spec:
             limits:
               cpu: "1"
               memory: 1Gi
+          volumeMounts:
+            - name: db-ca
+              mountPath: /tls-ca
+              readOnly: true
+      volumes:
+        - name: db-ca
+          secret:
+            secretName: map-postgis-native-ca
+            items:
+              - key: tls.crt
+                path: tls.crt
 ---
 apiVersion: v1
 kind: Service

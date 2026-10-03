@@ -223,13 +223,36 @@ def test_catalog_verification_checks_restored_approval(source, published):
 def test_destinations_have_independent_jobs_and_readonly_source():
     path = Path(__file__).parents[1] / "storage/recovery/odm-state-backup.yaml"
     documents = list(yaml.safe_load_all(path.read_text()))
-    claim, *jobs = documents
-    assert claim["spec"]["storageClassName"] == "rook-cephfs-pacific"
-    assert len(jobs) == 2
+    claims = {
+        item["metadata"]["name"]: item
+        for item in documents
+        if item["kind"] == "PersistentVolumeClaim"
+    }
+    jobs = [item for item in documents if item["kind"] == "CronJob"]
+    assert set(claims) == {
+        "direct-odm-backup-pacific-v1",
+        "direct-odm-backup-east-v1",
+    }
+    assert (
+        claims["direct-odm-backup-pacific-v1"]["spec"]["storageClassName"]
+        == "rook-cephfs-pacific"
+    )
+    assert (
+        claims["direct-odm-backup-east-v1"]["spec"]["storageClassName"] == "rook-cephfs-east"
+    )
+    assert {job["metadata"]["name"] for job in jobs} == {
+        "direct-odm-state-backup-s3",
+        "direct-odm-state-backup-pacific",
+        "direct-odm-state-backup-east",
+    }
     for job in jobs:
         spec = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
         source_volume = next(v for v in spec["volumes"] if v["name"] == "source")
         assert source_volume["persistentVolumeClaim"]["readOnly"]
+        assert (
+            source_volume["persistentVolumeClaim"]["claimName"] == "map-dagster-data-west-v1"
+        )
+        assert job["spec"]["concurrencyPolicy"] == "Forbid"
         container = spec["containers"][0]
         assert "@sha256:" in container["image"]
         source_mount = next(v for v in container["volumeMounts"] if v["name"] == "source")
@@ -238,4 +261,10 @@ def test_destinations_have_independent_jobs_and_readonly_source():
         if job["metadata"]["name"].endswith("s3"):
             assert not any(v["name"] == "destination" for v in spec["volumes"])
         else:
+            region = job["metadata"]["name"].rsplit("-", 1)[1]
+            destination = next(v for v in spec["volumes"] if v["name"] == "destination")
+            assert (
+                destination["persistentVolumeClaim"]["claimName"]
+                == f"direct-odm-backup-{region}-v1"
+            )
             assert not any("secretKeyRef" in e.get("valueFrom", {}) for e in container["env"])

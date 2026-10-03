@@ -189,13 +189,13 @@ The primary InfluxDB Pod separately uses 500m/2 GiB requests and 600m/2400 MiB l
 eight-day maxima of 108m and 678 MiB. Its explicit 1 GiB query ceiling remains unchanged, and
 the standby retains its separate measured Guaranteed budget.
 
-The active `thingsboard-native-valkey-v2` template excludes `bak-hpc2.csub.edu`, where
+The active `thingsboard-native-valkey-v3` template excludes `bak-hpc2.csub.edu`, where
 sustained storage latency left the original cache process unreachable despite repeated kubelet
-liveness kills. Generation 2 uses a fresh RWO claim because the cluster identity cannot verify
-or detach the original node-level CSI attachment. The original claim remains untouched as the
-rollback boundary. The Service selects only generation 2, and PostgreSQL remains the database
-truth. Keep the node exclusion until independent checks confirm storage and container-runtime
-health.
+liveness kills. Generation 2 used a fresh RWO claim when the original node attachment could not
+be verified. Generation 3 uses another fresh West claim after the October 2 Humboldt outage.
+The Service selects only generation 3. Both older claims remain retained, and PostgreSQL
+remains the database truth. Keep the node exclusion until independent checks confirm storage
+and container-runtime health.
 
 The Java services use `TB_KAFKA_ACKS=all`, while `tb-js-executor` 4.3.1.3 converts that setting
 with JavaScript `Number(...)` and therefore requires the equivalent numeric value `-1`. Keep

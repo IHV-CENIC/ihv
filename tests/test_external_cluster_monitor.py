@@ -199,13 +199,16 @@ def test_launchagent_and_deployer_use_minute_level_external_owner() -> None:
     assert "com.ihv.external-cluster-monitor" in plist
     assert "<integer>60</integer>" in plist
     assert "k8s.external_cluster_monitor" in runner
-    assert "ihv-mac-studio.localdomain" in deployer
-    assert "ihv-mac-studio.local" in deployer
+    assert "IHV_EXTERNAL_MONITOR_SSH_HOST:-ihv-mac-studio}" in deployer
+    assert "ihv-mac-studio.local" not in deployer
     assert "ihv-prometheus-email-smtp" in deployer
     assert "ihv-chirpstack-archive-deadman-token" in deployer
     assert '"FAILURE_ALERT_AUDIT_REQUIRED": "1"' in deployer
     assert '"FAILURE_ALERT_AUDIT_TOKEN"' in deployer
-    assert "event=alert_delivery" in deployer
+    assert (
+        "https://map-ihv-cenic.nrp-nautilus.io/alert-delivery-audit?event=alert_delivery"
+        in deployer
+    )
     assert '"FAILURE_ALERT_NOTIFICATIONS_ENABLED": "1"' in deployer
     assert '"IHV_EXTERNAL_FAILURE_CONFIRMATIONS": "2"' in deployer
     assert '"IHV_EXTERNAL_RECOVERY_CONFIRMATIONS": "3"' in deployer

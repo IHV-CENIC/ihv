@@ -358,3 +358,30 @@ A throttling alert requires at least 30 rejections in a five-minute window for t
 short burst stays silent. See the [API runbook](../../sensors/influxdb/public_api/README.md)
 for limits and response steps. Run its PromQL replay with
 `tests/test_influx_public_monitoring.py`.
+
+## Independent alert audit during Map recovery
+
+The October 3 recovery prepares a separate database and internal authenticated event receiver.
+Its native East copy uses independent regional claims. West writes do not wait for that mirror.
+The metrics Services and ServiceMonitor expose replica lag and WAL use. The production bridge
+now uses the independent audit endpoint. Natural scheduled runs and actual SMTP-accepted
+records passed verification on West and East. The exact public path
+`/alert-delivery-audit?event=alert_delivery` uses the receiver's existing bearer check and
+event contract. The original field-packet route is retained. The Studio monitor now uses this
+URL. Its natural LaunchAgent run and exact synthetic audit writes passed after Teleport
+reconnection. Notification state and all other environment settings are retained. See the
+[recovery record](incidents/2026-10-03-alert-audit-recovery.md).
+
+The same `alert-audit-monitoring.yaml` includes four audit reliability rules. Missing or failed
+scrapes and stopped or missing East WAL receivers alert after two minutes. Replay lag above 60
+seconds, or a missing lag metric, alerts after five minutes. WAL claims alert after five
+minutes below 30 percent free space or without capacity statistics. These thresholds are
+warnings, not a data-loss guarantee. The existing bridge selects their IHV names and team
+labels. The rules do not promote a database or block West commits.
+
+Apply the maintained resources and inspect the rule object:
+
+```bash
+kubectl apply -f k8s/monitoring/alert-audit-monitoring.yaml
+kubectl -n ihv-cenic get prometheusrule ihv-alert-audit-reliability
+```

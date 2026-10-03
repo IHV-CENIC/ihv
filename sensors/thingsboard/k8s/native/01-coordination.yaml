@@ -193,7 +193,7 @@ metadata:
 spec:
   selector:
     app: thingsboard-native-valkey
-    valkey-generation: "2"
+    valkey-generation: "3"
   ports:
     - name: valkey
       port: 6379
@@ -202,7 +202,7 @@ spec:
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: thingsboard-native-valkey-v2
+  name: thingsboard-native-valkey-v3
   namespace: nrp-thingsboard
   labels:
     app.kubernetes.io/part-of: thingsboard-native
@@ -212,14 +212,17 @@ spec:
   selector:
     matchLabels:
       app: thingsboard-native-valkey
-      valkey-generation: "2"
+      valkey-generation: "3"
   template:
     metadata:
       labels:
         app: thingsboard-native-valkey
         app.kubernetes.io/part-of: thingsboard-native
-        valkey-generation: "2"
+        valkey-generation: "3"
     spec:
+      nodeSelector:
+        topology.kubernetes.io/region: us-west
+        kubernetes.io/arch: amd64
       affinity:
         nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:

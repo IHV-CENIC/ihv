@@ -1,0 +1,226 @@
+# STAC read recovery: October 2, 2026
+
+The public map reported `Map layer warning: STAC search returned HTTP 500`. The exact
+`POST /stac/search` request with `{"limit":100}` reproduced HTTP 500. The STAC logs ended with
+`ConnectionRefusedError: [Errno 111] Connection refused`. The landing page still returned
+HTTP 200. Its process-only probe did not detect the database failure.
+
+## Confirmed failure
+
+The canonical `map-postgis` Service still selected the West primary. Its EndpointSlice named
+`map-postgis-west-1` but marked the endpoint unavailable. The database Pod's node,
+`cph-blade12.humboldt.edu`, stopped reporting status at 17:50:09 UTC, or 10:50:09 Pacific. The
+Pod became unready four seconds later. The canonical database connection failed immediately. A
+direct connection to the primary Pod IP timed out. The kubelet log request also timed out.
+
+This proves that the STAC failure reached an unavailable database endpoint. It does not prove
+the cause of the node outage or that the West writer stopped. The node is in West at Humboldt.
+The database outage cannot be attributed to UNL maintenance from this evidence.
+
+## Read-only qualification
+
+East and Pacific accepted the existing STAC read identity. Both reported recovery mode and
+replay position `21/3B02BC70`. Their latest replayed transaction was at
+`2026-10-02 17:49:13.97805+00`, or 10:49:13 Pacific. No later catalog data is proven available.
+
+Plain PgSTAC search failed on both standbys because it attempted an INSERT in a read-only
+transaction. A second query changed only the connection settings. It set `pgstac.readonly=true`
+and `default_transaction_read_only=on`. Both searches then returned 100 items. Each connection
+verified the server hostname and certificate against the existing CA. The installed
+stac-fastapi 6.3.1 settings parser accepted these values through `SERVER_SETTINGS`.
+
+The [PgSTAC read-only mode documentation](https://stac-utils.github.io/pgstac/pgstac/)
+describes cache-free standby search. Context counts can cost more without caches. Creating new
+geometry-search hashes is unavailable in this mode.
+
+## Recovery change
+
+Only the STAC Deployment changes. It reads `map-postgis-east-rw.ihv-cenic.svc` with verified
+TLS and read-only server settings. Its readiness probe queries `/collections`. Its liveness
+probe still checks `/`. The certificate volume exposes only `tls.crt` from the CA Secret.
+
+The first replacement was assigned to UNL and was still pulling its image. The final template
+uses East compute to avoid Central maintenance and serve near the mirror. Normal deployment
+rollout removes the superseded replacement.
+
+Writer routing stays on West. Both mirrors remain standbys. No database promotion, writer
+restart, claim replacement, forced detach, role change, or migration is part of this recovery.
+The original native database remains scaled to zero with its fenced claim retained.
+
+## Verification and follow-up
+
+The focused configuration test first failed on the canonical STAC host. After the change, 17
+focused TLS, security, and configuration tests passed. The safety test covers read-only
+settings, CA projection, database readiness, and unchanged writer routing.
+
+The Deployment completed its rollout. The serving Pod, `map-stac-api-58c66499b7-dc8cv`, became
+Ready on `k8s-gen4-02.ampath.net` in East. Its database-backed readiness request returned
+HTTP 200. The exact public search returned three HTTP 200 pages with 100, 100, and 12 items.
+All 212 item IDs were unique.
+
+Two browser reloads loaded 90 imagery layers, 44 boundaries, and 41 sensors. The STAC warning
+was absent. A saved screenshot showed rendered imagery. The remaining browser error was HTTP
+500 on `/field-capture-api/v1/public/scout/events`. The root TODO records that endpoint with
+West recovery. This check does not prove Scout or private database workflows recovered.
+
+`direnv exec . make all` passed formatting, lint, Mypy, the frontend build, and all test
+phases. Both independent semantic review axes found no blockers. The Standards reviewer
+suggested a helper for three manifest lookups. Retain the explicit resource predicates because
+each guards a distinct part of the recovery contract. No runtime change followed review.
+
+The pinned upstream API logs an `ORJSONResponse` deprecation warning. The root TODO records an
+image update with standby search verification. The warning did not cause the reproduced
+connection refusal.
+
+Restore West availability and prove replica catch-up before returning STAC. Do not promote a
+standby without proof of exclusive writer ownership.
+
+Evidence: `/tmp/ihv-stac-recovery-20261002/` contains the immutable baseline, public failure,
+connection trace, endpoint state, replica queries, deployment patch, and rollback template.
+
+## Writer recovery checkpoint, October 2 at 16:47 Pacific
+
+At 23:34 UTC, both mirrors still reported recovery mode on timeline 3. They had the same system
+identifier, `7636818931317841955`, and replay position, `21/3B02BC70`. Their last replayed
+transaction remained at 17:49:13 UTC. The public ingestion endpoint returned HTTP 503. STAC
+search returned HTTP 200 through the East read fallback.
+
+The West node remained unreachable. A bounded request from East to its instance manager timed
+out. The Cluster's Ready condition was stale. Neither Pod status nor a missing heartbeat proved
+that PostgreSQL had stopped.
+
+A guarded patch requested a cluster-wide CNPG fence on `map-postgis-west`. It tested the
+Cluster UID and resource version first. Server dry-run and live readback passed. The annotation
+is `cnpg.io/fencedInstances: '["*"]'`. The database specification, canonical Service, and
+original claim identities stayed unchanged. Both review axes cleared this request.
+
+This is an accepted stop request, not an acknowledged fence. The instance manager has not
+confirmed shutdown. No replica was promoted. Keep the request while writer ownership remains
+unproven. Reconcile it explicitly before restoring West. Do not remove it through an ordinary
+manifest apply. The [CNPG fencing documentation](https://cloudnative-pg.io/docs/1.29/fencing/)
+describes the annotation and the stopped-primary behavior.
+
+A fresh incident-owned copy, `map-postgis-west-recovery-20261002`, now bootstraps from East.
+The [recovery manifest](../../../map/k8s/postgis-west-recovery-20261002.yaml) creates a
+separate server certificate and fresh 50 GiB data and 10 GiB WAL claims. Its distributed
+primary remains `map-postgis-west`, so this new copy cannot become a writer from this
+specification. No production routing changed. Original authoritative and retired native claims
+remain intact.
+
+The certificate became Ready. Both block volumes attached on `k8s-usra-01.calit2.optiputer.net`
+in West. The bootstrap controller exited zero, and `pg_basebackup` began copying from East. Its
+measured source size is 11,838,799,872 bytes. Database startup, SQL identity, recovery mode,
+verified TLS, and readback are still pending. Provisioning and attachment alone do not prove a
+usable recovered database.
+
+The maintained copy uses separate managed monitoring and incident exclusion lists. Their AND
+relationship matches the initial live combined list. Only this new copy excludes the two
+unreachable Humboldt nodes. The registry sets an October 3 review date for those exclusions.
+
+The East readback baseline contains 212 catalog items and seven collections. A checksum covers
+100 recent uplinks. A full event-count query exceeded its 20-second limit, so no total event
+parity is claimed. The indexed sample query completed. Verify that sample after startup.
+
+At 23:47 UTC, Studio retained 1,915 pending Map deliveries. ThingsBoard and Influx had no
+pending deliveries at that instant. This ledger check proves pending work is retained. It does
+not replace the earlier exact packet readback audit.
+
+Sixteen focused recovery and node-registry tests passed. The first full gate caught unmanaged
+hostname exclusions in the new manifest. Registering the scoped profile corrected that failure.
+The corrected `direnv exec . make all` passed lint, types, frontend build, and all test phases.
+Both independent review axes cleared the corrected slice. The task remains open because
+production writes and complete recovery are unproven.
+
+Evidence: `/tmp/ihv-map-writer-recovery-20261002/` holds guarded requests, readbacks, claim
+identities, bootstrap progress, review snapshots, and validation logs. Preserve the pending
+bootstrap Job and its claims. Do not delete or restart the old writer to force recovery.
+
+## Read recovery checkpoint, October 2 at 17:29 Pacific
+
+The fresh West copy completed bootstrap at 00:18:09 UTC on October 3, or 17:18:09 Pacific on
+October 2. The retained Job event names UID `7e970086-e6c5-46bd-8c20-2ce7d3b213de` and reports
+`Completed: Job completed`. The operator removed the Job and bootstrap Pod before their
+terminal JSON could be captured. The exact UID event, completed Pod observation, and subsequent
+database readback establish completion. The copied source size was 11,838,799,872 bytes.
+
+The database Pod became Ready on `exp-19-11.sdsc.optiputer.net` in West. Startup events show
+successful attachment of both fresh block claims and container startup. The data PV is
+`pvc-0192fbeb-642b-40c1-be88-c15fec857d00`. The WAL PV is
+`pvc-0463bb1f-f05a-44e8-827e-92e702e371b1`. This proves fresh West block storage startup and
+reads. It does not prove that the original volume or all Ceph services recovered.
+
+At 00:20:50 UTC, SQL reported recovery mode, read-only transactions, system identifier
+`7636818931317841955`, timeline 3, and replay position `21/3B02BC70`. The copy contains 212
+PgSTAC items and seven collections. The indexed sample of 100 recent uplinks matches East's
+checksum, `90df27cc2647ac85e45300fffff88957`. No total event parity is claimed. The WAL
+receiver is streaming from East. The last replayed transaction remains at 17:49:13.97805 UTC,
+or 10:49:13 Pacific. These reads do not prove later data is available.
+
+The application identity also read the new copy through TLS with `sslmode=verify-full`. The
+correct service hostname passed. A deliberate incorrect hostname failed certificate validation.
+The connection remained in recovery mode with read-only transactions.
+
+### Public Scout reads
+
+The [public read recovery manifest](../../../map/k8s/field-capture-public-readonly.yaml)
+creates a separate Deployment, Service, and narrow Ingress for public Scout reads. It uses the
+existing immutable API image, East compute, and the East database standby. It omits the
+migration init container. The connection requires verified TLS, the existing CA certificate,
+and read-only transactions. Readiness queries the actual public events route. The canonical
+private API and database writer routing retain their previous targets.
+
+The first Ingress trial used an annotation from a different HAProxy implementation. The
+controller ignored it. Logs showed the external path reached the API without the required
+prefix rewrite and returned HTTP 404. The trial Ingress was removed with its UID as a deletion
+precondition. The corrected regression assertion failed on that annotation, then passed with
+`haproxy-ingress.github.io/rewrite-target: /v1/public/scout`. The live controller implements
+this
+[HAProxy Ingress rewrite contract](https://haproxy-ingress.github.io/docs/configuration/keys/#rewrite-target).
+
+A private canary first proved schema compatibility and the public visibility rules. The
+permanent Pod, `map-field-capture-public-readonly-6cb78bb4c4-n7bqz`, then passed the same
+checks on `55m-ps.sox.net`. The temporary canary was removed with a UID precondition after
+public verification. The permanent read Deployment remains available.
+
+At 00:23:09 UTC, the public hostname returned HTTP 200 with exactly three expected public Scout
+events. A query filter returned an empty list as expected. A public event's route suffix
+returned HTTP 200. The existing private event was hidden and its public route returned
+HTTP 404. The unauthenticated owner route returned HTTP 401. POST to the public list returned
+HTTP 405. A zero-row DELETE was rejected with SQLSTATE `25006`, without changing data. The
+actual database connection confirmed recovery mode, read-only transactions, and TLS.
+
+A fresh Chrome load and reload displayed Scout 3, imagery 90/90, boundaries 44/44, and sensors
+41/41. Neither the STAC warning nor a Scout warning appeared. The browser captured no error or
+warning logs. At 00:29 UTC, public STAC still returned 100, 100, and 12 items, with 212 unique
+IDs. The landing page returned HTTP 200. Map ingestion still returned HTTP 503. The private
+owner route still required authentication.
+
+Retire this temporary public read Ingress, Service, and Deployment after the canonical Scout
+API passes public reads against the recovered writer. Retire it before any East promotion. Keep
+the narrow public read scope and private visibility rules until then.
+
+### Remaining writer recovery
+
+At 00:29 UTC, the original node still reported Ready Unknown with its last heartbeat at
+17:47:37 UTC. A six-second instance-manager probe from East timed out. The canonical writer
+endpoint remained unavailable. The stop annotation remains installed, but the Cluster has no
+fresh demotion token. Writer shutdown is still unconfirmed. No database was promoted.
+
+Reconcile the stop request and prove exclusive writer ownership before restoring writes.
+Preserve original claims and queued Map deliveries. The Dagster GraphQL and notification-audit
+failures remain open for verification after writer recovery. The Map task remains in progress.
+
+At 00:31 UTC, Studio retained 2,147 pending Map deliveries. Three newly received deliveries
+were also pending in each healthy sink at that instant. This snapshot records queued work; it
+does not replace the exact packet readback audit. The canonical Service specification and all
+seven pre-existing Map claim identities still match the recovery baseline.
+
+Seventeen focused configuration and API tests passed. Both independent review axes cleared the
+corrected manifest. The final `direnv exec . make all` passed formatting, lint, types, the
+production frontend build, 4,430 main tests, and 148 Dagster tests. The main suite retained 38
+documented skips. These results apply to the frozen corrected source. The incident record also
+passed explicit Markdown and prose checks because it is not yet tracked.
+
+Evidence: `/tmp/ihv-map-writer-recovery-20261002/` contains exact Job events, CSI startup
+events, SQL and TLS readbacks, public API checks, the failed Ingress trial and guarded
+rollback, corrected review snapshots, and validation logs.

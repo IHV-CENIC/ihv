@@ -10,7 +10,7 @@
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-remote_host=${IHV_EXTERNAL_MONITOR_SSH_HOST:-ihv-mac-studio.localdomain}
+remote_host=${IHV_EXTERNAL_MONITOR_SSH_HOST:-ihv-mac-studio}
 remote_user=${IHV_EXTERNAL_MONITOR_SSH_USER:-ihv}
 identity=${IHV_EXTERNAL_MONITOR_SSH_IDENTITY:-/Users/josephording/.ssh/id_ed25519_ihv_backup}
 bind_address=${IHV_EXTERNAL_MONITOR_SSH_BIND_ADDRESS:-}
@@ -18,16 +18,11 @@ smtp_namespace=${IHV_EXTERNAL_MONITOR_SMTP_NAMESPACE:-nrp-thingsboard}
 smtp_secret=${IHV_EXTERNAL_MONITOR_SMTP_SECRET:-ihv-prometheus-email-smtp}
 audit_namespace=${IHV_EXTERNAL_MONITOR_AUDIT_NAMESPACE:-nrp-thingsboard}
 audit_secret=${IHV_EXTERNAL_MONITOR_AUDIT_SECRET:-ihv-chirpstack-archive-deadman-token}
-audit_url=${IHV_EXTERNAL_MONITOR_AUDIT_URL:-https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration?event=alert_delivery}
+audit_url=${IHV_EXTERNAL_MONITOR_AUDIT_URL:-https://map-ihv-cenic.nrp-nautilus.io/alert-delivery-audit?event=alert_delivery}
 remote_bundle=/Users/ihv/.local/share/ihv/external-cluster-monitor/repo
 remote_env=/Users/ihv/.config/ihv/external-cluster-monitor.env
 remote_runner=/Users/ihv/Library/Scripts/ihv/run-external-cluster-monitor.sh
 remote_plist=/Users/ihv/Library/LaunchAgents/com.ihv.external-cluster-monitor.plist
-if [[ -z ${IHV_EXTERNAL_MONITOR_SSH_HOST:-} ]] \
-  && command -v dscacheutil >/dev/null \
-  && ! dscacheutil -q host -a name "$remote_host" | grep -q '^ip_address:'; then
-  remote_host=ihv-mac-studio.local
-fi
 ssh_options=(
   -i "$identity"
   -o BatchMode=yes

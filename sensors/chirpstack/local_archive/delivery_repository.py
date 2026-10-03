@@ -28,6 +28,7 @@ class ArchiveDeliveryRepository:
         """
 
         self.archive_dsn = archive_dsn
+        self._next_sink: str | None = None
 
     def claim_deliveries(
         self,
@@ -36,7 +37,7 @@ class ArchiveDeliveryRepository:
         *,
         sinks: tuple[str, ...] = SINKS,
     ) -> list[_ReplayItem]:
-        """Lease ready rows and append immutable attempt records in one transaction."""
+        """Lease ready rows with rotating sink preference and transactional attempt records."""
 
         if limit < 1:
             raise ValueError("delivery limit must be positive")
@@ -44,6 +45,10 @@ class ArchiveDeliveryRepository:
             raise ValueError("lease seconds must be positive")
         if not sinks or not set(sinks).issubset(SINKS):
             raise ValueError("delivery sinks must be a non-empty supported subset")
+        preferred_sinks = sinks
+        if self._next_sink is not None and self._next_sink in sinks:
+            offset = sinks.index(self._next_sink)
+            preferred_sinks = sinks[offset:] + sinks[:offset]
         with (
             postgres_connection.open_postgres_connection(self.archive_dsn) as connection,
             connection.cursor() as cursor,
@@ -90,11 +95,11 @@ class ArchiveDeliveryRepository:
                         and delivery.lease_until < now()
                     )
                   )
-                order by event.time, delivery.sink
+                order by array_position(%s::text[], delivery.sink), event.time
                 for update of delivery skip locked
                 limit %s
                 """,
-                (list(sinks), limit),
+                (list(sinks), list(preferred_sinks), limit),
             )
             rows = list(cursor)
             items: list[_ReplayItem] = []
@@ -128,7 +133,10 @@ class ArchiveDeliveryRepository:
                         attempt_count=attempt_count,
                     )
                 )
-            return items
+        if items:
+            # The cursor is a preference hint, never a substitute for a committed lease.
+            self._next_sink = sinks[(sinks.index(items[-1].sink) + 1) % len(sinks)]
+        return items
 
     def mark_delivered(
         self,

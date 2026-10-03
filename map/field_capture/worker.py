@@ -237,3 +237,7 @@ def _safe_error(error: Exception) -> str:
     if isinstance(error, MediaWorkerError):
         return str(error)
     return f"{type(error).__name__}: media processing failed"
+
+
+if __name__ == "__main__":
+    main()

@@ -1,5 +1,6 @@
 """Guard canonical endpoint identity and shared replication trust before failover routing."""
 
+import json
 from pathlib import Path
 
 import yaml
@@ -60,3 +61,43 @@ def test_replication_trust_accepts_existing_peers_after_promotion() -> None:
         assert client["issuerRef"]["name"] == "map-postgis-native-ca"
         assert client["secretTemplate"]["labels"]["cnpg.io/reload"] == "true"
         assert refs["serverTLSSecret"] != refs["replicationTLSSecret"]
+
+
+def test_stac_outage_reads_do_not_change_writer_ownership() -> None:
+    """Permit replica search without cache writes, weak TLS, or writer promotion."""
+    resources = list(yaml.safe_load_all((K8S / "postgis-pgstac.yaml").read_text()))
+    deployment = next(
+        item
+        for item in resources
+        if item["kind"] == "Deployment" and item["metadata"]["name"] == "map-stac-api"
+    )
+    pod = deployment["spec"]["template"]["spec"]
+    assert pod["nodeSelector"] == {"topology.kubernetes.io/region": "us-east"}
+    container = pod["containers"][0]
+    env = {item["name"]: item["value"] for item in container["env"]}
+    assert env["PGHOST"] == "map-postgis-east-rw.ihv-cenic.svc"
+    settings = json.loads(env["SERVER_SETTINGS"])
+    assert settings["pgstac.readonly"] == "true"
+    assert settings["default_transaction_read_only"] == "on"
+    assert settings["search_path"] == "pgstac,public"
+    assert container["envFrom"] == [{"secretRef": {"name": "map-pgstac-readonly-credentials"}}]
+    assert env["PGSSLMODE"] == "verify-full"
+    mount = next(item for item in container["volumeMounts"] if item["name"] == "db-ca")
+    assert mount["readOnly"] is True
+    assert env["PGSSLROOTCERT"] == mount["mountPath"] + "/tls.crt"
+    volume = next(item for item in pod["volumes"] if item["name"] == "db-ca")
+    assert volume["secret"]["secretName"] == "map-postgis-native-ca"
+    assert volume["secret"]["items"] == [{"key": "tls.crt", "path": "tls.crt"}]
+    assert container["readinessProbe"]["httpGet"]["path"] == "/collections"
+    assert container["livenessProbe"]["httpGet"]["path"] == "/"
+    service = next(
+        item
+        for item in resources
+        if item["kind"] == "Service" and item["metadata"]["name"] == "map-postgis"
+    )
+    assert service["spec"]["selector"] == {
+        "cnpg.io/cluster": "map-postgis-west",
+        "cnpg.io/instanceRole": "primary",
+    }
+    native = next(item for item in resources if item["kind"] == "StatefulSet")
+    assert native["spec"]["replicas"] == 0

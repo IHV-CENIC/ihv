@@ -21,6 +21,7 @@ EXPECTED_CRONJOBS = {
     "dagster-webdav-restart",
     "direct-odm-state-backup-s3",
     "direct-odm-state-backup-pacific",
+    "direct-odm-state-backup-east",
     "ihv-cephfs-free-space-health",
     "ihv-chirpstack-archive-deadman",
     "ihv-chirpstack-archive-backup-deadman",
@@ -372,7 +373,12 @@ def test_suspended_cronjob_freshness_with_real_prometheus(
 
 
 @pytest.mark.parametrize(
-    "cronjob", ["direct-odm-state-backup-s3", "direct-odm-state-backup-pacific"]
+    "cronjob",
+    [
+        "direct-odm-state-backup-s3",
+        "direct-odm-state-backup-pacific",
+        "direct-odm-state-backup-east",
+    ],
 )
 def test_odm_backup_alert_lifecycle(tmp_path: Path, cronjob: str) -> None:
     """Replay raw exporter metrics through backup failure, freshness, and recovery."""

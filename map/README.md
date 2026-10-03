@@ -436,8 +436,9 @@ In the same sensor tick it reads `gis.field_capture_media_jobs`. It uses the Kub
 `deployments/scale` subresource to start the worker for `queued` or `running` work. It starts
 the GPU Service only for audio/video work. Its daemon-only ServiceAccount can scale exactly
 those two Deployments. The webserver and launched run pods cannot. Photos drain through the
-worker without starting the GPU. Audio/video start both components, and they return to zero
-after five idle minutes.
+worker without starting the GPU. The worker command, `python -m map.field_capture.worker`,
+starts the queue loop and keeps polling an empty queue until the daemon scales it to zero.
+Audio/video start both components, and they return to zero after five idle minutes.
 
 The deployed watcher has loaded and evaluated its empty marker/queue in-cluster. Its daemon
 identity has passed a real `deployments/scale` dry run. The STT image has loaded Canary-Qwen on

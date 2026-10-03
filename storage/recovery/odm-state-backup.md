@@ -1,14 +1,24 @@
 # Direct-ODM state backups
 
-Two independent daily jobs back up the West approval, latest summary, and history directory.
+Three independent daily jobs back up the West approval, latest summary, and history directory.
 The S3 job writes to `s3://ihv-cenic/IHV/BACKUPS/direct-odm-state/v1/` at 09:11 UTC. The
 Pacific job writes to the dedicated `direct-odm-backup-pacific-v1` claim at 09:21 UTC. Its
 storage class is `rook-cephfs-pacific`. West S3 is a separate storage surface within West, not
-a regional copy. The Pacific claim supplies the independent regional copy.
+a regional copy. The Pacific claim supplies the independent regional copy. The East job writes
+to `direct-odm-backup-east-v1` at 04:31 UTC. Its storage class is `rook-cephfs-east`. Each
+regional destination has its own writer and ten-GiB claim.
 
-Both jobs mount `map-dagster-data-west-v1` read-only. Neither changes approval state or starts
+All jobs mount `map-dagster-data-west-v1` read-only. None changes approval state or starts
 processing. Application startup does not depend on either backup destination. A failed Pacific
-job does not stop the S3 job. Both backup jobs need the source for a new snapshot.
+job does not stop the S3 job. All backup jobs need the source for a new snapshot.
+
+## October 2 Pacific outage
+
+Pacific provisioning and original-claim reads failed. The fresh East claim captured 142 files
+and passed an independent archive and file-hash restore. The catalog check found 14 candidate
+mismatches, so approval activation remains blocked. This copy preserves source state during the
+outage. It does not replace the old Pacific claim or prove database consistency. See the
+[backup recovery record](../../k8s/monitoring/incidents/2026-10-02-odm-backup-recovery.md).
 
 ## Deploy and verify
 
@@ -88,8 +98,8 @@ GiB Pacific claim for the next temporary archive. An oversized source fails befo
 creation. A failed readback does not prune old copies. An unchanged snapshot reuses its
 address.
 
-Both backup jobs are registered in the CronJob failure, last-success, and near-deadline rules.
-A terminal failure newer than the last success alerts after two minutes. A later success clears
+All backup jobs are registered in the CronJob failure, last-success, and near-deadline rules. A
+terminal failure newer than the last success alerts after two minutes. A later success clears
 that warning. Last-success age alerts after 30 hours, with a five-minute pending period. The
 same grace applies from creation before the first success. Suspension suppresses freshness
 alerts. Near-deadline warnings remain Prometheus diagnostics. Inspect a failed Job before

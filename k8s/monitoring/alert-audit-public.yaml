@@ -1,0 +1,27 @@
+# The existing bearer check protects this exact path. Preserve the field-packet route.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ihv-alert-audit
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-alert-audit
+    app.kubernetes.io/part-of: ihv-observability
+  annotations:
+    haproxy-ingress.github.io/rewrite-target: /chirpstack-integration
+spec:
+  ingressClassName: haproxy
+  tls:
+    - hosts:
+        - map-ihv-cenic.nrp-nautilus.io
+  rules:
+    - host: map-ihv-cenic.nrp-nautilus.io
+      http:
+        paths:
+          - path: /alert-delivery-audit
+            pathType: Exact
+            backend:
+              service:
+                name: ihv-alert-audit
+                port:
+                  number: 8080

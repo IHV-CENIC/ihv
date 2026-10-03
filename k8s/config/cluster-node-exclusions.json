@@ -3,7 +3,7 @@
   "owner": "IHV cluster operators",
   "review_interval_days": 30,
   "profiles": {
-    "influx-snapshot-west": ["gpu-01.csusb.edu"],
+    "influx-snapshot-west": ["gpu-01.csusb.edu", "bw6600-01.ts.fresnostate.edu"],
     "monitoring": [
       "k8s-chase-ci-05.calit2.optiputer.net",
       "gpn-cisco1-nautilus.greatplains.net",
@@ -135,7 +135,9 @@
     "weather-gov": ["nautilus-ext-gpu01.fullerton.edu"],
     "sam3-gpu": ["hcc-nrp-shor-c5809.unl.edu", "hcc-nrp-shor-c6017.unl.edu"],
     "sam3-dirt": ["node-1-1.sdsc.optiputer.net"],
-    "map-postgis-existing": ["gp-engine.usd.edu"]
+    "map-postgis-existing": ["gp-engine.usd.edu"],
+    "map-west-outage-recovery": ["cph-blade12.humboldt.edu", "cph-blade16.humboldt.edu"],
+    "influx-full-backup-west": ["bw6600-01.ts.fresnostate.edu"]
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
@@ -729,6 +731,35 @@
       ],
       "last_reviewed": "2026-09-29",
       "review_due": "2026-10-05"
+    },
+    "bw6600-01.ts.fresnostate.edu": {
+      "reason": "October 2 West metadata, snapshot-check, and full-backup Pods could not attach influx-backup: the node lacks the rook-system CephFS CSI driver. Exclude this node from these three schedules. Require fresh backup completion and readback before release; review by October 9.",
+      "evidence": [
+        "sensors/influxdb/runtime/influxdb-metadata-snapshot.yaml",
+        "sensors/influxdb/runtime/influxdb-snapshot-check-west.yaml",
+        "k8s/monitoring/incidents/2026-10-02-west-service-recovery.md",
+        "sensors/influxdb/full-backup.yaml"
+      ],
+      "last_reviewed": "2026-10-02",
+      "review_due": "2026-10-09"
+    },
+    "cph-blade12.humboldt.edu": {
+      "reason": "October 2 node heartbeat stopped. Exclude this node from the staged Map recovery copy until fresh node health and database startup pass. Review by October 3.",
+      "evidence": [
+        "k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md",
+        "map/k8s/postgis-west-recovery-20261002.yaml"
+      ],
+      "last_reviewed": "2026-10-02",
+      "review_due": "2026-10-03"
+    },
+    "cph-blade16.humboldt.edu": {
+      "reason": "October 2 node heartbeat stopped. Exclude this node from the staged Map recovery copy until fresh node health and database startup pass. Review by October 3.",
+      "evidence": [
+        "k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md",
+        "map/k8s/postgis-west-recovery-20261002.yaml"
+      ],
+      "last_reviewed": "2026-10-02",
+      "review_due": "2026-10-03"
     }
   },
   "targets": [
@@ -765,6 +796,10 @@
     "yolo/k8s/sam3-i360-p-20260724-v2-pilot.yaml",
     "yolo/k8s/sam3-i360-p-20260724-v2-prompt-tune.yaml",
     "yolo/k8s/sam3-i360-p-20260724-v2-segment29-pilot.yaml",
-    "yolo/k8s/sam3-i360-p-20260724-v2-trunk-oom-pilot.yaml"
+    "yolo/k8s/sam3-i360-p-20260724-v2-trunk-oom-pilot.yaml",
+    "map/k8s/postgis-west-recovery-20261002.yaml",
+    "sensors/influxdb/full-backup.yaml",
+    "k8s/monitoring/alert-audit-api.yaml",
+    "k8s/monitoring/alert-audit-schema.yaml"
   ]
 }

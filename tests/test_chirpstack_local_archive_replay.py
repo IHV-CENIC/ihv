@@ -5,11 +5,14 @@ from __future__ import annotations
 from dataclasses import replace
 import json
 from typing import Any, Mapping, cast
+from unittest.mock import MagicMock, Mock
 
 import pytest
 
 from sensors.chirpstack.local_archive import delivery_sinks, replay, schema as archive_schema
 from sensors.chirpstack.local_archive.delivery_contracts import DeviceIntegrations
+from sensors.chirpstack.local_archive.delivery_repository import ArchiveDeliveryRepository
+from sensors.chirpstack.local_archive import postgres_connection
 from sensors.chirpstack.local_archive.payloads import (
     influx_line_protocol,
     thingsboard_attributes,
@@ -17,7 +20,7 @@ from sensors.chirpstack.local_archive.payloads import (
 )
 from sensors.chirpstack.local_archive.replay import ReplaySettings
 from sensors.http_transport import HttpResponse
-from tests.chirpstack_local_archive_support import event_payload, replay_item
+from tests.chirpstack_local_archive_support import delivery_row, event_payload, replay_item
 
 
 def test_replay_payloads_use_original_timestamp_and_native_field_names() -> None:
@@ -317,3 +320,111 @@ def test_disabled_replay_snapshots_configuration_without_claiming_or_delivery(
         "configuration_snapshots_refreshed": 27,
         "configuration_snapshots": 27,
     }
+
+
+def _selection_repository(
+    monkeypatch: pytest.MonkeyPatch,
+    queues: dict[str, int | None],
+    claims: list[str],
+) -> ArchiveDeliveryRepository:
+    """Model due SQL rows while exercising the real delivery owner's selection state."""
+
+    cursor = MagicMock()
+    rows: list[tuple[Any, ...]] = []
+
+    def execute(statement: str, parameters: Any = None) -> None:
+        if "for update of delivery skip locked" not in statement:
+            return
+        assert "order by array_position(%s::text[], delivery.sink), event.time" in statement
+        selected, preferred, limit = parameters
+        assert limit == 1
+        assert set(selected) == set(preferred)
+        rows.clear()
+        for sink in preferred:
+            remaining = queues.get(sink, 0)
+            if remaining == 0:
+                continue
+            if remaining is not None:
+                queues[sink] = remaining - 1
+            row = list(delivery_row(exact_payload=event_payload(), exact_time_ns=None))
+            row[1] = sink
+            rows.append(tuple(row))
+            claims.append(sink)
+            break
+
+    cursor.execute.side_effect = execute
+    cursor.__iter__.side_effect = lambda: iter(rows)
+    cursor.fetchone.return_value = (7,)
+    connection = MagicMock()
+    connection.__enter__.return_value = connection
+    connection.cursor.return_value.__enter__.return_value = cursor
+    monkeypatch.setattr(postgres_connection, "open_postgres_connection", lambda _: connection)
+    repository = ArchiveDeliveryRepository("archive-dsn")
+    monkeypatch.setattr(repository, "summary", lambda: {})
+    monkeypatch.setattr(repository, "mark_delivered", Mock())
+    monkeypatch.setattr(repository, "mark_failed", Mock())
+    return repository
+
+
+@pytest.mark.parametrize("batch_size", [1, 2, 9])
+def test_failed_sink_cannot_starve_healthy_sinks_in_a_bounded_batch(
+    monkeypatch: pytest.MonkeyPatch,
+    batch_size: int,
+) -> None:
+    """Retry an older failed sink while still delivering both healthy sink queues."""
+
+    settings = ReplaySettings.from_env(
+        {
+            "ARCHIVE_POSTGRES_DSN": "postgresql://archive",
+            "CHIRPSTACK_CORE_POSTGRES_DSN": "postgresql://core",
+            "ARCHIVE_REPLAY_ENABLED": "true",
+            "ARCHIVE_REPLAY_SINKS": "postgres_http,thingsboard,influxdb",
+            "ARCHIVE_REPLAY_BATCH_SIZE": str(batch_size),
+        }
+    )
+    integrations = Mock()
+    integrations.snapshot_integrations.return_value = 1
+    claims: list[str] = []
+    repository = _selection_repository(
+        monkeypatch, {sink: None for sink in settings.sinks}, claims
+    )
+
+    def deliver(item: Any, *_args: Any, **_kwargs: Any) -> int:
+        if item.sink == "postgres_http":
+            raise RuntimeError("Map writer unavailable")
+        return 204
+
+    monkeypatch.setattr(delivery_sinks, "deliver", deliver)
+
+    batches = [replay.run_once(settings, repository, integrations) for _ in range(6)]
+    assert all(result["claimed"] == batch_size for result in batches)
+    assert claims == ["postgres_http", "thingsboard", "influxdb"] * (len(claims) // 3)
+    assert sum(result["failed"] for result in batches) == len(claims) // 3
+    assert sum(result["delivered"] for result in batches) == len(claims) * 2 // 3
+
+
+def test_empty_sink_does_not_waste_delivery_budget_or_loop_forever(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Drain the selected sink without claiming from excluded sinks."""
+
+    settings = ReplaySettings.from_env(
+        {
+            "ARCHIVE_POSTGRES_DSN": "postgresql://archive",
+            "CHIRPSTACK_CORE_POSTGRES_DSN": "postgresql://core",
+            "ARCHIVE_REPLAY_ENABLED": "true",
+            "ARCHIVE_REPLAY_SINKS": "thingsboard,influxdb",
+            "ARCHIVE_REPLAY_BATCH_SIZE": "5",
+        }
+    )
+    integrations = Mock()
+    integrations.snapshot_integrations.return_value = 1
+    claims: list[str] = []
+    repository = _selection_repository(monkeypatch, {"influxdb": 3}, claims)
+    monkeypatch.setattr(delivery_sinks, "deliver", lambda *_args, **_kwargs: 204)
+
+    result = replay.run_once(settings, repository, integrations)
+
+    assert result["claimed"] == result["delivered"] == 3
+    assert result["failed"] == 0
+    assert claims == ["influxdb"] * 3

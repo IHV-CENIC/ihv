@@ -1,0 +1,152 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ihv-alert-audit-postgres-metrics
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-alert-audit-postgres-metrics
+    ihv_audit_region: west
+spec:
+  ports:
+    - name: metrics
+      port: 9187
+      targetPort: 9187
+  selector:
+    cnpg.io/cluster: ihv-alert-audit-postgres
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ihv-alert-audit-postgres-east-metrics
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-alert-audit-postgres-metrics
+    ihv_audit_region: east
+spec:
+  ports:
+    - name: metrics
+      port: 9187
+      targetPort: 9187
+  selector:
+    cnpg.io/cluster: ihv-alert-audit-postgres-east
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ihv-alert-audit-postgres
+  namespace: ihv-cenic
+  labels:
+    prometheus: k8s
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  targetLabels:
+    - ihv_audit_region
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ihv-alert-audit-postgres-metrics
+  namespaceSelector:
+    matchNames:
+      - ihv-cenic
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+      metricRelabelings:
+        - action: keep
+          sourceLabels:
+            - __name__
+          regex: cnpg_collector_pg_wal|cnpg_pg_replication.*|cnpg_pg_stat_replication_.*|cnpg_pg_database_size_bytes
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ihv-alert-audit-reliability
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: ihv-alert-audit.reliability
+      interval: 30s
+      rules:
+        - alert: IHVAlertAuditTargetUnavailable
+          expr: >-
+            max by (namespace, ihv_audit_region) (
+              (up{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics"} == 0)
+              or absent(up{namespace="ihv-cenic",service="ihv-alert-audit-postgres-metrics",ihv_audit_region="west"})
+              or absent(up{namespace="ihv-cenic",service="ihv-alert-audit-postgres-east-metrics",ihv_audit_region="east"})
+            )
+          for: 2m
+          labels:
+            runbook: ihv-monitoring
+            severity: critical
+            team: ihv
+          annotations:
+            summary: Independent audit database scrape is unavailable
+            description: >-
+              The {{ $labels.ihv_audit_region }} audit target is down or missing for two
+              minutes. Check database readiness, its metrics Service, and scrape discovery.
+              Preserve database claims and require writer shutdown before promotion.
+        - alert: IHVAlertAuditMirrorDisconnected
+          expr: >-
+            max by (namespace, ihv_audit_region) (
+              (cnpg_pg_replication_is_wal_receiver_up{namespace="ihv-cenic",service="ihv-alert-audit-postgres-east-metrics",ihv_audit_region="east"} != 1)
+              or absent(cnpg_pg_replication_is_wal_receiver_up{namespace="ihv-cenic",service="ihv-alert-audit-postgres-east-metrics",ihv_audit_region="east"})
+            )
+          for: 2m
+          labels:
+            runbook: ihv-monitoring
+            severity: critical
+            team: ihv
+          annotations:
+            summary: Independent East audit replication is unverified
+            description: >-
+              The East WAL receiver is stopped or its metric is missing for two minutes.
+              West can still accept audit writes. Possible history loss grows during the
+              outage. Check replication and connectivity before recovery.
+        - alert: IHVAlertAuditReplicaLag
+          expr: >-
+            max by (namespace, ihv_audit_region) (
+              (cnpg_pg_replication_lag{namespace="ihv-cenic",service="ihv-alert-audit-postgres-east-metrics",ihv_audit_region="east"} > 60)
+              or absent(cnpg_pg_replication_lag{namespace="ihv-cenic",service="ihv-alert-audit-postgres-east-metrics",ihv_audit_region="east"})
+            )
+          for: 5m
+          labels:
+            runbook: ihv-monitoring
+            severity: critical
+            team: ihv
+          annotations:
+            summary: Independent East audit replay lag exceeds its warning threshold
+            description: >-
+              East replay lag exceeds 60 seconds or its lag metric is missing for five
+              minutes. Check the receiver and replay position. This threshold does not
+              impose a data-loss limit or make West commits wait for East.
+        - alert: IHVAlertAuditWALSpaceUnverified
+          expr: >-
+            (
+              min by (namespace, persistentvolumeclaim) (
+                kubelet_volume_stats_available_bytes{namespace="ihv-cenic",persistentvolumeclaim=~"ihv-alert-audit-postgres(-east)?-1-wal"}
+              )
+              /
+              min by (namespace, persistentvolumeclaim) (
+                kubelet_volume_stats_capacity_bytes{namespace="ihv-cenic",persistentvolumeclaim=~"ihv-alert-audit-postgres(-east)?-1-wal"}
+              ) < 0.30
+            )
+            or absent(kubelet_volume_stats_available_bytes{namespace="ihv-cenic",persistentvolumeclaim="ihv-alert-audit-postgres-1-wal"})
+            or absent(kubelet_volume_stats_capacity_bytes{namespace="ihv-cenic",persistentvolumeclaim="ihv-alert-audit-postgres-1-wal"})
+            or absent(kubelet_volume_stats_available_bytes{namespace="ihv-cenic",persistentvolumeclaim="ihv-alert-audit-postgres-east-1-wal"})
+            or absent(kubelet_volume_stats_capacity_bytes{namespace="ihv-cenic",persistentvolumeclaim="ihv-alert-audit-postgres-east-1-wal"})
+          for: 5m
+          labels:
+            runbook: ihv-monitoring
+            severity: critical
+            team: ihv
+          annotations:
+            summary: Independent audit WAL free-space reserve is unverified
+            description: >-
+              WAL claim {{ $labels.persistentvolumeclaim }} has less than 30 percent free
+              space, or its capacity statistics are missing for five minutes. Check actual
+              usage and expand capacity before the reserve is exhausted. Preserve claims.

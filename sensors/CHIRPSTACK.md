@@ -173,6 +173,11 @@ The repository implementation has three complementary layers:
   integrations at cutover. Its writes use the original observation timestamp and stable
   device/event identities, making retries idempotent at each destination.
 
+Replay batches give each selected sink a turn before selecting its next delivery. The batch
+limit counts claimed deliveries. A sink with no due deliveries waits until the next batch. This
+prevents an unavailable sink from consuming the batch before healthy sinks receive data. The
+existing leases, attempt history, retry delays, and storage checks still apply.
+
 ThingsBoard removes leading zeroes from ASCII decimal strings before storing telemetry, even
 when the JSON request holds a string. Replay keeps the original telemetry key for existing
 consumers. For a decimal string with leading zeroes, it also writes `ihv_archive_exact_<key>`

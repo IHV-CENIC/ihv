@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Purpose: Deploy independent S3 and Pacific backups of direct-ODM state.
+# Purpose: Deploy independent S3, Pacific, and East backups of direct-ODM state.
 # Usage: ./storage/recovery/deploy_odm_state_backup.sh
-# Side effects: Updates the backup ConfigMap, CronJobs, and dedicated Pacific claim.
+# Side effects: Updates the backup ConfigMap, CronJobs, and dedicated regional claims.
 set -euo pipefail
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 kubectl -n ihv-cenic create configmap direct-odm-state-backup \

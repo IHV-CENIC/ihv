@@ -91,9 +91,9 @@ This stack check still tests full health.
 
 ## West stateful placement
 
-Kafka, ZooKeeper, and Valkey prefer Nautilus `us-west` compute. Their existing data claims use
-West block storage. Host separation and required node exclusions remain enforced. These
-preferences do not create independent regional data copies.
+Kafka and ZooKeeper prefer Nautilus `us-west` compute. Valkey generation 3 requires West
+compute and uses a fresh West block claim. Host separation and required node exclusions remain
+enforced. Placement rules do not create independent regional data copies.
 
 For a placement rollout, capture controller UIDs, complete specifications, Pod ownership, and
 bound PVC identities before changes. Reject unexpected identity or specification drift. Record
@@ -141,3 +141,18 @@ readiness. The corrected Pod finished loading at 14:56:26.809 UTC and became Rea
 UTC, 3.191 seconds later. Loading took 30.792 seconds, within the existing startup allowance.
 The original canary survived the restart and was removed. Storage claims were unchanged, and
 the replacement had zero restarts. Evidence is in `/tmp/ihv-valkey-readiness-20260916/`.
+
+### October 2 cache recovery
+
+The generation 2 cache was on an unreachable Humboldt node. Generation 3 started on Calit2 with
+a new West block claim. Its expiring canary survived a normal Pod replacement. The canonical
+Service retains its UID and ClusterIP and selects only generation 3. Generation 2 is scaled to
+zero, and its claim remains retained. No database or broker claim changed.
+
+ThingsBoard uses Valkey for cache and Kafka for queues. Device telemetry resumed after the
+Service switch. The later Studio replay matched 1,581 retained packets across 25 devices in
+ThingsBoard and both Influx databases. Public reads matched all 13,820 expected points. Fresh
+packets also passed readback after the permanent replay fix. Map deliveries remain pending
+until safe writer recovery. See the
+[cache record](../../../../k8s/monitoring/incidents/2026-10-02-west-service-recovery.md) and
+[packet record](../../../../k8s/monitoring/incidents/2026-10-02-studio-packet-replay.md).

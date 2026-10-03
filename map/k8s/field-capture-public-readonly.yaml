@@ -1,0 +1,183 @@
+# Incident-only public Scout read fallback. Keep write routes on the canonical API.
+# Qualify the Deployment before creating the Ingress. Do not migrate a standby.
+# Remove the Ingress after writer recovery and canonical Scout read verification.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: map-field-capture-public-readonly
+  namespace: ihv-cenic
+  labels: &id001
+    app: map-field-capture-public-readonly
+    ihv-recovery-incident: "2026-10-02"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: map-field-capture-public-readonly
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - env:
+            - name: FIELD_CAPTURE_S3_BUCKET
+              value: ihv-cenic
+            - name: FIELD_CAPTURE_S3_ENDPOINT_URL
+              value: https://s3-west.nrp-nautilus.io
+            - name: FIELD_CAPTURE_S3_REGION
+              value: us-west-2
+            - name: FIELD_CAPTURE_S3_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_ACCESS_KEY_ID
+                  name: s3-credentials
+            - name: FIELD_CAPTURE_S3_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_SECRET_ACCESS_KEY
+                  name: s3-credentials
+            - name: FIELD_CAPTURE_POSTGRES_HOST
+              value: map-postgis-east-rw.ihv-cenic.svc
+            - name: FIELD_CAPTURE_POSTGRES_PORT
+              value: "5432"
+            - name: FIELD_CAPTURE_POSTGRES_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  key: POSTGRES_DB
+                  name: map-postgis-credentials
+            - name: FIELD_CAPTURE_POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  key: POSTGRES_USER
+                  name: map-postgis-credentials
+            - name: FIELD_CAPTURE_POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: POSTGRES_PASSWORD
+                  name: map-postgis-credentials
+            - name: FIELD_CAPTURE_MAX_UPLOAD_BYTES
+              value: "536870912"
+            - name: PGSSLMODE
+              value: verify-full
+            - name: PGSSLROOTCERT
+              value: /db-ca/tls.crt
+            - name: PGOPTIONS
+              value: -c default_transaction_read_only=on -c statement_timeout=15000
+            - name: PGCONNECT_TIMEOUT
+              value: "5"
+          envFrom:
+            - secretRef:
+                name: map-field-capture-runtime
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-field-capture@sha256:ce39a0af5cc82b8add05e060a53a9383b6a50b86cea368c4173603d548d89e5b
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /healthz
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            successThreshold: 1
+            timeoutSeconds: 5
+          name: api
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /v1/public/scout/events
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+            requests:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsGroup: 10001
+            runAsNonRoot: true
+            runAsUser: 10001
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+            - name: db-ca
+              mountPath: /db-ca
+              readOnly: true
+      dnsPolicy: ClusterFirst
+      imagePullSecrets:
+        - name: gitlab-registry-push
+      schedulerName: default-scheduler
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 30
+      nodeSelector:
+        topology.kubernetes.io/region: us-east
+        kubernetes.io/arch: amd64
+      volumes:
+        - name: db-ca
+          secret:
+            secretName: map-postgis-native-ca
+            items:
+              - key: tls.crt
+                path: tls.crt
+      restartPolicy: Always
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: map-field-capture-public-readonly
+  namespace: ihv-cenic
+  labels:
+    app: map-field-capture-public-readonly
+    ihv-recovery-incident: "2026-10-02"
+spec:
+  type: ClusterIP
+  selector:
+    app: map-field-capture-public-readonly
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: map-field-capture-public-readonly
+  namespace: ihv-cenic
+  labels:
+    app: map-field-capture-public-readonly
+    ihv-recovery-incident: "2026-10-02"
+  annotations:
+    haproxy-ingress.github.io/rewrite-target: /v1/public/scout
+spec:
+  ingressClassName: haproxy
+  rules:
+    - host: map-ihv-cenic.nrp-nautilus.io
+      http:
+        paths:
+          - path: /field-capture-api/v1/public/scout
+            pathType: Prefix
+            backend:
+              service:
+                name: map-field-capture-public-readonly
+                port:
+                  number: 8080
+  tls:
+    - hosts:
+        - map-ihv-cenic.nrp-nautilus.io

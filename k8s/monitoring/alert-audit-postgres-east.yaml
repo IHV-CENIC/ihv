@@ -1,0 +1,115 @@
+# Read-only native copy on independent East storage. Qualify the Certificate first.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ihv-alert-audit-postgres-east
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-alert-audit
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  secretName: ihv-alert-audit-postgres-east-server
+  secretTemplate:
+    labels:
+      cnpg.io/reload: "true"
+  duration: 2160h
+  renewBefore: 720h
+  dnsNames:
+    - ihv-alert-audit-postgres-east-rw
+    - ihv-alert-audit-postgres-east-rw.ihv-cenic
+    - ihv-alert-audit-postgres-east-rw.ihv-cenic.svc
+    - ihv-alert-audit-postgres-east-rw.ihv-cenic.svc.cluster.local
+    - ihv-alert-audit-postgres-east-r
+    - ihv-alert-audit-postgres-east-r.ihv-cenic
+    - ihv-alert-audit-postgres-east-r.ihv-cenic.svc
+    - ihv-alert-audit-postgres-east-r.ihv-cenic.svc.cluster.local
+    - ihv-alert-audit-postgres-east-ro
+    - ihv-alert-audit-postgres-east-ro.ihv-cenic
+    - ihv-alert-audit-postgres-east-ro.ihv-cenic.svc
+    - ihv-alert-audit-postgres-east-ro.ihv-cenic.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - server auth
+  issuerRef:
+    name: map-postgis-native-ca
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: ihv-alert-audit-postgres-east
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-alert-audit
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  instances: 1
+  imageName: postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025319c18c70cf8e1bcebb742b9b7
+  postgresUID: 70
+  postgresGID: 70
+  enableSuperuserAccess: false
+  enablePDB: true
+  certificates:
+    serverTLSSecret: ihv-alert-audit-postgres-east-server
+    serverCASecret: map-postgis-native-ca
+    clientCASecret: ihv-alert-audit-postgres-ca
+    replicationTLSSecret: ihv-alert-audit-postgres-replication
+  bootstrap:
+    pg_basebackup:
+      source: ihv-alert-audit-postgres
+      database: ihv_alert_audit
+      owner: ihv_alert_audit
+      secret:
+        name: ihv-alert-audit-postgres-app
+  affinity:
+    nodeSelector:
+      topology.kubernetes.io/region: us-east
+      kubernetes.io/arch: amd64
+  postgresql:
+    parameters:
+      max_connections: "100"
+      shared_buffers: 1GB
+      effective_cache_size: 3GB
+      max_wal_size: 2GB
+      min_wal_size: 512MB
+      wal_compression: "on"
+      wal_keep_size: 1GB
+      max_slot_wal_keep_size: 2GB
+  resources:
+    requests:
+      cpu: "1"
+      memory: 4Gi
+    limits:
+      cpu: "1"
+      memory: 4Gi
+  storage:
+    storageClass: rook-ceph-block-east
+    size: 10Gi
+  walStorage:
+    storageClass: rook-ceph-block-east
+    size: 5Gi
+  replica:
+    primary: ihv-alert-audit-postgres
+    source: ihv-alert-audit-postgres
+  externalClusters:
+    - name: ihv-alert-audit-postgres
+      connectionParameters:
+        host: ihv-alert-audit-postgres-rw.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: ihv-alert-audit-postgres-east
+      sslKey:
+        name: ihv-alert-audit-postgres-replication
+        key: tls.key
+      sslCert:
+        name: ihv-alert-audit-postgres-replication
+        key: tls.crt
+      sslRootCert:
+        name: map-postgis-native-ca
+        key: tls.crt

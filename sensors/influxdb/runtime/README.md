@@ -340,6 +340,15 @@ backup directory only after those checks pass. Failed copies do not prune existi
 These checks do not replace a restore drill. Independent alerts allow 30 hours between
 successes.
 
+The October 2 outage also blocked the full West backup on a node without the CephFS driver. The
+recovered backup completed on another West node at 04:36:10 UTC on October 3. A separate
+read-only Pod verified all 89 published files and 88 manifest references. All gzip payloads,
+Bolt checks, and SQLite headers passed. Each removed-shard warning matches an empty manifest
+group. The normal schedule is resumed with its source, claim, command, and retention unchanged.
+Only the scoped node exclusion changed. This proves a new backup and readback, not full
+application-data recovery. See the
+[October 2 recovery record](../../../k8s/monitoring/incidents/2026-10-02-west-service-recovery.md).
+
 Central storage is under known maintenance, as reported by the user. Central job startup
 failures during that maintenance do not block West. No administrator operation is required for
 this split. Central recovery remains unverified until its storage returns.
@@ -722,3 +731,14 @@ validation. After DNS expiry and a local cache flush, normal discovery and tenan
 authentication resumed. No persistent DNS, VPN, permission, or TLS setting changed.
 Authentication delayed production observation, so the isolated test supplies the complete
 failure-and-recovery trace.
+
+### October 2 West snapshot recovery
+
+The West metadata snapshot and snapshot check exclude `bw6600-01.ts.fresnostate.edu`. That node
+lacks the CephFS CSI driver needed by `influx-backup`. The exclusion applies only to these two
+schedules. It does not change their images, claims, credentials, or service paths.
+
+A fresh metadata Job completed on `bw6600-02.ts.fresnostate.edu` with the original claim. A
+separate Job mounted that claim read-only and verified the new snapshot. These checks prove a
+usable West snapshot path. They do not prove Pacific filesystem recovery or backup restore. See
+the [recovery record](../../../k8s/monitoring/incidents/2026-10-02-west-service-recovery.md).
