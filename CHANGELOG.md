@@ -2,6 +2,10 @@
 
 ## 2026-10-03
 
+- Preserve bounded, redacted native-export diagnostics and both process statuses when an audit
+  backup fails. Pin verified image package versions. Keep the intermittent East failure open
+  after successful same-node retries and 100 held-snapshot export tests.
+
 - Activate independent hourly encrypted audit backups for West, Central, and East. Verify
   private readback, three isolated native restores, the Studio-held recovery key, and three
   natural scheduler runs. Retain 720 complete pairs per region. Verify the new freshness alert

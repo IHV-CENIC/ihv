@@ -294,3 +294,40 @@ manager and metrics access; it does not prove writer shutdown or storage fencing
 writer recovery, retained Map history access, and audit database outage drills remain open.
 
 Evidence: `/tmp/ihv-audit-backups-20261003-222947/`.
+
+## Native backup failure investigation, October 4 UTC
+
+The October 4 East backup failed at 01:31 UTC before object publication. Its native pipeline
+reported only a generic exception. The following scheduled run completed at 02:31 UTC. Ten
+complete backups on the same East node then passed private publication and readback. A longer
+probe completed 100 held-snapshot native exports on that node without failure. Those successes
+prove recovery at the test times. They do not establish the cause of the earlier failure.
+
+The backup command now includes both native process statuses and bounded error detail when
+export fails. It removes configured database and object-store credentials before truncating
+that detail. It still rejects process failures and warnings, removes partial ciphertext, and
+stops publication before retention. The regression test first failed on the missing process
+status, then passed with credential-redaction and message-length checks.
+
+The aggregate found unpinned Alpine packages after the previous backup Dockerfile became
+staged. The Dockerfile now pins the four direct packages to verified installed versions. The
+corrected tenant build completed. Fresh runtime Jobs in all three regions verified rejection of
+an intentionally invalid snapshot, removal of partial ciphertext, and a complete private
+backup. The corrected image is
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e`.
+The full aggregate passed: 4,496 main tests and 148 Dagster tests, with 38 skips. Both review
+axes found zero blockers. Guarded patches deployed the image to all three backup CronJobs. At
+03:33 UTC, the real scheduler created fresh Jobs in all three regions. Each Job completed with
+the final image and verified private archive and receipt readback. Guarded patches then
+restored the hourly UTC schedules at minutes 11, 21, and 31.
+
+At 03:36 UTC, Prometheus recorded all three new successes. All five alert-audit rules had
+healthy, inactive evaluations. The freshness expression found no stale or missing region.
+
+Final readback preserved the original Map and audit resource identities and specifications. It
+also preserved both Map claims, the wildcard fence request, and the client quarantine. The
+canonical Map writer endpoint remained nonready and nonserving. The cause of the earlier East
+failure remains open. These successful runs do not prove writer shutdown, storage fencing, or
+complete Map history recovery.
+
+Evidence: `/tmp/ihv-recovery-20261004-024853`.

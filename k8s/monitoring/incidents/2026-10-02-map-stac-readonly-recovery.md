@@ -303,3 +303,14 @@ quarantine remain present. The canonical EndpointSlice has no ready or serving w
 container readiness is a retained observation, not fresh process evidence. No database was
 promoted, no second deletion was issued, and original claims remain intact. Independent audit
 backup work can proceed without changing Map writer ownership.
+
+## Recovery recheck, October 4 UTC
+
+The original Map writer remains Terminating with its original UID. Instance exec still times
+out at the node kubelet. Tenant permissions still exclude node controls, node proxies, and
+VolumeAttachment changes. Writer shutdown and storage isolation remain unconfirmed. Public STAC
+returned all 212 items with no duplicates at 03:00 UTC. Studio retained 10,697 pending Map
+deliveries at 03:04 UTC. ThingsBoard and Influx each had one pending delivery at that instant.
+Preserve the retry ledger while writer recovery remains blocked.
+
+Evidence: `/tmp/ihv-recovery-20261004-024853`.

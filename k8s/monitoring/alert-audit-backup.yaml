@@ -85,7 +85,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:e8342c326e63addfc387a4f704c6eb8540ca4d64880e36b84c244f55aafe325b
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION
@@ -235,7 +235,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:e8342c326e63addfc387a4f704c6eb8540ca4d64880e36b84c244f55aafe325b
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION
@@ -385,7 +385,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:e8342c326e63addfc387a4f704c6eb8540ca4d64880e36b84c244f55aafe325b
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION

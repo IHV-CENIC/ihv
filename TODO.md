@@ -153,6 +153,13 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
   original history and synthetic qualification records distinct from actual SMTP acceptance.
   See the [recovery record](k8s/monitoring/incidents/2026-10-03-alert-audit-recovery.md).
 
+- [ ] Diagnose the intermittent East audit-backup native export failure. Its 01:31 UTC Job on
+      October 4 failed before publication. The next natural run, ten complete same-node
+      backups, and 100 held-snapshot native exports passed. Preserve the failed Job evidence.
+      Use bounded, redacted process diagnostics on recurrence. Successful retries do not
+      establish its cause. See the
+      [audit record](k8s/monitoring/incidents/2026-10-03-alert-audit-recovery.md).
+
 <!-- working-on: Complete independent alert-audit regional failover qualification. -->
 
 - [/] Complete independent alert-audit regional failover qualification. Test a primary-region

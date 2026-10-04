@@ -147,7 +147,9 @@ def test_pipeline_failure_removes_partial_ciphertext_and_stops_processes(
             if self.kind == "age":
                 kwargs["stdout"].write(b"partial ciphertext")
             if failure == "diagnostics" and self.kind == "pg_dump":
-                kwargs["stderr"].write(b"warning")
+                kwargs["stderr"].write(
+                    b"warning: diagnostic-db-secret diagnostic-s3-secret\n" + b"x" * 4096
+                )
 
         def wait(self, timeout: int | None = None) -> int:
             if failure == "timeout" and timeout and not self.killed:
@@ -165,8 +167,19 @@ def test_pipeline_failure_removes_partial_ciphertext_and_stops_processes(
             self.killed = True
 
     monkeypatch.setattr(backup.subprocess, "Popen", Process)
-    with pytest.raises((RuntimeError, subprocess.TimeoutExpired)):
+    monkeypatch.setenv("PGPASSWORD", "diagnostic-db-secret")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "diagnostic-s3-secret")
+    with pytest.raises((RuntimeError, subprocess.TimeoutExpired)) as failure_info:
         backup.encrypt_dump("snapshot", recipient, destination)
+    if failure != "timeout":
+        message = str(failure_info.value)
+        assert f"pg_dump={int(failure == 'dump')}" in message
+        assert f"age={int(failure == 'encrypt')}" in message
+        assert len(message) < 1200
+        assert "diagnostic-db-secret" not in message
+        assert "diagnostic-s3-secret" not in message
+        if failure == "diagnostics":
+            assert "warning:" in message and message.count("<REDACTED>") == 2
     assert not destination.exists()
     assert len(children) == 2 and all(child.stopped for child in children)
     if failure == "timeout":

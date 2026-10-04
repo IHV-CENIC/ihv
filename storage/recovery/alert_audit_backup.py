@@ -79,7 +79,27 @@ def encrypt_dump(snapshot: str, recipient: Path, destination: Path) -> None:
             errors.seek(0)
             diagnostics = errors.read()
             if any(statuses) or diagnostics:
-                raise RuntimeError("Native dump or encryption failed or emitted diagnostics")
+                detail = diagnostics.decode("utf-8", errors="replace").strip()
+                secret_values = sorted(
+                    {
+                        os.environ[key]
+                        for key in (
+                            "PGPASSWORD",
+                            "AWS_ACCESS_KEY_ID",
+                            "AWS_SECRET_ACCESS_KEY",
+                            "AWS_SESSION_TOKEN",
+                        )
+                        if os.environ.get(key)
+                    },
+                    key=len,
+                    reverse=True,
+                )
+                for value in secret_values:
+                    detail = detail.replace(value, "<REDACTED>")
+                raise RuntimeError(
+                    f"Native export failed (pg_dump={statuses[0]}, age={statuses[1]}): "
+                    + (detail[:1024] or "no diagnostics")
+                )
         if not 0 < destination.stat().st_size <= 128 * 1024 * 1024:
             raise ValueError("Encrypted audit dump has an invalid size")
     except BaseException:
