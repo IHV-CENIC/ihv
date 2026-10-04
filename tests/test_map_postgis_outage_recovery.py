@@ -1,4 +1,4 @@
-"""Keep the staged outage copy separate from authoritative writer ownership."""
+"""Keep the active replacement separate from the unavailable original writer."""
 
 from pathlib import Path
 
@@ -8,15 +8,23 @@ NAME = "map-postgis-west-recovery-20261002"
 MANIFEST = Path(__file__).resolve().parents[1] / "map/k8s/postgis-west-recovery-20261002.yaml"
 
 
-def test_recovery_cannot_enable_writes_or_adopt_original_claims() -> None:
-    """Require a fresh West standby that cannot take authoritative writer ownership."""
+def test_recovery_uses_independent_claims_and_preserves_the_original_fence() -> None:
+    """Require independent storage and preserve the unavailable original writer fence."""
     certificate, cluster = list(yaml.safe_load_all(MANIFEST.read_text()))
     assert certificate["kind"] == "Certificate"
     assert cluster["kind"] == "Cluster"
     assert cluster["metadata"]["name"] == NAME
     spec = cluster["spec"]
-    assert spec["replica"] == {"primary": "map-postgis-west", "source": "map-postgis-east"}
-    assert spec["replica"]["primary"] != NAME
+    assert spec["replica"] == {"primary": NAME, "source": "map-postgis-east"}
+    assert "promotionToken" not in spec["replica"]
+    original = next(
+        d
+        for d in yaml.safe_load_all(
+            MANIFEST.with_name("postgis-west-replica.yaml").read_text()
+        )
+        if d["kind"] == "Cluster"
+    )
+    assert original["metadata"]["annotations"]["cnpg.io/fencedInstances"] == '["*"]'
     assert spec["bootstrap"]["pg_basebackup"]["source"] == "map-postgis-east"
     assert set(spec["bootstrap"]) == {"pg_basebackup"}
     assert spec["storage"] == {"storageClass": "rook-ceph-block", "size": "50Gi"}
@@ -30,7 +38,7 @@ def test_recovery_cannot_enable_writes_or_adopt_original_claims() -> None:
 
 
 def test_recovery_keeps_verified_server_and_replication_trust() -> None:
-    """Preserve hostname verification and existing replication identity for the staged copy."""
+    """Preserve hostname verification and existing replication identity for the active copy."""
     certificate, cluster = list(yaml.safe_load_all(MANIFEST.read_text()))
     spec = cluster["spec"]
     identity = certificate["spec"]

@@ -1,12 +1,19 @@
 # Controlled Map production cutover
 
-CNPG West is now the sole writer. East and Pacific stream from West. The handoff ran through
-East on September 15, then returned to West. All actions used tenant permissions.
+The active West writer is now `map-postgis-west-recovery-20261002` on timeline 4. East and
+Pacific stream from this independent replacement. The October 4 disaster failover preserved the
+unavailable original CNPG Cluster, its claims, stop request, and client quarantine. The
+original writer's shutdown remains unknown. Never return clients to that stale timeline.
 
-The `map-postgis` Service kept its UID and ClusterIP. It now selects West and uses port 5432.
-Native `map-postgis` is scaled to zero. Its Pod is gone. Its original PVC UID and volume
-remain. Keep that claim and its persistent fence. Never restart the old native copy as a
-writer.
+The `map-postgis` Service kept its UID, ClusterIP, and port 5432. It selects the replacement.
+Application writes through verified TLS reached both standbys. Owned test cleanup also reached
+both standbys. The Studio Map backlog has drained. All three copies match 16,404 audited
+packets without missing or mismatched readings. See the
+[October outage record](../k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md).
+
+The following sections record the September 15 controlled handoff and native retirement. Those
+results do not establish shutdown of the unavailable October CNPG writer. Native `map-postgis`
+remains scaled to zero. Keep its original claim and persistent fence.
 
 ## Verified results
 

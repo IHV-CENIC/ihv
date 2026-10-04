@@ -96,7 +96,7 @@ def test_stac_outage_reads_do_not_change_writer_ownership() -> None:
         if item["kind"] == "Service" and item["metadata"]["name"] == "map-postgis"
     )
     assert service["spec"]["selector"] == {
-        "cnpg.io/cluster": "map-postgis-west",
+        "cnpg.io/cluster": "map-postgis-west-recovery-20261002",
         "cnpg.io/instanceRole": "primary",
     }
     native = next(item for item in resources if item["kind"] == "StatefulSet")

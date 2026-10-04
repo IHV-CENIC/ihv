@@ -5,6 +5,10 @@ The public map reported `Map layer warning: STAC search returned HTTP 500`. The 
 `ConnectionRefusedError: [Errno 111] Connection refused`. The landing page still returned
 HTTP 200. Its process-only probe did not detect the database failure.
 
+On October 4, the independent West replacement became writable on timeline 4. The retained Map
+packet backlog has drained. All three active copies match 16,252 audited outage packets and 152
+post-resumption packets. Original-writer shutdown remains a separate unresolved task.
+
 ## Confirmed failure
 
 The canonical `map-postgis` Service still selected the West primary. Its EndpointSlice named
@@ -314,3 +318,130 @@ deliveries at 03:04 UTC. ThingsBoard and Influx each had one pending delivery at
 Preserve the retry ledger while writer recovery remains blocked.
 
 Evidence: `/tmp/ihv-recovery-20261004-024853`.
+
+## Shutdown verification and replacement handoff, October 4 UTC
+
+The user requested an exact node-operator request, independent shutdown verification, and
+replacement activation after that proof. The original Pod UID remains
+`0cb47d48-2834-4dc8-b2f0-e7b0b66cee5e`. Its deletion timestamp is October 3 at 16:00:20 UTC.
+The original database and WAL claims retain their identities. No promotion, second deletion,
+forced detach, claim reuse, or writer-routing change occurred in this check.
+
+### Node-operator request
+
+> Please stop PostgreSQL for `ihv-cenic/map-postgis-west-1` on `cph-blade12.humboldt.edu`. Keep
+> it stopped during recovery. Alternatively, positively fence the node from its database
+> storage. Pod UID: `0cb47d48-2834-4dc8-b2f0-e7b0b66cee5e`.
+>
+> Return the method, UTC time, and verification evidence. Confirm either that no PostgreSQL
+> process/container exists or that storage denies writes to both claims. Clear the stuck Pod
+> only after that confirmation. Preserve PVCs `map-postgis-west-1` and
+> `map-postgis-west-1-wal`. Keep the existing CloudNativePG fence annotation. Removing the
+> Kubernetes Pod entry alone is insufficient.
+
+### Fresh verification
+
+West and East clients reached the healthy database control. Both clients timed out on the old
+Pod database, manager, and metrics ports. Both also timed out on the node's kubelet and SSH
+ports. The original writer fencing metric query returned no sample. These results give no
+shutdown acknowledgment and no proof that the old process cannot write.
+
+All three standbys passed direct read-only SQL checks. They report system identifier
+`7636818931317841955`, timeline 3, and replay position `21/3B02BC70`. Each contains 212 catalog
+items and seven collections. The same 100-uplink sample has fingerprint
+`90df27cc2647ac85e45300fffff88957`. The last replayed transaction remains October 2 at
+17:49:13.97805 UTC. This sample does not prove full history parity.
+
+The separate West replacement runs on `exp-19-11.sdsc.optiputer.net`. It uses independent
+claims and remains read-only. At 16:13 UTC, the existing verified-TLS read client reached this
+replacement with the application identity. Its correct hostname passed verification. A wrong
+hostname failed verification. No new replacement was needed for this qualification.
+
+The first TLS probe used the canonical field-capture API. Its connection was encrypted, but it
+did not verify the server hostname. The deployed API has neither `PGSSLMODE` nor
+`PGSSLROOTCERT`. The maintained API and migration init container lack those settings.
+
+A separate top-level TODO records the required trust configuration and rollout verification.
+The successful replacement TLS check does not close this client configuration issue.
+
+### Remaining activation sequence
+
+1. Establish sustained shutdown or positive storage fencing for the original writer. A port
+   timeout, Pod deletion, stale status, or unchanged standby position cannot establish this
+   proof.
+2. Recheck the replacement identity, replay position, application credentials, and verified
+   TLS. Preserve the old claims and prevent the original writer from restarting as a primary.
+3. Promote the verified replacement with guarded identity and specification checks. Use a fresh
+   demotion token if available. Never reuse the old promotion token as shutdown evidence. Treat
+   promotion without a fresh token as disaster failover, with an explicit WAL/history gap.
+4. Reconfigure followers and writer monitoring. Verify an owned canonical write and its replay
+   before restoring production write traffic. Verify client reconnection and writable
+   readiness.
+5. Restore ingestion and replay retained Studio deliveries. Measure the remaining queue and
+   verify destination rows against archived packets. Record any gap that cannot be recovered.
+
+Shutdown proof, promotion, writable application checks, and gap replay remain pending. The
+operator request is prepared for the user. No message was sent to a platform operator.
+
+Evidence: `/tmp/ihv-map-recovery-20261004-operator/`.
+
+## Earlier activation checkpoint, October 4 UTC
+
+The user authorized activation of the independent replacement while the original writer remains
+unresolved. The replacement is now writable on timeline 4 with system identifier
+`7636818931317841955`. Application credentials committed test rows over verified TLS through
+both the replacement and canonical hostnames. East and Pacific replayed both rows from the
+replacement. Test cleanup reached both standbys. The canonical Service kept its UID, address,
+and port. Its ready endpoint now selects the replacement. Both sensor-ingestion Pods became
+ready after routing changed. Studio replay resumed with HTTP 204 responses. At this checkpoint,
+four temporary Map-only workers used existing delivery leases and retry records to drain the
+retained backlog. Complete packet reconciliation was still in progress. HTTP acceptance alone
+does not prove complete recovery.
+
+The original Cluster, claims, pending stop request, and client quarantine remain preserved. Its
+physical shutdown remains unknown. This operation creates a new database timeline from the
+retained replica checkpoint. Never return applications to the stale original writer. Resolve
+its shutdown and history reconciliation as separate work.
+
+Maintained files now select the independent writer and preserve the original Cluster fence.
+Regional bootstrap and streaming sources select the replacement. Disk alerts include its data
+and WAL claims. STAC retains verified TLS and read-only credentials on East. The temporary
+public Scout route also reads East. Retire the temporary Scout route only after the canonical
+public route passes its live checks. The canonical field-capture TLS configuration and
+migration-startup follow-up remain open.
+
+Evidence: `/tmp/ihv-map-activate-20261004/`. The guarded requests passed server dry runs and
+both operational reviews before activation.
+
+## Verified packet replay and closeout
+
+All 16,252 archived packets in the audited outage window match on West, East, and Pacific. The
+window covers October 2 at 17:45 UTC through October 4 at 20:12 UTC. All raw packet hashes and
+decoded raw envelopes passed the Studio source audit. Every destination matched the expected
+event identity, source nanoseconds, sanitized envelope, and decoded readings. Checks also
+covered device metadata, frame counters, raw data bytes, tags, and radio metadata. No packet
+was missing or mismatched. The final source export contained the same packet set, with every
+Map delivery marked delivered.
+
+A second audit matched 152 packets received after writes resumed, on all three copies. That
+window covers October 4 at 20:12 through 20:41 UTC. All temporary workers exited. The final
+ledger had one recent packet pending, received seven seconds before the check. No historical
+Map backlog remained. Packet retries and immutable attempt records remain intact.
+
+The workers stopped after 25 HTTP read timeouts during 20:32–20:33 UTC. All affected packets
+later delivered successfully. Resumed workers completed without further failures. The timeout
+cause remains unproven and has a separate task. Replay summaries also overwrite batch counters
+with cumulative ledger counts. A separate task tracks that reporting defect. Closeout uses
+ledger states and destination comparisons instead of those cumulative worker totals.
+
+Public STAC returned all 212 items across three successful pages. Public Scout returned
+HTTP 200. The canonical Scout response matched the temporary public read route. Both ingestion
+Pods stayed ready. All three active database targets had fresh metrics, correct roles, and zero
+replay lag. All ten Map database alert rules were healthy and inactive. The active disk rule
+includes replacement data and WAL claims. These checks establish Map recovery. They do not
+establish overall system health or shutdown of the original writer.
+
+The corrected `make all` passed lint, types, frontend build, JavaScript, shell, and Python
+checks. It passed 4,502 general tests and 148 Dagster tests. The 38 documented skips remain.
+The first run found an old metrics-selector assertion. The corrected focused gate passed 80
+tests. Both operational review axes cleared activation and reconciliation with no blockers.

@@ -66,27 +66,48 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
   [October 1 placement record](storage/west-compute-preference-2026-10-01.md) and
   [operational checkpoint](storage/operational-status-2026-09-15.md).
 
-<!-- working-on: Restore West Map PostGIS availability after the October 2 node outage. -->
+- [x] Restore West Map PostGIS availability after the October 2 node outage. The independent
+      replacement is writable on timeline 4. Application writes passed through verified TLS on
+      replacement and canonical hostnames. East and Pacific replayed the writes and owned test
+      cleanup. Both ingestion Pods are ready. The retained Studio Map backlog has drained. All
+      three copies match 16,252 audited outage packets and 152 post-resumption packets, with no
+      missing or mismatched readings. Public STAC returns all 212 items, and Scout reads pass.
+      All ten Map database alerts are healthy and inactive. The corrected full gate passed
+      4,650 tests with 38 documented skips. Keep the original writer and claims separate. See
+      the [STAC incident](k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md).
 
-- [/] Restore West Map PostGIS availability after the October 2 node outage. STAC and public
-  Scout now read East with verified TLS and read-only transactions. A browser reload loaded all
-  catalog layers and three public Scout events without warnings. Both mirrors still last
-  replayed a transaction at 10:49:13 Pacific. A fresh West copy completed bootstrap on separate
-  claims and passed actual startup, SQL identity, timeline, catalog, sampled uplink, and TLS
-  checks. Keep all copies read-only until exclusive writer ownership is proven. The canonical
-  Service has no ready writer endpoint. Its cluster-wide CNPG stop request remains
-  unacknowledged. Reconcile this fence before restoring West; preserve original claims and Map
-  packet retries. A live canary qualified the client-connection quarantine while keeping
-  manager and metrics access. Normal Pod termination is now queued with identity guards and the
-  original 1,800-second grace period. The intended dry run issued a real request; the incident
-  records that error. The client quarantine is active with exact rule readback. Neither action
-  proves old-node enforcement or database shutdown. Remove the quarantine before routing writer
-  traffic back to this Cluster, after verified safe recovery. Verify writer recovery, replica
-  catch-up, public STAC pagination, ingestion, Dagster GraphQL, and the failed
-  notification-audit path. Return catalog routing and compute placement after those checks.
-  Retire the temporary public Scout read Deployment, Service, and Ingress after canonical Scout
-  verification and before any East promotion. See the
-  [STAC incident](k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md).
+- [ ] Resolve the original unavailable Map writer as a separate recovery task. Confirm shutdown
+      or storage isolation for `map-postgis-west-1` on `cph-blade12.humboldt.edu`. Preserve its
+      claims, wildcard stop request, and client quarantine. Reconcile any history beyond the
+      retained replica checkpoint before reusing its storage. Never route clients to its stale
+      timeline after replacement writes.
+
+- [ ] Retire the temporary public Scout read Deployment, Service, and Ingress after canonical
+      public Scout verification. Keep read availability during the transition. Finish the
+      broader Dagster GraphQL and notification-audit checks recorded in the outage task.
+
+- [ ] Enable hostname-verified PostgreSQL TLS for the canonical field-capture API and its
+      migration init container. The live API has no `PGSSLMODE` or `PGSSLROOTCERT`. A direct
+      connection used encryption without hostname verification.
+
+  Add the existing database CA projection and `verify-full` settings to both clients. Verify
+  the correct hostname and rejection of a wrong hostname. Qualify startup and rollout after
+  writable Map recovery. Keep migrations outside ordinary Pod startup as required by the
+  controlled-cutover follow-up. See the
+  [shutdown record](k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md).
+
+- [ ] Separate ChirpStack replay batch results from cumulative ledger counts. `run_once`
+      expands `delivery_repository.summary()` after its batch counters. This replaces
+      `delivered` and `blocked` with cumulative counts. Temporary recovery logs therefore
+      cannot supply batch delivery totals. Add a regression with the real summary key shape.
+      Preserve existing consumers and deployed metrics while introducing explicit batch and
+      ledger names. Rebuild and verify the Studio replay worker before closing this task.
+
+- [ ] Diagnose the Studio-to-Map HTTP timeout window at 20:32–20:33 UTC on October 4. The retry
+      ledger retained 25 read-timeout attempts. All affected packets later delivered
+      successfully. Compare Studio network, ingress, ingestion, and PostgreSQL latency at those
+      timestamps. Verify the cause with captured requests or a repeatable load check.
+      Successful retries and current readiness establish recovery, not the cause.
 
 - [x] Restore the full West Influx backup after its CSI admission failure. The scoped exclusion
       keeps the original source, claim, command, retention, resources, schedule, and Central

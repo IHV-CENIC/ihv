@@ -5,12 +5,14 @@ import yaml
 
 
 def test_west_recovery_copy_preserves_native_storage_and_verified_sources():
+    """Preserve old storage and fencing while metrics follow the active replacement."""
     documents = list(yaml.safe_load_all(Path("map/k8s/postgis-west-replica.yaml").read_text()))
     certificate = next(d for d in documents if d["kind"] == "Certificate")
     cluster = next(d for d in documents if d["kind"] == "Cluster")
     service = next(d for d in documents if d["kind"] == "Service")
     assert all(d["metadata"]["namespace"] == "ihv-cenic" for d in documents)
     assert cluster["metadata"]["name"] == "map-postgis-west"
+    assert cluster["metadata"]["annotations"]["cnpg.io/fencedInstances"] == '["*"]'
     spec = cluster["spec"]
     assert spec["replica"] == {"primary": "map-postgis-west", "source": "map-postgis-east"}
     assert spec["affinity"]["nodeSelector"]["topology.kubernetes.io/region"] == "us-west"
@@ -47,7 +49,9 @@ def test_west_recovery_copy_preserves_native_storage_and_verified_sources():
         "map-postgis-west-ro",
     ]:
         assert name + ".ihv-cenic.svc" in cert["dnsNames"]
-    assert service["spec"]["selector"] == {"cnpg.io/cluster": "map-postgis-west"}
+    assert service["spec"]["selector"] == {
+        "cnpg.io/cluster": "map-postgis-west-recovery-20261002"
+    }
     monitor = next(
         d
         for d in yaml.safe_load_all(

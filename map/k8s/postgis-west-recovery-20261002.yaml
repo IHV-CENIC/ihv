@@ -1,7 +1,6 @@
-# Incident-only read-only recovery copy on fresh West claims.
-# Create the Certificate and verify Ready before creating the Cluster.
-# Do not route writes or promote without exclusive writer proof.
-# Keep original claims and the pending West fence request.
+# Active West writer on independent claims after the October 4 disaster failover.
+# Keep the original Cluster fenced and its claims separate.
+# Never route clients back to the original writer without a separate recovery procedure.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -73,7 +72,7 @@ spec:
       secret:
         name: map-postgis-regional-app
   replica:
-    primary: map-postgis-west
+    primary: map-postgis-west-recovery-20261002
     source: map-postgis-east
   affinity:
     nodeSelector:
@@ -114,6 +113,7 @@ spec:
                   - cph-blade16.humboldt.edu
   postgresql:
     parameters:
+      archive_mode: "on"
       max_connections: "100"
       shared_buffers: 1GB
       effective_cache_size: 3GB

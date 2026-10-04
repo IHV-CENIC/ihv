@@ -11,6 +11,7 @@ ROOT = Path("map/k8s")
 
 
 def test_metrics_discovery_follows_both_clusters():
+    """Keep both standby metrics targets discoverable with their expected role labels."""
     documents = list(
         yaml.safe_load_all((ROOT / "postgis-regional-monitoring.yaml").read_text())
     )
@@ -60,11 +61,14 @@ def test_metrics_discovery_follows_both_clusters():
         ("wal_capacity", None),
         ("west_disk", "VolumeSpaceLow"),
         ("replica_disk", "VolumeSpaceLow"),
+        ("recovery_disk", "VolumeSpaceLow"),
+        ("recovery_wal_disk", "VolumeSpaceLow"),
         ("other_disk", None),
     ],
 )
 @pytest.mark.parametrize("affected_region", ["west", "east", "pacific"])
 def test_alerts_detect_failures_and_recovery(tmp_path, scenario, alert, affected_region):
+    """Exercise metric loss, thresholds, role changes, and recovery on actual alert rules."""
     promtool = shutil.which("promtool")
     assert promtool is not None, "promtool is required for alert verification"
     document = yaml.safe_load((ROOT / "postgis-regional-alerts.yaml").read_text())
@@ -160,6 +164,8 @@ def test_alerts_detect_failures_and_recovery(tmp_path, scenario, alert, affected
         claim = {
             "west_disk": "map-postgis-data",
             "replica_disk": f"map-postgis-{affected_region}-1-wal",
+            "recovery_disk": "map-postgis-west-recovery-20261002-1",
+            "recovery_wal_disk": "map-postgis-west-recovery-20261002-1-wal",
             "other_disk": "unrelated-database",
         }[scenario]
         for metric, value in [("available", 10), ("capacity", 100)]:

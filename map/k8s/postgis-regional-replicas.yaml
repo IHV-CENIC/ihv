@@ -19,14 +19,14 @@ spec:
     replicationTLSSecret: map-postgis-native-replication
   bootstrap:
     pg_basebackup:
-      source: map-postgis-west
+      source: map-postgis-west-recovery-20261002
       database: ihv-cenic
       owner: ihv-cenic
       secret:
         name: map-postgis-regional-app
   replica:
-    primary: map-postgis-west
-    source: map-postgis-west
+    primary: map-postgis-west-recovery-20261002
+    source: map-postgis-west-recovery-20261002
   affinity:
     nodeSelector:
       topology.kubernetes.io/region: us-east
@@ -152,6 +152,22 @@ spec:
       sslRootCert:
         name: map-postgis-native-ca
         key: tls.crt
+    - name: map-postgis-west-recovery-20261002
+      connectionParameters:
+        host: map-postgis-west-recovery-20261002-rw.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: map-postgis-east
+      sslKey:
+        name: map-postgis-native-replication
+        key: tls.key
+      sslCert:
+        name: map-postgis-native-replication
+        key: tls.crt
+      sslRootCert:
+        name: map-postgis-native-ca
+        key: tls.crt
 
 ---
 apiVersion: postgresql.cnpg.io/v1
@@ -175,14 +191,14 @@ spec:
     replicationTLSSecret: map-postgis-native-replication
   bootstrap:
     pg_basebackup:
-      source: map-postgis-west
+      source: map-postgis-west-recovery-20261002
       database: ihv-cenic
       owner: ihv-cenic
       secret:
         name: map-postgis-regional-app
   replica:
-    primary: map-postgis-west
-    source: map-postgis-west
+    primary: map-postgis-west-recovery-20261002
+    source: map-postgis-west-recovery-20261002
   affinity:
     nodeSelector:
       topology.kubernetes.io/region: pacific
@@ -294,6 +310,22 @@ spec:
     - name: map-postgis-pacific
       connectionParameters:
         host: map-postgis-pacific-rw.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: map-postgis-pacific
+      sslKey:
+        name: map-postgis-native-replication
+        key: tls.key
+      sslCert:
+        name: map-postgis-native-replication
+        key: tls.crt
+      sslRootCert:
+        name: map-postgis-native-ca
+        key: tls.crt
+    - name: map-postgis-west-recovery-20261002
+      connectionParameters:
+        host: map-postgis-west-recovery-20261002-rw.ihv-cenic.svc
         user: streaming_replica
         sslmode: verify-full
         connect_timeout: "5"

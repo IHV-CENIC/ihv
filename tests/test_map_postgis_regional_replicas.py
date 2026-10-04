@@ -6,6 +6,7 @@ import yaml
 
 
 def test_regional_copies_preserve_source_identity_without_synchronous_dependency():
+    """Require independent regional storage and streaming from the active replacement."""
     documents = list(
         yaml.safe_load_all(Path("map/k8s/postgis-regional-replicas.yaml").read_text())
     )
@@ -17,12 +18,15 @@ def test_regional_copies_preserve_source_identity_without_synchronous_dependency
         assert not spec["affinity"].get("tolerations")
         assert document["metadata"]["namespace"] == "ihv-cenic"
         assert spec["bootstrap"]["pg_basebackup"] == {
-            "source": "map-postgis-west",
+            "source": "map-postgis-west-recovery-20261002",
             "database": "ihv-cenic",
             "owner": "ihv-cenic",
             "secret": {"name": "map-postgis-regional-app"},
         }
-        assert spec["replica"] == {"primary": "map-postgis-west", "source": "map-postgis-west"}
+        assert spec["replica"] == {
+            "primary": "map-postgis-west-recovery-20261002",
+            "source": "map-postgis-west-recovery-20261002",
+        }
         source = spec["externalClusters"][0]
         assert source["connectionParameters"]["sslmode"] == "verify-full"
         assert source["connectionParameters"]["user"] == "streaming_replica"
@@ -47,10 +51,13 @@ def test_peer_sources_use_verified_regional_endpoints_without_changing_writer():
     for document in documents:
         name = document["metadata"]["name"]
         spec = document["spec"]
-        peer_names = names | {"map-postgis-west"}
+        peer_names = names | {"map-postgis-west", "map-postgis-west-recovery-20261002"}
         sources = {source["name"]: source for source in spec["externalClusters"]}
         assert set(sources) == {"map-postgis", *peer_names}
-        assert spec["replica"] == {"primary": "map-postgis-west", "source": "map-postgis-west"}
+        assert spec["replica"] == {
+            "primary": "map-postgis-west-recovery-20261002",
+            "source": "map-postgis-west-recovery-20261002",
+        }
         for peer_name in peer_names:
             peer = sources[peer_name]
             parameters = peer["connectionParameters"]

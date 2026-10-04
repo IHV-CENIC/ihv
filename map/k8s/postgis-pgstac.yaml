@@ -235,7 +235,7 @@ metadata:
 spec:
   type: ClusterIP
   selector:
-    cnpg.io/cluster: map-postgis-west
+    cnpg.io/cluster: map-postgis-west-recovery-20261002
     cnpg.io/instanceRole: primary
   ports:
     - name: postgres
@@ -317,7 +317,7 @@ spec:
                 name: map-pgstac-readonly-credentials
           env:
             - name: PGHOST
-              # Temporary catalog reads during the West node outage; writer routing stays West.
+              # Catalog reads use the East standby, which follows the independent West writer.
               value: map-postgis-east-rw.ihv-cenic.svc
             - name: PGPORT
               value: "5432"

@@ -1,5 +1,5 @@
-# Fresh West recovery copy. Preserve the existing native writer and its claim.
-# Create the Certificate first and wait for Ready before creating the Cluster.
+# Retained original CNPG West Cluster. Keep it fenced and preserve its claims.
+# The active writer uses postgis-west-recovery-20261002.yaml.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -46,6 +46,8 @@ kind: Cluster
 metadata:
   name: map-postgis-west
   namespace: ihv-cenic
+  annotations:
+    cnpg.io/fencedInstances: '["*"]'
   labels:
     app.kubernetes.io/name: map-postgis
     ihv-storage-region: west
@@ -206,4 +208,4 @@ spec:
       port: 9187
       targetPort: 9187
   selector:
-    cnpg.io/cluster: map-postgis-west
+    cnpg.io/cluster: map-postgis-west-recovery-20261002

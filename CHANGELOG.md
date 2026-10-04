@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-10-04
+
+- Activate the independent West Map replacement on timeline 4 under the user's recovery
+  instruction. Verify application writes, canonical routing, regional replay, and owned test
+  cleanup. Restore both ingestion Pods and drain the retained Studio packet backlog. Match
+  16,252 outage packets and 152 post-resumption packets on all three copies. Preserve the
+  original writer and claims for separate recovery. Include replacement claims in disk alerts.
+
+- Record the original Map writer shutdown request and renewed West/East reachability checks.
+  Verify identity, replay position, catalog, and sampled uplinks on all three standbys. Qualify
+  the separate West replacement through verified TLS. Keep promotion and replay pending
+  positive shutdown or fencing proof. Track the canonical field-capture TLS configuration gap.
+
 ## 2026-10-03
 
 - Preserve bounded, redacted native-export diagnostics and both process statuses when an audit
