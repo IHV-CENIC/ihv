@@ -2,6 +2,17 @@
 
 ## 2026-10-03
 
+- Activate independent hourly encrypted audit backups for West, Central, and East. Verify
+  private readback, three isolated native restores, the Studio-held recovery key, and three
+  natural scheduler runs. Retain 720 complete pairs per region. Verify the new freshness alert
+  and four existing audit alerts with healthy, inactive live evaluations.
+
+- Activate a client-connection quarantine for the original unavailable Map writer. Preserve
+  manager access, metrics, and outbound stop reconciliation. Qualify its port filtering on
+  disposable compute. Queue normal termination with the original grace period and identity
+  guards; record that the intended dry run issued a real request. Keep writer recovery blocked
+  until actual shutdown or storage isolation is proven.
+
 - Deploy independent audit alarms for missing regional targets, stopped East replication,
   replay lag, and low or unverified WAL space. Verify four healthy, inactive live rules and
   replay 27 metric-loss, threshold, short-failure, and recovery cases with actual Prometheus

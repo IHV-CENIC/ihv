@@ -800,6 +800,7 @@
     "map/k8s/postgis-west-recovery-20261002.yaml",
     "sensors/influxdb/full-backup.yaml",
     "k8s/monitoring/alert-audit-api.yaml",
-    "k8s/monitoring/alert-audit-schema.yaml"
+    "k8s/monitoring/alert-audit-schema.yaml",
+    "k8s/monitoring/alert-audit-backup.yaml"
   ]
 }

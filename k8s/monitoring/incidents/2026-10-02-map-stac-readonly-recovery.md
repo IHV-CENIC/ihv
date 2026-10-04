@@ -210,6 +210,76 @@ Reconcile the stop request and prove exclusive writer ownership before restoring
 Preserve original claims and queued Map deliveries. The Dagster GraphQL and notification-audit
 failures remain open for verification after writer recovery. The Map task remains in progress.
 
+### Additional stop and isolation paths, October 3
+
+The current tenant identity can request Pod termination, execute commands in namespace Pods,
+proxy a Pod endpoint, and create NetworkPolicies. It cannot read or control nodes, node
+proxies, persistent volumes, VolumeAttachments, or Ceph credentials. These limits do not give
+this identity a power control or storage-fencing path.
+
+Fresh probes from healthy West and East compute timed out on the original Pod's PostgreSQL,
+manager, and metrics ports. The node's kubelet port also timed out. The same sources reached
+the independent healthy audit database. Pod exec and the API-server Pod proxy also timed out.
+No database stop command reached the original instance through these paths.
+
+The additional client-connection quarantine selects only `cnpg.io/cluster=map-postgis-west`. It
+permits TCP 8000 and 9187 for manager status and metrics. It blocks new PostgreSQL ingress when
+enforced. It does not restrict outbound traffic, so the manager can still watch the API and
+process the existing stop request. It leaves the East, Pacific, staged West recovery, and
+independent audit databases outside its selector.
+
+The live qualification passed on a fresh disposable Pod without credentials, claims, or an API
+token. Its temporary policy used the same ingress rules with a separate canary selector. Both
+West and East reached all three ports before the policy. With the policy, port 5432 timed out
+while manager and metrics remained reachable. Removing the policy restored all three ports. The
+canary Pod and policy were then removed with identity guards. This proves filtering on the
+tested healthy node; it does not prove enforcement on the original node.
+
+A normal termination request must retain the original 1,800-second grace period and use fresh
+Pod UID and resource-version preconditions. The guarded request must preserve the wildcard
+Cluster fence, canonical Service, and original claim identities. Remove the quarantine before
+routing writer traffic back to this Cluster, after verified safe recovery. A deletion timestamp
+alone does not confirm process death. Do not force-remove the Pod object or force-detach its
+storage.
+
+[Kubernetes documents](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
+that policy enforcement has no API acknowledgment and existing-connection behavior depends on
+the implementation. Local and node traffic also have exceptions. A client quarantine is not a
+storage fence. The
+[Pod deletion guidance](https://kubernetes.io/docs/tasks/run-application/force-delete-stateful-set-pod/)
+also distinguishes a normal shutdown request from force removal without kubelet confirmation.
+
+The intended delete dry run queued a real normal termination request at 15:30:20 UTC. This was
+a sequencing error in the temporary request script. It put `dryRun=All` in the URL while
+sending a DeleteOptions body without `dryRun`. The installed Kubernetes v1.34.11
+[delete handler](https://github.com/kubernetes/kubernetes/blob/v1.34.11/staging/src/k8s.io/apiserver/pkg/endpoints/handlers/delete.go#L78-L115)
+reads the body instead of the URL options when a body is present. The request kept fresh UID
+and resource-version guards and the original 1,800-second grace period. The resulting
+`deletionTimestamp` is 16:00:20 UTC, the grace deadline. Readback preserved every original
+resource UID and spec, both claims, the canonical Service, and the wildcard Cluster fence.
+There is still no shutdown acknowledgment. No second deletion or forced detach was issued. The
+original mutation script is disabled and retained as evidence.
+
+A separate disposable ConfigMap qualified the corrected request form with `dryRun: [All]` in
+the body. The full object remained unchanged after the dry run; guarded cleanup removed only
+that fixture. This check did not send another request to the original Pod.
+
+Full aggregate validation passed: 4,466 main tests and 148 Dagster tests, with 38 skips.
+Focused recovery checks passed eight tests. Final lint passed, including an explicit check of
+this new incident file. Standards and Intent reviews each reported zero findings and zero
+blockers against immutable snapshot
+`98fb8dac05de01476c6ec6b3a676e803907fcc5825d0d084e8cb180a56d4af72`.
+
+At 15:48 UTC, the production quarantine was created with UID
+`7122f29d-cb2b-4450-a7e1-bb72ab60f687`. Exact rule readback passed. Fresh reads before and
+after activation preserved the original Cluster, Pod, both claims, and canonical Service UIDs
+and specs. The wildcard fence remains present. The selector matches only the original writer
+Pod. Public STAC returned HTTP 200 with all seven collections before and after activation.
+Original-node enforcement and process shutdown remain unconfirmed. No second Pod deletion,
+forced detach, or writer promotion was issued.
+
+Evidence: `/tmp/ihv-map-isolation-20261003-151719/`.
+
 At 00:31 UTC, Studio retained 2,147 pending Map deliveries. Three newly received deliveries
 were also pending in each healthy sink at that instant. This snapshot records queued work; it
 does not replace the exact packet readback audit. The canonical Service specification and all
@@ -224,3 +294,12 @@ passed explicit Markdown and prose checks because it is not yet tracked.
 Evidence: `/tmp/ihv-map-writer-recovery-20261002/` contains exact Job events, CSI startup
 events, SQL and TLS readbacks, public API checks, the failed Ingress trial and guarded
 rollback, corrected review snapshots, and validation logs.
+
+## Writer shutdown recheck, October 3 at 22:22 UTC
+
+The original Pod retains the same UID and remains Terminating more than six hours after the
+normal termination request. Exec and log access still time out. The wildcard fence and client
+quarantine remain present. The canonical EndpointSlice has no ready or serving writer. Its old
+container readiness is a retained observation, not fresh process evidence. No database was
+promoted, no second deletion was issued, and original claims remain intact. Independent audit
+backup work can proceed without changing Map writer ownership.

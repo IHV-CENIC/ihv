@@ -216,3 +216,81 @@ natural bridge run succeeded. These checks do not prove Map writer recovery. Sch
 backups, history maintenance, independent key escrow, and regional outage drills remain open.
 
 Alarm evidence: `/tmp/ihv-audit-alarms-20261003-141154/`.
+
+## Independent regional backup qualification, October 3
+
+The new backup command holds a read-only repeatable-read snapshot through the application role
+and verified TLS. It fingerprints both tables and passes that snapshot to native PostgreSQL 18
+`pg_dump`. The dump streams directly into age with the existing approved public recipient. Only
+ciphertext reaches scratch storage or object storage. The backup image contains no decryption
+identity. Each region has a separate hourly CronJob and independent destination under
+`_backups/ihv_alert_audit/v1/`, outside the public Map data prefixes.
+
+Publication requires a complete ciphertext download with matching SHA-256 and size, anonymous
+HTTP 403, and an exact receipt readback. Retention starts only after those checks. It keeps 720
+complete archive/receipt pairs per region and protects the current pair. It removes old object
+versions by explicit version ID. Unknown and incomplete files remain intact.
+
+The image is built and published through the existing tenant-owned Kaniko and registry path.
+The first disposable build remained Pending because its CPU-only affinity conflicted with the
+selected node. It never started. A UID and resource-version guarded request removed that unused
+Job. The corrected build uses healthy regional placement without requesting a GPU. A direct
+type check also found a possible missing snapshot row; the command now rejects that case before
+export. Focused checks cover export-process failures, corrupt readbacks, privacy failures,
+incomplete receipts, version retention, and all three freshness alerts.
+
+The initial West Job correctly rejected anonymous object access despite the private ACL. The
+live West bucket policy permits anonymous reads under `IHV/*`; Central and East completed their
+independent Jobs. This demonstrates that the failed destination did not block the others. A
+harmless probe qualified the established private `_backups/` prefix with authenticated byte
+readback and anonymous HTTP 403. The owned public ciphertext was retained privately off-host
+and removed by its exact object version. Initial Central and East qualification objects were
+also retained privately and removed by exact version after the corrected restore proof. The
+bucket policy and unrelated objects were not changed.
+
+The first aggregate also detected an unclosed HTTP error response. The command now closes that
+response; its warning-sensitive focused checks passed. A later aggregate detected missing
+managed node-exclusion markers. The new manifest now uses the existing profiles and is
+registered without changing their node lists. The expanded focused suite passed 76 tests.
+
+The corrected image is
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:e8342c326e63addfc387a4f704c6eb8540ca4d64880e36b84c244f55aafe325b`.
+Its packaged executable code matches the maintained module. A later comment correction
+clarifies that private ACLs alone cannot override public bucket policies; executable code is
+unchanged. Fresh West, Central, and East qualification Jobs all completed. Their private
+archives and receipts passed full readback and anonymous rejection. Each remote ciphertext then
+restored into its own database in a network-isolated PostgreSQL 18 container with memory
+storage. Both tables matched the source snapshot: 47 events and zero uplinks. Event fingerprint
+`b82032c4e055d5862b0c826f9cb85cf1` and the empty uplink fingerprint matched in all three
+restores. The isolated container and its volumes were removed. No production database was
+restored. Roles, grants, and service activation are separate requirements.
+
+Studio independently holds a mode-600 recovery identity. Its derived public recipient hash
+matches the approved recipient. The Central restore used that identity over SSH without copying
+the key or saving a plaintext dump. This verifies a usable independent key copy.
+
+The full aggregate passed: 4,496 main tests and 148 Dagster tests, with 38 skips. The two-axis
+review found no implementation or activation blocker. Its record accuracy finding and comment
+follow-up were corrected. The Standards reviewer confirmed both corrections. Thirty focused
+tests and source lint passed after the comment correction.
+
+At 23:20 UTC, the real scheduler created one Job from each regional template. Fresh Pods
+started on regional compute, completed with the immutable image, and verified private archive
+and receipt readback. All three CronJobs recorded a successful run. Guarded patches restored
+UTC hourly minutes 11, 21, and 31 without changing their templates. Central also completed its
+first final hourly run at 23:21 UTC. The first metrics check preceded the next scrape and found
+no success samples. The next check found all three fresh successes before alert activation.
+
+A UID, resource-version, and complete-spec guarded patch appended only the freshness rule. The
+four existing rules remained unchanged. At 23:22 UTC, all five live rules had healthy, inactive
+evaluations. The freshness expression returned no stale or missing region. No test notification
+was sent. Retention removed zero versions because no old complete pairs existed under the new
+prefix. Version-specific pruning and its failure guards passed focused tests.
+
+Final readback preserved the original Map and audit database specifications and resource
+identities, both Map claims, the wildcard fence request, and the client-connection quarantine.
+The canonical Map writer endpoint remained nonready and nonserving. The quarantine permits
+manager and metrics access; it does not prove writer shutdown or storage fencing. Original
+writer recovery, retained Map history access, and audit database outage drills remain open.
+
+Evidence: `/tmp/ihv-audit-backups-20261003-222947/`.

@@ -11,6 +11,16 @@ sensor readings, notes, and time-aware exploration.
 Use the deployed map at `https://map-ihv-cenic.nrp-nautilus.io`. Production database audits,
 backfills, and reconciliations run as bounded Kubernetes Jobs.
 
+The October 2 writer recovery retains a wildcard CNPG stop request on `map-postgis-west`. The
+separate [client quarantine](k8s/postgis-west-client-quarantine.yaml) selects only that
+original Cluster's Pods. It allows manager status and metrics while blocking new PostgreSQL
+client connections when the network plugin enforces it. Outbound access remains available for
+stop reconciliation. This policy cannot prove enforcement on an unreachable node or prevent
+local disk writes. Retain the original claims and require confirmed shutdown or storage
+isolation before promotion. Remove the quarantine before routing writer traffic back to this
+Cluster, after verified safe recovery. See the
+[recovery record](../k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md).
+
 For the one intrinsic desktop exception, see [QGIS.md](QGIS.md). The workstation LaunchAgent
 maintains one loopback PostGIS tunnel for the read-only QGIS connection. Dagster reports remain
 available from the authenticated WebDAV endpoint rather than through a workstation supervisor.

@@ -1,0 +1,22 @@
+# Client-connection quarantine for the original, unavailable West Map database.
+# Retain CNPG API access, status, and metrics so its existing stop request can complete.
+# This policy is not a storage fence or proof that PostgreSQL has stopped.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: map-postgis-west-client-quarantine
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-map
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: map-postgis-west
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8000
+        - protocol: TCP
+          port: 9187

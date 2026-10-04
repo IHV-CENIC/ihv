@@ -150,3 +150,20 @@ spec:
               WAL claim {{ $labels.persistentvolumeclaim }} has less than 30 percent free
               space, or its capacity statistics are missing for five minutes. Check actual
               usage and expand capacity before the reserve is exhausted. Preserve claims.
+        - alert: IHVAlertAuditBackupStale
+          expr:
+            (time() - kube_cronjob_status_last_successful_time{namespace="ihv-cenic",cronjob=~"ihv-alert-audit-backup-(west|central|east)"}
+            > 10800) or absent(kube_cronjob_status_last_successful_time{namespace="ihv-cenic",cronjob="ihv-alert-audit-backup-west"})
+            or absent(kube_cronjob_status_last_successful_time{namespace="ihv-cenic",cronjob="ihv-alert-audit-backup-central"})
+            or absent(kube_cronjob_status_last_successful_time{namespace="ihv-cenic",cronjob="ihv-alert-audit-backup-east"})
+          for: 10m
+          labels:
+            runbook: ihv-monitoring
+            severity: critical
+            team: ihv
+          annotations:
+            summary: Independent audit backup success is stale or missing
+            description: Audit backup {{ $labels.cronjob }} has no successful scheduled run
+              in three hours, or its success metric is missing for ten minutes. Check source
+              TLS, native export, private regional object readback, and retention. Preserve
+              prior backups.

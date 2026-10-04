@@ -76,10 +76,16 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
   checks. Keep all copies read-only until exclusive writer ownership is proven. The canonical
   Service has no ready writer endpoint. Its cluster-wide CNPG stop request remains
   unacknowledged. Reconcile this fence before restoring West; preserve original claims and Map
-  packet retries. Verify writer recovery, replica catch-up, public STAC pagination, ingestion,
-  Dagster GraphQL, and the failed notification-audit path. Return catalog routing and compute
-  placement after those checks. Retire the temporary public Scout read Deployment, Service, and
-  Ingress after canonical Scout verification and before any East promotion. See the
+  packet retries. A live canary qualified the client-connection quarantine while keeping
+  manager and metrics access. Normal Pod termination is now queued with identity guards and the
+  original 1,800-second grace period. The intended dry run issued a real request; the incident
+  records that error. The client quarantine is active with exact rule readback. Neither action
+  proves old-node enforcement or database shutdown. Remove the quarantine before routing writer
+  traffic back to this Cluster, after verified safe recovery. Verify writer recovery, replica
+  catch-up, public STAC pagination, ingestion, Dagster GraphQL, and the failed
+  notification-audit path. Return catalog routing and compute placement after those checks.
+  Retire the temporary public Scout read Deployment, Service, and Ingress after canonical Scout
+  verification and before any East promotion. See the
   [STAC incident](k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md).
 
 - [x] Restore the full West Influx backup after its CSI admission failure. The scoped exclusion
@@ -137,12 +143,15 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 <!-- working-on: Finish independent alert-audit backup and history maintenance. -->
 
-- [/] Finish independent alert-audit backup and history maintenance. An encrypted off-host
-  snapshot passed isolated native restore. Both source tables matched their counts and
-  fingerprints: 21 events and zero uplinks. Add scheduled independent regional backups,
-  retention, and fresh-success monitoring. Make the audit query support both retained Map
-  history and the new archive after safe writer recovery. Keep original history and synthetic
-  qualification records distinct from actual SMTP acceptance. Verify independent key escrow.
+- [/] Finish independent alert-audit backup and history maintenance. Hourly encrypted backups
+  are active in West, Central, and East. Three natural scheduler Jobs completed with private
+  object readback. Each regional qualification archive passed isolated native restore with 47
+  events, zero uplinks, and exact source fingerprints. The Studio-held recovery key worked
+  independently. Retention keeps 720 complete pairs per region. The scheduled-success alert and
+  four existing audit alerts loaded with healthy, inactive evaluations. Make the audit query
+  support both retained Map history and the new archive after safe writer recovery. Keep
+  original history and synthetic qualification records distinct from actual SMTP acceptance.
+  See the [recovery record](k8s/monitoring/incidents/2026-10-03-alert-audit-recovery.md).
 
 <!-- working-on: Complete independent alert-audit regional failover qualification. -->
 

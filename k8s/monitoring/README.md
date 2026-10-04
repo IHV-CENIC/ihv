@@ -385,3 +385,23 @@ Apply the maintained resources and inspect the rule object:
 kubectl apply -f k8s/monitoring/alert-audit-monitoring.yaml
 kubectl -n ihv-cenic get prometheusrule ihv-alert-audit-reliability
 ```
+
+### Independent encrypted audit backups
+
+The [backup manifest](alert-audit-backup.yaml) defines active hourly Jobs for West, Central,
+and East object storage, at UTC minutes 11, 21, and 31. Each uses the independent audit
+application role over verified PostgreSQL TLS. The native dump streams directly into age. No
+private decryption identity or database claim is mounted in a backup Pod.
+
+Each Job reads back the complete private archive and receipt before completion. It keeps the
+current pair and the newest 719 other complete pairs, about 30 days of hourly versions.
+Retention deletes only explicit versions of older pairs under the owned audit prefix. Unknown
+and incomplete files remain intact. A failed destination does not block the other CronJobs. The
+receipt records source snapshot counts and fingerprints. It does not claim restore verification
+or production roles and grants.
+
+`IHVAlertAuditBackupStale` alerts after ten minutes when a region has no scheduled success in
+three hours, or its success metric is missing. Check source access and regional object
+readback. Keep prior versions while resolving a failure. Native restore qualification and
+activation evidence belong in the
+[recovery record](incidents/2026-10-03-alert-audit-recovery.md).
