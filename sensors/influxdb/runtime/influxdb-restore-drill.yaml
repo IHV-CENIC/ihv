@@ -59,6 +59,15 @@ spec:
                 claimName: influx-backup
           nodeSelector:
             topology.kubernetes.io/region: us-west
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: influx-restore-west
+                          - bw6600-01.ts.fresnostate.edu
   schedule: 23 5 * * 0
   successfulJobsHistoryLimit: 2
   suspend: false

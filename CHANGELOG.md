@@ -2,6 +2,25 @@
 
 ## 2026-10-04
 
+- Repair Influx field metadata on 28 primary shards and 25 standby shards after fresh full
+  rollback restores and scoped rehearsals. Preserve TSM hashes and original claims. Restore
+  264,684 source-qualified standby field records and verify all 55,515,098 valid historical
+  records plus recent live data across both user buckets. Reproduce a native query duplicate
+  during bulk replay and verify exact parity after the affected cache drains. Preserve this
+  mitigation and the separate engine-fix follow-up. Fix maintained metadata-restore placement
+  after fresh CSI evidence and verify a completed execution. Resume all five schedules, confirm
+  healthy databases and unchanged PVC identities, and remove temporary recovery workloads after
+  archiving evidence. Record the
+  [Influx recovery](k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md).
+
+- Recover Qdrant and MCP on their original West claims under the user's instruction to assume
+  the old terminating processes are dead. Verify the green 18,602-point collection,
+  authenticated public HTTP and native MCP search/fetch, and a fresh checksum-verified East
+  snapshot. Archive and clear the recovered snapshot failure and completed recovery checks.
+  Restore original restart schedules, verify a natural pair restart and repeat application
+  checks, and preserve the Pacific file pause. Record the
+  [West recovery](k8s/monitoring/incidents/2026-10-04-qdrant-mcp-recovery.md).
+
 - Clear 32 more completed Jobs and their 33 Pods across three passes after saving available
   evidence. Remove the recovered PurpleAir Error Pod with its completed owner. Review the four
   remaining failed Jobs, verify current Qdrant connection refusal, and keep retries blocked by

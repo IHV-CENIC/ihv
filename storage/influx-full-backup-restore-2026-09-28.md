@@ -1,5 +1,10 @@
 # West Influx full-backup restore drill: September 28, 2026
 
+The [October 4 recovery](../k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md)
+records the later production field-metadata repair, fresh rollback restores, and full-history
+standby reconciliation. This document preserves the September findings and their original
+limits.
+
 ## Scope and isolation
 
 The completed `influxdb-backup-29842757` Job published `/backup/full/2026-09-28T031712Z` on the

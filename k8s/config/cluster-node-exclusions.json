@@ -137,7 +137,8 @@
     "sam3-dirt": ["node-1-1.sdsc.optiputer.net"],
     "map-postgis-existing": ["gp-engine.usd.edu"],
     "map-west-outage-recovery": ["cph-blade12.humboldt.edu", "cph-blade16.humboldt.edu"],
-    "influx-full-backup-west": ["bw6600-01.ts.fresnostate.edu"]
+    "influx-full-backup-west": ["bw6600-01.ts.fresnostate.edu"],
+    "influx-restore-west": ["bw6600-01.ts.fresnostate.edu"]
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
@@ -733,15 +734,16 @@
       "review_due": "2026-10-05"
     },
     "bw6600-01.ts.fresnostate.edu": {
-      "reason": "October 2 West metadata, snapshot-check, and full-backup Pods could not attach influx-backup: the node lacks the rook-system CephFS CSI driver. Exclude this node from these three schedules. Require fresh backup completion and readback before release; review by October 9.",
+      "reason": "Retain the West Influx snapshot and full-backup exclusions. The October 4 maintained metadata restore rerun also failed attachment because this node lacks rook-system.cephfs.csi.ceph.com. Exclude this node from the West restore drill and verify a fresh execution elsewhere; preserve West placement and the original backup claim.",
       "evidence": [
         "sensors/influxdb/runtime/influxdb-metadata-snapshot.yaml",
         "sensors/influxdb/runtime/influxdb-snapshot-check-west.yaml",
         "k8s/monitoring/incidents/2026-10-02-west-service-recovery.md",
-        "sensors/influxdb/full-backup.yaml"
+        "sensors/influxdb/full-backup.yaml",
+        "k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md"
       ],
-      "last_reviewed": "2026-10-02",
-      "review_due": "2026-10-09"
+      "last_reviewed": "2026-10-04",
+      "review_due": "2026-10-11"
     },
     "cph-blade12.humboldt.edu": {
       "reason": "October 2 node heartbeat stopped. Exclude this node from the staged Map recovery copy until fresh node health and database startup pass. Review by October 3.",
@@ -801,6 +803,7 @@
     "sensors/influxdb/full-backup.yaml",
     "k8s/monitoring/alert-audit-api.yaml",
     "k8s/monitoring/alert-audit-schema.yaml",
-    "k8s/monitoring/alert-audit-backup.yaml"
+    "k8s/monitoring/alert-audit-backup.yaml",
+    "sensors/influxdb/runtime/influxdb-restore-drill.yaml"
   ]
 }

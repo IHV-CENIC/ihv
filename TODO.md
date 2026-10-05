@@ -332,11 +332,14 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       East snapshot, fence the West writer before routing reads or index writes to East, and
       measure recovery. Reconcile writes or reseed West before returning traffic. Preserve both
       source claims and require an exclusive writer throughout the drill. See the
-      [Qdrant restore drill](storage/qdrant-east-snapshot-recovery.md). The October 4 cleanup
-      follow-up still finds zero Ready Qdrant endpoints and a refused collections read from the
-      Ready Dagster daemon. Keep the failed reference-ingest and East snapshot records until
-      their dependency qualifies. See the
-      [failed workload review](k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md).
+      [Qdrant restore drill](storage/qdrant-east-snapshot-recovery.md). October 4 recovery
+      restored Qdrant and MCP on their original West claims under the user's assumption that
+      the old terminating processes were dead. The collection is green with 18,602 points;
+      authenticated public HTTP and native MCP search/fetch passed. A fresh East snapshot
+      verified and its recovered failure was archived and removed. Retain the failed
+      reference-ingest record until a fresh ingestion run passes. Production East routing and
+      independent unreachable-writer fencing proof remain open. See the
+      [West recovery record](k8s/monitoring/incidents/2026-10-04-qdrant-mcp-recovery.md).
 
 - [ ] Implement storage selection and application-level writer fencing within tenant
       privileges. Keep recovery read-only if exclusive write ownership cannot be established.
@@ -352,11 +355,21 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       the [controlled cutover](storage/map-postgis-controlled-cutover.md) and
       [Map replication](storage/map-postgis-regional-replication.md).
 
-- [ ] Repair primary InfluxDB field metadata and prove valid-data standby parity before
-      promotion. Verify a fresh rollback restore, repair shards 53 and 90 in a maintenance
-      window, and compare partitioned source and query rows. Exclude the 22 invalid `327.6`
-      temperatures under the quality policy. See the
-      [restore drill](storage/influx-full-backup-restore-2026-09-28.md).
+- [x] Repair Influx field metadata and complete valid-data standby parity. Rebuild metadata on
+      28 primary shards and 25 standby shards with unchanged TSM hashes. Verify fresh full
+      rollback restores, restore 264,684 valid standby field records, and match all 55,515,098
+      historical records across both user buckets through October 4, 19:00 Pacific. Recent live
+      data also matches. Preserve invalid DS18B20 `327.6` source records under the existing
+      exclusion policy. See the
+      [recovery record](k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md).
+
+- [/] Prevent native Flux duplicate rows during bulk history writes. A restored copy reproduced
+  an exact duplicate during cache-snapshot testing. Waiting for the affected cache to reach
+  zero restored exact full-week parity. Production historical and recent parity passed.
+  Preserve the operational mitigation and captured row, annotations, native snapshot log,
+  metrics, and settled export. Qualify an engine fix on the isolated reproduction before
+  changing production. See the
+  [recovery record](k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md).
 
 - [ ] Complete ChirpStack regional recovery proof. Verify independent recovery-key escrow,
       natural core and state backup runs, aged-file pruning, backup-alert delivery, broker
@@ -411,14 +424,11 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ### 3. Maintenance and other active project work
 
-- [ ] Diagnose the October 4 weekly Influx metadata restore timeout. Its failed Pod and logs
-      are gone, so the deadline does not establish a cause. A fresh read-only probe on
-      `bw6600-02.ts.fresnostate.edu` started a disposable InfluxDB and recovered one org, three
-      users, six tokens, and four buckets. The production schedule remains unchanged. Capture
-      the next failed Pod and events, and review placement before changing the schedule. Keep
-      metadata recovery separate from full time-series restore fidelity. See the
-      [October 4 triage](k8s/monitoring/incidents/2026-10-04-pod-job-triage.md) and the
-      [failed workload follow-up](k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md).
+- [x] Recover the maintained weekly Influx metadata restore. Exclude the Fresno node with a
+      missing West CephFS driver and verify a fresh Job from the patched live template. It
+      restored one org, three users, six tokens, and four buckets. The original deadline cause
+      remains unknown because its Pod and logs are gone. See the
+      [recovery record](k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md).
 
 - [ ] Investigate periodic recreation of PostgreSQL StatefulSet objects. The October 4 audit
       found new UIDs for six ThingsBoard database controllers and `coder-postgres`, with
@@ -567,7 +577,8 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 - [ ] Verify Central snapshot checks and metadata restores after maintenance. Do not count
       configured jobs as successful regional recovery. Preserve the separate full-data restore
-      requirement and the open West restore-fidelity finding above.
+      requirement. The October 4 West field repair and full valid-data parity checks are
+      complete.
 
 - [ ] Complete the remaining tenant checks from the September 14 Ceph incident. Central
       maintenance is known. Active Dagster and Influx work has recovered on West. Investigate
