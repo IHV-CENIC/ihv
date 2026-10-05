@@ -65,6 +65,93 @@ def test_stream_flux_csv_rows_owns_request_shape_and_streaming(monkeypatch) -> N
 
 
 @pytest.mark.parametrize(
+    ("body", "expected"),
+    (
+        (
+            b",result,table,_time,_field,_value\n"
+            b",,0,2026-10-05T15:23:39Z,temperatureF,72.0\n\n"
+            b",result,table,_time,_field,_value\n"
+            b",,1,2026-10-05T15:23:39Z,sensorName,Iron Horse Vineyards\n",
+            [
+                {
+                    "": "",
+                    "result": "",
+                    "table": "0",
+                    "_time": "2026-10-05T15:23:39Z",
+                    "_field": "temperatureF",
+                    "_value": "72.0",
+                },
+                {
+                    "": "",
+                    "result": "",
+                    "table": "1",
+                    "_time": "2026-10-05T15:23:39Z",
+                    "_field": "sensorName",
+                    "_value": "Iron Horse Vineyards",
+                },
+            ],
+        ),
+        (
+            b"_time,_value\n2026-10-05T15:23:39Z,72.0\n\n"
+            b"_value,_time,device_name\n"
+            b'"line one\n\nline two",2026-10-05T15:23:39Z,PurpleAir-IHV\n',
+            [
+                {"_time": "2026-10-05T15:23:39Z", "_value": "72.0"},
+                {
+                    "_value": "line one\n\nline two",
+                    "_time": "2026-10-05T15:23:39Z",
+                    "device_name": "PurpleAir-IHV",
+                },
+            ],
+        ),
+        (
+            b"device_name,event_ns\ndevice_name,event_ns\n",
+            [{"device_name": "device_name", "event_ns": "event_ns"}],
+        ),
+    ),
+    ids=("repeated-header", "changed-schema-and-quoted-newlines", "header-like-data"),
+)
+def test_stream_flux_csv_rows_handles_table_boundaries(
+    monkeypatch: pytest.MonkeyPatch,
+    body: bytes,
+    expected: list[dict[str, str]],
+) -> None:
+    """Use each table's header without dropping valid data that resembles a header."""
+
+    def open_request(_request: Request, *, timeout: int) -> _Response:
+        del timeout
+        return _Response(body)
+
+    monkeypatch.setattr(http_transport, "urlopen", open_request)
+    assert (
+        list(
+            query_transport.stream_flux_csv_rows(
+                "https://influx.example", "secret-token", "ihv", "query", timeout=15
+            )
+        )
+        == expected
+    )
+
+
+def test_stream_flux_csv_rows_rejects_malformed_table_rows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Reject a partial row instead of passing missing cells as telemetry values."""
+
+    def open_request(_request: Request, *, timeout: int) -> _Response:
+        del timeout
+        return _Response(b"_time,_value\n2026-10-05T15:23:39Z\n")
+
+    monkeypatch.setattr(http_transport, "urlopen", open_request)
+    with pytest.raises(ValueError, match="column count"):
+        list(
+            query_transport.stream_flux_csv_rows(
+                "https://influx.example", "secret-token", "ihv", "query", timeout=15
+            )
+        )
+
+
+@pytest.mark.parametrize(
     "error",
     (
         HTTPError("https://influx.example", 422, "rejected", {}, BytesIO(b"bad query")),

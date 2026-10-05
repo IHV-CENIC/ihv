@@ -45,13 +45,15 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
-- [ ] Restore Qdrant and colocated MCP after the October 3 Sacramento node outage. Qdrant and
-      the old MCP Pod remain terminating on `pas.sacr.net.internet2.edu`, whose Ready condition
-      is Unknown. Both Services have no ready endpoint. The new MCP Pod cannot find a healthy
-      colocation target. Reference ingestion and the East snapshot schedule also fail. Verify
-      old writer isolation and the recovery copy before a replacement writer or routing change.
-      Preserve source claims and use tenant-owned recovery. See the
-      [October 4 triage](k8s/monitoring/incidents/2026-10-04-pod-job-triage.md).
+- [x] Restore Qdrant and colocated MCP after the October 3 Sacramento node outage. Both
+      services are Ready together on West using their original claims. Fresh authenticated
+      public HTTP and native MCP search/fetch passed. Qdrant remains green with 18,602 points.
+      The latest natural East snapshot verified its checksum and collection inventory.
+      Exact-template reference ingestion completed with 744 unchanged PDFs and zero failures.
+      Recovery used the user's explicit old-process shutdown assumption. Independent fencing
+      proof and East production routing remain in their separate recovery task. See the
+      [West recovery record](k8s/monitoring/incidents/2026-10-04-qdrant-mcp-recovery.md) and
+      [nightly Job recovery](k8s/monitoring/incidents/2026-10-04-nightly-job-recovery.md).
 
 <!-- working-on: Finish West compute preference for normal sensor, backup, and monitoring workloads. -->
 
@@ -59,20 +61,45 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
   remaining normal services and jobs, then verify admitted regions after each rollout. Sensor
   API, ThingsBoard application services, Kafka, ZooKeeper, Valkey, TimescaleDB, proxy, bridge,
   Qdrant with colocated MCP, and the tested scheduled jobs have passed West placement checks.
-  Node-exclusion reviews remain open. Preserve regional mirrors, hardware constraints, quorum,
-  and PVC identities. Roll quorum members one at a time and verify replication before
-  continuing. Four remaining normal CronJobs now prefer West. Three resource-matched probes
-  reached West, and a real CephFS health Job completed there. The October 2 natural reference
-  ingest Job completed on `ry-gpu-15.sdsc.optiputer.net` in West with its original GPU, CPU,
-  and memory requirements. All containers exited zero. The indexer skipped 744 unchanged PDFs
-  and reported zero failures. This proves admission and incremental execution, but no new
-  embedding throughput. The October 2 natural sorter reached West but exceeded its ten-hour
-  deadline before container startup. The sync remains on West with CephFS mount errors. A fresh
-  read-only Pod on the WebDAV node mounted the claim, then stalled on a directory read in
-  kernel disk wait. Restore filesystem access and verify successful natural sorter and sync
-  runs before closing this task. See the
+  The October 5 review retained sixteen scheduling-blocked exclusions for review by October 12.
+  Six read-only heartbeat checks passed on Patternlab and both Ry GPU nodes. Their other
+  workload paths remain unqualified. Fourteen deployed records passed native payload readback.
+  The Shore backup review removes only c5226 after a separate-day mount and archive check. It
+  retains c5930 until October 12 because fresh image-layer download remains unverified. Scoped
+  live patches and a West payload check passed. The native checker still exits 1 with
+  twenty-eight reviews due after the scoped PurpleAir release. A full maintained-image
+  collector check on c1703 wrote both sinks. Exact readback matched all 25 fields. Its guarded
+  live rollout and mounted West payload check passed. The next natural Job completed on West
+  with exact 25-field sink parity. The shared Flux CSV reader now handles table headers. See
+  the [PurpleAir review](k8s/monitoring/incidents/2026-10-05-purpleair-node-review.md) and the
+  [backup review](k8s/monitoring/incidents/2026-10-05-shore-backup-review.md) and the
+  [node review](k8s/monitoring/incidents/2026-10-05-node-review.md). Preserve regional mirrors,
+  hardware constraints, quorum, and PVC identities. Roll quorum members one at a time and
+  verify replication before continuing. Four remaining normal CronJobs now prefer West. Three
+  resource-matched probes reached West, and a real CephFS health Job completed there. The
+  October 2 natural reference ingest Job completed on `ry-gpu-15.sdsc.optiputer.net` in West
+  with its original GPU, CPU, and memory requirements. All containers exited zero. The indexer
+  skipped 744 unchanged PDFs and reported zero failures. This proves admission and incremental
+  execution, but no new embedding throughput. The October 2 natural sorter reached West but
+  exceeded its ten-hour deadline before container startup. The sync remains on West with CephFS
+  mount errors. A fresh read-only Pod on the WebDAV node mounted the claim, then stalled on a
+  directory read in kernel disk wait. Restore filesystem access and verify successful natural
+  sorter and sync runs before closing this task. The October 4 user-requested Pacific file
+  pause now holds sync, sorter, and health schedules suspended. Their West preferences remain
+  intact. Keep the pause until file recovery passes, then verify natural executions. See the
   [October 1 placement record](storage/west-compute-preference-2026-10-01.md) and
   [operational checkpoint](storage/operational-status-2026-09-15.md).
+
+- [ ] Publish the shared Flux CSV parser fix to packaged sensor readers. The PurpleAir readback
+      exposed repeated table headers as data, causing an invalid `_time` error. Source
+      regressions and live exact parity now pass. The environmental collector image does not
+      contain this reader, but `ingestion/sensors/k8s/Dockerfile.sensor-ingestion` does. Build
+      the sensor image with `FIELD_CAPTURE_COMPONENT=sensor` and
+      `k8s/build_runtime_image_in_k8s.sh`. Identify other packaged history readers, update
+      their intended image consumers, and verify a real query spanning numeric and string
+      tables. Preserve authentication, regional placement, claim identities, and the Pacific
+      pause. See the
+      [PurpleAir review](k8s/monitoring/incidents/2026-10-05-purpleair-node-review.md).
 
 - [x] Restore West Map PostGIS availability after the October 2 node outage. The independent
       replacement is writable on timeline 4. Application writes passed through verified TLS on
@@ -336,10 +363,12 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       restored Qdrant and MCP on their original West claims under the user's assumption that
       the old terminating processes were dead. The collection is green with 18,602 points;
       authenticated public HTTP and native MCP search/fetch passed. A fresh East snapshot
-      verified and its recovered failure was archived and removed. Retain the failed
-      reference-ingest record until a fresh ingestion run passes. Production East routing and
-      independent unreachable-writer fencing proof remain open. See the
-      [West recovery record](k8s/monitoring/incidents/2026-10-04-qdrant-mcp-recovery.md).
+      verified and its recovered failure was archived and removed. A fresh exact-template
+      ingestion Job passed with 744 unchanged PDFs and zero failures. Its original failure and
+      two terminal Pods were archived and removed. See the
+      [nightly Job recovery](k8s/monitoring/incidents/2026-10-04-nightly-job-recovery.md).
+      Production East routing and independent unreachable-writer fencing proof remain open. See
+      the [West recovery record](k8s/monitoring/incidents/2026-10-04-qdrant-mcp-recovery.md).
 
 - [ ] Implement storage selection and application-level writer fencing within tenant
       privileges. Keep recovery read-only if exclusive write ownership cannot be established.
@@ -427,8 +456,10 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 - [x] Recover the maintained weekly Influx metadata restore. Exclude the Fresno node with a
       missing West CephFS driver and verify a fresh Job from the patched live template. It
       restored one org, three users, six tokens, and four buckets. The original deadline cause
-      remains unknown because its Pod and logs are gone. See the
-      [recovery record](k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md).
+      remains unknown because its Pod and logs are gone. Another exact-template execution
+      passed at 23:16 Pacific, and the archived original timeout Job was removed. See the
+      [nightly Job recovery](k8s/monitoring/incidents/2026-10-04-nightly-job-recovery.md) and
+      the [recovery record](k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md).
 
 - [ ] Investigate periodic recreation of PostgreSQL StatefulSet objects. The October 4 audit
       found new UIDs for six ThingsBoard database controllers and `coder-postgres`, with

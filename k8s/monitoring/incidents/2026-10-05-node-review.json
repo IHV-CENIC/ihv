@@ -1,0 +1,1040 @@
+{
+  "as_of": "2026-10-05",
+  "scope": "Retain scheduling-blocked exclusions and read-only West monitoring qualification",
+  "retained": [
+    {
+      "hostname": "bak-hpc1.csub.edu",
+      "decision": "retain",
+      "reviewed": "2026-10-05",
+      "review_due": "2026-10-12",
+      "previous_record": {
+        "reason": "Retain after September 28 review: the Ready node has nautilus.io/issue=1731:NoSchedule. A normal-scheduling probe remained Pending with FailedScheduling. Recheck the monitoring path after the issue taint clears.",
+        "evidence": [
+          "k8s/monitoring/chirpstack-archive-deadman.yaml",
+          "k8s/monitoring/prometheus-email-bridge.yaml",
+          "k8s/monitoring/README.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+          "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        ],
+        "last_reviewed": "2026-09-28",
+        "review_due": "2026-10-05"
+      },
+      "profiles": ["monitoring", "archive-heartbeat"],
+      "node_ready": {
+        "lastHeartbeatTime": "2026-10-05T13:42:57Z",
+        "lastTransitionTime": "2026-10-01T18:02:20Z",
+        "message": "kubelet is posting ready status",
+        "reason": "KubeletReady",
+        "status": "True",
+        "type": "Ready"
+      },
+      "node_unschedulable": false,
+      "blocking_taints": [
+        {
+          "effect": "NoSchedule",
+          "key": "nautilus.io/issue",
+          "value": "1731"
+        }
+      ],
+      "probe": {
+        "name": "ihv-node-review-blocked-20261005-00",
+        "uid": "ca6cc786-b314-468f-9f9a-31501d085149",
+        "phase": "Pending",
+        "assigned": false,
+        "container_started": false,
+        "events": [
+          {
+            "reason": "FailedScheduling",
+            "message": "0/533 nodes are available: 227 node(s) had untolerated taint(s), 272 node(s) didn't match Pod's node affinity/selector, 34 node(s) were unschedulable. no new claims to deallocate, preemption: 0/533 nodes are available: 533 Preemption is not helpful for scheduling.",
+            "time": "2026-10-05T13:44:36Z"
+          }
+        ]
+      }
+    },
+    {
+      "hostname": "bak-hpc2.csub.edu",
+      "decision": "retain",
+      "reviewed": "2026-10-05",
+      "review_due": "2026-10-12",
+      "previous_record": {
+        "reason": "Retain after September 28 review: the Ready node has nautilus.io/issue=1731:NoSchedule. A normal-scheduling probe remained Pending with FailedScheduling. Recheck monitoring, CSUB storage, and CVAT paths after the issue taint clears.",
+        "evidence": [
+          "k8s/monitoring/chirpstack-archive-deadman.yaml",
+          "k8s/monitoring/prometheus-email-bridge.yaml",
+          "sensors/thingsboard/k8s/native/01-coordination.yaml",
+          "ingestion/sensors/k8s/sensor-ingestion.yaml",
+          "yolo/k8s/cvat-import-worker-autoscaler.yaml",
+          "k8s/monitoring/README.md",
+          "map/ARCHITECTURE.md",
+          "sensors/thingsboard/UPGRADE.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+          "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        ],
+        "last_reviewed": "2026-09-28",
+        "review_due": "2026-10-05"
+      },
+      "profiles": ["monitoring", "archive-heartbeat", "csub-storage", "cvat-autoscaler"],
+      "node_ready": {
+        "lastHeartbeatTime": "2026-10-05T13:41:48Z",
+        "lastTransitionTime": "2026-10-01T18:33:16Z",
+        "message": "kubelet is posting ready status",
+        "reason": "KubeletReady",
+        "status": "True",
+        "type": "Ready"
+      },
+      "node_unschedulable": false,
+      "blocking_taints": [
+        {
+          "effect": "NoSchedule",
+          "key": "nautilus.io/issue",
+          "value": "1731"
+        }
+      ],
+      "probe": {
+        "name": "ihv-node-review-blocked-20261005-01",
+        "uid": "7496d2e1-bce7-4a2f-8738-8f16fc5c3293",
+        "phase": "Pending",
+        "assigned": false,
+        "container_started": false,
+        "events": [
+          {
+            "reason": "FailedScheduling",
+            "message": "0/533 nodes are available: 227 node(s) had untolerated taint(s), 272 node(s) didn't match Pod's node affinity/selector, 34 node(s) were unschedulable. no new claims to deallocate, preemption: 0/533 nodes are available: 533 Preemption is not helpful for scheduling.",
+            "time": "2026-10-05T13:44:36Z"
+          }
+        ]
+      }
+    },
+    {
+      "hostname": "dtn-sp.testbeds.rnp.br",
+      "decision": "retain",
+      "reviewed": "2026-10-05",
+      "review_due": "2026-10-12",
+      "previous_record": {
+        "reason": "Retain after September 28 review: the Ready node now has nautilus.io/issue=1739:NoSchedule. A normal-scheduling probe remained Pending with FailedScheduling. Recheck Dagster run and step paths after the issue taint clears.",
+        "evidence": [
+          "ingestion/dagster/k8s/dagster.yaml",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+          "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        ],
+        "last_reviewed": "2026-09-28",
+        "review_due": "2026-10-05"
+      },
+      "profiles": ["dagster-runs", "dagster-steps"],
+      "node_ready": {
+        "lastHeartbeatTime": "2026-10-05T13:45:02Z",
+        "lastTransitionTime": "2026-10-01T19:57:27Z",
+        "message": "kubelet is posting ready status",
+        "reason": "KubeletReady",
+        "status": "True",
+        "type": "Ready"
+      },
+      "node_unschedulable": false,
+      "blocking_taints": [
+        {
+          "effect": "NoSchedule",
+          "key": "nautilus.io/issue",
+          "value": "1739"
+        }
+      ],
+      "probe": {
+        "name": "ihv-node-review-blocked-20261005-02",
+        "uid": "b475f5a7-5c46-46e5-9186-d3cd79c28e83",
+        "phase": "Pending",
+        "assigned": false,
+        "container_started": false,
+        "events": [
+          {
+            "reason": "FailedScheduling",
+            "message": "0/533 nodes are available: 227 node(s) had untolerated taint(s), 272 node(s) didn't match Pod's node affinity/selector, 34 node(s) were unschedulable. no new claims to deallocate, preemption: 0/533 nodes are available: 533 Preemption is not helpful for scheduling.",
+            "time": "2026-10-05T13:44:36Z"
+          }
+        ]
+      }
+    },
+    {
+      "hostname": "hcc-chase-shor-c4705.unl.edu",
+      "decision": "retain",
+      "reviewed": "2026-10-05",
+      "review_due": "2026-10-12",
+      "previous_record": {
+        "reason": "Retain after September 28 review: Ready=Unknown (NodeStatusUnknown); kubelet stopped posting status; node.kubernetes.io/unreachable NoSchedule taint. Normal-scheduling workload qualification is blocked. Recheck the original failure path after Ready recovery. See the September 28 node-review follow-up.",
+        "evidence": [
+          "k8s/monitoring/chirpstack-archive-deadman.yaml",
+          "k8s/monitoring/prometheus-email-bridge.yaml",
+          "ingestion/dagster/k8s/dagster.yaml",
+          "mcp/k8s/reference-ingest-cronjob.yaml",
+          "yolo/k8s/cvat-import-worker-autoscaler.yaml",
+          "k8s/monitoring/incidents/2026-09-13-alert-investigation.md",
+          "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
+          "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        ],
+        "last_reviewed": "2026-09-28",
+        "review_due": "2026-10-05"
+      },
+      "profiles": [
+        "monitoring",
+        "archive-heartbeat",
+        "dagster-runs",
+        "dagster-health",
+        "reference-ingest",
+        "cvat-autoscaler",
+        "purpleair"
+      ],
+      "node_ready": {
+        "lastHeartbeatTime": "2026-10-05T13:41:32Z",
+        "lastTransitionTime": "2026-10-03T06:57:20Z",
+        "message": "kubelet is posting ready status",
+        "reason": "KubeletReady",
+        "status": "True",
+        "type": "Ready"
+      },
+      "node_unschedulable": false,
+      "blocking_taints": [
+        {
+          "effect": "NoSchedule",
+          "key": "remediation.medik8s.io/self-node-remediation",
+          "timeAdded": "2026-10-03T06:51:41Z"
+        }
+      ],
+      "probe": {
+        "name": "ihv-node-review-blocked-20261005-03",
+        "uid": "cc03a22b-44f8-4d5d-a71e-59bcff0a7493",
+        "phase": "Pending",
+        "assigned": false,
+        "container_started": false,
+        "events": [
+          {
+            "reason": "FailedScheduling",
+            "message": "0/533 nodes are available: 227 node(s) had untolerated taint(s), 272 node(s) didn't match Pod's node affinity/selector, 34 node(s) were unschedulable. no new claims to deallocate, preemption: 0/533 nodes are available: 533 Preemption is not helpful for scheduling.",
+            "time": "2026-10-05T13:44:36Z"
+          }
+        ]
+      }
+    },
+    {
+      "hostname": "k8s-3090-01.usd.edu",
+      "decision": "retain",
+      "reviewed": "2026-10-05",
+      "review_due": "2026-10-12",
+      "previous_record": {
+        "reason": "Retain shared monitoring and Dagster health exclusions after September 29 review: CVAT Redis and scale reads passed on September 28 and 29; authenticated archive heartbeat reads passed on September 28 and in a full deadman Job on September 29. The node has stayed Ready since September 25. Release only CVAT autoscaler and archive heartbeat paths. The Dagster health script saw no active run Pod, and other monitoring paths remain unqualified; review by October 1.",
+        "evidence": [
+          "k8s/monitoring/chirpstack-archive-deadman.yaml",
+          "k8s/monitoring/prometheus-email-bridge.yaml",
+          "ingestion/dagster/k8s/dagster.yaml",
+          "yolo/k8s/cvat-import-worker-autoscaler.yaml",
+          "k8s/monitoring/README.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+          "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        ],
+        "last_reviewed": "2026-09-29",
+        "review_due": "2026-10-01"
+      },
+      "profiles": ["monitoring", "dagster-health"],
+      "node_ready": {
+        "lastHeartbeatTime": "2026-10-05T13:43:34Z",
+        "lastTransitionTime": "2026-10-03T03:19:43Z",
+        "message": "kubelet is posting ready status",
+        "reason": "KubeletReady",
+        "status": "True",
+        "type": "Ready"
+      },
+      "node_unschedulable": false,
+      "blocking_taints": [
+        {
+          "effect": "NoSchedule",
+          "key": "remediation.medik8s.io/self-node-remediation",
+          "timeAdded": "2026-10-03T03:17:04Z"
+        }
+      ],
+      "probe": {
+        "name": "ihv-node-review-blocked-20261005-04",
+        "uid": "ccc3179e-e20e-42e2-978c-5dec7ddf5705",
+        "phase": "Pending",
+        "assigned": false,
+        "container_started": false,
+        "events": [
+          {
+            "reason": "FailedScheduling",
+            "message": "0/533 nodes are available: 227 node(s) had untolerated taint(s), 272 node(s) didn't match Pod's node affinity/selector, 34 node(s) were unschedulable. no new claims to deallocate, preemption: 0/533 nodes are available: 533 Preemption is not helpful for scheduling.",
+            "time": "2026-10-05T13:44:36Z"
+          }
+        ]
+      }
+    },
+    {
+      "hostname": "k8s-chase-ci-02.calit2.optiputer.net",
+      "decision": "retain",
+      "reviewed": "2026-10-05",
+      "review_due": "2026-10-12",
+      "previous_record": {
+        "reason": "Retain after September 28 review: a bounded Kaniko scratch build and local tar verification passed at the maintained 2 CPU/8 GiB/24 GiB ephemeral-storage request after the earlier no-placement result. Full Nerfstudio and ML builds and publication remain untested; review by October 1.",
+        "evidence": [
+          "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
+          "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
+          "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+          "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        ],
+        "last_reviewed": "2026-09-28",
+        "review_due": "2026-10-01"
+      },
+      "profiles": ["nerfstudio-build", "ml-build"],
+      "node_ready": {
+        "lastHeartbeatTime": "2026-10-05T13:42:42Z",
+        "lastTransitionTime": "2026-10-03T21:44:41Z",
+        "message": "kubelet is posting ready status",
+        "reason": "KubeletReady",
+        "status": "True",
+        "type": "Ready"
+      },
+      "node_unschedulable": false,
+      "blocking_taints": [
+        {
+          "effect": "NoSchedule",
+          "key": "remediation.medik8s.io/self-node-remediation",
+          "timeAdded": "2026-10-03T21:42:40Z"
+        }
+      ],
+      "probe": {
+        "name": "ihv-node-review-blocked-20261005-05",
+        "uid": "54140a55-27c8-4b0f-ac2f-a85c75c78c19",
+        "phase": "Pending",
+        "assigned": false,
+        "container_started": false,
+        "events": [
+          {
+            "reason": "FailedScheduling",
+            "message": "0/533 nodes are available: 227 node(s) had untolerated taint(s), 272 node(s) didn't match Pod's node affinity/selector, 34 node(s) were unschedulable. no new claims to deallocate, preemption: 0/533 nodes are available: 533 Preemption is not helpful for scheduling.",
+            "time": "2026-10-05T13:44:36Z"
+          }
+        ]
+      }
+    },
+    {
+      "hostname": "k8s-chase-ci-05.calit2.optiputer.net",
+      "decision": "retain",
+      "reviewed": "2026-10-05",
+      "review_due": "2026-10-12",
+      "previous_record": {
+        "reason": "Retain after September 28 review: Ready=Unknown (NodeStatusUnknown); kubelet stopped posting status; node.kubernetes.io/unreachable NoSchedule taint. Normal-scheduling workload qualification is blocked. Recheck the original failure path after Ready recovery. See the September 28 node-review follow-up.",
+        "evidence": [
+          "k8s/monitoring/chirpstack-archive-deadman.yaml",
+          "k8s/monitoring/prometheus-email-bridge.yaml",
+          "ingestion/dagster/k8s/dagster.yaml",
+          "yolo/k8s/cvat-import-worker-autoscaler.yaml",
+          "k8s/monitoring/README.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+          "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        ],
+        "last_reviewed": "2026-09-28",
+        "review_due": "2026-10-05"
+      },
+      "profiles": [
+        "monitoring",
+        "archive-heartbeat",
+        "dagster-runs",
+        "dagster-health",
+        "dagster-steps",
+        "cvat-autoscaler"
+      ],
+      "node_ready": {
+        "lastHeartbeatTime": "2026-08-29T20:18:01Z",
+        "lastTransitionTime": "2026-08-29T20:21:12Z",
+        "message": "Kubelet stopped posting node status.",
+        "reason": "NodeStatusUnknown",
+        "status": "Unknown",
+        "type": "Ready"
+      },
+      "node_unschedulable": true,
+      "blocking_taints": [
+        {
+          "effect": "NoSchedule",
+          "key": "node.kubernetes.io/unreachable",
+          "timeAdded": "2026-08-29T20:21:12Z"
+        },
+        {
+          "effect": "NoSchedule",
+          "key": "node.kubernetes.io/unschedulable",
+          "timeAdded": "2026-09-11T20:38:30Z"
+        }
+      ],
+      "probe": {
+        "name": "ihv-node-review-blocked-20261005-06",
+        "uid": "0d4e7abc-84f6-49bf-9006-4960e540445d",
+        "phase": "Pending",
+        "assigned": false,
+        "container_started": false,
+        "events": [
+          {
+            "reason": "FailedScheduling",
+            "message": "0/533 nodes are available: 227 node(s) had untolerated taint(s), 272 node(s) didn't match Pod's node affinity/selector, 34 node(s) were unschedulable. no new claims to deallocate, preemption: 0/533 nodes are available: 533 Preemption is not helpful for scheduling.",
+            "time": "2026-10-05T13:44:36Z"
+          }
+        ]
+      }
+    },
+    {
+      "hostname": "k8s-haosu-17.sdsc.optiputer.net",
+      "decision": "retain",
+      "reviewed": "2026-10-05",
+      "review_due": "2026-10-12",
+      "previous_record": {
+        "reason": "Retain after September 28 review: Ready=Unknown (NodeStatusUnknown); kubelet stopped posting status; node.kubernetes.io/unreachable NoSchedule taint. Normal-scheduling workload qualification is blocked. Recheck the original failure path after Ready recovery. See the September 28 node-review follow-up.",
+        "evidence": [
+          "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
+          "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
+          "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+          "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        ],
+        "last_reviewed": "2026-09-28",
+        "review_due": "2026-10-05"
+      },
+      "profiles": ["nerfstudio-build", "ml-build"],
+      "node_ready": {
+        "lastHeartbeatTime": "2026-07-30T16:32:45Z",
+        "lastTransitionTime": "2026-07-30T16:34:49Z",
+        "message": "Kubelet stopped posting node status.",
+        "reason": "NodeStatusUnknown",
+        "status": "Unknown",
+        "type": "Ready"
+      },
+      "node_unschedulable": true,
+      "blocking_taints": [
+        {
+          "effect": "NoSchedule",
+          "key": "nautilus.io/issue",
+          "value": "1713"
+        },
+        {
+          "effect": "NoSchedule",
+          "key": "remediation.medik8s.io/self-node-remediation",
+          "timeAdded": "2026-07-30T16:33:31Z"
+        },
+        {
+          "effect": "NoSchedule",
+          "key": "node.kubernetes.io/unreachable",
+          "timeAdded": "2026-07-30T16:34:49Z"
+        },
+        {
+          "effect": "NoSchedule",
+          "key": "node.kubernetes.io/unschedulable",
+          "timeAdded": "2026-07-30T17:56:20Z"
+        }
+      ],
+      "probe": {
+        "name": "ihv-node-review-blocked-20261005-07",
+        "uid": "47e38099-5056-421e-b5b2-3f7b943ec6d5",
+        "phase": "Pending",
+        "assigned": false,
+        "container_started": false,
+        "events": [
+          {
+            "reason": "FailedScheduling",
+            "message": "0/533 nodes are available: 227 node(s) had untolerated taint(s), 272 node(s) didn't match Pod's node affinity/selector, 34 node(s) were unschedulable. no new claims to deallocate, preemption: 0/533 nodes are available: 533 Preemption is not helpful for scheduling.",
+            "time": "2026-10-05T13:44:36Z"
+          }
+        ]
+      }
+    },
+    {
+      "hostname": "nautilus-ext-gpu01.fullerton.edu",
+      "decision": "retain",
+      "reviewed": "2026-10-05",
+      "review_due": "2026-10-12",
+      "previous_record": {
+        "reason": "Retain after September 28 review: a live field-capture Pod on this node received NodeNotReady and was replaced on another node. A second Pod had a Calico sandbox deletion timeout to the Kubernetes service IP. The node changed Ready state again and has a remediation NoSchedule taint, so a normal probe cannot schedule. Diagnose the node and recheck the five excluded paths after stability returns; review by October 1.",
+        "evidence": [
+          "ingestion/dagster/k8s/dagster.yaml",
+          "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
+          "k8s/monitoring/README.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+          "k8s/monitoring/incidents/2026-09-17-west-node-interruption.md"
+        ],
+        "last_reviewed": "2026-09-28",
+        "review_due": "2026-10-01"
+      },
+      "profiles": [
+        "monitoring",
+        "archive-heartbeat",
+        "dagster-health",
+        "dagster-steps",
+        "cvat-autoscaler",
+        "weather-gov"
+      ],
+      "node_ready": {
+        "lastHeartbeatTime": "2026-10-05T13:43:35Z",
+        "lastTransitionTime": "2026-10-03T05:22:53Z",
+        "message": "kubelet is posting ready status",
+        "reason": "KubeletReady",
+        "status": "True",
+        "type": "Ready"
+      },
+      "node_unschedulable": false,
+      "blocking_taints": [
+        {
+          "effect": "NoSchedule",
+          "key": "remediation.medik8s.io/self-node-remediation",
+          "timeAdded": "2026-10-03T05:19:01Z"
+        }
+      ],
+      "probe": {
+        "name": "ihv-node-review-blocked-20261005-08",
+        "uid": "11df1aff-757b-427c-932b-18bf08b3429d",
+        "phase": "Pending",
+        "assigned": false,
+        "container_started": false,
+        "events": [
+          {
+            "reason": "FailedScheduling",
+            "message": "0/533 nodes are available: 227 node(s) had untolerated taint(s), 272 node(s) didn't match Pod's node affinity/selector, 34 node(s) were unschedulable. no new claims to deallocate, preemption: 0/533 nodes are available: 533 Preemption is not helpful for scheduling.",
+            "time": "2026-10-05T13:44:36Z"
+          }
+        ]
+      }
+    },
+    {
+      "hostname": "nautilus02.hsrn.nyu.edu",
+      "decision": "retain",
+      "reviewed": "2026-10-05",
+      "review_due": "2026-10-12",
+      "previous_record": {
+        "reason": "Retain after September 28 review: Ready=Unknown (NodeStatusUnknown); kubelet stopped posting status; node.kubernetes.io/unreachable NoSchedule taint. Normal-scheduling workload qualification is blocked. Recheck the original failure path after Ready recovery. See the September 28 node-review follow-up.",
+        "evidence": [
+          "k8s/monitoring/chirpstack-archive-deadman.yaml",
+          "k8s/monitoring/prometheus-email-bridge.yaml",
+          "k8s/monitoring/README.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+          "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        ],
+        "last_reviewed": "2026-09-28",
+        "review_due": "2026-10-05"
+      },
+      "profiles": ["monitoring", "archive-heartbeat"],
+      "node_ready": {
+        "lastHeartbeatTime": "2026-09-02T21:10:43Z",
+        "lastTransitionTime": "2026-09-02T21:15:25Z",
+        "message": "Kubelet stopped posting node status.",
+        "reason": "NodeStatusUnknown",
+        "status": "Unknown",
+        "type": "Ready"
+      },
+      "node_unschedulable": true,
+      "blocking_taints": [
+        {
+          "effect": "NoSchedule",
+          "key": "remediation.medik8s.io/self-node-remediation",
+          "timeAdded": "2026-09-02T21:14:04Z"
+        },
+        {
+          "effect": "NoSchedule",
+          "key": "node.kubernetes.io/unreachable",
+          "timeAdded": "2026-09-02T21:15:25Z"
+        },
+        {
+          "effect": "NoSchedule",
+          "key": "node.kubernetes.io/unschedulable",
+          "timeAdded": "2026-09-09T16:43:18Z"
+        }
+      ],
+      "probe": {
+        "name": "ihv-node-review-blocked-20261005-09",
+        "uid": "c1ab3e17-a6c3-46c0-a6f5-f8afdd67fb60",
+        "phase": "Pending",
+        "assigned": false,
+        "container_started": false,
+        "events": [
+          {
+            "reason": "FailedScheduling",
+            "message": "0/533 nodes are available: 227 node(s) had untolerated taint(s), 272 node(s) didn't match Pod's node affinity/selector, 34 node(s) were unschedulable. no new claims to deallocate, preemption: 0/533 nodes are available: 533 Preemption is not helpful for scheduling.",
+            "time": "2026-10-05T13:44:36Z"
+          }
+        ]
+      }
+    },
+    {
+      "hostname": "ucsd-nrp.cern.ch",
+      "decision": "retain",
+      "reviewed": "2026-10-05",
+      "review_due": "2026-10-12",
+      "previous_record": {
+        "reason": "Retain after September 28 review: the Ready node has nautilus.io/reservation=sense:NoSchedule. A normal-scheduling probe remained Pending with FailedScheduling. Recheck the ML build path when tenant scheduling is available.",
+        "evidence": [
+          "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
+          "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+          "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        ],
+        "last_reviewed": "2026-09-28",
+        "review_due": "2026-10-05"
+      },
+      "profiles": ["ml-build"],
+      "node_ready": {
+        "lastHeartbeatTime": "2026-10-05T13:40:39Z",
+        "lastTransitionTime": "2026-10-02T00:28:49Z",
+        "message": "kubelet is posting ready status",
+        "reason": "KubeletReady",
+        "status": "True",
+        "type": "Ready"
+      },
+      "node_unschedulable": false,
+      "blocking_taints": [
+        {
+          "effect": "NoSchedule",
+          "key": "nautilus.io/reservation",
+          "value": "sense"
+        }
+      ],
+      "probe": {
+        "name": "ihv-node-review-blocked-20261005-10",
+        "uid": "2308524c-b591-4ee4-835f-4b17404648dc",
+        "phase": "Pending",
+        "assigned": false,
+        "container_started": false,
+        "events": [
+          {
+            "reason": "FailedScheduling",
+            "message": "0/533 nodes are available: 227 node(s) had untolerated taint(s), 272 node(s) didn't match Pod's node affinity/selector, 34 node(s) were unschedulable. no new claims to deallocate, preemption: 0/533 nodes are available: 533 Preemption is not helpful for scheduling.",
+            "time": "2026-10-05T13:44:36Z"
+          }
+        ]
+      }
+    },
+    {
+      "hostname": "hcc-chase-shor-c4709.unl.edu",
+      "decision": "retain",
+      "reviewed": "2026-10-05",
+      "review_due": "2026-10-12",
+      "previous_record": {
+        "reason": "Retain after September 28 review: Ready=Unknown (NodeStatusUnknown); kubelet stopped posting status; node.kubernetes.io/unreachable NoSchedule taint. Normal-scheduling workload qualification is blocked. Recheck the original failure path after Ready recovery. See the September 28 node-review follow-up.",
+        "evidence": [
+          "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
+          "k8s/monitoring/README.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
+          "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+          "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        ],
+        "last_reviewed": "2026-09-28",
+        "review_due": "2026-10-05"
+      },
+      "profiles": ["monitoring", "archive-heartbeat", "dagster-health", "cvat-autoscaler"],
+      "node_ready": {
+        "lastHeartbeatTime": "2026-10-03T01:05:04Z",
+        "lastTransitionTime": "2026-10-03T01:07:42Z",
+        "message": "Kubelet stopped posting node status.",
+        "reason": "NodeStatusUnknown",
+        "status": "Unknown",
+        "type": "Ready"
+      },
+      "node_unschedulable": false,
+      "blocking_taints": [
+        {
+          "effect": "NoSchedule",
+          "key": "node.kubernetes.io/unreachable",
+          "timeAdded": "2026-10-03T01:07:44Z"
+        }
+      ],
+      "probe": {
+        "name": "ihv-node-review-blocked-20261005-11",
+        "uid": "a4d47150-3d94-421e-beb7-b531eef7b5a3",
+        "phase": "Pending",
+        "assigned": false,
+        "container_started": false,
+        "events": [
+          {
+            "reason": "FailedScheduling",
+            "message": "0/533 nodes are available: 227 node(s) had untolerated taint(s), 272 node(s) didn't match Pod's node affinity/selector, 34 node(s) were unschedulable. no new claims to deallocate, preemption: 0/533 nodes are available: 533 Preemption is not helpful for scheduling.",
+            "time": "2026-10-05T13:44:36Z"
+          }
+        ]
+      }
+    },
+    {
+      "hostname": "k8s-haosu-15.sdsc.optiputer.net",
+      "decision": "retain",
+      "reviewed": "2026-10-05",
+      "review_due": "2026-10-12",
+      "previous_record": {
+        "reason": "Retain after September 28 review: separate-day CVAT Redis and scale reads passed, but the current node condition still reports CPUFailed=True (NVRMRPCSendFailed). Ready recovered only on September 28. Keep CVAT excluded pending node-side diagnosis and review by October 1.",
+        "evidence": [
+          "k8s/monitoring/incidents/2026-09-12-alert-investigation.md",
+          "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
+          "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        ],
+        "last_reviewed": "2026-09-28",
+        "review_due": "2026-10-01"
+      },
+      "profiles": ["cvat-autoscaler"],
+      "node_ready": {
+        "lastHeartbeatTime": "2026-10-05T13:41:36Z",
+        "lastTransitionTime": "2026-10-03T04:02:07Z",
+        "message": "kubelet is posting ready status",
+        "reason": "KubeletReady",
+        "status": "True",
+        "type": "Ready"
+      },
+      "node_unschedulable": false,
+      "blocking_taints": [
+        {
+          "effect": "NoSchedule",
+          "key": "remediation.medik8s.io/self-node-remediation",
+          "timeAdded": "2026-10-03T03:59:23Z"
+        }
+      ],
+      "probe": {
+        "name": "ihv-node-review-blocked-20261005-12",
+        "uid": "4078b338-84e9-461e-82c4-a86af81fab94",
+        "phase": "Pending",
+        "assigned": false,
+        "container_started": false,
+        "events": [
+          {
+            "reason": "FailedScheduling",
+            "message": "0/533 nodes are available: 227 node(s) had untolerated taint(s), 272 node(s) didn't match Pod's node affinity/selector, 34 node(s) were unschedulable. no new claims to deallocate, preemption: 0/533 nodes are available: 533 Preemption is not helpful for scheduling.",
+            "time": "2026-10-05T13:44:36Z"
+          }
+        ]
+      }
+    },
+    {
+      "hostname": "gpu-01.csusb.edu",
+      "decision": "retain",
+      "reviewed": "2026-10-05",
+      "review_due": "2026-10-12",
+      "previous_record": {
+        "reason": "The September 29 West Influx snapshot checks at 04:37 and 05:07 UTC and the 07:00 metadata snapshot could not start on this node because the backup RBD mount reported an operation already in progress. Earlier runs of both schedules succeeded on other West nodes. Keep this narrow exclusion until the mount path starts and verifies both workloads on a separate day; review by October 1.",
+        "evidence": [
+          "sensors/influxdb/runtime/influxdb-snapshot-check-west.yaml",
+          "sensors/influxdb/runtime/influxdb-metadata-snapshot.yaml",
+          "k8s/monitoring/incidents/2026-09-29-influx-snapshot-mount.md"
+        ],
+        "last_reviewed": "2026-09-29",
+        "review_due": "2026-10-01"
+      },
+      "profiles": ["influx-snapshot-west"],
+      "node_ready": {
+        "lastHeartbeatTime": "2026-10-05T13:41:18Z",
+        "lastTransitionTime": "2026-09-30T23:38:13Z",
+        "message": "kubelet is posting ready status",
+        "reason": "KubeletReady",
+        "status": "True",
+        "type": "Ready"
+      },
+      "node_unschedulable": false,
+      "blocking_taints": [
+        {
+          "effect": "NoSchedule",
+          "key": "nautilus.io/reservation",
+          "value": "csusb"
+        }
+      ],
+      "probe": {
+        "name": "ihv-node-review-blocked-20261005-13",
+        "uid": "135224c2-284a-4dfb-9ee3-e06bcde25a8c",
+        "phase": "Pending",
+        "assigned": false,
+        "container_started": false,
+        "events": [
+          {
+            "reason": "FailedScheduling",
+            "message": "0/533 nodes are available: 227 node(s) had untolerated taint(s), 272 node(s) didn't match Pod's node affinity/selector, 34 node(s) were unschedulable. no new claims to deallocate, preemption: 0/533 nodes are available: 533 Preemption is not helpful for scheduling.",
+            "time": "2026-10-05T13:44:36Z"
+          }
+        ]
+      }
+    },
+    {
+      "hostname": "cph-blade12.humboldt.edu",
+      "decision": "retain",
+      "reviewed": "2026-10-05",
+      "review_due": "2026-10-12",
+      "previous_record": {
+        "reason": "October 2 node heartbeat stopped. Exclude this node from the staged Map recovery copy until fresh node health and database startup pass. Review by October 3.",
+        "evidence": [
+          "k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md",
+          "map/k8s/postgis-west-recovery-20261002.yaml"
+        ],
+        "last_reviewed": "2026-10-02",
+        "review_due": "2026-10-03"
+      },
+      "profiles": ["map-west-outage-recovery"],
+      "node_ready": {
+        "lastHeartbeatTime": "2026-10-02T17:47:37Z",
+        "lastTransitionTime": "2026-10-02T17:50:09Z",
+        "message": "Kubelet stopped posting node status.",
+        "reason": "NodeStatusUnknown",
+        "status": "Unknown",
+        "type": "Ready"
+      },
+      "node_unschedulable": true,
+      "blocking_taints": [
+        {
+          "effect": "NoSchedule",
+          "key": "nautilus.io/issue",
+          "value": "1744"
+        },
+        {
+          "effect": "NoSchedule",
+          "key": "node.kubernetes.io/unreachable",
+          "timeAdded": "2026-10-02T17:50:09Z"
+        },
+        {
+          "effect": "NoSchedule",
+          "key": "node.kubernetes.io/unschedulable",
+          "timeAdded": "2026-10-02T18:03:52Z"
+        }
+      ],
+      "probe": {
+        "name": "ihv-node-review-blocked-20261005-14",
+        "uid": "1a599807-2715-40b2-9d1b-e18b6fa6a924",
+        "phase": "Pending",
+        "assigned": false,
+        "container_started": false,
+        "events": [
+          {
+            "reason": "FailedScheduling",
+            "message": "0/533 nodes are available: 227 node(s) had untolerated taint(s), 272 node(s) didn't match Pod's node affinity/selector, 34 node(s) were unschedulable. no new claims to deallocate, preemption: 0/533 nodes are available: 533 Preemption is not helpful for scheduling.",
+            "time": "2026-10-05T13:44:36Z"
+          }
+        ]
+      }
+    },
+    {
+      "hostname": "cph-blade16.humboldt.edu",
+      "decision": "retain",
+      "reviewed": "2026-10-05",
+      "review_due": "2026-10-12",
+      "previous_record": {
+        "reason": "October 2 node heartbeat stopped. Exclude this node from the staged Map recovery copy until fresh node health and database startup pass. Review by October 3.",
+        "evidence": [
+          "k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md",
+          "map/k8s/postgis-west-recovery-20261002.yaml"
+        ],
+        "last_reviewed": "2026-10-02",
+        "review_due": "2026-10-03"
+      },
+      "profiles": ["map-west-outage-recovery"],
+      "node_ready": {
+        "lastHeartbeatTime": "2026-10-02T17:48:37Z",
+        "lastTransitionTime": "2026-10-02T17:49:50Z",
+        "message": "Kubelet stopped posting node status.",
+        "reason": "NodeStatusUnknown",
+        "status": "Unknown",
+        "type": "Ready"
+      },
+      "node_unschedulable": true,
+      "blocking_taints": [
+        {
+          "effect": "NoSchedule",
+          "key": "nautilus.io/issue",
+          "value": "1744"
+        },
+        {
+          "effect": "NoSchedule",
+          "key": "node.kubernetes.io/unreachable",
+          "timeAdded": "2026-10-02T17:49:50Z"
+        },
+        {
+          "effect": "NoSchedule",
+          "key": "node.kubernetes.io/unschedulable",
+          "timeAdded": "2026-10-02T18:04:00Z"
+        }
+      ],
+      "probe": {
+        "name": "ihv-node-review-blocked-20261005-15",
+        "uid": "3617ac7f-f9ae-4dd1-a9f6-eac74b9be567",
+        "phase": "Pending",
+        "assigned": false,
+        "container_started": false,
+        "events": [
+          {
+            "reason": "FailedScheduling",
+            "message": "0/533 nodes are available: 227 node(s) had untolerated taint(s), 272 node(s) didn't match Pod's node affinity/selector, 34 node(s) were unschedulable. no new claims to deallocate, preemption: 0/533 nodes are available: 533 Preemption is not helpful for scheduling.",
+            "time": "2026-10-05T13:44:36Z"
+          }
+        ]
+      }
+    }
+  ],
+  "monitoring": [
+    {
+      "job": "ihv-node-review-monitor-20261005-00r1",
+      "node": "patternlab.calit2.optiputer.net",
+      "complete": true,
+      "exit_codes": {
+        "deadman": 0
+      },
+      "log": "ihv-node-review-monitor-20261005-00r1.log",
+      "result": {
+        "ageSeconds": 46.452429,
+        "elapsedSeconds": 0.548,
+        "healthy": true,
+        "observedAt": "2026-10-05T13:45:47.945064Z",
+        "receivedAt": "2026-10-05T13:45:48.058645+00:00",
+        "watchdogId": "chirpstack-archive"
+      }
+    },
+    {
+      "job": "ihv-node-review-monitor-20261005-01",
+      "node": "patternlab.calit2.optiputer.net",
+      "complete": true,
+      "exit_codes": {
+        "deadman": 0
+      },
+      "log": "ihv-node-review-monitor-20261005-01.log",
+      "result": {
+        "ageSeconds": 57.309278,
+        "elapsedSeconds": 0.367,
+        "healthy": true,
+        "observedAt": "2026-10-05T13:43:40.448676Z",
+        "receivedAt": "2026-10-05T13:43:40.600921+00:00",
+        "watchdogId": "chirpstack-archive-backup"
+      }
+    },
+    {
+      "job": "ihv-node-review-monitor-20261005-10r1",
+      "node": "ry-gpu-15.sdsc.optiputer.net",
+      "complete": true,
+      "exit_codes": {
+        "deadman": 0
+      },
+      "log": "ihv-node-review-monitor-20261005-10r1.log",
+      "result": {
+        "ageSeconds": 47.336223,
+        "elapsedSeconds": 0.115,
+        "healthy": true,
+        "observedAt": "2026-10-05T13:45:47.945064Z",
+        "receivedAt": "2026-10-05T13:45:48.058645+00:00",
+        "watchdogId": "chirpstack-archive"
+      }
+    },
+    {
+      "job": "ihv-node-review-monitor-20261005-11",
+      "node": "ry-gpu-15.sdsc.optiputer.net",
+      "complete": true,
+      "exit_codes": {
+        "deadman": 0
+      },
+      "log": "ihv-node-review-monitor-20261005-11.log",
+      "result": {
+        "ageSeconds": 60.960446,
+        "elapsedSeconds": 0.089,
+        "healthy": true,
+        "observedAt": "2026-10-05T13:43:40.448676Z",
+        "receivedAt": "2026-10-05T13:43:40.600921+00:00",
+        "watchdogId": "chirpstack-archive-backup"
+      }
+    },
+    {
+      "job": "ihv-node-review-monitor-20261005-20r1",
+      "node": "ry-gpu-16.sdsc.optiputer.net",
+      "complete": true,
+      "exit_codes": {
+        "deadman": 0
+      },
+      "log": "ihv-node-review-monitor-20261005-20r1.log",
+      "result": {
+        "ageSeconds": 47.648765,
+        "elapsedSeconds": 0.355,
+        "healthy": true,
+        "observedAt": "2026-10-05T13:45:47.945064Z",
+        "receivedAt": "2026-10-05T13:45:48.058645+00:00",
+        "watchdogId": "chirpstack-archive"
+      }
+    },
+    {
+      "job": "ihv-node-review-monitor-20261005-21",
+      "node": "ry-gpu-16.sdsc.optiputer.net",
+      "complete": true,
+      "exit_codes": {
+        "deadman": 0
+      },
+      "log": "ihv-node-review-monitor-20261005-21.log",
+      "result": {
+        "ageSeconds": 59.480696,
+        "elapsedSeconds": 0.384,
+        "healthy": true,
+        "observedAt": "2026-10-05T13:43:40.448676Z",
+        "receivedAt": "2026-10-05T13:43:40.600921+00:00",
+        "watchdogId": "chirpstack-archive-backup"
+      }
+    }
+  ],
+  "harness_errors": [
+    {
+      "job": "ihv-node-review-monitor-20261005-00",
+      "node": "patternlab.calit2.optiputer.net",
+      "complete": false,
+      "exit_codes": {
+        "deadman": 1
+      },
+      "log": "ihv-node-review-monitor-20261005-00.log"
+    },
+    {
+      "job": "ihv-node-review-monitor-20261005-10",
+      "node": "ry-gpu-15.sdsc.optiputer.net",
+      "complete": false,
+      "exit_codes": {
+        "deadman": 1
+      },
+      "log": "ihv-node-review-monitor-20261005-10.log"
+    },
+    {
+      "job": "ihv-node-review-monitor-20261005-20",
+      "node": "ry-gpu-16.sdsc.optiputer.net",
+      "complete": false,
+      "exit_codes": {
+        "deadman": 1
+      },
+      "log": "ihv-node-review-monitor-20261005-20.log"
+    }
+  ],
+  "remaining_due": [
+    "gpn-cisco1-nautilus.greatplains.net",
+    "gpn-cisco2-nautilus.greatplains.net",
+    "gpn-fiona-mizzou-7.rnet.missouri.edu",
+    "gpu-17.nrp.mghpcc.org",
+    "hcc-nrp-sec-c1109.unl.edu",
+    "hcc-nrp-shor-c5834.unl.edu",
+    "hpc-nrp-g1.nmsu.edu",
+    "k8s-3090-01.clemson.edu",
+    "k8s-a100-01.suncorridor.org",
+    "k8s-haosu-18.sdsc.optiputer.net",
+    "k8s-haosu-23.sdsc.optiputer.net",
+    "msu-nrp.aglt2.org",
+    "nautilus-it-gpu05.fullerton.edu",
+    "nautilus-it-gpu06.fullerton.edu",
+    "nautilus01.hsrn.nyu.edu",
+    "nrp-c11.nysernet.org",
+    "nrp-c17.nysernet.org",
+    "pas.hart2.net.internet2.edu",
+    "pas.loui.net.internet2.edu",
+    "pas.pitt.net.internet2.edu",
+    "ren-gp-argo-01.madren.org",
+    "ry-gpu-15.sdsc.optiputer.net",
+    "ry-gpu-16.sdsc.optiputer.net",
+    "hcc-nrp-shor-c5930.unl.edu",
+    "hcc-nrp-shor-c5226.unl.edu",
+    "hcc-nrp-pki-c1703.unl.edu",
+    "tusk-ps.sox.net",
+    "hcc-prp-c5038.unl.edu",
+    "starlightdtn108.scidmz.northwestern.edu",
+    "gp-engine.usd.edu",
+    "patternlab.calit2.optiputer.net"
+  ],
+  "profiles_unchanged": true,
+  "targets_unchanged": true,
+  "private_evidence_directory": "/tmp/ihv-west-task-20261005T133947Z"
+}

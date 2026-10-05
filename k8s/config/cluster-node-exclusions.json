@@ -125,11 +125,10 @@
       "hcc-chase-shor-c4709.unl.edu",
       "k8s-haosu-15.sdsc.optiputer.net"
     ],
-    "postgres-backup": ["hcc-nrp-shor-c5930.unl.edu", "hcc-nrp-shor-c5226.unl.edu"],
+    "postgres-backup": ["hcc-nrp-shor-c5930.unl.edu"],
     "purpleair": [
       "pas.hart2.net.internet2.edu",
       "hcc-nrp-sec-c1109.unl.edu",
-      "hcc-nrp-pki-c1703.unl.edu",
       "hcc-chase-shor-c4705.unl.edu"
     ],
     "weather-gov": ["nautilus-ext-gpu01.fullerton.edu"],
@@ -142,20 +141,22 @@
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
-      "reason": "Retain after September 28 review: the Ready node has nautilus.io/issue=1731:NoSchedule. A normal-scheduling probe remained Pending with FailedScheduling. Recheck the monitoring path after the issue taint clears.",
+      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-05"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "bak-hpc2.csub.edu": {
-      "reason": "Retain after September 28 review: the Ready node has nautilus.io/issue=1731:NoSchedule. A normal-scheduling probe remained Pending with FailedScheduling. Recheck monitoring, CSUB storage, and CVAT paths after the issue taint clears.",
+      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -167,21 +168,25 @@
         "sensors/thingsboard/UPGRADE.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-05"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "dtn-sp.testbeds.rnp.br": {
-      "reason": "Retain after September 28 review: the Ready node now has nautilus.io/issue=1739:NoSchedule. A normal-scheduling probe remained Pending with FailedScheduling. Recheck Dagster run and step paths after the issue taint clears.",
+      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-05"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "gpn-cisco1-nautilus.greatplains.net": {
       "reason": "Retain after September 29 review: CVAT, Dagster health, and monitoring Jobs completed with 600-second deadlines after September 28 startup failures at 180 seconds. This is the first successful day for all three paths. The Dagster health check saw no active run Pod, and CVAT had no active import. Repeat on a separate day and test active paths before a scoped release; review by October 1.",
@@ -240,7 +245,7 @@
       "review_due": "2026-10-01"
     },
     "hcc-chase-shor-c4705.unl.edu": {
-      "reason": "Retain after September 28 review: Ready=Unknown (NodeStatusUnknown); kubelet stopped posting status; node.kubernetes.io/unreachable NoSchedule taint. Normal-scheduling workload qualification is blocked. Recheck the original failure path after Ready recovery. See the September 28 node-review follow-up.",
+      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -249,10 +254,12 @@
         "yolo/k8s/cvat-import-worker-autoscaler.yaml",
         "k8s/monitoring/incidents/2026-09-13-alert-investigation.md",
         "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-05"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "hcc-nrp-sec-c1109.unl.edu": {
       "reason": "Retain after September 28 review: PLEG made Ready=False at 21:27 UTC; Ready briefly recovered at 21:39, then reverted to False at 21:44. A normal-scheduling node-review startup probe was assigned but stayed Pending with no container status or image-pull event through a 180-second observation. Monitoring startup and the CVAT autoscaler and PurpleAir paths remain unqualified. See the September 28 node-review follow-up.",
@@ -306,7 +313,7 @@
       "review_due": "2026-10-05"
     },
     "k8s-3090-01.usd.edu": {
-      "reason": "Retain shared monitoring and Dagster health exclusions after September 29 review: CVAT Redis and scale reads passed on September 28 and 29; authenticated archive heartbeat reads passed on September 28 and in a full deadman Job on September 29. The node has stayed Ready since September 25. Release only CVAT autoscaler and archive heartbeat paths. The Dagster health script saw no active run Pod, and other monitoring paths remain unqualified; review by October 1.",
+      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -315,10 +322,12 @@
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.json"
       ],
-      "last_reviewed": "2026-09-29",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "k8s-a100-01.suncorridor.org": {
       "reason": "Retain after September 28 review: the Ready West node could not schedule a normal 4 CPU/16 GiB Dagster run-dependency Job within 600 seconds because the target lacked requested CPU. No container started. Recheck capacity and active run and step paths by October 1.",
@@ -332,20 +341,22 @@
       "review_due": "2026-10-01"
     },
     "k8s-chase-ci-02.calit2.optiputer.net": {
-      "reason": "Retain after September 28 review: a bounded Kaniko scratch build and local tar verification passed at the maintained 2 CPU/8 GiB/24 GiB ephemeral-storage request after the earlier no-placement result. Full Nerfstudio and ML builds and publication remain untested; review by October 1.",
+      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
       "evidence": [
         "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
         "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "k8s-chase-ci-05.calit2.optiputer.net": {
-      "reason": "Retain after September 28 review: Ready=Unknown (NodeStatusUnknown); kubelet stopped posting status; node.kubernetes.io/unreachable NoSchedule taint. Normal-scheduling workload qualification is blocked. Recheck the original failure path after Ready recovery. See the September 28 node-review follow-up.",
+      "reason": "Retain after October 5 review. Ready=Unknown. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -354,23 +365,27 @@
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-05"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "k8s-haosu-17.sdsc.optiputer.net": {
-      "reason": "Retain after September 28 review: Ready=Unknown (NodeStatusUnknown); kubelet stopped posting status; node.kubernetes.io/unreachable NoSchedule taint. Normal-scheduling workload qualification is blocked. Recheck the original failure path after Ready recovery. See the September 28 node-review follow-up.",
+      "reason": "Retain after October 5 review. Ready=Unknown. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
       "evidence": [
         "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
         "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-05"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "k8s-haosu-18.sdsc.optiputer.net": {
       "reason": "Retain after September 28 review: a separate-day bounded Kaniko scratch build and local tar verification passed at the maintained 2 CPU/8 GiB/24 GiB ephemeral-storage request. Full Nerfstudio and ML builds and publication remain untested; review by October 1.",
@@ -410,17 +425,19 @@
       "review_due": "2026-10-01"
     },
     "nautilus-ext-gpu01.fullerton.edu": {
-      "reason": "Retain after September 28 review: a live field-capture Pod on this node received NodeNotReady and was replaced on another node. A second Pod had a Calico sandbox deletion timeout to the Kubernetes service IP. The node changed Ready state again and has a remediation NoSchedule taint, so a normal probe cannot schedule. Diagnose the node and recheck the five excluded paths after stability returns; review by October 1.",
+      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-17-west-node-interruption.md"
+        "k8s/monitoring/incidents/2026-09-17-west-node-interruption.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "nautilus-it-gpu05.fullerton.edu": {
       "reason": "Retain after September 28 review: the first current-image Dagster startup and read-only dependency Job passed at the 4 CPU/16 GiB run request after the earlier no-placement result. No active run or step was tested. Review by October 1.",
@@ -459,17 +476,19 @@
       "review_due": "2026-10-01"
     },
     "nautilus02.hsrn.nyu.edu": {
-      "reason": "Retain after September 28 review: Ready=Unknown (NodeStatusUnknown); kubelet stopped posting status; node.kubernetes.io/unreachable NoSchedule taint. Normal-scheduling workload qualification is blocked. Recheck the original failure path after Ready recovery. See the September 28 node-review follow-up.",
+      "reason": "Retain after October 5 review. Ready=Unknown. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-05"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "nrp-c11.nysernet.org": {
       "reason": "Retain after September 28 review: a separate-day read-only Dagster startup and dependency Job passed at the 4 CPU/16 GiB run request. The current run Pod is West-pinned while this node is East; no active step was tested. Review the step path before removal by October 1.",
@@ -581,49 +600,31 @@
       "review_due": "2026-10-01"
     },
     "ucsd-nrp.cern.ch": {
-      "reason": "Retain after September 28 review: the Ready node has nautilus.io/reservation=sense:NoSchedule. A normal-scheduling probe remained Pending with FailedScheduling. Recheck the ML build path when tenant scheduling is available.",
+      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
       "evidence": [
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
         "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-05"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "hcc-nrp-shor-c5930.unl.edu": {
-      "reason": "Retain after September 29 review: a full PostgreSQL dump wrote 533,492,141 bytes to the backup claim, and a fresh Pod passed checksum and archive-list readback. The pinned image resolved with Always pull policy in 18 ms, which does not prove a fresh layer download or explain the September 10 two-hour image-pull failure. Recheck startup on a separate day and seek node-side pull evidence before removal; review by October 1.",
+      "reason": "Retain after October 5 review: a fresh normally scheduled Pod started the pinned PostgreSQL image, mounted the backup claim read-only, and verified the latest 539,933,430-byte natural backup checksum and archive list. This separate-day startup did not reproduce the September 10 pull failure. The Always pull resolved in 21 ms and does not prove a fresh layer download or its cause. Keep this backup exclusion until the original image-pull path is qualified. Review by October 12.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-alert-causes.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-shore-backup-review.md",
+        "k8s/monitoring/incidents/2026-10-05-shore-backup-review.json"
       ],
-      "last_reviewed": "2026-09-29",
-      "review_due": "2026-10-01"
-    },
-    "hcc-nrp-shor-c5226.unl.edu": {
-      "reason": "Retain after September 29 review: the backup claim mounted and a full PostgreSQL dump wrote 533,496,848 bytes; a fresh Pod passed checksum and archive-list readback. The September 10 MountDevice timeout did not recur, but the earlier read-only mount and this write were on the same day. Recheck the mount on a separate day before removal; review by October 1.",
-      "evidence": [
-        "k8s/monitoring/incidents/2026-09-10-alert-causes.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
-      ],
-      "last_reviewed": "2026-09-29",
-      "review_due": "2026-10-01"
-    },
-    "hcc-nrp-pki-c1703.unl.edu": {
-      "reason": "Retain after September 28 review: the current deployed PurpleAir image pulled and a source-only dry run completed on this node, but its container ran 131 seconds and the maintained CronJob image and command differ from live. Reconcile that drift and recheck the normal path before removal; review by October 1.",
-      "evidence": [
-        "k8s/monitoring/incidents/2026-09-10-alert-causes.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
-      ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "tusk-ps.sox.net": {
       "reason": "Retain after September 28 review: the Dagster health init and full read-only script passed on the target node. It found no active run Pods. The earlier PodInitializing cause and behavior under an active run remain unverified; recheck on a separate day by October 1.",
@@ -649,16 +650,18 @@
       "review_due": "2026-10-01"
     },
     "hcc-chase-shor-c4709.unl.edu": {
-      "reason": "Retain after September 28 review: Ready=Unknown (NodeStatusUnknown); kubelet stopped posting status; node.kubernetes.io/unreachable NoSchedule taint. Normal-scheduling workload qualification is blocked. Recheck the original failure path after Ready recovery. See the September 28 node-review follow-up.",
+      "reason": "Retain after October 5 review. Ready=Unknown. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-05"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "starlightdtn108.scidmz.northwestern.edu": {
       "reason": "Release only archive-heartbeat after separate-day DNS and authenticated reads, September 29 direct UDP and TCP answers from all 16 ready CoreDNS Pod IPs on this node and a control, and a full archive deadman Job on Northwestern with a healthy heartbeat. The historical endpoint IP timed out from both nodes. Retain shared monitoring exclusions for other jobs and database templates until their paths and a scoped release are qualified; review by October 1.",
@@ -673,14 +676,16 @@
       "review_due": "2026-10-01"
     },
     "k8s-haosu-15.sdsc.optiputer.net": {
-      "reason": "Retain after September 28 review: separate-day CVAT Redis and scale reads passed, but the current node condition still reports CPUFailed=True (NVRMRPCSendFailed). Ready recovered only on September 28. Keep CVAT excluded pending node-side diagnosis and review by October 1.",
+      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-12-alert-investigation.md",
         "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "gp-engine.usd.edu": {
       "reason": "Retain after September 28 review: separate-day disposable PostGIS block-volume writes and fresh-Pod reads passed. Production database recovery and the original node incident remain unverified. Keep the Map exclusion and review by October 5.",
@@ -694,14 +699,16 @@
       "review_due": "2026-10-05"
     },
     "gpu-01.csusb.edu": {
-      "reason": "The September 29 West Influx snapshot checks at 04:37 and 05:07 UTC and the 07:00 metadata snapshot could not start on this node because the backup RBD mount reported an operation already in progress. Earlier runs of both schedules succeeded on other West nodes. Keep this narrow exclusion until the mount path starts and verifies both workloads on a separate day; review by October 1.",
+      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
       "evidence": [
         "sensors/influxdb/runtime/influxdb-snapshot-check-west.yaml",
         "sensors/influxdb/runtime/influxdb-metadata-snapshot.yaml",
-        "k8s/monitoring/incidents/2026-09-29-influx-snapshot-mount.md"
+        "k8s/monitoring/incidents/2026-09-29-influx-snapshot-mount.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.json"
       ],
-      "last_reviewed": "2026-09-29",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "hcc-nrp-shor-c5809.unl.edu": {
       "reason": "Retain the existing SAM3 A10 workload exclusion. The node is Ready, but no SAM3 qualification or original failure evidence is recorded. Review the exclusion after a bounded workload test.",
@@ -746,22 +753,26 @@
       "review_due": "2026-10-11"
     },
     "cph-blade12.humboldt.edu": {
-      "reason": "October 2 node heartbeat stopped. Exclude this node from the staged Map recovery copy until fresh node health and database startup pass. Review by October 3.",
+      "reason": "Retain after October 5 review. Ready=Unknown. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
       "evidence": [
         "k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md",
-        "map/k8s/postgis-west-recovery-20261002.yaml"
+        "map/k8s/postgis-west-recovery-20261002.yaml",
+        "k8s/monitoring/incidents/2026-10-05-node-review.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.json"
       ],
-      "last_reviewed": "2026-10-02",
-      "review_due": "2026-10-03"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "cph-blade16.humboldt.edu": {
-      "reason": "October 2 node heartbeat stopped. Exclude this node from the staged Map recovery copy until fresh node health and database startup pass. Review by October 3.",
+      "reason": "Retain after October 5 review. Ready=Unknown. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
       "evidence": [
         "k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md",
-        "map/k8s/postgis-west-recovery-20261002.yaml"
+        "map/k8s/postgis-west-recovery-20261002.yaml",
+        "k8s/monitoring/incidents/2026-10-05-node-review.md",
+        "k8s/monitoring/incidents/2026-10-05-node-review.json"
       ],
-      "last_reviewed": "2026-10-02",
-      "review_due": "2026-10-03"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     }
   },
   "targets": [

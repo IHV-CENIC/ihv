@@ -39,6 +39,7 @@ def stream_flux_csv_rows(
     Raises:
         HTTPError: If InfluxDB rejects the query.
         URLError: If the endpoint cannot be reached.
+        ValueError: If a record has a different column count than its table header.
     """
 
     body = json.dumps(
@@ -59,7 +60,19 @@ def stream_flux_csv_rows(
         timeout_seconds=timeout,
         payload=body,
     ) as response:
-        yield from csv.DictReader(io.TextIOWrapper(response, encoding="utf-8", newline=""))
+        columns: list[str] | None = None
+        for cells in csv.reader(io.TextIOWrapper(response, encoding="utf-8", newline="")):
+            # Flux starts a new header after an empty row between table schemas.
+            if not cells:
+                columns = None
+            elif columns is None:
+                columns = cells
+            else:
+                if len(cells) != len(columns):
+                    raise ValueError(
+                        "Flux CSV record has a different column count than its header"
+                    )
+                yield dict(zip(columns, cells, strict=True))
 
 
 __all__ = ["stream_flux_csv_rows"]

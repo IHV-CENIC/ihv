@@ -78,11 +78,42 @@ completed at `2026-10-05T01:53:59Z`. Its receipt reports:
 
 After archiving definitions and available logs, normal guarded deletion cleared the old failed
 `qdrant-snapshot-east-29851423`, the completed fresh backup Job, and both completed read-only
-probes with their Pods. The failed reference-ingest record remains until fresh ingestion
-passes. This recovery supersedes the unavailable Qdrant dependency and snapshot retention
-decisions in the [earlier failed workload review](2026-10-04-completed-failed-followup.md).
+probes with their Pods. Fresh exact-template reference ingestion later passed with 744
+unchanged PDFs and zero failures. Its original failed Job and two terminal Pods were archived
+and removed. See the [nightly Job recovery](2026-10-04-nightly-job-recovery.md). This recovery
+supersedes the unavailable Qdrant dependency and snapshot retention decisions in the
+[earlier failed workload review](2026-10-04-completed-failed-followup.md).
 
 Private before/after definitions, logs, action journal, receipt, and application checks are in
 `/tmp/ihv-qdrant-mcp-recovery-20261004/`. The final readback verifies controller settings,
 unchanged claim identities, Ready endpoints, removed probes, and preserved Pacific file
 controller pauses. No runtime source or maintained manifest changed.
+
+## Task closeout verification
+
+Fresh read-only checks at 23:57–23:58 Pacific on October 4 confirmed both services Ready on
+`pas.reno.net.internet2.edu` in West. Both Pods have zero restarts and one Ready endpoint per
+Service. All 47 original claim identities match. Controller specifications remain unchanged,
+except for the recorded scheduled MCP restart annotation.
+
+Authenticated public health, search, and fetch returned HTTP 200. Unauthenticated health
+returned HTTP 401. Native MCP listed `search` and `fetch`, returned eight search results, and
+fetched 7,596 bytes of document text. Qdrant remains green with 18,602 points, 16,800 indexed
+vectors, and both keyword payload indexes.
+
+Natural Job `qdrant-snapshot-east-29852863` completed at `2026-10-05T03:43:47Z`, or 20:43:47
+Pacific on October 4. Its log verifies `full-snapshot-2026-10-05-03-43-36.snapshot`,
+204,856,320 bytes, and the 18,602-point collection inventory. Its SHA-256 is
+`41cf79ee06641cf29291246db1d21785a208c3df9863db10e5057b24b5b9458a`.
+
+The outage task is complete under the recorded user-authorized recovery basis. Independent
+unreachable-writer fencing and East production routing remain open in the separate recovery
+task. No controller, claim, routing, or runtime source changed during closeout.
+
+The next West placement task retains its filesystem execution requirements. Sync, sorter, and
+health CronJobs are suspended under the user-requested Pacific file pause. All three retain
+their West preference. Resume only after verified file recovery, then check natural executions.
+See the [winddown record](2026-10-04-pacific-cephfs-winddown.md).
+
+Current application results and inventory assertions are in
+`/tmp/ihv-task-qdrant-20261005T065610Z/`, alongside the immutable pre-edit baseline.

@@ -1,6 +1,40 @@
 # Changelog
 
+## 2026-10-05
+
+- Qualify c1703 with a full maintained PurpleAir collector run and exact 25-field sink parity.
+  Apply its scoped image and module reconciliation, 1 CPU/2 GiB resource floor, and exclusion
+  release. Verify API readback, the mounted review payload, and a natural 25-field collector
+  run on West. Correct the verification query route and shared Flux CSV table-header handling.
+  Four regression cases, 66 focused tests, and the 4,654-test gate pass with 38 skips. Keep 28
+  node reviews and the Pacific pause open. Track packaged-reader publication separately. See
+  the [PurpleAir review](k8s/monitoring/incidents/2026-10-05-purpleair-node-review.md).
+
+- Remove c5226 from the ThingsBoard backup exclusion after separate-day checksum and archive
+  readback. Retain c5930 for review by October 12 because its original image-pull path remains
+  unqualified. Both read-only probes verified the latest 539,933,430-byte natural backup.
+  Verify scoped live patches and their mounted payload on West. Preserve claim identity,
+  retention, and the Pacific file pause. Keep 29 reviews due. See the
+  [backup review](k8s/monitoring/incidents/2026-10-05-shore-backup-review.md).
+
+- Review sixteen scheduling-blocked node exclusions and retain them until the October 12
+  recheck. Six read-only West heartbeat probes pass after correcting an older-image harness
+  call. Keep 31 reviews due and preserve the Pacific file pause. Update fourteen deployed
+  review records and verify their mounted native-checker payload. See the
+  [node review](k8s/monitoring/incidents/2026-10-05-node-review.md).
+
+- Close the stale Qdrant/MCP outage task after fresh public HTTP and native MCP checks. Verify
+  original claims, West colocation, and the latest scheduled East snapshot. Keep independent
+  writer fencing, East routing, and paused filesystem execution proof open. See the
+  [recovery record](k8s/monitoring/incidents/2026-10-04-qdrant-mcp-recovery.md).
+
 ## 2026-10-04
+
+- Verify fresh exact-template reference ingestion and Influx metadata restore executions.
+  Ingestion skipped 744 unchanged PDFs with zero failures. The restore recovered one org, three
+  users, six tokens, and four buckets. Archive and remove both recovered failure records and
+  the two failed ingestion Pods. Preserve the H4 product failure and Pacific file pause. Record
+  the [nightly Job recovery](k8s/monitoring/incidents/2026-10-04-nightly-job-recovery.md).
 
 - Repair Influx field metadata on 28 primary shards and 25 standby shards after fresh full
   rollback restores and scoped rehearsals. Preserve TSM hashes and original claims. Restore

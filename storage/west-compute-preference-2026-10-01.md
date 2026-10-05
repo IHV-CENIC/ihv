@@ -161,3 +161,77 @@ a directory listing. This extends the recovery scope beyond new-Pod mount failur
 
 Evidence: `/tmp/ihv-west-placement-20261002/` contains the immutable dirty baseline, current
 CronJobs, Jobs, Pods, node labels, claim identity, events, and read-only probe records.
+
+## October 4 paused execution checkpoint
+
+The 23:58 Pacific inventory confirms that sync, sorter, and health CronJobs remain suspended
+under the user's Pacific file pause. All three retain their weight-100 West preference. WebDAV
+and the CVAT file consumers remain scaled to zero. No paused consumer was restarted. See the
+[winddown record](../k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md).
+
+Qdrant and MCP are Ready together on West with unchanged claims. Fresh public HTTP and native
+MCP search/fetch passed. Reference ingestion also completed its exact-template recovery run on
+West with 744 unchanged PDFs and zero failures. This does not supply the missing natural sorter
+and sync execution proof.
+
+The placement task remains in progress. Restore usable file access or complete the verified
+West file migration before resuming the paused schedules. Then require successful natural
+sorter and sync Jobs. The existing file recovery and migration tasks retain those dependencies.
+Current inventory assertions and the pre-edit baseline are in
+`/tmp/ihv-task-qdrant-20261005T065610Z/`.
+
+## October 5 node-review progress
+
+Fresh inventories retain West placement for normal sensor, backup, and monitoring templates.
+The latest natural reference ingest Job completed on West. Regional mirrors keep their
+independent constraints. File schedules remain suspended under the Pacific pause.
+
+Sixteen due exclusions have current scheduling blocks. Normal probes stayed unassigned with
+`FailedScheduling`, and the second node read confirmed their blockers. Retain those exclusions
+and review them by October 12. Six corrected heartbeat probes passed on Patternlab and both Ry
+GPU nodes. Other paths remain unqualified, so those three records stay due. All 31 remaining
+due records keep their dates. See the
+[node review](../k8s/monitoring/incidents/2026-10-05-node-review.md).
+
+The guarded ConfigMap patch updated only fourteen reviewed records already deployed. Live
+readback and a mounted native-checker Job passed on West. The checker still reports the exact
+31 due nodes with exit 1. All 106 claim identities and every controller specification match the
+initial inventory. Pending registry drift and every workload profile remain unchanged. The
+parent task remains in progress until the remaining reviews and successful natural sorter and
+sync executions pass.
+
+## October 5 Shore backup review
+
+Fresh normally scheduled Pods on c5226 and c5930 verified the latest natural ThingsBoard
+backup. Both read-only mounts passed SHA-256 and archive-list checks for 539,933,430 bytes. The
+separate-day c5226 check completes its remaining mount qualification after September 29's full
+writable backup. Remove only c5226 from the backup exclusion profile. The generated CronJob
+retains its West preference and every other backup setting.
+
+Keep c5930 excluded through October 12. Its Always image resolution took 21 ms, which does not
+prove a fresh layer download or explain the historical pull failure. The source checker still
+exits 1 with 29 reviews due. Scoped live patches passed API readback. A West Job verified the
+mounted payload hash and the same 29 due nodes with native exit 1. All 106 claim identities and
+other controller specifications remain unchanged. Six unrelated StatefulSet UIDs changed during
+the interval, with identical specifications. Keep the parent task in progress and the Pacific
+file consumers paused. See the
+[backup review](../k8s/monitoring/incidents/2026-10-05-shore-backup-review.md).
+
+## October 5 PurpleAir qualification
+
+The maintained PurpleAir collector completed a full run on c1703, its original startup-failure
+node. Both sinks returned one record with identical values for all 25 reported fields at the
+source timestamp. This qualifies the current collector path after the earlier source-only
+checks. The guarded live patch reconciled the image and module, uses the 1 CPU/2 GiB floor, and
+removes only this PurpleAir exclusion. West preference and the ten-minute schedule remain
+intact. API readback and a West mounted-payload Job passed, with the exact 28 due names and
+native exit 1. The next scheduled collector Job completed on `fiona-dtn-1.calit2.uci.edu` in
+West at 16:00:32 UTC. Its image, command, and CPU/memory values matched the candidate, and
+stored values matched across all 25 fields in both sinks.
+
+Readback first found a route mismatch, then a shared Flux CSV parser defect. The corrected
+primary read route and table-header parser passed live exact parity. Packaged reader release
+has its own TODO item because the collector image does not include that module. The native
+checker still exits 1 with 28 due reviews. Preserve the Pacific file pause and keep the parent
+task in progress. See the
+[PurpleAir review](../k8s/monitoring/incidents/2026-10-05-purpleair-node-review.md).

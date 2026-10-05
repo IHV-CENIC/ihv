@@ -53,7 +53,6 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: postgres-backup
                           - hcc-nrp-shor-c5930.unl.edu
-                          - hcc-nrp-shor-c5226.unl.edu
           containers:
             - name: backup
               image: postgres:16.9@sha256:ddfe3e8713e3ee5b8f286082cb12512488dfbf3f5a1ecb0b74a42e6055af0a5f

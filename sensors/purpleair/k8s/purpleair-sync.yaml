@@ -43,7 +43,6 @@ spec:
                         values: # node-exclusions: purpleair
                           - pas.hart2.net.internet2.edu
                           - hcc-nrp-sec-c1109.unl.edu
-                          - hcc-nrp-pki-c1703.unl.edu
                           - hcc-chase-shor-c4705.unl.edu
           securityContext:
             runAsNonRoot: true
@@ -65,11 +64,11 @@ spec:
                     name: ihv-purpleair-sync
               resources:
                 requests:
-                  cpu: 25m
-                  memory: 32Mi
+                  cpu: "1"
+                  memory: 2Gi
                 limits:
-                  cpu: 30m
-                  memory: 38Mi
+                  cpu: "1"
+                  memory: 2Gi
               securityContext:
                 allowPrivilegeEscalation: false
                 capabilities:
