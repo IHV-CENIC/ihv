@@ -115,6 +115,7 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: archive-deadman
                           - patternlab.calit2.optiputer.net
+                          - nrp-01.laccd.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532

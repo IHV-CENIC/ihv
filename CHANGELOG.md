@@ -2,6 +2,12 @@
 
 ## 2026-10-05
 
+- Exclude LACCD from alert email and both archive deadman schedules after sandbox RPC EOF
+  failures. Apply guarded CronJob and review ConfigMap patches. Preserve West preference and
+  all other settings. Verify three natural runs on other West nodes and all 106 PVC identities.
+  Keep node repair separate from this mitigation. See the
+  [placement record](k8s/monitoring/incidents/2026-10-05-laccd-monitoring-placement.md).
+
 - Qualify c1703 with a full maintained PurpleAir collector run and exact 25-field sink parity.
   Apply its scoped image and module reconciliation, 1 CPU/2 GiB resource floor, and exclusion
   release. Verify API readback, the mounted review payload, and a natural 25-field collector

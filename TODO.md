@@ -70,7 +70,11 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
   twenty-eight reviews due after the scoped PurpleAir release. A full maintained-image
   collector check on c1703 wrote both sinks. Exact readback matched all 25 fields. Its guarded
   live rollout and mounted West payload check passed. The next natural Job completed on West
-  with exact 25-field sink parity. The shared Flux CSV reader now handles table headers. See
+  with exact 25-field sink parity. The shared Flux CSV reader now handles table headers. The
+  alert email bridge and both archive deadmen now exclude LACCD after runtime failures. Fresh
+  natural runs completed on other West nodes. Keep node repair separate from this mitigation.
+  See the
+  [placement record](k8s/monitoring/incidents/2026-10-05-laccd-monitoring-placement.md). See
   the [PurpleAir review](k8s/monitoring/incidents/2026-10-05-purpleair-node-review.md) and the
   [backup review](k8s/monitoring/incidents/2026-10-05-shore-backup-review.md) and the
   [node review](k8s/monitoring/incidents/2026-10-05-node-review.md). Preserve regional mirrors,
@@ -558,9 +562,6 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 - [/] Share packet-permanent storage diagnostics through one standalone payload. Preserve the
   common query, device filtering, output fields, and detailed renamed-device errors.
-
-- [ ] Complete the namespace inventory for `ihv-jupyterlab` and `ihv-llm` with authorized read
-      access. Current Kubernetes requests return HTTP 403.
 
 - [ ] Make the collector-token maintenance helper resumable before reuse. Reconcile old/new
       server and Secret states while keeping incomplete producers suspended. The September 10

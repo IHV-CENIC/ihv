@@ -8,6 +8,7 @@ from urllib.error import HTTPError, URLError
 import pytest
 import yaml
 
+from k8s.cluster_node_exclusions import MANIFEST as NODE_REGISTRY, load_manifest
 from sensors.chirpstack import chirpstack_archive_deadman as deadman
 
 
@@ -330,7 +331,7 @@ def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> Non
         {
             "key": "kubernetes.io/hostname",
             "operator": "NotIn",
-            "values": ["patternlab.calit2.optiputer.net"],
+            "values": load_manifest(NODE_REGISTRY)["profiles"]["archive-deadman"],
         },
     ]
     assert environment["DEADMAN_HEARTBEAT_STATUS_URL"]["value"] == deadman.DEFAULT_STATUS_URL
@@ -382,7 +383,7 @@ def test_backup_deadman_has_separate_state_and_shared_token() -> None:
     ]["nodeSelectorTerms"][0]["matchExpressions"][1] == {
         "key": "kubernetes.io/hostname",
         "operator": "NotIn",
-        "values": ["patternlab.calit2.optiputer.net"],
+        "values": load_manifest(NODE_REGISTRY)["profiles"]["archive-deadman"],
     }
     assert environment["DEADMAN_WATCHDOG_ID"] == "chirpstack-archive-backup"
     assert environment["DEADMAN_RESOURCE_NAME"] == "chirpstack-archive-backup-watchdog"

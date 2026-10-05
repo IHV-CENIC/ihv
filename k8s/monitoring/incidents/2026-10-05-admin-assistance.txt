@@ -1,0 +1,183 @@
+IHV health and administrator assistance: October 5, 2026
+
+LIVE CONFIRMATION
+Checked from 10:10 Pacific through 10:12:49 Pacific.
+This report replaces the reconstructed 09:09 snapshot with fresh API evidence.
+The earlier raw evidence was lost during the laptop restart.
+New private evidence is stored in this persistent directory:
+/Users/josephording/Downloads/ihv-health-evidence/2026-10-05-admin-confirmation-20261005T171012Z
+
+Overall health
+--------------
+The system remains degraded. Prometheus reported 29 firing namespace alerts.
+Seven were critical and 22 were warning. The earlier snapshot had 26 alerts.
+The critical alerts comprise six orphaned attachments and missing Pacific
+CephFS capacity metrics. The paused free-space probe explains missing metrics.
+
+Fresh service checks passed:
+- Dagster GraphQL returned HTTP 200 and a persisted SUCCESS run.
+- Qdrant readiness and authenticated MCP health each returned HTTP 200.
+- Prometheus readiness, STAC search, Influx health, and JupyterHub health
+  each returned HTTP 200.
+- Three public field measurements returned points from the preceding hour.
+  This sample does not prove delivery from every field device.
+
+CVAT's public server-about API still returned HTTP 503. Its file-dependent
+workloads remain paused. All active Deployment replica targets were Ready.
+The isolated ThingsBoard handoff fixture still requested one absent instance.
+Coder had three Ready database Pods.
+
+The 109 PVCs in the three readable namespaces were Bound. That does not prove
+usable filesystem access. Of 533 cluster nodes, 39 were not Ready. This count
+includes virtual nodes and nodes unrelated to IHV.
+
+Administrator and platform investigation
+---------------------------------------
+1. Pacific CephFS access and provisioning
+   Affected: ihv-data-cephfs, CVAT files, WebDAV, sorter/sync, Pacific backups.
+   The file pause remains intact. At 10:09:32 Pacific, a retained provisioning
+   event again reported an existing volume operation for the attempted
+   direct-odm-backup-pacific-v2 claim. This claim was absent from the inventory.
+   No fresh file-read or mount probe ran during this confirmation.
+   Previous mount and directory-read failures remain unqualified.
+   Needed: Ceph/CSI/backend diagnosis and a usable read, mount, and provisioning
+   path. Preserve existing claims. Verify complete reads before resuming.
+
+2. Unavailable nodes and seven stuck Pod terminations
+   All seven Pods listed below still have deletion timestamps.
+   Their nodes remain Ready=Unknown. Cached Pod Ready fields are stale.
+   Needed: confirm actual process shutdown and mount cleanup, especially for
+   old database/cache writers. Preserve claims until ownership is established.
+
+3. Unavailable ThingsBoard native PostgreSQL replica
+   Pod: nrp-thingsboard/thingsboard-native-postgres-4
+   Node: cph-blade12.humboldt.edu (Ready=Unknown).
+   CNPG reports only two healthy native instances out of three.
+   Replica -4's metrics are down. Its primary has no replication connection.
+   Replica -2 and five regional/test copies are streaming.
+   Their sampled replay gaps were zero bytes.
+   Needed: restore the node or confirm isolation of the old instance.
+   Then qualify safe replacement and catch-up. Preserve the existing primary.
+
+4. Six orphaned volume attachment alerts
+   Claims, nodes, and attachment identifiers are listed below.
+   Direct VolumeAttachment API access remains Forbidden.
+   These findings come from fresh Prometheus data.
+   Needed: inspect actual attachment and node mount state before safe cleanup.
+
+5. Repeated container-runtime errors on nrp-01.laccd.edu
+   UPDATE: The three affected schedules now exclude this node.
+   Fresh natural runs completed on other West nodes at 10:22-10:23 Pacific.
+   Placement is mitigated. Admin node repair is a separate platform follow-up.
+   See 2026-10-05-laccd-monitoring-placement.md for the deployed evidence.
+   The node reports Ready=True. At 09:35:07 Pacific, these archive Pods reported
+   FailedKillPod with KillPodSandboxError and RPC EOF:
+   - ihv-chirpstack-archive-backup-deadman-29853635-fqcgx
+   - ihv-chirpstack-archive-deadman-29853635-744gd
+   Namespace: nrp-thingsboard.
+   Email Pod ihv-prometheus-alert-email-29853635-nsqh7 also failed there.
+   Its install-runtime-scripts init container ended with exit 255 and Unknown.
+   The email container never started. The init log was empty.
+   The owning Job failed at 09:35:20 Pacific.
+   These observations follow the earlier 09:02 sandbox-creation RPC EOF events.
+   They do not establish the email init failure's exact cause.
+   Later archive and email schedule runs succeeded.
+   Needed: inspect kubelet/container-runtime logs and qualify normal starts
+   and sandbox cleanup. Later schedule success does not prove node repair.
+
+6. Previously missing West CephFS driver: repair remains unverified
+   Node: bw6600-01.ts.fresnostate.edu.
+   October 4 restore events reported missing rook-system.cephfs.csi.ceph.com
+   registration. This is historical evidence, not a fresh driver failure.
+   The current node is Ready but has a Fresno reservation NoSchedule taint.
+   Current CSINode access remains Forbidden.
+   Restore and backup workloads have recovered elsewhere.
+   Needed: verify driver registration and qualify fresh mounts.
+
+Namespace scope clarification
+   The user confirmed that we do not administer ihv-jupyterlab or ihv-llm.
+   Their health remains outside the audited scope. No access repair is needed.
+   We administer nrp-thingsboard. Fresh Pod, Job, and Event list checks passed.
+   Namespace administration does not grant node, Ceph/CSI, or cluster-wide
+   VolumeAttachment administration. Those platform requests remain applicable.
+
+Seven Pods stuck terminating
+----------------------------
+ihv-cenic/cvat-clickhouse-shard0-0
+  Node: cph-blade15.humboldt.edu
+ihv-cenic/ihv-sort-unsorted-nightly-29848800-vqccx
+  Node: cph-dgx-node9.humboldt.edu
+ihv-cenic/map-postgis-west-1
+  Node: cph-blade12.humboldt.edu
+ihv-cenic/map-stac-api-6c56f8cb56-zncx7
+  Node: pas.char.net.internet2.edu
+nrp-thingsboard/influx-read-proxy-848c69b899-75ksq
+  Node: cph-blade16.humboldt.edu
+nrp-thingsboard/thingsboard-native-valkey-v2-0
+  Node: cph-blade12.humboldt.edu
+nrp-thingsboard/thingsboard-ts-handoff-930-west-return-0
+  Node: pas.sacr.net.internet2.edu
+
+Orphaned attachment alerts: namespace ihv-cenic
+----------------------------------------------
+Claim: direct-odm-backup-pacific-v1
+  Node: yge-nrp-01.kreonet.net
+  PV: pvc-182eb371-c936-4693-8a7b-581df3b1ef98
+  Attachment: csi-e5d9b0d44634ca3d92afffc1ccf48330857a5a1f7096551aee2b67958e026634
+Claim: direct-odm-backup-pacific-v1
+  Node: dtn-gpu2.kreonet.net
+  PV: pvc-182eb371-c936-4693-8a7b-581df3b1ef98
+  Attachment: csi-5c05c81143b0ed4d0d9c3a9da9ae11eb6d896fa0685cf3314b7fe6c81b6ddb5b
+Claim: map-direct-odm-scratch
+  Node: k8s-stratix-10-02.sdsc.optiputer.net
+  PV: pvc-2095e416-3991-405f-92fe-e003041e1b25
+  Attachment: csi-6bd3f2b1cb183a0a5378e030deb6b56843ffa7465b5a5fa703afe916044086e4
+Claim: cvat-backend-data
+  Node: nautilus01.hsrn.nyu.edu
+  PV: pvc-e5b1041f-1eae-48d4-bce4-13ec240f662d
+  Attachment: csi-7151c1ac930ac709c6460ee050b0d8f32d9aac6e44ab7a4766c2217f51d38190
+Claim: cvat-backend-data
+  Node: rci-nrp-gpu-05.sdsu.edu
+  PV: pvc-e5b1041f-1eae-48d4-bce4-13ec240f662d
+  Attachment: csi-650b3121eb5e13f9512d95c81403f541416d19a32c2b8eda28e92144101495fd
+Claim: cvat-backend-data
+  Node: nautilus-it-cpu06.fullerton.edu
+  PV: pvc-e5b1041f-1eae-48d4-bce4-13ec240f662d
+  Attachment: csi-963bea138312e323aaf58a67d504bb5713b260e99c01cd214b93c8724571ad8a
+
+Job and tenant follow-up
+-----------------------
+- nrp-thingsboard/ihv-cluster-node-review-29853600 still reports 28 due reviews.
+  Exit 1 represents backlog detection. It does not prove a runtime fault.
+- Backup-deadman Jobs 29853311 and 29853329 retain DeadlineExceeded conditions.
+  Email Job 29853187 retains BackoffLimitExceeded. Each schedule has newer
+  successes. Their original failure causes remain unknown.
+- Email Job ihv-prometheus-alert-email-29853635 is a new retained failure.
+  Its node and init-container evidence are recorded in item 5.
+- ihv-cenic/map-dagster-artifacts-east-29852893 has run about 13 hours.
+  It now has a KubeJobNotCompleted warning. At 10:11:40 Pacific, copy/comparison
+  logs still advanced. Completion and performance need tenant follow-up.
+  No admin-only blocker was established.
+- Influx standby has two queued compactions. The primary has zero.
+  The standby warning still fires. Diagnose performance before attributing
+  this condition to infrastructure.
+
+Latest successful schedule timestamps from the final readback
+------------------------------------------------------------
+nrp-thingsboard/ihv-prometheus-alert-email
+  10:12:32 Pacific
+nrp-thingsboard/ihv-chirpstack-archive-deadman
+  10:12:08 Pacific
+nrp-thingsboard/ihv-chirpstack-archive-backup-deadman
+  10:12:06 Pacific
+ihv-cenic/ihv-purpleair-sync
+  10:10:16 Pacific
+ihv-cenic/map-dagster-run-pod-health
+  10:10:16 Pacific
+
+Scope and preservation
+----------------------
+This confirmation changed no cluster resources and contacted no administrators.
+No Secret objects were read. No force deletion, forced detach, or claim change
+occurred. Private inventories, events, queries, and logs remain in the persistent
+local evidence directory above. The report contains selected support details.

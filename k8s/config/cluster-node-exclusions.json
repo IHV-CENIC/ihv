@@ -45,8 +45,8 @@
       "hcc-prp-c5038.unl.edu",
       "hcc-chase-shor-c4709.unl.edu"
     ],
-    "email-bridge": ["patternlab.calit2.optiputer.net"],
-    "archive-deadman": ["patternlab.calit2.optiputer.net"],
+    "email-bridge": ["patternlab.calit2.optiputer.net", "nrp-01.laccd.edu"],
+    "archive-deadman": ["patternlab.calit2.optiputer.net", "nrp-01.laccd.edu"],
     "internet2-hartford": ["pas.hart2.net.internet2.edu"],
     "csub-storage": ["bak-hpc2.csub.edu"],
     "dagster-runs": [
@@ -727,6 +727,15 @@
       "evidence": ["k8s/monitoring/incidents/2026-09-30-sam3-node-exclusions.md"],
       "last_reviewed": "2026-09-30",
       "review_due": "2026-10-07"
+    },
+    "nrp-01.laccd.edu": {
+      "reason": "Exclude only alert email and both archive deadman schedules after October 5 runtime failures. The node reports Ready, but 09:02 Pacific sandbox creation and 09:35 sandbox cleanup returned RPC EOF. The 09:35 email init container also ended with exit 255 and Unknown before the email process started. Later schedules succeeded elsewhere. Keep this mitigation until node-side diagnosis and separate-day workload startup qualify these paths.",
+      "evidence": [
+        "k8s/monitoring/incidents/2026-10-05-admin-assistance.txt",
+        "k8s/monitoring/incidents/2026-10-05-laccd-monitoring-placement.md"
+      ],
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "patternlab.calit2.optiputer.net": {
       "reason": "Retain for reference ingestion, alert email, and archive deadman checks: both September 28 ingestion attempts, an email-bridge attempt, and two September 29 backup-deadman attempts failed before application startup with containerd context canceled. The node reports Ready, but its affected container startup path is not qualified. Review after node-side diagnosis and separate-day workload starts.",
