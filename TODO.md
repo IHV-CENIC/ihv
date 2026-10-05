@@ -45,6 +45,14 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [ ] Restore Qdrant and colocated MCP after the October 3 Sacramento node outage. Qdrant and
+      the old MCP Pod remain terminating on `pas.sacr.net.internet2.edu`, whose Ready condition
+      is Unknown. Both Services have no ready endpoint. The new MCP Pod cannot find a healthy
+      colocation target. Reference ingestion and the East snapshot schedule also fail. Verify
+      old writer isolation and the recovery copy before a replacement writer or routing change.
+      Preserve source claims and use tenant-owned recovery. See the
+      [October 4 triage](k8s/monitoring/incidents/2026-10-04-pod-job-triage.md).
+
 <!-- working-on: Finish West compute preference for normal sensor, backup, and monitoring workloads. -->
 
 - [/] Finish West compute preference for normal sensor, backup, and monitoring workloads. Audit
@@ -81,6 +89,13 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       claims, wildcard stop request, and client quarantine. Reconcile any history beyond the
       retained replica checkpoint before reusing its storage. Never route clients to its stale
       timeline after replacement writes.
+
+- [ ] Recover native ThingsBoard PostgreSQL replica `thingsboard-native-postgres-4` after the
+      Humboldt node outage. The October 4 check finds only two of three native instances Ready.
+      The primary and replica `-2` are healthy, but `-4` has no current replication connection.
+      Preserve its claims and verify old-process shutdown or isolated recovery before reuse.
+      Verify streaming catch-up before counting the third instance healthy. See the
+      [remaining Pod review](k8s/monitoring/incidents/2026-10-04-remaining-pods.md).
 
 - [ ] Retire the temporary public Scout read Deployment, Service, and Ingress after canonical
       public Scout verification. Keep read availability during the transition. Finish the
@@ -218,17 +233,44 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
   and queued-job completion after writer recovery. Preserve queued jobs and source media. See
   the [media worker incident](k8s/monitoring/incidents/2026-10-02-media-worker-recovery.md).
 
-- [ ] Restore usable access to the Pacific `ihv-data-cephfs` claim from West compute. Diagnose
+- [ ] Migrate active IHV shared-file consumers to West primary storage. Keep Pacific and other
+      pools as independent mirrors or backups. West compute placement alone does not satisfy
+      this task. Prepare a West claim, inventory required authoritative S3 prefixes, and verify
+      capacity, complete bytes, directory access, and source identity before cutover. Update
+      WebDAV, sorting, sync, health checks, and required CVAT media mounts together. Keep
+      mirror transfer failures independent of primary operation. Preserve old claims until
+      verified migration. See the
+      [file migration plan](storage/west-primary-file-migration.md).
+
+- [ ] Migrate CVAT's active backend files to West storage with independent regional backups.
+      Preserve writable data, keys, logs, and task references. A bounded read through the
+      existing server timed out on October 4. Obtain a complete readable source or verified
+      backup before copying. Quiesce writers for final reconciliation, verify exact bytes and
+      ownership, then switch all backend consumers through the maintained Helm deployment.
+      Remove unnecessary remote media mounts from worker startup. Verify annotation, import,
+      export, quality, consensus, webhooks, and a mirror-outage restart before completion. The
+      candidate West claims passed server dry-run only. See the
+      [file migration plan](storage/west-primary-file-migration.md).
+
+- [ ] Recover legacy Pacific file access for source reconciliation and mirror repair. Diagnose
       mount timeouts, existing-operation errors, and stalled directory reads without forced
-      detach or claim replacement. Preserve the active nightly sync and existing consumers. A
-      fresh read-only Pod on the WebDAV node mounted the claim but stalled in `iterate_dir`
-      with kernel disk-wait state. The existing WebDAV directory read also stalled. A Pacific
-      read-only Job failed its mount at a three-minute deadline. A fresh East read also failed
-      its mount. A new Pacific claim failed provisioning. An independent East ODM archive
-      passed file checks, while catalog reconciliation remains blocked. Qualify complete
-      directory reads, a fresh health Job, and natural sorter and sync results. Keep production
-      placement unchanged until a usable storage path is verified. See the
-      [October 2 incident](k8s/monitoring/incidents/2026-10-02-pacific-cephfs-read.md).
+      detach or claim replacement. The user paused Pacific file consumers on October 4.
+      Preserve their claims and saved resume settings. A fresh read-only Pod on the WebDAV node
+      mounted the claim but stalled in `iterate_dir` with kernel disk-wait state. The existing
+      WebDAV directory read also stalled. A Pacific read-only Job failed its mount at a
+      three-minute deadline. A fresh East read also failed its mount. A new Pacific claim
+      failed provisioning. An independent East ODM archive passed file checks, while catalog
+      reconciliation remains blocked. Qualify complete directory reads and a fresh health Job
+      before resuming file consumers. Keep old claims intact until the verified West cutover.
+      Healthy Pacific storage is not a prerequisite for restoring primary shared media from
+      authoritative S3 onto West. See the
+      [October 2 incident](k8s/monitoring/incidents/2026-10-02-pacific-cephfs-read.md). The
+      October 4 triage confirms the same mount failure across four CVAT workers and the new
+      WebDAV replica. The utilities worker also cannot mount its keys claim. Preserve the file
+      data while qualifying a usable path. All Pacific file Deployments are now at zero, with
+      sync, sorting, health, backup, and import-autoscaler schedules suspended. Healthy
+      block-only database replicas are exempt. Seven old file Pod objects still terminate. See
+      the [winddown record](k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md).
 
 - [ ] Update the pinned stac-fastapi image to remove its FastAPI `ORJSONResponse` deprecation
       warning. Qualify the replacement with verified TLS, standby search, complete pagination,
@@ -290,7 +332,11 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       East snapshot, fence the West writer before routing reads or index writes to East, and
       measure recovery. Reconcile writes or reseed West before returning traffic. Preserve both
       source claims and require an exclusive writer throughout the drill. See the
-      [Qdrant restore drill](storage/qdrant-east-snapshot-recovery.md).
+      [Qdrant restore drill](storage/qdrant-east-snapshot-recovery.md). The October 4 cleanup
+      follow-up still finds zero Ready Qdrant endpoints and a refused collections read from the
+      Ready Dagster daemon. Keep the failed reference-ingest and East snapshot records until
+      their dependency qualifies. See the
+      [failed workload review](k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md).
 
 - [ ] Implement storage selection and application-level writer fencing within tenant
       privileges. Keep recovery read-only if exclusive write ownership cannot be established.
@@ -364,6 +410,24 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       transfer jobs, application controls, and database replication.
 
 ### 3. Maintenance and other active project work
+
+- [ ] Diagnose the October 4 weekly Influx metadata restore timeout. Its failed Pod and logs
+      are gone, so the deadline does not establish a cause. A fresh read-only probe on
+      `bw6600-02.ts.fresnostate.edu` started a disposable InfluxDB and recovered one org, three
+      users, six tokens, and four buckets. The production schedule remains unchanged. Capture
+      the next failed Pod and events, and review placement before changing the schedule. Keep
+      metadata recovery separate from full time-series restore fidelity. See the
+      [October 4 triage](k8s/monitoring/incidents/2026-10-04-pod-job-triage.md) and the
+      [failed workload follow-up](k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md).
+
+- [ ] Investigate periodic recreation of PostgreSQL StatefulSet objects. The October 4 audit
+      found new UIDs for six ThingsBoard database controllers and `coder-postgres`, with
+      unchanged specifications and retained Pod and PVC identities. Six creation timestamps
+      advanced by about 30 minutes. Each records the PostgreSQL operator as its creator.
+      Identify the deletion and recreation path before changing controller ownership or desired
+      state. Preserve existing writers and do not treat controller recreation as a database
+      restart. See the
+      [cleanup follow-up](k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md).
 
 - [/] Diagnose intermittent West Influx snapshot-check failures. The October 2 Fresno driver
   failure has a scoped exclusion. A fresh metadata Job and read-only snapshot check passed on
@@ -487,6 +551,14 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ### 4. Conditional cleanup and Central recovery
 
+- [ ] Wind down the isolated `thingsboard-ts-handoff-930-west-return` fixture after checking
+      its current owner. Its old Pod is terminating on the unavailable Sacramento node, while
+      the fixture controller still requests one instance. Preserve its test claim and prevent
+      an unintended replacement writer. Verify process termination before clearing the old Pod.
+      The latest Pod has no owner reference. Check the operator's desired state before
+      disabling its matching StatefulSet. This fixture is separate from production TimescaleDB.
+      See the [remaining Pod review](k8s/monitoring/incidents/2026-10-04-remaining-pods.md).
+
 - [ ] Verify retirement of `thingsboard-native-postgres-3` after its node returns. The
       September 16 recovery preserved its Pod and both bound PVCs without cluster ownership.
       Keep its fence request and do not reuse its claims while its process state is unknown.
@@ -542,12 +614,13 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       the same major version for physical replication does not justify an old patch.
 
 - [ ] Recover CVAT ClickHouse through tenant-owned controls. Its Pod has been stuck terminating
-      since September 12 after a node taint. The Service has no ready endpoint. Verify
-      exclusive storage ownership before any replacement. Node inspection is outside current
-      tenant permissions. Preserve existing data and use no administrator prerequisite. The
-      live backend has analytics disabled and no ClickHouse database alias. Its server API and
-      read-only task query passed. ClickHouse is not a current annotation-service blocker.
-      Resolve the retained Helm dependency before reactivation. Preserve historical data. See
+      since September 30 on an unavailable Humboldt node. Node-list access confirms its Ready
+      condition is Unknown. Its cached Pod Ready field does not establish current health.
+      Verify exclusive storage ownership before any replacement. Preserve existing data and use
+      no administrator prerequisite. The live backend has analytics disabled and no ClickHouse
+      database alias. Its server API and read-only task query passed. ClickHouse is not a
+      current annotation-service blocker. Resolve the retained Helm dependency before
+      reactivation. Preserve historical data. See
       [CVAT preflight](storage/regional-workload-inventory.md#cvat-dependency-preflight).
 
 - [ ] Diagnose repeated CVAT worker liveness timeouts. A direct annotation-worker probe passed

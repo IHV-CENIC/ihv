@@ -2,6 +2,50 @@
 
 ## 2026-10-04
 
+- Clear 32 more completed Jobs and their 33 Pods across three passes after saving available
+  evidence. Remove the recovered PurpleAir Error Pod with its completed owner. Review the four
+  remaining failed Jobs, verify current Qdrant connection refusal, and keep retries blocked by
+  their unresolved recovery work. Preserve all 109 PVC identities, controller settings, the
+  Pacific file pause, and Ready control Pods. Record the
+  [failed workload follow-up](k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md).
+
+- Pause Pacific CephFS consumers at the user's request. Scale nine active file Deployments to
+  zero, retain two already at zero, suspend five schedules, and archive and remove nine
+  Pacific-consuming Jobs plus two autoscaler Jobs. Preserve all 109 PVC identities. Reverse
+  database shutdown requests after the user exempts block-only replicas and verify all four
+  Ready again. Record seven remaining terminating file Pods and independent Studio sync
+  evidence in the
+  [winddown record](k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md).
+
+- Reaffirm West as the default for all active primary storage. Classify CVAT and shared-media
+  Pacific mounts as unfinished migrations. Split West migration from legacy Pacific recovery
+  and record copy, cutover, and mirror-outage requirements. Validate candidate West claim
+  definitions through server dry-run. Record the CVAT source-read timeout without claiming
+  provisioning, file parity, or production migration.
+
+- Review the remaining Pods against live events, node status, owners, routing, and native
+  PostgreSQL replication. Confirm prolonged Pacific mount failures and unavailable-node
+  termination. Identify the missing native ThingsBoard replica and preserve all live resources
+  during this inspection. Record current ages, stable restart counts, and recovery decisions in
+  the [remaining Pod review](k8s/monitoring/incidents/2026-10-04-remaining-pods.md).
+
+- Remove 92 more completed Jobs and their 73 Pods after saving available logs. Reconcile and
+  remove all 15 suspended Jobs plus four obsolete failed imagery Jobs against durable outputs
+  and current source holds. Clear one recovered alert-email failure after a later scheduled
+  success. Retain both H4 failures and unresolved dependency failures. Verify unchanged PVC
+  identities, CronJob specifications, and Ready Dagster control Pods. Record the
+  [cleanup decisions](k8s/monitoring/incidents/2026-10-04-completed-suspended-cleanup.md).
+
+- Audit all Pods and Jobs in the two main namespaces and the retained Coder database. Clear ten
+  terminal scheduled failures after saved evidence and later completed runs. Verify their
+  dependent Pods are absent and all 106 main-namespace PVC identities are unchanged. Record
+  every non-complete Job and affected Pod. Prioritize Qdrant/MCP and Pacific filesystem
+  recovery. Qualify a fresh read-only Influx metadata restore while preserving the original
+  weekly timeout for diagnosis. Keep unavailable-node writers and unfinished imagery work. At
+  the user's request, save all 456 available Dagster step Pod logs and clear 459 completed step
+  Jobs. Verify zero matching Jobs or Pods remain, unchanged PVC identities, and Ready Dagster
+  control Pods with their original identities. Preserve the existing executor TTL.
+
 - Activate the independent West Map replacement on timeline 4 under the user's recovery
   instruction. Verify application writes, canonical routing, regional replay, and owned test
   cleanup. Restore both ingestion Pods and drain the retained Studio packet backlog. Match

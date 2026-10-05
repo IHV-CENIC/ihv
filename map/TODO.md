@@ -404,7 +404,13 @@
               cache, pinned source, checked node disk, and persistent memory samples.
         - [ ] Review the bounded-cache Job's terminal state and memory samples. Verify TIFF
               bytes, internal mask, overviews, S3 readback, and native H4 coverage before any
-              public replacement.
+              public replacement. The October 4 readback confirms `DeadlineExceeded` and empty
+              trial and checkpoint prefixes. A fresh read-only scratch probe could not mount
+              the Pacific claim. Recover readable diagnostics before selecting another trial.
+              The Pacific winddown archived and removed the bounded-cache Job. Preserve its
+              saved definition, diagnostic files, and the retained reviewed-range failure. See
+              the
+              [failed workload review](../k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md).
   - [ ] Verify its public COG, coverage, preview, STAC item, and source URI. Then repair the
         failed approval state and write a successful completion report. Preserve the current
         public object until a verified replacement is ready. The current 96 GB COG and STAC

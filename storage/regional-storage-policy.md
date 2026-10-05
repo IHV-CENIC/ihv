@@ -4,10 +4,11 @@ Accepted direction, September 14, 2026. West-primary service recovery is verifie
 [September 15 checkpoint](operational-status-2026-09-15.md). Placement and replication work
 continues, and regional failover tests remain pending.
 
-IHV prefers US West for normal compute and primary storage. Maintain independent durable copies
-in other Ceph regions so workloads can fail over during a regional outage. The target covers
-eligible regions. Mirror mechanisms, capacity, and replication limits must be verified before
-choosing each workload's replica layout.
+US West is the default for normal compute and all active primary storage. Other Ceph pools hold
+independent mirrors and backups for redundancy. A temporary recovery primary outside West
+requires verified failover and an explicit return plan. Existing non-West primary claims are
+migration gaps, not permanent exceptions. Mirror mechanisms, capacity, and replication limits
+must be verified before choosing each workload's replica layout.
 
 ## Permission scope
 
@@ -63,6 +64,12 @@ unsuffixed classes as US West. Extra copies within West do not meet regional rec
 Each backup destination must have an independent job or transfer path. A failed destination
 must not prevent writes to healthy destinations. Application pods must not mount every mirror
 as a startup dependency. Replication must report lag and failures without blocking the primary.
+
+West compute placement does not satisfy West storage placement. Each active file mount must
+resolve to the verified West primary. A read-only mount of a remote mirror can still block Pod
+startup. Remove unnecessary mirror mounts and migrate required file mounts after verified copy
+and cutover. The current CVAT and shared-media migration is recorded in
+[West primary file migration](west-primary-file-migration.md).
 
 ## Write availability and replica recovery
 
