@@ -376,6 +376,10 @@ spec:
                         values: # node-exclusions: map-west-outage-recovery
                           - cph-blade12.humboldt.edu
                           - cph-blade16.humboldt.edu
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: audit-backup-east
+                          - nrp-fiona-001.sdmz.amnh.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 70

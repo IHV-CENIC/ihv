@@ -66,14 +66,17 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
   workload paths remain unqualified. Fourteen deployed records passed native payload readback.
   The Shore backup review removes only c5226 after a separate-day mount and archive check. It
   retains c5930 until October 12 because fresh image-layer download remains unverified. Scoped
-  live patches and a West payload check passed. The native checker still exits 1 with
-  twenty-eight reviews due after the scoped PurpleAir release. A full maintained-image
-  collector check on c1703 wrote both sinks. Exact readback matched all 25 fields. Its guarded
-  live rollout and mounted West payload check passed. The next natural Job completed on West
-  with exact 25-field sink parity. The shared Flux CSV reader now handles table headers. The
-  alert email bridge and both archive deadmen now exclude LACCD after runtime failures. Fresh
-  natural runs completed on other West nodes. Keep node repair separate from this mitigation.
-  See the
+  live patches and a West payload check passed. A later tenant review checked all 28 overdue
+  records with bounded probes and retained their exclusions until October 12. The mounted
+  native checker now exits zero with no due records. These checks do not qualify every original
+  workload path. See the
+  [tenant cleanup](k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md). A full
+  maintained-image collector check on c1703 wrote both sinks. Exact readback matched all 25
+  fields. Its guarded live rollout and mounted West payload check passed. The next natural Job
+  completed on West with exact 25-field sink parity. The shared Flux CSV reader now handles
+  table headers. The alert email bridge and both archive deadmen now exclude LACCD after
+  runtime failures. Fresh natural runs completed on other West nodes. Keep node repair separate
+  from this mitigation. See the
   [placement record](k8s/monitoring/incidents/2026-10-05-laccd-monitoring-placement.md). See
   the [PurpleAir review](k8s/monitoring/incidents/2026-10-05-purpleair-node-review.md) and the
   [backup review](k8s/monitoring/incidents/2026-10-05-shore-backup-review.md) and the
@@ -121,12 +124,12 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       retained replica checkpoint before reusing its storage. Never route clients to its stale
       timeline after replacement writes.
 
-- [ ] Recover native ThingsBoard PostgreSQL replica `thingsboard-native-postgres-4` after the
-      Humboldt node outage. The October 4 check finds only two of three native instances Ready.
-      The primary and replica `-2` are healthy, but `-4` has no current replication connection.
-      Preserve its claims and verify old-process shutdown or isolated recovery before reuse.
-      Verify streaming catch-up before counting the third instance healthy. See the
-      [remaining Pod review](k8s/monitoring/incidents/2026-10-04-remaining-pods.md).
+- [x] Recover the native ThingsBoard PostgreSQL third instance after the Humboldt outage.
+      Confirm the removed-WAL blocker on `-4`, fence and stop its database, and preserve both
+      old claims. The replacement `-5` completed a fresh primary base backup on Stanford. Both
+      native replicas stream on timeline 9 with active retained-WAL slots and sampled zero
+      replay gaps. All 59 original namespace claim identities remain unchanged. See the
+      [replica recovery](k8s/monitoring/incidents/2026-10-05-native-replica-reseed.md).
 
 - [ ] Retire the temporary public Scout read Deployment, Service, and Ingress after canonical
       public Scout verification. Keep read availability during the transition. Finish the
@@ -456,6 +459,13 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       transfer jobs, application controls, and database replication.
 
 ### 3. Maintenance and other active project work
+
+- [ ] Recheck East audit-backup access from `nrp-fiona-001.sdmz.amnh.org` by October 12.
+      Verified-TLS SQL timed out through both Service and direct Pod addresses while TCP
+      connects passed. A control-node SQL read, full backup retry, and the next natural East
+      backup passed. Keep the scoped exclusion until the original SQL path passes. The network
+      cause and restore verification remain unproven. See the
+      [tenant cleanup](k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md).
 
 - [x] Recover the maintained weekly Influx metadata restore. Exclude the Fresno node with a
       missing West CephFS driver and verify a fresh Job from the patched live template. It

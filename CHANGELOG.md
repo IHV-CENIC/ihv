@@ -2,6 +2,21 @@
 
 ## 2026-10-05
 
+- Reseed the native ThingsBoard third PostgreSQL instance from the healthy primary after
+  replica `-4` loses required WAL. Confirm its process stopped, retain both old claims, and
+  complete a fresh base backup to replacement `-5` on Stanford. Verify matching system ID and
+  timeline, active WAL retention, streaming, and sampled zero replay gaps. Preserve the
+  primary, healthy replica, and all 59 original namespace claim identities. See the
+  [replica recovery](k8s/monitoring/incidents/2026-10-05-native-replica-reseed.md).
+
+- Remove four recovered monitoring failures and recover the East alert-audit backup after a
+  node-specific verified-TLS SQL timeout. Exclude only that node from the East schedule. Verify
+  a full retry and the next natural encrypted backup in object storage. Review all 28 overdue
+  node records with bounded probes and retain their placement restrictions. Verify the mounted
+  checker with zero due records and remove recovered review failures. Preserve all 109 PVC
+  identities and the database and filesystem holds. See the
+  [tenant cleanup](k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md).
+
 - Exclude LACCD from alert email and both archive deadman schedules after sandbox RPC EOF
   failures. Apply guarded CronJob and review ConfigMap patches. Preserve West preference and
   all other settings. Verify three natural runs on other West nodes and all 106 PVC identities.

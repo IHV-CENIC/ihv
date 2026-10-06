@@ -5,7 +5,8 @@ metadata:
   namespace: nrp-thingsboard
   annotations:
     # Retired instance 3 retains its old claims until its process stop is verified.
-    cnpg.io/fencedInstances: '["thingsboard-native-postgres-3"]'
+    # Instance 4 was stopped before retirement; retain its detached claims as evidence.
+    cnpg.io/fencedInstances: '["thingsboard-native-postgres-3","thingsboard-native-postgres-4"]'
   labels:
     app.kubernetes.io/name: thingsboard-postgres
     app.kubernetes.io/part-of: thingsboard-native

@@ -137,7 +137,8 @@
     "map-postgis-existing": ["gp-engine.usd.edu"],
     "map-west-outage-recovery": ["cph-blade12.humboldt.edu", "cph-blade16.humboldt.edu"],
     "influx-full-backup-west": ["bw6600-01.ts.fresnostate.edu"],
-    "influx-restore-west": ["bw6600-01.ts.fresnostate.edu"]
+    "influx-restore-west": ["bw6600-01.ts.fresnostate.edu"],
+    "audit-backup-east": ["nrp-fiona-001.sdmz.amnh.org"]
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
@@ -189,7 +190,7 @@
       "review_due": "2026-10-12"
     },
     "gpn-cisco1-nautilus.greatplains.net": {
-      "reason": "Retain after September 29 review: CVAT, Dagster health, and monitoring Jobs completed with 600-second deadlines after September 28 startup failures at 180 seconds. This is the first successful day for all three paths. The Dagster health check saw no active run Pod, and CVAT had no active import. Repeat on a separate day and test active paths before a scoped release; review by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -198,13 +199,15 @@
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-29",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "gpn-cisco2-nautilus.greatplains.net": {
-      "reason": "Release CVAT autoscaler after September 28 and 29 Redis and scale reads and a full zero-work autoscaler cycle. Release archive-heartbeat after separate-day authenticated reads and a full September 29 deadman Job on Cisco2 reported a healthy heartbeat with no failed checks. Retain shared monitoring for its other paths and Dagster health because the health read saw no active run Pod. Review retained paths by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -213,13 +216,15 @@
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-29",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "gpn-fiona-mizzou-7.rnet.missouri.edu": {
-      "reason": "Retain after September 28 review: authenticated monitoring, CVAT Redis and scale reads, and full Dagster health checks completed on the node. The health check saw no active run Pod. Ready changed again on September 28, and CVAT and Dagster health have only one successful day. Repeat those paths and check stability before removal; review by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -228,21 +233,25 @@
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "gpu-17.nrp.mghpcc.org": {
-      "reason": "Retain after September 28 review: a separate-day read-only Dagster startup and dependency Job passed at the 4 CPU/16 GiB run request. The current run Pod is West-pinned while this node is East; no active step was tested. Review the step path before removal by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe reached its 180-second deadline without startup; scheduler events report insufficient CPU. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "hcc-chase-shor-c4705.unl.edu": {
       "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
@@ -262,7 +271,7 @@
       "review_due": "2026-10-12"
     },
     "hcc-nrp-sec-c1109.unl.edu": {
-      "reason": "Retain after September 28 review: PLEG made Ready=False at 21:27 UTC; Ready briefly recovered at 21:39, then reverted to False at 21:44. A normal-scheduling node-review startup probe was assigned but stayed Pending with no container status or image-pull event through a 180-second observation. Monitoring startup and the CVAT autoscaler and PurpleAir paths remain unqualified. See the September 28 node-review follow-up.",
+      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -270,47 +279,55 @@
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "hcc-nrp-shor-c5834.unl.edu": {
-      "reason": "Retain for other monitoring and storage paths after September 29 review: authenticated archive heartbeat reads passed on September 28 and 29 on the maintained deadman image. Release only the archive heartbeat schedule. Other workload paths need qualification; review by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-29",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "hpc-nrp-g1.nmsu.edu": {
-      "reason": "Retain after September 28 review: a separate-day read-only Dagster startup and dependency Job passed at the 4 CPU/16 GiB run request. Ready only stabilized September 24 after earlier interruptions, and no active step was tested. Review stability and the step path by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe reached its 180-second deadline without startup; scheduler events report insufficient CPU and memory. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "k8s-3090-01.clemson.edu": {
-      "reason": "Retain after September 28 review: the maintained monitoring image and authenticated archive heartbeat read passed after the September 17 monitoring probe. The container logged that NVIDIA modules were not loaded before falling back to runc. Plan a scoped removal that avoids an unplanned database rollout and review the warning by October 5.",
+      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-05"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "k8s-3090-01.usd.edu": {
       "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
@@ -330,15 +347,17 @@
       "review_due": "2026-10-12"
     },
     "k8s-a100-01.suncorridor.org": {
-      "reason": "Retain after September 28 review: the Ready West node could not schedule a normal 4 CPU/16 GiB Dagster run-dependency Job within 600 seconds because the target lacked requested CPU. No container started. Recheck capacity and active run and step paths by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "k8s-chase-ci-02.calit2.optiputer.net": {
       "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
@@ -388,41 +407,47 @@
       "review_due": "2026-10-12"
     },
     "k8s-haosu-18.sdsc.optiputer.net": {
-      "reason": "Retain after September 28 review: a separate-day bounded Kaniko scratch build and local tar verification passed at the maintained 2 CPU/8 GiB/24 GiB ephemeral-storage request. Full Nerfstudio and ML builds and publication remain untested; review by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded build-startup probe reached its 180-second deadline without startup; scheduler events report insufficient memory. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
         "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "k8s-haosu-23.sdsc.optiputer.net": {
-      "reason": "Retain after September 28 review: Ready=False (KubeletNotReady); container runtime down; node.kubernetes.io/not-ready NoSchedule taint. Normal-scheduling workload qualification is blocked. Recheck the original failure path after Ready recovery. See the September 28 node-review follow-up.",
+      "reason": "Retain after October 5 bounded review. The bounded build-startup probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
         "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-05"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "msu-nrp.aglt2.org": {
-      "reason": "Retain after September 28 review: a separate-day read-only Dagster startup and dependency Job passed at the 4 CPU/16 GiB run request. The current run Pod is West-pinned while this node is East; no active step was tested. Review the step path before removal by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "nautilus-ext-gpu01.fullerton.edu": {
       "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
@@ -440,29 +465,33 @@
       "review_due": "2026-10-12"
     },
     "nautilus-it-gpu05.fullerton.edu": {
-      "reason": "Retain after September 28 review: the first current-image Dagster startup and read-only dependency Job passed at the 4 CPU/16 GiB run request after the earlier no-placement result. No active run or step was tested. Review by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "nautilus-it-gpu06.fullerton.edu": {
-      "reason": "Retain after September 28 review: the first current-image Dagster startup and read-only dependency Job passed at the 4 CPU/16 GiB run request after the earlier no-placement result. No active run or step was tested. Review by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe reached its 180-second deadline without startup; scheduler events report insufficient CPU. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "nautilus01.hsrn.nyu.edu": {
-      "reason": "Retain only shared monitoring and Dagster health exclusions after September 29 review: authenticated archive heartbeat reads passed on September 17 and 28, and a full deadman Job passed on NYU on September 29, qualifying its archive-heartbeat release. Dagster health passed on September 28 and 29 but saw no active run Pod. Qualify active runs and other monitoring paths before removal; review by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -470,10 +499,12 @@
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-29",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "nautilus02.hsrn.nyu.edu": {
       "reason": "Retain after October 5 review. Ready=Unknown. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
@@ -491,30 +522,34 @@
       "review_due": "2026-10-12"
     },
     "nrp-c11.nysernet.org": {
-      "reason": "Retain after September 28 review: a separate-day read-only Dagster startup and dependency Job passed at the 4 CPU/16 GiB run request. The current run Pod is West-pinned while this node is East; no active step was tested. Review the step path before removal by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "nrp-c17.nysernet.org": {
-      "reason": "Retain after September 28 review: a separate-day read-only Dagster startup and dependency Job passed at the 4 CPU/16 GiB run request. The current run Pod is West-pinned while this node is East; earlier image-pull and PVC concerns need an active step recheck. Review by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "pas.hart2.net.internet2.edu": {
-      "reason": "Retain after September 29 review: monitoring image startup failed on September 17 and 28. A natural CVAT autoscaler Job then stalled pulling the pinned operations image on this Ready node and reached its 300-second deadline with ErrImagePull and containerd context canceled. Exclude CVAT until the normal startup path passes; diagnose node-side image startup and qualify monitoring, Dagster health, PurpleAir, and Hartford paths before removal. Review by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -527,24 +562,28 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-29",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "pas.loui.net.internet2.edu": {
-      "reason": "Retain after September 28 review: a separate-day read-only Dagster startup and dependency Job passed at the 4 CPU/16 GiB run request. The current run Pod is West-pinned while this node is East; no active step was tested. Review the step path before removal by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe reached its 180-second deadline without startup; scheduler events report insufficient CPU. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "pas.pitt.net.internet2.edu": {
-      "reason": "Retain after September 28 review: the maintained monitoring image and Dagster health runtime image both failed to pull on this Ready node. Both Jobs reached their 600-second deadlines before a workload container started. Qualify both original paths after image startup succeeds; review by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -552,24 +591,28 @@
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "ren-gp-argo-01.madren.org": {
-      "reason": "Retain after September 28 review: a read-only Dagster startup and dependency Job passed at the 4 CPU/16 GiB run request. Ready changed again on September 29, and no active step or service path was tested. Review stability and those paths by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe reached its 180-second deadline without startup; scheduler events report insufficient CPU. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "ry-gpu-15.sdsc.optiputer.net": {
-      "reason": "Retain after September 29 review: second-day 50m CVAT reads and a full zero-work autoscaler cycle passed, but Prometheus recorded 16 Ready changes in 15 hours, including eight down intervals through 08:36 UTC. No active import or scale write was tested. Higher-request monitoring and Dagster paths also remain unqualified after September 28 CPU scheduling failures. Recheck node stability and original paths by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -579,13 +622,15 @@
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-29",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "ry-gpu-16.sdsc.optiputer.net": {
-      "reason": "Retain for higher-request monitoring and Dagster health paths after September 29 review: the normal 50m CVAT Redis and scale reads passed on two days, qualifying a scoped CVAT autoscaler release. The 1 CPU monitoring and 500m Dagster health probes could not schedule on September 28; recheck those paths when capacity allows by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -594,10 +639,12 @@
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-29",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "ucsd-nrp.cern.ch": {
       "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
@@ -627,27 +674,31 @@
       "review_due": "2026-10-12"
     },
     "tusk-ps.sox.net": {
-      "reason": "Retain after September 28 review: the Dagster health init and full read-only script passed on the target node. It found no active run Pods. The earlier PodInitializing cause and behavior under an active run remain unverified; recheck on a separate day by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe reached its 180-second deadline during image startup; termination was still pending at review. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-alert-causes.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "hcc-prp-c5038.unl.edu": {
-      "reason": "Retain after September 29 review: the node is Ready but again has remediation.medik8s.io/self-node-remediation:NoSchedule, which blocks normal workload placement. September 28 bounded CVAT, monitoring startup, and Dagster init checks did not prove recovery from earlier runtime EOF and boot changes. Recheck the original paths after the blocking taint clears by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-29",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "hcc-chase-shor-c4709.unl.edu": {
       "reason": "Retain after October 5 review. Ready=Unknown. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
@@ -664,16 +715,18 @@
       "review_due": "2026-10-12"
     },
     "starlightdtn108.scidmz.northwestern.edu": {
-      "reason": "Release only archive-heartbeat after separate-day DNS and authenticated reads, September 29 direct UDP and TCP answers from all 16 ready CoreDNS Pod IPs on this node and a control, and a full archive deadman Job on Northwestern with a healthy heartbeat. The historical endpoint IP timed out from both nodes. Retain shared monitoring exclusions for other jobs and database templates until their paths and a scoped release are qualified; review by October 1.",
+      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-29",
-      "review_due": "2026-10-01"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "k8s-haosu-15.sdsc.optiputer.net": {
       "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
@@ -688,15 +741,17 @@
       "review_due": "2026-10-12"
     },
     "gp-engine.usd.edu": {
-      "reason": "Retain after September 28 review: separate-day disposable PostGIS block-volume writes and fresh-Pod reads passed. Production database recovery and the original node incident remain unverified. Keep the Map exclusion and review by October 5.",
+      "reason": "Retain after October 5 bounded review. The bounded postgis-startup probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "map/k8s/postgis-pgstac.yaml",
         "storage/map-postgis-regional-replication.md",
         "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md"
+        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-28",
-      "review_due": "2026-10-05"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "gpu-01.csusb.edu": {
       "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
@@ -738,16 +793,18 @@
       "review_due": "2026-10-12"
     },
     "patternlab.calit2.optiputer.net": {
-      "reason": "Retain for reference ingestion, alert email, and archive deadman checks: both September 28 ingestion attempts, an email-bridge attempt, and two September 29 backup-deadman attempts failed before application startup with containerd context canceled. The node reports Ready, but its affected container startup path is not qualified. Review after node-side diagnosis and separate-day workload starts.",
+      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-28-patternlab-start-errors.md",
         "mcp/k8s/reference-ingest-cronjob.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "k8s/monitoring/chirpstack-archive-backup-deadman.yaml",
-        "k8s/monitoring/chirpstack-archive-deadman.yaml"
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
       ],
-      "last_reviewed": "2026-09-29",
-      "review_due": "2026-10-05"
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
     },
     "bw6600-01.ts.fresnostate.edu": {
       "reason": "Retain the West Influx snapshot and full-backup exclusions. The October 4 maintained metadata restore rerun also failed attachment because this node lacks rook-system.cephfs.csi.ceph.com. Exclude this node from the West restore drill and verify a fresh execution elsewhere; preserve West placement and the original backup claim.",
@@ -779,6 +836,15 @@
         "map/k8s/postgis-west-recovery-20261002.yaml",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.json"
+      ],
+      "last_reviewed": "2026-10-05",
+      "review_due": "2026-10-12"
+    },
+    "nrp-fiona-001.sdmz.amnh.org": {
+      "reason": "Retain for East alert-audit backups after October 5 review. Verified-TLS SQL connections timed out on the original East node through both the Service and direct database Pod address. The same read-only SQL probe and a full encrypted backup passed on an East control node. TCP connects alone passed on both nodes. This establishes node-specific failure evidence, not its network root cause.",
+      "evidence": [
+        "k8s/monitoring/alert-audit-backup.yaml",
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md"
       ],
       "last_reviewed": "2026-10-05",
       "review_due": "2026-10-12"

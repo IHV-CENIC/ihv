@@ -1,5 +1,116 @@
 IHV health and administrator assistance: October 5, 2026
 
+NATIVE REPLICA RECOVERY: 12:59 Pacific
+--------------------------------------
+The native ThingsBoard third instance has recovered without administrator action.
+We fenced -4 and verified its database stopped before retiring its Pod.
+Both old claims remain Bound and detached with their original identities.
+Replacement -5 completed a fresh primary base backup and is Ready on
+netw-fiona-03.stanford.edu. It streams on timeline 9 with an active reserved-WAL
+slot and replay advanced beyond a fresh primary position. Both native replicas
+showed zero-byte replay gaps in two final samples. The primary did not restart.
+Both PostgreSQL replication alert rules are healthy and inactive.
+All 59 original nrp-thingsboard claim identities remain intact.
+The native replica no longer needs administrator assistance.
+Attachment inspection and the Pacific CephFS pause remain independent work.
+See 2026-10-05-native-replica-reseed.md for the recovery evidence.
+
+The following sections retain earlier snapshots for comparison.
+
+ATTACHMENT AND REPLICA EXPLANATION: 12:31 Pacific
+------------------------------------------------
+The 43 attachment alerts cover four claims:
+- ihv-data-cephfs: 37 records.
+- cvat-backend-data: three records.
+- direct-odm-backup-pacific-v1: two records.
+- map-direct-odm-scratch: one record.
+
+The deployed rule checks for attachment objects with no Pod reference to their
+claim for 15 minutes. It does not check the attached-status flag or actual mounts.
+The additional 37 records concern the paused shared Pacific filesystem.
+CSI administrators must inspect actual mount and attachment state before cleanup.
+
+ThingsBoard native replica -4 has a confirmed missing-WAL blocker.
+It repeatedly requests segment 0000000900000033000000AF on timeline 9.
+The primary reports that this segment has already been removed.
+The replica's last replayed transaction is from October 2 at 10:49 Pacific.
+The primary reports its replication slot as inactive with wal_status=lost.
+Its current max_slot_wal_keep_size is 4GB. The cluster has no configured CNPG
+backup archive or archive plugin. Existing archive counters do not prove that
+the required WAL file remains available anywhere.
+The namespace recovery path is to reseed this replica from a healthy copy.
+Preserve the primary and existing claims. Restart alone cannot restore missing WAL.
+Private evidence:
+/Users/josephording/Downloads/ihv-health-evidence/2026-10-05-attachment-replica-explanation-20261005T193105Z
+
+TENANT CLEANUP UPDATE
+--------------------
+No terminating Pod remains in either audited namespace.
+The last sorter object cleared without an action from our cleanup.
+We removed four recovered monitoring failures after saving their evidence.
+The East audit backup passed a full retry and its next natural schedule.
+Both encrypted archives passed remote byte and checksum verification.
+The East schedule now avoids nrp-fiona-001.sdmz.amnh.org.
+
+We reviewed all 28 overdue node records and retained their exclusions.
+Twenty-one bounded probes passed. Seven reached their deadlines.
+The deployed checker completed with zero due records at 11:36 Pacific.
+The recovered failure records and all disposable probe Jobs are absent.
+All 109 claim names and UIDs match the baseline.
+Only the intended East backup affinity changed among controller specifications.
+
+All failed-Job and failed-CronJob alerts have cleared in the fresh query.
+Storage remains open. There are now 43 orphaned attachment alert series.
+The six earlier alerts remain. Another 37 concern ihv-data-cephfs.
+The missing Pacific capacity metric is also critical.
+The current total is 57 firing series: 44 critical and 13 warning.
+This inventory does not establish attachment state or filesystem recovery.
+
+CNPG now reports three healthy ThingsBoard native PostgreSQL instances.
+At 11:46 Pacific, the primary sees instance -4 in replication startup.
+Streaming and catch-up remain unqualified. Its replication alerts still fire.
+Preserve the database fences and the Pacific filesystem pause.
+See 2026-10-05-tenant-cleanup.md for evidence and scope.
+
+The following updates retain earlier snapshots for comparison.
+
+POST-CLEANUP UPDATE: 11:07-11:08 Pacific
+--------------------------------------
+Six of the seven old stuck Pod objects have cleared. The remaining Pod is:
+ihv-cenic/ihv-sort-unsorted-nightly-29848800-vqccx
+  Still terminating since October 2 on cph-dgx-node9.humboldt.edu.
+  This node remains Ready=Unknown.
+
+Fresh cvat-clickhouse-shard0-0 and thingsboard-ts-handoff-930-west-return-0
+Pods are Ready on unseenu.crbs.ucsd.edu. The STAC API, Influx read proxies,
+and replacement Valkey v3 Pods are also Ready.
+
+map-postgis-west-1 was recreated on k8s-chase-ci-07.calit2.optiputer.net.
+Its volume attached and its container started. PostgreSQL remains fenced.
+Its log states that the fence prevents startup.
+The Pod is not Ready. The separate West recovery cluster is Ready.
+Pod cleanup does not establish shutdown of the former database process.
+Do not remove the fence based only on Kubernetes object deletion.
+
+ThingsBoard native PostgreSQL still has only two healthy instances of three.
+Instance -4 remains on unavailable cph-blade12.humboldt.edu and has no
+connection in the primary's pg_stat_replication view. The other native
+replica and five regional/test copies are streaming with sampled zero gaps.
+
+All six VolumeAttachmentNoPod alerts remain firing. Pacific CephFS consumers
+remain paused. There are 28 firing namespace alert series: seven critical
+and 21 warning. All 109 inspected PVCs remain Bound.
+A new East alert-audit backup failed at 10:31 Pacific with a PostgreSQL
+connection timeout. This observation does not prove a platform-only cause.
+
+Remaining administrator work from this cleanup: clear the sorter after safe
+process/mount checks, and resolve the unavailable native PostgreSQL instance.
+Attachment inspection and Pacific CephFS qualification remain open.
+Private evidence:
+/Users/josephording/Downloads/ihv-health-evidence/2026-10-05-after-admin-clear-20261005T180741Z
+
+The following section retains the earlier snapshot for comparison.
+
 LIVE CONFIRMATION
 Checked from 10:10 Pacific through 10:12:49 Pacific.
 This report replaces the reconstructed 09:09 snapshot with fresh API evidence.
