@@ -45,17 +45,25 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
-- [x] Restore Qdrant and colocated MCP after the October 3 Sacramento node outage. Both
-      services are Ready together on West using their original claims. Fresh authenticated
-      public HTTP and native MCP search/fetch passed. Qdrant remains green with 18,602 points.
-      The latest natural East snapshot verified its checksum and collection inventory.
-      Exact-template reference ingestion completed with 744 unchanged PDFs and zero failures.
-      Recovery used the user's explicit old-process shutdown assumption. Independent fencing
-      proof and East production routing remain in their separate recovery task. See the
-      [West recovery record](k8s/monitoring/incidents/2026-10-04-qdrant-mcp-recovery.md) and
-      [nightly Job recovery](k8s/monitoring/incidents/2026-10-04-nightly-job-recovery.md).
+### Priority Tasks
 
-<!-- working-on: Finish West compute preference for normal sensor, backup, and monitoring workloads. -->
+Prioritize blocked services, data integrity, active migrations, and failover. Keep recovered
+failures and individual node investigations in Maintenance Tasks. Keep retirement and inactive
+legacy resources in Cleanup and Recovery. Return an investigation to Priority Tasks if it
+identifies a current service blocker.
+
+- [/] Migrate active IHV shared-file consumers to West primary storage. Keep Pacific and other
+  pools as independent mirrors or backups. West compute placement alone does not satisfy this
+  task. The new 10 TiB West claim passes fresh UID 1000 writes and separate read-only startup.
+  All 217 unique CVAT shared-file references pass downloaded-content checks. Staging is active
+  for the inventoried 8.13 TB intake, sorted, and referenced CVAT scope. Verify full copy
+  completion, source identities, capacity, and complete bytes before cutover. Use the
+  [reconciliation gate](storage/west-primary-file-migration.md#source-reconciliation-gate) to
+  record every added, removed, or changed source key. The latest checkpoint found six added
+  Dagster compute-log objects, totaling 4,424 bytes. Reconcile them after staging. Update
+  WebDAV, sorting, sync, health checks, and required CVAT media mounts together. Keep mirror
+  transfer failures independent of primary operation. Preserve old claims until verified
+  migration. See the [file migration plan](storage/west-primary-file-migration.md).
 
 - [/] Finish West compute preference for normal sensor, backup, and monitoring workloads. The
   October 5 audit verified 23 normal service controllers with 38 Ready Pods on West. All 25
@@ -109,72 +117,6 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
   controls pass. See the
   [S3 fence qualification](storage/west-primary-file-migration.md#exact-production-scope-qualification).
 
-<!-- working-on: Diagnose the PurpleAir collector's October 5 21:20 Pacific failed attempt on k8s-chase-ci-02.calit2.optiputer.net. -->
-
-- [/] Diagnose the PurpleAir collector's October 5 21:20 Pacific failed attempt on
-  `k8s-chase-ci-02.calit2.optiputer.net`. Its log reports `urlopen error [Errno -3] Try again`.
-  The same natural Job completed on Fullerton after retry. Preserve the failed Pod log and
-  compare bounded DNS and source-request checks on both nodes with the deployed collector
-  image. Capture recurrence before assigning a cause or changing node exclusions. See the
-  [checkpoint](storage/west-compute-preference-2026-10-01.md#october-5-late-execution-checkpoint).
-
-  The same DNS error now recurs on Fiona. Fullerton passes bounded DNS and source checks, but
-  Chase02 remains blocked by remediation taints. Its paired probe never started. Later green
-  controls do not identify a cause. Repeat the paired checks after normal Chase02 admission
-  returns. Preserve current exclusions and collector settings. See the
-  [DNS diagnosis](k8s/monitoring/incidents/2026-10-06-purpleair-dns-diagnosis.md).
-
-- [x] Publish the shared Flux CSV parser fix to packaged sensor readers. Both images passed
-      exact real numeric and string table checks. The old image reproduced the header failure.
-      Both live API Deployments use the released digest and pass health and authentication
-      checks. All 216 resource identities and configurations match the baseline, apart from
-      four image references. The full gate passed 4,667 Python tests with 38 skips. Both
-      independent reviews found no issues. See the
-      [release record](k8s/monitoring/incidents/2026-10-06-flux-reader-release.md).
-
-<!-- working-on: Diagnose retained PurpleAir Job `ihv-purpleair-sync-29853870`, failed with `DeadlineExceeded` from October 5 20:30 UTC. -->
-
-- [/] Diagnose retained PurpleAir Job `ihv-purpleair-sync-29853870`, failed with
-  `DeadlineExceeded` from October 5 20:30 UTC. Its Pod is no longer retained. Preserve the
-  failed Job, locate earlier logs or capture a recurrence, and identify its cause before
-  cleanup. Later successful runs prove recovery only. See the
-  [retained failure](k8s/monitoring/incidents/2026-10-06-purpleair-dns-diagnosis.md#retained-earlier-failure).
-
-  Historical monitoring identifies the deleted Pod on Humboldt. Its retained samples show
-  `ContainerCreating` throughout the failure window. No sample shows a running collector. A
-  current source-only probe starts and completes with zero sink writes. The hardware condition
-  is a correlation, not a proved cause. Original events and failure archives are absent. A
-  read-only capture is active until October 6, 20:17 UTC. Preserve the failed Job and locate a
-  startup error before cleanup. See the
-  [startup evidence](k8s/monitoring/incidents/2026-10-06-purpleair-startup-failure.md).
-
-- [x] Restore West Map PostGIS availability after the October 2 node outage. The independent
-      replacement is writable on timeline 4. Application writes passed through verified TLS on
-      replacement and canonical hostnames. East and Pacific replayed the writes and owned test
-      cleanup. Both ingestion Pods are ready. The retained Studio Map backlog has drained. All
-      three copies match 16,252 audited outage packets and 152 post-resumption packets, with no
-      missing or mismatched readings. Public STAC returns all 212 items, and Scout reads pass.
-      All ten Map database alerts are healthy and inactive. The corrected full gate passed
-      4,650 tests with 38 documented skips. Keep the original writer and claims separate. See
-      the [STAC incident](k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md).
-
-- [ ] Resolve the original unavailable Map writer as a separate recovery task. Confirm shutdown
-      or storage isolation for `map-postgis-west-1` on `cph-blade12.humboldt.edu`. Preserve its
-      claims, wildcard stop request, and client quarantine. Reconcile any history beyond the
-      retained replica checkpoint before reusing its storage. Never route clients to its stale
-      timeline after replacement writes.
-
-- [x] Recover the native ThingsBoard PostgreSQL third instance after the Humboldt outage.
-      Confirm the removed-WAL blocker on `-4`, fence and stop its database, and preserve both
-      old claims. The replacement `-5` completed a fresh primary base backup on Stanford. Both
-      native replicas stream on timeline 9 with active retained-WAL slots and sampled zero
-      replay gaps. All 59 original namespace claim identities remain unchanged. See the
-      [replica recovery](k8s/monitoring/incidents/2026-10-05-native-replica-reseed.md).
-
-- [ ] Retire the temporary public Scout read Deployment, Service, and Ingress after canonical
-      public Scout verification. Keep read availability during the transition. Finish the
-      broader Dagster GraphQL and notification-audit checks recorded in the outage task.
-
 - [ ] Enable hostname-verified PostgreSQL TLS for the canonical field-capture API and its
       migration init container. The live API has no `PGSSLMODE` or `PGSSLROOTCERT`. A direct
       connection used encryption without hostname verification.
@@ -192,26 +134,6 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       Preserve existing consumers and deployed metrics while introducing explicit batch and
       ledger names. Rebuild and verify the Studio replay worker before closing this task.
 
-- [ ] Diagnose the Studio-to-Map HTTP timeout window at 20:32–20:33 UTC on October 4. The retry
-      ledger retained 25 read-timeout attempts. All affected packets later delivered
-      successfully. Compare Studio network, ingress, ingestion, and PostgreSQL latency at those
-      timestamps. Verify the cause with captured requests or a repeatable load check.
-      Successful retries and current readiness establish recovery, not the cause.
-
-- [x] Restore the full West Influx backup after its CSI admission failure. The scoped exclusion
-      keeps the original source, claim, command, retention, resources, schedule, and Central
-      configuration. Normal deletion removed the never-started writer. Its replacement
-      completed at 04:36:10 UTC on October 3. Independent readback verified all 89 files, 88
-      gzip payloads, and 88 manifest references. The West schedule is resumed. See the
-      [West recovery record](k8s/monitoring/incidents/2026-10-02-west-service-recovery.md).
-
-- [x] Restore independent ODM state backup coverage during the Pacific storage outage. The
-      fresh East claim passed full archive and file readback. Its automatic daily Job completed
-      at 05:17:52 UTC on October 3, capturing the same 142-file archive. Failure, freshness,
-      and deadline rules include East with unchanged thresholds. Pacific claims and the source
-      remain intact. Catalog reconciliation remains a separate activation requirement. See the
-      [East backup record](k8s/monitoring/incidents/2026-10-02-odm-backup-recovery.md).
-
 - [ ] Reconcile direct-ODM approval state with the retained catalog before recovery activation.
       The October 2 snapshot has 142 files and passes archive and file hashes. Catalog checking
       rejects 14 candidates: eight completed approvals lack a derived record, five have
@@ -219,58 +141,6 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       record identities and histories after safe writer recovery. Preserve the snapshot and
       source state. Do not reactivate approvals or change the restore check to hide these
       differences.
-
-- [x] Restore ThingsBoard Valkey and fresh field-device delivery after the October 2 outage.
-      Generation 3 passed fresh West claim startup and persistence readback. The canonical
-      cache Service retains its identity and selects generation 3. Generation 2 is scaled to
-      zero with its claim retained. All 1,581 retained packets in the extended audit match
-      ThingsBoard, both Influx databases, and approved public readings. Eight packets captured
-      after the replay rollout also passed full readback. Preserve the healthy database
-      primary, local quorum receiver, broker members, and claims. See the
-      [packet recovery record](k8s/monitoring/incidents/2026-10-02-studio-packet-replay.md).
-
-- [x] Replay October 2 outage packets from the Studio raw archive. Teleport restored access.
-      The extended audit covers 1,581 packets across 25 devices from 10:40 to 15:37 Pacific.
-      All raw hashes and database fields match. Public reads match all 13,820 expected points.
-      Deploy fair sink selection with a cursor retained across batches. Fresh packets passed
-      exact readback with only the permanent worker active. Preserve the source and retry
-      ledger. Keep the 1,533 Map deliveries in this window pending until safe writer recovery.
-      See the
-      [packet recovery record](k8s/monitoring/incidents/2026-10-02-studio-packet-replay.md).
-
-- [x] Qualify emergency alert delivery while Map PostGIS is unavailable. The cluster bridge now
-      uses the independent audit backend. Natural scheduled runs completed, with 13 failure and
-      four recovery notifications accepted by SMTP. All 17 exact accepted records match West,
-      East, and retained sender state. The guarded switch changed only the audit URL. The
-      public HTTPS audit path passed bearer rejection, authenticated writes, and duplicate
-      readback. The Studio monitor is deployed with that path after Teleport reconnection. A
-      natural LaunchAgent run exited zero with all five external checks healthy. Its duplicate
-      synthetic audit writes match exactly one prepared row on West and East. Notification
-      state and all settings except the audit URL are preserved. No test email was sent.
-      Archive deadmen still cannot read the heartbeat API, so their alarms do not prove local
-      archive failure. Preserve sender ownership and mandatory audit writes. See the
-      [audit recovery](k8s/monitoring/incidents/2026-10-03-alert-audit-recovery.md).
-
-<!-- working-on: Finish independent alert-audit backup and history maintenance. -->
-
-- [/] Finish independent alert-audit backup and history maintenance. Hourly encrypted backups
-  are active in West, Central, and East. Three natural scheduler Jobs completed with private
-  object readback. Each regional qualification archive passed isolated native restore with 47
-  events, zero uplinks, and exact source fingerprints. The Studio-held recovery key worked
-  independently. Retention keeps 720 complete pairs per region. The scheduled-success alert and
-  four existing audit alerts loaded with healthy, inactive evaluations. Make the audit query
-  support both retained Map history and the new archive after safe writer recovery. Keep
-  original history and synthetic qualification records distinct from actual SMTP acceptance.
-  See the [recovery record](k8s/monitoring/incidents/2026-10-03-alert-audit-recovery.md).
-
-- [ ] Diagnose the intermittent East audit-backup native export failure. Its 01:31 UTC Job on
-      October 4 failed before publication. The next natural run, ten complete same-node
-      backups, and 100 held-snapshot native exports passed. Preserve the failed Job evidence.
-      Use bounded, redacted process diagnostics on recurrence. Successful retries do not
-      establish its cause. See the
-      [audit record](k8s/monitoring/incidents/2026-10-03-alert-audit-recovery.md).
-
-<!-- working-on: Complete independent alert-audit regional failover qualification. -->
 
 - [/] Complete independent alert-audit regional failover qualification. Test a primary-region
   outage and network partition under tenant permissions. Require positive writer shutdown
@@ -291,14 +161,6 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       give repeated CronJob selector lists one source. Preserve expression semantics and the
       lifecycle replays.
 
-- [ ] Reconcile node-review ConfigMap drift with approved local registry changes. The Fresno
-      backup profiles and full-backup target are synchronized. The live ConfigMap still lacks
-      the staged Map recovery and SAM profiles, plus five local node records. Separate deployed
-      controls from pending placement work before updating the rest. Preserve unrelated
-      changes. See `/tmp/ihv-storage-recovery-20261003/node-review-unowned-drift.json`.
-
-<!-- working-on: Diagnose the field-capture media worker's clean-exit loop. -->
-
 - [/] Diagnose the field-capture media worker's clean-exit loop. The module omitted its startup
   call. The corrected immutable image is deployed and reaches the database connection. Real
   PostGIS canaries passed repeated idle polls and one synthetic photo job. The original rollout
@@ -306,28 +168,6 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
   writer and remains unready. Verify current production queue demand, sustained idle behavior,
   and queued-job completion after writer recovery. Preserve queued jobs and source media. See
   the [media worker incident](k8s/monitoring/incidents/2026-10-02-media-worker-recovery.md).
-
-- [/] Migrate active IHV shared-file consumers to West primary storage. Keep Pacific and other
-  pools as independent mirrors or backups. West compute placement alone does not satisfy this
-  task. The new 10 TiB West claim passes fresh UID 1000 writes and separate read-only startup.
-  All 217 unique CVAT shared-file references pass downloaded-content checks. Staging is active
-  for the inventoried 8.13 TB intake, sorted, and referenced CVAT scope. Verify full copy
-  completion, source identities, capacity, and complete bytes before cutover. Use the
-  [reconciliation gate](storage/west-primary-file-migration.md#source-reconciliation-gate) to
-  record every added, removed, or changed source key. The latest checkpoint found six added
-  Dagster compute-log objects, totaling 4,424 bytes. Reconcile them after staging. Update
-  WebDAV, sorting, sync, health checks, and required CVAT media mounts together. Keep mirror
-  transfer failures independent of primary operation. Preserve old claims until verified
-  migration. See the [file migration plan](storage/west-primary-file-migration.md).
-
-- [ ] Diagnose the West file-qualification startup delay on
-      `k8s-chase-ci-07.calit2.optiputer.net`. The volume attached, but the pinned Python init
-      container remained at image pulling until its 180-second deadline. The corrected
-      permission check passed on Haosu, and a fresh read passed on Fullerton. Retain the failed
-      Job, Pod status, and events. Both image-only diagnostics passed with cached images.
-      Capture pull, runtime, and mount timing on recurrence before assigning a cause or
-      changing exclusions. See the
-      [qualification record](storage/west-primary-file-migration.md#october-5-west-qualification-and-staging).
 
 - [ ] Migrate CVAT's active backend files to West storage with independent regional backups.
       Preserve writable data, keys, logs, and task references. A bounded read through the
@@ -338,41 +178,6 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       export, quality, consensus, webhooks, and a mirror-outage restart before completion. The
       candidate West claims passed server dry-run only. See the
       [file migration plan](storage/west-primary-file-migration.md).
-
-- [ ] Recover legacy Pacific file access for source reconciliation and mirror repair. Diagnose
-      mount timeouts, existing-operation errors, and stalled directory reads without forced
-      detach or claim replacement. The user paused Pacific file consumers on October 4.
-      Preserve their claims and saved resume settings. A fresh read-only Pod on the WebDAV node
-      mounted the claim but stalled in `iterate_dir` with kernel disk-wait state. The existing
-      WebDAV directory read also stalled. A Pacific read-only Job failed its mount at a
-      three-minute deadline. A fresh East read also failed its mount. A new Pacific claim
-      failed provisioning. An independent East ODM archive passed file checks, while catalog
-      reconciliation remains blocked. Qualify complete directory reads and a fresh health Job
-      before resuming file consumers. Keep old claims intact until the verified West cutover.
-      Healthy Pacific storage is not a prerequisite for restoring primary shared media from
-      authoritative S3 onto West. See the
-      [October 2 incident](k8s/monitoring/incidents/2026-10-02-pacific-cephfs-read.md). The
-      October 4 triage confirms the same mount failure across four CVAT workers and the new
-      WebDAV replica. The utilities worker also cannot mount its keys claim. Preserve the file
-      data while qualifying a usable path. All Pacific file Deployments are now at zero, with
-      sync, sorting, health, backup, and import-autoscaler schedules suspended. Healthy
-      block-only database replicas are exempt. The October 4 record listed seven terminating
-      file Pod objects. None was present at the new probe checkpoint. This does not
-      independently fence unreachable old processes. See the
-      [winddown record](k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md).
-
-  October 5 fresh read-only Jobs on Haosu and Fullerton both failed at 180 seconds. Their
-  events report mount timeouts and an existing CSI operation for the original shared claim.
-  Matching West-candidate controls passed directory and 64 KiB sample reads as UID 1000. Both
-  sample hashes match an independent S3 range read. Preserve the failed source Jobs and
-  investigate the original storage path without claiming the underlying cause. Keep all Pacific
-  holds until verified recovery or West cutover. See the
-  [paired checks](storage/west-compute-preference-2026-10-01.md#october-5-paired-file-recovery-checks).
-
-- [ ] Update the pinned stac-fastapi image to remove its FastAPI `ORJSONResponse` deprecation
-      warning. Qualify the replacement with verified TLS, standby search, complete pagination,
-      and database-backed readiness before deployment. Preserve the STAC read role and writer
-      routing. The October 2 read recovery still uses upstream image version 6.3.1.
 
 - [ ] Prepare West primary storage and independent database, object, and filesystem replicas.
       See the [remaining workload inventory](storage/regional-workload-inventory.md). Map and
@@ -454,14 +259,6 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       the [controlled cutover](storage/map-postgis-controlled-cutover.md) and
       [Map replication](storage/map-postgis-regional-replication.md).
 
-- [x] Repair Influx field metadata and complete valid-data standby parity. Rebuild metadata on
-      28 primary shards and 25 standby shards with unchanged TSM hashes. Verify fresh full
-      rollback restores, restore 264,684 valid standby field records, and match all 55,515,098
-      historical records across both user buckets through October 4, 19:00 Pacific. Recent live
-      data also matches. Preserve invalid DS18B20 `327.6` source records under the existing
-      exclusion policy. See the
-      [recovery record](k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md).
-
 - [/] Prevent native Flux duplicate rows during bulk history writes. A restored copy reproduced
   an exact duplicate during cache-snapshot testing. Waiting for the affected cache to reach
   zero restored exact full-week parity. Production historical and recent parity passed.
@@ -494,11 +291,6 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       destination-only reads, version retention, and a sustainable update schedule. Keep the
       existing West and regional copies intact during the rollout.
 
-- [ ] Reconcile retained Central Dagster history against the recovered West and East copies.
-      Obtain an authoritative Central inventory when that storage is accessible. Identify any
-      historical outputs or logs absent from West, recover them without overwriting current
-      files, and verify counts and content before claiming full legacy completeness.
-
 - [ ] Test regional S3 reads while West S3 is unavailable to the test client. Read compute logs
       and approval archives through Central and East only, check content and version access,
       and confirm production West writes stay available. Record the recovery limits and
@@ -521,7 +313,21 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       recovery step to work without administrator action or new privileges. Use tenant-owned
       transfer jobs, application controls, and database replication.
 
-### 3. Maintenance and other active project work
+- [/] Add independent regional copies for the active CVAT database. West source TLS and
+  independent East/Pacific copies passed parity, authenticated access, read-only rejection, and
+  bounded-retention checks. Keep West as the sole writer and preserve source claims. Remaining:
+  deploy the restricted `cnpg_metrics_exporter` role on West, verify replicated metrics, then
+  enable and verify prepared alerts and recovery tests. Role tests and seven alert replay
+  scenarios passed. Deployment remains paused behind core sensor and Dagster recovery. The TLS
+  overlay targets the initialized source; fresh bootstrap with those rules fails before
+  password assignment. See [CVAT replication](storage/cvat-postgres-regional-replication.md).
+
+- [ ] Update CVAT PostgreSQL patch releases and assess a PostgreSQL 18 migration after sensor
+      and Dagster stabilization. The existing source and physical replicas use 15.2. Test
+      application and extension compatibility, upgrade recovery, and replica reseeding. Keeping
+      the same major version for physical replication does not justify an old patch.
+
+### Maintenance Tasks
 
 - [ ] Recheck East audit-backup access from `nrp-fiona-001.sdmz.amnh.org` by October 12.
       Verified-TLS SQL timed out through both Service and direct Pod addresses while TCP
@@ -529,14 +335,6 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       backup passed. Keep the scoped exclusion until the original SQL path passes. The network
       cause and restore verification remain unproven. See the
       [tenant cleanup](k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md).
-
-- [x] Recover the maintained weekly Influx metadata restore. Exclude the Fresno node with a
-      missing West CephFS driver and verify a fresh Job from the patched live template. It
-      restored one org, three users, six tokens, and four buckets. The original deadline cause
-      remains unknown because its Pod and logs are gone. Another exact-template execution
-      passed at 23:16 Pacific, and the archived original timeout Job was removed. See the
-      [nightly Job recovery](k8s/monitoring/incidents/2026-10-04-nightly-job-recovery.md) and
-      the [recovery record](k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md).
 
 - [ ] Investigate periodic recreation of PostgreSQL StatefulSet objects. The October 4 audit
       found new UIDs for six ThingsBoard database controllers and `coder-postgres`, with
@@ -664,7 +462,85 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       checks for images, schedules, and retention. Consolidate watchdog mode policy before
       adding more modes. These are review follow-ups, not deployment blockers.
 
-### 4. Conditional cleanup and Central recovery
+- [ ] Diagnose the Studio-to-Map HTTP timeout window at 20:32–20:33 UTC on October 4. The retry
+      ledger retained 25 read-timeout attempts. All affected packets later delivered
+      successfully. Compare Studio network, ingress, ingestion, and PostgreSQL latency at those
+      timestamps. Verify the cause with captured requests or a repeatable load check.
+      Successful retries and current readiness establish recovery, not the cause.
+
+- [/] Finish independent alert-audit backup and history maintenance. Hourly encrypted backups
+  are active in West, Central, and East. Three natural scheduler Jobs completed with private
+  object readback. Each regional qualification archive passed isolated native restore with 47
+  events, zero uplinks, and exact source fingerprints. The Studio-held recovery key worked
+  independently. Retention keeps 720 complete pairs per region. The scheduled-success alert and
+  four existing audit alerts loaded with healthy, inactive evaluations. Make the audit query
+  support both retained Map history and the new archive after safe writer recovery. Keep
+  original history and synthetic qualification records distinct from actual SMTP acceptance.
+  See the [recovery record](k8s/monitoring/incidents/2026-10-03-alert-audit-recovery.md).
+
+- [ ] Diagnose the intermittent East audit-backup native export failure. Its 01:31 UTC Job on
+      October 4 failed before publication. The next natural run, ten complete same-node
+      backups, and 100 held-snapshot native exports passed. Preserve the failed Job evidence.
+      Use bounded, redacted process diagnostics on recurrence. Successful retries do not
+      establish its cause. See the
+      [audit record](k8s/monitoring/incidents/2026-10-03-alert-audit-recovery.md).
+
+- [ ] Reconcile node-review ConfigMap drift with approved local registry changes. The Fresno
+      backup profiles and full-backup target are synchronized. The live ConfigMap still lacks
+      the staged Map recovery and SAM profiles, plus five local node records. Separate deployed
+      controls from pending placement work before updating the rest. Preserve unrelated
+      changes. See `/tmp/ihv-storage-recovery-20261003/node-review-unowned-drift.json`.
+
+- [ ] Diagnose the West file-qualification startup delay on
+      `k8s-chase-ci-07.calit2.optiputer.net`. The volume attached, but the pinned Python init
+      container remained at image pulling until its 180-second deadline. The corrected
+      permission check passed on Haosu, and a fresh read passed on Fullerton. Retain the failed
+      Job, Pod status, and events. Both image-only diagnostics passed with cached images.
+      Capture pull, runtime, and mount timing on recurrence before assigning a cause or
+      changing exclusions. See the
+      [qualification record](storage/west-primary-file-migration.md#october-5-west-qualification-and-staging).
+
+- [ ] Update the pinned stac-fastapi image to remove its FastAPI `ORJSONResponse` deprecation
+      warning. Qualify the replacement with verified TLS, standby search, complete pagination,
+      and database-backed readiness before deployment. Preserve the STAC read role and writer
+      routing. The October 2 read recovery still uses upstream image version 6.3.1.
+
+- [ ] Diagnose repeated CVAT worker liveness timeouts. A direct annotation-worker probe passed
+      in 9.413 seconds against a ten-second limit. Check probe startup cost and current restart
+      rates before changing health limits.
+
+- [ ] Harden CVAT deployment checks for deleting legacy resources. Reject deletion before
+      selecting bootstrap or regional values. Document the resource inputs and return modes in
+      `yolo/cvat_postgres_deployment.py`. Review found these gaps after the West move.
+
+- [/] Diagnose the PurpleAir collector's October 5 21:20 Pacific failed attempt on
+  `k8s-chase-ci-02.calit2.optiputer.net`. Its log reports `urlopen error [Errno -3] Try again`.
+  The same natural Job completed on Fullerton after retry. Preserve the failed Pod log and
+  compare bounded DNS and source-request checks on both nodes with the deployed collector
+  image. Capture recurrence before assigning a cause or changing node exclusions. See the
+  [checkpoint](storage/west-compute-preference-2026-10-01.md#october-5-late-execution-checkpoint).
+
+  The same DNS error now recurs on Fiona. Fullerton passes bounded DNS and source checks, but
+  Chase02 remains blocked by remediation taints. Its paired probe never started. Later green
+  controls do not identify a cause. Repeat the paired checks after normal Chase02 admission
+  returns. Preserve current exclusions and collector settings. See the
+  [DNS diagnosis](k8s/monitoring/incidents/2026-10-06-purpleair-dns-diagnosis.md).
+
+- [/] Diagnose retained PurpleAir Job `ihv-purpleair-sync-29853870`, failed with
+  `DeadlineExceeded` from October 5 20:30 UTC. Its Pod is no longer retained. Preserve the
+  failed Job, locate earlier logs or capture a recurrence, and identify its cause before
+  cleanup. Later successful runs prove recovery only. See the
+  [retained failure](k8s/monitoring/incidents/2026-10-06-purpleair-dns-diagnosis.md#retained-earlier-failure).
+
+  Historical monitoring identifies the deleted Pod on Humboldt. Its retained samples show
+  `ContainerCreating` throughout the failure window. No sample shows a running collector. A
+  current source-only probe starts and completes with zero sink writes. The hardware condition
+  is a correlation, not a proved cause. Original events and failure archives are absent. A
+  bounded read-only capture completed on October 6 at 20:17 UTC. Preserve the failed Job and
+  locate a startup error before cleanup. See the
+  [startup evidence](k8s/monitoring/incidents/2026-10-06-purpleair-startup-failure.md).
+
+### Cleanup and Recovery
 
 - [ ] Wind down the isolated `thingsboard-ts-handoff-930-west-return` fixture after checking
       its current owner. Its old Pod is terminating on the unavailable Sacramento node, while
@@ -698,7 +574,62 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       namespace cleanup removed 29 obsolete objects and preserved storage. See the
       [cleanup audit](k8s/monitoring/incidents/2026-09-10-namespace-cleanup.md).
 
-### 6. Deferred instrumentation
+- [ ] Resolve the original unavailable Map writer as a separate recovery task. Confirm shutdown
+      or storage isolation for `map-postgis-west-1` on `cph-blade12.humboldt.edu`. Preserve its
+      claims, wildcard stop request, and client quarantine. Reconcile any history beyond the
+      retained replica checkpoint before reusing its storage. Never route clients to its stale
+      timeline after replacement writes.
+
+- [ ] Retire the temporary public Scout read Deployment, Service, and Ingress after canonical
+      public Scout verification. Keep read availability during the transition. Finish the
+      broader Dagster GraphQL and notification-audit checks recorded in the outage task.
+
+- [ ] Recover legacy Pacific file access for source reconciliation and mirror repair. Diagnose
+      mount timeouts, existing-operation errors, and stalled directory reads without forced
+      detach or claim replacement. The user paused Pacific file consumers on October 4.
+      Preserve their claims and saved resume settings. A fresh read-only Pod on the WebDAV node
+      mounted the claim but stalled in `iterate_dir` with kernel disk-wait state. The existing
+      WebDAV directory read also stalled. A Pacific read-only Job failed its mount at a
+      three-minute deadline. A fresh East read also failed its mount. A new Pacific claim
+      failed provisioning. An independent East ODM archive passed file checks, while catalog
+      reconciliation remains blocked. Qualify complete directory reads and a fresh health Job
+      before resuming file consumers. Keep old claims intact until the verified West cutover.
+      Healthy Pacific storage is not a prerequisite for restoring primary shared media from
+      authoritative S3 onto West. See the
+      [October 2 incident](k8s/monitoring/incidents/2026-10-02-pacific-cephfs-read.md). The
+      October 4 triage confirms the same mount failure across four CVAT workers and the new
+      WebDAV replica. The utilities worker also cannot mount its keys claim. Preserve the file
+      data while qualifying a usable path. All Pacific file Deployments are now at zero, with
+      sync, sorting, health, backup, and import-autoscaler schedules suspended. Healthy
+      block-only database replicas are exempt. The October 4 record listed seven terminating
+      file Pod objects. None was present at the new probe checkpoint. This does not
+      independently fence unreachable old processes. See the
+      [winddown record](k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md).
+
+  October 5 fresh read-only Jobs on Haosu and Fullerton both failed at 180 seconds. Their
+  events report mount timeouts and an existing CSI operation for the original shared claim.
+  Matching West-candidate controls passed directory and 64 KiB sample reads as UID 1000. Both
+  sample hashes match an independent S3 range read. Preserve the failed source Jobs and
+  investigate the original storage path without claiming the underlying cause. Keep all Pacific
+  holds until verified recovery or West cutover. See the
+  [paired checks](storage/west-compute-preference-2026-10-01.md#october-5-paired-file-recovery-checks).
+
+- [ ] Reconcile retained Central Dagster history against the recovered West and East copies.
+      Obtain an authoritative Central inventory when that storage is accessible. Identify any
+      historical outputs or logs absent from West, recover them without overwriting current
+      files, and verify counts and content before claiming full legacy completeness.
+
+- [ ] Recover CVAT ClickHouse through tenant-owned controls. Its Pod has been stuck terminating
+      since September 30 on an unavailable Humboldt node. Node-list access confirms its Ready
+      condition is Unknown. Its cached Pod Ready field does not establish current health.
+      Verify exclusive storage ownership before any replacement. Preserve existing data and use
+      no administrator prerequisite. The live backend has analytics disabled and no ClickHouse
+      database alias. Its server API and read-only task query passed. ClickHouse is not a
+      current annotation-service blocker. Resolve the retained Helm dependency before
+      reactivation. Preserve historical data. See
+      [CVAT preflight](storage/regional-workload-inventory.md#cvat-dependency-preflight).
+
+### Deferred Tasks
 
 - [/] Monitor TimescaleDB source and replica health through existing Patroni endpoints.
   Discovery is deployed. Both targets and eight metric families are fresh, both volume
@@ -712,40 +643,6 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       replica cannot fill primary storage. Verify parity after an extended outage and after
       retained history expires. Target independent copies in other accessible regions. Exclude
       replication mechanisms that require administrator setup.
-
-### 7. Lowest priority: CVAT
-
-- [/] Add independent regional copies for the active CVAT database. West source TLS and
-  independent East/Pacific copies passed parity, authenticated access, read-only rejection, and
-  bounded-retention checks. Keep West as the sole writer and preserve source claims. Remaining:
-  deploy the restricted `cnpg_metrics_exporter` role on West, verify replicated metrics, then
-  enable and verify prepared alerts and recovery tests. Role tests and seven alert replay
-  scenarios passed. Deployment remains paused behind core sensor and Dagster recovery. The TLS
-  overlay targets the initialized source; fresh bootstrap with those rules fails before
-  password assignment. See [CVAT replication](storage/cvat-postgres-regional-replication.md).
-
-- [ ] Update CVAT PostgreSQL patch releases and assess a PostgreSQL 18 migration after sensor
-      and Dagster stabilization. The existing source and physical replicas use 15.2. Test
-      application and extension compatibility, upgrade recovery, and replica reseeding. Keeping
-      the same major version for physical replication does not justify an old patch.
-
-- [ ] Recover CVAT ClickHouse through tenant-owned controls. Its Pod has been stuck terminating
-      since September 30 on an unavailable Humboldt node. Node-list access confirms its Ready
-      condition is Unknown. Its cached Pod Ready field does not establish current health.
-      Verify exclusive storage ownership before any replacement. Preserve existing data and use
-      no administrator prerequisite. The live backend has analytics disabled and no ClickHouse
-      database alias. Its server API and read-only task query passed. ClickHouse is not a
-      current annotation-service blocker. Resolve the retained Helm dependency before
-      reactivation. Preserve historical data. See
-      [CVAT preflight](storage/regional-workload-inventory.md#cvat-dependency-preflight).
-
-- [ ] Diagnose repeated CVAT worker liveness timeouts. A direct annotation-worker probe passed
-      in 9.413 seconds against a ten-second limit. Check probe startup cost and current restart
-      rates before changing health limits.
-
-- [ ] Harden CVAT deployment checks for deleting legacy resources. Reject deletion before
-      selecting bootstrap or regional values. Document the resource inputs and return modes in
-      `yolo/cvat_postgres_deployment.py`. Review found these gaps after the West move.
 
 - [ ] **SKIP FOR NOW** Recover the two missing March 25 M3M D videos before moving their source
       folders.

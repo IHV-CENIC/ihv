@@ -2,6 +2,12 @@
 
 ## 2026-10-06
 
+- Move historical Pod and node investigations to Maintenance Tasks. Place old writers, retired
+  services, and inactive storage recovery under Cleanup and Recovery. Put active West
+  shared-file migration before its dependent placement closeout. Preserve task states,
+  evidence, and cleanup guards. Retain both recent PurpleAir investigations as maintenance
+  follow-ups. See [TODO.md](TODO.md).
+
 - Recover the deleted PurpleAir Pod identity and historical startup state. Record a Pending
   container on Humboldt and a separate fatal hardware condition. Verify current dry-run startup
   with zero sink writes. Preserve the failed Job. Start bounded read-only capture for a
