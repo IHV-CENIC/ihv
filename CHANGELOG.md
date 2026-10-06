@@ -2,6 +2,25 @@
 
 ## 2026-10-06
 
+- Recover the deleted PurpleAir Pod identity and historical startup state. Record a Pending
+  container on Humboldt and a separate fatal hardware condition. Verify current dry-run startup
+  with zero sink writes. Preserve the failed Job. Start bounded read-only capture for a
+  recurrence. Keep the cause open. See the
+  [startup evidence](k8s/monitoring/incidents/2026-10-06-purpleair-startup-failure.md).
+
+- Publish both sensor reader images with the Flux CSV parser fix. Verify real numeric and
+  string tables in both images. Reproduce the old image failure on the same response. Update
+  both live API Deployments and maintained image consumers. Verify health, authentication, and
+  preserved resource configuration. See the
+  [release record](k8s/monitoring/incidents/2026-10-06-flux-reader-release.md).
+
+- Capture the PurpleAir DNS error on Fiona with the deployed collector image. Verify bounded
+  Fullerton source and DNS controls, then complete smaller DNS loops on both nodes. Keep
+  Chase02 comparison open because remediation taints block normal admission. Preserve
+  production settings, exclusions, and file pauses. Archive and remove six terminal diagnostic
+  Jobs with identity guards. Record the separate retained deadline failure. See the
+  [DNS diagnosis](k8s/monitoring/incidents/2026-10-06-purpleair-dns-diagnosis.md).
+
 - Qualify the full S3 fence scope with all 217 exact CVAT keys and both media prefixes.
   Preserve existing statements in a 25,219-byte production candidate. Verify West accepts the
   longer test policy with 238 expected denials and a usable neighboring private key. Remove the

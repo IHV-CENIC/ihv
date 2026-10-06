@@ -109,24 +109,44 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
   controls pass. See the
   [S3 fence qualification](storage/west-primary-file-migration.md#exact-production-scope-qualification).
 
-- [ ] Diagnose the PurpleAir collector's October 5 21:20 Pacific failed attempt on
-      `k8s-chase-ci-02.calit2.optiputer.net`. Its log reports
-      `urlopen error [Errno -3] Try again`. The same natural Job completed on Fullerton after
-      retry. Preserve the failed Pod log and compare bounded DNS and source-request checks on
-      both nodes with the deployed collector image. Capture recurrence before assigning a cause
-      or changing node exclusions. See the
-      [checkpoint](storage/west-compute-preference-2026-10-01.md#october-5-late-execution-checkpoint).
+<!-- working-on: Diagnose the PurpleAir collector's October 5 21:20 Pacific failed attempt on k8s-chase-ci-02.calit2.optiputer.net. -->
 
-- [ ] Publish the shared Flux CSV parser fix to packaged sensor readers. The PurpleAir readback
-      exposed repeated table headers as data, causing an invalid `_time` error. Source
-      regressions and live exact parity now pass. The environmental collector image does not
-      contain this reader, but `ingestion/sensors/k8s/Dockerfile.sensor-ingestion` does. Build
-      the sensor image with `FIELD_CAPTURE_COMPONENT=sensor` and
-      `k8s/build_runtime_image_in_k8s.sh`. Identify other packaged history readers, update
-      their intended image consumers, and verify a real query spanning numeric and string
-      tables. Preserve authentication, regional placement, claim identities, and the Pacific
-      pause. See the
-      [PurpleAir review](k8s/monitoring/incidents/2026-10-05-purpleair-node-review.md).
+- [/] Diagnose the PurpleAir collector's October 5 21:20 Pacific failed attempt on
+  `k8s-chase-ci-02.calit2.optiputer.net`. Its log reports `urlopen error [Errno -3] Try again`.
+  The same natural Job completed on Fullerton after retry. Preserve the failed Pod log and
+  compare bounded DNS and source-request checks on both nodes with the deployed collector
+  image. Capture recurrence before assigning a cause or changing node exclusions. See the
+  [checkpoint](storage/west-compute-preference-2026-10-01.md#october-5-late-execution-checkpoint).
+
+  The same DNS error now recurs on Fiona. Fullerton passes bounded DNS and source checks, but
+  Chase02 remains blocked by remediation taints. Its paired probe never started. Later green
+  controls do not identify a cause. Repeat the paired checks after normal Chase02 admission
+  returns. Preserve current exclusions and collector settings. See the
+  [DNS diagnosis](k8s/monitoring/incidents/2026-10-06-purpleair-dns-diagnosis.md).
+
+- [x] Publish the shared Flux CSV parser fix to packaged sensor readers. Both images passed
+      exact real numeric and string table checks. The old image reproduced the header failure.
+      Both live API Deployments use the released digest and pass health and authentication
+      checks. All 216 resource identities and configurations match the baseline, apart from
+      four image references. The full gate passed 4,667 Python tests with 38 skips. Both
+      independent reviews found no issues. See the
+      [release record](k8s/monitoring/incidents/2026-10-06-flux-reader-release.md).
+
+<!-- working-on: Diagnose retained PurpleAir Job `ihv-purpleair-sync-29853870`, failed with `DeadlineExceeded` from October 5 20:30 UTC. -->
+
+- [/] Diagnose retained PurpleAir Job `ihv-purpleair-sync-29853870`, failed with
+  `DeadlineExceeded` from October 5 20:30 UTC. Its Pod is no longer retained. Preserve the
+  failed Job, locate earlier logs or capture a recurrence, and identify its cause before
+  cleanup. Later successful runs prove recovery only. See the
+  [retained failure](k8s/monitoring/incidents/2026-10-06-purpleair-dns-diagnosis.md#retained-earlier-failure).
+
+  Historical monitoring identifies the deleted Pod on Humboldt. Its retained samples show
+  `ContainerCreating` throughout the failure window. No sample shows a running collector. A
+  current source-only probe starts and completes with zero sink writes. The hardware condition
+  is a correlation, not a proved cause. Original events and failure archives are absent. A
+  read-only capture is active until October 6, 20:17 UTC. Preserve the failed Job and locate a
+  startup error before cleanup. See the
+  [startup evidence](k8s/monitoring/incidents/2026-10-06-purpleair-startup-failure.md).
 
 - [x] Restore West Map PostGIS availability after the October 2 node outage. The independent
       replacement is writable on timeline 4. Application writes passed through verified TLS on

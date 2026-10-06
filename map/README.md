@@ -257,9 +257,13 @@ lookup continues to select its partial expression index as ingestion grows.
 Historical backfill runs with the in-cluster sensor reconciliation image and rejects
 workstation execution before opening either database:
 
+Use the released image exports to render the manual backfill Job:
+
 ```bash
-kubectl -n ihv-cenic apply \
-  -f sensors/chirpstack/k8s/sensor-history-backfill.job.yaml
+source sensors/runtime-images.env
+sed "s|__SENSOR_STORE_RECONCILIATION_IMAGE__|$SENSOR_STORE_RECONCILIATION_IMAGE|g" \
+  sensors/chirpstack/k8s/sensor-history-backfill.job.yaml | \
+  kubectl -n ihv-cenic apply -f -
 ```
 
 The command defaults to the checked-in read-only Influx route, persists a credential-free
@@ -309,6 +313,9 @@ the browser cookie. Public Scout calls omit credentials and send no authorizatio
 isolated Postgres `auth` schema. [k8s/field-capture.yaml](k8s/field-capture.yaml) defines the
 protected API and its additive `gis.field_capture_*` schema. Their init containers apply the
 respective schema before accepting traffic.
+
+To deploy the published sensor image, run `source sensors/runtime-images.env`. The following
+build commands return image exports for a new release.
 
 Build and push only through the checked-in in-cluster workflow: Kaniko writes an image tarball
 without pushing. The Job Skopeo sidecar pushes that tarball to the private registry. The

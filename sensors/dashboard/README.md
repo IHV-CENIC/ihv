@@ -1248,6 +1248,16 @@ from effectful execution, replay admission, and direct-owner source guards.
 
 ### In-cluster sensor-store reconciliation
 
+Load the released image before rendering a manual reconciliation Job. Keep its apply flag false
+for an audit.
+
+```bash
+source sensors/runtime-images.env
+sed "s|__SENSOR_STORE_RECONCILIATION_IMAGE__|$SENSOR_STORE_RECONCILIATION_IMAGE|g" \
+  sensors/chirpstack/k8s/sensor-store-reconciliation.job.yaml | \
+  kubectl -n ihv-cenic create --dry-run=server -f -
+```
+
 Production parity scans and repairs have one executable owner:
 `sensors.chirpstack.sensor_store_reconciliation_job`, deployed with
 `sensors/chirpstack/k8s/sensor-store-reconciliation.job.yaml`. The underlying comparison

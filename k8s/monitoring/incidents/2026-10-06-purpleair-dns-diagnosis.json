@@ -1,0 +1,113 @@
+{
+  "date": "2026-10-06",
+  "diagnosis_complete": false,
+  "root_cause_identified": false,
+  "original_failure": {
+    "job": "ihv-purpleair-sync-29854340",
+    "failed_node": "k8s-chase-ci-02.calit2.optiputer.net",
+    "log_time_utc": "2026-10-06T04:20:20.531033741Z",
+    "message": "urlopen error [Errno -3] Try again",
+    "retry_node": "nautilus-it-cpu11.fullerton.edu",
+    "job_completed_utc": "2026-10-06T04:20:38Z"
+  },
+  "collector_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:7665abc10268a2748db70944e1790dcce925cf6fe8c5c597eb68b7da19c5f71d",
+  "chase02": {
+    "normal_admission_blocked": true,
+    "probe_deadline_seconds": 90,
+    "container_started": false,
+    "node_snapshot": {
+      "name": "k8s-chase-ci-02.calit2.optiputer.net",
+      "uid": "7df0fef5-1dcd-45b3-95b9-2908e1e7675b",
+      "ready": ["True"],
+      "taints": [
+        {
+          "effect": "PreferNoSchedule",
+          "key": "nvidia.com/gpu",
+          "value": "Exists"
+        },
+        {
+          "effect": "NoSchedule",
+          "key": "remediation.medik8s.io/self-node-remediation",
+          "timeAdded": "2026-10-06T07:51:25Z"
+        },
+        {
+          "effect": "NoExecute",
+          "key": "node.kubernetes.io/out-of-service",
+          "timeAdded": "2026-10-06T07:54:26Z",
+          "value": "nodeshutdown"
+        }
+      ],
+      "region": "us-west"
+    }
+  },
+  "fiona": {
+    "dns_checks": 220,
+    "dns_eai_again": 1,
+    "failed_host": "api.purpleair.com",
+    "host_identification": "inferred from ordered matrix and adjacent log rows",
+    "failed_check_total_ms": 6006.175,
+    "timing_includes_child_startup": true,
+    "source_reads": 4,
+    "source_reads_passed": 4,
+    "normalized_fields_per_read": 25
+  },
+  "fullerton": {
+    "initial_matrix_completed": false,
+    "initial_job_deadline_seconds": 300,
+    "source_first_dns_checks": 30,
+    "source_reads": 4,
+    "failures": 0,
+    "normalized_fields_per_read": 25
+  },
+  "minimal_dns": {
+    "minimal-fiona": {
+      "counts": {
+        "api.purpleair.com": 100,
+        "api.purpleair.com.": 100,
+        "kubernetes.default.svc.cluster.local": 100
+      },
+      "failures": 0,
+      "direct_udp_response_codes": {
+        "0": 12
+      }
+    },
+    "minimal-fullerton": {
+      "counts": {
+        "api.purpleair.com": 100,
+        "api.purpleair.com.": 100,
+        "kubernetes.default.svc.cluster.local": 100
+      },
+      "failures": 0,
+      "direct_udp_response_codes": {
+        "0": 12
+      }
+    }
+  },
+  "injected_controls": {
+    "source_path_detected_eai_again": true,
+    "separate_from_live_recurrence": true,
+    "future_probe_retains_failure_host": true
+  },
+  "sink_writes": 0,
+  "production_changes": false,
+  "node_exclusion_changes": false,
+  "cleanup": {
+    "owned_terminal_jobs_normally_removed": 6,
+    "uid_resource_version_preconditions": true,
+    "owned_jobs_pods_absent": true
+  },
+  "retained_earlier_failure": {
+    "job": "ihv-purpleair-sync-29853870",
+    "uid": "bafaa2f0-1ad8-4ea6-97cf-83a82cbba765",
+    "reason": "DeadlineExceeded",
+    "started_utc": "2026-10-05T20:30:09Z",
+    "retained": true,
+    "pods_retained": false,
+    "cause_identified": false
+  },
+  "remaining_steps": [
+    "Repeat bounded paired Chase02 and Fullerton controls after normal Chase02 admission returns.",
+    "Capture resolver response or network evidence during a recurring error before assigning a cause."
+  ],
+  "private_evidence": "/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-purpleair-dns-20261006T172629Z"
+}

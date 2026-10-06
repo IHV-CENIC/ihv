@@ -52,7 +52,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: check-schema
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-sensor-ingestion@sha256:0ae3e2ea818a7b3372d4759cdfe38509ba7a9d9e23cf53f14c65bb6c094945a8
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-sensor-ingestion@sha256:72126bd6cb522daee0fb0c2226909ef1375dc0b131040480dfab1a96f6f21b4e
           imagePullPolicy: IfNotPresent
           command:
             - python
@@ -111,7 +111,7 @@ spec:
               readOnly: true
       containers:
         - name: api
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-sensor-ingestion@sha256:0ae3e2ea818a7b3372d4759cdfe38509ba7a9d9e23cf53f14c65bb6c094945a8
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-sensor-ingestion@sha256:72126bd6cb522daee0fb0c2226909ef1375dc0b131040480dfab1a96f6f21b4e
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
