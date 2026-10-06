@@ -36,6 +36,7 @@ sensors/chirpstack/codecs/em500_pp_decoder.js
 *.secret.yaml
 *.pdf
 *.ipynb
+*.csv
 
 # Helm templates (contain Go templating that YAML formatters may rewrite)
 splat/helm/splat-argo/templates/*.yaml

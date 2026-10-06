@@ -2,6 +2,14 @@
 
 ## 2026-10-05
 
+- Audit West placement for 23 normal service controllers with 38 Ready Pods and 25 normal
+  CronJob templates. Verify 11 retained successful Jobs on West and zero deployed node reviews
+  due. Remove the local sensor CSV from tracking and unpublished history, keep its local bytes,
+  and exclude it from Git and Prettier. Shorten the remaining placement task to its paused
+  file-execution requirements. Preserve the Pacific file pause and independent regional copies.
+  See the
+  [placement audit](storage/west-compute-preference-2026-10-01.md#october-5-evening-placement-audit).
+
 - Reseed the native ThingsBoard third PostgreSQL instance from the healthy primary after
   replica `-4` loses required WAL. Confirm its process stopped, retain both old claims, and
   complete a fresh base backup to replacement `-5` on Stanford. Verify matching system ID and

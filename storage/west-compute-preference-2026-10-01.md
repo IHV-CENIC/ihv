@@ -235,3 +235,61 @@ has its own TODO item because the collector image does not include that module. 
 checker still exits 1 with 28 due reviews. Preserve the Pacific file pause and keep the parent
 task in progress. See the
 [PurpleAir review](../k8s/monitoring/incidents/2026-10-05-purpleair-node-review.md).
+
+## October 5 evening placement audit
+
+At 18:43 Pacific, read-only inventories covered Deployments, StatefulSets, CronJobs, Jobs,
+Pods, and claims in `ihv-cenic` and `nrp-thingsboard`. Current node labels establish compute
+regions. The audit verified 23 active normal service controllers with 38 Ready Pods on West.
+This covers sensor ingestion, public sensor reads, ThingsBoard application services, Kafka,
+ZooKeeper, Valkey, primary Influx, the Influx proxy and bridge, TimescaleDB, Dagster,
+alert-audit, Qdrant, and MCP. MCP keeps its required Qdrant colocation. Primary Influx keeps
+its required `ucsd-nrp` zone. Every currently labeled node in that zone belongs to West.
+
+All 25 normal CronJob templates retain a West preference or required West selector. The count
+includes the three paused file schedules. Regional backup copies keep their independent
+placement. CVAT, map UI, JupyterHub, and generic restart schedules remain outside this slice.
+The inactive handoff fixtures and independent database mirrors are also excluded from the
+normal service count.
+
+Eleven latest retained successful Jobs have Pods with verified West node labels. They cover
+PurpleAir, Dagster run-Pod health, Map database TLS health, both archive deadmen, node review,
+alert email, Influx metadata snapshot, snapshot check, standby reconciliation, and watchdog.
+Other successful Jobs no longer have retained Pods, so this audit cannot recheck their admitted
+nodes. A successful email Job does not establish new recipient delivery. These inventories do
+not replace application, quorum, database parity, or backup restore checks.
+
+The deployed node registry has zero reviews due as of October 5. This readback verifies the
+registry contents. It does not replace the earlier mounted checker result or the next natural
+weekly run. Existing exclusions remain in place. Forty-five records are due October 12, and one
+is due October 9. The separate ConfigMap drift task remains open.
+
+Sync, sorter, and filesystem health remain suspended. Their weight-100 West preferences remain
+in place. No paused file consumer was resumed, and no live resource was changed. The parent
+placement task remains in progress because successful natural sorter and sync runs are still
+required. Follow the
+[resume requirements](../k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md#resume-after-verified-recovery)
+after file recovery or verified West migration. Preserve writer shutdown and Lease checks
+before admitting file writers.
+
+The private inventory, deployed registry, placement assertions, and read-only slice baseline
+are stored at:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-05-west-placement-20261006T014318Z/`.
+
+The focused manifest and runtime checks passed 22 tests. The formatter target checks passed
+four tests. The first repository lint run failed because Prettier read the tracked sensor CSV,
+which exceeded its 2 GiB file limit. Excluding CSV data from Prettier repaired that failure,
+and `direnv exec . make lint` passed, including Mypy on 1,351 source files.
+
+The user then requested removal of `ihv-sensor-data-2026.csv` from tracking and history. The
+CSV appeared only in the latest unpublished local commit. Both remote `main` branches were
+still at its ancestor `57bb526c`, so no remote rewrite was needed. The amended commit removes
+only the CSV. Its local file size, inode, and modification time remain unchanged. All other
+branch references remain unchanged. The specific old-commit reflog entries were removed. The
+root Git ignore rule prevents tracking this export again, and Prettier excludes CSV data.
+
+Final garbage collection removed the CSV blob and replaced commit from the local Git object
+database. All other branch, remote, stash, and checkpoint references remain unchanged. Git
+object storage is now 605.50 MiB, with zero garbage files. The final repository lint run
+passed. Both review axes passed. No runtime source changed, so no rebuild or reload was needed.

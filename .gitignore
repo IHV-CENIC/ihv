@@ -55,6 +55,7 @@ storage/scripts/align_local_sorted_to_s3_moves*.csv
 storage/scripts/align_local_sorted_to_s3_plan*.json
 
 # Local datasets
+/ihv-sensor-data-2026.csv
 data/
 reference/
 splat/data/

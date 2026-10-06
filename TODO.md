@@ -57,45 +57,18 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 <!-- working-on: Finish West compute preference for normal sensor, backup, and monitoring workloads. -->
 
-- [/] Finish West compute preference for normal sensor, backup, and monitoring workloads. Audit
-  remaining normal services and jobs, then verify admitted regions after each rollout. Sensor
-  API, ThingsBoard application services, Kafka, ZooKeeper, Valkey, TimescaleDB, proxy, bridge,
-  Qdrant with colocated MCP, and the tested scheduled jobs have passed West placement checks.
-  The October 5 review retained sixteen scheduling-blocked exclusions for review by October 12.
-  Six read-only heartbeat checks passed on Patternlab and both Ry GPU nodes. Their other
-  workload paths remain unqualified. Fourteen deployed records passed native payload readback.
-  The Shore backup review removes only c5226 after a separate-day mount and archive check. It
-  retains c5930 until October 12 because fresh image-layer download remains unverified. Scoped
-  live patches and a West payload check passed. A later tenant review checked all 28 overdue
-  records with bounded probes and retained their exclusions until October 12. The mounted
-  native checker now exits zero with no due records. These checks do not qualify every original
-  workload path. See the
-  [tenant cleanup](k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md). A full
-  maintained-image collector check on c1703 wrote both sinks. Exact readback matched all 25
-  fields. Its guarded live rollout and mounted West payload check passed. The next natural Job
-  completed on West with exact 25-field sink parity. The shared Flux CSV reader now handles
-  table headers. The alert email bridge and both archive deadmen now exclude LACCD after
-  runtime failures. Fresh natural runs completed on other West nodes. Keep node repair separate
-  from this mitigation. See the
-  [placement record](k8s/monitoring/incidents/2026-10-05-laccd-monitoring-placement.md). See
-  the [PurpleAir review](k8s/monitoring/incidents/2026-10-05-purpleair-node-review.md) and the
-  [backup review](k8s/monitoring/incidents/2026-10-05-shore-backup-review.md) and the
-  [node review](k8s/monitoring/incidents/2026-10-05-node-review.md). Preserve regional mirrors,
-  hardware constraints, quorum, and PVC identities. Roll quorum members one at a time and
-  verify replication before continuing. Four remaining normal CronJobs now prefer West. Three
-  resource-matched probes reached West, and a real CephFS health Job completed there. The
-  October 2 natural reference ingest Job completed on `ry-gpu-15.sdsc.optiputer.net` in West
-  with its original GPU, CPU, and memory requirements. All containers exited zero. The indexer
-  skipped 744 unchanged PDFs and reported zero failures. This proves admission and incremental
-  execution, but no new embedding throughput. The October 2 natural sorter reached West but
-  exceeded its ten-hour deadline before container startup. The sync remains on West with CephFS
-  mount errors. A fresh read-only Pod on the WebDAV node mounted the claim, then stalled on a
-  directory read in kernel disk wait. Restore filesystem access and verify successful natural
-  sorter and sync runs before closing this task. The October 4 user-requested Pacific file
-  pause now holds sync, sorter, and health schedules suspended. Their West preferences remain
-  intact. Keep the pause until file recovery passes, then verify natural executions. See the
-  [October 1 placement record](storage/west-compute-preference-2026-10-01.md) and
-  [operational checkpoint](storage/operational-status-2026-09-15.md).
+- [/] Finish West compute preference for normal sensor, backup, and monitoring workloads. The
+  October 5 audit verified 23 normal service controllers with 38 Ready Pods on West. All 25
+  normal CronJob templates retain West placement, and 11 retained successful Jobs have verified
+  West Pods. The deployed node registry has zero reviews due. Regional mirrors keep independent
+  placement. Preserve hardware constraints, quorum, and PVC identities. Sync, sorter, and
+  filesystem health remain suspended under the Pacific file pause. Keep that pause until
+  verified file recovery or West migration passes. Then verify successful natural sorter and
+  sync runs before closing this task. Follow the
+  [resume requirements](k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md#resume-after-verified-recovery).
+  See the
+  [placement record](storage/west-compute-preference-2026-10-01.md#october-5-evening-placement-audit)
+  for current evidence and earlier qualifications.
 
 - [ ] Publish the shared Flux CSV parser fix to packaged sensor readers. The PurpleAir readback
       exposed repeated table headers as data, causing an invalid `_time` error. Source
