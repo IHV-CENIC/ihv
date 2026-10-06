@@ -867,6 +867,7 @@
     "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
     "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
     "storage/k8s/s3-to-cephfs-cronjob.yaml",
+    "storage/k8s/west-shared-media-stage.job.yaml",
     "yolo/k8s/cvat-import-worker-autoscaler.yaml",
     "k8s/monitoring/cluster-node-review.yaml",
     "sensors/thingsboard/k8s/native/07-backup.yaml",

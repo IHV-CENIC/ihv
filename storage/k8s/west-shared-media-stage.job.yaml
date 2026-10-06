@@ -1,0 +1,124 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ihv-west-shared-media-stage-20261005
+  namespace: ihv-cenic
+  labels:
+    app: ihv-west-shared-media-stage
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 172800
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 180
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        topology.kubernetes.io/region: us-west
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - k8s-haosu-15.sdsc.optiputer.net
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: # node-exclusions: internet2-hartford
+                      - pas.hart2.net.internet2.edu
+      containers:
+        - name: stage
+          image: rclone/rclone:1.75.0@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              set -eu
+              umask 022
+              : "${S3_BUCKET:=ihv-cenic}"
+              : "${S3_ENDPOINT_URL:?Missing S3_ENDPOINT_URL}"
+              : "${AWS_ACCESS_KEY_ID:?Missing AWS_ACCESS_KEY_ID}"
+              : "${AWS_SECRET_ACCESS_KEY:?Missing AWS_SECRET_ACCESS_KEY}"
+              test "${S3_BUCKET}" = ihv-cenic
+              case "${S3_ENDPOINT_URL}" in
+                http://rook-ceph-rgw-nautiluss3.rook|https://s3-west.nrp-nautilus.io) ;;
+                *) echo "S3 source endpoint does not match the reviewed West pool." >&2; exit 2 ;;
+              esac
+              awk '
+                !/^_cvat\// || /(^\/|(^|\/)\.\.($|\/)|\r)/ { exit 1 }
+                END { if (NR == 0) exit 1 }
+              ' /scope/cvat-source-files.txt
+              test "$(wc -l < /scope/cvat-source-files.txt)" -eq 217
+
+              export RCLONE_CONFIG_S3SRC_TYPE=s3
+              export RCLONE_CONFIG_S3SRC_PROVIDER=Other
+              export RCLONE_CONFIG_S3SRC_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID}"
+              export RCLONE_CONFIG_S3SRC_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY}"
+              export RCLONE_CONFIG_S3SRC_ENDPOINT="${S3_ENDPOINT_URL}"
+              export RCLONE_CONFIG_S3SRC_NO_CHECK_BUCKET=true
+
+              copy_and_check() {
+                label="$1"
+                source="$2"
+                destination="$3"
+                shift 3
+                echo "phase=copy scope=${label}"
+                rclone copy "${source}" "${destination}" --immutable \
+                  --transfers 8 --checkers 16 --retries 3 --low-level-retries 5 \
+                  --contimeout 20s --timeout 3m --stats 30s --log-level NOTICE "$@" || return $?
+                echo "phase=download-check scope=${label}"
+                rclone check "${source}" "${destination}" --download --one-way \
+                  --checkers 8 --retries 3 --low-level-retries 5 \
+                  --contimeout 20s --timeout 3m --stats 30s --log-level NOTICE "$@" || return $?
+                echo "phase=verified scope=${label}"
+              }
+
+              copy_and_check cvat "s3src:${S3_BUCKET}" /data \
+                --files-from-raw /scope/cvat-source-files.txt
+              copy_and_check intake "s3src:${S3_BUCKET}/IHV_UPLOAD" /data/IHV_UPLOAD &
+              intake_pid=$!
+              copy_and_check sorted "s3src:${S3_BUCKET}/IHV/SORTED" /data/IHV/SORTED &
+              sorted_pid=$!
+              status=0
+              wait "${intake_pid}" || status=1
+              wait "${sorted_pid}" || status=1
+              test "${status}" -eq 0
+              echo "staging-copy-and-content-checks=passed"
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: "4"
+              memory: 8Gi
+            limits:
+              cpu: "4"
+              memory: 8Gi
+          volumeMounts:
+            - name: destination
+              mountPath: /data
+            - name: source-scope
+              mountPath: /scope
+              readOnly: true
+      volumes:
+        - name: destination
+          persistentVolumeClaim:
+            claimName: ihv-data-cephfs-west-v1
+        - name: source-scope
+          configMap:
+            name: ihv-west-shared-media-stage-scope-20261005

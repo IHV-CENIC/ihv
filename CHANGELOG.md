@@ -1,6 +1,89 @@
 # Changelog
 
+## 2026-10-06
+
+- Qualify the full S3 fence scope with all 217 exact CVAT keys and both media prefixes.
+  Preserve existing statements in a 25,219-byte production candidate. Verify West accepts the
+  longer test policy with 238 expected denials and a usable neighboring private key. Remove the
+  test bucket. Preserve production policy, source writers, claims, and file pauses. Keep bulk
+  content checks and cutover open. See the
+  [full-scope qualification](storage/west-primary-file-migration.md#exact-production-scope-qualification).
+
+- Qualify an isolated S3 write fence with existing tenant credentials through both West
+  endpoints. Verify 21 expected denials while reads and unrelated writes still work. Confirm
+  the same signed PUT succeeds before and after the fence. Remove all three test buckets,
+  including owned versions and multipart uploads. Preserve the production policy, all workload
+  specs, claims, source writers, and the file pause. Keep content checks and cutover open. See
+  the
+  [S3 fence qualification](storage/west-primary-file-migration.md#october-6-isolated-s3-write-fence-qualification).
+
+- Record successful intake and sorted copy phases with downloaded-content checks still active.
+  Verify current Studio and Dagster activity, source prefixes, and installed wrapper parity.
+  Validate guarded Dagster stop patches by server dry-run while preserving live replicas. Keep
+  all claims, schedules, writers, and the Pacific pause unchanged. Record final quiescence and
+  content checks as open gates. See the
+  [source-writer preflight](storage/west-primary-file-migration.md#october-6-source-writer-preflight).
+
+- Add bounded start deadlines to maintained and paused live file CronJobs. Allow daily sync and
+  sorter starts up to one hour late and hourly health starts up to five minutes late. Validate
+  deadline-only patches with UID, resource-version, suspension, and concurrency guards.
+  Preserve all claims, schedules, runtime deadlines, and file pauses. Keep staging, writer
+  termination, cutover, and natural sorter and sync proof open. See the
+  [bounded start deadlines](storage/west-primary-file-migration.md#october-6-bounded-start-deadlines).
+
+- Verify deployed and maintained filesystem-health paths on the West candidate with fresh
+  read-only Jobs. Both pass the unchanged 500 GB threshold. The later probe reports 7,332.06 GB
+  available. Preserve all 48 claim identities, production specs, and file pauses. Record absent
+  sync Lease, no current original-claim Pods, and missing missed-execution deadlines. Keep
+  fencing, final content proof, and guarded resumption open. See the
+  [candidate health and resume preflight](storage/west-primary-file-migration.md#october-6-candidate-health-and-resume-preflight).
+
 ## 2026-10-05
+
+- Verify an isolated WebDAV write cycle on the West candidate with existing authentication.
+  Reject unauthorized writes and verify create, read, rename, list, and delete operations.
+  Confirm exact 1 MiB readback from a fresh UID 1000 Pod on another West node. Remove only the
+  verified test file and directory, then archive and remove the successful probe Jobs. Preserve
+  all production specs, claim identities, and the Pacific pause. Keep bulk verification and
+  cutover open. See the
+  [isolated write qualification](storage/west-primary-file-migration.md#october-5-isolated-webdav-write-qualification).
+
+- Verify authenticated WebDAV reads from the West candidate with a fresh UID 1000 read-only
+  Job. Reject missing and invalid credentials. Match complete CVAT and ranged intake reads
+  against S3 bytes. Archive successful completion and CSI evidence, then remove the temporary
+  Job with identity guards. Preserve all claims, paused controllers, and routing. Keep bulk
+  staging and cutover open. See the
+  [WebDAV qualification](storage/west-primary-file-migration.md#october-5-authenticated-webdav-qualification).
+
+- Recheck the original Pacific shared-file claim with read-only Jobs on two West nodes. Both
+  fail at their 180-second deadlines with CSI mount errors. Matching West-candidate controls
+  pass fresh directory and 64 KiB sample reads as UID 1000. Both samples match an independent
+  S3 range read. Preserve failed source Jobs, all original claims, and the Pacific pause. Keep
+  bulk verification, cutover, and natural sorter and sync proof open. See the
+  [paired checks](storage/west-compute-preference-2026-10-01.md#october-5-paired-file-recovery-checks).
+
+- Add a read-only S3 inventory comparison CLI for West file migration. Report added, removed,
+  and changed keys with exact input hashes. Reject invalid or incomplete inventories. Keep
+  source metadata checks separate from destination content proof. Document final reconciliation
+  commands and paused consumer dependencies. Detect six added intake compute-log objects in a
+  live checkpoint. All sorted-object identities match. Bulk staging and cutover remain open.
+  See the
+  [reconciliation gate](storage/west-primary-file-migration.md#source-reconciliation-gate).
+
+- Provision an independent 10 TiB West shared-media candidate. Verify fresh UID 1000 writes,
+  directory reads, and exact readback from a second West node. Inventory 8.13 TB of intake,
+  canonical sorted media, and 217 referenced CVAT files. Verify all CVAT files by downloaded
+  content, then start additive intake and sorted staging with full content checks. Register the
+  staging manifest under the existing Hartford exclusion profile. Preserve original claims and
+  the Pacific pause. Copy completion and consumer cutover remain open. See the
+  [migration progress](storage/west-primary-file-migration.md#october-5-west-qualification-and-staging).
+
+- Recheck West placement at 21:24 Pacific: 23 controllers have 38 Ready West Pods, and 25
+  normal CronJob templates retain West placement. Verify 24 retained successful Jobs on West.
+  Preserve the Pacific file pause and all 108 claim identities in the two audited namespaces.
+  Keep file recovery and natural sorter and sync proof open. Record a separate PurpleAir
+  failed-attempt diagnosis after its successful retry. See the
+  [checkpoint](storage/west-compute-preference-2026-10-01.md#october-5-late-execution-checkpoint).
 
 - Audit West placement for 23 normal service controllers with 38 Ready Pods and 25 normal
   CronJob templates. Verify 11 retained successful Jobs on West and zero deployed node reviews

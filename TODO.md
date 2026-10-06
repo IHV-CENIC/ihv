@@ -68,7 +68,54 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
   [resume requirements](k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md#resume-after-verified-recovery).
   See the
   [placement record](storage/west-compute-preference-2026-10-01.md#october-5-evening-placement-audit)
-  for current evidence and earlier qualifications.
+  for placement evidence and earlier qualifications. The independent West candidate now passes
+  fresh write and separate read-only checks. Source staging remains incomplete. See the
+  [migration progress](storage/west-primary-file-migration.md#october-5-west-qualification-and-staging).
+  The source reconciliation CLI now reports exact key and metadata changes. Use it after
+  staging completes and source writers stop. Keep downloaded-content checks as a separate
+  requirement before consumer cutover. The live checkpoint found six added intake compute-log
+  objects, with no changed or removed objects. Reconcile those additions and later changes.
+  Fresh original-claim read probes failed on both West nodes. Matching West-candidate controls
+  passed directory and sample reads. See the
+  [paired checks](storage/west-compute-preference-2026-10-01.md#october-5-paired-file-recovery-checks).
+  The West candidate also passes authenticated WebDAV reads from a fresh read-only mount.
+  Missing and invalid credentials are rejected. Complete CVAT and ranged intake samples match
+  S3. Canonical routing and the field-machine mount remain open. See the
+  [WebDAV qualification](storage/west-primary-file-migration.md#october-5-authenticated-webdav-qualification).
+  The isolated WebDAV write cycle and fresh cross-node readback now pass. See the
+  [isolated write qualification](storage/west-primary-file-migration.md#october-5-isolated-webdav-write-qualification).
+  Both deployed and maintained candidate-health paths now complete as UID 1000 above the 500 GB
+  quota-space threshold. The probe preserves the paused production health status. Keep final
+  health acceptance and guarded resume requirements open until staging and reconciliation pass.
+  See the
+  [candidate health and resume preflight](storage/west-primary-file-migration.md#october-6-candidate-health-and-resume-preflight).
+  Maintained and paused live file CronJobs now have bounded start deadlines. Daily sync and
+  sorter allow one hour, and hourly health allows five minutes. The guarded patches preserve
+  all other specs and the file pause. Recent missed runs can still start within those limits
+  after resumption. See the
+  [bounded start deadlines](storage/west-primary-file-migration.md#october-6-bounded-start-deadlines).
+  Intake and sorted copying now pass into downloaded-content checks. A fresh source-writer
+  audit identifies Studio uploads and Dagster artifacts within the inventory scope. Current
+  idle runs and absent tickets do not establish quiescence. Guarded Dagster stop dry-runs pass
+  without changing live replicas. Stop relevant writers only after staging checks pass, then
+  verify final source inventories and reconcile all changes. See the
+  [source-writer preflight](storage/west-primary-file-migration.md#october-6-source-writer-preflight).
+  An isolated S3 policy qualifies a temporary write fence through both West endpoints. The
+  full-scope test now covers all 217 exact CVAT keys and both media prefixes. West accepts its
+  31,232-byte policy with the existing statements retained. All protected writes are denied,
+  while reads and an unreferenced neighboring key remain usable. Cleanup removed the test
+  bucket. The 25,219-byte production candidate remains unapplied. Production policy and source
+  writers remain unchanged. Apply no source freeze or cutover until staging checks and writer
+  controls pass. See the
+  [S3 fence qualification](storage/west-primary-file-migration.md#exact-production-scope-qualification).
+
+- [ ] Diagnose the PurpleAir collector's October 5 21:20 Pacific failed attempt on
+      `k8s-chase-ci-02.calit2.optiputer.net`. Its log reports
+      `urlopen error [Errno -3] Try again`. The same natural Job completed on Fullerton after
+      retry. Preserve the failed Pod log and compare bounded DNS and source-request checks on
+      both nodes with the deployed collector image. Capture recurrence before assigning a cause
+      or changing node exclusions. See the
+      [checkpoint](storage/west-compute-preference-2026-10-01.md#october-5-late-execution-checkpoint).
 
 - [ ] Publish the shared Flux CSV parser fix to packaged sensor readers. The PurpleAir readback
       exposed repeated table headers as data, causing an invalid `_time` error. Source
@@ -240,14 +287,27 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
   and queued-job completion after writer recovery. Preserve queued jobs and source media. See
   the [media worker incident](k8s/monitoring/incidents/2026-10-02-media-worker-recovery.md).
 
-- [ ] Migrate active IHV shared-file consumers to West primary storage. Keep Pacific and other
-      pools as independent mirrors or backups. West compute placement alone does not satisfy
-      this task. Prepare a West claim, inventory required authoritative S3 prefixes, and verify
-      capacity, complete bytes, directory access, and source identity before cutover. Update
-      WebDAV, sorting, sync, health checks, and required CVAT media mounts together. Keep
-      mirror transfer failures independent of primary operation. Preserve old claims until
-      verified migration. See the
-      [file migration plan](storage/west-primary-file-migration.md).
+- [/] Migrate active IHV shared-file consumers to West primary storage. Keep Pacific and other
+  pools as independent mirrors or backups. West compute placement alone does not satisfy this
+  task. The new 10 TiB West claim passes fresh UID 1000 writes and separate read-only startup.
+  All 217 unique CVAT shared-file references pass downloaded-content checks. Staging is active
+  for the inventoried 8.13 TB intake, sorted, and referenced CVAT scope. Verify full copy
+  completion, source identities, capacity, and complete bytes before cutover. Use the
+  [reconciliation gate](storage/west-primary-file-migration.md#source-reconciliation-gate) to
+  record every added, removed, or changed source key. The latest checkpoint found six added
+  Dagster compute-log objects, totaling 4,424 bytes. Reconcile them after staging. Update
+  WebDAV, sorting, sync, health checks, and required CVAT media mounts together. Keep mirror
+  transfer failures independent of primary operation. Preserve old claims until verified
+  migration. See the [file migration plan](storage/west-primary-file-migration.md).
+
+- [ ] Diagnose the West file-qualification startup delay on
+      `k8s-chase-ci-07.calit2.optiputer.net`. The volume attached, but the pinned Python init
+      container remained at image pulling until its 180-second deadline. The corrected
+      permission check passed on Haosu, and a fresh read passed on Fullerton. Retain the failed
+      Job, Pod status, and events. Both image-only diagnostics passed with cached images.
+      Capture pull, runtime, and mount timing on recurrence before assigning a cause or
+      changing exclusions. See the
+      [qualification record](storage/west-primary-file-migration.md#october-5-west-qualification-and-staging).
 
 - [ ] Migrate CVAT's active backend files to West storage with independent regional backups.
       Preserve writable data, keys, logs, and task references. A bounded read through the
@@ -276,8 +336,18 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       WebDAV replica. The utilities worker also cannot mount its keys claim. Preserve the file
       data while qualifying a usable path. All Pacific file Deployments are now at zero, with
       sync, sorting, health, backup, and import-autoscaler schedules suspended. Healthy
-      block-only database replicas are exempt. Seven old file Pod objects still terminate. See
-      the [winddown record](k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md).
+      block-only database replicas are exempt. The October 4 record listed seven terminating
+      file Pod objects. None was present at the new probe checkpoint. This does not
+      independently fence unreachable old processes. See the
+      [winddown record](k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md).
+
+  October 5 fresh read-only Jobs on Haosu and Fullerton both failed at 180 seconds. Their
+  events report mount timeouts and an existing CSI operation for the original shared claim.
+  Matching West-candidate controls passed directory and 64 KiB sample reads as UID 1000. Both
+  sample hashes match an independent S3 range read. Preserve the failed source Jobs and
+  investigate the original storage path without claiming the underlying cause. Keep all Pacific
+  holds until verified recovery or West cutover. See the
+  [paired checks](storage/west-compute-preference-2026-10-01.md#october-5-paired-file-recovery-checks).
 
 - [ ] Update the pinned stac-fastapi image to remove its FastAPI `ORJSONResponse` deprecation
       warning. Qualify the replacement with verified TLS, standby search, complete pagination,

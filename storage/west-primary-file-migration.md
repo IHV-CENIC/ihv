@@ -1,6 +1,6 @@
 # West primary file migration
 
-Status: incomplete, October 4, 2026. West is the required default for all active primary
+Status: incomplete, October 6, 2026. West is the required default for all active primary
 storage. Other pools provide mirrors and backups. The current CVAT and shared-media file mounts
 remain migration gaps under the [regional storage policy](regional-storage-policy.md). Root
 [TODO](../TODO.md) owns the implementation tasks.
@@ -31,8 +31,9 @@ independent. This pause does not create or populate West file claims.
 Private evidence is in `/tmp/ihv-west-primary-file-migration-20261004/`. The candidates
 `cvat-backend-data-west-v1` at 100 GiB and `ihv-data-cephfs-west-v1` at 10 TiB use
 `rook-cephfs`. Both candidate definitions passed `kubectl create --dry-run=server` under the
-current tenant identity. They were not provisioned. Destination capacity, fresh reads and
-writes, and file parity remain unverified.
+current tenant identity. Neither was provisioned on October 4. The shared-media candidate now
+passes fresh write and read checks. The backend candidate remains unprovisioned. Complete
+shared-media parity and consumer cutover remain unverified.
 
 A directory scan through the existing Ready CVAT server timed out after 15 seconds. It began
 with `/home/django/data` and returned no complete inventory. The probe exited 124. This blocks
@@ -43,6 +44,426 @@ The shared-media copy can use authoritative S3 objects without waiting for Pacif
 Inventory the exact required prefixes and source identities first. Do not assume the old
 nightly `IHV_UPLOAD` sync includes every sorted or published object needed by current
 consumers. Keep private CVAT objects and credential files outside anonymous publication.
+
+## October 5 West qualification and staging
+
+The maintained [candidate manifest](k8s/ihv-data-cephfs-west-pvc.yaml) created
+`ihv-data-cephfs-west-v1` with 10 TiB of declared capacity. The
+[NRP storage catalog](https://nrp.ai/documentation/userdocs/storage/ceph/) identifies
+`rook-cephfs` as US West storage. Tenant admission and provisioning passed. This candidate does
+not serve existing consumers.
+
+A fresh Job on `k8s-haosu-15.sdsc.optiputer.net` passed a 1 MiB write, `fsync`, exact SHA-256
+readback, and directory listing as UID 1000. A separate read-only Job on
+`nautilus-it-cpu11.fullerton.edu` verified the same bytes and directory from a fresh mount.
+Both Jobs completed with exit zero. Their CSI events are retained. `statvfs` reports the 10 TiB
+quota. This small check does not prove that a complete 8.13 TB copy will fit in the physical
+pool.
+
+The initial UID 1000 write failed because the volume root remained UID/GID 0 with mode `0755`.
+The requested `fsGroup` did not change that mode. Tenant admission then rejected a `CHOWN`
+capability. The successful check used no added capabilities. Its root initializer prepared only
+an isolated qualification directory with mode `1777`. The data root ownership stayed unchanged.
+Application file permissions still require acceptance before cutover.
+
+The same corrected check reached another West node, `k8s-chase-ci-07.calit2.optiputer.net`. Its
+volume attached, but its init container did not start before the 180-second deadline. Events
+stopped at image pulling. The failed Pod remains in normal termination. Both later image-only
+probes completed using cached images. They do not reproduce the earlier delay. A separate TODO
+retains this startup investigation. No node exclusion changed from this observation.
+
+The complete source inventories cover these required paths:
+
+| Source scope                            |   Files |             Bytes |
+| --------------------------------------- | ------: | ----------------: |
+| `IHV_UPLOAD/` intake                    | 633,308 | 2,202,954,496,196 |
+| `IHV/SORTED/` canonical media           | 243,126 | 5,925,964,274,867 |
+| Exact `_cvat/` paths referenced by CVAT |     217 |       755,365,180 |
+| Total                                   | 876,651 | 8,129,674,136,243 |
+
+All source paths passed normalization, traversal, duplicate, and file-versus-directory checks.
+The total leaves 26.1% of the declared claim capacity. Multipart ETags are recorded as source
+identities. They are not treated as full-file hashes.
+
+Read-only CVAT SQL returned 414 server-file rows with 217 unique PNG paths. All 217 exact
+objects passed authenticated S3 metadata reads. One client-file row remains part of the
+separate backend-file recovery. Three cloud-storage resources remain unchanged. Credentials
+were not exported into the evidence or scope ConfigMap.
+
+The existing S3 Secret contains a cluster-only endpoint. A local listing through that endpoint
+failed. The corrected local inventory used the
+[documented public West endpoint](https://nrp.ai/documentation/userdocs/storage/ceph-s3/). An
+exploratory whole-bucket listing was stopped and retained as incomplete evidence. The final
+intake and sorted listings each completed and were published atomically. The large
+`IHV/PUBLISHED` tree has no shared-file reference in this inspected scope and is not copied.
+
+The maintained [staging Job](k8s/west-shared-media-stage.job.yaml) is running on Haosu. Its
+immutable scope ConfigMap records the exact CVAT paths and source inventory hashes. It uses the
+existing Secret, an immutable rclone image, no API token, and no Pacific mounts. It preserves
+the existing Hartford exclusion through the central registry.
+
+The staging Job copied all 217 CVAT files and passed `rclone check --download` with zero
+differences. A fresh read-only Pod on Fullerton repeated all 217 downloaded-content checks as
+UID 1000, with zero differences and exit zero. Intake and sorted copies are active on separate
+paths. Each copy uses `--immutable`, then checks downloaded source content against the local
+bytes. No source object is changed or deleted. No old destination is synchronized or replaced.
+Complete copy results and final source reconciliation remain open.
+
+Inspect the current Job and its verification phases:
+
+```bash
+kubectl -n ihv-cenic get job ihv-west-shared-media-stage-20261005
+kubectl -n ihv-cenic logs job/ihv-west-shared-media-stage-20261005
+```
+
+Require successful copy and content checks for both remaining prefixes. Compare new source
+inventories with the retained identities before accepting the candidate. Reconcile changes
+during staging. Verify consumer permissions, file availability, and rollback before cutover.
+Keep the Pacific pause, old claims, and original routing in place until those requirements
+pass. Successful natural sorter and sync runs remain part of the parent placement task.
+
+Private inventories, frozen scope, logs, CSI events, and immutable slice baselines are in:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-05-west-file-prep-20261006T042911Z/`.
+
+## October 5 authenticated WebDAV qualification
+
+A fresh read-only Job tested the West candidate through rclone WebDAV on Haosu. The server and
+client ran as UID/GID 1000 with no added capabilities or API token. Each container used 1 CPU
+and 2 GiB with equal requests and limits. Both images were pinned to the digests used by
+earlier qualification Jobs. The server bound only to `127.0.0.1:8080` inside the Pod. The Job
+used the existing WebDAV Secret and created no Service or Ingress.
+
+Missing and invalid credentials each returned HTTP 401. An authenticated `PROPFIND` returned
+HTTP 207 and listed `IHV`, `IHV_UPLOAD`, and `_cvat`. A complete CVAT PNG returned HTTP 200
+with 3,221,973 bytes. Its SHA-256 was
+`1c156657ce4d0cf2b0c544cadb7b3f42110f00e823d8253996efecb126bb21be`. A ranged intake read
+returned HTTP 206 with 65,536 bytes and matching range metadata. Its SHA-256 was
+`ada06e5fb2c8a525287023a8da23e2a03862b700c49be7e0183fbb56c3d1446d`. Both reads matched fresh
+independent S3 downloads. The intake check covers only the first 64 KiB of
+`IHV_UPLOAD/ihv_reports/Iron Horse.zip`.
+
+Job `ihv-west-webdav-read-20261005` completed at `2026-10-06T05:50:07Z`. The client exited zero
+after all assertions passed. Kubernetes then stopped the native WebDAV sidecar with SIGTERM,
+recorded as exit 143. The server log confirms signal handling and shutdown after the client
+finished. The initial archive check incorrectly required sidecar exit zero. The corrected check
+verifies client success, completion order, and the server shutdown log. The Job, Pod, logs, and
+CSI events were archived before normal guarded Job deletion. All 48 claim identities, paused
+controller specs, and Service and Ingress specs remain unchanged.
+
+This check qualifies authenticated reads through the candidate's application permissions. That
+read-only check did not verify write behavior, canonical HTTPS routing, or the field-machine
+mount. Intake and sorted staging remain active and have not reached their downloaded-content
+checks. Keep full source reconciliation, consumer cutover, and natural sorter and sync proof
+open. The private Job definition, source hashes, completion proof, and immutable baseline are
+in:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-05-west-webdav-20261006T054856Z/`.
+
+## October 5 isolated WebDAV write qualification
+
+A fresh Haosu Job tested WebDAV writes on the West candidate in one unique test directory. The
+pinned rclone image has no configured user, so its default server user is UID 0. The test used
+UID/GID 0 with all capabilities dropped and no API token. The HTTP client ran as UID/GID 1000
+and used the existing WebDAV Secret. Both containers used 1 CPU and 2 GiB with equal requests
+and limits. The server bound only to localhost and created no Service or Ingress.
+
+Missing and invalid credentials each failed `MKCOL` with HTTP 401. An authenticated request
+confirmed the unique directory did not exist before creation. An unauthenticated `PUT` returned
+HTTP 401 and created no file. Authenticated directory creation, upload, read, rename, listing,
+and deletion all passed. The test checked exact 1 MiB content after upload and rename. It also
+checked that renamed and deleted source paths returned HTTP 404. The server retained one final
+test file for a separate fresh-mount check. All test writes stayed outside the staging prefixes
+and existing media paths.
+
+A fresh read-only Job on Fullerton read that file as UID 1000. It matched all 1,048,576 bytes
+and SHA-256 `fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83`. The file had
+UID/GID 0 and mode `0644` inside a UID 0 directory with mode `0755`. No ownership or mode
+change was needed for this readback. This check proves cross-node visibility after normal
+writes, without testing a power-loss recovery.
+
+The writer and reader Jobs completed at `2026-10-06T06:01:11Z` and `2026-10-06T06:01:48Z`. Both
+check containers exited zero. Kubernetes stopped the native WebDAV sidecar with SIGTERM after
+the client finished. A cleanup Job first required the exact file name, size, hash, and
+directory contents. It then removed only the test file and its unique directory, completing at
+`2026-10-06T06:02:01Z`. All three successful Jobs, Pod logs, and CSI events were archived
+before normal guarded Job deletion. All 48 PVC identities and specs remain unchanged.
+Deployment, CronJob, Service, and Ingress identities and specs also match their baselines.
+
+This check qualifies isolated WebDAV writes and fresh readback on the candidate. It does not
+qualify writes to arbitrary copied media, canonical HTTPS routing, or the field-machine mount.
+Intake and sorted staging remain active. Keep full content checks, final source reconciliation,
+consumer cutover, and natural sorter and sync proof open. Private definitions, image
+configuration, hashes, logs, CSI events, and the immutable baseline are in:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-05-west-webdav-write-20261006T055920Z/`.
+
+## October 6 candidate health and resume preflight
+
+A fresh read-only Job ran the deployed filesystem-health command against the West candidate on
+Fullerton. It preserved the deployed child script, failure-log wrapper, and both image digests.
+The probe changed the claim, identity, placement, resource floor, and main-container user. The
+main container ran as UID/GID 1000 with all capabilities dropped. Both containers requested and
+limited 1 CPU and 2 GiB. The candidate mount was read-only and the Pod had no API token. Alert
+delivery was disabled, and the probe omitted email and Slack Secret references. The probe had a
+distinct label and no CronJob owner. It cannot satisfy the paused production health schedule's
+success requirement.
+
+Job `ihv-west-candidate-space-health-20261006` completed at `2026-10-06T08:15:23Z`, or 01:15
+Pacific. The runtime initializer and health container both exited zero. The deployed health
+script reported a 10.00 TiB quota with 3.23 TiB used. It reported 7,442.75 GB available, above
+its unchanged 500 GB threshold. These are rounded `statvfs` observations during staging. They
+do not establish physical pool capacity, complete copied bytes, or a final cutover check. The
+child script retains its original hardcoded claim label in the output. The archived Job
+definition identifies the candidate as the actual mount.
+
+A separate fresh Job qualified the maintained health template on the same West candidate. The
+deployed path uses runtime digest `7d8c2862` and the `scripts.run_with_python_failure_logging`
+wrapper. The maintained path uses runtime digest `97e52aa3` and
+`k8s.run_with_python_failure_logging`. The private definitions retain both full image digests
+and bootstrap commands. Job `ihv-west-candidate-space-maintained-20261006` completed at
+`2026-10-06T08:22:03Z` with both containers exiting zero. It reported 3.33 TiB used and
+7,332.06 GB available, above the same 500 GB threshold. Staging continued between the two quota
+observations. Align the production health template with the qualified maintained path during
+cutover. This successful-path test does not qualify failure-alert delivery, which was disabled
+for both probes.
+
+The current resume preflight is:
+
+| Workload | Schedule    | Explicit time zone    | Concurrency | Missed-execution deadline | Runtime deadline |
+| -------- | ----------- | --------------------- | ----------- | ------------------------- | ---------------- |
+| Health   | `0 * * * *` | unset                 | `Forbid`    | unset                     | 300 seconds      |
+| Sync     | `0 2 * * *` | unset                 | `Forbid`    | unset                     | 86,400 seconds   |
+| Sorter   | `0 1 * * *` | `America/Los_Angeles` | `Forbid`    | unset                     | 36,000 seconds   |
+
+All three CronJobs remain suspended and have no active Job references. The sync Lease is
+absent. No current Pod object mounts the original shared claim. Neither observation establishes
+old-process fencing on unreachable nodes. Before resuming, verify writer termination and select
+explicit protection against missed executions. Keep existing schedule semantics and `Forbid`
+concurrency when preparing guarded resume patches. No resume patch was applied in this
+checkpoint.
+
+Both Job definitions, completions, logs, and CSI events were archived before normal guarded Job
+deletion. All 48 PVC identities and specs remain unchanged. Deployment, CronJob, Service,
+Ingress, and Lease identities and specs also match their baselines. The three paused file
+CronJobs retain their previous status and success timestamps. Intake and sorted staging remain
+in the copy phase. Keep full content checks, final source reconciliation, cutover, and natural
+sorter and sync proof open. Private baseline, probe, preflight, and cleanup evidence is in:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-west-health-20261006T081244Z/`.
+
+## October 6 bounded start deadlines
+
+The maintained sync and sorter CronJobs now allow starts up to 3,600 seconds late. The hourly
+filesystem-health CronJob allows starts up to 300 seconds late. These limits follow existing
+repository patterns and skip older missed executions. A missed execution within its limit can
+still start after resumption. The start deadlines do not change runtime deadlines or replace
+writer termination, source reconciliation, and consumer acceptance. See the
+[Kubernetes deadline and suspension rules](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/#deadline-for-delayed-job-start).
+
+Server dry-runs validated deadline-only JSON patches. Each patch tested the CronJob UID,
+resource version, suspended state, and `Forbid` policy before adding the deadline. All three
+live patches preserve suspension, schedules, time zones, runtime deadlines, images, and claims.
+Their complete specs differ only by the added start deadline. Their status and success
+timestamps remain unchanged. All 48 PVC identities and specs match the baseline. Deployment,
+Service, Ingress, Lease, and unrelated CronJob identities and specs also match.
+
+Focused manifest, renderer, node-registry, and failure-logging tests pass. The repository gate
+passes lint, build, and tests. Independent Standards and Intent reviews report no findings.
+Bulk staging remains active. Keep full content checks, final source reconciliation, writer
+termination, cutover, and successful natural sorter and sync runs open. Private baseline,
+server validation, guarded patches, and readback evidence is in:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-west-cron-deadlines-20261006T084014Z`.
+
+## October 6 source-writer preflight
+
+Intake copying finished at `2026-10-06T12:26:15Z`, or 05:26 Pacific. Sorted copying finished at
+`2026-10-06T12:50:50Z`, or 05:50 Pacific. Both prefixes are now in downloaded-content checks.
+The staging Job remains active. The 217-file CVAT check has already passed. These phase changes
+establish copy progress. They do not establish complete content verification or a frozen
+source.
+
+Fresh inspection at 07:34 Pacific found the Studio nightly uploader idle with last exit zero.
+Its saved state reports successful completion at `2026-10-06T09:13:00Z`, or 02:13 Pacific. Its
+effective bucket is `ihv-cenic`, with intake prefix `IHV_UPLOAD` and sorted prefix
+`IHV/SORTED`. All three installed upload and local-bisync wrappers match repository SHA-256
+values. The loaded nightly agent can run again at 02:00. The running bisync wrapper operates
+between local disks. Studio's S3 and CephFS mount agents are unloaded. No agent setting
+changed.
+
+Dagster reports no queued, starting, started, or canceling runs at the checkpoint. Its shared
+media-operation ticket list is empty. The daemon and webserver each still request one replica.
+The direct-ODM schedule is `RUNNING`. Both media sensors use a running default in the inspected
+code. Their persisted `DECLARED_IN_CODE` state does not establish a pause. Future runs can
+write compute logs and reports under `IHV_UPLOAD/_dagster_artifacts/`.
+
+| Writer or consumer           | Verified scope                                                 | Required final control                                                             |
+| ---------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Studio nightly uploader      | Intake and sorted S3 trees                                     | Hold the nightly agent and verify its child writers stopped                        |
+| Dagster daemon and webserver | Intake artifacts and operations that can change sorted objects | Stop both launch paths and verify run and step writers stopped                     |
+| Cluster sorter               | Sorted S3 and the original shared claim                        | Preserve suspension and verify old-process termination                             |
+| Cluster sync                 | Reads intake S3 and writes the original shared claim           | Preserve suspension and check its Lease before admitting another writer            |
+| CVAT file consumers          | Exact private references plus backend files                    | Preserve zero replicas and refresh database references before acceptance           |
+| Semantic launcher            | Private `_cvat/` outputs                                       | Hold launches that can affect referenced keys and verify their Job writers stopped |
+
+The field-capture API reports upload prefix `IHV/SCOUT`. The inspected semantic launcher writes
+new outputs below `_cvat/semantic/selfservice`. Those outputs do not establish changes to the
+217 frozen private references. Refresh exact CVAT references before final acceptance. Regional
+artifact-copy jobs read West and write their separate destinations. Keep their independent
+placement and schedules. No active Dagster run or step Job was found. An East artifact-copy Job
+remains active and is outside the shared-file pause.
+
+Server dry-runs validated stop patches for both Dagster Deployments. Each patch tested UID,
+resource version, current replica count, and `Recreate` strategy. Only the dry-run replica
+count changed to zero. Live replica counts remain one. No stop patch was applied. These patches
+are preflight evidence. Fresh guards are required before later application.
+
+All 48 PVC identities and specs remain unchanged. All Deployment, CronJob, and StatefulSet
+identities and specs match the baseline. The three file CronJobs remain suspended with their
+bounded start deadlines. No current Pod object mounts the original shared claim, and its sync
+Lease is absent. These observations do not fence processes on unreachable nodes or manual S3
+writers. No source writer was stopped and no ticket was acquired or released in this
+checkpoint.
+
+The next gate remains successful downloaded-content checks for intake and sorted media. After
+that gate, stop the relevant writers through their verified controls. Confirm writer
+termination before final inventories and reconciliation. A migration ticket, when used, is
+itself an intake object. Its creation and removal require reconciliation within the exact
+inventory scope. Preserve the local bisync process, unrelated APIs, regional replicas, old
+claims, and file pause. Keep backend recovery, application cutover, and natural sorter and sync
+acceptance open.
+
+Private sanitized activity, prefix, wrapper-hash, dry-run, and unchanged-state evidence is in:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-west-writer-preflight-20261006T143259Z`.
+
+## October 6 isolated S3 write-fence qualification
+
+A temporary bucket verified a tenant-owned S3 write fence through both West endpoints. The
+probe used the existing S3 credentials and verified the same bucket owner as `ihv-cenic`.
+Production versioning is enabled, so the temporary bucket also enabled versioning. No
+production policy, object, or versioning setting changed. Ceph documents standard S3 management
+for [bucket policies](https://docs.ceph.com/en/latest/radosgw/bucketpolicy/).
+
+The test policy denied `s3:PutObject*` and `s3:DeleteObject*` for two media prefixes and one
+exact private key. Its `Principal: "*"` selector applied to the tested tenant requests. The
+final probe completed 53 recorded operations with 21 expected denials. Each denied SDK request
+returned HTTP 403 with `AccessDenied`. Protected overwrites, new objects, current and version
+removal, server-side copy, tag changes, and ACL changes were blocked. New multipart uploads,
+additional parts, and completion of an upload started before the fence were also blocked.
+Authenticated reads still returned exact bytes through the cluster and public West endpoints.
+An unrelated write succeeded during the fence. Normal protected writes succeeded after removal.
+
+The same valid public-endpoint signed PUT returned HTTP 200 before the fence, HTTP 403 with
+`AccessDenied` during it, and HTTP 200 after removal. The signature and request stayed the
+same. This verifies policy enforcement on a request signed before the fence. No credential
+values or signed URLs were retained in the evidence.
+
+Cleanup verified owner identity, the exact test policy, allowed object keys, probe metadata,
+and content hashes. It removed only test-owned versions and the incomplete multipart upload,
+then confirmed bucket absence. The final probe removed eight verified versions. Both earlier
+probe buckets were also removed. All three temporary buckets are absent.
+
+The production policy retains its two statements and SHA-256
+`2757f18f04eb3751179a90a201add7fa4c1301b5166e6b8c2942fe70b9d994d7`. Production ownership and
+versioning match the baseline. All 36 Deployment, 31 CronJob, six StatefulSet, and 48 PVC
+identities and specs remain unchanged. File schedules stay suspended. Intake and sorted content
+checks remain active. No production fence was applied and no source writer was stopped.
+
+This qualification covers the tested S3 operations and endpoints. It does not establish old
+filesystem-process shutdown or a quiescent production source. Before a production fence,
+complete staging checks and stop relevant writers through their normal controls. Refresh the
+production policy, ownership, and exact source scope. Preserve existing policy statements and
+verify reads and denied writes after the change. Reconcile migration-ticket objects within the
+intake inventory. Keep final source reconciliation, application cutover, and natural sorter and
+sync acceptance open.
+
+Private probe code, results, baseline hashes, cleanup, and unchanged-state evidence is in:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-west-s3-fence-20261006T162238Z`.
+
+### Exact production scope qualification
+
+A second qualification used all 217 exact CVAT keys from the immutable staging scope. The
+production fence candidate preserves both existing policy statements and adds one deny
+statement. Its 219 resources cover `IHV_UPLOAD/*`, `IHV/SORTED/*`, and the 217 private keys.
+The candidate is 25,219 bytes, with SHA-256
+`a7a52563b62d1ecbb0bfb89ae1e008e90383c061c52d9a6b224a5c9a12dc9548`. It was not applied.
+
+[Amazon S3 documents a 20 KB policy limit](https://docs.aws.amazon.com/AmazonS3/latest/userguide/add-bucket-policy.html).
+The deployed West service accepted the larger policy in an isolated bucket. The test retained
+both existing statements with test-bucket resource names. Its longer bucket name increased
+policy size to 31,232 bytes. This live result qualifies the tested West service, not Amazon S3
+or an untested policy size.
+
+The probe completed 273 recorded operations with 238 expected denials. All 217 exact private
+keys rejected writes with HTTP 403 and `AccessDenied`. An unreferenced neighboring private key
+remained writable and readable. The earlier read, signed-request, version, metadata, and
+multipart checks also passed. Cleanup removed nine verified versions and one incomplete
+multipart upload, then confirmed bucket absence. No production objects or policy changed.
+Production owner, versioning, workload specs, and claim identities match the earlier
+checkpoint.
+
+Both downloaded-content checkers remain active. Their read counters increased by 5.47 GB and
+15.69 GB during a 30.45-second sample. These counters prove process activity, not matched
+content or a completion percentage. No source writer stopped, and file CronJobs remain paused.
+
+Complete the content checks before stopping source writers. Refresh policy identity and the
+exact CVAT references before a production fence. Rebuild the candidate if either source
+changes. Verify live reads and denied writes before final inventories and reconciliation. Keep
+consumer cutover and natural sorter and sync acceptance open.
+
+Private candidate, scope identity, probe results, cleanup, checker activity, and
+unchanged-state evidence is in:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-west-fence-scope-20261006T170514Z`.
+
+## Source reconciliation gate
+
+The [inventory comparison tool](recovery/compare_s3_inventories.py) compares complete
+size/ETag/key CSV files from the existing inventory command. It records input SHA-256 values
+and every added, removed, or changed key. It rejects duplicate keys, missing identities,
+incomplete `.tmp` files, and objects outside the selected prefix. Exit zero means the source
+metadata matches. Exit one means source drift. Exit two means invalid input. Matching metadata
+does not prove destination content, writer shutdown, or a frozen source.
+
+Use the same bucket, endpoint, and exact prefix for both listings. Keep source credentials in
+the existing environment. Require staging completion and downloaded-content checks before final
+acceptance. Stop relevant source writers through their normal controls before the final
+listings. Preserve their original settings for rollback.
+
+```bash
+MIGRATION_EVIDENCE=/private/path/to/migration-evidence
+python storage/recovery/inventory_live_s3_objects.py \
+  --bucket ihv-cenic --endpoint-url https://s3-west.nrp-nautilus.io \
+  --prefix IHV_UPLOAD/ --output "$MIGRATION_EVIDENCE/intake-final.csv"
+python storage/recovery/compare_s3_inventories.py \
+  --before "$MIGRATION_EVIDENCE/intake-current.csv" \
+  --after "$MIGRATION_EVIDENCE/intake-final.csv" \
+  --prefix IHV_UPLOAD/ --output "$MIGRATION_EVIDENCE/intake-reconciliation.json"
+```
+
+Repeat those commands for `IHV/SORTED/` with the sorted inventory paths. Inspect the report and
+command exit status. Reconcile every reported change before accepting the candidate. Refresh
+CVAT database references and authenticated metadata for their exact private objects. Keep the
+full downloaded-content checks and consumer permission checks as separate requirements.
+
+The paused WebDAV, sorter, sync, and health controllers depend only on the shared-media claim.
+Seven CVAT Deployments also require the separate backend claim. The consensus, quality-report,
+and webhook workers have only the shared-media mount. Their claim list alone does not establish
+usable CVAT dependencies. Keep all CVAT controllers paused until backend-file recovery and
+application acceptance pass.
+
+A fresh October 5 checkpoint found six added intake objects, totaling 4,424 bytes. All six are
+Dagster compute-log objects. The comparison returned exit one. It found no changed or removed
+intake objects. All 243,126 sorted-object identities matched, with exit zero. Both complete
+listings and comparison reports are retained in private evidence. These listings ran while
+source writers remained active. They are not final cutover inventories. Reconcile the additions
+and any later changes after staging completes.
+
+Private checkpoint evidence is in
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-05-west-reconcile-20261006T045952Z/`.
 
 ## Required migration sequence
 

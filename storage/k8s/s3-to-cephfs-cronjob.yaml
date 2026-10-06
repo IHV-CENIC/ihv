@@ -57,6 +57,7 @@ metadata:
   namespace: ihv-cenic
 spec:
   schedule: "0 2 * * *"
+  startingDeadlineSeconds: 3600
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
@@ -504,6 +505,7 @@ metadata:
     app: ihv-cephfs-free-space-health
 spec:
   schedule: "0 * * * *"
+  startingDeadlineSeconds: 300
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3

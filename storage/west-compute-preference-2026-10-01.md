@@ -293,3 +293,60 @@ Final garbage collection removed the CSV blob and replaced commit from the local
 database. All other branch, remote, stash, and checkpoint references remain unchanged. Git
 object storage is now 605.50 MiB, with zero garbage files. The final repository lint run
 passed. Both review axes passed. No runtime source changed, so no rebuild or reload was needed.
+
+## October 5 late execution checkpoint
+
+The 21:24 Pacific inventory again verifies 23 normal controllers with 38 Ready Pods on West.
+All 25 normal CronJob templates retain West placement. Twenty-four retained successful Jobs
+have successful Pods on West. Regional copies retain their independent placement.
+
+Sync, sorter, health, Pacific ODM backup, and the CVAT import autoscaler remain suspended. All
+11 paused file Deployments remain at zero replicas. No retained Job or Pod mounts
+`ihv-data-cephfs` or `cvat-backend-data`. Their absence does not prove old-process shutdown or
+storage recovery. No sync Lease is present. Both candidate West file claims remain absent. All
+47 claims in `ihv-cenic` and 61 in `nrp-thingsboard` match the earlier inventory by name and
+UID. No live resource changed.
+
+The task remains in progress. Follow the saved resume requirements after verified file recovery
+or West migration. Then verify successful natural sorter and sync runs. This checkpoint did not
+start a file probe, resume a schedule, or supply new file-read evidence.
+
+The 21:20 Pacific PurpleAir Job retained a failed attempt on
+`k8s-chase-ci-02.calit2.optiputer.net`. Its log reports `urlopen error [Errno -3] Try again`.
+The retry completed on `nautilus-it-cpu11.fullerton.edu` with exit zero. Both nodes are on
+West. Retry success does not establish the cause. A separate root TODO records bounded DNS and
+source-request diagnosis.
+
+Private inventories, placement assertions, the failed log, and the immutable slice baseline are
+in `/Users/josephording/Downloads/ihv-health-evidence/2026-10-05-west-task-20261006T042439Z/`.
+
+## October 5 paired file-recovery checks
+
+The original shared-file claim still fails fresh startup. Read-only Jobs tested
+`ihv-data-cephfs` on Haosu and Fullerton in West. Both reached their 180-second deadlines. No
+application start was observed. Their CSI events report mount timeouts and an existing
+operation for the original volume ID.
+
+Matching controls used `ihv-data-cephfs-west-v1` on those same nodes. Each pair kept the same
+pinned Python image, script, UID 1000, resources, and read-only settings. Both West controls
+completed with exit zero. They listed the volume root and intake directory, then read a 64 KiB
+intake-file sample. Both sample hashes matched an independent authenticated S3 range read. This
+verifies fresh directory and sample access. It does not verify the whole file or complete
+migration.
+
+The two-node result supports a failure tied to the original storage path. It does not identify
+the underlying Ceph, network, or CSI cause. The legacy Pacific recovery TODO retains that
+investigation. No node exclusion changed. The failed probes and their events remain available
+as evidence.
+
+The West staging copy remains active. Full copy verification, source reconciliation, consumer
+permissions, cutover, and natural sorter and sync results remain open. All original claims and
+production pause settings remain unchanged. The successful control probes received normal
+guarded deletion after evidence capture. Both failed source Jobs remain retained. Their Pods
+followed normal deadline termination. No claim or production controller was deleted by this
+slice.
+
+Private definitions, admitted objects, Pod states, CSI events, control logs, independent sample
+proof, and the slice baseline are in:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-05-pacific-recheck-20261006T051417Z/`.
