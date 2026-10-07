@@ -87,7 +87,10 @@ identifies a current service blocker.
   [notebook migration record](storage/west-primary-file-migration.md#october-6-notebook-shared-media-defaults-and-natural-mirror-acceptance).
   See the
   [sorter resume and paired backend check](storage/west-primary-file-migration.md#october-6-sorter-resume-and-paired-backend-check)
-  for the remaining acceptance requirements.
+  for the earlier acceptance requirements. A fresh Pacific-local probe also fails while its
+  West control passes on the same Hawaii node. The expanded S3 search does not qualify a
+  complete backend backup. See the
+  [latest source check](storage/west-primary-file-migration.md#october-7-backend-source-qualification).
 
 <!-- working-on: Restore persistent notebook homes for the YOLO and SAM3 profiles. -->
 
@@ -209,14 +212,15 @@ identifies a current service blocker.
 
 - [ ] Migrate CVAT's active backend files to West storage with independent regional backups.
       Preserve writable data, keys, logs, and task references. A bounded read through the
-      existing server timed out on October 4. Fresh October 6 mount checks fail while a matched
-      West control passes. Obtain a complete readable source or verified backup before copying.
-      Quiesce writers for final reconciliation, verify exact bytes and ownership, then switch
-      all backend consumers through the maintained Helm deployment. Remove unnecessary remote
-      media mounts from worker startup. Verify annotation, import, export, quality, consensus,
-      webhooks, and a mirror-outage restart before completion. The candidate West claims passed
-      server dry-run only. See the
-      [source qualification record](storage/west-primary-file-migration.md#october-6-sorter-resume-and-paired-backend-check).
+      existing server timed out on October 4. Fresh October 6 and October 7 mount checks fail
+      while matched West controls pass, including one on a Pacific node. The expanded S3 search
+      does not qualify a complete backend backup. Obtain a complete readable source or verified
+      backup before copying. Quiesce writers for final reconciliation, verify exact bytes and
+      ownership, then switch all backend consumers through the maintained Helm deployment.
+      Remove unnecessary remote media mounts from worker startup. Verify annotation, import,
+      export, quality, consensus, webhooks, and a mirror-outage restart before completion. The
+      candidate West claims passed server dry-run only. See the
+      [source qualification record](storage/west-primary-file-migration.md#october-7-backend-source-qualification).
 
 - [ ] Prepare West primary storage and independent database, object, and filesystem replicas.
       See the [remaining workload inventory](storage/regional-workload-inventory.md). Map and

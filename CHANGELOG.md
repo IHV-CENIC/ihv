@@ -2,6 +2,12 @@
 
 ## 2026-10-07
 
+- Recheck CVAT backend reads from Pacific with a passing West control on the same Hawaii node.
+  Retain the CSI mount failure and complete scoped S3 backup listings. Preserve all claims and
+  production settings. Keep backend migration and authenticated notebook acceptance open. See
+  the
+  [source qualification record](storage/west-primary-file-migration.md#october-7-backend-source-qualification).
+
 - Resume the sorter after verified node reboot and fresh West media and PostGIS preflight.
   Preserve its schedule, images, resources, and claim. Reproduce the Pacific backend mount
   blocker with a passing West control. Verify natural West sorting of all 91 sets and fresh

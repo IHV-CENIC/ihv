@@ -1,6 +1,6 @@
 # West primary file migration
 
-Status: incomplete, October 6, 2026. West is the required default for all active primary
+Status: incomplete, October 7, 2026. West is the required default for all active primary
 storage. Other pools provide mirrors and backups. CVAT backend recovery and full-profile
 acceptance remain open under the [regional storage policy](regional-storage-policy.md). Root
 [TODO](../TODO.md) owns the implementation tasks.
@@ -679,6 +679,58 @@ direnv exec . make lint build test
 
 The private evidence directory above retains both gate logs, focused-test timing, and exact
 remaining acceptance requirements.
+
+## October 7 backend source qualification
+
+A fresh Pacific-local read did not qualify the backend source. Normal Pacific scheduling placed
+`ihv-local-pacific-read-20261007` on `fiona.its.hawaii.edu`. The claim attached, but CSI
+reported a mount timeout and an existing operation for its volume. No reader startup was
+observed. The Job reached its 180-second deadline at `2026-10-07T08:34:56Z` and reported Failed
+at `2026-10-07T08:34:58Z`.
+
+The West control, `ihv-local-west-control-20261007`, completed on the same Hawaii node at
+`2026-10-07T08:32:49Z`. Both probes used the same pinned BusyBox image, UID 1000, read-only
+command, and 1 CPU/2 GiB requests and limits. The control read all four West root entries and
+exited zero. This result verifies that the node and image can read the West claim. Pacific
+placement did not remove the backend mount blocker in this check. The underlying storage cause
+remains unproven. A root-directory read does not establish full copied-content acceptance.
+
+Earlier probes pinned to Guam could not schedule because the node lacked a free CPU. Both
+reached their deadlines without node assignment. They provide scheduling evidence only. The
+later Pacific probe kept the resource requests and used normal regional scheduling. Failed Jobs
+remain retained. The successful West control's definition, Pod, logs, and events are archived.
+Normal deletion used its UID and resource-version guards.
+
+Complete authenticated S3 listings inspected these scopes on the public West endpoint:
+
+| Bucket         | Scope                                                            | Finding                                                                           |
+| -------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `ihv-cenic`    | Root, `_cvat/`, and `_cvat/backups/`                             | One task annotation export under the backup prefix                                |
+| `ihv-cenic`    | `_backups/`                                                      | ChirpStack and alert-audit prefixes                                               |
+| `ihv-cenic`    | `IHV/BACKUPS/`                                                   | Direct ODM state prefix                                                           |
+| `ihv-cenic`    | `backup/`, `backups/`, `cvat/`, and `IHV_UPLOAD` backup prefixes | No entries                                                                        |
+| `ihv-cenic-s3` | Root, `_cvat/`, and `_backups/`                                  | Media prefixes at root, with no entries in either inspected CVAT or backup prefix |
+
+The complete recursive `_cvat/backups/` listing contains only
+`task15-yolo-trial-20260927/annotations.json.gz`, at 6,277,728 bytes. It does not contain the
+complete backend data, keys, and logs. These scoped findings do not prove that no backup exists
+in another region, prefix, local directory, or external system. Other sources remain
+unverified.
+
+The live Deployment and CronJob inventory found seven Deployments that mount the backend claim.
+All seven have zero replicas. No inspected CronJob mounts that claim. This inventory does not
+cover other workload kinds or external backup systems. All 48 claim identities and
+specifications, 19 relevant Deployment specifications, and five relevant CronJob specifications
+match the slice baseline. Production configuration remains unchanged.
+
+Keep CVAT paused and preserve its backend claim. Obtain a complete readable source or verified
+backup before copying to West. Then verify application work and authenticated YOLO/SAM3 startup
+and restart persistence. No claim cutover or notebook acceptance is complete in this slice.
+
+Private source listings, probe definitions, Pod observations, CSI events, preservation checks,
+and immutable baselines are in:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-07-cvat-source-20261007T082623Z`.
 
 ## Source reconciliation gate
 
