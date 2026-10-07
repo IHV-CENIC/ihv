@@ -595,6 +595,91 @@ are in:
 
 `/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-west-migration-task-20261007T050240Z/`.
 
+## October 6 sorter resume and paired backend check
+
+The former sorter Pod was assigned to `cph-dgx-node9.humboldt.edu`. A fresh Prometheus sample
+reports `node_boot_time_seconds` as `1791223994`, or `2026-10-05T18:13:14Z`. The node reports
+Ready with fresh heartbeats and boot ID `3c941547-c971-4a53-a48c-e87481e9a003`. This reboot
+occurred after the old Job's October 2 deadline and October 4 deletion request. It establishes
+that the original process ended. Earlier Pod absence alone did not establish termination.
+
+Job `ihv-west-sorter-preflight-20261007` passed on Haosu at `2026-10-07T06:48:54Z`. It used the
+deployed sorter image, resources, West claim, and database Secret references. Its changed
+command performed only source reads and a local boundary export. The read-only intake directory
+had six immediate entries. PostGIS exported all 39 boundaries into a 41,230-byte KML file. Both
+containers exited zero. This preflight did not run sorting or publish reports.
+
+The guarded resume changed only `spec.suspend` from true to false. The server dry run and live
+readback match that exact change. No prior sorter Pod or active sorter Job remained. The sync
+Lease was absent. The CronJob retains `Forbid`, its one-hour start deadline, West media claim,
+images, and resources. Its schedule remains 01:00 in `America/Los_Angeles`. The natural run's
+completion and report readback are recorded below. CVAT and notebook acceptance remain open.
+
+Paired read-only Jobs used the same UID 1000 command, pinned image, resources, and node,
+`exp-19-10.sdsc.optiputer.net`. Only their claim and diagnostic identities differed. The West
+control completed at `2026-10-07T06:49:28Z`. The Pacific backend probe could attach its volume,
+but CSI mount events reported a timeout and an existing operation for that volume. It did not
+start its container. Its Job failed at the 180-second deadline, `2026-10-07T06:52:23Z`. The
+failed Job and its captured Pod and CSI evidence remain retained. Both successful diagnostic
+Jobs were archived and removed with UID and version guards. This comparison isolates a Pacific
+claim mount blocker in this check. It does not identify the underlying storage cause or prove
+complete backend source readability.
+
+Keep CVAT backend consumers paused and preserve `cvat-backend-data`. Obtain a complete readable
+source or verified backup before copying its writable data, keys, and logs to West. Then verify
+CVAT application work and authenticated YOLO/SAM3 startup and restart persistence. The West
+control's directory read does not replace the earlier downloaded-content checks.
+
+Scoped S3 discovery under `_cvat/backups/` found one 6,277,728-byte annotation backup for
+task 15. That annotation export does not qualify a complete backend source with writable files,
+keys, and logs. The current tenant identity cannot list VolumeSnapshots. Other backup scopes
+remain unverified.
+
+Private baselines, boot evidence, guarded patches, Job definitions, logs, and CSI events are
+in:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-west-task-20261007T064559Z/`.
+
+## October 7 natural sorter acceptance
+
+Job `ihv-sort-unsorted-nightly-29856000` completed at `2026-10-07T08:06:26Z` on
+`node-2-7.sdsc.optiputer.net` in West. Its CronJob owner UID and scheduled timestamp match the
+original 01:00 Pacific schedule. The Pod mounted `ihv-data-cephfs-west-v1`. Both containers
+exited zero. Job, Pod, logs, and CSI events remain archived in the private evidence directory.
+
+Authenticated S3 downloads verified all three fresh reports by complete byte count and SHA-256.
+The structured report contains 84,439 inventory entries: 83,984 files and 455 directories. Its
+processing summary handles all 91 sets, with no reused sets or set errors. The progress report
+declares `completed` with 91 of 91 sets processed. These results establish successful natural
+sorting and report publication. CVAT and full notebook acceptance remain open until backend
+recovery.
+
+## October 7 validation timeout and recheck
+
+The command `direnv exec . make lint build test` passed lint, all three Mypy groups, frontend
+typecheck/build, JavaScript tests, and shell tests. The Python suite then stopped at
+`test_negative_contracts[odm_protocol_writes-read-only]`. Its Mypy subprocess exceeded the
+existing 120-second deadline. Pytest reported one failure, 2,950 passes, and 30 skips. The
+remaining Python tests and all Dagster tests did not run.
+
+The unchanged focused test passed in 26.87 seconds. Total command time was 34.16 seconds, with
+3.83 seconds of user CPU time and 3.21 seconds of system CPU time. Host contention, cache
+state, and fixture behavior remain candidate causes. This retry establishes recovery only. A
+separate Maintenance task retains the timing investigation. No timeout, typing assertion, or
+source code changed. The unchanged full gate now passes lint, build, JavaScript tests, and
+shell tests. It also passes 4,522 main Python tests and 148 Dagster tests, with 38 main-suite
+skips. The successful rerun establishes recovery and complete current validation. The separate
+Maintenance task retains cause investigation.
+
+```bash
+direnv exec . .venv/bin/python -m pytest -W error \
+  'tests/test_negative_type_contracts.py::test_negative_contracts[odm_protocol_writes-read-only]'
+direnv exec . make lint build test
+```
+
+The private evidence directory above retains both gate logs, focused-test timing, and exact
+remaining acceptance requirements.
+
 ## Source reconciliation gate
 
 The [inventory comparison tool](recovery/compare_s3_inventories.py) compares complete

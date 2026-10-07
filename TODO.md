@@ -73,17 +73,21 @@ identifies a current service blocker.
   repair and fresh UID 1000 content checks. Sorted and referenced CVAT identities match. All 14
   paused shared-claim consumers now reference West. Production WebDAV passes authenticated
   HTTPS reads and writes, including Studio access through UniFi Teleport. Source writers and
-  the sync and health schedules are restored. The sorter retains its West claim but stays
-  suspended until old runtime termination is verified. No sorter Job started during the brief
-  resume. The natural mirror completed intake sync and sorted-media copy. Both main containers
-  exited zero, and the Lease was released. The natural capacity check passed with about 2.86 TB
-  free. The live Hub now deploys West shared-media defaults for all 19 profiles. A fresh UID
-  1000 notebook reader matches both source files and verifies a read-only mount. Keep CVAT
-  paused for backend recovery and application acceptance. A fresh read-only backend probe
-  reached its 180-second deadline with CSI mount errors. Preserve its failed Job. Verify sorter
-  runtime termination and its natural run. Keep YOLO and SAM3 full-profile acceptance open. See
-  the
+  the sync and health schedules are restored. The sorter now resumes after verified node reboot
+  and a fresh read-only storage and PostGIS preflight. Its 01:00 Pacific schedule, resources,
+  image, and West claim remain unchanged. Its natural West run passes all 91 sets and fresh
+  readback of all three reports. The natural mirror completed intake sync and sorted-media
+  copy. Both main containers exited zero, and the Lease was released. The natural capacity
+  check passed with about 2.86 TB free. The live Hub now deploys West shared-media defaults for
+  all 19 profiles. A fresh UID 1000 notebook reader matches both source files and verifies a
+  read-only mount. Keep CVAT paused for backend recovery and application acceptance. A fresh
+  read-only backend probe reached its 180-second deadline with CSI mount errors. A paired check
+  reproduces the Pacific mount failure while the West control passes on the same node. Preserve
+  the failed Jobs. Keep YOLO and SAM3 full-profile acceptance open. See the
   [notebook migration record](storage/west-primary-file-migration.md#october-6-notebook-shared-media-defaults-and-natural-mirror-acceptance).
+  See the
+  [sorter resume and paired backend check](storage/west-primary-file-migration.md#october-6-sorter-resume-and-paired-backend-check)
+  for the remaining acceptance requirements.
 
 <!-- working-on: Restore persistent notebook homes for the YOLO and SAM3 profiles. -->
 
@@ -92,8 +96,8 @@ identifies a current service blocker.
   verifies both home claims at `/home/jovyan`. Shared mounts, images, resources, and
   credentials match the baseline. Hub revision 34 is Ready, and all 19 deployed profile
   specifications match the candidate. Verify restart persistence through an authenticated user
-  server after backend recovery. Complete `direnv exec . make lint build test` after host
-  contention clears. See the
+  server after backend recovery. The complete `direnv exec . make lint build test` rerun now
+  passes. The original type-contract timeout has a separate Maintenance task. See the
   [home storage repair](storage/west-primary-file-migration.md#october-6-notebook-home-storage-repair).
 
 - [/] Finish West compute preference for normal sensor, backup, and monitoring workloads. The
@@ -102,9 +106,10 @@ identifies a current service blocker.
   West Pods. The deployed node registry has zero reviews due. Regional mirrors keep independent
   placement. Preserve hardware constraints, quorum, and PVC identities. Sync, sorter, and
   filesystem health now reference the verified West shared-media claim. Sync and health are
-  active. The natural intake-plus-sorted sync now passes. Keep the sorter suspended until old
-  runtime termination is verified. Then verify its successful natural run before closing this
-  task. Follow the
+  active. The natural intake-plus-sorted sync now passes. The sorter now resumes after verified
+  node reboot and a fresh storage and PostGIS preflight. Its natural West run now passes all 91
+  sets and report readback. Refresh the normal-controller placement audit before closeout.
+  Follow the
   [resume requirements](k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md#resume-after-verified-recovery).
   See the
   [placement record](storage/west-compute-preference-2026-10-01.md#october-5-evening-placement-audit)
@@ -204,13 +209,14 @@ identifies a current service blocker.
 
 - [ ] Migrate CVAT's active backend files to West storage with independent regional backups.
       Preserve writable data, keys, logs, and task references. A bounded read through the
-      existing server timed out on October 4. Obtain a complete readable source or verified
-      backup before copying. Quiesce writers for final reconciliation, verify exact bytes and
-      ownership, then switch all backend consumers through the maintained Helm deployment.
-      Remove unnecessary remote media mounts from worker startup. Verify annotation, import,
-      export, quality, consensus, webhooks, and a mirror-outage restart before completion. The
-      candidate West claims passed server dry-run only. See the
-      [file migration plan](storage/west-primary-file-migration.md).
+      existing server timed out on October 4. Fresh October 6 mount checks fail while a matched
+      West control passes. Obtain a complete readable source or verified backup before copying.
+      Quiesce writers for final reconciliation, verify exact bytes and ownership, then switch
+      all backend consumers through the maintained Helm deployment. Remove unnecessary remote
+      media mounts from worker startup. Verify annotation, import, export, quality, consensus,
+      webhooks, and a mirror-outage restart before completion. The candidate West claims passed
+      server dry-run only. See the
+      [source qualification record](storage/west-primary-file-migration.md#october-6-sorter-resume-and-paired-backend-check).
 
 - [ ] Prepare West primary storage and independent database, object, and filesystem replicas.
       See the [remaining workload inventory](storage/regional-workload-inventory.md). Map and
@@ -361,6 +367,13 @@ identifies a current service blocker.
       the same major version for physical replication does not justify an old patch.
 
 ### Maintenance Tasks
+
+- [ ] Diagnose the negative type-contract Mypy timeout. `direnv exec . make lint build test`
+      passed lint and build, then stopped when `odm_protocol_writes` exceeded its 120-second
+      Mypy deadline. The focused rerun passed unchanged. The full gate rerun also passes.
+      Compare host contention, cache state, and fixture behavior before claiming a cause.
+      Preserve the deadline and typing assertions. See the
+      [validation record](storage/west-primary-file-migration.md#october-7-validation-timeout-and-recheck).
 
 - [ ] Diagnose the CVAT TLS-health Job's deadline failure after a successful Pod exit. Job
       `cvat-postgres-tls-health-29855760` reports `DeadlineExceeded`. Its Pod on

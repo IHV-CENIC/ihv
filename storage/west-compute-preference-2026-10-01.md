@@ -350,3 +350,13 @@ Private definitions, admitted objects, Pod states, CSI events, control logs, ind
 proof, and the slice baseline are in:
 
 `/Users/josephording/Downloads/ihv-health-evidence/2026-10-05-pacific-recheck-20261006T051417Z/`.
+
+## October 6 sorter resume checkpoint
+
+The former sorter node rebooted after its old Job's deadline and deletion request. A fresh
+sorter-image Job now passes read-only West intake access and exports all 39 PostGIS boundaries.
+The guarded resume changes only the CronJob's suspension field. It preserves the 01:00 Pacific
+schedule, resources, images, claim, and West preference. This preflight does not establish
+successful sorting. The later natural West run passes all 91 sets and fresh report readback.
+Refresh the normal-controller placement audit before closeout. See the
+[resume record](west-primary-file-migration.md#october-6-sorter-resume-and-paired-backend-check).

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-10-07
+
+- Resume the sorter after verified node reboot and fresh West media and PostGIS preflight.
+  Preserve its schedule, images, resources, and claim. Reproduce the Pacific backend mount
+  blocker with a passing West control. Verify natural West sorting of all 91 sets and fresh
+  report readback. Complete the unchanged repository gate rerun. Retain the original timeout
+  for cause investigation. Keep CVAT and notebook application acceptance open. See the
+  [resume record](storage/west-primary-file-migration.md#october-6-sorter-resume-and-paired-backend-check).
+
 ## 2026-10-06
 
 - Repair YOLO and SAM3 home storage with dictionary volume overrides. Verify all 19 generated

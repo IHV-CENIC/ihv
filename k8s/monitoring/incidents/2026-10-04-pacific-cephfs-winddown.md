@@ -95,6 +95,14 @@ local and S3 success does not establish delivery to CephFS.
 
 ## Resume after verified recovery
 
+The October 6 shared-media recovery now permits sorter resumption. The old sorter node rebooted
+after the deadline and deletion request. A fresh sorter-image Job passes read-only West media
+access and PostGIS boundary export. The guarded patch resumes its unchanged 01:00 Pacific
+schedule. Its October 7 natural West run passes all 91 sets and report readback. Keep CVAT
+backend consumers paused because a paired fresh probe still fails to mount their Pacific claim.
+See the
+[current resume record](../../../storage/west-primary-file-migration.md#october-6-sorter-resume-and-paired-backend-check).
+
 Keep the current holds until recovery is verified. Do not treat the healthy block replicas as
 CephFS recovery evidence. Require a fresh read-only file consumer to mount and complete bounded
 directory and file reads with retained CSI events. A new health Job must complete. Check old
