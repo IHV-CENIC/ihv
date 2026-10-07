@@ -545,7 +545,7 @@ allow full-resolution SAM3 prompts to finish.
 Its init container reads `_cvat/models/sam3/` through the namespace `s3-credentials` Secret
 into node-local ephemeral storage. This avoids an RBD model-cache bottleneck during cross-node
 startup. The running SAM3 process retains those S3 credentials and has read-only CephFS access
-to `ihv-data-cephfs-west-v1` at `/data/ihv` and `cvat-backend-data` at `/data/cvat`.
+to `ihv-data-cephfs-west-v1` at `/data/ihv` and `cvat-backend-data-west-v1` at `/data/cvat`.
 
 The direct YOLO26 services in [k8s/cvat-yolo26-shims.yaml](k8s/cvat-yolo26-shims.yaml) are
 `detector` functions and start at zero replicas. The semantic trial uses the same 11 labels as
@@ -741,7 +741,7 @@ line retains compatibility with the profile Turing GPU scheduling boundary.
 
 - `/home/shared/ihv-data` -> `ihv-data-cephfs-west-v1`, read-only IHV field data mirrored from
   S3
-- `/home/shared/cvat-data` -> `cvat-backend-data`, read-only CVAT backend shared data
+- `/home/shared/cvat-data` -> `cvat-backend-data-west-v1`, read-only CVAT backend shared data
 
 Build and publish the profile image:
 

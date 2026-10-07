@@ -107,7 +107,7 @@ spec:
         claimName: ihv-data-cephfs-west-v1
     - name: cvat-backend-data
       persistentVolumeClaim:
-        claimName: cvat-backend-data
+        claimName: cvat-backend-data-west-v1
     - name: huggingface-token
       secret:
         secretName: huggingface-token

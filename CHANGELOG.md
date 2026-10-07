@@ -2,6 +2,13 @@
 
 ## 2026-10-07
 
+- Copy and verify CVAT backend files on West, retain the Pacific claim, and verify independent
+  encrypted regional snapshots. Deploy the existing-claim Helm support and switch CVAT, YOLO,
+  SAM3, and both probes to West. Restore CVAT workers and verify application canary operations.
+  Require supported West GPUs for both notebook profiles and verify actual CUDA execution. Keep
+  remaining migration gates open. See the
+  [backend cutover record](storage/west-primary-file-migration.md#october-7-backend-recovery-and-west-cutover).
+
 - Align the main, notebook, and YOLO guides with the West shared-media claim. Replace export
   extraction into read-only storage with a runnable notebook-home procedure. Select the copied
   YAML in the current kernel and resolve dataset and image-list paths. Track the packaged

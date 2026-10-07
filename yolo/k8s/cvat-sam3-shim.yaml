@@ -196,7 +196,7 @@ spec:
             readOnly: true
         - name: cvat-data
           persistentVolumeClaim:
-            claimName: cvat-backend-data
+            claimName: cvat-backend-data-west-v1
             readOnly: true
         - name: dshm
           emptyDir:

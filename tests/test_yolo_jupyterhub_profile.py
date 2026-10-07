@@ -98,6 +98,60 @@ def test_gpu_profiles_extend_inherited_home_storage() -> None:
             assert all(value["name"] == key for key, value in override[setting].items())
 
 
+def test_gpu_profiles_reject_unsupported_devices_without_relaxing_west_placement() -> None:
+    """Exercise both Kubernetes affinity branches against observed GPU architectures."""
+    config = _load_yaml(REPO_ROOT / "notebooks" / "config.yaml")["singleuser"]
+
+    def matches(term: dict[str, Any], labels: dict[str, str]) -> bool:
+        for expression in term["matchExpressions"]:
+            value = labels.get(expression["key"])
+            if value is None:
+                return False
+            if expression["operator"] == "In":
+                if value not in expression["values"]:
+                    return False
+            elif expression["operator"] == "NotIn":
+                if value in expression["values"]:
+                    return False
+            elif expression["operator"] == "Gt":
+                if int(value) <= int(expression["values"][0]):
+                    return False
+            else:
+                raise AssertionError("Unsupported affinity operator")
+        return True
+
+    cases = [(5, 2, False), (6, 1, False), (7, 0, False), (7, 5, True)]
+    cases += [(8, 0, True), (8, 6, True), (8, 9, True), (9, 0, True), (12, 0, True)]
+    for profile in ("YOLO", "SAM3"):
+        terms = _profile(profile)["kubespawner_override"].get(
+            "node_affinity_required", config["extraNodeAffinity"]["required"]
+        )
+        for major, minor, supported in cases:
+            for region in ("us-west", "us-east"):
+                labels = {
+                    "kubernetes.io/hostname": "healthy-gpu.example",
+                    "topology.kubernetes.io/region": region,
+                    "nvidia.com/gpu.compute.major": str(major),
+                    "nvidia.com/gpu.compute.minor": str(minor),
+                }
+                accepted = any(matches(term, labels) for term in terms)
+                assert accepted == (supported and region == "us-west"), (
+                    profile,
+                    labels,
+                )
+        assert not any(
+            matches(term, {"topology.kubernetes.io/region": "us-west"}) for term in terms
+        )
+        for major, minor in [(7, 5), (8, 9)]:
+            bad_node = {
+                "kubernetes.io/hostname": "nautilus-it-gpu05.fullerton.edu",
+                "topology.kubernetes.io/region": "us-west",
+                "nvidia.com/gpu.compute.major": str(major),
+                "nvidia.com/gpu.compute.minor": str(minor),
+            }
+            assert not any(matches(term, bad_node) for term in terms), profile
+
+
 def test_all_profiles_use_west_shared_media_read_only() -> None:
     """Check inherited and explicit mounts without moving notebook home storage."""
     config = _load_yaml(REPO_ROOT / "notebooks" / "config.yaml")["singleuser"]
@@ -218,7 +272,7 @@ def test_yolo_profile_mounts_cvat_and_ihv_data() -> None:
     }
     assert claims == {
         "ihv-data-cephfs": "ihv-data-cephfs-west-v1",
-        "cvat-backend-data": "cvat-backend-data",
+        "cvat-backend-data": "cvat-backend-data-west-v1",
     }
     mounts = {mount["name"]: mount for mount in volume_mounts}
     assert mounts["ihv-data-cephfs"]["mountPath"] == "/home/shared/ihv-data"
@@ -285,7 +339,7 @@ def test_sam3_profile_mounts_data_and_hf_token() -> None:
     }
     assert claims == {
         "ihv-data-cephfs": "ihv-data-cephfs-west-v1",
-        "cvat-backend-data": "cvat-backend-data",
+        "cvat-backend-data": "cvat-backend-data-west-v1",
     }
     secrets = {
         volume["name"]: volume["secret"]["secretName"]
@@ -461,7 +515,7 @@ def test_yolo_build_and_check_manifests_use_profile_image_and_mounts() -> None:
         for volume in check_pod["spec"]["volumes"]
     }
     assert claims["ihv-data-cephfs"] == "ihv-data-cephfs-west-v1"
-    assert claims["cvat-backend-data"] == "cvat-backend-data"
+    assert claims["cvat-backend-data"] == "cvat-backend-data-west-v1"
 
 
 def test_sam3_build_and_check_manifests_use_profile_image_mounts_and_token() -> None:
@@ -492,7 +546,7 @@ def test_sam3_build_and_check_manifests_use_profile_image_mounts_and_token() -> 
         if "persistentVolumeClaim" in volume
     }
     assert claims["ihv-data-cephfs"] == "ihv-data-cephfs-west-v1"
-    assert claims["cvat-backend-data"] == "cvat-backend-data"
+    assert claims["cvat-backend-data"] == "cvat-backend-data-west-v1"
     secrets = {
         volume["name"]: volume["secret"]["secretName"]
         for volume in check_pod["spec"]["volumes"]

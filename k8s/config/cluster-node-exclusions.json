@@ -132,6 +132,7 @@
       "hcc-chase-shor-c4705.unl.edu"
     ],
     "weather-gov": ["nautilus-ext-gpu01.fullerton.edu"],
+    "notebook-gpu": ["nautilus-it-gpu05.fullerton.edu"],
     "sam3-gpu": ["hcc-nrp-shor-c5809.unl.edu", "hcc-nrp-shor-c6017.unl.edu"],
     "sam3-dirt": ["node-1-1.sdsc.optiputer.net"],
     "map-postgis-existing": ["gp-engine.usd.edu"],
@@ -465,16 +466,17 @@
       "review_due": "2026-10-12"
     },
     "nautilus-it-gpu05.fullerton.edu": {
-      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits. October 7 notebook authentication fails twice on the path to the current Hub. The same 1698-byte authenticated response passes twice with MSS 536 while default connections time out. Exclude this node only from YOLO and SAM3 notebook profiles pending normal-size response and restart qualification. The physical network cause remains unresolved.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "k8s/monitoring/incidents/2026-10-07-notebook-hub-response.md"
       ],
-      "last_reviewed": "2026-10-05",
+      "last_reviewed": "2026-10-07",
       "review_due": "2026-10-12"
     },
     "nautilus-it-gpu06.fullerton.edu": {
@@ -851,6 +853,7 @@
     }
   },
   "targets": [
+    "notebooks/config.yaml",
     "sensors/influxdb/runtime/influxdb-snapshot-check-west.yaml",
     "sensors/influxdb/runtime/influxdb-metadata-snapshot.yaml",
     "storage/k8s/chirpstack-archive-backup-east.yaml",

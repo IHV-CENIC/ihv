@@ -79,6 +79,8 @@ helm pull "${CHART_REF}" \
   --untar \
   --untardir "${CHART_WORKDIR}"
 
+python3 "${YOLO_DIR}/cvat_backend_storage.py" "${CHART_WORKDIR}/cvat"
+
 # The upstream chart always joins the backend image and tag with a colon. This deployment pins
 # the complete custom backend reference by digest, so remove that join from every backend
 # workload in the temporary chart copy. Keep the exact replacement count as a chart-drift guard.

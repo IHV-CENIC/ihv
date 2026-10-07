@@ -278,7 +278,7 @@ def test_cvat_sam3_shim_exposes_both_cephfs_data_sets_read_only() -> None:
     }
 
     assert claims["ihv-data"] == {"claimName": "ihv-data-cephfs-west-v1", "readOnly": True}
-    assert claims["cvat-data"] == {"claimName": "cvat-backend-data", "readOnly": True}
+    assert claims["cvat-data"] == {"claimName": "cvat-backend-data-west-v1", "readOnly": True}
     assert runtime_mounts["ihv-data"] == {
         "name": "ihv-data",
         "mountPath": "/data/ihv",

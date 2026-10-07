@@ -144,16 +144,17 @@ adds Ultralytics 8.4.121 plus the latest stable CVAT/export helper libraries. Th
 requests one GPU and mounts both shared data volumes:
 
 - `/home/shared/ihv-data` -> `ihv-data-cephfs-west-v1`, read-only shared media
-- `/home/shared/cvat-data` -> `cvat-backend-data`, read-only CVAT shared data and prepared
-  exports
+- `/home/shared/cvat-data` -> `cvat-backend-data-west-v1`, read-only CVAT shared data and
+  prepared exports
 
 All notebook profiles now use `ihv-data-cephfs-west-v1` for shared media at
 `/home/shared/ihv-data`. The mount remains read-only. Notebook home storage uses
 `rook-ceph-block` at `/home/jovyan`. YOLO and SAM3 use dictionary volume overrides that merge
 with the inherited home and shared-media mounts. Their CVAT data and optional SAM3 token mounts
-remain read-only. YOLO and SAM3 still mount `cvat-backend-data` at `/home/shared/cvat-data`.
-Their full-profile acceptance remains blocked by Pacific backend recovery. Follow the
-[West migration record](../storage/west-primary-file-migration.md) before using those profiles.
+remain read-only. YOLO and SAM3 mount `cvat-backend-data-west-v1` at `/home/shared/cvat-data`.
+Both profiles require West placement and GPU compute capability 7.5 or higher, as supported by
+their current PyTorch images. Follow the
+[West migration record](../storage/west-primary-file-migration.md) for live acceptance results.
 
 The image mounts the four maintained YOLO notebooks and their shared semantic-dataset validator
 read-only at `/home/jovyan/ihv-notebooks`. They appear in the JupyterLab file browser

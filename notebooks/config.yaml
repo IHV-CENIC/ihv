@@ -347,6 +347,32 @@ singleuser:
       profile_group: IHV
       description: Ultralytics YOLO training and inference with IHV and CVAT CephFS data mounts.
       kubespawner_override:
+        node_affinity_required: &pytorch_gpu_west_affinity
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: # node-exclusions: notebook-gpu
+                  - nautilus-it-gpu05.fullerton.edu
+              - key: topology.kubernetes.io/region
+                operator: In
+                values: ["us-west"]
+              - key: nvidia.com/gpu.compute.major
+                operator: Gt
+                values: ["7"]
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: # node-exclusions: notebook-gpu
+                  - nautilus-it-gpu05.fullerton.edu
+              - key: topology.kubernetes.io/region
+                operator: In
+                values: ["us-west"]
+              - key: nvidia.com/gpu.compute.major
+                operator: In
+                values: ["7"]
+              - key: nvidia.com/gpu.compute.minor
+                operator: Gt
+                values: ["4"]
         image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@sha256:5f3c644a20e584b4560314c62f0f718761b6888374c4fac71179a9fa1f1158d5
         image_pull_policy: Always
         image_pull_secrets: ["gitlab-registry-push"]
@@ -367,7 +393,7 @@ singleuser:
           cvat-backend-data:
             name: cvat-backend-data
             persistentVolumeClaim:
-              claimName: cvat-backend-data
+              claimName: cvat-backend-data-west-v1
         volume_mounts:
           cvat-backend-data:
             name: cvat-backend-data
@@ -377,6 +403,7 @@ singleuser:
       profile_group: IHV
       description: SAM3 training and inference with mirrored model/data access.
       kubespawner_override:
+        node_affinity_required: *pytorch_gpu_west_affinity
         image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub@sha256:20fcd296ed74150d42de26a5dab9319bd9257394cbca6354b9e45a17176f30b7
         image_pull_policy: Always
         image_pull_secrets: ["gitlab-registry-push"]
@@ -399,7 +426,7 @@ singleuser:
           cvat-backend-data:
             name: cvat-backend-data
             persistentVolumeClaim:
-              claimName: cvat-backend-data
+              claimName: cvat-backend-data-west-v1
           huggingface-token:
             name: huggingface-token
             secret:

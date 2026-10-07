@@ -1,27 +1,32 @@
 # West primary file migration
 
 Status: incomplete, October 7, 2026. West is the required default for all active primary
-storage. Other pools provide mirrors and backups. CVAT backend recovery and full-profile
-acceptance remain open under the [regional storage policy](regional-storage-policy.md). Root
-[TODO](../TODO.md) owns the implementation tasks.
+storage. Other pools provide mirrors and backups. Periodic backend backup and application
+restore qualification remain open under the
+[regional storage policy](regional-storage-policy.md). Root [TODO](../TODO.md) owns the
+implementation tasks.
 
 ## Current state
 
-| Data                                               | Current active claim                                      | Required destination              | Redundancy role                                          |
-| -------------------------------------------------- | --------------------------------------------------------- | --------------------------------- | -------------------------------------------------------- |
-| CVAT writable data, keys, and logs                 | `cvat-backend-data`, Pacific CephFS, 100 GiB              | New West primary on `rook-cephfs` | Independent versioned regional backups                   |
-| Shared IHV media used by CVAT, WebDAV, and sorting | `ihv-data-cephfs-west-v1` for the 14 migrated controllers | New West primary on `rook-cephfs` | Independent regional copies with separate transfer paths |
-| CVAT PostgreSQL                                    | Existing West block claim                                 | Keep current West primary         | Existing East and Pacific database replicas              |
+| Data                                               | Current active claim                                      | Required destination                  | Redundancy role                                          |
+| -------------------------------------------------- | --------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------- |
+| CVAT writable data, keys, and logs                 | `cvat-backend-data-west-v1`, West CephFS, 100 GiB         | Current West primary on `rook-cephfs` | Encrypted versioned snapshots in West, East, and Central |
+| Shared IHV media used by CVAT, WebDAV, and sorting | `ihv-data-cephfs-west-v1` for the 14 migrated controllers | New West primary on `rook-cephfs`     | Independent regional copies with separate transfer paths |
+| CVAT PostgreSQL                                    | Existing West block claim                                 | Keep current West primary             | Existing East and Pacific database replicas              |
 
-Normal compute placement on West does not move PVC data. Paused CVAT file consumers now
-reference West shared media. Pacific backend mounts still block application acceptance. The
-Helm values also still declare Pacific as CVAT's backend file storage class. That configuration
-requires a migration-aware change, not a blind values edit.
+Normal compute placement on West does not move PVC data. CVAT now uses verified West backend
+files and shared media. YOLO and SAM3 now reference the same West backend claim. The maintained
+Helm deployment supports an existing backend claim and omits creation of the legacy claim when
+one is supplied. Earlier Pacific mount failures remain in the historical sections below.
 
 Existing claims remain intact. No empty claim replaces current task data or keys. A claim name,
 successful admission, or Bound status does not establish copied bytes or usable reads.
 
-## Current preparation and blockers
+## Earlier preparation and blockers
+
+The October 7 recovery and cutover below supersede these earlier blocker states. Retain the
+failed probes as evidence; a later successful mount does not establish the cause of the earlier
+CSI failures.
 
 Pacific file consumers are paused at the user's request. Block-only database replicas remain
 active. The
@@ -803,3 +808,84 @@ Keep deployment defaults and live state aligned after the cutover. Preserve old 
 unrelated regional database replicas. Retire redundant objects only after their data and
 recovery role are verified. No administrator privilege, CSI repair, or native Ceph mirroring is
 a required migration step.
+
+## October 7 backend recovery and West cutover
+
+A new paired check on `fiona.its.hawaii.edu` reads both the Pacific backend and the West
+control. The source inventory runs as UID 1000 through a read-only mount. It reads and hashes
+all 25 files, totaling 23,660,442 bytes, and records 92 directories. It finds no symlinks. The
+inventory includes writable data, keys, logs, and temporary-storage directories. The source
+manifest stays identical before and after the copy while backend consumers are paused. This
+successful read is recovery evidence. The earlier Pacific CSI failure's cause remains
+unresolved.
+
+The maintained [backend claim](k8s/cvat-backend-data-west-pvc.yaml) creates
+`cvat-backend-data-west-v1` on `rook-cephfs`. The copy preserves file bytes, UID, GID, modes,
+and modification times. A separate UID 1000 reader on `rci-nrp-gpu-05.sdsu.edu` verifies the
+complete manifest from a fresh read-only West mount. An attempted marker write returns `EROFS`.
+The original Pacific claim and every pre-existing claim retain their UIDs and specifications.
+
+An encrypted snapshot contains the backend tree and inventory manifest. A single temporary
+ciphertext is uploaded independently to versioned West, East, and Central object storage. All
+three full downloads match SHA-256
+`d90a4cbbf24023657515839506c2cb6a44904f78b3cdba3da3549026c5401614` and length 1,825,135 bytes.
+Anonymous requests return HTTP 403. The object key is
+`_backups/cvat_backend/v1/cvat-backend-20261007T172202Z.tar.gz.age`. Each exact regional
+version also decrypts on the recovery workstation with its existing private identity. The
+disposable file restores match all 25 file hashes and exact modification times. Archive UID,
+GID, and modes match the frozen manifest. Local restores use workstation ownership without
+privileged `chown`. All temporary plaintext trees are removed. Periodic backup operation and an
+application restore with CVAT ownership remain unqualified.
+
+The maintained CVAT deployment patches the six pinned backend-claim consumers and rejects
+missing, extra, or changed chart references before writing any template. An explicit existing
+claim suppresses legacy PVC creation. The fallback keeps the original upstream behavior. CVAT
+Helm revision 38 stores the verified West claims and restored replica settings. The server and
+seven previously active workers are Ready. The import worker retains its demand autoscaler,
+whose schedule is restored. The SAM3 shim retains its original zero replicas and now references
+West. PostgreSQL and other regional database replicas retain their settings.
+
+Authenticated CVAT reads list the nine organization tasks and 17 jobs. Task 11 serves its
+existing 1,536 by 1,536 frame with the expected independently verified SHA-256. Access to the
+separate owner's task 20 still returns HTTP 403. The underlying task 20 client-file bytes match
+the source manifest through the West mount. No authorization setting changes for acceptance.
+
+YOLO and SAM3 definitions and their environment probes use `cvat-backend-data-west-v1`. Hub
+revision 36 contains the same 19 generated profile specifications as the candidate. Both GPU
+profiles require West and compute capability 7.5 or higher. The first YOLO startup used an
+SM6.1 GPU that the pinned PyTorch build cannot run on. The scheduling regression rejects that
+device without permitting East placement. A new YOLO startup on a West RTX A4000 passes a real
+CUDA calculation, package versions, dependency checks, packaged notebooks, and complete
+read-only backend bytes. Its original home marker survives the authenticated stop and restart
+with the same dynamic home claim. A missing pip-cache directory is created for UID 1000; the
+repeated dependency check emits no cache warning.
+
+SAM3 passes the same storage, package, token-file, and CUDA checks. Its home marker survives a
+second startup on a West L4 GPU. Its authenticated API check then exposes a separate
+[Hub response failure](../k8s/monitoring/incidents/2026-10-07-notebook-hub-response.md). The
+scoped registry exclusion requires a new healthy-control startup before full acceptance.
+
+The disposable CVAT task passes image import, annotation readback, consensus merge, dataset
+export, and quality-report computation. Its exported archive contains the expected annotation
+and image. A separate disposable webhook project passes ping and `create:task` delivery with
+HTTP 204 from the tenant-owned receiver. The canary tasks, project, and webhook are deleted
+with identity checks. Existing tasks remain intact.
+
+A bounded mirror-fault check restarts the CVAT server with East, Central, and Pacific object
+hostnames mapped to loopback. Direct TCP connections to all three endpoints return connection
+refused. The fresh server becomes Ready and serves the existing task 11 frame with its expected
+hash. The temporary host aliases are removed, and the normal server becomes Ready again. This
+qualifies primary startup during an object-mirror connection fault; it does not test a regional
+database outage. Temporary HTTP 503 responses during the existing restart strategy and cold
+image startup are retained in the evidence.
+
+Private evidence is in `tmp/west-file-acceptance-20261007/`. It includes immutable source and
+repository baselines, source and destination manifests, copy logs, snapshot versions,
+authenticated readbacks, Helm parity checks, generated profiles, failed regressions, and two
+independent code reviews. The shared-file migration and notebook-home tasks now pass their
+application gates. The final code gate passes lint, type checks, builds, 4,528 warning-strict
+Python tests with 38 skips, and 148 Dagster tests. All 51 focused storage, profile, and
+registry tests pass. Both independent v4 code reviews report no blockers. Periodic backend
+backups, application restore ownership, and unnecessary worker mounts remain in the independent
+CVAT backend task. The recovered Pacific CSI failure and the scoped notebook response failure
+have separate investigations.

@@ -52,58 +52,32 @@ failures and individual node investigations in Maintenance Tasks. Keep retiremen
 legacy resources in Cleanup and Recovery. Return an investigation to Priority Tasks if it
 identifies a current service blocker.
 
-<!-- working-on: Migrate active IHV shared-file consumers to West primary storage. -->
+- [x] Migrate active IHV shared-file consumers to West primary storage. Keep Pacific and other
+      pools as independent mirrors or backups. West compute placement alone does not satisfy
+      this task. Frozen shared-media identities, complete bytes, source reconciliation,
+      capacity, and all 217 unique CVAT references pass. All 14 migrated controllers use West
+      shared media. Production WebDAV, Studio access, natural sorting of all 91 sets,
+      intake-plus-sorted mirror transfer, report readback, and capacity health pass. All 19
+      notebook profiles use West shared media. CVAT backend files now pass a quiesced copy,
+      exact metadata and hashes, a fresh West reader, independent encrypted regional snapshots,
+      and maintained Helm cutover. Existing CVAT tasks and the disposable feature canaries
+      pass. Fresh CVAT startup passes with regional object mirrors unreachable. Both actual
+      notebook profiles pass authenticated startup, CUDA, read-only backend bytes, and home
+      persistence on supported West GPUs. Original claims remain intact. Periodic backend
+      backup and application restore qualification remain in their separate task. The recovered
+      Pacific CSI failure and scoped notebook network failure retain separate investigations.
+      See the
+      [backend cutover record](storage/west-primary-file-migration.md#october-7-backend-recovery-and-west-cutover).
 
-- [/] Migrate active IHV shared-file consumers to West primary storage. Keep Pacific and other
-  pools as independent mirrors or backups. West compute placement alone does not satisfy this
-  task. The new 10 TiB West claim passes fresh UID 1000 writes and separate read-only startup.
-  All 217 unique CVAT shared-file references pass downloaded-content checks. The initial
-  staging attempt covered the inventoried 8.13 TB intake, sorted, and referenced CVAT scope.
-  Verify full copy completion, source identities, capacity, and complete bytes before cutover.
-  Use the
-  [reconciliation gate](storage/west-primary-file-migration.md#source-reconciliation-gate) to
-  record every added, removed, or changed source key. An earlier checkpoint found six added
-  Dagster compute-log objects, totaling 4,424 bytes. The later 196-object repair includes these
-  changes. Update WebDAV, sorting, sync, health checks, and required CVAT media mounts
-  together. Keep mirror transfer failures independent of primary operation. Preserve old claims
-  until verified migration. See the
-  [file migration plan](storage/west-primary-file-migration.md).
-
-  The final frozen intake inventory contains 633,572 objects. Its 68 later additions pass both
-  repair and fresh UID 1000 content checks. Sorted and referenced CVAT identities match. All 14
-  paused shared-claim consumers now reference West. Production WebDAV passes authenticated
-  HTTPS reads and writes, including Studio access through UniFi Teleport. Source writers and
-  the sync and health schedules are restored. The sorter now resumes after verified node reboot
-  and a fresh read-only storage and PostGIS preflight. Its 01:00 Pacific schedule, resources,
-  image, and West claim remain unchanged. Its natural West run passes all 91 sets and fresh
-  readback of all three reports. The natural mirror completed intake sync and sorted-media
-  copy. Both main containers exited zero, and the Lease was released. The natural capacity
-  check passed with about 2.86 TB free. The live Hub now deploys West shared-media defaults for
-  all 19 profiles. A fresh UID 1000 notebook reader matches both source files and verifies a
-  read-only mount. Keep CVAT paused for backend recovery and application acceptance. A fresh
-  read-only backend probe reached its 180-second deadline with CSI mount errors. A paired check
-  reproduces the Pacific mount failure while the West control passes on the same node. Preserve
-  the failed Jobs. Keep YOLO and SAM3 full-profile acceptance open. See the
-  [notebook migration record](storage/west-primary-file-migration.md#october-6-notebook-shared-media-defaults-and-natural-mirror-acceptance).
-  See the
-  [sorter resume and paired backend check](storage/west-primary-file-migration.md#october-6-sorter-resume-and-paired-backend-check)
-  for the earlier acceptance requirements. A fresh Pacific-local probe also fails while its
-  West control passes on the same Hawaii node. The expanded S3 search does not qualify a
-  complete backend backup. See the
-  [latest source check](storage/west-primary-file-migration.md#october-7-backend-source-qualification).
-  Current user guides now name the West claim and use notebook home for personal YOLO exports.
-  The packaged notebook's instruction repair and publication have a separate Maintenance task.
-
-<!-- working-on: Restore persistent notebook homes for the YOLO and SAM3 profiles. -->
-
-- [/] Restore persistent notebook homes for the YOLO and SAM3 profiles. Dictionary overrides
-  now preserve the inherited dynamic home and shared-media mounts. The real Hub generator
-  verifies both home claims at `/home/jovyan`. Shared mounts, images, resources, and
-  credentials match the baseline. Hub revision 34 is Ready, and all 19 deployed profile
-  specifications match the candidate. Verify restart persistence through an authenticated user
-  server after backend recovery. The complete `direnv exec . make lint build test` rerun now
-  passes. The original type-contract timeout has a separate Maintenance task. See the
-  [home storage repair](storage/west-primary-file-migration.md#october-6-notebook-home-storage-repair).
+- [x] Restore persistent notebook homes for the YOLO and SAM3 profiles. Dictionary overrides
+      preserve the inherited dynamic home and shared-media mounts. The real Hub generator
+      verifies all 19 profiles. Hub revision 37 preserves images, resources, credentials, and
+      the original home claim. Both profiles pass authenticated user-server startup and
+      repeated exact readback of the same home marker across profile changes, Pod replacements,
+      and Hub reloads. The guarded marker cleanup and normal server stop restore the original
+      idle user state. Full repository validation passes. The original type-contract timeout
+      retains its Maintenance task. See the
+      [backend cutover record](storage/west-primary-file-migration.md#october-7-backend-recovery-and-west-cutover).
 
 - [/] Finish West compute preference for normal sensor, backup, and monitoring workloads. The
   October 5 audit verified 23 normal service controllers with 38 Ready Pods on West. All 25
@@ -212,17 +186,20 @@ identifies a current service blocker.
   and queued-job completion after writer recovery. Preserve queued jobs and source media. See
   the [media worker incident](k8s/monitoring/incidents/2026-10-02-media-worker-recovery.md).
 
-- [ ] Migrate CVAT's active backend files to West storage with independent regional backups.
-      Preserve writable data, keys, logs, and task references. A bounded read through the
-      existing server timed out on October 4. Fresh October 6 and October 7 mount checks fail
-      while matched West controls pass, including one on a Pacific node. The expanded S3 search
-      does not qualify a complete backend backup. Obtain a complete readable source or verified
-      backup before copying. Quiesce writers for final reconciliation, verify exact bytes and
-      ownership, then switch all backend consumers through the maintained Helm deployment.
-      Remove unnecessary remote media mounts from worker startup. Verify annotation, import,
-      export, quality, consensus, webhooks, and a mirror-outage restart before completion. The
-      candidate West claims passed server dry-run only. See the
-      [source qualification record](storage/west-primary-file-migration.md#october-7-backend-source-qualification).
+<!-- working-on: Migrate CVAT's active backend files to West storage with independent regional backups. -->
+
+- [/] Migrate CVAT's active backend files to West storage with independent regional backups.
+  Preserve writable data, keys, logs, and task references. The later October 7 source read,
+  quiesced copy, complete bytes and metadata, fresh West reader, and maintained Helm cutover
+  now pass. Independent encrypted snapshots in West, East, and Central pass full ciphertext
+  readback. The source claim remains intact. The disposable application canary passes
+  annotation, import, export, quality, consensus, and webhook delivery. A bounded fresh server
+  restart passes with regional object mirrors unreachable. All three snapshots decrypt and
+  restore the complete file tree on the workstation. Archive ownership matches; the local
+  restore uses workstation ownership. Add maintained periodic backend backups and qualify
+  application restore with CVAT ownership. Remove unnecessary remote media mounts from worker
+  startup. Retain the earlier CSI failures for investigation. See the
+  [backend cutover record](storage/west-primary-file-migration.md#october-7-backend-recovery-and-west-cutover).
 
 - [ ] Prepare West primary storage and independent database, object, and filesystem replicas.
       See the [remaining workload inventory](storage/regional-workload-inventory.md). Map and
@@ -373,6 +350,22 @@ identifies a current service blocker.
       the same major version for physical replication does not justify an old patch.
 
 ### Maintenance Tasks
+
+- [ ] Diagnose the recovered Pacific CVAT backend CSI mount failures. Matched October 6 and
+      early October 7 probes failed while West controls passed, including a Hawaii-local pair.
+      A later paired Hawaii read recovered without a proven cause. Preserve the failed Jobs,
+      volume identities, CSI events, and source inventory. Require fresh failure-path evidence
+      before assigning the cause. Keep the original Pacific claim as a recovery source. See the
+      [backend cutover record](storage/west-primary-file-migration.md#october-7-backend-recovery-and-west-cutover).
+
+- [ ] Qualify normal-size notebook Hub responses on `nautilus-it-gpu05.fullerton.edu` before
+      October 12. YOLO and SAM3 now have a scoped registry exclusion. Default authenticated
+      responses time out twice, while the same 1,698-byte response passes twice with TCP
+      MSS 536. Small health and 404-byte responses pass. Compare the same authenticated request
+      with a healthy control and inspect the network path. Require a fresh authenticated
+      notebook restart before removing this profile exclusion. Preserve all existing registry
+      memberships. See the
+      [response failure record](k8s/monitoring/incidents/2026-10-07-notebook-hub-response.md).
 
 - [ ] Repair and publish the YOLO notebook's writable export instructions. Its **Locate a YOLO
       Dataset** text still tells users to unpack into the read-only CVAT mount. Match the

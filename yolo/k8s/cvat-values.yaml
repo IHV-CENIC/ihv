@@ -70,7 +70,8 @@ cvat:
           memory: 2Gi
     defaultStorage:
       enabled: true
-      storageClassName: rook-cephfs-pacific
+      existingClaim: cvat-backend-data-west-v1
+      storageClassName: rook-cephfs
       accessModes:
         - ReadWriteMany
       size: 100Gi
