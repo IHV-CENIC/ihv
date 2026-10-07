@@ -364,17 +364,13 @@ singleuser:
           YOLO_RUNS_ROOT: /home/jovyan/yolo-runs
           YOLO_DATASET_YAML: /home/shared/cvat-data/yolo-dataset/data.yaml
         volumes:
-          - name: ihv-data-cephfs
-            persistentVolumeClaim:
-              claimName: ihv-data-cephfs-west-v1
-          - name: cvat-backend-data
+          cvat-backend-data:
+            name: cvat-backend-data
             persistentVolumeClaim:
               claimName: cvat-backend-data
         volume_mounts:
-          - name: ihv-data-cephfs
-            mountPath: /home/shared/ihv-data
-            readOnly: true
-          - name: cvat-backend-data
+          cvat-backend-data:
+            name: cvat-backend-data
             mountPath: /home/shared/cvat-data
             readOnly: true
     - display_name: SAM3
@@ -400,24 +396,22 @@ singleuser:
           HF_TOKEN_FILE: /home/shared/huggingface/HF_TOKEN
           HF_HOME: /home/jovyan/.cache/huggingface
         volumes:
-          - name: ihv-data-cephfs
-            persistentVolumeClaim:
-              claimName: ihv-data-cephfs-west-v1
-          - name: cvat-backend-data
+          cvat-backend-data:
+            name: cvat-backend-data
             persistentVolumeClaim:
               claimName: cvat-backend-data
-          - name: huggingface-token
+          huggingface-token:
+            name: huggingface-token
             secret:
               secretName: huggingface-token
               optional: true
         volume_mounts:
-          - name: ihv-data-cephfs
-            mountPath: /home/shared/ihv-data
-            readOnly: true
-          - name: cvat-backend-data
+          cvat-backend-data:
+            name: cvat-backend-data
             mountPath: /home/shared/cvat-data
             readOnly: true
-          - name: huggingface-token
+          huggingface-token:
+            name: huggingface-token
             mountPath: /home/shared/huggingface
             readOnly: true
     - display_name: Nerfstudio

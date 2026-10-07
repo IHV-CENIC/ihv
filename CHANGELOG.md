@@ -2,6 +2,14 @@
 
 ## 2026-10-06
 
+- Repair YOLO and SAM3 home storage with dictionary volume overrides. Verify all 19 generated
+  profiles and preserve shared mounts, images, resources, and credentials. Reload Hub revision
+  34 and verify its generated specifications. Keep authenticated restart persistence open
+  pending CVAT backend recovery. Preserve the sorter hold until runtime termination is
+  verified. Retain the fresh backend probe's CSI mount failure and the separate CVAT TLS-health
+  deadline failure. See the
+  [home storage repair](storage/west-primary-file-migration.md#october-6-notebook-home-storage-repair).
+
 - Move notebook shared-media defaults and both probes to West. Reload the live Hub with three
   claim changes. Verify fresh shared-media reads and complete natural intake-plus-sorted sync.
   Record the existing YOLO/SAM3 home-mount gap as a priority follow-up. Keep backend recovery,

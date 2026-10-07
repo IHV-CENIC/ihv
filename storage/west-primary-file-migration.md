@@ -550,6 +550,51 @@ Private Job logs, source hashes, Helm checks, and generated profile specificatio
 
 `/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-west-notebook-migration-20261007T041204Z/`.
 
+## October 6 notebook home storage repair
+
+The live Hub generator reproduced the missing YOLO home mount. Both profile volume lists
+replaced the chart's inherited home and shared-media settings. Dictionary overrides now merge
+only the CVAT and optional SAM3 token mounts. The chart supplies the dynamic home and West
+shared-media mounts through their existing settings.
+
+The candidate passes the deployed KubeSpawner generator for all 19 profiles. YOLO and SAM3 each
+gain exactly one writable home claim at `/home/jovyan`. Their original shared mounts, images,
+resources, placement, and credentials match the baseline. The other 17 profile specifications
+match exactly. All 20 focused profile tests pass.
+
+The Helm server dry run changes four profile storage settings. It changes only the Hub values
+Secret and the Deployment restart checksum among 14 rendered objects. Authentication data and
+extra files match the baseline. Full authenticated YOLO/SAM3 startup and restart persistence
+remain open until CVAT backend recovery permits those profiles.
+
+The sorter remains suspended. Its former Pod and logs are absent. Tenant authorization rejects
+node-runtime proxy access. Neither absence nor authorization failure proves that the former
+process stopped. Verify runtime termination before resuming the sorter. Then retain a
+successful natural CronJob run. CVAT backend workers remain at zero replicas, and their file
+claim remains on Pacific storage.
+
+A fresh read-only backend probe on `rci-nrp-gpu-05.sdsu.edu` reached its 180-second deadline at
+`2026-10-07T05:18:45Z`. Volume attachment succeeded. CSI mount events report a timeout and an
+existing operation for the Pacific volume. Retained evidence shows no container startup or
+completed source read. The failed Job and captured Pod and CSI evidence remain retained. This
+attempt does not identify the storage failure's cause or qualify a complete backend source.
+
+A separate CVAT TLS-health Job reports `DeadlineExceeded` despite its successful Pod exit. The
+Pod started at `2026-10-07T04:02:26Z` and exited zero five seconds later. The Job received its
+failure condition at `2026-10-07T04:05:58Z`. Its log contains a successful certificate check.
+Later scheduled Jobs pass. These results establish recovery, not the failure's cause. The
+Maintenance Tasks list retains a separate investigation. Preserve the failed Job.
+
+Full repository validation remains open. The command `direnv exec . make lint build test`
+finished its first format check. The run stopped during lint after the host load average
+reached about 468. Build and aggregate tests did not run. Rerun the same command when host
+contention clears.
+
+Private baselines, generated profile specifications, guarded Helm results, and failure evidence
+are in:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-west-migration-task-20261007T050240Z/`.
+
 ## Source reconciliation gate
 
 The [inventory comparison tool](recovery/compare_s3_inventories.py) compares complete

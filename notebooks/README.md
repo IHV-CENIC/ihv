@@ -147,8 +147,10 @@ requests one GPU and mounts both shared data volumes:
 - `/home/shared/cvat-data` -> `cvat-backend-data`, read-only CVAT shared data/export staging
 
 All notebook profiles now use `ihv-data-cephfs-west-v1` for shared media at
-`/home/shared/ihv-data`. The mount remains read-only. Notebook home storage remains on
-`rook-ceph-block`. YOLO and SAM3 still mount `cvat-backend-data` at `/home/shared/cvat-data`.
+`/home/shared/ihv-data`. The mount remains read-only. Notebook home storage uses
+`rook-ceph-block` at `/home/jovyan`. YOLO and SAM3 use dictionary volume overrides that merge
+with the inherited home and shared-media mounts. Their CVAT data and optional SAM3 token mounts
+remain read-only. YOLO and SAM3 still mount `cvat-backend-data` at `/home/shared/cvat-data`.
 Their full-profile acceptance remains blocked by Pacific backend recovery. Follow the
 [West migration record](../storage/west-primary-file-migration.md) before using those profiles.
 

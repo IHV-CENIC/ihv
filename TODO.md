@@ -79,16 +79,22 @@ identifies a current service blocker.
   exited zero, and the Lease was released. The natural capacity check passed with about 2.86 TB
   free. The live Hub now deploys West shared-media defaults for all 19 profiles. A fresh UID
   1000 notebook reader matches both source files and verifies a read-only mount. Keep CVAT
-  paused for backend recovery and application acceptance. Verify sorter runtime termination and
-  its natural run. Keep YOLO and SAM3 full-profile acceptance open. See the
+  paused for backend recovery and application acceptance. A fresh read-only backend probe
+  reached its 180-second deadline with CSI mount errors. Preserve its failed Job. Verify sorter
+  runtime termination and its natural run. Keep YOLO and SAM3 full-profile acceptance open. See
+  the
   [notebook migration record](storage/west-primary-file-migration.md#october-6-notebook-shared-media-defaults-and-natural-mirror-acceptance).
 
-- [ ] Restore persistent notebook homes for the YOLO and SAM3 profiles. Their volume overrides
-      replace the inherited dynamic home volume and mount. Preserve both shared mounts, image
-      digests, resources, and credentials. Verify generated Pod specifications include the
-      user's home claim at `/home/jovyan`. Then verify restart persistence through an
-      authenticated user server after backend recovery. See the
-      [notebook migration record](storage/west-primary-file-migration.md#october-6-notebook-shared-media-defaults-and-natural-mirror-acceptance).
+<!-- working-on: Restore persistent notebook homes for the YOLO and SAM3 profiles. -->
+
+- [/] Restore persistent notebook homes for the YOLO and SAM3 profiles. Dictionary overrides
+  now preserve the inherited dynamic home and shared-media mounts. The real Hub generator
+  verifies both home claims at `/home/jovyan`. Shared mounts, images, resources, and
+  credentials match the baseline. Hub revision 34 is Ready, and all 19 deployed profile
+  specifications match the candidate. Verify restart persistence through an authenticated user
+  server after backend recovery. Complete `direnv exec . make lint build test` after host
+  contention clears. See the
+  [home storage repair](storage/west-primary-file-migration.md#october-6-notebook-home-storage-repair).
 
 - [/] Finish West compute preference for normal sensor, backup, and monitoring workloads. The
   October 5 audit verified 23 normal service controllers with 38 Ready Pods on West. All 25
@@ -355,6 +361,14 @@ identifies a current service blocker.
       the same major version for physical replication does not justify an old patch.
 
 ### Maintenance Tasks
+
+- [ ] Diagnose the CVAT TLS-health Job's deadline failure after a successful Pod exit. Job
+      `cvat-postgres-tls-health-29855760` reports `DeadlineExceeded`. Its Pod on
+      `exp-19-11.sdsc.optiputer.net` completed the certificate check and exited zero within
+      five seconds. The failure condition appeared over three minutes later. Compare Job
+      controller status timing with Pod events and retained logs. Preserve the failed Job and
+      current deadline. Later successes establish recovery only. See the
+      [retained evidence](storage/west-primary-file-migration.md#october-6-notebook-home-storage-repair).
 
 - [ ] Recheck East audit-backup access from `nrp-fiona-001.sdmz.amnh.org` by October 12.
       Verified-TLS SQL timed out through both Service and direct Pod addresses while TCP

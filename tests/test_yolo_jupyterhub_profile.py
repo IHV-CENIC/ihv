@@ -74,6 +74,30 @@ def _profile(display_name: str) -> dict[str, Any]:
     return next(profile for profile in profiles if profile["display_name"] == display_name)
 
 
+def _profile_storage(
+    override: dict[str, Any],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Collect inherited shared storage and additive profile storage."""
+    storage = _load_yaml(REPO_ROOT / "notebooks" / "config.yaml")["singleuser"]["storage"]
+    volumes = {volume["name"]: volume for volume in storage["extraVolumes"]}
+    mounts = {mount["name"]: mount for mount in storage["extraVolumeMounts"]}
+    volumes.update(override.get("volumes", {}))
+    mounts.update(override.get("volume_mounts", {}))
+    return list(volumes.values()), list(mounts.values())
+
+
+def test_gpu_profiles_extend_inherited_home_storage() -> None:
+    """Profile overrides must merge with chart-generated home and shared mounts."""
+    for name in ("YOLO", "SAM3"):
+        override = _profile(name)["kubespawner_override"]
+        for setting in ("volumes", "volume_mounts"):
+            assert isinstance(override[setting], dict), (
+                f"{name}: {setting} replaces home storage"
+            )
+            assert "ihv-data-cephfs" not in override[setting]
+            assert all(value["name"] == key for key, value in override[setting].items())
+
+
 def test_all_profiles_use_west_shared_media_read_only() -> None:
     """Check inherited and explicit mounts without moving notebook home storage."""
     config = _load_yaml(REPO_ROOT / "notebooks" / "config.yaml")["singleuser"]
@@ -82,8 +106,7 @@ def test_all_profiles_use_west_shared_media_read_only() -> None:
     assert storage["homeMountPath"] == "/home/jovyan"
     for profile in config["profileList"]:
         override = profile.get("kubespawner_override", {})
-        volumes = override.get("volumes", storage["extraVolumes"])
-        mounts = override.get("volume_mounts", storage["extraVolumeMounts"])
+        volumes, mounts = _profile_storage(override)
         shared = next(volume for volume in volumes if volume["name"] == "ihv-data-cephfs")
         mount = next(mount for mount in mounts if mount["name"] == "ihv-data-cephfs")
         assert shared["persistentVolumeClaim"]["claimName"] == "ihv-data-cephfs-west-v1"
@@ -187,16 +210,17 @@ def test_yolo_profile_mounts_cvat_and_ihv_data() -> None:
     assert override["extra_resource_limits"]["nvidia.com/gpu"] == "1"
     assert override["extra_resource_guarantees"]["nvidia.com/gpu"] == "1"
 
+    volumes, volume_mounts = _profile_storage(override)
     claims = {
         volume["name"]: volume["persistentVolumeClaim"]["claimName"]
-        for volume in override["volumes"]
+        for volume in volumes
         if "persistentVolumeClaim" in volume
     }
     assert claims == {
         "ihv-data-cephfs": "ihv-data-cephfs-west-v1",
         "cvat-backend-data": "cvat-backend-data",
     }
-    mounts = {mount["name"]: mount for mount in override["volume_mounts"]}
+    mounts = {mount["name"]: mount for mount in volume_mounts}
     assert mounts["ihv-data-cephfs"]["mountPath"] == "/home/shared/ihv-data"
     assert mounts["ihv-data-cephfs"]["readOnly"] is True
     assert mounts["cvat-backend-data"]["mountPath"] == "/home/shared/cvat-data"
@@ -253,9 +277,10 @@ def test_sam3_profile_mounts_data_and_hf_token() -> None:
     assert override["extra_resource_limits"]["nvidia.com/gpu"] == "1"
     assert override["extra_resource_guarantees"]["nvidia.com/gpu"] == "1"
 
+    volumes, volume_mounts = _profile_storage(override)
     claims = {
         volume["name"]: volume["persistentVolumeClaim"]["claimName"]
-        for volume in override["volumes"]
+        for volume in volumes
         if "persistentVolumeClaim" in volume
     }
     assert claims == {
@@ -264,12 +289,12 @@ def test_sam3_profile_mounts_data_and_hf_token() -> None:
     }
     secrets = {
         volume["name"]: volume["secret"]["secretName"]
-        for volume in override["volumes"]
+        for volume in volumes
         if "secret" in volume
     }
     assert secrets == {"huggingface-token": "huggingface-token"}
 
-    mounts = {mount["name"]: mount for mount in override["volume_mounts"]}
+    mounts = {mount["name"]: mount for mount in volume_mounts}
     assert mounts["ihv-data-cephfs"]["mountPath"] == "/home/shared/ihv-data"
     assert mounts["ihv-data-cephfs"]["readOnly"] is True
     assert mounts["cvat-backend-data"]["mountPath"] == "/home/shared/cvat-data"
