@@ -36,7 +36,7 @@ cvat:
     additionalVolumes:
       - name: ihv-data
         persistentVolumeClaim:
-          claimName: ihv-data-cephfs
+          claimName: ihv-data-cephfs-west-v1
           readOnly: true
     additionalVolumeMounts:
       # CVAT's server-file browser and import workers both use this path.

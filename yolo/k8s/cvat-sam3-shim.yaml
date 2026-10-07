@@ -192,7 +192,7 @@ spec:
             sizeLimit: 12Gi
         - name: ihv-data
           persistentVolumeClaim:
-            claimName: ihv-data-cephfs
+            claimName: ihv-data-cephfs-west-v1
             readOnly: true
         - name: cvat-data
           persistentVolumeClaim:

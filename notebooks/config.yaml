@@ -276,7 +276,7 @@ singleuser:
     extraVolumes:
       - name: ihv-data-cephfs
         persistentVolumeClaim:
-          claimName: ihv-data-cephfs
+          claimName: ihv-data-cephfs-west-v1
     extraVolumeMounts:
       - name: ihv-data-cephfs
         mountPath: /home/shared/ihv-data
@@ -366,7 +366,7 @@ singleuser:
         volumes:
           - name: ihv-data-cephfs
             persistentVolumeClaim:
-              claimName: ihv-data-cephfs
+              claimName: ihv-data-cephfs-west-v1
           - name: cvat-backend-data
             persistentVolumeClaim:
               claimName: cvat-backend-data
@@ -402,7 +402,7 @@ singleuser:
         volumes:
           - name: ihv-data-cephfs
             persistentVolumeClaim:
-              claimName: ihv-data-cephfs
+              claimName: ihv-data-cephfs-west-v1
           - name: cvat-backend-data
             persistentVolumeClaim:
               claimName: cvat-backend-data

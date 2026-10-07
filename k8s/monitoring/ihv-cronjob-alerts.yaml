@@ -293,7 +293,7 @@ spec:
         - alert: IHVCephFSFreeSpaceLow
           expr: >-
             min by (namespace, persistentvolumeclaim)
-            (kubelet_volume_stats_available_bytes{namespace="ihv-cenic", persistentvolumeclaim="ihv-data-cephfs"})
+            (kubelet_volume_stats_available_bytes{namespace="ihv-cenic", persistentvolumeclaim="ihv-data-cephfs-west-v1"})
             < 500000000000
           for: 15m
           labels:
@@ -308,16 +308,16 @@ spec:
               below the existing 500 GB operational threshold.
         - alert: IHVCephFSFreeSpaceMetricsMissing
           expr: >-
-            absent(kubelet_volume_stats_available_bytes{namespace="ihv-cenic", persistentvolumeclaim="ihv-data-cephfs"})
+            absent(kubelet_volume_stats_available_bytes{namespace="ihv-cenic", persistentvolumeclaim="ihv-data-cephfs-west-v1"})
           for: 15m
           labels:
             namespace: ihv-cenic
-            persistentvolumeclaim: ihv-data-cephfs
+            persistentvolumeclaim: ihv-data-cephfs-west-v1
             runbook: ihv-monitoring
             severity: critical
             team: ihv
           annotations:
             summary: IHV CephFS capacity metrics are missing
             description: >-
-              Prometheus has no kubelet volume-capacity samples for ihv-data-cephfs, so the
+              Prometheus has no kubelet volume-capacity samples for ihv-data-cephfs-west-v1, so the
               free-space alert cannot be evaluated.

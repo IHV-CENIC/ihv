@@ -52,32 +52,59 @@ failures and individual node investigations in Maintenance Tasks. Keep retiremen
 legacy resources in Cleanup and Recovery. Return an investigation to Priority Tasks if it
 identifies a current service blocker.
 
+<!-- working-on: Migrate active IHV shared-file consumers to West primary storage. -->
+
 - [/] Migrate active IHV shared-file consumers to West primary storage. Keep Pacific and other
   pools as independent mirrors or backups. West compute placement alone does not satisfy this
   task. The new 10 TiB West claim passes fresh UID 1000 writes and separate read-only startup.
-  All 217 unique CVAT shared-file references pass downloaded-content checks. Staging is active
-  for the inventoried 8.13 TB intake, sorted, and referenced CVAT scope. Verify full copy
-  completion, source identities, capacity, and complete bytes before cutover. Use the
+  All 217 unique CVAT shared-file references pass downloaded-content checks. The initial
+  staging attempt covered the inventoried 8.13 TB intake, sorted, and referenced CVAT scope.
+  Verify full copy completion, source identities, capacity, and complete bytes before cutover.
+  Use the
   [reconciliation gate](storage/west-primary-file-migration.md#source-reconciliation-gate) to
-  record every added, removed, or changed source key. The latest checkpoint found six added
-  Dagster compute-log objects, totaling 4,424 bytes. Reconcile them after staging. Update
-  WebDAV, sorting, sync, health checks, and required CVAT media mounts together. Keep mirror
-  transfer failures independent of primary operation. Preserve old claims until verified
-  migration. See the [file migration plan](storage/west-primary-file-migration.md).
+  record every added, removed, or changed source key. An earlier checkpoint found six added
+  Dagster compute-log objects, totaling 4,424 bytes. The later 196-object repair includes these
+  changes. Update WebDAV, sorting, sync, health checks, and required CVAT media mounts
+  together. Keep mirror transfer failures independent of primary operation. Preserve old claims
+  until verified migration. See the
+  [file migration plan](storage/west-primary-file-migration.md).
+
+  The final frozen intake inventory contains 633,572 objects. Its 68 later additions pass both
+  repair and fresh UID 1000 content checks. Sorted and referenced CVAT identities match. All 14
+  paused shared-claim consumers now reference West. Production WebDAV passes authenticated
+  HTTPS reads and writes, including Studio access through UniFi Teleport. Source writers and
+  the sync and health schedules are restored. The sorter retains its West claim but stays
+  suspended until old runtime termination is verified. No sorter Job started during the brief
+  resume. The natural mirror completed intake sync and sorted-media copy. Both main containers
+  exited zero, and the Lease was released. The natural capacity check passed with about 2.86 TB
+  free. The live Hub now deploys West shared-media defaults for all 19 profiles. A fresh UID
+  1000 notebook reader matches both source files and verifies a read-only mount. Keep CVAT
+  paused for backend recovery and application acceptance. Verify sorter runtime termination and
+  its natural run. Keep YOLO and SAM3 full-profile acceptance open. See the
+  [notebook migration record](storage/west-primary-file-migration.md#october-6-notebook-shared-media-defaults-and-natural-mirror-acceptance).
+
+- [ ] Restore persistent notebook homes for the YOLO and SAM3 profiles. Their volume overrides
+      replace the inherited dynamic home volume and mount. Preserve both shared mounts, image
+      digests, resources, and credentials. Verify generated Pod specifications include the
+      user's home claim at `/home/jovyan`. Then verify restart persistence through an
+      authenticated user server after backend recovery. See the
+      [notebook migration record](storage/west-primary-file-migration.md#october-6-notebook-shared-media-defaults-and-natural-mirror-acceptance).
 
 - [/] Finish West compute preference for normal sensor, backup, and monitoring workloads. The
   October 5 audit verified 23 normal service controllers with 38 Ready Pods on West. All 25
   normal CronJob templates retain West placement, and 11 retained successful Jobs have verified
   West Pods. The deployed node registry has zero reviews due. Regional mirrors keep independent
   placement. Preserve hardware constraints, quorum, and PVC identities. Sync, sorter, and
-  filesystem health remain suspended under the Pacific file pause. Keep that pause until
-  verified file recovery or West migration passes. Then verify successful natural sorter and
-  sync runs before closing this task. Follow the
+  filesystem health now reference the verified West shared-media claim. Sync and health are
+  active. The natural intake-plus-sorted sync now passes. Keep the sorter suspended until old
+  runtime termination is verified. Then verify its successful natural run before closing this
+  task. Follow the
   [resume requirements](k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md#resume-after-verified-recovery).
   See the
   [placement record](storage/west-compute-preference-2026-10-01.md#october-5-evening-placement-audit)
   for placement evidence and earlier qualifications. The independent West candidate now passes
-  fresh write and separate read-only checks. Source staging remains incomplete. See the
+  fresh write and separate read-only checks. Frozen shared-media source checks and controller
+  cutover pass. See the
   [migration progress](storage/west-primary-file-migration.md#october-5-west-qualification-and-staging).
   The source reconciliation CLI now reports exact key and metadata changes. Use it after
   staging completes and source writers stop. Keep downloaded-content checks as a separate

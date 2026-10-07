@@ -1,21 +1,22 @@
 # West primary file migration
 
 Status: incomplete, October 6, 2026. West is the required default for all active primary
-storage. Other pools provide mirrors and backups. The current CVAT and shared-media file mounts
-remain migration gaps under the [regional storage policy](regional-storage-policy.md). Root
+storage. Other pools provide mirrors and backups. CVAT backend recovery and full-profile
+acceptance remain open under the [regional storage policy](regional-storage-policy.md). Root
 [TODO](../TODO.md) owns the implementation tasks.
 
 ## Current state
 
-| Data                                               | Current active claim                         | Required destination              | Redundancy role                                          |
-| -------------------------------------------------- | -------------------------------------------- | --------------------------------- | -------------------------------------------------------- |
-| CVAT writable data, keys, and logs                 | `cvat-backend-data`, Pacific CephFS, 100 GiB | New West primary on `rook-cephfs` | Independent versioned regional backups                   |
-| Shared IHV media used by CVAT, WebDAV, and sorting | `ihv-data-cephfs`, Pacific CephFS, 10 TiB    | New West primary on `rook-cephfs` | Independent regional copies with separate transfer paths |
-| CVAT PostgreSQL                                    | Existing West block claim                    | Keep current West primary         | Existing East and Pacific database replicas              |
+| Data                                               | Current active claim                                      | Required destination              | Redundancy role                                          |
+| -------------------------------------------------- | --------------------------------------------------------- | --------------------------------- | -------------------------------------------------------- |
+| CVAT writable data, keys, and logs                 | `cvat-backend-data`, Pacific CephFS, 100 GiB              | New West primary on `rook-cephfs` | Independent versioned regional backups                   |
+| Shared IHV media used by CVAT, WebDAV, and sorting | `ihv-data-cephfs-west-v1` for the 14 migrated controllers | New West primary on `rook-cephfs` | Independent regional copies with separate transfer paths |
+| CVAT PostgreSQL                                    | Existing West block claim                                 | Keep current West primary         | Existing East and Pacific database replicas              |
 
-Normal compute placement on West does not move PVC data. Read-only Pacific media mounts still
-block CVAT worker startup. The Helm values also still declare Pacific as CVAT's backend file
-storage class. That configuration requires a migration-aware change, not a blind values edit.
+Normal compute placement on West does not move PVC data. Paused CVAT file consumers now
+reference West shared media. Pacific backend mounts still block application acceptance. The
+Helm values also still declare Pacific as CVAT's backend file storage class. That configuration
+requires a migration-aware change, not a blind values edit.
 
 Existing claims remain intact. No empty claim replaces current task data or keys. A claim name,
 successful admission, or Bound status does not establish copied bytes or usable reads.
@@ -32,8 +33,9 @@ Private evidence is in `/tmp/ihv-west-primary-file-migration-20261004/`. The can
 `cvat-backend-data-west-v1` at 100 GiB and `ihv-data-cephfs-west-v1` at 10 TiB use
 `rook-cephfs`. Both candidate definitions passed `kubectl create --dry-run=server` under the
 current tenant identity. Neither was provisioned on October 4. The shared-media candidate now
-passes fresh write and read checks. The backend candidate remains unprovisioned. Complete
-shared-media parity and consumer cutover remain unverified.
+passes fresh write and read checks. The backend candidate remains unprovisioned. Shared-media
+source checks and the 14-controller cutover now pass. Notebook shared-media defaults now use
+West. CVAT backend recovery and YOLO/SAM3 full-profile acceptance remain unverified.
 
 A directory scan through the existing Ready CVAT server timed out after 15 seconds. It began
 with `/home/django/data` and returned no complete inventory. The probe exited 124. This blocks
@@ -418,6 +420,135 @@ Private candidate, scope identity, probe results, cleanup, checker activity, and
 unchanged-state evidence is in:
 
 `/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-west-fence-scope-20261006T170514Z`.
+
+## October 6 staging failure and additive reconciliation
+
+The initial staging Job failed at `2026-10-06T20:20:05Z`. The 217-file CVAT check passed.
+Sorted media passed downloaded-content checks for all 243,126 files with zero differences.
+Intake matched 633,310 files but reported 94 missing Dagster artifacts. No other content error
+appeared in the retained log. Preserve this failed Job as failure evidence.
+
+A fresh read-only Job reproduced all 94 missing files as UID 1000. These paths were absent from
+the original inventory. Their current source objects total 69,305 bytes. Their source creation
+times follow the copy start. Source creation occurred during copying for 92 objects and after
+completion for two objects. This evidence identifies source growth during staging. It does not
+indicate a node failure.
+
+The refreshed intake inventory contains 633,504 objects. It reports 196 additions, totaling
+144,526 bytes, with no changed or removed objects. All additions are Dagster artifacts. All
+243,126 sorted identities still match. These listings ran with source writers active. They are
+checkpoint inventories, not final inventories from a frozen source.
+
+The [reconciliation Job](k8s/west-shared-media-reconcile.job.yaml) copies only those 196 exact
+paths. Its immutable ConfigMap contains the file list and source inventory hash. The command
+checks the list hash, count, and paths before copying. It uses `--immutable` and performs no
+deletions. Its West placement retains the existing Hartford exclusion from the registry. The
+initial 94-file repair and the maintained repair both passed. A fresh UID 1000 read also
+matched those 94 files. The full delta repair passed all 196 downloaded-content checks with
+zero differences. It completed at `2026-10-06T21:00:23Z`. A fresh read-only Fullerton Job also
+matched all 196 files as UID 1000. That Job completed at `2026-10-06T21:01:34Z`.
+
+The original failed Job remains failed. Delta verification does not establish source quiescence
+or completed consumer cutover. Deployment, CronJob, StatefulSet, and claim identities and specs
+match the slice baseline. Source writers, production routing, and file pauses remain unchanged.
+
+Studio access failed at this earlier checkpoint because UniFi Teleport was inactive. The later
+cutover record confirms working SSH through the saved VPN connection. That record supersedes
+the access blocker. Backend recovery and full application acceptance remain open.
+
+Private inventories, missing-file reproduction, repair Jobs, logs, CSI events, and unchanged
+control evidence are in:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-west-file-migration-20261006T205030Z/`.
+
+## October 6 shared-media cutover through UniFi
+
+Studio SSH works through the saved Dream Wall connection in WiFiman Teleport. Its address is
+`192.168.1.200`, with SSH bound to `192.168.2.6`. The earlier access failure came from an
+inactive VPN. A new Studio address was not required.
+
+The Studio nightly uploader was idle before its hold. A scheduled Dagster run completed
+successfully before both launch paths stopped. Their Pods terminated, and no active run or
+shared-media ticket remained. Local bisync settings stayed unchanged.
+
+The production S3 fence preserved both existing policy statements. It blocked both media
+prefixes and all 217 current CVAT references. Production checks recorded 219 HTTP 403 denials
+and usable authenticated reads. Frozen listings found 68 later intake additions, totaling
+50,138 bytes. No intake object changed or disappeared. All 243,126 sorted identities still
+match. All 217 CVAT references and source identities also match.
+
+The final additive repair passed downloaded-content checks for all 68 files. A separate
+read-only UID 1000 Job matched those files. Another fresh UID 1000 Job matched all 217 private
+files. The earlier bulk checks and both additive repairs cover the frozen source scope. The
+original staging failure remains retained. The candidate reports 2,865,443,635,200 bytes
+available, above the existing 500 GB threshold. Root directory modes remain `0755`.
+
+Guarded patches moved all 14 paused consumer specifications to `ihv-data-cephfs-west-v1`.
+WebDAV now serves that claim through its existing HTTPS route. Authentication checks reject
+missing and invalid credentials. Exact source-file reads and isolated writes pass. Studio also
+reads the written bytes through HTTPS over UniFi. A fresh reader on another West node checks
+the production write as UID 1000. Cleanup removes only the isolated test directory. Capacity
+alerts now select the West claim. Prometheus exposes capacity samples for that claim. Both
+loaded alert rules have healthy evaluations.
+
+The recurring mirror now refreshes canonical sorted media with additive copy after intake sync.
+Both operations share the existing Lease and exit-status trap. A focused failure test verifies
+that sorted-copy failure reaches the release sidecar and cannot report success. The original S3
+policy, Studio nightly schedule, and Dagster replica counts are restored. The sync and health
+schedules are active. The sorter retains its West claim but remains suspended. Its old winddown
+record lacks runtime termination proof for the former unavailable node. Current Pod and event
+absence do not establish termination.
+
+The historical temporary archive is absent. No sorter Job started during the brief resume. Get
+runtime termination evidence before admitting another sorter. Then verify its natural run.
+
+Keep CVAT file consumers paused until backend recovery and application acceptance pass. Refresh
+their exact private references again before application acceptance. The later notebook update
+and natural mirror acceptance are recorded below. Verify a successful natural sorter run before
+closing the migration and placement items. Preserve all old claims and independent regional
+backups.
+
+Private source controls, frozen inventories, guarded patches, Jobs, HTTPS checks, and
+validation evidence are in:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-west-file-cutover-20261007T022741Z/`.
+
+## October 6 notebook shared-media defaults and natural mirror acceptance
+
+The natural CronJob-owned mirror completed at `2026-10-07T03:42:20Z`. Intake sync finished
+before canonical sorted-media copy. Both main containers exited zero, and the release sidecar
+deleted the Lease. The Job mounted the West shared-media claim on a West node. The natural
+04:00 UTC capacity Job also completed on West. It reported about 2.86 TB available, above the
+existing 500 GB threshold. These runs establish recovery and scheduled operation.
+
+The maintained Hub values and both image probe manifests now use the West shared-media claim.
+Volume names, read-only mount paths, notebook home storage, images, resources, and credentials
+remain unchanged. The live Hub upgrade reuses its current values with three claim changes. Its
+server dry run changes only the Hub Secret values and the Hub restart checksum.
+
+Keep YOLO and SAM3 full-profile acceptance open until backend recovery permits fresh startup.
+Keep the sorter suspended until its old runtime termination is verified. Then verify its
+natural run. Preserve all old claims and independent regional backups.
+
+The upgrade deployed Hub revision 33, which now reports Ready. All 19 generated profile Pod
+specifications use the West shared-media claim read-only. Hub and proxy specifications match
+the baseline apart from the Hub Secret checksum. Authentication and extra-file hashes match the
+baseline. No user server ran during the upgrade.
+
+A fresh Sensor Data image Job starts on West as UID 1000. Its mount reports `ro,relatime`. Both
+complete files match fresh authenticated S3 reads by size and SHA-256. Attempts to open those
+files for writing fail.
+
+The first reader failed an incorrect errno assertion after its first content check. Its
+evidence remains retained. The corrected reader completes with zero writes. This proof covers
+notebook shared-media access. Full YOLO/SAM3 startup still requires backend recovery.
+
+The YOLO and SAM3 volume overrides also omit the dynamic home mount. That existing persistence
+gap has a separate priority task.
+
+Private Job logs, source hashes, Helm checks, and generated profile specifications are in:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-west-notebook-migration-20261007T041204Z/`.
 
 ## Source reconciliation gate
 

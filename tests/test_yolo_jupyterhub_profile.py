@@ -74,6 +74,23 @@ def _profile(display_name: str) -> dict[str, Any]:
     return next(profile for profile in profiles if profile["display_name"] == display_name)
 
 
+def test_all_profiles_use_west_shared_media_read_only() -> None:
+    """Check inherited and explicit mounts without moving notebook home storage."""
+    config = _load_yaml(REPO_ROOT / "notebooks" / "config.yaml")["singleuser"]
+    storage = config["storage"]
+    assert storage["dynamic"]["storageClass"] == "rook-ceph-block"
+    assert storage["homeMountPath"] == "/home/jovyan"
+    for profile in config["profileList"]:
+        override = profile.get("kubespawner_override", {})
+        volumes = override.get("volumes", storage["extraVolumes"])
+        mounts = override.get("volume_mounts", storage["extraVolumeMounts"])
+        shared = next(volume for volume in volumes if volume["name"] == "ihv-data-cephfs")
+        mount = next(mount for mount in mounts if mount["name"] == "ihv-data-cephfs")
+        assert shared["persistentVolumeClaim"]["claimName"] == "ihv-data-cephfs-west-v1"
+        assert mount["mountPath"] == "/home/shared/ihv-data"
+        assert mount["readOnly"] is True
+
+
 def test_jupyterhub_server_options_groups_ihv_and_nrp_profiles() -> None:
     """Keep the Server Options page split into IHV and NRP profile groups."""
     config = _load_yaml(REPO_ROOT / "notebooks" / "config.yaml")
@@ -176,7 +193,7 @@ def test_yolo_profile_mounts_cvat_and_ihv_data() -> None:
         if "persistentVolumeClaim" in volume
     }
     assert claims == {
-        "ihv-data-cephfs": "ihv-data-cephfs",
+        "ihv-data-cephfs": "ihv-data-cephfs-west-v1",
         "cvat-backend-data": "cvat-backend-data",
     }
     mounts = {mount["name"]: mount for mount in override["volume_mounts"]}
@@ -242,7 +259,7 @@ def test_sam3_profile_mounts_data_and_hf_token() -> None:
         if "persistentVolumeClaim" in volume
     }
     assert claims == {
-        "ihv-data-cephfs": "ihv-data-cephfs",
+        "ihv-data-cephfs": "ihv-data-cephfs-west-v1",
         "cvat-backend-data": "cvat-backend-data",
     }
     secrets = {
@@ -418,7 +435,7 @@ def test_yolo_build_and_check_manifests_use_profile_image_and_mounts() -> None:
         volume["name"]: volume["persistentVolumeClaim"]["claimName"]
         for volume in check_pod["spec"]["volumes"]
     }
-    assert claims["ihv-data-cephfs"] == "ihv-data-cephfs"
+    assert claims["ihv-data-cephfs"] == "ihv-data-cephfs-west-v1"
     assert claims["cvat-backend-data"] == "cvat-backend-data"
 
 
@@ -449,7 +466,7 @@ def test_sam3_build_and_check_manifests_use_profile_image_mounts_and_token() -> 
         for volume in check_pod["spec"]["volumes"]
         if "persistentVolumeClaim" in volume
     }
-    assert claims["ihv-data-cephfs"] == "ihv-data-cephfs"
+    assert claims["ihv-data-cephfs"] == "ihv-data-cephfs-west-v1"
     assert claims["cvat-backend-data"] == "cvat-backend-data"
     secrets = {
         volume["name"]: volume["secret"]["secretName"]

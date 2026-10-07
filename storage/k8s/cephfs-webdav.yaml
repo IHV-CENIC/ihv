@@ -1,11 +1,11 @@
-# rclone WebDAV server exposing the ihv-data-cephfs PVC over HTTPS.
+# rclone WebDAV server exposing the ihv-data-cephfs-west-v1 PVC over HTTPS.
 #
 # The field machine (macOS) mounts this endpoint at ~/mnt/ihv-cephfs via rclone + macFUSE
-# (com.ihv.cephfs-mount LaunchAgent).  The nightly CephFS→S3 CronJob reads from the same PVC.
+# (com.ihv.cephfs-mount LaunchAgent).  The nightly S3-to-CephFS CronJob writes to the same PVC.
 #
 # Prerequisites:
 #   kubectl -n ihv-cenic apply -f storage/k8s/cephfs-webdav-credentials.yaml  (from example)
-#   kubectl -n ihv-cenic apply -f storage/k8s/ihv-data-cephfs-pvc.yaml
+#   kubectl -n ihv-cenic apply -f storage/k8s/ihv-data-cephfs-west-pvc.yaml
 #
 # Apply:
 #   kubectl -n ihv-cenic apply -f storage/k8s/cephfs-webdav.yaml
@@ -79,7 +79,7 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim:
-            claimName: ihv-data-cephfs
+            claimName: ihv-data-cephfs-west-v1
 ---
 apiVersion: v1
 kind: Service

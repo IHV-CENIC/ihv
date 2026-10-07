@@ -43,9 +43,9 @@ Field machine (macOS)
         │     └── _unsorted/
         └── IHV/SORTED/ ── nightly rclone copy ──> s3://ihv-cenic/IHV/SORTED/
                                                     ↓ nightly rclone sync of IHV_UPLOAD/ (02:00 UTC)
-  CephFS PVC (ihv-data-cephfs, 5 TiB, RWX)
-        ↓  JupyterHub shared read-only mount
-  /home/shared/ihv-data/IHV_UPLOAD
+  West CephFS PVC (ihv-data-cephfs-west-v1, 10 TiB, RWX)
+        ↓  WebDAV and sorter shared mount
+  /data/IHV_UPLOAD
 ```
 
 The staged backup source is `/Volumes/ihv-studio-ext/IHV-UPLOAD` on the external
@@ -62,13 +62,13 @@ Reviewed non-block collections live in the sibling `IHV/SORTED/OFFICE/` and `IHV
 directories.
 
 The cluster-side `ihv-s3-to-cephfs-nightly` CronJob mirrors the intake `IHV_UPLOAD/` prefix
-into `/home/shared/ihv-data/IHV_UPLOAD/` on CephFS. It does not walk the entire bucket.
+into `/data/IHV_UPLOAD/` on the West claim. It also copies canonical `IHV/SORTED/` media. It
+does not walk the entire bucket.
 
-> **Rollout gate:** This is a prepared, not-yet-deployed migration. Before deploying the backup
-> payload, rename or move the verified local sorted tree to `IHV/SORTED`, confirm the legacy
-> sorted directory is absent, and set `SORTED_LOCAL_DIR` only if that location differs. The
-> uploader fails before either sync if those conditions are not met, preventing a partial split
-> of raw and canonical media.
+**Local upload preflight:** Keep the verified local sorted tree at `IHV/SORTED`. Confirm the
+legacy sorted directory is absent. Set `SORTED_LOCAL_DIR` only if its location differs. The
+uploader checks these paths before either copy. These checks prevent a partial split of raw and
+canonical media.
 
 ---
 
@@ -76,7 +76,8 @@ into `/home/shared/ihv-data/IHV_UPLOAD/` on CephFS. It does not walk the entire 
 
 | File                                      | Purpose                                                    |
 | ----------------------------------------- | ---------------------------------------------------------- |
-| `ihv-data-cephfs-pvc.yaml`                | 10 TiB RWX CephFS PVC (`ihv-data-cephfs`)                  |
+| `ihv-data-cephfs-pvc.yaml`                | Preserved Pacific legacy claim (`ihv-data-cephfs`)         |
+| `ihv-data-cephfs-west-pvc.yaml`           | Active 10 TiB West shared-media claim                      |
 | `cephfs-webdav.yaml`                      | rclone WebDAV server exposing the PVC over HTTPS           |
 | `cephfs-webdav-credentials.yaml.example`  | Credential secret scaffold (copy → fill → apply)           |
 | `s3-to-cephfs-cronjob.yaml`               | Nightly S3 → CephFS sync, Lease lock, and free-space alert |
@@ -88,11 +89,18 @@ into `/home/shared/ihv-data/IHV_UPLOAD/` on CephFS. It does not walk the entire 
 | `notebook-cephfs-transfer-pod.yaml`       | Helper pod that mounts notebook PVC at `/pvc`              |
 | `storage-copy-pod.yaml`                   | Ephemeral pod for ad-hoc data copies between PVCs          |
 
+The shared-media consumers now use the 10 TiB West claim `ihv-data-cephfs-west-v1`. The earlier
+Pacific claim remains intact. Notebook shared-media defaults now use West. CVAT backend
+recovery and YOLO/SAM3 full-profile acceptance remain open. Follow the
+[migration record](west-primary-file-migration.md) before application acceptance. The nightly
+mirror syncs intake and then copies canonical sorted media under the same Lease. Sorted copy is
+additive and preserves destination-only files.
+
 ### One-time cluster setup
 
 ```bash
 # 1. Create the field-data PVC
-kubectl -n ihv-cenic apply -f storage/k8s/ihv-data-cephfs-pvc.yaml
+kubectl -n ihv-cenic apply -f storage/k8s/ihv-data-cephfs-west-pvc.yaml
 
 # 2. Create the WebDAV credentials secret
 cp storage/k8s/cephfs-webdav-credentials.yaml.example storage/k8s/cephfs-webdav-credentials.yaml
@@ -107,8 +115,8 @@ kubectl -n ihv-cenic apply -f storage/k8s/s3-to-cephfs-cronjob.yaml
 ```
 
 The same manifest also installs `ihv-cephfs-free-space-health`. That hourly check mounts
-`ihv-data-cephfs` read-only. It sends the configured failure alert when available space drops
-below 500 GB. Both storage CronJobs avoid `pas.hart2.net.internet2.edu`. On that node the
+`ihv-data-cephfs-west-v1` read-only. It sends the configured failure alert when available space
+drops below 500 GB. Both storage CronJobs avoid `pas.hart2.net.internet2.edu`. On that node the
 health pod and unrelated workloads stayed in `ContainerCreating` until their deadline.
 
 ---
@@ -830,9 +838,9 @@ $env:WEBDAV_PASS = "..."
 ```
 
 `mount_s3_bucket.ps1` defaults to mounting `s3://ihv-cenic` at `S:`. The CephFS script mounts
-the WebDAV endpoint for the `ihv-data-cephfs` PVC at `Z:` and labels the drive `ihv-cephfs`.
-Both scripts run foreground `rclone mount` processes. Keep the PowerShell window open until you
-unmount the drive.
+the WebDAV endpoint for the `ihv-data-cephfs-west-v1` PVC at `Z:` and labels the drive
+`ihv-cephfs`. Both scripts run foreground `rclone mount` processes. Keep the PowerShell window
+open until you unmount the drive.
 
 ## Shared S3 helpers
 

@@ -1,0 +1,111 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ihv-west-shared-media-reconcile-delta-20261006
+  namespace: ihv-cenic
+  labels:
+    app: ihv-west-shared-media-reconcile
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  template:
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - nautilus-it-cpu11.fullerton.edu
+              weight: 100
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: # node-exclusions: internet2-hartford
+                      - pas.hart2.net.internet2.edu
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - |
+              set -eu
+              umask 022
+              : "${S3_BUCKET:=ihv-cenic}"
+              test "${S3_BUCKET}" = ihv-cenic
+              case "${S3_ENDPOINT_URL}" in
+                http://rook-ceph-rgw-nautiluss3.rook|https://s3-west.nrp-nautilus.io) ;;
+                *) echo "S3 source endpoint does not match the reviewed West pool." >&2; exit 2 ;;
+              esac
+              export RCLONE_CONFIG_S3SRC_TYPE=s3
+              export RCLONE_CONFIG_S3SRC_PROVIDER=Other
+              export RCLONE_CONFIG_S3SRC_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID}"
+              export RCLONE_CONFIG_S3SRC_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY}"
+              export RCLONE_CONFIG_S3SRC_ENDPOINT="${S3_ENDPOINT_URL}"
+              export RCLONE_CONFIG_S3SRC_NO_CHECK_BUCKET=true
+
+              printf '%s  %s\n' 'c148e37e3b68d7d4479da9ca891210439073330cbd943994f3de84a1135c99f0' /scope/reconcile-intake-files.txt | sha256sum -c -
+              awk '
+                !/^_dagster_artifacts\// || /(^\/|(^|\/)\.\.($|\/)|\r)/ { exit 1 }
+                END { if (NR == 0) exit 1 }
+              ' /scope/reconcile-intake-files.txt
+              test "$(wc -l < /scope/reconcile-intake-files.txt)" -eq 196
+              rclone copy "s3src:${S3_BUCKET}/IHV_UPLOAD" /data/IHV_UPLOAD \
+                --immutable --files-from-raw /scope/reconcile-intake-files.txt \
+                --transfers 4 --checkers 4 --retries 3 --low-level-retries 3 \
+                --contimeout 20s --timeout 1m --log-level NOTICE
+              rclone check "s3src:${S3_BUCKET}/IHV_UPLOAD" /data/IHV_UPLOAD \
+                --download --one-way --files-from-raw /scope/reconcile-intake-files.txt \
+                --checkers 4 --retries 3 --low-level-retries 3 \
+                --contimeout 20s --timeout 1m --log-level NOTICE
+              echo "reconciled-intake-files=196"
+          command:
+            - /bin/sh
+            - -ec
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          image: rclone/rclone:1.75.0@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548
+          imagePullPolicy: IfNotPresent
+          name: stage
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            runAsGroup: 0
+            runAsNonRoot: false
+            runAsUser: 0
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+            - mountPath: /data
+              name: destination
+            - mountPath: /scope
+              name: source-scope
+              readOnly: true
+      dnsPolicy: ClusterFirst
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        topology.kubernetes.io/region: us-west
+      restartPolicy: Never
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 180
+      volumes:
+        - name: destination
+          persistentVolumeClaim:
+            claimName: ihv-data-cephfs-west-v1
+        - configMap:
+            defaultMode: 420
+            name: ihv-west-intake-reconcile-scope-20261006
+          name: source-scope

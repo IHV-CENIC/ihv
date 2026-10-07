@@ -2,6 +2,26 @@
 
 ## 2026-10-06
 
+- Move notebook shared-media defaults and both probes to West. Reload the live Hub with three
+  claim changes. Verify fresh shared-media reads and complete natural intake-plus-sorted sync.
+  Record the existing YOLO/SAM3 home-mount gap as a priority follow-up. Keep backend recovery,
+  YOLO/SAM3 full-profile acceptance, and sorter termination proof open. See the
+  [notebook migration record](storage/west-primary-file-migration.md#october-6-notebook-shared-media-defaults-and-natural-mirror-acceptance).
+
+- Complete the shared-media claim switch through UniFi Studio access and a verified S3 writer
+  freeze. Reconcile 68 later additions and move 14 paused consumers to West. Verify production
+  HTTPS WebDAV, Studio readback, and fresh UID 1000 reads. Restore source writers and resume
+  sync and health schedules. Keep the sorter held for old runtime termination proof. Add
+  sorted-media refresh under the existing mirror Lease. Keep CVAT backend recovery, notebook
+  profiles, and natural-run acceptance open. See the
+  [shared-media cutover](storage/west-primary-file-migration.md#october-6-shared-media-cutover-through-unifi).
+
+- Archive the failed West staging Job. Verify all 243,126 sorted files and reproduce 94 missing
+  intake artifacts. Reconcile all 196 additions from the refreshed source inventory with
+  overwrite protection and downloaded-content checks. Preserve production consumers, claims,
+  and file pauses. Keep writer freeze and cutover open pending verified Studio access. See the
+  [staging reconciliation](storage/west-primary-file-migration.md#october-6-staging-failure-and-additive-reconciliation).
+
 - Move historical Pod and node investigations to Maintenance Tasks. Place old writers, retired
   services, and inactive storage recovery under Cleanup and Recovery. Put active West
   shared-file migration before its dependent placement closeout. Preserve task states,

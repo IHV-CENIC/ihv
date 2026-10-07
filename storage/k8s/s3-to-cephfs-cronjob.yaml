@@ -1,10 +1,10 @@
-# Nightly CronJob to sync S3 into the ihv-data-cephfs PVC.
+# Nightly CronJob to sync S3 into the ihv-data-cephfs-west-v1 PVC.
 #
 # Mounts the CephFS PVC at /data and uses rclone sync to pull S3 contents into CephFS.
 # This is the cluster-side mirror for the local → S3 → CephFS backup path.
 #
-# Source:      s3://<S3_BUCKET>/<S3_PREFIX>/  (default: IHV_UPLOAD)
-# Destination: /data/<S3_PREFIX>/  (ihv-data-cephfs PVC; preserve paths from S3 root)
+# Source:      Intake S3_PREFIX (default IHV_UPLOAD) and canonical IHV/SORTED
+# Destination: /data/<S3_PREFIX>/  (ihv-data-cephfs-west-v1 PVC; preserve paths from S3 root)
 #
 # Secrets expected in namespace ihv-cenic:
 # - s3-credentials (all keys injected via envFrom):
@@ -335,7 +335,8 @@ spec:
                   EOF
 
                   echo "Starting S3 → CephFS sync: ${src} → ${dst} ..."
-                  rclone sync "${src}" "${dst}" \
+                  transfer_media() {
+                    rclone "$1" "$2" "$3" \
                     --config /tmp/rclone.conf \
                     --log-level INFO \
                     --stats-log-level NOTICE \
@@ -352,6 +353,11 @@ spec:
                     --exclude "._*" \
                     --exclude "**/._*" \
                     --exclude ".sync_*.db*"
+                  }
+
+                  transfer_media sync "${src}" "${dst}"
+                  echo "Starting canonical sorted-media copy."
+                  transfer_media copy "s3src:${S3_BUCKET}/IHV/SORTED/" /data/IHV/SORTED/
 
                   echo "Sync complete."
               volumeMounts:
@@ -490,7 +496,7 @@ spec:
           volumes:
             - name: data
               persistentVolumeClaim:
-                claimName: ihv-data-cephfs
+                claimName: ihv-data-cephfs-west-v1
             - name: lease-status
               emptyDir: {}
             - name: scripts-volume
@@ -590,7 +596,7 @@ spec:
                   percent_used = (used / size * 100) if size else 0.0
 
                   print(
-                      "ihv-data-cephfs capacity: "
+                      "ihv-data-cephfs-west-v1 capacity: "
                       f"{size / (1024 * gib):.2f} TiB, "
                       f"used: {used / (1024 * gib):.2f} TiB, "
                       f"available: {available / gb:.2f} GB ({available / gib:.2f} GiB), "
@@ -602,7 +608,7 @@ spec:
                   )
                   if available < threshold:
                       print(
-                          "PVC free-space alert: ihv-data-cephfs has only "
+                          "PVC free-space alert: ihv-data-cephfs-west-v1 has only "
                           f"{available / gb:.2f} GB available, below threshold "
                           f"{threshold / gb:.2f} GB.",
                           file=sys.stderr,
@@ -664,6 +670,6 @@ spec:
           volumes:
             - name: data
               persistentVolumeClaim:
-                claimName: ihv-data-cephfs
+                claimName: ihv-data-cephfs-west-v1
             - name: scripts-volume
               emptyDir: {}

@@ -241,7 +241,7 @@ def test_cvat_bakes_insv_support_and_mounts_only_ihv_sources_read_only() -> None
     assert "cvat-insv-mime" not in mounts
     assert volumes["ihv-data"] == {
         "name": "ihv-data",
-        "persistentVolumeClaim": {"claimName": "ihv-data-cephfs", "readOnly": True},
+        "persistentVolumeClaim": {"claimName": "ihv-data-cephfs-west-v1", "readOnly": True},
     }
     assert mounts["ihv-data"] == {
         "name": "ihv-data",
@@ -277,7 +277,7 @@ def test_cvat_sam3_shim_exposes_both_cephfs_data_sets_read_only() -> None:
         mount["name"]: mount for mount in pod_spec["containers"][0]["volumeMounts"]
     }
 
-    assert claims["ihv-data"] == {"claimName": "ihv-data-cephfs", "readOnly": True}
+    assert claims["ihv-data"] == {"claimName": "ihv-data-cephfs-west-v1", "readOnly": True}
     assert claims["cvat-data"] == {"claimName": "cvat-backend-data", "readOnly": True}
     assert runtime_mounts["ihv-data"] == {
         "name": "ihv-data",

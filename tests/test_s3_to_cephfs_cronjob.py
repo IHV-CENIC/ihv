@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -73,3 +75,40 @@ def test_cephfs_cronjobs_avoid_node_with_observed_startup_failures() -> None:
                 "values": ["pas.hart2.net.internet2.edu"],
             }
         ]
+
+
+def test_media_refresh_reports_sorted_failure_to_lease_sidecar(tmp_path: Path) -> None:
+    """A sorted-copy failure must keep the complete mirror from reporting success."""
+    sync = _cronjob("ihv-s3-to-cephfs-nightly")["spec"]["jobTemplate"]["spec"]["template"][
+        "spec"
+    ]["containers"][0]
+    status_dir = tmp_path / "lease-status"
+    script = sync["args"][0].replace("/lease-status", str(status_dir))
+    script = script.replace("/tmp/rclone.conf", str(tmp_path / "rclone.conf"))
+    binary = tmp_path / "rclone"
+    binary.write_text(
+        "#!/bin/sh\n"
+        'printf "%s|%s|%s\\n" "$1" "$2" "$3" >> "$CALL_LOG"\n'
+        'if [ "$1" = copy ]; then exit 7; fi\n'
+    )
+    binary.chmod(0o755)
+    log = tmp_path / "calls.txt"
+    env = {
+        **os.environ,
+        "PATH": f"{tmp_path}:{os.environ['PATH']}",
+        "CALL_LOG": str(log),
+        "S3_BUCKET": "ihv-cenic",
+        "S3_PREFIX": "IHV_UPLOAD",
+        "S3_ENDPOINT_URL": "http://example.invalid",
+        "AWS_ACCESS_KEY_ID": "test-key",
+        "AWS_SECRET_ACCESS_KEY": "test-secret",
+    }
+    result = subprocess.run(["sh", "-c", script], env=env, capture_output=True, text=True)
+    assert result.returncode == 7
+    assert "Sync complete." not in result.stdout
+    assert log.read_text().splitlines() == [
+        "sync|s3src:ihv-cenic/IHV_UPLOAD/|/data/IHV_UPLOAD/",
+        "copy|s3src:ihv-cenic/IHV/SORTED/|/data/IHV/SORTED/",
+    ]
+    assert (status_dir / "exit-code").read_text() == "7\n"
+    assert (status_dir / "done").exists()
