@@ -144,7 +144,8 @@ adds Ultralytics 8.4.121 plus the latest stable CVAT/export helper libraries. Th
 requests one GPU and mounts both shared data volumes:
 
 - `/home/shared/ihv-data` -> `ihv-data-cephfs-west-v1`, read-only shared media
-- `/home/shared/cvat-data` -> `cvat-backend-data`, read-only CVAT shared data/export staging
+- `/home/shared/cvat-data` -> `cvat-backend-data`, read-only CVAT shared data and prepared
+  exports
 
 All notebook profiles now use `ihv-data-cephfs-west-v1` for shared media at
 `/home/shared/ihv-data`. The mount remains read-only. Notebook home storage uses
@@ -320,8 +321,8 @@ Jobs still run normally but log that SMTP alerting is not configured.
 
 ### Shared IHV data volume
 
-User notebook pods mount the shared field-data CephFS PVC `ihv-data-cephfs` read-only at
-`/home/shared/ihv-data` through `singleuser.storage.extraVolumes` and
+User notebook pods mount the shared field-data CephFS PVC `ihv-data-cephfs-west-v1` read-only
+at `/home/shared/ihv-data` through `singleuser.storage.extraVolumes` and
 `singleuser.storage.extraVolumeMounts` in [config.yaml](config.yaml). This follows the NRP
 JupyterHub shared-storage pattern for mounting a PVC into all user pods. The config also
 exports that path as `NOTEBOOK_DATA_ROOT`, so notebook workflows can use it as the default
@@ -336,6 +337,61 @@ The JupyterHub `proxy` Deployment is the configurable-http-proxy front door for 
 To refresh it automatically on the same operational cadence as the MCP/Qdrant restart jobs,
 apply [k8s/jhub-proxy-restart.yaml](k8s/jhub-proxy-restart.yaml) in `ihv-cenic`. It rolls
 `deployment/proxy` nightly at 02:00 UTC.
+
+## Prepare a YOLO export
+
+The shared data mounts only permit reads. Extract personal CVAT exports into the writable
+notebook home. Keep shared data as input. CVAT backend recovery and full YOLO/SAM3 profile
+acceptance remain open in the [migration record](../storage/west-primary-file-migration.md).
+
+1. Export a dataset in the
+   [CVAT Ultralytics YOLO format](https://docs.cvat.ai/docs/dataset_management/formats/format-yolo-ultralytics/).
+   Include the images. Choose detection or segmentation to match the model task.
+2. Upload the ZIP archive to your JupyterLab home as `cvat-yolo-export.zip`.
+3. Run the first notebook configuration cell.
+4. Run this cell before **Locate a YOLO Dataset**:
+
+```python
+from pathlib import Path
+from zipfile import ZipFile
+
+import yaml
+
+dataset_root = Path.home() / "datasets" / "cvat-yolo-export"
+dataset_root.mkdir(parents=True, exist_ok=True)
+with ZipFile(Path.home() / "cvat-yolo-export.zip") as archive:
+    archive.extractall(dataset_root)
+
+DATASET_YAML = dataset_root / "data.yaml"
+dataset_config = yaml.safe_load(DATASET_YAML.read_text())
+dataset_config["path"] = str(dataset_root)
+for split in ("train", "val", "test"):
+    source = dataset_config.get(split)
+    if isinstance(source, str) and source.endswith(".txt"):
+        image_list = dataset_root / source
+        images = [
+            str((dataset_root / line.strip()).resolve())
+            for line in image_list.read_text().splitlines()
+            if line.strip()
+        ]
+        image_list.write_text("\n".join(images) + "\n")
+DATASET_YAML.write_text(yaml.safe_dump(dataset_config, sort_keys=False))
+print("Using home dataset:", DATASET_YAML)
+```
+
+The cell sets `DATASET_YAML` in the current kernel. It makes the copied dataset root and image
+list entries absolute.
+
+CVAT exports use image lists. The
+[pinned Ultralytics reader](https://github.com/ultralytics/ultralytics/blob/v8.4.121/ultralytics/data/base.py#L169-L173)
+leaves plain relative entries dependent on the working directory.
+
+The cell does not depend on a terminal export reaching an existing kernel. Run it again if you
+rerun the configuration cell. Check the image paths and training and validation subsets before
+training.
+
+The default `YOLO_DATASET_YAML` still points to a prepared shared export for read-only use. Do
+not extract new files under `/home/shared/cvat-data`.
 
 ## Python dependencies
 

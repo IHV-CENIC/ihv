@@ -75,12 +75,12 @@ cluster instead of running notebooks locally.
 - Allowed identities currently map to `sonoma.edu`, `ucsd.edu`, and `ucr.edu` email addresses.
 - JupyterLab is the default landing page after login.
 
-The shared field-data CephFS PVC `ihv-data-cephfs` is mounted read-only into every JupyterHub
-user pod at `/home/shared/ihv-data`. Notebook workflows also receive `NOTEBOOK_DATA_ROOT`
-pointing at that path. See [notebooks/README.md](notebooks/README.md) for login, profiles, and
-notebook storage guidance. The YOLO profile also mounts its maintained workflows at
-`/home/jovyan/ihv-notebooks`. Rebuild that profile image after notebook changes to synchronize
-the visible files with their tracked sources.
+The shared field-data CephFS PVC `ihv-data-cephfs-west-v1` is mounted read-only into every
+JupyterHub user pod at `/home/shared/ihv-data`. Notebook workflows also receive
+`NOTEBOOK_DATA_ROOT` pointing at that path. See [notebooks/README.md](notebooks/README.md) for
+login, profiles, and notebook storage guidance. The YOLO profile also mounts its maintained
+workflows at `/home/jovyan/ihv-notebooks`. Rebuild that profile image after notebook changes to
+synchronize the visible files with their tracked sources.
 
 ## Field Data Flow
 
@@ -89,7 +89,7 @@ The primary field-data path is local -> S3 -> CephFS:
 1. The backup Mac reads `/Volumes/ihv-studio-ext/IHV-UPLOAD` and syncs it to
    `s3://ihv-cenic/IHV_UPLOAD/`.
 2. The `ihv-s3-to-cephfs-nightly` CronJob mirrors that `IHV_UPLOAD/` prefix into the
-   `ihv-data-cephfs` PVC at `/home/shared/ihv-data/IHV_UPLOAD`.
+   `ihv-data-cephfs-west-v1` PVC at `/home/shared/ihv-data/IHV_UPLOAD`.
 3. Cluster workloads and JupyterHub users read field data from CephFS.
 
 Use [storage/README.md](storage/README.md) for setup, LaunchAgents, manual sync commands, and

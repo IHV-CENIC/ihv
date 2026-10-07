@@ -91,6 +91,8 @@ identifies a current service blocker.
   West control passes on the same Hawaii node. The expanded S3 search does not qualify a
   complete backend backup. See the
   [latest source check](storage/west-primary-file-migration.md#october-7-backend-source-qualification).
+  Current user guides now name the West claim and use notebook home for personal YOLO exports.
+  The packaged notebook's instruction repair and publication have a separate Maintenance task.
 
 <!-- working-on: Restore persistent notebook homes for the YOLO and SAM3 profiles. -->
 
@@ -371,6 +373,16 @@ identifies a current service blocker.
       the same major version for physical replication does not justify an old patch.
 
 ### Maintenance Tasks
+
+- [ ] Repair and publish the YOLO notebook's writable export instructions. Its **Locate a YOLO
+      Dataset** text still tells users to unpack into the read-only CVAT mount. Match the
+      [home export procedure](notebooks/README.md#prepare-a-yolo-export), including absolute
+      dataset and image-list paths and selection in the current kernel. Preserve prepared
+      shared exports as valid read-only inputs. Update
+      `notebooks/yolo_training_inference_workflow.ipynb`, synchronize the notebook ConfigMap,
+      build and publish the immutable YOLO image, update its Hub profile reference, and verify
+      the fresh image payload. Keep full authenticated startup and restart acceptance open
+      until CVAT backend recovery.
 
 - [ ] Diagnose the negative type-contract Mypy timeout. `direnv exec . make lint build test`
       passed lint and build, then stopped when `odm_protocol_writes` exceeded its 120-second

@@ -31,9 +31,12 @@ TLS health monitor. See
 The deployment uses [k8s/cvat-values.yaml](k8s/cvat-values.yaml) for the chart overrides and
 [k8s/cvat-ingress.yaml](k8s/cvat-ingress.yaml) for the HAProxy ingress. The backend data PVC is
 `100Gi` RWX on `rook-cephfs-pacific` so the CVAT server and worker pods can share uploaded
-data. The `ihv-data-cephfs` volume is also mounted read-only at the CVAT server-file path.
-Current source media is under `/ihv-s3/IHV_UPLOAD/_unsorted/` or `/ihv-s3/IHV/SORTED/`. Use the
-matching S3 cloud storage for a new task. The sorted July I360 source is
+data. The `ihv-data-cephfs-west-v1` claim is also mounted read-only at the CVAT server-file
+path. Backend file consumers remain paused for source recovery. Follow the
+[migration record](../storage/west-primary-file-migration.md) for backend cutover and
+application acceptance. Current source media is under `/ihv-s3/IHV_UPLOAD/_unsorted/` or
+`/ihv-s3/IHV/SORTED/`. Use the matching S3 cloud storage for a new task. The sorted July I360
+source is
 `IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006/VID_20260717_164253_00_006.insv`; it
 is absent from CVAT's older server-file mount. The checkout-owned
 [cvat_server/sitecustomize.py](cvat_server/sitecustomize.py) hook is baked into the custom
@@ -542,7 +545,7 @@ allow full-resolution SAM3 prompts to finish.
 Its init container reads `_cvat/models/sam3/` through the namespace `s3-credentials` Secret
 into node-local ephemeral storage. This avoids an RBD model-cache bottleneck during cross-node
 startup. The running SAM3 process retains those S3 credentials and has read-only CephFS access
-to `ihv-data-cephfs` at `/data/ihv` and `cvat-backend-data` at `/data/cvat`.
+to `ihv-data-cephfs-west-v1` at `/data/ihv` and `cvat-backend-data` at `/data/cvat`.
 
 The direct YOLO26 services in [k8s/cvat-yolo26-shims.yaml](k8s/cvat-yolo26-shims.yaml) are
 `detector` functions and start at zero replicas. The semantic trial uses the same 11 labels as
@@ -736,7 +739,8 @@ one GPU. It mounts the two shared data volumes that the labeling workflow uses. 
 image uses the August 17, 2026 CUDA 12 Jupyter snapshot and Ultralytics 8.4.121. The CUDA 12
 line retains compatibility with the profile Turing GPU scheduling boundary.
 
-- `/home/shared/ihv-data` -> `ihv-data-cephfs`, read-only IHV field data mirrored from S3
+- `/home/shared/ihv-data` -> `ihv-data-cephfs-west-v1`, read-only IHV field data mirrored from
+  S3
 - `/home/shared/cvat-data` -> `cvat-backend-data`, read-only CVAT backend shared data
 
 Build and publish the profile image:
@@ -756,9 +760,11 @@ read-only at `/home/jovyan/ihv-notebooks`. They appear in the JupyterLab file br
 notebook into the writable home directory before editing. After a notebook update, rerun
 `notebooks/sync_profile_notebooks.sh`, rebuild the image, and respawn the YOLO server.
 
-Export CVAT tasks in YOLO format and unpack them under `/home/shared/cvat-data`. Set
-`YOLO_DATASET_YAML` to the export `data.yaml` when you do not use the default
-`/home/shared/cvat-data/yolo-dataset/data.yaml` path.
+Both shared mounts are read-only. Extract personal YOLO exports into your writable notebook
+home, then select their `data.yaml` in the current kernel. Follow the runnable
+[home export procedure](../notebooks/README.md#prepare-a-yolo-export). The default
+`/home/shared/cvat-data/yolo-dataset/data.yaml` remains an input path for prepared shared data.
+YOLO and SAM3 full-profile acceptance still depends on CVAT backend recovery.
 
 The deployment also tracks two dry-run-safe YOLOv8 reference notebooks:
 

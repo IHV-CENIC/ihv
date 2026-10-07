@@ -2,6 +2,12 @@
 
 ## 2026-10-07
 
+- Align the main, notebook, and YOLO guides with the West shared-media claim. Replace export
+  extraction into read-only storage with a runnable notebook-home procedure. Select the copied
+  YAML in the current kernel and resolve dataset and image-list paths. Track the packaged
+  notebook repair and image publication separately. Keep CVAT backend and notebook acceptance
+  open. See the [home export procedure](notebooks/README.md#prepare-a-yolo-export).
+
 - Recheck CVAT backend reads from Pacific with a passing West control on the same Hawaii node.
   Retain the CSI mount failure and complete scoped S3 backup listings. Preserve all claims and
   production settings. Keep backend migration and authenticated notebook acceptance open. See
