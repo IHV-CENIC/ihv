@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-10-08
+
+- Scope the read-only CVAT source share to the server and import worker. Pass each permission
+  initializer its caller's mounts and preserve its existing resources. Reject chart drift
+  before writing templates. Deploy seven guarded worker patches and verify Ready Pods, fresh
+  application canaries, source access, and preserved claims. See the
+  [worker mount record](storage/recovery/cvat-worker-mounts-2026-10-08.md).
+
+- Verify CephFS WebDAV and Mac mount access with exact file hashes and disposable writes. Align
+  the installed wrapper with the maintained source and correct its restart instructions.
+  Preserve mount settings, cache, credentials, other connections, and original claims. Keep the
+  transient cause investigation separate. See the
+  [mount recovery record](storage/recovery/cephfs-webdav-recovery-2026-10-08.md).
+
+- Add bounded encrypted CVAT backend captures and exact-version regional readbacks. Preserve
+  file metadata, require ciphertext-hash names, and enable immutable daily Jobs with scoped
+  retention and failure, freshness, and deadline checks. Verify independent regional restores
+  and CVAT file access with numeric ownership. The post-recovery aggregate passes. Retain the
+  coordinated application restore gate. See
+  [backend backups](storage/recovery/cvat-backend-backup.md).
+
 ## 2026-10-07
 
 - Verify scheduled artifact copies and fresh destination-only readbacks. Central compares

@@ -52,6 +52,16 @@ failures and individual node investigations in Maintenance Tasks. Keep retiremen
 legacy resources in Cleanup and Recovery. Return an investigation to Priority Tasks if it
 identifies a current service blocker.
 
+- [x] Recover the Mac's stalled CephFS WebDAV mount and verify its endpoint. The managed
+      macFUSE mount, authenticated endpoint, complete file hashes, and disposable writes pass.
+      PowerShell startup completes, and its three Windows mount tests pass in the final
+      aggregate. `make all` exits zero with 4,665 main tests, eight existing skips, and 148
+      Dagster tests. The installed wrapper matches maintained source. The LaunchAgent
+      configuration, cache, mount settings, other connections, and original claims remain
+      intact. Failed probes and variable startup timing remain in the separate maintenance
+      investigation. See the
+      [mount recovery record](storage/recovery/cephfs-webdav-recovery-2026-10-08.md).
+
 <!-- working-on: Migrate CVAT's active backend files to West storage with independent regional backups. -->
 
 - [/] Migrate CVAT's active backend files to West storage with independent regional backups.
@@ -63,8 +73,21 @@ identifies a current service blocker.
   restart passes with regional object mirrors unreachable. All three snapshots decrypt and
   restore the complete file tree on the workstation. Archive ownership matches; the local
   restore uses workstation ownership. Add maintained periodic backend backups and qualify
-  application restore with CVAT ownership. Remove unnecessary remote media mounts from worker
-  startup. Retain the earlier CSI failures for investigation. See the
+  application restore with CVAT ownership. October 8 exact-template backups pass in West, East,
+  and Central. All three decrypt and restore. An isolated restore preserves numeric ownership,
+  and the pinned CVAT image reads all 26 files as UID/GID 1000. Retention and both reviews
+  pass. The three daily schedules are enabled with immutable code and healthy monitoring rules.
+  The post-recovery aggregate passes 4,665 main tests and 148 Dagster tests with eight existing
+  skips. Verify the first natural runs and a coordinated application restore with matching
+  database and task state. See [backend backups](storage/recovery/cvat-backend-backup.md).
+  Worker mount cleanup passes. The guarded initializer helper uses each caller's mounts and
+  keeps its existing resources. Seven guarded Deployment patches remove only source volumes and
+  mounts. All seven new worker Pods are Ready. Fresh import, annotation, export, consensus,
+  quality, and webhook checks pass. The server and import worker retain read-only source
+  access. Original controllers and claims are preserved. The full aggregate passes 4,672 main
+  tests and 148 Dagster tests with eight existing skips. See the
+  [worker mount record](storage/recovery/cvat-worker-mounts-2026-10-08.md). Retain the earlier
+  CSI failures for investigation. See the
   [backend cutover record](storage/west-primary-file-migration.md#october-7-backend-recovery-and-west-cutover).
 
 <!-- working-on: Prepare West primary storage and independent database, object, and filesystem replicas. -->
@@ -221,6 +244,35 @@ identifies a current service blocker.
       the same major version for physical replication does not justify an old patch.
 
 ### Maintenance Tasks
+
+- [ ] Diagnose the transient October 8 CephFS WebDAV and Mac filesystem stalls. Public and
+      direct Pod HEAD requests time out before later passing without a server or ingress
+      change. PowerShell previously waits in `statfs`, and one direct file read times out.
+      Later startup times vary from 5.7 to 13.6 seconds, including a failed ten-second check.
+      Capture useful thread stacks during a fresh stall before assigning its cause. Recovery
+      checks, real-file hashes, and isolated writes now pass. Preserve the failed evidence and
+      compare future endpoint latency, mount waits, and server filesystem access before
+      assigning a network, CephFS, or client cause. See the
+      [mount recovery record](storage/recovery/cephfs-webdav-recovery-2026-10-08.md).
+
+- [ ] Diagnose the October 8 East S3 cleanup read timeout. A version-specific deletion of a
+      public disposable retention fixture timed out after ten seconds. Retained archive pairs
+      and all 63 version readbacks had already passed. Guarded batch deletion removed the
+      remaining 42 fixture versions, and the prefix is empty. Preserve the failed request
+      before assigning an endpoint or network cause. Evidence is in the CVAT periodic backup
+      record.
+
+- [ ] Audit S3 writers that depend on conditional creation. October 8 isolated PUT controls
+      confirmed that West, Central, and East accept a second write despite `If-None-Match: *`.
+      The CVAT periodic backup now requires ciphertext-hash names and exact-version readbacks.
+      Review other callers before claiming atomic create-only behavior. Keep prior versions and
+      production objects intact. See the CVAT backup qualification record.
+
+- [ ] Qualify Python 3.14 Kubernetes SDK certificate validation. A guarded cleanup request
+      failed with `CERTIFICATE_VERIFY_FAILED: Missing Authority Key Identifier`. The same
+      guarded request passes through the existing `kubectl` TLS transport. Keep certificate
+      verification enabled and inspect the API certificate chain and SDK defaults before
+      adopting that client. See the October 8 CVAT backup evidence.
 
 - [ ] Diagnose the October 7 TimescaleDB StatefulSet UID changes during the isolated native
       recovery run. Six production or retained handoff controllers changed UID with unchanged

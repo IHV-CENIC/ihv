@@ -12,6 +12,10 @@ headers, and GPX. Each case checks the complete ordered point list from a local 
 boundary. Its explicit cases preserve each monitor identity, diagnostic payload, and sender
 return code. The sender is mocked, so these tests do not send email.
 
+`test_cvat_backend_storage.py` checks claim fallback, atomic chart-drift rejection, and
+caller-specific initializer mounts. Its local render requires the Helm CLI. The render makes no
+network request or Kubernetes connection.
+
 Default pytest discovery is scoped to this directory so vendored or upstream-only test suites
 elsewhere in the repo do not run during normal validation.
 

@@ -17,6 +17,9 @@ EXPECTED_CRONJOBS = {
     "chirpstack-archive-backup-east",
     "cephfs-webdav-restart",
     "cvat-import-worker-autoscaler",
+    "cvat-backend-backup-west",
+    "cvat-backend-backup-central",
+    "cvat-backend-backup-east",
     "cvat-postgres-tls-health",
     "dagster-webdav-restart",
     "direct-odm-state-backup-s3",
@@ -147,7 +150,14 @@ def test_east_archive_copy_has_independent_freshness_alert() -> None:
 
 
 @pytest.mark.parametrize(
-    "cronjob", ("regional-s3-artifacts-central", "regional-s3-artifacts-east")
+    "cronjob",
+    (
+        "regional-s3-artifacts-central",
+        "regional-s3-artifacts-east",
+        "cvat-backend-backup-west",
+        "cvat-backend-backup-central",
+        "cvat-backend-backup-east",
+    ),
 )
 def test_regional_s3_copy_alerts_cover_failure_staleness_and_deadline(cronjob: str) -> None:
     """Keep each regional copy visible after its daily schedule is enabled."""

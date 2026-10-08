@@ -115,7 +115,7 @@ def test_cvat_limits_idle_workers_and_keeps_i360_imports_alive() -> None:
         worker = workers[worker_name]
         assert worker["replicas"] == 1
         assert worker["resources"] == baseline_resources
-    assert workers["import"] == {
+    assert {key: workers["import"][key] for key in ("replicas", "resources")} == {
         "replicas": 0,
         "resources": {
             "requests": {"cpu": "4", "memory": "8Gi"},
@@ -217,8 +217,20 @@ def test_cvat_check_uses_a_single_pod_for_optional_sam3_smoke_checks() -> None:
 def test_cvat_bakes_insv_support_and_mounts_only_ihv_sources_read_only() -> None:
     """Keep I360 support in the CVAT image instead of a runtime source ConfigMap."""
     backend = _cvat_values()["cvat"]["backend"]
-    volumes = {volume["name"]: volume for volume in backend["additionalVolumes"]}
-    mounts = {mount["name"]: mount for mount in backend["additionalVolumeMounts"]}
+    server = backend["server"]
+    volumes = {volume["name"]: volume for volume in server["additionalVolumes"]}
+    mounts = {mount["name"]: mount for mount in server["additionalVolumeMounts"]}
+    assert not backend.get("additionalVolumes")
+    assert not backend.get("additionalVolumeMounts")
+    importer = backend["worker"]["import"]
+    assert importer["additionalVolumes"] == server["additionalVolumes"]
+    assert importer["additionalVolumeMounts"] == server["additionalVolumeMounts"]
+    for name, worker in backend["worker"].items():
+        if name != "import":
+            assert all(v["name"] != "ihv-data" for v in worker.get("additionalVolumes", []))
+            assert all(
+                m["name"] != "ihv-data" for m in worker.get("additionalVolumeMounts", [])
+            )
 
     sitecustomize = _cvat_sitecustomize()
     assert "import mimetypes" in sitecustomize

@@ -33,21 +33,9 @@ cvat:
         value: cvat
       - name: CVAT_NUCLIO_INVOKE_METHOD
         value: dashboard
-    additionalVolumes:
-      - name: ihv-data
-        persistentVolumeClaim:
-          claimName: ihv-data-cephfs-west-v1
-          readOnly: true
-    additionalVolumeMounts:
-      # CVAT's server-file browser and import workers both use this path.
-      # It exposes the source hierarchy as IHV_UPLOAD/... while ensuring
-      # annotation work cannot change the authoritative IHV source data.
-      - name: ihv-data
-        mountPath: /home/django/share
-        readOnly: true
     permissionFix:
       # The chart otherwise chmods all of /home/django, which would include the
-      # immutable source share above. Fix ownership only for CVAT's writable
+      # immutable source share. Fix ownership only for CVAT's writable
       # backend-data subpaths.
       paths:
         - /home/django/data
@@ -76,6 +64,17 @@ cvat:
         - ReadWriteMany
       size: 100Gi
     server:
+      # Only the server-file browser and import worker need the source share.
+      # Keep other workers independent of this claim. Both consumers are read-only.
+      additionalVolumes: &cvatSourceVolumes
+        - name: ihv-data
+          persistentVolumeClaim:
+            claimName: ihv-data-cephfs-west-v1
+            readOnly: true
+      additionalVolumeMounts: &cvatSourceMounts
+        - name: ihv-data
+          mountPath: /home/django/share
+          readOnly: true
       envs:
         ALLOWED_HOSTS: "*"
       additionalEnv:
@@ -167,6 +166,8 @@ cvat:
             cpu: "1"
             memory: 2Gi
       import:
+        additionalVolumes: *cvatSourceVolumes
+        additionalVolumeMounts: *cvatSourceMounts
         # The queue-aware controller in cvat-import-worker-autoscaler.yaml owns
         # the live replica count. Start parked so an idle CVAT release does not
         # reserve the exceptional I360 import budget.

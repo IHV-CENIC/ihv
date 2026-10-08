@@ -7,7 +7,8 @@
 # reads the current per-user env file instead of depending on a long-lived rclone.conf entry.
 #
 # Usage:
-#   launchctl kickstart -k gui/$(id -u)/com.ihv.cephfs-mount
+#   launchctl stop com.ihv.cephfs-mount
+#   launchctl start com.ihv.cephfs-mount
 #
 # Exit codes:
 #   1: rclone is missing, required WebDAV credentials are unset, or the mount command fails.

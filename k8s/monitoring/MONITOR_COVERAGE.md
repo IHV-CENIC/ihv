@@ -83,6 +83,9 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `ihv-cenic`       | `direct-odm-state-backup-s3`            | Daily 09:11 UTC  | 30 hours                             | Verified S3 approval and history archive                              |
 | `ihv-cenic`       | `direct-odm-state-backup-pacific`       | Daily 09:21 UTC  | 30 hours                             | Verified Pacific approval and history archive                         |
 | `ihv-cenic`       | `direct-odm-state-backup-east`          | Daily 04:31 UTC  | 30 hours                             | Verified East approval and history archive                            |
+| `ihv-cenic`       | `cvat-backend-backup-west`              | Daily 06:07 UTC  | 30 hours                             | Verified encrypted CVAT backend files                                 |
+| `ihv-cenic`       | `cvat-backend-backup-central`           | Daily 06:17 UTC  | 30 hours                             | Verified encrypted CVAT backend files                                 |
+| `ihv-cenic`       | `cvat-backend-backup-east`              | Daily 06:27 UTC  | 30 hours                             | Verified encrypted CVAT backend files                                 |
 | `ihv-cenic`       | `map-dagster-artifacts-east`            | Daily 04:13 UTC  | 30 hours                             | Full East-only receipt readback qualified the scheduled copy          |
 | `ihv-cenic`       | `regional-s3-artifacts-central`         | Daily 05:37 UTC  | 30 hours                             | Central log and approval copy; enabled after readback                 |
 | `ihv-cenic`       | `regional-s3-artifacts-east`            | Daily 05:47 UTC  | 30 hours                             | East log and approval copy; enabled after readback                    |
