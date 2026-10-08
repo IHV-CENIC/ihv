@@ -60,7 +60,7 @@ spec:
                 exit 1
               }
               rclone md5sum /backup/current --files-from "${file_list}" \
-                -C "${receipt}"
+                --download --checkers=16 -C "${receipt}"
               echo "East-only Dagster readback verified receipt ${run_id}."
           resources:
             requests:

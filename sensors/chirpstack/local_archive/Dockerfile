@@ -7,8 +7,11 @@ RUN useradd --create-home --uid 10001 archiveworker
 
 WORKDIR /workspace
 COPY sensors/chirpstack/local_archive/requirements.txt /workspace/requirements.txt
-RUN python -m pip install --disable-pip-version-check --no-cache-dir \
+RUN python -m venv /opt/archive-venv \
+    && /opt/archive-venv/bin/python -m pip install --disable-pip-version-check --no-cache-dir \
       --requirement /workspace/requirements.txt
+
+ENV PATH="/opt/archive-venv/bin:${PATH}"
 
 COPY sensors/chirpstack/__init__.py /workspace/sensors/chirpstack/__init__.py
 COPY sensors/chirpstack/dragino_history_codec.py /workspace/sensors/chirpstack/dragino_history_codec.py

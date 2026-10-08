@@ -2,6 +2,64 @@
 
 ## 2026-10-07
 
+- Verify scheduled artifact copies and fresh destination-only readbacks. Central compares
+  24,200 logs and two archives. Both regional readers verify the two archive hashes, and both
+  buckets retain versioning. Preserve the missing East log limit, active schedules, and
+  separate report-copy and West-outage tasks. See the
+  [natural copy record](storage/regional-s3-artifacts.md#october-7-natural-schedule-qualification).
+
+- Add isolated native PostgreSQL recovery fixtures with guarded identity, cleanup, and
+  hostname-verified SQL checks. Refresh the sanitized regional inventory and sampled production
+  copy checks. Qualify retained-history recovery, expired-history reseeding, credential
+  rotation, and controlled fixture promotion and return. Preserve the SouthEast expiration hold
+  and all production claims. See the
+  [qualification record](storage/thingsboard-isolated-recovery-2026-10-07.md).
+
+- Verify media worker recovery after the Map writer returned. The retained photo job succeeded
+  in one attempt. Fresh read-only queue queries and natural watcher ticks confirm zero pending
+  work and the expected idle replica counts. The fixed immutable image passes its source
+  checksum and 24 isolated five-second idle polls. Preserve the queue, media, and Dagster scale
+  owner. See the
+  [production qualification](k8s/monitoring/incidents/2026-10-02-media-worker-recovery.md#october-7-production-qualification).
+
+- Add a database-backed Dagster application check and freshness checks for 105 approved fields
+  across 25 active devices. Retain the existing schedules and 240-minute field limit. Deploy
+  the two immutable health images and verify natural scheduled runs. Qualify the scheduled
+  Dagster East copy with 91,688 matching files and zero differences. Enable its 30-hour
+  freshness rule and verify healthy evaluations. See the
+  [monitoring record](k8s/monitoring/incidents/2026-10-07-application-field-monitoring.md).
+
+- Qualify the independent alert audit partition and guarded West-to-East handoff. Require
+  actual writer shutdown and fresh promotion tokens. Verify two East receiver endpoints and
+  exact prepared-record readback in 3.86 minutes after ownership proof. Retain the normal West
+  writer, receiver protocol, images, and credentials. Add the
+  [handoff procedure](k8s/monitoring/alert-audit-failover.md) and
+  [drill record](k8s/monitoring/incidents/2026-10-03-alert-audit-recovery.md#october-7-regional-handoff-qualification).
+
+- Reconcile all 45 retained direct-ODM candidates against the recovered West catalog. Explain
+  all 14 differences with saved plans and catalog audit rows. Verify the original snapshot,
+  current source hashes, and access to 13 current products. Preserve the failed H4 approval and
+  strict restore gate. Keep recovery activation open. See the
+  [reconciliation record](storage/recovery/odm-catalog-reconciliation-2026-10-07.md).
+
+- Separate ChirpStack replay log batch outcomes from cumulative ledger counts. Preserve the
+  flat fields, status command, and watchdog metrics. Add enabled and disabled regressions with
+  actual ledger keys. Build with an isolated virtual environment and deploy only the Studio
+  replay worker. Verify natural batch logs, healthy operation, and preserved runtime settings.
+  Keep ThingsBoard verification retries in a separate cause task. See the
+  [replay contract](sensors/CHIRPSTACK.md#durable-local-archive-live).
+
+- Require hostname-verified PostgreSQL TLS for the canonical Field Capture API and schema
+  migration. Move schema DDL to an explicit Job and require its matching completion before
+  deployment. Verify correct and rejected hostnames, migration, and production startup with the
+  existing image. See the
+  [TLS record](k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md#october-7-canonical-field-capture-tls).
+
+- Complete the West compute placement audit with 23 normal controllers, 38 Ready Pods, and 25
+  normal CronJob templates. Verify natural file Jobs and preserve all original claim
+  identities. Keep regional recovery and incident investigations separate. See the
+  [placement closeout](storage/west-compute-preference-2026-10-01.md#october-7-placement-closeout).
+
 - Copy and verify CVAT backend files on West, retain the Pacific claim, and verify independent
   encrypted regional snapshots. Deploy the existing-claim Helm support and switch CVAT, YOLO,
   SAM3, and both probes to West. Restore CVAT workers and verify application canary operations.

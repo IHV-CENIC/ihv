@@ -20,6 +20,7 @@ def runtime(monkeypatch: pytest.MonkeyPatch):
     """Import standalone programs without starting their deployed main loops."""
     monkeypatch.setenv("INFLUX_TOKEN", "test-token")
     monkeypatch.syspath_prepend(str(RUNTIME))
+    monkeypatch.syspath_prepend(str(RUNTIME.parent))
     return {
         name: runpy.run_path(str(RUNTIME / f"{name}.py"), run_name="test_runtime")
         for name in ("bridge", "snapshot_metadata", "reconcile_standby", "watchdog")

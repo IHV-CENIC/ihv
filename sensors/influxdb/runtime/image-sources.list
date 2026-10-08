@@ -8,3 +8,6 @@ sensors/influxdb/runtime/metadata_payload.py
 sensors/influxdb/runtime/bridge_store.py
 sensors/influxdb/runtime/bridge_mapping.py
 sensors/influxdb/runtime/runtime_support.py
+sensors/influxdb/sensor_notebook_sources.py
+sensors/influxdb/runtime/active_field_sources.py
+sensors/influxdb/runtime/field_freshness.py

@@ -36,11 +36,15 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or __package__:
     from . import bridge, bridge_store
+    from .active_field_sources import active_fields
+    from .field_freshness import field_query, freshness_problems
     from .metadata_payload import MAX_METADATA_BYTES, fetch_metadata, verify_bolt
     from .runtime_support import api, log, utc_second_stamp
 else:
     import bridge
     import bridge_store
+    from active_field_sources import active_fields
+    from field_freshness import field_query, freshness_problems
     from metadata_payload import MAX_METADATA_BYTES, fetch_metadata, verify_bolt
     from runtime_support import api, log, utc_second_stamp
 
@@ -245,6 +249,20 @@ def check_ingest():
             buckets = [name for name in buckets if name in available_buckets]
         now = datetime.now(timezone.utc)
         for b in buckets:
+            if b == "ihv":
+                sources = active_fields()
+                response = flux(PRIMARY, field_query(b, sources))
+                failures = freshness_problems(
+                    response,
+                    sources,
+                    now=datetime.now(timezone.utc),
+                    max_age_minutes=INGEST_MAX_AGE_MIN,
+                )
+                for problem in failures:
+                    fail(problem)
+                if not failures:
+                    ok(f"ingest {b}: all {len(sources)} active fields are current")
+                continue
             # Try 24h window first (safe from type-conflict shards in older range)
             for window_h in (24, 168):
                 try:

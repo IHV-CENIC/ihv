@@ -61,7 +61,7 @@ spec:
                   value: "240"
                 - name: INGEST_BUCKETS
                   value: ihv
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:7c6f3ff194b134396ffce4a7c1ad7dba741ce418c83b7f723f903bc245d3c340
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:32b5a8fb4a8f86b28f269a6c92f04f321868285bdb711a7051324400ec378a52
               imagePullPolicy: IfNotPresent
               name: watchdog
               resources:

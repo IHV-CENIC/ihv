@@ -61,6 +61,8 @@ def run_health_script(
     events_path.write_text(json.dumps(event_payload or {"items": []}), encoding="utf-8")
     _write_kubectl_fake(fake_bin)
 
+    application_stub = tmp_path / "application_stub.py"
+    application_stub.write_text('print("Application fixture passed.")\n')
     env = os.environ.copy()
     env.update(
         {
@@ -72,6 +74,7 @@ def run_health_script(
             "MAP_DAGSTER_RUN_POD_KUBECTL_RETRY_DELAY_SECONDS": "0",
             "PATH": f"{fake_bin}:/usr/bin:/bin",
             "PYTHON": sys.executable,
+            "MAP_DAGSTER_APPLICATION_HEALTH_ANALYZER": str(application_stub),
         }
     )
     if extra_env:

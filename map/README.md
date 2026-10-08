@@ -311,11 +311,18 @@ the browser cookie. Public Scout calls omit credentials and send no authorizatio
 
 [k8s/better-auth.yaml](k8s/better-auth.yaml) defines the Better Auth/CILogon broker and its
 isolated Postgres `auth` schema. [k8s/field-capture.yaml](k8s/field-capture.yaml) defines the
-protected API and its additive `gis.field_capture_*` schema. Their init containers apply the
-respective schema before accepting traffic.
+protected API and its additive `gis.field_capture_*` schema. Better Auth retains its schema
+init container. Field Capture uses an explicit
+[k8s/field-capture-schema-migration.yaml](k8s/field-capture-schema-migration.yaml) Job before
+deployment. Ordinary Field Capture Pod startup does not run schema DDL. Both Field Capture
+clients use `PGSSLMODE=verify-full` and the certificate-only `map-postgis-native-ca`
+projection. The migration Job has no automatic retries and bounds lock waits and individual
+statements.
 
 To deploy the published sensor image, run `source sensors/runtime-images.env`. The following
-build commands return image exports for a new release.
+build commands return image exports for a new release. Before applying the Field Capture
+manifest, complete the explicit schema Job procedure in the full stack release instructions
+below. Direct manifest application requires the same completed migration.
 
 Build and push only through the checked-in in-cluster workflow: Kaniko writes an image tarball
 without pushing. The Job Skopeo sidecar pushes that tarball to the private registry. The
@@ -604,6 +611,13 @@ eval "$(FIELD_CAPTURE_COMPONENT=stt TAG=20260718-field-capture-stt bash \
 eval "$(FIELD_CAPTURE_COMPONENT=sensor TAG=20260820-sensor bash \
   k8s/build_runtime_image_in_k8s.sh)"
 eval "$(TAG=20260716-frontend-image bash map/scripts/build_frontend_image_in_k8s.sh)"
+export MAP_FIELD_CAPTURE_MIGRATION_JOB=map-field-capture-schema-release-1
+sed -e "s|__MAP_FIELD_CAPTURE_IMAGE__|${MAP_FIELD_CAPTURE_IMAGE}|g" \
+  -e "s|generateName: map-field-capture-schema-|name: ${MAP_FIELD_CAPTURE_MIGRATION_JOB}|" \
+  map/k8s/field-capture-schema-migration.yaml > field-capture-schema-release.yaml
+kubectl -n ihv-cenic create -f field-capture-schema-release.yaml
+kubectl -n ihv-cenic wait --for=condition=complete \
+  "job/$MAP_FIELD_CAPTURE_MIGRATION_JOB" --timeout=60s
 MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" MAP_FIELD_CAPTURE_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
   MAP_FIELD_CAPTURE_STT_IMAGE="$MAP_FIELD_CAPTURE_STT_IMAGE" \
   MAP_FIELD_CAPTURE_WORKER_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
@@ -613,6 +627,12 @@ MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" MAP_FIELD_CAPTURE_IMAGE="$MAP_FIE
   direnv exec . bash map/scripts/deploy_map_stack.sh
 curl -fsS https://map-ihv-cenic.nrp-nautilus.io/healthz
 ```
+
+Choose a unique field-capture migration Job name for each release. Retain its rendered manifest
+and name before creation. If creation has an uncertain response, inspect that named Job before
+retrying. If observation times out, inspect the same Job and its logs. Do not start another
+migration. Continue only after it completes. The stack helper rejects unfinished Jobs and
+changes to the migration image, database settings, trust projection, or command.
 
 Choose a new migration journal directory for each release. Reuse that directory when retrying
 the deployment after an observation timeout. For a first install without a sensor API, set

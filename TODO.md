@@ -79,112 +79,76 @@ identifies a current service blocker.
       retains its Maintenance task. See the
       [backend cutover record](storage/west-primary-file-migration.md#october-7-backend-recovery-and-west-cutover).
 
-- [/] Finish West compute preference for normal sensor, backup, and monitoring workloads. The
-  October 5 audit verified 23 normal service controllers with 38 Ready Pods on West. All 25
-  normal CronJob templates retain West placement, and 11 retained successful Jobs have verified
-  West Pods. The deployed node registry has zero reviews due. Regional mirrors keep independent
-  placement. Preserve hardware constraints, quorum, and PVC identities. Sync, sorter, and
-  filesystem health now reference the verified West shared-media claim. Sync and health are
-  active. The natural intake-plus-sorted sync now passes. The sorter now resumes after verified
-  node reboot and a fresh storage and PostGIS preflight. Its natural West run now passes all 91
-  sets and report readback. Refresh the normal-controller placement audit before closeout.
-  Follow the
-  [resume requirements](k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md#resume-after-verified-recovery).
-  See the
-  [placement record](storage/west-compute-preference-2026-10-01.md#october-5-evening-placement-audit)
-  for placement evidence and earlier qualifications. The independent West candidate now passes
-  fresh write and separate read-only checks. Frozen shared-media source checks and controller
-  cutover pass. See the
-  [migration progress](storage/west-primary-file-migration.md#october-5-west-qualification-and-staging).
-  The source reconciliation CLI now reports exact key and metadata changes. Use it after
-  staging completes and source writers stop. Keep downloaded-content checks as a separate
-  requirement before consumer cutover. The live checkpoint found six added intake compute-log
-  objects, with no changed or removed objects. Reconcile those additions and later changes.
-  Fresh original-claim read probes failed on both West nodes. Matching West-candidate controls
-  passed directory and sample reads. See the
-  [paired checks](storage/west-compute-preference-2026-10-01.md#october-5-paired-file-recovery-checks).
-  The West candidate also passes authenticated WebDAV reads from a fresh read-only mount.
-  Missing and invalid credentials are rejected. Complete CVAT and ranged intake samples match
-  S3. Canonical routing and the field-machine mount remain open. See the
-  [WebDAV qualification](storage/west-primary-file-migration.md#october-5-authenticated-webdav-qualification).
-  The isolated WebDAV write cycle and fresh cross-node readback now pass. See the
-  [isolated write qualification](storage/west-primary-file-migration.md#october-5-isolated-webdav-write-qualification).
-  Both deployed and maintained candidate-health paths now complete as UID 1000 above the 500 GB
-  quota-space threshold. The probe preserves the paused production health status. Keep final
-  health acceptance and guarded resume requirements open until staging and reconciliation pass.
-  See the
-  [candidate health and resume preflight](storage/west-primary-file-migration.md#october-6-candidate-health-and-resume-preflight).
-  Maintained and paused live file CronJobs now have bounded start deadlines. Daily sync and
-  sorter allow one hour, and hourly health allows five minutes. The guarded patches preserve
-  all other specs and the file pause. Recent missed runs can still start within those limits
-  after resumption. See the
-  [bounded start deadlines](storage/west-primary-file-migration.md#october-6-bounded-start-deadlines).
-  Intake and sorted copying now pass into downloaded-content checks. A fresh source-writer
-  audit identifies Studio uploads and Dagster artifacts within the inventory scope. Current
-  idle runs and absent tickets do not establish quiescence. Guarded Dagster stop dry-runs pass
-  without changing live replicas. Stop relevant writers only after staging checks pass, then
-  verify final source inventories and reconcile all changes. See the
-  [source-writer preflight](storage/west-primary-file-migration.md#october-6-source-writer-preflight).
-  An isolated S3 policy qualifies a temporary write fence through both West endpoints. The
-  full-scope test now covers all 217 exact CVAT keys and both media prefixes. West accepts its
-  31,232-byte policy with the existing statements retained. All protected writes are denied,
-  while reads and an unreferenced neighboring key remain usable. Cleanup removed the test
-  bucket. The 25,219-byte production candidate remains unapplied. Production policy and source
-  writers remain unchanged. Apply no source freeze or cutover until staging checks and writer
-  controls pass. See the
-  [S3 fence qualification](storage/west-primary-file-migration.md#exact-production-scope-qualification).
+- [x] Finish West compute preference for normal sensor, backup, and monitoring workloads. The
+      October 7 audit verifies all 23 normal service controllers with 38 Ready Pods on West.
+      All 25 normal CronJob templates retain West placement. Twenty-three retained successful
+      Jobs have verified West Pods. Natural sync, sorter, health, and reference ingest pass.
+      All 108 original claim identities remain intact. Regional copies retain independent
+      placement. Separate recovery and incident tasks remain open. See the
+      [placement closeout](storage/west-compute-preference-2026-10-01.md#october-7-placement-closeout).
 
-- [ ] Enable hostname-verified PostgreSQL TLS for the canonical field-capture API and its
-      migration init container. The live API has no `PGSSLMODE` or `PGSSLROOTCERT`. A direct
-      connection used encryption without hostname verification.
+- [x] Enable hostname-verified PostgreSQL TLS for the canonical field-capture API and its
+      migration client. Both clients use `verify-full` and the existing certificate-only CA
+      projection. Migration runs as an explicit Job before deployment. Ordinary API startup
+      does not run schema DDL. The Job, production rollout, correct-hostname verification,
+      wrong-hostname rejection, and repeated database-backed reads pass. The image, replicas,
+      strategy, and database route remain unchanged. Both review axes and the full repository
+      gate pass. See the
+      [TLS record](k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md#october-7-canonical-field-capture-tls).
 
-  Add the existing database CA projection and `verify-full` settings to both clients. Verify
-  the correct hostname and rejection of a wrong hostname. Qualify startup and rollout after
-  writable Map recovery. Keep migrations outside ordinary Pod startup as required by the
-  controlled-cutover follow-up. See the
-  [shutdown record](k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md).
+- [x] Separate ChirpStack replay batch results from cumulative ledger counts. Explicit `batch`
+      and `ledger` objects preserve the existing flat fields. Enabled and disabled regressions
+      use the actual summary keys. All 33 focused tests and both review axes pass. The full
+      repository gate passes 4,573 general tests and 148 Dagster tests, with eight configured
+      skips and no warnings.
 
-- [ ] Separate ChirpStack replay batch results from cumulative ledger counts. `run_once`
-      expands `delivery_repository.summary()` after its batch counters. This replaces
-      `delivered` and `blocked` with cumulative counts. Temporary recovery logs therefore
-      cannot supply batch delivery totals. Add a regression with the real summary key shape.
-      Preserve existing consumers and deployed metrics while introducing explicit batch and
-      ledger names. Rebuild and verify the Studio replay worker before closing this task.
+  The Studio build and isolated image check pass as user 10001. Its virtual environment removes
+  the pip root warning. Only the replay image changes in the rendered Compose configuration.
+  The new worker is healthy with zero restarts. Natural logs separate batch outcomes from
+  cumulative totals. The other nine service IDs remain unchanged. Runtime settings, status
+  keys, and watchdog metrics retain their contract. ThingsBoard verification retries have a
+  separate cause task. See the
+  [replay contract](sensors/CHIRPSTACK.md#durable-local-archive-live).
 
-- [ ] Reconcile direct-ODM approval state with the retained catalog before recovery activation.
-      The October 2 snapshot has 142 files and passes archive and file hashes. Catalog checking
-      rejects 14 candidates: eight completed approvals lack a derived record, five have
-      multiple derived records, and one failed approval has a published record. Reconcile
-      record identities and histories after safe writer recovery. Preserve the snapshot and
-      source state. Do not reactivate approvals or change the restore check to hide these
-      differences.
+- [x] Reconcile direct-ODM approval state with the retained catalog before recovery activation.
+      All 45 candidate identities and histories are accounted for against the recovered West
+      writer. Audit rows explain the six renamed aliases, two retired G views, five sources
+      with alternate products, and failed H4 candidate beside a separately registered product.
+      The selected archive passes restore and file hashes. All 142 live source hashes still
+      match. Access checks pass for 13 current products. The approval and strict verifier
+      remain unchanged. Recovery activation remains open in its separate task. See the
+      [reconciliation record](storage/recovery/odm-catalog-reconciliation-2026-10-07.md).
 
-- [/] Complete independent alert-audit regional failover qualification. Test a primary-region
-  outage and network partition under tenant permissions. Require positive writer shutdown
-  before promotion. Measure recovery against the 15-minute target after exclusive ownership is
-  proven; report actual replica lag and any missing interval. Four deployed alarms now cover
-  replica lag, stopped receivers, WAL space, and missing targets. All four loaded with healthy,
-  inactive evaluations. Actual Prometheus replays cover 27 failure, threshold, and recovery
-  cases. The primary-outage and partition drills remain open. During later manifest
-  maintenance, give API and migration connection settings one owner without changing the
-  existing receiver protocol.
+- [x] Complete independent alert-audit regional failover qualification. The tenant partition
+      withheld promotion while West still wrote and East could not replay. Actual shutdown and
+      usable-copy proof preceded the controlled West withdrawal. Two East receiver endpoints
+      passed exact prepared-record readback in 231.81 seconds after ownership proof, within the
+      15-minute target. Fresh tokens qualified the return. West again writes and East streams,
+      with the original API specification, four claims, and Map fence preserved. An unreachable
+      writer must keep the copy read-only. The drill did not power off a whole region. Checks
+      and both reviews pass. See the
+      [handoff procedure](k8s/monitoring/alert-audit-failover.md) and
+      [drill record](k8s/monitoring/incidents/2026-10-03-alert-audit-recovery.md#october-7-regional-handoff-qualification).
 
-- [ ] Close application and field-freshness monitoring gaps found in the October 2 audit.
-      Dagster Pods and its run-Pod health Job appeared healthy while GraphQL returned HTTP 500.
-      Generic newest-point checks passed while device telemetry was stale. Monitor actual
-      Dagster database access and approved active-field timestamps without changing thresholds
-      to hide the outage. Qualify the first scheduled Dagster East copy success, then add its
-      last-success freshness rule and update the coverage guide. During later rule cleanup,
-      give repeated CronJob selector lists one source. Preserve expression semantics and the
-      lifecycle replays.
+- [x] Close application and field-freshness monitoring gaps found in the October 2 audit. The
+      Dagster health check reads persisted run storage and its configured repository. The
+      Influx watchdog requires 105 approved fields across 25 active devices. It evaluates
+      timestamps after the response and retains the 240-minute limit. Both immutable images
+      pass direct qualification and natural scheduled runs. The retained scheduled Dagster East
+      copy passes a pinned receipt and independent East-only readback of all 91,688 files with
+      zero differences. Its 30-hour freshness rule is deployed and evaluates healthy. The full
+      gate and both review axes pass. Selector cleanup and the intermittent local
+      restart-fixture timeout retain separate maintenance tasks. See the
+      [monitoring record](k8s/monitoring/incidents/2026-10-07-application-field-monitoring.md).
 
-- [/] Diagnose the field-capture media worker's clean-exit loop. The module omitted its startup
-  call. The corrected immutable image is deployed and reaches the database connection. Real
-  PostGIS canaries passed repeated idle polls and one synthetic photo job. The original rollout
-  strategy and replica count remain unchanged. Production now reports the unavailable Map
-  writer and remains unready. Verify current production queue demand, sustained idle behavior,
-  and queued-job completion after writer recovery. Preserve queued jobs and source media. See
-  the [media worker incident](k8s/monitoring/incidents/2026-10-02-media-worker-recovery.md).
+- [x] Diagnose the field-capture media worker's clean-exit loop. The fixed immutable image
+      passes a new source checksum and 24 isolated idle polls at five-second intervals. The
+      retained production photo job succeeded in one attempt after Map writer recovery. Fresh
+      hostname-verified, read-only queries find no pending work. Fifteen natural watcher ticks
+      and the persisted cursor confirm the idle scale state. Worker and STT replicas remain
+      zero under the Dagster scale owner. All four Deployment specifications and job rows are
+      preserved. Record checks and both review axes pass. See the
+      [media worker incident](k8s/monitoring/incidents/2026-10-02-media-worker-recovery.md#october-7-production-qualification).
 
 <!-- working-on: Migrate CVAT's active backend files to West storage with independent regional backups. -->
 
@@ -201,35 +165,44 @@ identifies a current service blocker.
   startup. Retain the earlier CSI failures for investigation. See the
   [backend cutover record](storage/west-primary-file-migration.md#october-7-backend-recovery-and-west-cutover).
 
-- [ ] Prepare West primary storage and independent database, object, and filesystem replicas.
-      See the [remaining workload inventory](storage/regional-workload-inventory.md). Map and
-      ThingsBoard regional copies passed initial TLS, read-only parity, and short mirror-outage
-      checks. Verify copies before migrating PVC consumers. Preserve hardware constraints, node
-      exclusions, and placement outside West for regional mirrors. Finish Map extended-outage
-      and reseed tests with the writer-fencing task below. Retain the initial rehearsal
-      connection-failure trace and capture diagnostics if it recurs naturally. For ThingsBoard,
-      verify extended outages, expired-history reseeding, credential rotation, and controlled
-      promotion. Keep image, settings, and credential-reference parity tests. Synchronize
-      credentials before promotion. Use shared generation if more templates are added. Mitigate
-      confirmed South East synchronization stalls before another expiration drill. September 17
-      probes reproduced 109–156 second fsync stalls on fresh volumes on both Gatech nodes. The
-      live receiver also stalled in `WALSync`. The temporary hostname selector is removed.
-      Storage-path diagnosis is recorded. A disposable replica with `wal_init_zero=off` still
-      had not flushed or replayed the target after 123 seconds. It still waited in `WALSync`.
-      Reject sparse initialization as a sufficient mitigation. Qualify another storage path or
-      replacement with isolated replay and recovery tests. South East CephFS failed bootstrap.
-      South East RBD also exceeded the 60-second replay limit from MGHPCC compute. Neither
-      alternative qualified. Keep South East expiration drills paused and preserve its claims.
-      Continue independent recovery tests on healthy East and Pacific storage with an isolated
-      writer. Do not generate production WAL to retest these failed paths. Evidence:
-      `/tmp/ihv-wal-cephfs-20260917/`. A verified mitigation remains open. Evidence:
-      `/tmp/ihv-wal-mitigation-20260917/`. Two guarded drills stopped after four WAL switches;
-      an alternate Gatech node also failed shared-position checks. Cleanup and subsequent
-      parity passed. No drill is running. Preserve both traces, both production mirrors, and
-      `thingsboard-postgres-east-expiry-drill`. Do not repeat WAL generation on the same
-      failing topology. Post-cleanup parity passed on all five remote copies. The original
-      claims remain intact. See [Map replication](storage/map-postgis-regional-replication.md)
-      and [ThingsBoard replication](storage/thingsboard-regional-postgres.md).
+<!-- working-on: Prepare West primary storage and independent database, object, and filesystem replicas. -->
+
+- [/] Prepare West primary storage and independent database, object, and filesystem replicas.
+  October 7 isolated fixtures pass eight replay acknowledgment cycles within ten seconds on
+  MGHPCC and Hawaii. Retained-history catch-up, expired-history reseeding, credential rotation,
+  controlled East promotion, and return to West pass. All eight fixture claims remained
+  unchanged through final nine-row parity. Earlier Korea and UAH paths failed the timing target
+  and remain unqualified. All temporary fixture resources are absent. All 110 original PVC
+  identities and specifications match. Final validation and review remain in progress.
+  Production promotion and application routing remain outside these fixture results. See the
+  [isolated record](storage/thingsboard-isolated-recovery-2026-10-07.md). See the
+  [remaining workload inventory](storage/regional-workload-inventory.md). Map and ThingsBoard
+  regional copies passed initial TLS, read-only parity, and short mirror-outage checks. Verify
+  copies before migrating PVC consumers. Preserve hardware constraints, node exclusions, and
+  placement outside West for regional mirrors. Finish Map extended-outage and reseed tests with
+  the writer-fencing task below. Retain the initial rehearsal connection-failure trace and
+  capture diagnostics if it recurs naturally. For ThingsBoard, verify extended outages,
+  expired-history reseeding, credential rotation, and controlled promotion. Keep image,
+  settings, and credential-reference parity tests. Synchronize credentials before promotion.
+  Use shared generation if more templates are added. Mitigate confirmed South East
+  synchronization stalls before another expiration drill. September 17 probes reproduced
+  109–156 second fsync stalls on fresh volumes on both Gatech nodes. The live receiver also
+  stalled in `WALSync`. The temporary hostname selector is removed. Storage-path diagnosis is
+  recorded. A disposable replica with `wal_init_zero=off` still had not flushed or replayed the
+  target after 123 seconds. It still waited in `WALSync`. Reject sparse initialization as a
+  sufficient mitigation. Qualify another storage path or replacement with isolated replay and
+  recovery tests. South East CephFS failed bootstrap. South East RBD also exceeded the
+  60-second replay limit from MGHPCC compute. Neither alternative qualified. Keep South East
+  expiration drills paused and preserve its claims. Continue independent recovery tests on
+  healthy East and Pacific storage with an isolated writer. Do not generate production WAL to
+  retest these failed paths. Evidence: `/tmp/ihv-wal-cephfs-20260917/`. A verified mitigation
+  remains open. Evidence: `/tmp/ihv-wal-mitigation-20260917/`. Two guarded drills stopped after
+  four WAL switches; an alternate Gatech node also failed shared-position checks. Cleanup and
+  subsequent parity passed. No drill is running. Preserve both traces, both production mirrors,
+  and `thingsboard-postgres-east-expiry-drill`. Do not repeat WAL generation on the same
+  failing topology. Post-cleanup parity passed on all five remote copies. The original claims
+  remain intact. See [Map replication](storage/map-postgis-regional-replication.md) and
+  [ThingsBoard replication](storage/thingsboard-regional-postgres.md).
 
 - [ ] Prove production TimescaleDB promotion, reseeding, and return. West, East, and Pacific
       copies passed TLS, read-only replica checks, replay, and sampled parity. The Pacific
@@ -318,9 +291,16 @@ identifies a current service blocker.
       and confirm production West writes stay available. Record the recovery limits and
       results.
 
-- [ ] Verify the first natural daily artifact-copy runs. Check CronJob-owned success, new file
-      coverage, the Dagster East receipt and readback, both regional S3 copies, and alerts. Add
-      a Dagster East last-success freshness alert after its first CronJob-owned success.
+- [x] Verify the first natural daily artifact-copy runs. Retained scheduled Jobs have matching
+      owner UIDs and scheduled-time annotations. The new Central run compares 24,200 logs and
+      two archives with zero differences. Fresh destination-only readbacks download 24,200
+      Central logs and 22,988 East logs and verify both archive hashes. East's retained Job
+      succeeds, but its old container logs are unavailable. Both buckets keep versioning
+      enabled. The Dagster East scheduled receipt and 91,688-file byte check pass. All three
+      schedules have healthy freshness, failure, and deadline alerts. Temporary readers are
+      absent. Final record checks and review remain pending. This does not prove the earliest
+      run in missing history or a West outage. See the
+      [natural copy record](storage/regional-s3-artifacts.md#october-7-natural-schedule-qualification).
 
 - [ ] Prove coordinated West-primary regional failover and return. Prioritize the core outcome:
       healthy West services, independent authoritative data copies, continued writes during
@@ -350,6 +330,90 @@ identifies a current service blocker.
       the same major version for physical replication does not justify an old patch.
 
 ### Maintenance Tasks
+
+- [ ] Diagnose the October 7 TimescaleDB StatefulSet UID changes during the isolated native
+      recovery run. Six production or retained handoff controllers changed UID with unchanged
+      specifications. All 110 original PVC identities and specifications match. The native
+      fixture operations did not target these controllers. Capture operator reconciliation,
+      ownership, and application continuity before assigning a cause. Do not recreate or roll
+      back a controller from its UID alone. Evidence is in
+      `../ihv-health-evidence/2026-10-07-regional-storage-preparation-20261008T025546Z/production-preservation.json`
+      and `timescale-controller-drift.json`.
+
+- [ ] Diagnose the October 7 fixture startup and replay acknowledgment delays on
+      `dtn-gpu2.kreonet.net`. Fresh regional RBD claims first hit CSI mount timeouts, then
+      mounted. The Ready fixture hit a five-second SQL timeout. Later instrumented reads
+      passed, with slower first reads. The first isolated WAL cycle caught up but exceeded the
+      unchanged ten-second acknowledgment target at 10.48 seconds. East took 2.48 seconds.
+      Preserve the failed traces and unchanged limits. The same claims later passed eight
+      acknowledgment cycles on the maintained Hawaii host. The East UAH path then failed a
+      cycle at 16.82 seconds. MGHPCC passed the later bounded run. These observations do not
+      identify the storage or node cause. A recovered mount or a green read does not resolve
+      this failure. See the
+      [isolated qualification record](storage/thingsboard-isolated-recovery-2026-10-07.md).
+
+- [ ] Give the CronJob alert selector lists one maintained owner during rule cleanup. Preserve
+      the current namespace scope, age windows, failure ownership, suspension behavior, and
+      near-deadline expressions. Retain actual Prometheus lifecycle replays for failure,
+      recovery, missing metrics, and first-success grace. Include the qualified Dagster East
+      copy without changing existing alert thresholds.
+
+- [ ] Diagnose the intermittent workstation timeout in the Dagster restart API fixture. The
+      October 7 aggregate run and one focused replay exceeded the unchanged 10-second
+      subprocess limit. Another focused replay passed. The failed aggregate recorded only the
+      accepted webserver restart. A later failure stopped before the daemon mutation. Capture
+      per-process startup and command timing with workstation load before assigning a cause.
+      Preserve replica, identity, version, and strategy guards. Do not widen the timeout merely
+      to obtain a passing run. Evidence is in
+      `../ihv-health-evidence/2026-10-07-monitoring-gaps-20261008T003126Z/restart-focused-replays.json`
+      and `restart-timeout-fixture/`. The final corrected monitoring aggregate passed.
+
+- [ ] Diagnose the delayed October 7 alert-audit return startup on
+      `pas.sacr.net.internet2.edu`. The new Pod was scheduled at 23:58:32 UTC, initially had no
+      IP address, and recorded canceled taint-manager deletion. It gained an interface at
+      00:01:30 UTC and later passed schema and readiness checks with zero restarts. Preserve
+      the Pod UID, events, and ten-minute node-condition history in the alert failover
+      evidence. The 50-second rollout observation timed out. A later completed rollout is
+      recovery proof, not a cause diagnosis. Do not add a broad node exclusion from the initial
+      missing IP.
+
+- [ ] Qualify continued East alert-audit writer operation. Make the three backup CronJobs
+      follow the active writer instead of the fixed West endpoint. Require native export and
+      private regional readback during East operation. Make replay and receiver alarms follow
+      the current mirror role. The current expressions always select East. Retain
+      missing-target checks, delays, and thresholds. Add actual Prometheus replays for West as
+      mirror, East as writer, and unknown roles. Give API and migration connection settings one
+      owner without changing the receiver protocol. The October 7 drill qualified API handoff
+      and return, with the
+      [continued-operation limit](k8s/monitoring/alert-audit-failover.md#drill-scope).
+
+- [ ] Qualify direct-ODM recovery activation after the historical catalog reconciliation.
+      Preserve the original 45-candidate approval and 142-file snapshot. Resolve the
+      [H4 validity and completion hold](map/DEC16_H4_COG_RECONCILIATION.md) through the
+      existing [Map recovery task](map/TODO.md). Qualify a separate recovery manifest against
+      explicit product identities, audit-backed aliases, distinct alternate products, and
+      retired views. Require negative checks for missing, wrong-source, draft, ambiguous, and
+      retired products. Keep the original restore verifier strict. Prove exclusive worker
+      ownership before any activation. Do not reactivate the historical approval or infer H4
+      completion from its public object. See the
+      [reconciliation record](storage/recovery/odm-catalog-reconciliation-2026-10-07.md).
+
+- [ ] Diagnose the October 7 workstation Kubernetes exec stream reset. The read-only 36 MB ODM
+      state tar stream failed with `connection reset by peer` through source address
+      `100.80.130.247`. A smaller file-hash inventory then passed with all 142 hashes matching.
+      Capture bounded API, exec-stream, route, and concurrent VPN state on recurrence before
+      assigning a cause. Do not disable or change another VPN without explicit clearance.
+      Preserve the trace in
+      `../ihv-health-evidence/2026-10-07-odm-catalog-reconciliation-20261007T231442Z/source-stream-failure.json`.
+
+- [ ] Diagnose ThingsBoard telemetry verification retries on October 7. The Studio ledger
+      records accepted writes whose source values fail immediate storage verification. Failures
+      appear before and after the replay counter rollout. All 30 inspected failed attempts now
+      have delivered rows. Capture acknowledgement, verification reads, and retry timings for
+      the same event identity. Distinguish storage visibility delay from request, routing, or
+      value differences. Preserve exact telemetry checks and immutable attempts. Successful
+      retries establish recovery, not the cause. Private evidence is in
+      `../ihv-health-evidence/2026-10-07-replay-counters-20261007T203137Z/studio-retry-history.json`.
 
 - [ ] Diagnose the recovered Pacific CVAT backend CSI mount failures. Matched October 6 and
       early October 7 probes failed while West controls passed, including a Hawaii-local pair.

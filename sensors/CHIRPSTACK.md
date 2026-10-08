@@ -13,17 +13,14 @@ repository does not impose extra lower bounds on its generated-stub runtime depe
 
 ## Server Deployment
 
-The live server runs ChirpStack Docker Compose on the Mac Studio. Both archive deployers
-default to the last-working UniFi VPN alias `ihv-mac-studio`. Do not probe the stale
-`.localdomain` name. If another VPN owns the broad route while UniFi Teleport is connected, set
-`IHV_CHIRPSTACK_SSH_BIND_ADDRESS` to the local address on the UniFi tunnel. On 2026-08-04, the
-main service moved from ChirpStack 4.13.0 to 4.19.0. Its schema migration completed
-successfully. All seven containers, Docker Desktop, the Docker socket and disk, the Compose
-checkout, and every bind mount now run under the admin account `ihv`. None of the live
-container paths depend on `johngraham`. The main image is pinned to
-`ihv/chirpstack:4.19.0-devstatus-1`, built from 4.19.0 with the tested signed-margin parser
-repair. See [build and rollback](chirpstack/server-patches/README.md). Related major-version
-image pins were left unchanged.
+The live server runs ChirpStack Docker Compose on the Mac Studio. On 2026-08-04, the main
+service moved from ChirpStack 4.13.0 to 4.19.0. Its schema migration completed successfully.
+All seven containers, Docker Desktop, the Docker socket and disk, the Compose checkout, and
+every bind mount now run under the admin account `ihv`. None of the live container paths depend
+on `johngraham`. The main image is pinned to `ihv/chirpstack:4.19.0-devstatus-1`, built from
+4.19.0 with the tested signed-margin parser repair. See
+[build and rollback](chirpstack/server-patches/README.md). Related major-version image pins
+were left unchanged.
 
 The full archive deployer also refreshes the complete shared failure-alert package used by the
 bundled watchdog. This keeps `watchdog.py` and its transition API in one deployment closure.
@@ -178,6 +175,14 @@ limit counts claimed deliveries. A sink with no due deliveries waits until the n
 prevents an unavailable sink from consuming the batch before healthy sinks receive data. The
 existing leases, attempt history, retry delays, and storage checks still apply.
 
+Each replay log result has a `batch` object with `claimed`, `delivered`, `failed`, and
+`blocked` counts for that invocation. Its `ledger` object holds the cumulative archive summary
+after the batch. Disabled replay reports zero batch outcomes and still refreshes configuration
+snapshots. The existing flat fields remain available for compatibility. Flat `delivered` and
+`blocked` values retain their cumulative ledger meaning. Use `batch.delivered` and
+`batch.blocked` for per-batch outcomes. The status command and watchdog metrics retain their
+existing schema.
+
 ThingsBoard removes leading zeroes from ASCII decimal strings before storing telemetry, even
 when the JSON request holds a string. Replay keeps the original telemetry key for existing
 consumers. For a decimal string with leading zeroes, it also writes `ihv_archive_exact_<key>`
@@ -309,23 +314,6 @@ Deploy or refresh only the watchdog, without recreating any Compose service, wit
 ```bash
 sensors/chirpstack/deploy_local_archive_watchdog.sh
 make thingsboard-influxdb-monitoring-reconcile
-```
-
-Before a Mac Studio archive check, connect UniFi Teleport and verify its state:
-
-```bash
-scutil --nc start 'UniFi Teleport'
-scutil --nc status 'UniFi Teleport'
-```
-
-Wait for `Connected`. When UniFi and another VPN are both connected, source-bind SSH without
-changing either tunnel:
-
-```bash
-unifi_address="$(scutil --nc status 'UniFi Teleport' | \
-  awk '/Addresses : <array>/ {addresses=1; next} addresses && /0 :/ {print $3; exit}')"
-IHV_CHIRPSTACK_SSH_BIND_ADDRESS="$unifi_address" \
-  sensors/chirpstack/deploy_local_archive_watchdog.sh
 ```
 
 Set `IHV_WATCHDOG_VALIDATE_EMAIL=true` for an explicit, isolated failure/recovery delivery

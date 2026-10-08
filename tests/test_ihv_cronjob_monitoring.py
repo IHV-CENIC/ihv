@@ -167,8 +167,8 @@ def test_regional_s3_copy_alerts_cover_failure_staleness_and_deadline(cronjob: s
     assert cronjob in deadline
 
 
-def test_dagster_east_copy_alerts_cover_first_run_failure_and_deadline() -> None:
-    """Watch the first long East run before it has a CronJob-owned success time."""
+def test_dagster_east_copy_alerts_cover_failure_freshness_and_deadline() -> None:
+    """Watch the qualified daily East copy for failures, missing success and long runs."""
 
     rules = _rule()["spec"]["groups"][0]["rules"]
     failure = next(
@@ -180,7 +180,7 @@ def test_dagster_east_copy_alerts_cover_first_run_failure_and_deadline() -> None
     name = "map-dagster-artifacts-east"
     assert name in failure["expr"]
     assert name in alerts["IHVCronJobRunNearDeadline"]["expr"]
-    assert name not in alerts["IHVCronJobLastSuccessStale"]["expr"]
+    assert alerts["IHVCronJobLastSuccessStale"]["expr"].count(name) == 3
 
 
 def test_run_failure_deadline_and_cephfs_metrics_close_legacy_blind_spots() -> None:
@@ -285,6 +285,7 @@ def test_failure_logging_fixture_inherits_legacy_notification_suppression() -> N
         "cvat-postgres-tls-health",
         "regional-s3-artifacts-central",
         "regional-s3-artifacts-east",
+        "map-dagster-artifacts-east",
     ],
 )
 def test_suspended_cronjob_freshness_with_real_prometheus(
@@ -303,7 +304,8 @@ def test_suspended_cronjob_freshness_with_real_prometheus(
     rule_file.write_text(yaml.safe_dump({"groups": [{"name": "freshness", "rules": [alert]}]}))
     namespace = "ihv-cenic"
     labels = f'namespace="{namespace}",cronjob="{cronjob}"'
-    stale_age = "144000+0x12" if cronjob.startswith("regional-s3-") else "36000+0x12"
+    daily_copy = cronjob.startswith("regional-s3-") or cronjob == "map-dagster-artifacts-east"
+    stale_age = "144000+0x12" if daily_copy else "36000+0x12"
     cases = [
         ("active", labels, "0+0x12", True),
         ("suspended", labels, "1+0x12", False),
@@ -378,9 +380,10 @@ def test_suspended_cronjob_freshness_with_real_prometheus(
         "direct-odm-state-backup-s3",
         "direct-odm-state-backup-pacific",
         "direct-odm-state-backup-east",
+        "map-dagster-artifacts-east",
     ],
 )
-def test_odm_backup_alert_lifecycle(tmp_path: Path, cronjob: str) -> None:
+def test_daily_backup_alert_lifecycle(tmp_path: Path, cronjob: str) -> None:
     """Replay raw exporter metrics through backup failure, freshness, and recovery."""
     import shutil
     import subprocess

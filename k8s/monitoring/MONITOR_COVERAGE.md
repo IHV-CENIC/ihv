@@ -54,9 +54,11 @@ after 30 hours of suspension, the regional S3 copy alert fires as soon as the sc
 enabled. This intentionally reports that no CronJob-owned copy has succeeded yet. Check its
 first run and clear the alert with a verified success.
 
-Dagster East copy has no CronJob-owned success yet. Its terminal-failure and near-deadline
-rules are active for the first run. Add last-success freshness after that run passes. The
-October 1 Prometheus rules API showed both Dagster rules loaded with health `ok`.
+The October 7 Dagster East copy has a retained CronJob-owned success and a published receipt.
+Its independent East-only full readback matched all 91,688 files with zero differences. The
+30-hour freshness rule is deployed. All three reliability rules loaded with healthy
+evaluations. Dagster East has current last-success metrics and no stale alert. See the
+[qualification record](incidents/2026-10-07-application-field-monitoring.md).
 
 | Namespace         | CronJob                                 | Schedule         | Maximum last-success age             | Prior/custom monitor                                                  |
 | ----------------- | --------------------------------------- | ---------------- | ------------------------------------ | --------------------------------------------------------------------- |
@@ -81,7 +83,7 @@ October 1 Prometheus rules API showed both Dagster rules loaded with health `ok`
 | `ihv-cenic`       | `direct-odm-state-backup-s3`            | Daily 09:11 UTC  | 30 hours                             | Verified S3 approval and history archive                              |
 | `ihv-cenic`       | `direct-odm-state-backup-pacific`       | Daily 09:21 UTC  | 30 hours                             | Verified Pacific approval and history archive                         |
 | `ihv-cenic`       | `direct-odm-state-backup-east`          | Daily 04:31 UTC  | 30 hours                             | Verified East approval and history archive                            |
-| `ihv-cenic`       | `map-dagster-artifacts-east`            | Daily 04:13 UTC  | First success pending                | Terminal failure and near-deadline rules cover the first run          |
+| `ihv-cenic`       | `map-dagster-artifacts-east`            | Daily 04:13 UTC  | 30 hours                             | Full East-only receipt readback qualified the scheduled copy          |
 | `ihv-cenic`       | `regional-s3-artifacts-central`         | Daily 05:37 UTC  | 30 hours                             | Central log and approval copy; enabled after readback                 |
 | `ihv-cenic`       | `regional-s3-artifacts-east`            | Daily 05:47 UTC  | 30 hours                             | East log and approval copy; enabled after readback                    |
 | `ihv-cenic`       | `jhub-proxy-restart`                    | Daily            | 30 hours                             | Wrapper SMTP and S3 diagnostics                                       |
@@ -110,6 +112,16 @@ October 1 Prometheus rules API showed both Dagster rules loaded with health `ok`
 | CephFS hourly `statvfs` threshold at 500 GB       | `IHVCephFSFreeSpaceLow`                          | `kubelet_volume_stats_available_bytes`                 | Dual-run. Wrapper mail suppressed |
 | Missing CephFS capacity observation               | `IHVCephFSFreeSpaceMetricsMissing`               | `absent(kubelet_volume_stats_available_bytes)`         | Prometheus authoritative          |
 | ThingsBoard/InfluxDB workload and database alerts | Existing `IHVWorkload*` and `IHVInfluxDB*` rules | kube-state-metrics, cAdvisor, InfluxDB ServiceMonitors | Prometheus authoritative          |
+
+## Application and active field checks
+
+`map-dagster-run-pod-health` checks launcher Pods and a database-backed GraphQL run read. It
+requires the configured repository as well as a passing HTTP response. The Influx service
+watchdog requires every approved source timestamp across the 25 active LoRaWAN devices. Its 105
+fields retain the existing 240-minute limit. A recent diagnostic or unrelated point cannot hide
+missing field telemetry. ATMOS and matric response checks measure packet arrival. They do not
+qualify every decoded scalar or historical completeness. See the
+[monitoring record](incidents/2026-10-07-application-field-monitoring.md).
 
 ## Mac Studio archive checks
 
@@ -170,12 +182,6 @@ Deploy the independent monitor:
 make ihv-external-cluster-monitor-deploy
 ```
 
-The deployer normally uses the documented `ihv-mac-studio` SSH alias. Another VPN can prevent
-macOS from resolving that name while UniFi Teleport is connected. In that case, query the
-Studio address through UniFi DNS. Set `IHV_EXTERNAL_MONITOR_SSH_HOST` to that address. Set
-`IHV_EXTERNAL_MONITOR_SSH_BIND_ADDRESS` to the local IPv4 address on the UniFi tunnel. This
-prevents SSH and rsync from taking the other VPN route.
-
 For a controlled rule test, create a short-lived fixture CronJob. Alternatively, temporarily
 evaluate the rule expression against a fixture metric. Do not suspend or delay a production
 CronJob merely to manufacture staleness. Confirm both the firing series and its later recovery
@@ -206,8 +212,19 @@ zero when received and replayed WAL positions match, so a caught-up idle source 
 The rules retain the existing notification owner and do not change writer ownership. All four
 deployed rules loaded with healthy, inactive evaluations. The focused suite passed 27 actual
 Prometheus replays of failure, missing data, threshold boundaries, and recovery. No production
-failure was injected for alarm qualification. Regional failover and partition tests remain
-open.
+failure was injected for alarm qualification.
+
+The October 7 tenant drill qualified a partition and controlled withdrawal of West audit
+dependencies. Promotion required actual shutdown acknowledgment and a usable East copy. Two
+East receiver endpoints passed exact prepared-record readback in 3.86 minutes after ownership
+proof. The drill returned the writer and API to West. All five audit rules were then healthy
+and inactive, with East streaming and zero replay lag. See the
+[handoff procedure](alert-audit-failover.md) and
+[drill record](incidents/2026-10-03-alert-audit-recovery.md#october-7-regional-handoff-qualification).
+
+Continued East writer operation remains a separate task. Backup Jobs still select West, and
+receiver and lag alarms still assume East is the mirror. An unreachable writer without shutdown
+acknowledgment must keep the copy read-only. The drill did not power off a whole region.
 
 ## Regional PostgreSQL monitoring
 

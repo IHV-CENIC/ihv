@@ -74,20 +74,20 @@ def run_once(
     delivery_repository: ArchiveDeliveryRepository,
     integration_repository: ArchiveIntegrationRepository,
 ) -> dict[str, Any]:
-    """Process one bounded delivery batch using separate ledger and integration owners."""
+    """Return batch outcomes and ledger counts while preserving legacy flat fields."""
 
     refreshed = integration_repository.snapshot_integrations()
+    batch = {"claimed": 0, "delivered": 0, "failed": 0, "blocked": 0}
     if not settings.enabled:
+        ledger = delivery_repository.summary()
         return {
             "enabled": False,
             "claimed": 0,
             "configuration_snapshots_refreshed": refreshed,
-            **delivery_repository.summary(),
+            **ledger,
+            "batch": batch,
+            "ledger": ledger,
         }
-    claimed_count = 0
-    delivered_count = 0
-    failed_count = 0
-    blocked_count = 0
     integration_cache: dict[str, DeviceIntegrations] = {}
     for _ in range(settings.batch_size):
         items = delivery_repository.claim_deliveries(
@@ -96,7 +96,7 @@ def run_once(
         if not items:
             break
         item = items[0]
-        claimed_count += 1
+        batch["claimed"] += 1
         try:
             integrations = integration_cache.get(item.dev_eui)
             if integrations is None:
@@ -115,7 +115,7 @@ def run_once(
                 http_status=None,
                 blocked=True,
             )
-            blocked_count += 1
+            batch["blocked"] += 1
         except Exception as error:  # noqa: BLE001 - retry ledger owns transport failures.
             error_status = getattr(error, "status", None)
             delivery_repository.mark_failed(
@@ -123,18 +123,18 @@ def run_once(
                 f"{type(error).__name__}: {error}",
                 http_status=error_status if isinstance(error_status, int) else None,
             )
-            failed_count += 1
+            batch["failed"] += 1
         else:
             delivery_repository.mark_delivered(item, http_status=status)
-            delivered_count += 1
+            batch["delivered"] += 1
+    ledger = delivery_repository.summary()
     return {
         "enabled": True,
-        "claimed": claimed_count,
-        "delivered": delivered_count,
-        "failed": failed_count,
-        "blocked": blocked_count,
+        **batch,
         "configuration_snapshots_refreshed": refreshed,
-        **delivery_repository.summary(),
+        **ledger,
+        "batch": batch,
+        "ledger": ledger,
     }
 
 

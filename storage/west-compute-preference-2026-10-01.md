@@ -360,3 +360,39 @@ schedule, resources, images, claim, and West preference. This preflight does not
 successful sorting. The later natural West run passes all 91 sets and fresh report readback.
 Refresh the normal-controller placement audit before closeout. See the
 [resume record](west-primary-file-migration.md#october-6-sorter-resume-and-paired-backend-check).
+
+## October 7 placement closeout
+
+At 12:53 Pacific, fresh read-only inventories covered both namespaces and current node labels.
+All 23 normal service controllers have their 38 expected Pods Ready on West. The controller
+selectors and owner UIDs establish Pod ownership. The audit uses actual controller names from
+the inventory, including all active native ThingsBoard services. MCP retains Qdrant colocation.
+The deployed node registry has zero reviews due as of October 7.
+
+All 25 normal CronJob templates retain a West preference or required West selector. Sync,
+sorter, and filesystem health are active and mount the verified West shared-media claim.
+Twenty-three normal CronJobs have retained successful Jobs with successful Pods on West. Node
+review and the older Influx restore drill no longer retain successful Pods for a fresh node
+check. Their successful history remains recorded. This limit does not invalidate their verified
+West templates or replace their separate runtime qualification.
+
+The natural sync Job `ihv-s3-to-cephfs-nightly-29855640` completed on Fullerton at 20:42
+Pacific on October 6. Its log confirms completed intake and sorted checks and successful Lease
+removal. The natural sorter Job `ihv-sort-unsorted-nightly-29856000` completed on SDSC at 01:06
+Pacific on October 7. Its log confirms all three report uploads. The existing
+[natural sorter acceptance](west-primary-file-migration.md#october-7-natural-sorter-acceptance)
+verifies all 91 sets and complete report readback. The fresh noon health Job completed on West
+with 2,864.77 GB available, above the 500 GB threshold. Natural reference ingest also completed
+on West after GPU admission.
+
+All 47 original claims in `ihv-cenic` and 61 in `nrp-thingsboard` retain their names and UIDs.
+Only the two documented West file claims were added. Regional copies keep independent compute
+placement. CVAT, map UI, JupyterHub, generic restart schedules, and inactive handoff fixtures
+remain outside this sensor, backup, and monitoring scope. This audit changed no live resources.
+Application failover, quorum, complete restore, and separate incident investigations remain in
+their own tasks. The placement task is complete.
+
+Private inventories, node labels, the deployed registry, assertions, Job logs, and the
+immutable slice baseline are stored at:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-07-west-placement-20261007T195301Z`.

@@ -86,3 +86,15 @@ extension binaries before bootstrap. Preserve the existing West database and use
 regional claims. Verify parity, outage catch-up, expired-history reseeding, writer fencing, and
 promotion before claiming regional recovery. Evidence is in
 `/tmp/ihv-west-stateful-20260916/timescale-replica-preflight.txt`.
+
+## October 7 inventory refresh
+
+The current sanitized capture adds Pods and native PostgreSQL Cluster resources. It contains
+787 resources in `ihv-cenic` and 161 in `nrp-thingsboard`. These totals use different kinds
+from the September inventory. The original table remains a dated preflight record.
+
+Fresh read-only queries confirm the ThingsBoard source and all five retained copies share their
+system identity and sampled device IDs and names. All copies are in recovery and streaming
+beyond the captured source position. This does not qualify promotion or resolve SouthEast
+storage stalls. Independent recovery work uses separate fixture databases. See the
+[isolated recovery record](thingsboard-isolated-recovery-2026-10-07.md).

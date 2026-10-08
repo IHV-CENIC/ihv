@@ -28,6 +28,16 @@ These differences do not prove archive damage or lost database commits. Preserve
 the new archive, and all old claims. Reconcile catalog identities and approval history after
 safe writer recovery. Do not activate restored approvals or bypass the catalog check.
 
+## October 7 catalog reconciliation
+
+The
+[October 7 reconciliation](../../../storage/recovery/odm-catalog-reconciliation-2026-10-07.md)
+reproduces the same 14 differences against the recovered West writer. Current audit rows
+explain the six renamed aliases, two retired G views, five sources with alternate products, and
+separately registered H4 product. The live source matches all 142 retained file hashes. The
+historical approval, catalog, and restore verifier remain unchanged. Recovery activation still
+requires a qualified current manifest and resolution of H4's validity hold.
+
 ## Schedule and alerts
 
 The new East destination uses its own daily 04:31 UTC schedule. It retains the unchanged backup

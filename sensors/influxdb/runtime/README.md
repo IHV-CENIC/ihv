@@ -263,6 +263,21 @@ All five live templates match their intended mounts, placement, and image digest
 loaded the added jobs with healthy rule evaluation. Evidence, logs, and captured manifests are
 under `/tmp/ihv-watchdog-split/`. Manual verification jobs disabled webhook delivery.
 
+## Active field freshness
+
+The deployed service watchdog checks 105 approved source fields across all 25 active LoRaWAN
+devices in the `ihv` bucket. The fixed DevEUI roster retains missing devices. Source
+measurement names reuse the notebook contracts. Every source must have a current timestamp.
+Generic points, battery, radio fields, and another device's samples cannot refresh a required
+field.
+
+The deployed `INGEST_MAX_AGE_MINUTES` stays at 240. The source query spans 24 hours. An age
+limit must be positive and no greater than 1,440 minutes. Invalid limits and timestamps fail
+the Job. ATMOS and matric checks measure their approved response source, not each decoded
+scalar. Other buckets retain their general newest-point check. See the
+[monitoring record](../../../k8s/monitoring/incidents/2026-10-07-application-field-monitoring.md)
+for live qualification and its limits.
+
 ## Metadata and watchdog checks
 
 `metadata_payload.py` owns multipart parsing and the raw Bolt payload checks. Both live callers

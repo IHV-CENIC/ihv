@@ -5,6 +5,71 @@ Map writer. The shared audit transport reproduced HTTP 503 after both attempts. 
 audit endpoint now restores scheduled cluster notification delivery. The receiver image and
 sender audit protocol did not need a code change.
 
+## October 7 regional handoff qualification
+
+The tenant drill qualified a partition, fenced West database withdrawal, East receiver
+operation, and a controlled return. It used CloudNativePG 1.29.2, the existing immutable
+images, the existing application role, verified TLS, and fresh demotion tokens. Both Cluster
+manifests now declare both audit database names. Their normal state still has West as the only
+writer. No Map data or original Map ownership changed. See the
+[handoff procedure](../alert-audit-failover.md).
+
+An East Job first connected to both databases with the existing application role and verified
+TLS. Both had 282 events. West accepted writes and East remained read-only. The Job ran on
+`nrp-c12.nysernet.org` and completed at 23:45:12 UTC.
+
+A temporary policy selected only the West audit database. It retained controller and receiver
+access while blocking the East WAL connection. The existing East sender connection stopped at
+23:47:44 UTC. West accepted two writes of one prepared record. East had no receiver, remained
+read-only, and lacked that exact record. The observed WAL gap was 13,288 bytes and one event.
+No promotion occurred without shutdown acknowledgment. A UID-guarded request removed the policy
+at 23:48:26 UTC. East resumed streaming at 23:48:52 UTC. The first catch-up assertion ran
+before reconnection and failed. The later check confirmed 287 events in both databases at
+`1/3401E270` and exact probe readback.
+
+Before withdrawal, both databases held 288 events at `1/3401ED58`, including the next prepared
+probe. West demotion produced a fresh token on timeline 1 with REDO position `1/35000028`. West
+fence acknowledgment passed at 23:52:07 UTC. The recorded Pod had no PostgreSQL process. Its
+control file showed shutdown in recovery, and `pg_ctl status` returned 3. East retained the
+same system identity and had replayed through `1/350000A0`. The recovery timer started at
+23:52:17 UTC after ownership and usable-copy checks passed.
+
+East promotion set its primary name and the token together. West remained fenced, with its
+database network path blocked. Both API replicas moved to East compute and the East writer.
+Prometheus node labels confirmed East placement on `k8s-3090-02.clemson.edu` and
+`usra-sti-02.uah.edu`. Both ready Service endpoints belonged to those Pods. The unchanged audit
+route accepted both writes of one prepared record. Verified TLS readback found exactly one
+matching payload. Recovery took 231.81 seconds, or 3.86 minutes, within the 15-minute target.
+East had no unapplied token WAL or observed missing interval at promotion. This does not give
+asynchronous replication a fixed data-loss limit.
+
+The initial East role probe caught the reported in-place restart and correctly failed. The
+later transition log showed an orderly shutdown, startup, and healthy operation. The successful
+result requires actual SQL and API writes after that transition.
+
+West then resumed as a read-only East mirror and replayed the East probe on timeline 2. East
+demotion produced a fresh timeline-2 token at `1/37000028`. East shutdown acknowledgment
+preceded West promotion. The API returned to its exact original specification. The first
+50-second rollout observation timed out. One new Pod on `pas.sacr.net.internet2.edu` initially
+had no IP address. Its events recorded canceled taint-manager deletion. It later completed
+schema validation and became Ready without deletion or placement changes. Both West API Pods
+became Ready with zero restarts. Startup recovery does not explain the initial node delay.
+
+The normal state passed at 00:03:14 UTC on October 8, or 17:03:14 PDT on October 7. West is the
+only writer. East streams timeline 3 and reports zero replay lag. Both database Pod UIDs and
+all four data and WAL claim UIDs remain unchanged. All four prepared probe identities have
+exactly one row in both regions. The full event tables have equal row counts and fingerprints
+across all columns. Both uplink tables remain empty. The API specification and original Map
+fence match their recorded baselines. Both temporary network policies are gone.
+
+Every qualification record remains synthetic and `prepared`, with no SMTP acceptance time. No
+test email was sent. The drill withdraws the audit dependencies in West. It does not power off
+an entire region or qualify an unreachable writer without shutdown acknowledgment. That case
+must keep the copy read-only. The conditional recovery target starts after ownership proof, not
+at the first outage indication.
+
+Evidence: `../../../../ihv-health-evidence/2026-10-07-alert-audit-failover-20261007T233926Z/`.
+
 ## Independent receiver
 
 `ihv-alert-audit-postgres` starts a new database on separate 10 GiB data and 5 GiB WAL claims.

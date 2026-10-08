@@ -105,8 +105,8 @@ failed copy. A locked East-only Job checked the receipt's pinned SHA-256 digest 
 the exact audited file as `latest-success`. A fresh East-only Pod read the published marker and
 receipt, then matched 16 sampled JSON hashes. The full audit occurred before publication; the
 sample check after publication confirmed the published receipt and continued East access. The
-daily CronJob is enabled. Its first scheduled run and any files newer than the audited receipt
-remain to be checked.
+daily CronJob is enabled. At that checkpoint, its first scheduled run and newer files still
+needed checks.
 
 Both the promotion and readback checked receipt SHA-256
 `8fdd814fff241fde5c8b9352d2b50e658ebe9d831da207bb33de20aa33a567b7`.
@@ -115,6 +115,21 @@ The audit, locked promotion, and published-receipt readback Jobs were
 `map-dagster-east-unpublished-verify-20260930`, `map-dagster-east-promote-verified-20261001`,
 and `map-dagster-east-published-readback-20261001`. Their logs are in
 `/tmp/ihv-dagster-east-retry-diagnosis-20260930/`.
+
+### October 7 scheduled copy qualification
+
+The retained scheduled Job `map-dagster-artifacts-east-29855773` completed on October 7 at
+19:31:54 UTC. Its owner UID matches the daily CronJob. The copy verified 91,688 files before
+publishing its receipt. A separate reader on confirmed East compute mounted only the East
+claim, read-only. Its full byte-read checksum check matched all 91,688 files with zero
+differences. It completed on October 8 at 01:30:18 UTC, or October 7 at 18:30:18 Pacific.
+
+A second East-only probe confirmed the same published receipt identity, SHA-256, and file count
+after the full check. The maintained reader uses 16 checksum workers for byte reads and retains
+its existing resource limits and 18-hour deadline. The 30-hour last-success rule is deployed
+and loaded healthy. This qualifies the retained scheduled copy. It does not establish the
+earliest successful run in all history or qualify PostgreSQL recovery. See the
+[monitoring qualification](../k8s/monitoring/incidents/2026-10-07-application-field-monitoring.md).
 
 ## Regional object access
 

@@ -1,0 +1,108 @@
+# Run explicitly before deployment. Ordinary API startup must not apply schema DDL.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: map-field-capture-schema-
+  namespace: ihv-cenic
+spec:
+  completions: 1
+  parallelism: 1
+  backoffLimit: 0
+  activeDeadlineSeconds: 660
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: map-field-capture-schema-migration
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: __MAP_FIELD_CAPTURE_IMAGE__
+          imagePullPolicy: IfNotPresent
+          command:
+            - python
+            - -m
+            - map.field_capture.migrate
+          envFrom:
+            - secretRef:
+                name: map-field-capture-runtime
+          env:
+            - name: FIELD_CAPTURE_S3_BUCKET
+              value: ihv-cenic
+            - name: FIELD_CAPTURE_S3_ENDPOINT_URL
+              value: https://s3-west.nrp-nautilus.io
+            - name: FIELD_CAPTURE_S3_REGION
+              value: us-west-2
+            - name: FIELD_CAPTURE_S3_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_ACCESS_KEY_ID
+            - name: FIELD_CAPTURE_S3_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: FIELD_CAPTURE_POSTGRES_HOST
+              value: map-postgis
+            - name: FIELD_CAPTURE_POSTGRES_PORT
+              value: "5432"
+            - name: FIELD_CAPTURE_POSTGRES_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: map-postgis-credentials
+                  key: POSTGRES_DB
+            - name: FIELD_CAPTURE_POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: map-postgis-credentials
+                  key: POSTGRES_USER
+            - name: FIELD_CAPTURE_POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: map-postgis-credentials
+                  key: POSTGRES_PASSWORD
+            - name: FIELD_CAPTURE_MAX_UPLOAD_BYTES
+              value: "536870912"
+            - name: PGSSLMODE
+              value: verify-full
+            - name: PGSSLROOTCERT
+              value: /db-ca/tls.crt
+            - name: PGCONNECT_TIMEOUT
+              value: "5"
+            - name: PGOPTIONS
+              value: -c lock_timeout=5000 -c statement_timeout=60000
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          volumeMounts:
+            - name: db-ca
+              mountPath: /db-ca
+              readOnly: true
+      volumes:
+        - name: db-ca
+          secret:
+            secretName: map-postgis-native-ca
+            items:
+              - key: tls.crt
+                path: tls.crt
+      imagePullSecrets:
+        - name: gitlab-registry-push

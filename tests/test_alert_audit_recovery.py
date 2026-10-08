@@ -33,7 +33,15 @@ def test_audit_database_has_fresh_claims_and_no_map_replication() -> None:
             "dataChecksums": True,
         }
     }
-    assert not {"replica", "externalClusters", "superuserSecret"} & spec.keys()
+    assert "superuserSecret" not in spec
+    assert spec["replica"] == {
+        "primary": "ihv-alert-audit-postgres",
+        "source": "ihv-alert-audit-postgres-east",
+    }
+    assert {entry["name"] for entry in spec["externalClusters"]} == {
+        "ihv-alert-audit-postgres",
+        "ihv-alert-audit-postgres-east",
+    }
     assert spec["enableSuperuserAccess"] is False
     assert spec["storage"] == {"storageClass": "rook-ceph-block", "size": "10Gi"}
     assert spec["walStorage"] == {"storageClass": "rook-ceph-block", "size": "5Gi"}
@@ -56,12 +64,42 @@ def test_audit_mirror_is_read_only_and_uses_independent_regional_storage() -> No
     assert spec["affinity"]["nodeSelector"]["topology.kubernetes.io/region"] == "us-east"
     assert spec["certificates"]["serverTLSSecret"] == certificate["spec"]["secretName"]
     external = spec["externalClusters"]
-    assert len(external) == 1 and external[0]["name"] == source
+    assert {entry["name"] for entry in external} == {source, source + "-east"}
     assert external[0]["connectionParameters"]["sslmode"] == "verify-full"
     assert external[0]["sslRootCert"] == {"name": "map-postgis-native-ca", "key": "tls.crt"}
     primary = _documents("alert-audit-postgres.yaml")[1]["spec"]
     assert "synchronous" not in primary["postgresql"]
     assert "synchronous_standby_names" not in primary["postgresql"]["parameters"]
+
+
+@pytest.mark.parametrize(
+    "manifest", ["alert-audit-postgres.yaml", "alert-audit-postgres-east.yaml"]
+)
+def test_distributed_audit_handoff_preserves_replication_and_role_identity(
+    manifest: str,
+) -> None:
+    """A return path needs both names and the same verified replication identity."""
+    cluster = _documents(manifest)[1]
+    spec = cluster["spec"]
+    primary = "ihv-alert-audit-postgres"
+    assert spec["replica"]["primary"] == primary
+    assert spec["replica"]["source"] != cluster["metadata"]["name"]
+    assert "promotionToken" not in spec["replica"]
+    assert "cnpg.io/fencedInstances" not in cluster["metadata"].get("annotations", {})
+    for external in spec["externalClusters"]:
+        connection = external["connectionParameters"]
+        assert connection["host"] == external["name"] + "-rw.ihv-cenic.svc"
+        assert connection["application_name"] == cluster["metadata"]["name"]
+        assert connection["user"] == "streaming_replica"
+        assert connection["sslmode"] == "verify-full"
+        assert connection["connect_timeout"] == "5"
+        assert external["sslKey"] == {"name": primary + "-replication", "key": "tls.key"}
+        assert external["sslCert"] == {"name": primary + "-replication", "key": "tls.crt"}
+        assert external["sslRootCert"] == {"name": "map-postgis-native-ca", "key": "tls.crt"}
+    if cluster["metadata"]["name"] != primary:
+        assert spec["bootstrap"]["pg_basebackup"]["secret"]["name"] == primary + "-app"
+        assert spec["certificates"]["clientCASecret"] == primary + "-ca"
+        assert spec["certificates"]["replicationTLSSecret"] == primary + "-replication"
 
 
 def test_audit_receiver_is_internal_and_uses_only_its_database_identity() -> None:

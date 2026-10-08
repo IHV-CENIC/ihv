@@ -319,6 +319,8 @@ def test_disabled_replay_snapshots_configuration_without_claiming_or_delivery(
         "claimed": 0,
         "configuration_snapshots_refreshed": 27,
         "configuration_snapshots": 27,
+        "batch": {"claimed": 0, "delivered": 0, "failed": 0, "blocked": 0},
+        "ledger": {"configuration_snapshots": 27},
     }
 
 
@@ -428,3 +430,67 @@ def test_empty_sink_does_not_waste_delivery_budget_or_loop_forever(
     assert result["claimed"] == result["delivered"] == 3
     assert result["failed"] == 0
     assert claims == ["influxdb"] * 3
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_replay_reports_batch_outcomes_separately_from_real_ledger_summary(
+    monkeypatch: pytest.MonkeyPatch, enabled: bool
+) -> None:
+    """Cumulative summary keys cannot replace the batch's delivery outcomes."""
+
+    summary_cursor = MagicMock()
+    summary_cursor.fetchone.return_value = (1000, 1200, 250, 11, 2, 850, 70, 800, 50, 0, 0, 27)
+    summary_connection = MagicMock()
+    summary_connection.__enter__.return_value = summary_connection
+    summary_connection.cursor.return_value.__enter__.return_value = summary_cursor
+    monkeypatch.setattr(
+        postgres_connection, "open_postgres_connection", lambda _: summary_connection
+    )
+    ledger = ArchiveDeliveryRepository("archive-dsn").summary()
+    assert ledger["delivered"] == 850 and ledger["blocked"] == 70
+
+    settings = ReplaySettings.from_env(
+        {
+            "ARCHIVE_POSTGRES_DSN": "postgresql://archive",
+            "CHIRPSTACK_CORE_POSTGRES_DSN": "postgresql://core",
+            "ARCHIVE_REPLAY_ENABLED": str(enabled).lower(),
+            "ARCHIVE_REPLAY_SINKS": "postgres_http,thingsboard,influxdb",
+            "ARCHIVE_REPLAY_BATCH_SIZE": "3",
+        }
+    )
+    claims: list[str] = []
+    repository = _selection_repository(monkeypatch, dict.fromkeys(settings.sinks, 1), claims)
+    summary = Mock(return_value=ledger)
+    monkeypatch.setattr(repository, "summary", summary)
+    integrations = Mock()
+    integrations.snapshot_integrations.return_value = 2
+
+    def deliver(item: Any, *_args: Any, **_kwargs: Any) -> int:
+        if item.sink == "postgres_http":
+            raise OSError("transport unavailable")
+        if item.sink == "thingsboard":
+            raise delivery_sinks.MissingSinkConfiguration("missing configuration")
+        return 204
+
+    monkeypatch.setattr(delivery_sinks, "deliver", deliver)
+    result = replay.run_once(settings, repository, integrations)
+
+    assert result["batch"] == (
+        {"claimed": 3, "delivered": 1, "failed": 1, "blocked": 1}
+        if enabled
+        else {"claimed": 0, "delivered": 0, "failed": 0, "blocked": 0}
+    )
+    assert result["ledger"] == ledger
+    assert all(result[key] == value for key, value in ledger.items())
+    assert result["claimed"] == (3 if enabled else 0)
+    assert result["configuration_snapshots_refreshed"] == 2
+    summary.assert_called_once_with()
+    assert len(claims) == (3 if enabled else 0)
+    if enabled:
+        assert result["failed"] == 1
+        assert repository.mark_delivered.call_count == 1
+        assert repository.mark_failed.call_count == 2
+    else:
+        assert "failed" not in result
+        repository.mark_delivered.assert_not_called()
+        repository.mark_failed.assert_not_called()

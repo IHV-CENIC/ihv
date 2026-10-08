@@ -8,6 +8,7 @@ set -euo pipefail
 #   must all name a sha256 digest rather than a tag. MAP_NAMESPACE selects the namespace.
 #   MAP_SENSOR_MIGRATION_JOURNAL retains migration identities across retries.
 #   MAP_SENSOR_MIGRATION_BOOTSTRAP=true permits a first install with no sensor API.
+#   MAP_FIELD_CAPTURE_MIGRATION_JOB names the completed schema Job for this API digest.
 #   MAP_PUBLIC_URL sets the base URL of the CILogon callback check.
 # Side effects: Applies the rendered manifests, waits for every rollout, then confirms each
 #   Deployment kept the requested digest.
@@ -54,7 +55,8 @@ rendered_field_capture_manifest="$(mktemp)"
 rendered_field_capture_stt_manifest="$(mktemp)"
 rendered_sensor_ingestion_manifest="$(mktemp)"
 rendered_sensor_migration_manifest="$(mktemp)"
-trap 'rm -f "$rendered_frontend_manifest" "$rendered_auth_manifest" "$rendered_field_capture_manifest" "$rendered_field_capture_stt_manifest" "$rendered_sensor_ingestion_manifest" "$rendered_sensor_migration_manifest"' EXIT
+rendered_field_capture_migration_manifest="$(mktemp)"
+trap 'rm -f "$rendered_frontend_manifest" "$rendered_auth_manifest" "$rendered_field_capture_manifest" "$rendered_field_capture_stt_manifest" "$rendered_sensor_ingestion_manifest" "$rendered_sensor_migration_manifest" "$rendered_field_capture_migration_manifest"' EXIT
 sed "s|__MAP_FRONTEND_IMAGE__|${MAP_FRONTEND_IMAGE}|g" \
   "$repo_root/map/k8s/map-frontend.yaml" >"$rendered_frontend_manifest"
 sed "s|__MAP_BETTER_AUTH_IMAGE__|${MAP_BETTER_AUTH_IMAGE}|g" \
@@ -68,6 +70,8 @@ sed "s|__MAP_SENSOR_INGESTION_IMAGE__|${MAP_SENSOR_INGESTION_IMAGE}|g" \
   "$repo_root/ingestion/sensors/k8s/sensor-ingestion.yaml" >"$rendered_sensor_ingestion_manifest"
 sed "s|__MAP_SENSOR_INGESTION_IMAGE__|${MAP_SENSOR_INGESTION_IMAGE}|g" \
   "$repo_root/ingestion/sensors/k8s/sensor-schema-migration.yaml" >"$rendered_sensor_migration_manifest"
+sed "s|__MAP_FIELD_CAPTURE_IMAGE__|${MAP_FIELD_CAPTURE_IMAGE}|g" \
+  "$repo_root/map/k8s/field-capture-schema-migration.yaml" >"$rendered_field_capture_migration_manifest"
 
 if grep -Fq '__MAP_FRONTEND_IMAGE__' "$rendered_frontend_manifest"; then
   echo "Frontend manifest image placeholder was not rendered." >&2
@@ -91,6 +95,9 @@ if grep -Fq '__MAP_SENSOR_INGESTION_IMAGE__' "$rendered_sensor_ingestion_manifes
 fi
 
 # Keep the journal across retries so an uncertain response cannot start another migration.
+: "${MAP_FIELD_CAPTURE_MIGRATION_JOB:?Set MAP_FIELD_CAPTURE_MIGRATION_JOB to the completed field-capture schema Job for this release.}"
+PYTHONPATH="$repo_root${PYTHONPATH:+:$PYTHONPATH}" "${PYTHON:-python3}" -m map.scripts.verify_field_capture_migration \
+  --manifest "$rendered_field_capture_migration_manifest" --job "$MAP_FIELD_CAPTURE_MIGRATION_JOB" --namespace "$namespace"
 : "${MAP_SENSOR_MIGRATION_JOURNAL:?Set MAP_SENSOR_MIGRATION_JOURNAL to a new persistent directory for this deployment.}"
 migration_args=(--manifest "$rendered_sensor_migration_manifest" --journal "$MAP_SENSOR_MIGRATION_JOURNAL" --namespace "$namespace")
 if [[ "${MAP_SENSOR_MIGRATION_BOOTSTRAP:-false}" == true ]]; then

@@ -27,6 +27,7 @@ check_timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 health_analyzer="${MAP_DAGSTER_RUN_POD_HEALTH_ANALYZER:-${script_dir}/dagster_run_pod_health_cli.py}"
 freshness_analyzer="${MAP_DAGSTER_RUN_POD_FRESHNESS_ANALYZER:-${script_dir}/dagster_run_pod_freshness.py}"
+application_analyzer="${MAP_DAGSTER_APPLICATION_HEALTH_ANALYZER:-${script_dir}/dagster_application_health.py}"
 
 tmp_json="$(mktemp "${TMPDIR:-/tmp}/dagster-run-pods.json.XXXXXX")"
 tmp_events_json="$(mktemp "${TMPDIR:-/tmp}/dagster-run-events.json.XXXXXX")"
@@ -168,3 +169,9 @@ fi
     "${max_pending_seconds}" \
     "${now_epoch}" \
     "${check_timestamp}"
+
+
+"${python_bin}" "${application_analyzer}" \
+    --url "${MAP_DAGSTER_GRAPHQL_URL:-http://map-dagster-webserver:3000/graphql}" \
+    --timeout "${MAP_DAGSTER_GRAPHQL_TIMEOUT_SECONDS:-15}" \
+    --location "${MAP_DAGSTER_CODE_LOCATION:-map_ingestion}"

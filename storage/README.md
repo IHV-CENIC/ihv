@@ -621,20 +621,6 @@ confirm there is no active `app=ihv-s3-to-cephfs-mirror` pod. Then delete the st
 Automounts S3 and CephFS on login on the backup Mac and optionally installs the nightly
 local-volume S3 backup agent.
 
-For remote Mac Studio access, connect the existing `UniFi Teleport` VPN before SSH. Use
-`scutil --nc start 'UniFi Teleport'`, then check `scutil --nc status 'UniFi Teleport'` and the
-assigned address with `ifconfig`. The Mac Studio is `192.168.1.200`, with account `ihv`. If
-another VPN interferes with routing, bind SSH to the Teleport address. The verified connection
-uses:
-
-```bash
-ssh -i ~/.ssh/id_ed25519_ihv_backup -o IdentitiesOnly=yes \
-  -o BindAddress=192.168.2.6 ihv@192.168.1.200
-```
-
-Use the current Teleport address if its assignment changes. A failed lookup of
-`ihv-mac-studio.localdomain` does not establish that the Mac is unreachable.
-
 | File                               | Purpose                                                                                                        |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `install.sh`                       | Canonical CLI for all agent modes. Selects agents, loads settings, and invokes installation owners             |

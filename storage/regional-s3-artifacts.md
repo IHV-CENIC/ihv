@@ -102,3 +102,52 @@ name check accepts a 64-character SHA-256 digest followed by `.tar`. A new East-
 downloaded 17,259 logs and checked both archive hashes. A Central-only Job downloaded 17,265
 logs and checked both archive hashes. Each Job configured only its destination endpoint. Both
 schedules now have `suspend: false` and a successful CronJob-owned manual run.
+
+## October 7 natural schedule qualification
+
+Fresh metadata verifies scheduled Jobs with matching CronJob owner UIDs and scheduled-time
+annotations. The retained October 7 Central Job completed at 05:51:36 UTC. Its logs confirm
+22,984 compute-log objects and two approval archives compared with zero differences. The
+retained East Job completed at 06:03:21 UTC. Its container logs are unavailable. That Job's
+success alone does not supply its original byte-check result.
+
+The next natural Central Job, `regional-s3-artifacts-central-29857297`, starts October 8 at
+05:37 UTC and completes successfully. Its logs confirm 24,200 compute-log objects and two
+archives compared with zero differences. No manual copy is used for this scheduled-run proof.
+The new East daily run is active at the initial capture. It remains outside cleanup.
+
+Separate destination-only readers complete on confirmed Central and East compute. They mount no
+production volume and have no API token. Each uses the deployed rclone digest and configures
+only its destination endpoint. Central downloads 24,200 logs. East downloads 22,988 logs. Both
+readers verify each of the two approval archives against its content-addressed SHA256 filename.
+These counts exceed the October 1 readbacks. They qualify additional copied log coverage,
+without claiming equal copy times or full West parity in East.
+
+The initial log size checks report 67,109,961 bytes in Central and 63,779,264 bytes in East.
+Both fit the unchanged 1 GiB temporary-space bound. The readers use one CPU and 2 GiB memory,
+with equal requests and limits. Both buckets report versioning `Enabled` through read-only
+backend requests. No object or version is changed by these probes.
+
+The retained Dagster East scheduled copy and its independent 91,688-file byte check passed in
+the
+[October 7 copy qualification](dagster-startup-isolation.md#october-7-scheduled-copy-qualification).
+That record proves its published receipt. The next active Dagster copy remains running. This
+check does not claim the earliest successful run across missing historical logs.
+
+Prometheus exposes fresh success-age series for all three schedules below their 30-hour limit.
+Its stale-success, failure, and near-deadline rules are loaded and healthy. No active alert
+belongs to these three schedules. The failure alert uses a shared failure record, so checking
+only rules with literal schedule names would miss it. The corrected inspection checks that
+alert directly. Notification delivery is outside this read-only check.
+
+Both temporary reader Jobs, their Pods, and their immutable code ConfigMap are absent after
+normal deletion with recorded UID and resource-version preconditions. Production CronJobs,
+claims, objects, versions, and active scheduled Jobs remain outside cleanup. The broad report
+prefix copy and the West-unavailable read drill remain separate tasks.
+
+Evidence is retained in
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-07-natural-artifact-inspection/`.
+The source remains unchanged. The completed aggregate passes 4,639 main tests, eight existing
+skips, and 148 Dagster tests. That source gate is reused because only records change here.
+Separate formatting, Markdownlint, and prose checks pass. Both independent review axes report
+no current-slice blocker. The temporary readers are removed.

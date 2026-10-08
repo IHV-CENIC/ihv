@@ -89,3 +89,40 @@ spec:
   walStorage:
     storageClass: rook-ceph-block
     size: 5Gi
+  # Both names permit a guarded return from East. West remains the global primary.
+  replica:
+    primary: ihv-alert-audit-postgres
+    source: ihv-alert-audit-postgres-east
+  externalClusters:
+    - name: ihv-alert-audit-postgres
+      connectionParameters:
+        host: ihv-alert-audit-postgres-rw.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: ihv-alert-audit-postgres
+      sslKey:
+        name: ihv-alert-audit-postgres-replication
+        key: tls.key
+      sslCert:
+        name: ihv-alert-audit-postgres-replication
+        key: tls.crt
+      sslRootCert:
+        name: map-postgis-native-ca
+        key: tls.crt
+    - name: ihv-alert-audit-postgres-east
+      connectionParameters:
+        host: ihv-alert-audit-postgres-east-rw.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: ihv-alert-audit-postgres
+      sslKey:
+        name: ihv-alert-audit-postgres-replication
+        key: tls.key
+      sslCert:
+        name: ihv-alert-audit-postgres-replication
+        key: tls.crt
+      sslRootCert:
+        name: map-postgis-native-ca
+        key: tls.crt

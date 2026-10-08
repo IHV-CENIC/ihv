@@ -58,6 +58,8 @@ def test_snapshot_mode_import_needs_no_secret(monkeypatch):
     monkeypatch.delenv("INFLUX_TOKEN", raising=False)
     monkeypatch.setenv("WATCHDOG_MODE", "snapshots")
     monkeypatch.syspath_prepend(str(RUNTIME))
+    # The runtime image also copies this shared source contract beside the scripts.
+    monkeypatch.syspath_prepend(str(RUNTIME.parent))
     namespace = runpy.run_path(str(RUNTIME / "watchdog.py"), run_name="snapshot_test")
     assert namespace["TOKEN"] == ""
 

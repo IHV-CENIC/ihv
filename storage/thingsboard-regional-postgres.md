@@ -1,5 +1,11 @@
 # ThingsBoard regional PostgreSQL replicas
 
+Current hold: keep SouthEast expiration drills paused. Preserve its production claims and
+`thingsboard-postgres-east-expiry-drill`. Do not generate production WAL to retest the failed
+paths. The October 7 work uses separate fixture databases. The dated sections below retain
+historical attempts. See the
+[current isolated record](thingsboard-isolated-recovery-2026-10-07.md).
+
 Deployed and initial replication verified on September 14, 2026. A short mirror-outage drill
 passed. Full failover tests remain pending.
 
@@ -478,3 +484,14 @@ Evidence is in `/tmp/ihv-wal-cephfs-20260917/`: fixture scripts and manifests, s
 records, process waits, PostgreSQL logs, `verdict.json`, cleanup, and parity checks. Continue
 independent recovery qualification on healthy East and Pacific storage with an isolated writer.
 A South East mitigation or replacement remains open.
+
+## October 7 isolated qualification
+
+All five retained copies pass fresh read-only streaming and sampled device identity checks. The
+SouthEast expiration hold remains in force. New West, East, and Pacific fixtures use separate
+database identities, credentials, and claims. Their smaller history limits apply only to
+fixture databases. Production promotion and application routing remain unchanged. See the
+[isolated recovery record](thingsboard-isolated-recovery-2026-10-07.md) for the qualification
+state and retained evidence. Retained-history recovery, expired-history reseeding, credential
+rotation, and controlled promotion and return pass on the isolated native fixtures. These
+results do not qualify production promotion or resolve the SouthEast storage hold.

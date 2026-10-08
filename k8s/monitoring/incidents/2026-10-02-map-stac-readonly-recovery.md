@@ -445,3 +445,40 @@ The corrected `make all` passed lint, types, frontend build, JavaScript, shell, 
 checks. It passed 4,502 general tests and 148 Dagster tests. The 38 documented skips remain.
 The first run found an old metrics-selector assertion. The corrected focused gate passed 80
 tests. Both operational review axes cleared activation and reconciliation with no blockers.
+
+## October 7 canonical Field Capture TLS
+
+The canonical API and explicit schema Job now require `PGSSLMODE=verify-full` with the
+certificate-only `map-postgis-native-ca` projection at `/db-ca/tls.crt`. Both clients retain
+`map-postgis` as their database hostname. The unchanged immutable API image accepts that
+hostname and rejects a deliberate wrong hostname. The direct SQL read reports encrypted
+transport and the writable recovered database.
+
+Schema migration now runs as an explicit single-attempt Job before deployment. It preserves the
+existing migration command, image, credentials, and schema code. The Job limits lock waits to
+five seconds. Each statement has a sixty-second limit. The Job has an eleven-minute startup and
+execution deadline.
+
+`map-field-capture-schema-tls-20261007` completed successfully, and its retained Pod exited
+zero. The release helper verifies the completed Job against the rendered migration settings
+before changing any stack resources. It rejects changed images, trust settings, arguments,
+working directories, and unexpected init containers.
+
+The guarded production patch tests the Deployment UID, resource version, and complete prior
+specification. It adds the TLS settings and CA mount and removes migration from API startup.
+The rollout completed at 13:17 Pacific on October 7. The new Pod is
+`map-field-capture-api-85c8c9b477-h9xh4`. Its actual environment verifies the correct hostname
+and rejects the wrong hostname. Three database-backed public event reads and process health
+return HTTP 200.
+
+The image, replica count, strategy, selectors, credentials, and database routing remain
+unchanged. The guarded cleanup removed the temporary read-only probe with its recorded UID. The
+completed migration Job retains its normal one-day lifetime.
+
+Both review axes pass with the added invocation checks and regressions. All 29 focused tests
+and the new helper's type check pass. The full repository gate passes 4,571 general tests and
+148 Dagster tests. Eight tests retain their configured skips. Two need an isolated PostGIS
+database. One needs Dagster in the main environment, and five need TiTiler dependencies. The
+gate emits no warnings. The directory retains the gate results and other private evidence:
+
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-07-field-capture-tls-20261007T200128Z`.

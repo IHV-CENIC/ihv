@@ -17,8 +17,8 @@ from map.scripts.verify_cilogon_callback import (
 )
 
 
-def test_field_capture_manifest_wires_secrets_and_init_migration() -> None:
-    """The API stays ClusterIP-only and starts only after schema setup."""
+def test_field_capture_manifest_wires_secrets_and_explicit_migration() -> None:
+    """The API and explicit schema Job use verified TLS without startup DDL."""
 
     documents = [
         document
@@ -28,15 +28,35 @@ def test_field_capture_manifest_wires_secrets_and_init_migration() -> None:
     deployment = next(document for document in documents if document["kind"] == "Deployment")
     service = next(document for document in documents if document["kind"] == "Service")
     pod_spec = deployment["spec"]["template"]["spec"]
-    init = pod_spec["initContainers"][0]
+    migration = yaml.safe_load(Path("map/k8s/field-capture-schema-migration.yaml").read_text())
+    migration_pod = migration["spec"]["template"]["spec"]
+    migration_container = migration_pod["containers"][0]
     api = pod_spec["containers"][0]
 
     assert deployment["metadata"]["name"] == "map-field-capture-api"
-    assert init["command"] == ["python", "-m", "map.field_capture.migrate"]
-    assert init["image"] == "__MAP_FIELD_CAPTURE_IMAGE__"
+    assert migration_container["command"] == ["python", "-m", "map.field_capture.migrate"]
+    assert migration_container["image"] == "__MAP_FIELD_CAPTURE_IMAGE__"
     assert api["readinessProbe"]["httpGet"]["path"] == "/healthz"
     assert pod_spec["automountServiceAccountToken"] is False
-    for container in (init, api):
+    assert not pod_spec.get("initContainers")
+    assert migration["spec"]["backoffLimit"] == 0
+    assert migration["spec"]["activeDeadlineSeconds"] == 660
+    assert migration_pod["restartPolicy"] == "Never"
+    assert migration_pod["automountServiceAccountToken"] is False
+    assert (
+        migration_pod["volumes"]
+        == pod_spec["volumes"]
+        == [
+            {
+                "name": "db-ca",
+                "secret": {
+                    "secretName": "map-postgis-native-ca",
+                    "items": [{"key": "tls.crt", "path": "tls.crt"}],
+                },
+            }
+        ]
+    )
+    for container in (migration_container, api):
         assert [item["secretRef"]["name"] for item in container["envFrom"]] == [
             "map-field-capture-runtime"
         ]
@@ -48,6 +68,12 @@ def test_field_capture_manifest_wires_secrets_and_init_migration() -> None:
         )
         assert env["FIELD_CAPTURE_POSTGRES_HOST"]["value"] == "map-postgis"
         assert env["FIELD_CAPTURE_POSTGRES_PORT"]["value"] == "5432"
+        assert env["PGSSLMODE"]["value"] == "verify-full"
+        assert env["PGSSLROOTCERT"]["value"] == "/db-ca/tls.crt"
+        assert env["PGCONNECT_TIMEOUT"]["value"] == "5"
+        assert container["volumeMounts"] == [
+            {"name": "db-ca", "mountPath": "/db-ca", "readOnly": True}
+        ]
         assert {
             name: item["valueFrom"]["secretKeyRef"]
             for name, item in env.items()

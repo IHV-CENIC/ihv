@@ -113,3 +113,19 @@ spec:
       sslRootCert:
         name: map-postgis-native-ca
         key: tls.crt
+    - name: ihv-alert-audit-postgres-east
+      connectionParameters:
+        host: ihv-alert-audit-postgres-east-rw.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: ihv-alert-audit-postgres-east
+      sslKey:
+        name: ihv-alert-audit-postgres-replication
+        key: tls.key
+      sslCert:
+        name: ihv-alert-audit-postgres-replication
+        key: tls.crt
+      sslRootCert:
+        name: map-postgis-native-ca
+        key: tls.crt

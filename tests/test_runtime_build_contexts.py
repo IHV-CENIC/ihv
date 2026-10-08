@@ -48,6 +48,11 @@ import pytest
             "ingestion/dagster/dagster_run_pod_health_cli.py",
         ),
         (
+            "influx-runtime",
+            "sensors/influxdb/runtime/Dockerfile.python",
+            "sensors/influxdb/runtime/watchdog.py",
+        ),
+        (
             "dagster",
             "ingestion/dagster/k8s/Dockerfile.dagster",
             "ingestion/dagster/dagster_defs.py",
@@ -111,6 +116,15 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
             assert "ingestion/sensors/sensors/main.py" not in names
         if component == "sensor-notebook":
             assert f"COPY {required} /opt/ihv/{required}" in source
+        if component == "operations":
+            assert "ingestion/dagster/dagster_application_health.py" in names
+        if component == "influx-runtime":
+            assert {
+                "sensors/influxdb/sensor_notebook_sources.py",
+                "sensors/influxdb/runtime/active_field_sources.py",
+                "sensors/influxdb/runtime/field_freshness.py",
+            } <= names
+            assert "COPY sensors/influxdb/sensor_notebook_sources.py /app/" in source
         assert not any("__pycache__" in name or ".secret." in name for name in names)
     if component in {"sorter", "sensor-reconciliation", "dagster"}:
         payload = tmp_path / "payload"

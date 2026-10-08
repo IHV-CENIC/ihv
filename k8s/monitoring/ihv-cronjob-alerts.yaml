@@ -163,12 +163,12 @@ spec:
               )
               or
               (
-                ihv:cronjob_last_success_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(direct-odm-state-backup-s3|direct-odm-state-backup-pacific|direct-odm-state-backup-east|influxdb-backup|influxdb-backup-central|thingsboard-native-postgres-backup|jhub-proxy-restart|regional-s3-artifacts-central|regional-s3-artifacts-east)"} > 108000
+                ihv:cronjob_last_success_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(direct-odm-state-backup-s3|direct-odm-state-backup-pacific|direct-odm-state-backup-east|influxdb-backup|influxdb-backup-central|thingsboard-native-postgres-backup|jhub-proxy-restart|map-dagster-artifacts-east|regional-s3-artifacts-central|regional-s3-artifacts-east)"} > 108000
                 or
                 (
-                  ihv:cronjob_created_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(direct-odm-state-backup-s3|direct-odm-state-backup-pacific|direct-odm-state-backup-east|influxdb-backup|influxdb-backup-central|thingsboard-native-postgres-backup|jhub-proxy-restart|regional-s3-artifacts-central|regional-s3-artifacts-east)"} > 108000
+                  ihv:cronjob_created_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(direct-odm-state-backup-s3|direct-odm-state-backup-pacific|direct-odm-state-backup-east|influxdb-backup|influxdb-backup-central|thingsboard-native-postgres-backup|jhub-proxy-restart|map-dagster-artifacts-east|regional-s3-artifacts-central|regional-s3-artifacts-east)"} > 108000
                   unless on (namespace, cronjob)
-                  ihv:cronjob_last_success_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(direct-odm-state-backup-s3|direct-odm-state-backup-pacific|direct-odm-state-backup-east|influxdb-backup|influxdb-backup-central|thingsboard-native-postgres-backup|jhub-proxy-restart|regional-s3-artifacts-central|regional-s3-artifacts-east)"}
+                  ihv:cronjob_last_success_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(direct-odm-state-backup-s3|direct-odm-state-backup-pacific|direct-odm-state-backup-east|influxdb-backup|influxdb-backup-central|thingsboard-native-postgres-backup|jhub-proxy-restart|map-dagster-artifacts-east|regional-s3-artifacts-central|regional-s3-artifacts-east)"}
                 )
               )
               or
