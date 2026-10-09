@@ -245,6 +245,16 @@ identifies a current service blocker.
 
 ### Maintenance Tasks
 
+- [x] Split direct-ODM Job tests by owner. Separate processor, transfer, and shared Kubernetes
+      checks with one fresh approved-entry helper. All 35 collected parameter cases and 29
+      normalized function bodies match the frozen baseline. All 35 focused tests pass.
+      `make all` passes formatting, lint, build, 4,735 main tests, eight configured skips, and
+      148 Dagster tests. Both reviews have no blockers.
+
+- [ ] Review repeated same-day source-member fixtures in the direct-ODM transfer tests. Use a
+      fresh local helper if it removes meaningful duplication. Keep collision, retry cleanup,
+      shell doubles, and source-retention assertions explicit.
+
 - [x] Separate sensor notebook documents from suite generation. Give document rendering, stable
       cell identities, and export workflow text one direct owner. Keep audited definitions,
       notebook writes, and unexpected-file rejection in the generator. All 14 generated

@@ -43,6 +43,15 @@ cluster operations, then imports launcher stages from the extracted payload.
 rejection, retained earlier writes after a later failure, and both command entrypoints.
 Commands generate the suite from a disposable payload without reading sensors.
 
+Direct-ODM Job tests follow their source owners. The processor suite,
+`test_map_ingestion_direct_odm_batch_jobs.py`, checks resources, recovery dispatch, GDAL setup,
+and quality options. The transfer suite, `test_map_ingestion_direct_odm_transfer_jobs.py`,
+checks source selection, same-day grouping, collisions, retry cleanup, and source retention.
+Download scripts run with local rclone sources or executable doubles. The shared suite,
+`test_map_ingestion_kubernetes_job_owners.py`, checks identity, manifest, and rclone helpers
+across ODM, I360, and COG callers. Both ODM suites use a fresh approved entry from
+`direct_odm_job_test_support.py`.
+
 ## Current Coverage
 
 This table indexes the principal suites. It is not a complete file listing, because a split
@@ -214,7 +223,9 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_map_ingestion_i360_metadata_attachment.py`          | I360 attachment, shared digest, integrity, and round trips |
 | `test_yolo26_cvat_shim.py`                                | YOLO26 contract, shared digest, and runtime validation     |
 | `test_map_ingestion_i360_stitch_jobs.py`                  | I360 shared transfer-stage and processor-script contracts  |
-| `test_map_ingestion_direct_odm_batch_jobs.py`             | shared rclone defaults and direct ODM transfer stages      |
+| `test_map_ingestion_direct_odm_batch_jobs.py`             | direct ODM processor resources and recovery dispatch       |
+| `test_map_ingestion_direct_odm_transfer_jobs.py`          | direct ODM source selection and download execution         |
+| `test_map_ingestion_kubernetes_job_owners.py`             | shared Kubernetes identity, manifest, and rclone owners    |
 | `test_map_ingestion_fullres_cog_jobs.py`                  | COG Job, shared upload-profile, and S3 URI contracts       |
 | `test_map_i360_media_sdk_image_build.py`                  | I360 SDK image and shared dependency packaging             |
 | `test_map_ingestion_extractor_outputs.py`                 | extractor object, attachment, and summary owners           |
