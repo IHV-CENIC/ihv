@@ -245,6 +245,15 @@ identifies a current service blocker.
 
 ### Maintenance Tasks
 
+- [x] Separate sensor notebook documents from suite generation. Give document rendering, stable
+      cell identities, and export workflow text one direct owner. Keep audited definitions,
+      notebook writes, and unexpected-file rejection in the generator. All 14 generated
+      notebooks match the frozen baseline and tracked artifacts byte for byte. Five function
+      bodies retain their AST after owner qualification and docstrings. Both command
+      entrypoints and write-failure behavior pass 54 focused tests. The generator is 146 lines.
+      The document owner is 437 lines. `make all` passes 4,735 main tests, eight configured
+      skips, and 148 Dagster tests. Standards and Intent reviews report no findings.
+
 - [x] Use the shared file digest owner in semantic launcher stages. Remove the duplicate
       storage hash function and call the existing shared owner from media and candidate stages.
       Preserve digests and file errors. Package the owner in the maintained image build

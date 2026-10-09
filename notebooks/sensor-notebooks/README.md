@@ -58,3 +58,7 @@ observations. Measurement discovery defaults to the last seven days of the selec
 Excel permits 1,048,575 observations plus the header. Use CSV or JSON for larger results.
 
 The shared notebook generator also regenerates this export notebook and clears its outputs.
+
+`sensors.influxdb.sensor_notebook_documents` owns both document templates, stable cell IDs,
+kernel metadata, and cleared execution state. The generator owns audited definitions, output
+filenames, ordered UTF-8 writes, and rejection of unexpected notebooks before any write.

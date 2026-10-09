@@ -39,6 +39,10 @@ These checks make no CVAT writes.
 launcher and YOLO26 build contexts. It stops each build at archive creation before upload or
 cluster operations, then imports launcher stages from the extracted payload.
 
+`test_sensor_notebook_generation.py` checks exact serialized documents, unexpected-file
+rejection, retained earlier writes after a later failure, and both command entrypoints.
+Commands generate the suite from a disposable payload without reading sensors.
+
 ## Current Coverage
 
 This table indexes the principal suites. It is not a complete file listing, because a split
