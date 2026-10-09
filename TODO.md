@@ -245,6 +245,25 @@ identifies a current service blocker.
 
 ### Maintenance Tasks
 
+- [x] Separate semantic launcher Job construction from reconciliation. Give the five stage
+      manifests and runtime input settings one direct owner. Preserve generated Jobs, pinned
+      inputs, resources, stage ordering, and original worker specifications. All 35 focused
+      tests and 2,932 frozen comparisons pass. Both review axes find no issues. Full lint and
+      build checks plus all 148 isolated Dagster tests pass. The aggregate test deadline
+      failure is tracked below.
+
+- [ ] Diagnose the intermittent local Dagster restart test deadline failure. The final
+      `make all` run stops after 1,851 passing tests and two skips because
+      `strategy_changed_during_patch` exceeds its ten-second subprocess deadline. The native
+      trace reaches the daemon read after the webserver restart. Four isolated runs pass, with
+      overall runtimes from 4.21 to 10.23 seconds. Preserve the ten-second limit and collect
+      per-command timings during the original full-suite failure before assigning startup,
+      process cleanup, host load, or restart logic as the cause. Reproduce the failure, fix its
+      confirmed cause, then rerun the focused test and `make all`. Use
+      `tests/test_map_dagster_restart_manifest.py -k strategy_changed_during_patch` for the
+      focused pytest case. Local logs and the native API trace remain under
+      `/tmp/ihv-semantic-jobs-baseline-20261008/`.
+
 - [x] Separate watchdog state checks from host checks. Upload deadlines, encrypted backup
       receipts, checksum-audit state, and shared state reads have one direct owner. Preserve
       check order, results, thresholds, process checks, and observation permissions. Move the

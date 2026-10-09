@@ -2,6 +2,12 @@
 
 ## 2026-10-08
 
+- Separate semantic launcher Job construction from reconciliation. Give the five stage
+  manifests and runtime input settings one direct owner. Preserve commands, pinned inputs,
+  resource requests, mounts, stage ordering, and original worker specifications. Add focused
+  submission and shell-selector tests. Document source ownership and the test inventory. Record
+  the intermittent local Dagster test deadline failure separately without changing its limit.
+
 - Separate persisted watchdog state checks from host checks. Give upload deadlines, encrypted
   backup receipts, checksum audits, tolerant state reads, and process liveness one direct
   owner. Move their tests and package the owner in the deployment bundle. Preserve check order,

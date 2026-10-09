@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, Response
 from kubernetes import client
 from pydantic import BaseModel, Field
 
-from yolo.semantic_launcher import controller, yolo_control
+from yolo.semantic_launcher import controller, jobs, yolo_control
 from yolo.semantic_launcher.storage import BUCKET, client as s3_client
 from yolo.semantic_launcher.contracts import (
     PROFILE,
@@ -249,12 +249,12 @@ def launch(request: Request, body: LaunchRequest):
         }
         hashes = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
         s3 = s3_client()
-        model_etag = s3.head_object(Bucket=BUCKET, Key=controller.MODEL_KEY)["ETag"]
-        runtime_etag = s3.head_object(Bucket=BUCKET, Key=controller.RUNTIME_KEY)["ETag"]
+        model_etag = s3.head_object(Bucket=BUCKET, Key=jobs.MODEL_KEY)["ETag"]
+        runtime_etag = s3.head_object(Bucket=BUCKET, Key=jobs.RUNTIME_KEY)["ETag"]
         revision_source = {
             "files": hashes,
-            "launcher_image": controller.IMAGE,
-            "gpu_image": controller.GPU_IMAGE,
+            "launcher_image": jobs.IMAGE,
+            "gpu_image": jobs.GPU_IMAGE,
             "model_etag": model_etag,
             "runtime_etag": runtime_etag,
         }
@@ -270,8 +270,8 @@ def launch(request: Request, body: LaunchRequest):
             "profile": body.profile,
             "revision": revision,
             "profile_hashes": hashes,
-            "launcher_image": controller.IMAGE,
-            "gpu_image": controller.GPU_IMAGE,
+            "launcher_image": jobs.IMAGE,
+            "gpu_image": jobs.GPU_IMAGE,
             "model_etag": model_etag,
             "runtime_etag": runtime_etag,
         }
@@ -288,7 +288,7 @@ def launch(request: Request, body: LaunchRequest):
 def runs(request: Request):
     user_for(request)
     maps = client.CoreV1Api().list_namespaced_config_map(
-        controller.NAMESPACE, label_selector="app.kubernetes.io/name=semantic-launcher"
+        jobs.NAMESPACE, label_selector="app.kubernetes.io/name=semantic-launcher"
     )
     return [
         controller.status(item.metadata.name.removeprefix("semantic-run-"))

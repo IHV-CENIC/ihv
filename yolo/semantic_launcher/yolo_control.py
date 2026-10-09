@@ -8,7 +8,7 @@ from pathlib import Path
 from botocore.exceptions import ClientError
 from kubernetes import client
 
-from yolo.semantic_launcher import controller
+from yolo.semantic_launcher import controller, jobs
 from yolo.semantic_launcher.storage import BUCKET, client as s3_client
 
 APPS = client.AppsV1Api()
@@ -81,14 +81,14 @@ def status(role: str) -> dict:
     if role not in MODELS:
         raise ValueError("Choose semantic or instance YOLO")
     profile = MODELS[role]
-    deployment = APPS.read_namespaced_deployment(profile["deployment"], controller.NAMESPACE)
+    deployment = APPS.read_namespaced_deployment(profile["deployment"], jobs.NAMESPACE)
     desired = deployment.spec.replicas or 0
     ready = deployment.status.ready_replicas or 0
     staged = staged_model(role)
     failure = None
     if desired and ready < desired:
         pods = controller.CORE.list_namespaced_pod(
-            controller.NAMESPACE,
+            jobs.NAMESPACE,
             label_selector=f"app.kubernetes.io/name={profile['deployment']}",
         )
         for pod in pods.items:
@@ -137,7 +137,7 @@ def set_running(role: str, running: bool) -> dict:
     profile = MODELS[role]
     APPS.patch_namespaced_deployment_scale(
         profile["deployment"],
-        controller.NAMESPACE,
+        jobs.NAMESPACE,
         {"spec": {"replicas": 1 if running else 0}},
     )
     return status(role)

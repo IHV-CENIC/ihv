@@ -23,6 +23,10 @@ Every test function here carries a docstring that states the contract it protect
 names the rule that broke instead of leaving the reader to read its assertions. Keep that when
 you add a test.
 
+`test_yolo_semantic_jobs.py` checks stage submission, pinned images, original serialized run
+specifications, GPU shard order, pause and failure holds, independent manifests, and executable
+indexed coordinate selection. All client operations are mocked.
+
 ## Current Coverage
 
 This table indexes the principal suites. It is not a complete file listing, because a split

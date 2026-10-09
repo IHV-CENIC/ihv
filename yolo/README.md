@@ -7,6 +7,14 @@ For the proposed capture-to-report roadmap and example training layouts, see
 
 ---
 
+## Semantic launcher source ownership
+
+`semantic_launcher/jobs.py` owns the five stage manifests and runtime input settings. It
+constructs commands, resources, mounts, credentials, and indexed work without client
+operations. `semantic_launcher/controller.py` owns Kubernetes and S3 client operations, stage
+ordering, persisted controls, and terminal attempt state. The launcher routes and YOLO controls
+read runtime settings from the Job owner directly.
+
 ## CVAT Cluster Deployment
 
 CVAT Community is deployed in the `ihv-cenic` namespace for human review and correction of
