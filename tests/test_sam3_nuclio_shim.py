@@ -24,7 +24,8 @@ def test_function_document_matches_cvat_lambda_metadata_contract() -> None:
     assert json.loads(annotations["spec"]) == []
     assert annotations["help_message"] == (
         "Click positive and negative points, or draw an optional box, "
-        "to segment one object with SAM3."
+        "to segment one object with SAM3. "
+        "Enable the label text prompt to find matching instances."
     )
     assert document["status"]["state"] == "ready"
 

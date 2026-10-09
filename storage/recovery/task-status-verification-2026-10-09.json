@@ -1,0 +1,322 @@
+{
+  "date": "2026-10-09",
+  "evidenceDirectory": "/Users/josephording/Downloads/ihv-health-evidence/task-status-review-20261009T184718Z",
+  "cvatNaturalBackups": [
+    {
+      "job": "cvat-backend-backup-west-29858767",
+      "uid": "d9dc3e8e-fddf-4d49-8b56-5c244560ce7a",
+      "completionTime": "2026-10-09T06:07:27Z",
+      "receipt": {
+        "applicationRestoreVerified": false,
+        "bytes": 1826496,
+        "completedAt": "2026-10-09T06:07:23.662186+00:00",
+        "files": 26,
+        "inventorySha256": "ff45754568b9ff7f003e3104bcd1da98e5c48c4bac23b4a85017dfe58467d5d2",
+        "key": "_backups/cvat_backend/periodic/v1/cvat-backend-20261009T060721Z-4776c9a446c4be001638a5f2f659d56044fe254ebf1dd707695118c0ba8f8ac7.tar.gz.age",
+        "recipientSha256": "ec201459cd413cd0498c4405b747a3757d36e06912749680a3a87e8b1a0e1dc6",
+        "region": "west",
+        "schema": 1,
+        "sha256": "4776c9a446c4be001638a5f2f659d56044fe254ebf1dd707695118c0ba8f8ac7",
+        "sourceBytes": 23662318,
+        "sourceClaim": "cvat-backend-data-west-v1",
+        "versionId": "edKitA1NY9YzkWNmbZyBu521UZsc0gV"
+      },
+      "schedulerOwnerVerified": true,
+      "templateImageAndVolumesMatch": true
+    },
+    {
+      "job": "cvat-backend-backup-central-29858777",
+      "uid": "1da0110d-6b94-4d56-a264-465da88c3cee",
+      "completionTime": "2026-10-09T06:17:22Z",
+      "receipt": {
+        "applicationRestoreVerified": false,
+        "bytes": 1826496,
+        "completedAt": "2026-10-09T06:17:18.193336+00:00",
+        "files": 26,
+        "inventorySha256": "ff45754568b9ff7f003e3104bcd1da98e5c48c4bac23b4a85017dfe58467d5d2",
+        "key": "_backups/cvat_backend/periodic/v1/cvat-backend-20261009T061714Z-563314a3beb7190fc34a8022ce865ccfc290778c906ab96eb99521015a78e90e.tar.gz.age",
+        "recipientSha256": "ec201459cd413cd0498c4405b747a3757d36e06912749680a3a87e8b1a0e1dc6",
+        "region": "central",
+        "schema": 1,
+        "sha256": "563314a3beb7190fc34a8022ce865ccfc290778c906ab96eb99521015a78e90e",
+        "sourceBytes": 23662318,
+        "sourceClaim": "cvat-backend-data-west-v1",
+        "versionId": "ZyUxLh-l5JgNTm1ARc6FpKDXW4s4wg9"
+      },
+      "schedulerOwnerVerified": true,
+      "templateImageAndVolumesMatch": true
+    },
+    {
+      "job": "cvat-backend-backup-east-29858787",
+      "uid": "1ee79a58-2035-4e88-ba83-e6bf3ab04d9e",
+      "completionTime": "2026-10-09T06:27:30Z",
+      "receipt": {
+        "applicationRestoreVerified": false,
+        "bytes": 1826496,
+        "completedAt": "2026-10-09T06:27:24.778778+00:00",
+        "files": 26,
+        "inventorySha256": "ff45754568b9ff7f003e3104bcd1da98e5c48c4bac23b4a85017dfe58467d5d2",
+        "key": "_backups/cvat_backend/periodic/v1/cvat-backend-20261009T062720Z-d7420c82d00c64bb5322a3b456b352351647e421042245cf394e34bb77aeb1b8.tar.gz.age",
+        "recipientSha256": "ec201459cd413cd0498c4405b747a3757d36e06912749680a3a87e8b1a0e1dc6",
+        "region": "east",
+        "schema": 1,
+        "sha256": "d7420c82d00c64bb5322a3b456b352351647e421042245cf394e34bb77aeb1b8",
+        "sourceBytes": 23662318,
+        "sourceClaim": "cvat-backend-data-west-v1",
+        "versionId": "-DPWelMKA1cJQgmlf1QQ3uIXqjktK5L"
+      },
+      "schedulerOwnerVerified": true,
+      "templateImageAndVolumesMatch": true
+    }
+  ],
+  "timescaleRules": [
+    {
+      "name": "IHVTimescaleDBUnavailable",
+      "health": "ok",
+      "state": "inactive"
+    },
+    {
+      "name": "IHVTimescaleDBMetricsMissing",
+      "health": "ok",
+      "state": "inactive"
+    },
+    {
+      "name": "IHVTimescaleDBExpectedRoleInvalid",
+      "health": "ok",
+      "state": "inactive"
+    },
+    {
+      "name": "IHVTimescaleDBRoleMismatch",
+      "health": "ok",
+      "state": "inactive"
+    },
+    {
+      "name": "IHVTimescaleDBMultipleWriters",
+      "health": "ok",
+      "state": "inactive"
+    },
+    {
+      "name": "IHVTimescaleDBStreamingStopped",
+      "health": "ok",
+      "state": "inactive"
+    },
+    {
+      "name": "IHVTimescaleDBReplayLagHigh",
+      "health": "ok",
+      "state": "inactive"
+    },
+    {
+      "name": "IHVTimescaleDBTimelineMismatch",
+      "health": "ok",
+      "state": "inactive"
+    },
+    {
+      "name": "IHVTimescaleDBVolumeSpaceLow",
+      "health": "ok",
+      "state": "inactive"
+    },
+    {
+      "name": "IHVTimescaleDBVolumeMetricsMissing",
+      "health": "ok",
+      "state": "inactive"
+    }
+  ],
+  "cronjobRules": [
+    {
+      "name": "IHVCronJobLastSuccessStale",
+      "health": "ok",
+      "state": "inactive"
+    },
+    {
+      "name": "IHVCronJobRunFailed",
+      "health": "ok",
+      "state": "inactive"
+    },
+    {
+      "name": "IHVCronJobRunNearDeadline",
+      "health": "ok",
+      "state": "inactive"
+    }
+  ],
+  "eastDagster": {
+    "completionTime": "2026-10-09T08:32:36Z",
+    "startTime": "2026-10-09T04:13:00Z",
+    "succeeded": 1,
+    "job": "map-dagster-artifacts-east-29858653",
+    "activeDeadlineSeconds": 64800,
+    "eastLatestSuccess": "20261009T041840Z-map-dagster-artifacts-east-29858653-44bth",
+    "receiptFiles": 93338,
+    "receiptBytes": 16275523,
+    "receiptSha256": "ad1cb7d9a836628f6a45002705e6e55508742503623aff017c2f34232e5c8b1e",
+    "incomingAbsent": true
+  },
+  "h4Diagnostics": {
+    "h4DiagnosticFile": "/odm/h4-cog-memory/map-h4-cog-bounded-cache-20260928.log",
+    "bytes": 470120,
+    "sha256": "6763e76e115999acebdaba183a7b2e9f0ae93667cda0b5092d0bc6c6177e6bf1",
+    "samples": 7580,
+    "firstUtc": "2026-09-28T17:18:42Z",
+    "lastUtc": "2026-09-29T03:51:09Z",
+    "maximumCurrent": 68715302912,
+    "maximumPeak": 68717400064,
+    "fullLocalTransferVerified": true
+  },
+  "pacificSample": {
+    "pacificSample": "/media/IHV_UPLOAD/GIS/IHV 2026-05-26 UGCS.kmz",
+    "s3Key": "IHV_UPLOAD/GIS/IHV 2026-05-26 UGCS.kmz",
+    "sampleBytes": 23185,
+    "sampleSha256": "3d615b597a844ccf59bf96e394230cc3b89135e905915aea693d8ae8974dfa15",
+    "authenticatedS3Match": true
+  },
+  "studioChecksumState": {
+    "pid": 49327,
+    "reason": "Read-only checksum audit completed.",
+    "run_started_at": "2026-10-04T11:00:04Z",
+    "stage": "checksum-audit",
+    "stage_started_at": "2026-10-04T11:00:04Z",
+    "status": "ok",
+    "updated_at": "2026-10-05T02:37:01.524687Z",
+    "version": 1
+  },
+  "readOnlyFilesystemProof": [
+    {
+      "root": "media",
+      "entries": [
+        ".sync_06fe0200594e.db",
+        ".sync_06fe0200594e.db-journal",
+        "IHV_UPLOAD",
+        "_misc",
+        "_sorted_data",
+        "_splat",
+        "_test",
+        "buildctx"
+      ],
+      "freeBytes": 8730657685504,
+      "directoryReadComplete": true
+    },
+    {
+      "root": "backend",
+      "entries": ["data", "keys", "logs", "tmp_storage"],
+      "freeBytes": 107353210880,
+      "directoryReadComplete": true
+    },
+    {
+      "root": "odm",
+      "entries": [
+        "cvat-browser-safe-proxy-test",
+        "h4-cog-memory",
+        "h4-frame-inspection-20260919",
+        "h4-quality-20260919",
+        "h4-quality-20260919-control",
+        "h4-quality-20260919-features20000",
+        "h4-quality-20260919-neighbors32",
+        "h4-quality-20260919-ultra",
+        "h4-recovery-20260918",
+        "i360-i360-20250926-115010-raw-proof-b13c61c2",
+        "i360-two-stream-transcode",
+        "ingestion-recovery-source-archives-20260919",
+        "local-process-logs",
+        "may27-big2-corrected-20260925",
+        "odm-drone-multispectral-20260525-dji-202605251238-002",
+        "odm-drone-multispectral-20260527-big-2-m3m-2026-05-27-big-2-still-boundary",
+        "odm-drone-multispectral-20260527-big-2-mission-2026-05-27-big-2-1338-1416",
+        "odm-drone-multispectral-20260603-h4-dji-202606031418-006",
+        "odm-drone-multispectral-20260703-p-m3m-2026-07-03-p",
+        "odm-drone-multispectral-20260724-dji-202607241118-012",
+        "odm-drone-multispectral-20260724-f-dji-202607241154-013",
+        "odm-drone-multispectral-20260807-b-north-dji-202608071204-002",
+        "odm-feb8-cbcc-nadir-rgb-trial-20260926",
+        "odm-feb8-cbcc-nadir-spectral-trial-20260926",
+        "odm-h4-dense-high-20260919",
+        "odm-h4-june3-nadir-alignment-20260919",
+        "odm-h4-june3-nadir-dense-20260919",
+        "odm-odm-metadata-rgb-trial-20260924",
+        "odm-recovery-20260922",
+        "ortho-completion-20260918",
+        "semantic-selfservice",
+        "storage-layout-20260921"
+      ],
+      "freeBytes": 3809778597888,
+      "directoryReadComplete": true
+    },
+    {
+      "root": "legacy",
+      "entries": ["map-ingestion"],
+      "freeBytes": 10842275840,
+      "directoryReadComplete": true
+    },
+    {
+      "root": "east",
+      "entries": [".copy.lock", "current", "latest-success", "receipts", "versions"],
+      "freeBytes": 48125444096,
+      "directoryReadComplete": true
+    }
+  ],
+  "originalBackendFileCount": 25,
+  "studioChecksumReports": [
+    {
+      "report": "raw.txt",
+      "bytes": 71495546,
+      "sha256": "8c7b5616321af04510b5842ec85d8a9eddbff6d9d16e05ab777fc895367e3dbd",
+      "markers": {
+        "=": 506094
+      }
+    },
+    {
+      "report": "sorted.txt",
+      "bytes": 22872522,
+      "sha256": "a70da3dd52048912a4579f1fc416f49f4ac987385602da8ef6414573d162d03b",
+      "markers": {
+        "=": 242892
+      }
+    }
+  ],
+  "originalClaimsPreserved": {
+    "ihv-cenic": 51,
+    "nrp-thingsboard": 61,
+    "uidsAndSpecificationsMatch": true
+  },
+  "temporaryVerificationResourcesAbsent": true,
+  "cvatIndependentReadbacks": [
+    {
+      "region": "west",
+      "archiveVersionId": "edKitA1NY9YzkWNmbZyBu521UZsc0gV",
+      "receiptVersionId": "FbHVQS6uzvbHm41KcIqvAF2Zw6dqcHx",
+      "bytes": 1826496,
+      "sha256": "4776c9a446c4be001638a5f2f659d56044fe254ebf1dd707695118c0ba8f8ac7",
+      "files": 26,
+      "receiptMatched": true,
+      "anonymousStatus": 403
+    },
+    {
+      "region": "central",
+      "archiveVersionId": "ZyUxLh-l5JgNTm1ARc6FpKDXW4s4wg9",
+      "receiptVersionId": "fja8.x6qU3-a7ypx2fySu-oOJoFso-s",
+      "bytes": 1826496,
+      "sha256": "563314a3beb7190fc34a8022ce865ccfc290778c906ab96eb99521015a78e90e",
+      "files": 26,
+      "receiptMatched": true,
+      "anonymousStatus": 403
+    },
+    {
+      "region": "east",
+      "archiveVersionId": "-DPWelMKA1cJQgmlf1QQ3uIXqjktK5L",
+      "receiptVersionId": "Ed4vX0opJE3jenWEdTekhmbs1Uy1j9T",
+      "bytes": 1826496,
+      "sha256": "d7420c82d00c64bb5322a3b456b352351647e421042245cf394e34bb77aeb1b8",
+      "files": 26,
+      "receiptMatched": true,
+      "anonymousStatus": 403
+    }
+  ],
+  "validation": {
+    "command": "direnv exec . make lint",
+    "exitCode": 0,
+    "mypySourceGroups": [1364, 8, 1],
+    "localLinksChecked": 132,
+    "missingLocalLinks": 0,
+    "newRecordProseScore": 1.44,
+    "makeLintLogSha256": "d7789d886291104991f53756f5a7150848dd5ed2349dbd26750a88739c115f9b",
+    "semanticReview": "Task and evidence records only; no maintained runtime or production configuration changes."
+  }
+}

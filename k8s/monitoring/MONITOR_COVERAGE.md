@@ -192,13 +192,14 @@ through the public Prometheus API. Confirm the corresponding email transition.
 
 ## TimescaleDB regional monitoring
 
-`sensors/influxdb/runtime/timescaledb-monitoring.yaml` now discovers West and East Patroni
-metrics. Both targets, required metrics, and volume statistics passed live freshness checks.
-The separate `timescaledb-alerts.yaml` remains an undeployed candidate. They cover missing
-targets or metrics, role mismatch, competing writers, stopped streaming, paused replay, replay
-byte lag, timeline mismatch, and missing or low volume space. Twenty offline alert tests
-passed. The alert rollout is deferred until core regional recovery works. No production failure
-was injected for those tests.
+`sensors/influxdb/runtime/timescaledb-monitoring.yaml` discovers West, East, and Pacific
+Patroni metrics. October 9 readback confirms all three targets, eight required metric families
+per region, and volume statistics. The deployed `timescaledb-alerts.yaml` has ten healthy,
+inactive evaluations. The rules cover missing targets or metrics, role mismatch, competing
+writers, stopped streaming, paused replay, replay byte lag, timeline mismatch, and missing or
+low volume space. Thirty focused PromQL checks previously passed. Notification delivery and an
+actual regional outage remain untested. Defer added SQL monitoring until core recovery passes.
+See the [verification record](../../storage/recovery/task-status-verification-2026-10-09.md).
 
 See the
 [TimescaleDB monitoring procedure](../../sensors/influxdb/runtime/README.md#timescaledb-regional-monitoring)

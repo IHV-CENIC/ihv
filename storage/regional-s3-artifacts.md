@@ -151,3 +151,13 @@ The source remains unchanged. The completed aggregate passes 4,639 main tests, e
 skips, and 148 Dagster tests. That source gate is reused because only records change here.
 Separate formatting, Markdownlint, and prose checks pass. Both independent review axes report
 no current-slice blocker. The temporary readers are removed.
+
+## October 9 West-unavailable client test
+
+Central and East each pass full reads of ten sampled compute logs and both approval archives
+while the recovery reader blocks West before HTTP transmission. Exact regional version reads
+and older disposable versions pass. A separate West client writes and reads during the test.
+All six disposable versions are absent after guarded cleanup. This closes the client outage
+read test. The broad report copy and production failover remain open. Central self-redirects
+remain a maintenance task. See the
+[client outage record](recovery/regional-s3-read-drill-2026-10-09.md).

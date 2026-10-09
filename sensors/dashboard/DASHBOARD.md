@@ -21,9 +21,9 @@ database.
   - [x] Confirmed that username/password login through `/api/auth/login` is enough for REST
         inspection. Swagger does not mint the API key for you
 
-- [/] Review InfluxDB data schema and existing ThingsBoard dashboards to understand what
-  metrics are currently being collected and visualized, and identify any gaps or areas for
-  improvement
+- [x] Review InfluxDB data schema and existing ThingsBoard dashboards to understand what
+      metrics are currently being collected and visualized, and identify any gaps or areas for
+      improvement
   - [x] Static review of `sensors/thingsboard/sensors_map.json` and
         `sensors/thingsboard/soil_sensors.json` captured in `sensors/dashboard/README.md`
   - [x] Confirm measurements, buckets, and retention settings against the live InfluxDB
@@ -160,6 +160,7 @@ database.
     - [x] Re-run `python3 -m sensors.thingsboard.sync_thingsboard_device_blocks --apply` after
           regenerating the map to write refreshed `block`, `slope`, coordinates, legacy-key
           cleanup, managed-key cleanup, and device entity labels into ThingsBoard
-    - [ ] Optionally: create `tmp/write_influxdb_device_meta.py` to write a static
-          `device_meta` bucket entry per device, enabling Flux `join()` enrichment on
-          historical time-series without pipeline changes
+
+- [ ] Consider optional static `device_meta` enrichment for historical Flux queries. The
+      completed schema and dashboard review does not require this implementation. Retain the
+      recorded option to create `tmp/write_influxdb_device_meta.py` without changing ingestion.

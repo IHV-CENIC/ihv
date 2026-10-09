@@ -103,6 +103,10 @@ database, then verify task references, frame reads, keys, and annotation/export 
 
 ## October 8 qualification
 
+See the [October 9 natural-run verification](task-status-verification-2026-10-09.md) for the
+completed first daily Jobs and fresh exact-version regional readbacks. Coordinated application
+restore remains open.
+
 Three manual Jobs from the exact CronJob templates completed on October 8. Each captured 26
 files totaling 23,662,308 bytes. All three inventories matched SHA-256
 `3b9d036e5f747b5dca71c922fc51de4ae0dc571ca1c1430fdf91c2161cc5848f`. Each region returned a
@@ -179,8 +183,8 @@ match that qualified fixture.
 The three daily schedules are enabled with the reviewed immutable code and qualified regional
 runtime checks. Activation preserves their identities and changes only suspension. A fresh
 check preserves all original claims and IHV controllers. The final post-recovery aggregate gate
-passes. The first natural daily runs and a coordinated application restore remain open.
-Evidence is in
+passes. The October 9 verification completes the first natural daily-run gate. A coordinated
+application restore remains open. Evidence is in
 `../../../ihv-health-evidence/2026-10-08-cvat-periodic-backups-20261008T141109Z/`.
 
 The separate [worker mount cleanup](cvat-worker-mounts-2026-10-08.md) scopes source access to
@@ -190,3 +194,16 @@ worker Pods are Ready. Fresh import, annotation, export, consensus, quality, and
 pass. The aggregate passes 4,672 main tests and 148 Dagster tests with eight existing skips.
 Original controllers and claims are preserved. The Helm release record stays unchanged at
 revision 38. Use the maintained chart and values for the next normal deployment.
+
+## October 9 partial application restore
+
+October 9 partial application restore: the East archive restores 26 files with hashes,
+metadata, and numeric ownership. All 69 restored PostgreSQL table hashes match the source. The
+restored API authenticates with its restored keys. Task 19 shape state matches by persistent
+ID, with response ordering treated separately. Frame reads and export remain unverified. The
+user stopped this drill. All four disposable resources are absent. No production CVAT
+controller, claim, routing, or task was changed. Source queues were empty before the database
+export.
+
+Evidence is in
+`../../../ihv-health-evidence/2026-10-09-cvat-coordinated-restore-20261009T193819Z/`.

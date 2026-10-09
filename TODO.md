@@ -62,8 +62,6 @@ identifies a current service blocker.
       investigation. See the
       [mount recovery record](storage/recovery/cephfs-webdav-recovery-2026-10-08.md).
 
-<!-- working-on: Migrate CVAT's active backend files to West storage with independent regional backups. -->
-
 - [/] Migrate CVAT's active backend files to West storage with independent regional backups.
   Preserve writable data, keys, logs, and task references. The later October 7 source read,
   quiesced copy, complete bytes and metadata, fresh West reader, and maintained Helm cutover
@@ -78,14 +76,20 @@ identifies a current service blocker.
   and the pinned CVAT image reads all 26 files as UID/GID 1000. Retention and both reviews
   pass. The three daily schedules are enabled with immutable code and healthy monitoring rules.
   The post-recovery aggregate passes 4,665 main tests and 148 Dagster tests with eight existing
-  skips. Verify the first natural runs and a coordinated application restore with matching
-  database and task state. See [backend backups](storage/recovery/cvat-backend-backup.md).
-  Worker mount cleanup passes. The guarded initializer helper uses each caller's mounts and
-  keeps its existing resources. Seven guarded Deployment patches remove only source volumes and
-  mounts. All seven new worker Pods are Ready. Fresh import, annotation, export, consensus,
-  quality, and webhook checks pass. The server and import worker retain read-only source
-  access. Original controllers and claims are preserved. The full aggregate passes 4,672 main
-  tests and 148 Dagster tests with eight existing skips. See the
+  skips. The first natural October 9 UTC runs completed in all three regions. Fresh
+  exact-version ciphertext and receipt reads pass byte counts, SHA-256, and private-access
+  checks. Each archive contains 26 files. A coordinated application restore with matching
+  database and task state remains open. See
+  [backend backups](storage/recovery/cvat-backend-backup.md). October 9 isolated restore
+  matches all 69 PostgreSQL table hashes and all 26 backend files with numeric ownership. The
+  restored API authenticates. Frame and export checks remain open. The user stopped the drill,
+  and all four disposable resources are absent. Worker mount cleanup passes. The guarded
+  initializer helper uses each caller's mounts and keeps its existing resources. Seven guarded
+  Deployment patches remove only source volumes and mounts. All seven new worker Pods are
+  Ready. Fresh import, annotation, export, consensus, quality, and webhook checks pass. The
+  server and import worker retain read-only source access. Original controllers and claims are
+  preserved. The full aggregate passes 4,672 main tests and 148 Dagster tests with eight
+  existing skips. See the
   [worker mount record](storage/recovery/cvat-worker-mounts-2026-10-08.md). Retain the earlier
   CSI failures for investigation. See the
   [backend cutover record](storage/west-primary-file-migration.md#october-7-backend-recovery-and-west-cutover).
@@ -98,7 +102,8 @@ identifies a current service blocker.
   controlled East promotion, and return to West pass. All eight fixture claims remained
   unchanged through final nine-row parity. Earlier Korea and UAH paths failed the timing target
   and remain unqualified. All temporary fixture resources are absent. All 110 original PVC
-  identities and specifications match. Final validation and review remain in progress.
+  identities and specifications match. Final validation and both reviews passed. The final
+  aggregate passed 4,639 main tests and 148 Dagster tests, with eight existing skips.
   Production promotion and application routing remain outside these fixture results. See the
   [isolated record](storage/thingsboard-isolated-recovery-2026-10-07.md). See the
   [remaining workload inventory](storage/regional-workload-inventory.md). Map and ThingsBoard
@@ -211,10 +216,14 @@ identifies a current service blocker.
       destination-only reads, version retention, and a sustainable update schedule. Keep the
       existing West and regional copies intact during the rollout.
 
-- [ ] Test regional S3 reads while West S3 is unavailable to the test client. Read compute logs
+- [x] Test regional S3 reads while West S3 is unavailable to the test client. Read compute logs
       and approval archives through Central and East only, check content and version access,
       and confirm production West writes stay available. Record the recovery limits and
-      results.
+      results. October 9 client fault checks pass ten logs and both full approval archives per
+      region. Exact version reads, older test versions, and independent West writes pass. All
+      six temporary versions are absent. Keep Central HTTP 302 diagnosis, the large report
+      prefix, and production failover open. See the
+      [client outage record](storage/recovery/regional-s3-read-drill-2026-10-09.md).
 
 - [ ] Prove coordinated West-primary regional failover and return. Prioritize the core outcome:
       healthy West services, independent authoritative data copies, continued writes during
@@ -244,6 +253,21 @@ identifies a current service blocker.
       the same major version for physical replication does not justify an old patch.
 
 ### Maintenance Tasks
+
+- [ ] Restore the repository prose gate for the concurrent Cropmind documents. The October 9
+      `make lint` run reaches its final prose check, then exits 2.
+      `yolo/CROPMIND_MEETING_2026-10-09.md` scores 3.67, and
+      `yolo/CROPMIND_METHODOLOGY_2026-10-09.md` scores 3.82. Both contain em dashes. Preserve
+      their facts and active source work. Their owner must finish the prose checks. These CVAT
+      documents remain outside the S3 task after the user stops CVAT work.
+
+- [ ] Diagnose Central S3 self-redirects during paginated listings and object reads. October 9
+      inventory attempts fail with HTTP 302 to the same Central hostname. Exact-token replay
+      and bounded same-endpoint retries pass. The completed regional client drill records five
+      listing retries and five object-read retries. Their cause remains unknown. Preserve
+      failed response metadata and request tokens. Test gateway routing, caching, and
+      connection reuse without following a redirect to West or changing shared infrastructure.
+      See the [client outage record](storage/recovery/regional-s3-read-drill-2026-10-09.md).
 
 - [x] Split direct-ODM Job tests by owner. Separate processor, transfer, and shared Kubernetes
       checks with one fresh approved-entry helper. All 35 collected parameter cases and 29
@@ -674,18 +698,22 @@ identifies a current service blocker.
   returns. Preserve current exclusions and collector settings. See the
   [DNS diagnosis](k8s/monitoring/incidents/2026-10-06-purpleair-dns-diagnosis.md).
 
-- [/] Diagnose retained PurpleAir Job `ihv-purpleair-sync-29853870`, failed with
+  October 9 monitoring still reports the remediation `NoSchedule` and out-of-service
+  `NoExecute` taints. Normal admission remains blocked. Do not add tolerations for this probe.
+
+- [/] Diagnose the archived PurpleAir Job `ihv-purpleair-sync-29853870`, failed with
   `DeadlineExceeded` from October 5 20:30 UTC. Its Pod is no longer retained. Preserve the
-  failed Job, locate earlier logs or capture a recurrence, and identify its cause before
-  cleanup. Later successful runs prove recovery only. See the
+  archived failure, locate earlier logs or capture a recurrence, and identify its cause. Later
+  successful runs prove recovery only. October 9 namespace inventories contain neither the
+  original Job nor its Pod. Preserve the saved October 6 identities and evidence. See the
   [retained failure](k8s/monitoring/incidents/2026-10-06-purpleair-dns-diagnosis.md#retained-earlier-failure).
 
   Historical monitoring identifies the deleted Pod on Humboldt. Its retained samples show
   `ContainerCreating` throughout the failure window. No sample shows a running collector. A
   current source-only probe starts and completes with zero sink writes. The hardware condition
   is a correlation, not a proved cause. Original events and failure archives are absent. A
-  bounded read-only capture completed on October 6 at 20:17 UTC. Preserve the failed Job and
-  locate a startup error before cleanup. See the
+  bounded read-only capture completed on October 6 at 20:17 UTC. Preserve the archived failure
+  and locate a startup error before cleanup. See the
   [startup evidence](k8s/monitoring/incidents/2026-10-06-purpleair-startup-failure.md).
 
 ### Cleanup and Recovery
@@ -732,34 +760,42 @@ identifies a current service blocker.
       public Scout verification. Keep read availability during the transition. Finish the
       broader Dagster GraphQL and notification-audit checks recorded in the outage task.
 
-- [ ] Recover legacy Pacific file access for source reconciliation and mirror repair. Diagnose
-      mount timeouts, existing-operation errors, and stalled directory reads without forced
-      detach or claim replacement. The user paused Pacific file consumers on October 4.
-      Preserve their claims and saved resume settings. A fresh read-only Pod on the WebDAV node
-      mounted the claim but stalled in `iterate_dir` with kernel disk-wait state. The existing
-      WebDAV directory read also stalled. A Pacific read-only Job failed its mount at a
-      three-minute deadline. A fresh East read also failed its mount. A new Pacific claim
-      failed provisioning. An independent East ODM archive passed file checks, while catalog
-      reconciliation remains blocked. Qualify complete directory reads and a fresh health Job
-      before resuming file consumers. Keep old claims intact until the verified West cutover.
-      Healthy Pacific storage is not a prerequisite for restoring primary shared media from
-      authoritative S3 onto West. See the
-      [October 2 incident](k8s/monitoring/incidents/2026-10-02-pacific-cephfs-read.md). The
-      October 4 triage confirms the same mount failure across four CVAT workers and the new
-      WebDAV replica. The utilities worker also cannot mount its keys claim. Preserve the file
-      data while qualifying a usable path. All Pacific file Deployments are now at zero, with
-      sync, sorting, health, backup, and import-autoscaler schedules suspended. Healthy
-      block-only database replicas are exempt. The October 4 record listed seven terminating
-      file Pod objects. None was present at the new probe checkpoint. This does not
-      independently fence unreachable old processes. See the
-      [winddown record](k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md).
+- [/] Reconcile recovered legacy Pacific files and verify mirror repair. October 9 fresh
+  read-only mounts and directory reads pass for the original media, CVAT backend, ODM scratch,
+  and legacy Dagster claims. The reader runs as UID/GID 1000 on West compute. All 25 original
+  backend files pass complete hash reads. A complete 23,185-byte media file matches
+  authenticated West S3 bytes and SHA-256. The H4 memory log is recovered with verified length
+  and SHA-256. Source inventories, mirror repair, and safe consumer resume decisions remain
+  open. Keep the active West cutovers and original claims. See the
+  [October 9 verification](storage/recovery/task-status-verification-2026-10-09.md).
+
+  Earlier failures remain historical evidence. Diagnose mount timeouts, existing-operation
+  errors, and stalled directory reads without forced detach or claim replacement. The user
+  paused Pacific file consumers on October 4. Preserve their claims and saved resume settings.
+  A fresh read-only Pod on the WebDAV node mounted the claim but stalled in `iterate_dir` with
+  kernel disk-wait state. The existing WebDAV directory read also stalled. A Pacific read-only
+  Job failed its mount at a three-minute deadline. A fresh East read also failed its mount. A
+  new Pacific claim failed provisioning. An independent East ODM archive passed file checks,
+  while catalog reconciliation remains blocked. Qualify complete directory reads and a fresh
+  health Job before resuming file consumers. Keep old claims intact until the verified West
+  cutover. Healthy Pacific storage is not a prerequisite for restoring primary shared media
+  from authoritative S3 onto West. See the
+  [October 2 incident](k8s/monitoring/incidents/2026-10-02-pacific-cephfs-read.md). The October
+  4 triage confirms the same mount failure across four CVAT workers and the new WebDAV replica.
+  The utilities worker also cannot mount its keys claim. Preserve the file data while
+  qualifying a usable path. All Pacific file Deployments are now at zero, with sync, sorting,
+  health, backup, and import-autoscaler schedules suspended. Healthy block-only database
+  replicas are exempt. The October 4 record listed seven terminating file Pod objects. None was
+  present at the new probe checkpoint. This does not independently fence unreachable old
+  processes. See the
+  [winddown record](k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md).
 
   October 5 fresh read-only Jobs on Haosu and Fullerton both failed at 180 seconds. Their
   events report mount timeouts and an existing CSI operation for the original shared claim.
   Matching West-candidate controls passed directory and 64 KiB sample reads as UID 1000. Both
   sample hashes match an independent S3 range read. Preserve the failed source Jobs and
-  investigate the original storage path without claiming the underlying cause. Keep all Pacific
-  holds until verified recovery or West cutover. See the
+  investigate the earlier failure causes separately from the verified October 9 access
+  recovery. See the
   [paired checks](storage/west-compute-preference-2026-10-01.md#october-5-paired-file-recovery-checks).
 
 - [ ] Reconcile retained Central Dagster history against the recovered West and East copies.
@@ -779,12 +815,14 @@ identifies a current service blocker.
 
 ### Deferred Tasks
 
-- [/] Monitor TimescaleDB source and replica health through existing Patroni endpoints.
-  Discovery is deployed. Both targets and eight metric families are fresh, both volume
-  statistics are fresh, and the database Pods are unchanged. Ten candidate expressions are
-  clear. The alert resource is not deployed. Stop expanding this work until core regional
-  recovery is verified, per the September 16 scope correction. The candidate has 20 passing
-  focused checks and a full gate with 3,977 main and 145 Dagster tests. Both reviews passed.
+- [x] Monitor TimescaleDB source and replica health through existing Patroni endpoints. October
+      9 readback confirms West, East, and Pacific targets, all eight required metric families
+      per region, and volume statistics. West is the sole reported primary. Both replicas
+      report streaming. Prometheus has loaded all ten alerts with healthy, inactive
+      evaluations. The three-region rules previously passed 30 focused checks. Notification
+      delivery and real regional-outage proof remain in the production recovery task. Defer
+      added SQL monitoring until core recovery passes. See the
+      [October 9 verification](storage/recovery/task-status-verification-2026-10-09.md).
 
 - [ ] Set regional recovery targets, lag alerts, and resync limits after failover proof. Define
       change-history retention, free-space limits, and full-resync procedures so a stale
@@ -801,12 +839,17 @@ identifies a current service blocker.
         clearing either integrity hold. Preserve the existing chunks and folders meanwhile. See
         `MARCH25_VIDEO_RECOVERY_AUDIT.md`.
 
-- [ ] Qualify the next natural East Dagster backup after the October 8 recovery. Retain the
-      18-hour deadline and full receipt comparison. Confirm scheduled completion, the exact
-      file count, zero differences, receipt readback, and fresh healthy alert evaluations.
-      Review the scoped `k8s-chase-ci-07.calit2.optiputer.net` exclusion by October 15. The
-      node became NotReady and evicted the first full verification recovery Pod. See the
+- [x] Qualify the next natural East Dagster backup after the October 8 recovery. The October 9
+      UTC scheduler Job completed with 93,338 matching files and zero differences. Fresh
+      readback confirms the 16,275,523-byte receipt, its SHA-256, the matching success marker,
+      and no incoming receipt. The three CronJob alert evaluations are healthy and inactive.
+      The 18-hour deadline and full comparison remain unchanged. See the
       [recovery record](k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md).
+
+- [ ] Review the East Dagster backup's scoped `k8s-chase-ci-07.calit2.optiputer.net` exclusion
+      by October 15. The node became NotReady and evicted the first recovery reader. A later
+      natural success on another node does not qualify this excluded node. Preserve the
+      exclusion until the original path passes.
 
 - [ ] Qualify reference PDF extraction coverage after the October 8 checkpoint recovery. All
       744 entries and all 734 indexed document IDs passed readback. Ten PDFs produced no text

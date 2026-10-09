@@ -112,6 +112,7 @@ gateway)
     cp -R "${root}/yolo/serverless_gateway" "${tmpdir}/context/yolo/serverless_gateway"
     ;;
 semantic-frontend)
+    python3 "${root}/yolo/cvat_ui/prepare_source.py" "${tmpdir}/context/cvat-source"
     mkdir -p "${tmpdir}/context/yolo/semantic_launcher"
     cp "${root}/yolo/semantic_launcher/cvat-plugin.js" "${tmpdir}/context/yolo/semantic_launcher/cvat-plugin.js"
     ;;

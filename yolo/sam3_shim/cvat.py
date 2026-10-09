@@ -36,7 +36,7 @@ def function_document(name: str | None = None) -> dict[str, Any]:
         Ready CVAT metadata that preserves SAM3's point and optional-box interaction contract.
     """
 
-    description = "Interactive object segmentation with SAM3"
+    description = "SAM3 object segmentation with clicks, boxes, or a label text prompt"
     return build_cvat_function_document(
         CvatFunctionDocumentSettings(
             name=name or function_name(),
@@ -47,7 +47,8 @@ def function_document(name: str | None = None) -> dict[str, Any]:
             description=description,
             help_message=(
                 "Click positive and negative points, or draw an optional box, "
-                "to segment one object with SAM3."
+                "to segment one object with SAM3. "
+                "Enable the label text prompt to find matching instances."
             ),
             handler="yolo.sam3_shim.app:app",
             public_port=int(os.environ.get("SAM3_PUBLIC_PORT", "8070")),

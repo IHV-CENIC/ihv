@@ -513,6 +513,26 @@ the Magic wand menu rather than task-level **Actions → Automatic annotation**:
 5. Place positive/negative points or an optional box.
 6. Finish the shape.
 
+To find matching objects across the frame, select a short label such as `leaf`. Enable **Label
+name as a text prompt** before clicking **Interact**. Click an example object, or draw its
+bounding box. SAM3 uses the label and example box to return separate instance masks. Review the
+masks with the existing confidence and polygon controls.
+
+Positive and negative clicks refine the example mask. The adapter then uses that mask's
+bounding box as the concept example. These clicks do not directly exclude other instances. Keep
+text prompting off to use the existing single-object workflow. A selected region of interest
+limits the search to that region. The first text request loads a second model on CPU. Only the
+active model stays on the GPU, so mode changes can take additional time.
+
+The frontend build verifies the CVAT 2.73.0 source archive hash and applies
+[`cvat_ui/sam3-text-prompt.patch`](cvat_ui/sam3-text-prompt.patch). It runs the upstream
+TypeScript check and production build. The existing user-menu plugin remains installed. Rebuild
+both the `sam3` and `semantic-frontend` components with
+[`scripts/build_cvat_runtime_image_in_k8s.sh`](scripts/build_cvat_runtime_image_in_k8s.sh)
+before deployment. A UI refresh alone cannot add the backend capability. See the
+[October 9 acceptance record](SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.md) for the deployed
+images, GPU and production API checks, and the open native browser check.
+
 When the session is finished, release the GPU and verify that CVAT still responds:
 
 ```bash

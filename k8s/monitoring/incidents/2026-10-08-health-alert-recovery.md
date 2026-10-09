@@ -108,7 +108,13 @@ checks. The claim retained 48,490,348,544 free bytes, above the 20 GiB floor. Th
 16,086,645-byte receipt has SHA-256
 `9d06d5381591b77a7349315141ea9d7e7c57a1b1026948aa65973f64e0ef97db`.
 
-The next natural run must also qualify the complete copy path.
+The next natural run qualified the complete copy path. Job
+`map-dagster-artifacts-east-29858653` completed October 9 at 08:32:36 UTC with 93,338 matching
+files and zero differences. Fresh readback verifies the published receipt, its complete count
+and SHA-256, the matching success marker, and no incoming receipt. CronJob failure, deadline,
+and freshness evaluations are healthy and inactive. The 18-hour deadline remains unchanged. The
+Chase07 exclusion still needs review by October 15. See the
+[verification record](../../../storage/recovery/task-status-verification-2026-10-09.md).
 
 ## Database memory and monitoring
 

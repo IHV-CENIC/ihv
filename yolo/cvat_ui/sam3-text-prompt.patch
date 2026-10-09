@@ -1,0 +1,81 @@
+--- a/cvat-ui/src/components/annotation-page/standard-workspace/controls-side-bar/tools-control.tsx
++++ b/cvat-ui/src/components/annotation-page/standard-workspace/controls-side-bar/tools-control.tsx
+@@ -160,6 +160,7 @@
+     activeLabelID: number | null;
+     activeTracker: MLModel | null;
+     startInteractingWithBox: boolean;
++    useLabelTextPrompt: boolean;
+     convertMasksToPolygons: boolean;
+     trackedShapes: TrackedShape[];
+     fetching: boolean;
+@@ -255,6 +256,7 @@
+                 neg_points: number[][];
+                 pos_points: number[][];
+                 obj_bbox: number[][];
++                text_prompts?: string[];
+             };
+         } | null;
+         closeFetchingMessage: (() => void) | null;
+@@ -268,6 +270,7 @@
+ 
+         this.state = {
+             convertMasksToPolygons: false,
++            useLabelTextPrompt: false,
+             startInteractingWithBox: (localStorage.getItem(startWithBoxStorageItem) ?? 'true') === 'true',
+             activeInteractor: props.interactors.length ? props.interactors[0] : null,
+             activeTracker: supportedTrackers.length ? supportedTrackers[0] : null,
+@@ -591,7 +594,9 @@
+ 
+     private onInteraction = (e: Event): void => {
+         const { frame, isActivated } = this.props;
+-        const { activeInteractor, interactorRegionOfInterest } = this.state;
++        const {
++            activeInteractor, activeLabelID, interactorRegionOfInterest, useLabelTextPrompt,
++        } = this.state;
+ 
+         if (!isActivated) {
+             return;
+@@ -614,6 +619,9 @@
+                 obj_bbox: boxes,
+                 pos_points: posPoints,
+                 neg_points: negPoints,
++                ...(useLabelTextPrompt && interactor.id === 'pth-facebookresearch-sam3' ? {
++                    text_prompts: [this.props.labels.find((label) => label.id === activeLabelID)!.name],
++                } : {}),
+                 ...(interactorRegionOfInterest ? { roi: interactorRegionOfInterest } : {}),
+             },
+         };
+@@ -770,6 +778,7 @@
+ 
+         this.setState({
+             activeInteractor: interactor,
++            useLabelTextPrompt: false,
+         });
+     };
+ 
+@@ -1282,7 +1291,7 @@
+         } = this.props;
+         const {
+             activeInteractor, activeLabelID, fetching, allowROI,
+-            startInteractingWithBox, convertMasksToPolygons,
++            startInteractingWithBox, convertMasksToPolygons, useLabelTextPrompt,
+         } = this.state;
+ 
+         if (!interactors.length) {
+@@ -1372,6 +1381,16 @@
+                             <Text>Start with a bounding box</Text>
+                         </div>
+                     )}
++                    {activeInteractor?.id === 'pth-facebookresearch-sam3' && (
++                        <div>
++                            <Switch
++                                checked={useLabelTextPrompt}
++                                disabled={fetching}
++                                onChange={(value: boolean) => this.setState({ useLabelTextPrompt: value })}
++                            />
++                            <Text>Label name as a text prompt</Text>
++                        </div>
++                    )}
+                 </div>
+                 <div className='cvat-tools-interactor-extras'>
+                     {renderedInteractorExtras}

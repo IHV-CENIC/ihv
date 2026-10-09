@@ -334,8 +334,11 @@
   - [x] Align the six July 3 Studio photo and MRK files from F to I under its media-tree lock.
         Full hashes match S3 I, six duplicate live S3 F keys are cleared, and 15 video and
         mission-log files remain in F. See `../storage/CHECKSUM_AUDIT_20260927.md`.
-  - [ ] Confirm the next scheduled checksum audit no longer reports the July 3 F/I path
-        mismatch. Keep this separate from the completed targeted content check.
+  - [x] Confirm the next scheduled checksum audit no longer reports the July 3 F/I path
+        mismatch. October 9 Studio reads verify the successful October 4 scheduled audit. Its
+        reports have 506,094 raw matches and 242,892 sorted matches. Both full reports contain
+        only match markers. All six I files and 15 retained F files match. See
+        `../storage/CHECKSUM_AUDIT_20260927.md`.
   - [ ] Recompute the current sorted-set count and the 90% target after the holds and moves are
         resolved. Do not count an approved move as a completed move. See `SORTING.md`,
         `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`, and the orthomosaic task below.
@@ -402,14 +405,17 @@
         - [x] Isolate COG cache use on masked native-source fixtures, then launch the private
               `map-h4-cog-bounded-cache-20260928` Job with a 64 GiB process limit, 128 MiB COG
               cache, pinned source, checked node disk, and persistent memory samples.
-        - [ ] Review the bounded-cache Job's terminal state and memory samples. Verify TIFF
+        - [x] Review the bounded-cache Job's terminal state and recover its memory samples. The
+              retained result is `DeadlineExceeded`, with no published output. October 9 fresh
+              Pacific scratch access recovers the complete 470,120-byte log with verified
+              SHA-256. Its 7,580 samples reach a 68,717,400,064-byte peak, close to the 64 GiB
+              limit. These samples do not establish the cause of memory growth. See
+              `DEC16_H4_COG_RECONCILIATION.md`.
+        - [ ] Select an isolated conversion trial from the recovered diagnostics. Verify TIFF
               bytes, internal mask, overviews, S3 readback, and native H4 coverage before any
-              public replacement. The October 4 readback confirms `DeadlineExceeded` and empty
-              trial and checkpoint prefixes. A fresh read-only scratch probe could not mount
-              the Pacific claim. Recover readable diagnostics before selecting another trial.
-              The Pacific winddown archived and removed the bounded-cache Job. Preserve its
-              saved definition, diagnostic files, and the retained reviewed-range failure. See
-              the
+              public replacement. The Pacific winddown archived and removed the bounded-cache
+              Job. Preserve its saved definition, recovered diagnostic file, and the retained
+              reviewed-range failure. See the
               [failed workload review](../k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md).
   - [ ] Verify its public COG, coverage, preview, STAC item, and source URI. Then repair the
         failed approval state and write a successful completion report. Preserve the current

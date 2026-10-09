@@ -182,5 +182,21 @@ The
 is 1,564,353 bytes with SHA-256
 `d50c140144117dbd211d03b0ee5695f1cc9ff1f883d55778ab9974c914b363ef`. Exact S3 readback passed
 before the Job was resumed. The live Job contained the checked manifest fields; Kubernetes
-added only defaults and standard annotations. Its terminal result, memory samples, full TIFF
-validation, native coverage, and publication repair remain open.
+added only defaults and standard annotations. The later terminal review below resolves the Job
+result and diagnostic access. Full TIFF validation, native coverage, and publication repair
+remain open.
+
+## October 9 diagnostic recovery
+
+Fresh read-only Pacific scratch access recovered the complete bounded-cache memory log. Its
+470,120 bytes transfer with SHA-256
+`6763e76e115999acebdaba183a7b2e9f0ae93667cda0b5092d0bc6c6177e6bf1`. The 7,580 samples span
+September 28, 17:18:42 through September 29, 03:51:09 UTC. Peak memory reaches 68,717,400,064
+bytes, close to the 64 GiB process limit. The samples do not identify the allocation cause. The
+retained terminal result remains `DeadlineExceeded`, without a published replacement. The
+winddown archived and removed the failed Job.
+
+Readable diagnostics are no longer a storage blocker. Select any further isolated conversion
+trial from this evidence. Keep the current public COG until complete pixels, mask, overviews,
+native coverage, and content readback pass. See the
+[verification record](../storage/recovery/task-status-verification-2026-10-09.md).

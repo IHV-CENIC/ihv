@@ -2,6 +2,28 @@
 
 ## 2026-10-09
 
+- Verify Central and East recovery reads while the test client blocks West. Check complete
+  sampled logs, both approval archives, exact and older versions, and independent West writes.
+  Remove all six test versions. Retain Central HTTP 302 diagnosis and broader recovery gates.
+  See the [client outage record](storage/recovery/regional-s3-read-drill-2026-10-09.md).
+
+- Record partial CVAT application restore: all 69 SQL table hashes and 26 backend files match.
+  Preserve the open frame and export checks after the user stops the drill. Remove all four
+  disposable resources. Production CVAT is unchanged. See the
+  [backend backup record](storage/recovery/cvat-backend-backup.md#october-9-partial-application-restore).
+
+- Deploy label text prompts in the SAM3 interactor and native frontend control. Verify separate
+  instance masks through CVAT's production API, including region-of-interest bounds and
+  unchanged annotation state. Preserve click-only inference and restore the parked GPU state.
+  Keep native browser acceptance open after an access-policy approval block. See the
+  [acceptance record](yolo/SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.md).
+
+- Verify natural CVAT regional backups, the next East Dagster copy, three-region TimescaleDB
+  monitoring, and the next scheduled Studio checksum audit. Recover fresh Pacific file access
+  and the complete H4 memory log. Correct stale task and monitoring records. Preserve open
+  application restore, raster quality, source reconciliation, and node-review gates. See the
+  [verification record](storage/recovery/task-status-verification-2026-10-09.md).
+
 - Separate direct-ODM Job tests into processor, transfer, and shared Kubernetes suites.
   Preserve test bodies and parameter cases. Keep one fresh approved-entry helper for both ODM
   suites. Document download execution and source retention checks in the test guide.

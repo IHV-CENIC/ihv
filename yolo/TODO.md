@@ -2,10 +2,42 @@
 
 ## Priority Tasks
 
-- [ ] Restore the repository `make lint` type check for YOLO. The September 27 gate reported 23
-      mypy errors in 10 YOLO files. Resolve optional dependency and SDK typing for
-      `ultralytics`, OpenCV, PyTorch, SAM3, and CVAT SDK. Fix the concrete assignment,
-      argument, annotation, and controller response errors. Rerun the full `make lint` gate.
+- [/] Add label text prompts to the interactive SAM3 workflow.
+  - [x] Forward the selected label through CVAT's existing interactor API. Preserve separate
+        masks, confidence filtering, polygon conversion, and the click-only mode.
+  - [x] Check the text and example backend through the HTTP contract with model doubles.
+  - [x] Build and deploy both images. Verify real GPU inference through CVAT's interactor API,
+        including crop bounds, confidence values, and unchanged annotation state. See
+        `SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.md`. Restore the parked replica count.
+  - [ ] Check native UI previews, confidence filtering, and polygon conversion. Automatic
+        browser approval could not verify the admin-enforced access policy.
+
+- [ ] Upgrade the CVAT, YOLO, and SAM stack after SAM3 text-prompt acceptance is complete.
+  - [ ] Recheck official stable releases. Align the CVAT chart, server, UI, and CLI versions.
+        Check compatible Ultralytics, Transformers, PyTorch/CUDA, and SAM checkpoint versions.
+        Evaluate SAM 3.1 for video tracking and preserve the image annotation workflow.
+  - [ ] Back up CVAT data and record rollback images. Build candidate images in Kubernetes.
+        Preserve annotations, cloud storage paths, model provenance, and parked replica counts.
+  - [ ] Verify imports, exports, YOLO inference, SAM3 click/text prompts, and native review
+        controls before production rollout. Record the final versions and acceptance evidence.
+
+- [ ] Deploy [Label Studio Community](https://labelstud.io/) on Nautilus for the YOLO
+      annotation workflow.
+  - [ ] Select and pin stable application and Helm chart versions. Configure persistent
+        storage, PostgreSQL, HTTPS, authentication, resource limits, and backup/restore.
+        Connect the required S3 source paths with read-only access.
+  - [ ] Configure image classification and leaf/grape instance segmentation. Connect SAM3
+        through a Label Studio ML backend with text, click, and box prompts. Document model
+        startup, shutdown, and GPU resource use.
+  - [ ] Run a representative annotation pilot. Verify mask editing, separate instances, label
+        mapping, and COCO/Ultralytics YOLO segmentation exports through a training data load.
+        Record any mask-to-polygon conversion and edition limits. Preserve existing CVAT tasks
+        and annotations.
+
+- [x] Restore the repository `make lint` type check for YOLO. The September 27 errors are
+      superseded by the October 9 aggregate and fresh repository lint verification. Optional
+      dependency, SDK, assignment, argument, annotation, and controller response checks pass.
+      See `../storage/recovery/task-status-verification-2026-10-09.md`.
 
 - [x] Audit CVAT, SAM3, and YOLO S3 paths and manual scaling after the sorted/unsorted
       reorganization.

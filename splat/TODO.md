@@ -81,15 +81,15 @@ Helper: use `./k8s/check_job.sh <job> <ns>` for quick status/log tails.
     polluted staged image directory, so COLMAP scanned stale TIF/MP4/SRT files alongside the
     intended JPGs. `s3_sync_down` now clears the staging directory before each sync, and a
     regression test covers the cleanup behavior. - Fresh replay launched with RUN_ID
-    `20260403-230752`. - Live cluster check on 2026-04-07 found no `scene-runner`,
-    `colmap-sfm`, or `train-3dgs` Jobs for this run in `ihv-cenic`, so the replay is not
-    currently active. - Current pod `train-rerun-fast-chase-230752` is `Running` with
-    `sleep infinity`, so it is idle and not producing training progress logs until it is exec'd
-    into. - `train-manual-230752` is now `Failed` with `DeadlineExceeded` and exit code `137`.
-    The pod lived for about 6 hours before Kubernetes killed it at the deadline. -
-    Investigation on 2026-04-07 found a false validation failure in the current replay.
-    `ns-process-data` completed with 974 source images and 193 COLMAP-matched frames, and the
-    generated Nerfstudio cache matches `transforms.json`. The failure occurs because
+    `20260403-230752`. - On April 7, the namespace retained no `scene-runner`, `colmap-sfm`, or
+    `train-3dgs` Jobs for this run. The replay was inactive. Pod
+    `train-rerun-fast-chase-230752` ran `sleep infinity` and produced no training logs. Pod
+    `train-manual-230752` failed with `DeadlineExceeded` and exit code `137`. Kubernetes killed
+    it at the deadline after about six hours. October 9 namespace inventories retain none of
+    these named replay Jobs or Pods. Recheck the retained dataset and output before selecting a
+    new trial. - Investigation on 2026-04-07 found a false validation failure in the current
+    replay. `ns-process-data` completed with 974 source images and 193 COLMAP-matched frames,
+    and the generated Nerfstudio cache matches `transforms.json`. The failure occurs because
     `validation_output="$(validate_nerfstudio_dataset ... 2>&1)"` captures shell xtrace output.
     The validator treats non-empty trace text as an error even when validation succeeds. -
     Patched `splat/images/splat-trainer/run_train.sh` to disable xtrace around the validation

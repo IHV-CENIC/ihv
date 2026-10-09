@@ -85,3 +85,16 @@ ends with `OK: content audit complete`.
 At 13:58 UTC on September 30, the cluster deadman read a fresh Mac Studio heartbeat. It
 reported `watchdogHealthy=true` and `failedChecks=[]`. This confirms that the independent
 checksum check cleared after the full audit. It does not change the September 27 failed result.
+
+## Next scheduled audit verification
+
+Fresh October 9 Studio reads verify the next Sunday audit, started October 4 at 11:00:04 UTC.
+Its saved terminal state is `ok`, completed October 5 at 02:37:01 UTC. Both complete reports
+contain only match markers: 506,094 raw files and 242,892 sorted files. All six repaired July 3
+I paths and 15 retained F paths match. This closes the separate scheduled-confirmation task.
+
+The raw report has 71,495,546 bytes and SHA-256
+`8c7b5616321af04510b5842ec85d8a9eddbff6d9d16e05ab777fc895367e3dbd`. The sorted report has
+22,872,522 bytes and SHA-256
+`a70da3dd52048912a4579f1fc416f49f4ac987385602da8ef6414573d162d03b`. See the
+[verification record](recovery/task-status-verification-2026-10-09.md).
