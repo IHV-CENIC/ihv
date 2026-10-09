@@ -1,4 +1,4 @@
-"""Derive dirt, verify every dense candidate, and import CVAT review frames."""
+"""Dispatch candidate derivation and manage verified CVAT review imports."""
 
 from __future__ import annotations
 
@@ -15,213 +15,33 @@ from cvat_sdk.api_client import models
 from cvat_sdk.core.proxies.annotations import AnnotationUpdateAction
 from cvat_sdk.masks import decode_mask, encode_mask
 import numpy as np
-import zstandard as zstd
 
-from yolo.semantic_launcher.contracts import FINAL_LABELS, GPU_LABELS, output_prefix
-from yolo.semantic_launcher.storage import BUCKET, client as s3_client, read_json as get_json
-from yolo.semantic_launcher.storage import sha256, write_json as put_json
-
-HEIGHT = WIDTH = 1536
-PACKED_WIDTH = HEIGHT * WIDTH // 8
-
-
-def check_s3_object(s3, record: dict) -> None:
-    """Read back and hash one prepared video segment or review frame."""
-    obj = s3.get_object(Bucket=BUCKET, Key=record["key"])
-    import hashlib
-
-    digest = hashlib.sha256()
-    size = 0
-    for block in obj["Body"].iter_chunks(chunk_size=4 * 1024 * 1024):
-        digest.update(block)
-        size += len(block)
-    if size != record["bytes"] or digest.hexdigest() != record["sha256"]:
-        raise ValueError(f"prepared media checksum mismatch: {record['key']}")
-
-
-def marker_key(prefix: str, stream: int, segment: int, label: str) -> str:
-    return f"{prefix}/candidates/stream{stream}/segment-{segment:03d}/{label}.json"
-
-
-def checked_marker(
-    s3,
-    prefix: str,
-    stream: int,
-    segment: int,
-    label: str,
-    frames: int,
-    *,
-    download: Path | None = None,
-) -> dict:
-    key = marker_key(prefix, stream, segment, label)
-    marker = get_json(s3, key)
-    expected = {
-        "status": "complete",
-        "review_status": "unreviewed_candidate",
-        "stream": stream,
-        "segment": segment,
-        "label": label,
-        "frames": frames,
-        "height": HEIGHT,
-        "width": WIDTH,
-        "shape": [frames, PACKED_WIDTH],
-        "dtype": "uint8",
-        "bit_order": "big",
-    }
-    for field, value in expected.items():
-        if marker.get(field) != value:
-            raise ValueError(f"invalid {field} in {key}: {marker.get(field)!r}")
-    data_key = marker["data_key"]
-    if data_key != key.removesuffix(".json") + ".packed.npy.zst":
-        raise ValueError(f"invalid data key in {key}")
-    if s3.head_object(Bucket=BUCKET, Key=data_key)["ContentLength"] != marker["data_bytes"]:
-        raise ValueError(f"mask byte count mismatch: {data_key}")
-    if download is not None:
-        s3.download_file(BUCKET, data_key, str(download))
-        if sha256(download) != marker["sha256"]:
-            raise ValueError(f"mask checksum mismatch: {data_key}")
-    return marker
-
-
-def load_mask(compressed: Path, raw: Path, frames: int):
-    with compressed.open("rb") as source, raw.open("wb") as target:
-        zstd.ZstdDecompressor().copy_stream(source, target)
-    masks = np.load(raw, mmap_mode="r")
-    if masks.dtype != np.uint8 or masks.shape != (frames, PACKED_WIDTH):
-        raise ValueError(f"invalid packed mask array: {compressed}")
-    return masks
-
-
-def derive_dirt() -> None:
-    spec = json.loads(os.environ["RUN_SPEC_JSON"])
-    prefix = output_prefix(spec["id"])
-    stream, segment = (int(x) for x in os.environ["SEGMENT_COORD"].split(":"))
-    s3 = s3_client()
-    manifest = get_json(s3, f"{prefix}/manifest.json")
-    frames = manifest["streams"][stream]["segments"][segment]["frames"]
-    with tempfile.TemporaryDirectory(prefix="semantic-dirt-") as temporary:
-        work = Path(temporary)
-        sources = {}
-        masks = {}
-        for label in ("bare_soil", "ground_cover"):
-            compressed, raw = work / f"{label}.zst", work / f"{label}.npy"
-            marker = checked_marker(
-                s3, prefix, stream, segment, label, frames, download=compressed
-            )
-            sources[label] = {"data_key": marker["data_key"], "sha256": marker["sha256"]}
-            masks[label] = load_mask(compressed, raw, frames)
-        key = marker_key(prefix, stream, segment, "dirt")
-        try:
-            old = get_json(s3, key)
-            if old.get("inputs") == sources:
-                checked_marker(s3, prefix, stream, segment, "dirt", frames)
-                print(f"reuse {key}", flush=True)
-                return
-        except ClientError as exc:
-            if exc.response.get("Error", {}).get("Code") not in (
-                "404",
-                "NoSuchKey",
-                "NotFound",
-            ):
-                raise
-        raw = work / "dirt.npy"
-        result = np.lib.format.open_memmap(
-            raw, mode="w+", dtype=np.uint8, shape=(frames, PACKED_WIDTH)
-        )
-        positive = 0
-        for frame in range(frames):
-            packed = np.bitwise_and(
-                masks["bare_soil"][frame], np.bitwise_not(masks["ground_cover"][frame])
-            )
-            result[frame] = packed
-            positive += bool(packed.any())
-        result.flush()
-        del result, masks
-        compressed = work / "dirt.zst"
-        with raw.open("rb") as source, compressed.open("wb") as target:
-            zstd.ZstdCompressor(level=6, threads=2).copy_stream(source, target)
-        data_key = key.removesuffix(".json") + ".packed.npy.zst"
-        size = compressed.stat().st_size
-        digest = sha256(compressed)
-        s3.upload_file(str(compressed), BUCKET, data_key)
-        if s3.head_object(Bucket=BUCKET, Key=data_key)["ContentLength"] != size:
-            raise ValueError(f"dirt upload byte count mismatch: {data_key}")
-        put_json(
-            s3,
-            key,
-            {
-                "status": "complete",
-                "review_status": "unreviewed_candidate",
-                "stream": stream,
-                "segment": segment,
-                "label": "dirt",
-                "frames": frames,
-                "height": HEIGHT,
-                "width": WIDTH,
-                "shape": [frames, PACKED_WIDTH],
-                "dtype": "uint8",
-                "bit_order": "big",
-                "data_key": data_key,
-                "data_bytes": size,
-                "sha256": digest,
-                "positive_frames": positive,
-                "algorithm": "bare-soil-minus-ground-cover-v1",
-                "inputs": sources,
-                "source_video": manifest["streams"][stream]["segments"][segment]["media"][
-                    "key"
-                ],
-            },
-        )
-        print(f"derived stream={stream} segment={segment} frames={frames}", flush=True)
-
-
-def verify_all(s3, manifest: dict, prefix: str) -> dict:
-    """Read and validate every mask array before any CVAT write."""
-    summary: dict[str, list[dict]] = {"streams": []}
-    with tempfile.TemporaryDirectory(prefix="semantic-verify-") as temporary:
-        compressed = Path(temporary) / "mask.zst"
-        raw = Path(temporary) / "mask.npy"
-        for stream, entry in enumerate(manifest["streams"]):
-            count = 0
-            for segment, detail in enumerate(entry["segments"]):
-                frames = detail["frames"]
-                check_s3_object(s3, detail["media"])
-                for label in (*GPU_LABELS, "dirt"):
-                    marker = checked_marker(
-                        s3, prefix, stream, segment, label, frames, download=compressed
-                    )
-                    if (
-                        label == "dirt"
-                        and marker.get("algorithm") != "bare-soil-minus-ground-cover-v1"
-                    ):
-                        raise ValueError("dirt algorithm mismatch")
-                    masks = load_mask(compressed, raw, frames)
-                    del masks
-                    compressed.unlink()
-                    raw.unlink()
-                    count += 1
-                for sample in detail["samples"]:
-                    check_s3_object(s3, sample)
-            if sum(segment["frames"] for segment in entry["segments"]) != entry["frames"]:
-                raise ValueError(f"prepared stream {stream} frame count mismatch")
-            summary["streams"].append(
-                {
-                    "stream": stream,
-                    "source_video_ordinal": entry["source_video_ordinal"],
-                    "frames": entry["frames"],
-                    "segments": len(entry["segments"]),
-                    "verified_masks": count,
-                }
-            )
-    return summary
+from yolo.semantic_launcher import candidates
+from yolo.semantic_launcher.contracts import FINAL_LABELS, output_prefix
+from yolo.semantic_launcher.storage import client as s3_client, read_json as get_json
+from yolo.semantic_launcher.storage import write_json as put_json
 
 
 def cvat_client():
+    """Create a CVAT client from worker host and access-token settings.
+
+    Returns:
+        SDK client for the HTTPS host selected by ``CVAT_SERVER_HOST``.
+    """
     host = "https://" + os.environ["CVAT_SERVER_HOST"].removeprefix("https://")
     return make_client(host, access_token=os.environ["CVAT_ACCESS_TOKEN"])
 
 
 def task_by_name(client, name: str):
+    """Retrieve the first exact-name task from the client's current organization.
+
+    Args:
+        client: CVAT SDK client with its organization already selected.
+        name: Complete task name to match.
+
+    Returns:
+        Retrieved task, or ``None`` when no task has that name.
+    """
     for task in client.tasks.list():
         if task.name == name:
             return client.tasks.retrieve(task.id)
@@ -229,6 +49,20 @@ def task_by_name(client, name: str):
 
 
 def create_task(client, name: str, images: list[str]):
+    """Create an ordered cloud-storage review task and wait for frame metadata.
+
+    Args:
+        client: CVAT SDK client used to inspect the imported task.
+        name: Name for the task created by ``cvat-cli`` in ``IHVCENIC``.
+        images: Ordered share keys from cloud storage 2.
+
+    Returns:
+        Task with the expected frame count and complete metadata.
+
+    Raises:
+        subprocess.CalledProcessError: If the task creation command fails.
+        TimeoutError: If the imported frames do not become ready.
+    """
     labels = json.loads(Path("/config/labels.json").read_text())
     with tempfile.TemporaryDirectory(prefix="semantic-labels-") as directory:
         file = Path(directory) / "labels.json"
@@ -264,7 +98,18 @@ def create_task(client, name: str, images: list[str]):
 
 
 def wait_task_ready(client, name: str, expected_images: int):
-    """Wait for a new or resumed CVAT cloud-storage import to seal its frames."""
+    """Wait for a new or resumed CVAT cloud-storage import to seal its frames.
+
+    Args:
+        client: CVAT SDK client for task lookup.
+        name: Exact task name.
+        expected_images: Required task size and metadata frame count.
+
+    Returns:
+        Ready task, or ``None`` after 180 checks with ten-second waits.
+
+    Log metadata-read exceptions and keep polling while the import is pending.
+    """
     for _ in range(180):
         task = task_by_name(client, name)
         if task and task.size == expected_images:
@@ -280,7 +125,22 @@ def wait_task_ready(client, name: str, expected_images: int):
 def sampled_pixel_readback(
     s3, task, ids: dict, entry: dict, prefix: str, stream: int
 ) -> list[str]:
-    """Compare one stored CVAT mask per present class with its exact S3 pixels."""
+    """Compare one stored CVAT mask per present class with its exact S3 pixels.
+
+    Args:
+        s3: S3 client for candidate downloads.
+        task: CVAT task with existing mask annotations.
+        ids: Final class names mapped to CVAT label IDs.
+        entry: Prepared stream record with segments and review samples.
+        prefix: Run output prefix.
+        stream: Manifest stream index.
+
+    Returns:
+        Checked class names in final-label order, excluding absent classes.
+
+    Raises:
+        ValueError: If candidate validation fails or CVAT pixels differ.
+    """
     shapes = task.get_annotations().shapes
     checked = []
     sample_map = {
@@ -296,7 +156,7 @@ def sampled_pixel_readback(
                 continue
             segment_number, segment, sample = sample_map[shape.frame]
             compressed, raw = work / "mask.zst", work / "mask.npy"
-            checked_marker(
+            candidates.checked_marker(
                 s3,
                 prefix,
                 stream,
@@ -305,13 +165,15 @@ def sampled_pixel_readback(
                 segment["frames"],
                 download=compressed,
             )
-            masks = load_mask(compressed, raw, segment["frames"])
+            masks = candidates.load_mask(compressed, raw, segment["frames"])
             expected = (
                 np.unpackbits(masks[sample["frame"]], bitorder="big")
-                .reshape(HEIGHT, WIDTH)
+                .reshape(candidates.HEIGHT, candidates.WIDTH)
                 .astype(bool)
             )
-            actual = decode_mask(shape.points, image_width=WIDTH, image_height=HEIGHT)
+            actual = decode_mask(
+                shape.points, image_width=candidates.WIDTH, image_height=candidates.HEIGHT
+            )
             if not np.array_equal(expected, actual):
                 raise ValueError(
                     f"CVAT pixel readback mismatch: stream {stream} "
@@ -325,6 +187,20 @@ def sampled_pixel_readback(
 
 
 def import_review() -> None:
+    """Verify run inputs, import review masks, and publish per-stream completion.
+
+    Read the original specification from ``RUN_SPEC_JSON``. Verify every input
+    before entering CVAT. Reuse sealed tasks only while their saved identity,
+    revision, source ETag, and frame count still match. Resume unsealed imports
+    without adding duplicate frame/label pairs. Remove an incomplete task only
+    if it has zero frames and no annotations. Check sample pixels before sealing
+    each stream, then publish the final run result.
+
+    Raises:
+        ValueError: If source, task, label, frame, or mask checks fail.
+        TimeoutError: If an import stays incomplete or empty-task removal fails.
+        ClientError: If S3 calls fail except for missing stream seals.
+    """
     spec = json.loads(os.environ["RUN_SPEC_JSON"])
     prefix = output_prefix(spec["id"])
     s3 = s3_client()
@@ -334,7 +210,7 @@ def import_review() -> None:
         or manifest["source"]["key"] != spec["source"]["key"]
     ):
         raise ValueError("source identity changed between launch and preparation")
-    summary = verify_all(s3, manifest, prefix)
+    summary = candidates.verify_all(s3, manifest, prefix)
     put_json(s3, f"{prefix}/verified.json", summary)
     result = {
         "status": "ready_for_review",
@@ -429,7 +305,7 @@ def import_review() -> None:
                         ):
                             continue
                         compressed, raw = work / "mask.zst", work / "mask.npy"
-                        checked_marker(
+                        candidates.checked_marker(
                             s3,
                             prefix,
                             stream,
@@ -438,14 +314,14 @@ def import_review() -> None:
                             detail["frames"],
                             download=compressed,
                         )
-                        masks = load_mask(compressed, raw, detail["frames"])
+                        masks = candidates.load_mask(compressed, raw, detail["frames"])
                         for index, sample in zip(indexes, samples, strict=True):
                             frame = sample["image_number"] - 1
                             if (frame, ids[label]) in existing:
                                 continue
                             mask = (
                                 np.unpackbits(masks[index], bitorder="big")
-                                .reshape(HEIGHT, WIDTH)
+                                .reshape(candidates.HEIGHT, candidates.WIDTH)
                                 .astype(bool)
                             )
                             if mask.any():
@@ -501,7 +377,7 @@ def import_review() -> None:
 if __name__ == "__main__":
     action = os.environ["POSTPROCESS_ACTION"]
     if action == "derive":
-        derive_dirt()
+        candidates.derive_dirt()
     elif action == "import":
         import_review()
     else:

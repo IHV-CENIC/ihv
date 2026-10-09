@@ -15,6 +15,11 @@ operations. `semantic_launcher/controller.py` owns Kubernetes and S3 client oper
 ordering, persisted controls, and terminal attempt state. The launcher routes and YOLO controls
 read runtime settings from the Job owner directly.
 
+`semantic_launcher/candidates.py` owns candidate markers, packed-array reads, dirt derivation,
+and complete pre-import verification. `semantic_launcher/postprocess.py` dispatches derivation
+and owns CVAT task imports, resume checks, and sampled pixel readback. It verifies all prepared
+inputs before publishing the verification summary and making CVAT writes.
+
 ## CVAT Cluster Deployment
 
 CVAT Community is deployed in the `ihv-cenic` namespace for human review and correction of

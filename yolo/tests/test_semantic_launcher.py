@@ -7,8 +7,6 @@ import json
 from types import SimpleNamespace
 
 import pytest
-import numpy as np
-import zstandard as zstd
 
 from yolo.semantic_launcher.contracts import (
     inspection_id,
@@ -378,30 +376,6 @@ def test_expired_failed_stage_can_be_retried_from_cvat(monkeypatch):
     assert json.loads(saved[0]["controls.json"])["attempts"]["gpu"] == 2
 
 
-def test_preimport_verifier_rejects_invalid_mask_array(monkeypatch, tmp_path):
-    malformed = tmp_path / "mask.npy"
-    np.save(malformed, np.zeros((1, 1), dtype=np.uint8))
-    compressed = zstd.ZstdCompressor().compress(malformed.read_bytes())
-
-    def marker(_s3, _prefix, _stream, _segment, _label, _frames, *, download):
-        download.write_bytes(compressed)
-        return {"algorithm": "bare-soil-minus-ground-cover-v1"}
-
-    monkeypatch.setattr(postprocess, "checked_marker", marker)
-    monkeypatch.setattr(postprocess, "check_s3_object", lambda *_args: None)
-    manifest = {
-        "streams": [
-            {
-                "frames": 1,
-                "source_video_ordinal": 0,
-                "segments": [{"frames": 1, "media": {}, "samples": []}],
-            }
-        ]
-    }
-    with pytest.raises(ValueError, match="invalid packed mask array"):
-        postprocess.verify_all(object(), manifest, "prefix")
-
-
 def test_staff_without_active_owner_membership_cannot_open_launcher(monkeypatch):
     class Response(BytesIO):
         def __enter__(self):
@@ -480,7 +454,7 @@ def test_retry_reuses_sealed_stream_without_reimporting(monkeypatch):
     monkeypatch.setenv("RUN_SPEC_JSON", json.dumps(spec))
     monkeypatch.setattr(postprocess, "s3_client", lambda: object())
     monkeypatch.setattr(postprocess, "get_json", get_json)
-    monkeypatch.setattr(postprocess, "verify_all", lambda *_args: {"streams": []})
+    monkeypatch.setattr(postprocess.candidates, "verify_all", lambda *_args: {"streams": []})
     monkeypatch.setattr(postprocess, "put_json", put_json)
     monkeypatch.setattr(postprocess, "cvat_client", Client)
     monkeypatch.setattr(

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-10-09
+
+- Separate semantic candidate validation and dirt derivation from CVAT review operations. Give
+  markers, packed arrays, and full pre-import verification one direct owner. Preserve worker
+  commands, candidate bytes, publication order, and sealed-task reuse. Document both owners and
+  add focused candidate checks that also pass against the frozen implementation.
+
 ## 2026-10-08
 
 - Separate semantic launcher Job construction from reconciliation. Give the five stage

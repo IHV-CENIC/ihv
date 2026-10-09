@@ -19,6 +19,10 @@ network request or Kubernetes connection.
 Default pytest discovery is scoped to this directory so vendored or upstream-only test suites
 elsewhere in the repo do not run during normal validation.
 
+The isolated PostgreSQL tests need server binaries. If normal discovery selects client-only
+tools, set `INFLUX_TEST_POSTGRES_BIN` to the directory that contains `initdb`, `postgres`, and
+`psql`. The fixture starts temporary databases on private Unix sockets with no TCP listener.
+
 Every test function here carries a docstring that states the contract it protects, so a failure
 names the rule that broke instead of leaving the reader to read its assertions. Keep that when
 you add a test.
@@ -26,6 +30,10 @@ you add a test.
 `test_yolo_semantic_jobs.py` checks stage submission, pinned images, original serialized run
 specifications, GPU shard order, pause and failure holds, independent manifests, and executable
 indexed coordinate selection. All client operations are mocked.
+
+`test_yolo_semantic_candidates.py` checks marker fields, downloaded hashes, packed arrays, dirt
+bits, publication order, reuse, and complete verification order. S3 operations use local fakes.
+These checks make no CVAT writes.
 
 ## Current Coverage
 

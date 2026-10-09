@@ -245,6 +245,16 @@ identifies a current service blocker.
 
 ### Maintenance Tasks
 
+- [x] Separate semantic candidate masks from CVAT review operations. Give marker validation,
+      packed arrays, dirt derivation, and complete pre-import verification one direct owner.
+      Preserve byte checks, candidate schema, stage commands, and CVAT write ordering. All 47
+      focused tests and 19 frozen candidate tests pass. All 12 function bodies match after
+      docstring and direct-owner normalization. Both reviews find no issues. Full formatting,
+      lint, build, and test checks pass with 4,694 main tests, 38 skips, and 148 isolated
+      Dagster tests. Explicit installed PostgreSQL server selection restores all 30 database
+      skips. The affected suites pass 49 tests with eight configured integration skips.
+      Document the server-directory setting for later aggregate runs.
+
 - [x] Separate semantic launcher Job construction from reconciliation. Give the five stage
       manifests and runtime input settings one direct owner. Preserve generated Jobs, pinned
       inputs, resources, stage ordering, and original worker specifications. All 35 focused
