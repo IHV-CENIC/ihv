@@ -1,25 +1,27 @@
-"""Collect Mac Studio archive host and state checks without alert or CLI policy."""
+"""Collect ordered archive checks and maintain host observations and audit caches.
+
+Compose runtime checks and persisted upload, backup, and audit checks have direct
+owners. This module checks restarts, disk use, and Nextcloud temporary files, then
+records restart observations for the next run without alert or CLI policy.
+"""
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
-import os
-from pathlib import Path
-import re
 import shutil
 import subprocess
 from typing import Any, Mapping
 
 from sensors.chirpstack.local_archive import watchdog_compose_checks
 from sensors.chirpstack.local_archive import watchdog_contracts
+from sensors.chirpstack.local_archive import watchdog_state_checks
 from sensors.chirpstack.local_archive.compose_commands import (
     compose_command as _compose_command,
 )
 from sensors.chirpstack.local_archive.nextcloud_temp_audit import (
     audit_nextcloud_temp_files as _audit_nextcloud_temp_files,
 )
-from common.json_helpers import load_json_object as _load_json_object_document
 from common.json_helpers import (
     write_json_object_atomically as _write_json_object_atomically,
 )
@@ -33,35 +35,6 @@ DISK_PATHS = {
     "postgres": "/var/lib/postgresql/data",
 }
 _UPLOAD_BISYNC_PROCESS_PATTERN = "/run-ihv-upload-bisync.sh"
-
-
-def _load_json_object(path: Path) -> dict[str, Any]:
-    """Read one optional JSON state file, treating any failure as no state.
-
-    A watchdog must keep checking even when its own state file is missing or corrupt,
-    so an unreadable file reports as empty rather than stopping the run.
-    """
-
-    try:
-        return _load_json_object_document(path)
-    except (OSError, ValueError):
-        return {}
-
-
-def _pid_is_alive(value: Any) -> bool:
-    """Return whether a positive process identifier still exists for this user."""
-
-    try:
-        pid = int(value)
-    except (TypeError, ValueError):
-        return False
-    if pid <= 0:
-        return False
-    try:
-        os.kill(pid, 0)
-    except OSError:
-        return False
-    return True
 
 
 def _upload_bisync_is_running() -> bool:
@@ -212,350 +185,33 @@ def _disk_check(
     )
 
 
-def _nightly_upload_check(
-    config: watchdog_contracts.WatchdogCheckConfig,
-    *,
-    now: datetime | None = None,
-) -> watchdog_contracts.CheckResult:
-    """Report failed or over-deadline nightly-upload state from the internal disk."""
-
-    path = config.nightly_upload_state_file
-    if not path.exists():
-        return watchdog_contracts.CheckResult(
-            name="nightly-upload",
-            ok=True,
-            summary="nightly upload has not published stage state yet",
-            details={"state_recorded": False},
-        )
-    payload = _load_json_object(path)
-    status = str(payload.get("status", ""))
-    stage = str(payload.get("stage", ""))
-    reason = str(payload.get("reason", ""))
-    started_at = str(payload.get("stage_started_at", ""))
-    try:
-        started = _parse_aware_rfc3339_utc(started_at)
-    except (TypeError, ValueError) as exc:
-        return watchdog_contracts.CheckResult(
-            name="nightly-upload",
-            ok=False,
-            summary=f"nightly upload state has an invalid stage timestamp: {exc}",
-            details={"status": status, "stage": stage, "error_type": type(exc).__name__},
-        )
-    observed_at = now or datetime.now(timezone.utc)
-    age_seconds = max(0.0, (observed_at - started).total_seconds())
-    maximum_age = (
-        config.nightly_upload_reconcile_max_age_seconds
-        if stage == "pre-upload-reconcile"
-        else config.nightly_upload_max_age_seconds
-    )
-    valid_status = status in {"running", "ok", "failing"}
-    process_alive = status != "running" or _pid_is_alive(payload.get("pid"))
-    ok = (
-        valid_status
-        and status != "failing"
-        and process_alive
-        and (status == "ok" or age_seconds <= maximum_age)
-    )
-    if not valid_status:
-        summary = f"nightly upload state has unsupported status {status!r}"
-    elif status == "failing":
-        summary = f"nightly upload failed during {stage}: {reason or 'no reason recorded'}"
-    elif status == "running" and not process_alive:
-        summary = (
-            f"nightly upload state says {stage} is running but pid "
-            f"{payload.get('pid', 'unknown')} is not active"
-        )
-    elif status == "running" and not ok:
-        summary = (
-            f"nightly upload stage {stage} has run {age_seconds:.1f}s "
-            f"(limit {maximum_age:.0f}s)"
-        )
-    else:
-        summary = (
-            f"nightly upload status={status}, stage={stage}, age={age_seconds:.1f}s, "
-            f"limit={maximum_age:.0f}s"
-        )
-    return watchdog_contracts.CheckResult(
-        name="nightly-upload",
-        ok=ok,
-        summary=summary,
-        details={
-            "status": status,
-            "stage": stage,
-            "reason": reason,
-            "stage_started_at": started_at,
-            "age_seconds": age_seconds,
-            "maximum_age_seconds": maximum_age,
-            "process_alive": process_alive,
-        },
-    )
-
-
-def _archive_backup_check(
-    config: watchdog_contracts.WatchdogCheckConfig,
-    *,
-    now: datetime | None = None,
-) -> watchdog_contracts.CheckResult:
-    """Report a failed or overdue encrypted archive backup."""
-
-    path = config.archive_backup_state_file
-    if not path.exists():
-        return watchdog_contracts.CheckResult(
-            name="archive-backup",
-            ok=False,
-            summary="encrypted archive backup has not published state",
-            details={"state_recorded": False},
-        )
-    payload = _load_json_object(path)
-    status = str(payload.get("status", ""))
-    if status == "failing":
-        exit_code = payload.get("exit_code")
-        return watchdog_contracts.CheckResult(
-            name="archive-backup",
-            ok=False,
-            summary=f"encrypted archive backup failed with exit code {exit_code}",
-            details={
-                "status": status,
-                "exit_code": exit_code,
-                "failed_at": payload.get("failed_at"),
-            },
-        )
-    if status != "ok":
-        return watchdog_contracts.CheckResult(
-            name="archive-backup",
-            ok=False,
-            summary=f"encrypted archive backup has unsupported status {status!r}",
-            details={"status": status},
-        )
-    completed_at = str(payload.get("completed_at", ""))
-    try:
-        completed = _parse_aware_rfc3339_utc(completed_at)
-    except (TypeError, ValueError) as exc:
-        return watchdog_contracts.CheckResult(
-            name="archive-backup",
-            ok=False,
-            summary=f"encrypted archive backup has an invalid completion time: {exc}",
-            details={"status": status, "completed_at": completed_at},
-        )
-    backup_file = payload.get("backup_file")
-    backup_bytes = payload.get("bytes")
-    sha256 = payload.get("sha256")
-    valid_receipt = (
-        isinstance(backup_file, str)
-        and backup_file.endswith(".dump.age")
-        and isinstance(backup_bytes, int)
-        and not isinstance(backup_bytes, bool)
-        and backup_bytes > 0
-        and isinstance(sha256, str)
-        and re.fullmatch(r"[0-9a-f]{64}", sha256) is not None
-    )
-    observed_at = now or datetime.now(timezone.utc)
-    age_seconds = (observed_at - completed).total_seconds()
-    future_dated = age_seconds < 0
-    ok = (
-        valid_receipt
-        and not future_dated
-        and age_seconds <= config.archive_backup_max_age_seconds
-    )
-    if not valid_receipt:
-        summary = "encrypted archive backup state has an incomplete success receipt"
-    elif future_dated:
-        summary = "encrypted archive backup completion time is in the future"
-    elif not ok:
-        summary = (
-            f"encrypted archive backup is {age_seconds:.1f}s old "
-            f"(limit {config.archive_backup_max_age_seconds:.0f}s)"
-        )
-    else:
-        summary = f"encrypted archive backup verified {age_seconds:.1f}s ago"
-    return watchdog_contracts.CheckResult(
-        name="archive-backup",
-        ok=ok,
-        summary=summary,
-        details={
-            "status": status,
-            "completed_at": completed_at,
-            "backup_file": backup_file,
-            "bytes": backup_bytes,
-            "sha256": sha256,
-            "age_seconds": age_seconds,
-            "maximum_age_seconds": config.archive_backup_max_age_seconds,
-        },
-    )
-
-
-def _companion_backup_check(
-    config: watchdog_contracts.WatchdogCheckConfig,
-    name: str,
-    *,
-    now: datetime | None = None,
-) -> watchdog_contracts.CheckResult:
-    """Check a core or service-state receipt from the same Mac backup directory."""
-
-    path = config.archive_backup_state_file.with_name(f"chirpstack-{name}-state.json")
-    if not path.exists():
-        return watchdog_contracts.CheckResult(
-            name=name,
-            ok=False,
-            summary=f"{name} has not published backup state",
-            details={"state_recorded": False},
-        )
-    payload = _load_json_object(path)
-    status = payload.get("status")
-    if status != "ok":
-        return watchdog_contracts.CheckResult(
-            name=name,
-            ok=False,
-            summary=f"{name} backup status is {status!r}",
-            details={"status": status, "exit_code": payload.get("exit_code")},
-        )
-    try:
-        completed = _parse_aware_rfc3339_utc(str(payload.get("completed_at", "")))
-    except (TypeError, ValueError):
-        completed = None
-    age_seconds = (
-        ((now or datetime.now(timezone.utc)) - completed).total_seconds()
-        if completed is not None
-        else None
-    )
-    files: object
-    if name == "core-backup":
-        file = payload.get("backup_file")
-        files = {
-            "core": {
-                "backup_file": file,
-                "bytes": payload.get("bytes"),
-                "sha256": payload.get("sha256"),
-            }
-        }
-        patterns = {"core": r"chirpstack-[0-9]{8}T[0-9]{6}Z\.dump\.age"}
-    else:
-        files = payload.get("backups")
-        patterns = {
-            "redis": r"redis-[0-9]{8}T[0-9]{6}Z\.rdb\.age",
-            "mosquitto": r"mosquitto-[0-9]{8}T[0-9]{6}Z\.db\.age",
-            "mosquitto_archive": r"mosquitto_archive-[0-9]{8}T[0-9]{6}Z\.db\.age",
-        }
-    receipt_ok = False
-    if isinstance(files, dict) and set(files) == set(patterns):
-        receipt_ok = True
-        for component, pattern in patterns.items():
-            entry = files[component]
-            if not isinstance(entry, dict):
-                receipt_ok = False
-                break
-            filename = entry.get("backup_file")
-            size = entry.get("bytes")
-            digest = entry.get("sha256")
-            if not (
-                isinstance(filename, str)
-                and re.fullmatch(pattern, filename) is not None
-                and isinstance(size, int)
-                and not isinstance(size, bool)
-                and size > 0
-                and isinstance(digest, str)
-                and re.fullmatch(r"[0-9a-f]{64}", digest) is not None
-            ):
-                receipt_ok = False
-                break
-    ok = (
-        receipt_ok
-        and age_seconds is not None
-        and 0 <= age_seconds <= config.archive_backup_max_age_seconds
-    )
-    return watchdog_contracts.CheckResult(
-        name=name,
-        ok=ok,
-        summary=(
-            f"{name} backup verified {age_seconds:.1f}s ago"
-            if ok and age_seconds is not None
-            else f"{name} backup receipt is incomplete or stale"
-        ),
-        details={
-            "status": status,
-            "completed_at": payload.get("completed_at"),
-            "age_seconds": age_seconds,
-            "maximum_age_seconds": config.archive_backup_max_age_seconds,
-            "receipt_complete": receipt_ok,
-        },
-    )
-
-
-def _checksum_audit_check(
-    config: watchdog_contracts.WatchdogCheckConfig,
-    *,
-    now: datetime | None = None,
-) -> watchdog_contracts.CheckResult:
-    """Report the independent weekly audit's failure, stall, or missing run."""
-
-    path = config.checksum_audit_state_file
-    if not path.exists():
-        return watchdog_contracts.CheckResult(
-            name="checksum-audit",
-            ok=False,
-            summary="checksum audit has not published state",
-            details={"state_recorded": False},
-        )
-    payload = _load_json_object(path)
-    status = str(payload.get("status", ""))
-    reason = str(payload.get("reason", ""))
-    started_at = str(payload.get("run_started_at", ""))
-    try:
-        started = _parse_aware_rfc3339_utc(started_at)
-    except (TypeError, ValueError) as exc:
-        return watchdog_contracts.CheckResult(
-            name="checksum-audit",
-            ok=False,
-            summary=f"checksum audit state has an invalid run timestamp: {exc}",
-            details={"status": status, "error_type": type(exc).__name__},
-        )
-    observed_at = now or datetime.now(timezone.utc)
-    age_seconds = max(0.0, (observed_at - started).total_seconds())
-    maximum_age = (
-        config.checksum_audit_run_max_age_seconds
-        if status == "running"
-        else config.checksum_audit_max_age_seconds
-    )
-    valid_status = status in {"running", "ok", "failing"}
-    process_alive = status != "running" or _pid_is_alive(payload.get("pid"))
-    ok = valid_status and status != "failing" and process_alive and age_seconds <= maximum_age
-    if not valid_status:
-        summary = f"checksum audit state has unsupported status {status!r}"
-    elif status == "failing":
-        summary = f"checksum audit failed: {reason or 'no reason recorded'}"
-    elif not process_alive:
-        summary = "checksum audit state says running but its process is not active"
-    elif age_seconds > maximum_age:
-        summary = f"checksum audit {status} for {age_seconds:.1f}s (limit {maximum_age:.0f}s)"
-    else:
-        summary = f"checksum audit status={status}, age={age_seconds:.1f}s"
-    return watchdog_contracts.CheckResult(
-        name="checksum-audit",
-        ok=ok,
-        summary=summary,
-        details={
-            "status": status,
-            "reason": reason,
-            "run_started_at": started_at,
-            "age_seconds": age_seconds,
-            "maximum_age_seconds": maximum_age,
-            "process_alive": process_alive,
-        },
-    )
-
-
 def _nextcloud_temp_file_check(
     config: watchdog_contracts.WatchdogCheckConfig,
     *,
     now: datetime | None = None,
 ) -> watchdog_contracts.CheckResult:
-    """Return a cached audit, treating missing or corrupt state as an empty cache."""
+    """Return a cached Nextcloud audit or scan and record a fresh observation.
+
+    Live nightly-upload and bisync processes defer the tree scan. Missing or corrupt
+    audit state acts as an empty cache. A fresh scan records owner-only state.
+
+    Args:
+        config: Upload state, Nextcloud tree, cache path, and audit thresholds.
+        now: Observation time. Defaults to the current UTC time.
+
+    Returns:
+        A named result with audit counts and cache status, or a deferral reason.
+        A scan failure returns a failed result. Confirmed orphaned chunks fail.
+
+    Raises:
+        OSError: If the fresh audit state cannot be written atomically.
+    """
 
     observed_at = now or datetime.now(timezone.utc)
-    upload_state = _load_json_object(config.nightly_upload_state_file)
-    if str(upload_state.get("status", "")).lower() == "running" and _pid_is_alive(
-        upload_state.get("pid")
-    ):
+    upload_state = watchdog_state_checks.load_state(config.nightly_upload_state_file)
+    if str(
+        upload_state.get("status", "")
+    ).lower() == "running" and watchdog_state_checks.pid_is_alive(upload_state.get("pid")):
         return watchdog_contracts.CheckResult(
             name="nextcloud-temp-files",
             ok=True,
@@ -574,7 +230,7 @@ def _nextcloud_temp_file_check(
             details={"deferred": True, "reason": "upload-bisync-active"},
         )
     state_path = config.nextcloud_temp_audit_state_file
-    payload = _load_json_object(state_path)
+    payload = watchdog_state_checks.load_state(state_path)
     cached = False
     checked_at = str(payload.get("checked_at", ""))
     try:
@@ -662,7 +318,7 @@ def collect_checks(
     """
 
     services = watchdog_compose_checks.inspect_services(config, runner)
-    previous = _load_json_object(config.observation_state_file)
+    previous = watchdog_state_checks.load_state(config.observation_state_file)
     snapshot = watchdog_compose_checks.database_snapshot(config, runner)
     restart_check, restart_counts, container_ids = _restart_check(services, previous)
     checks = [
@@ -692,11 +348,11 @@ def collect_checks(
             restart_check,
             _disk_check(config, runner),
             _nextcloud_temp_file_check(config),
-            _nightly_upload_check(config),
-            _archive_backup_check(config),
-            _companion_backup_check(config, "core-backup"),
-            _companion_backup_check(config, "service-state-backup"),
-            _checksum_audit_check(config),
+            watchdog_state_checks.nightly_upload_check(config),
+            watchdog_state_checks.archive_backup_check(config),
+            watchdog_state_checks.companion_backup_check(config, "core-backup"),
+            watchdog_state_checks.companion_backup_check(config, "service-state-backup"),
+            watchdog_state_checks.checksum_audit_check(config),
         ]
     )
     _write_json_object_atomically(

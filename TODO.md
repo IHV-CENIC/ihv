@@ -245,6 +245,19 @@ identifies a current service blocker.
 
 ### Maintenance Tasks
 
+- [x] Separate watchdog state checks from host checks. Upload deadlines, encrypted backup
+      receipts, checksum-audit state, and shared state reads have one direct owner. Preserve
+      check order, results, thresholds, process checks, and observation permissions. Move the
+      focused tests and include the new owner and initializer schema dependency in the
+      deployment bundle. All 49 focused tests and 400 frozen comparisons pass. Full lint,
+      build, and test checks pass with 4,696 main tests, eight existing skips, and 148 Dagster
+      tests.
+
+- [ ] Reassess repeated running-state validation in the watchdog upload and checksum-audit
+      checks before their next policy change. Keep distinct missing-state, deadline, and
+      completed-upload age policies. Consolidate only if a shared primitive reduces complexity
+      without hiding those policies.
+
 - [ ] Diagnose the transient October 8 CephFS WebDAV and Mac filesystem stalls. Public and
       direct Pod HEAD requests time out before later passing without a server or ingress
       change. PowerShell previously waits in `statfs`, and one direct file read times out.

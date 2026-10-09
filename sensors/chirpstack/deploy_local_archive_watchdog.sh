@@ -137,9 +137,11 @@ rsync -aR \
   -e "$rsync_ssh" \
   sensors/chirpstack/__init__.py \
   sensors/chirpstack/local_archive/__init__.py \
+  sensors/chirpstack/local_archive/schema.py \
   sensors/chirpstack/local_archive/compose_commands.py \
   sensors/chirpstack/local_archive/watchdog.py \
   sensors/chirpstack/local_archive/watchdog_checks.py \
+  sensors/chirpstack/local_archive/watchdog_state_checks.py \
   sensors/chirpstack/local_archive/watchdog_compose_checks.py \
   sensors/chirpstack/local_archive/watchdog_contracts.py \
   sensors/chirpstack/local_archive/nextcloud_temp_audit.py \

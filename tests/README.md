@@ -78,7 +78,8 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_chirpstack_history_probe.py`                        | confirmed and range-limited history probing                |
 | `test_chirpstack_history_recovery.py`                     | shared UTC, authenticated RPC, device, history contracts   |
 | `test_chirpstack_archive_watchdog_compose.py`             | receipt, QoS, backlog, broker, and snapshot checks         |
-| `test_chirpstack_archive_watchdog_checks.py`              | restart, disk, nightly upload, and Nextcloud audits        |
+| `test_chirpstack_archive_watchdog_checks.py`              | restart, disk, and Nextcloud audits                        |
+| `test_chirpstack_archive_watchdog_state.py`               | upload deadlines, backup receipts, and checksum audits     |
 | `test_chirpstack_archive_watchdog_runtime.py`             | watchdog command, heartbeat, and LaunchAgent contracts     |
 | `test_chirpstack_influx_token_sync.py`                    | integration command, policy, mutation, and rollback        |
 | `test_chirpstack_milesight_dr2_pilot.py`                  | DR2 profile, rollback, and ADR plugin contracts            |
@@ -420,11 +421,11 @@ transitions, and the deployed manifest with its staged harness assets. They shar
 `firing_alert()` fixture from `prometheus_alert_test_support.py`, so a test that changes one
 label shows exactly which label decides the outcome.
 
-The archive watchdog suites separate the three owners the watchdog runs through: the checks
-that read the Compose stack, the checks that read the host and its upload state, and the
-command that sends every result to the alert path. They share one watchdog configuration and
-one static command runner through `chirpstack_watchdog_test_support.py`, so every threshold a
-check reads stays in one place.
+The archive watchdog suites separate the owners the watchdog runs through: the checks that read
+the Compose stack, the host checks, the persisted-state checks, and the command that sends
+every result to the alert path. They share one watchdog configuration and one static command
+runner through `chirpstack_watchdog_test_support.py`, so every threshold a check reads stays in
+one place.
 
 The EM500-CO2 suites are split by the audit each one protects: the status readback probe with
 its resume path, the RF-loss window with the DR2 extension audit, and local history integrity

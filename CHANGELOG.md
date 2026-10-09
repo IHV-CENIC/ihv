@@ -2,6 +2,12 @@
 
 ## 2026-10-08
 
+- Separate persisted watchdog state checks from host checks. Give upload deadlines, encrypted
+  backup receipts, checksum audits, tolerant state reads, and process liveness one direct
+  owner. Move their tests and package the owner in the deployment bundle. Preserve check order,
+  result fields, thresholds, and private restart observations. Update the ChirpStack ownership
+  guide and test inventory.
+
 - Protect index checkpoints with atomic, synchronized writes and preserve the damaged nightly
   checkpoint before recovery. Include running init sidecars in pod resource records. Add
   database memory headroom through managed updates and parallelize full East Dagster receipt

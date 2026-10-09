@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+from collections import namedtuple
+from collections.abc import Sequence
 import json
 from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
 from urllib.request import Request
 
 import pytest
@@ -13,6 +19,7 @@ from sensors.chirpstack.local_archive import (
     watchdog_checks,
     watchdog_compose_checks,
     watchdog_contracts,
+    watchdog_state_checks,
 )
 from tests.chirpstack_watchdog_test_support import watchdog_config
 
@@ -250,6 +257,7 @@ def test_launchagent_and_deployer_contract() -> None:
     assert '"IHV_NEXTCLOUD_TEMP_AUDIT_INTERVAL_SECONDS": "21600"' in deployer
     assert '"IHV_NEXTCLOUD_TEMP_ORPHAN_AGE_SECONDS": "86400"' in deployer
     assert "sensors/chirpstack/local_archive/watchdog_checks.py" in deployer
+    assert "sensors/chirpstack/local_archive/watchdog_state_checks.py" in deployer
     assert "sensors/chirpstack/local_archive/watchdog_compose_checks.py" in deployer
     assert "sensors/chirpstack/local_archive/watchdog_contracts.py" in deployer
     assert "sensors/chirpstack/local_archive/compose_commands.py" in deployer
@@ -279,3 +287,145 @@ def test_launchagent_and_deployer_contract() -> None:
         "CommandExecutor",
         "WatchdogCheckConfig",
     ]
+
+
+def test_state_checks_have_one_direct_owner() -> None:
+    """Keep state policy out of the host collector and deploy both focused owners."""
+
+    for name in (
+        "load_state",
+        "pid_is_alive",
+        "nightly_upload_check",
+        "archive_backup_check",
+        "companion_backup_check",
+        "checksum_audit_check",
+    ):
+        assert callable(getattr(watchdog_state_checks, name))
+        assert not hasattr(watchdog_checks, name)
+    for name in (
+        "_load_json_object",
+        "_pid_is_alive",
+        "_nightly_upload_check",
+        "_archive_backup_check",
+        "_companion_backup_check",
+        "_checksum_audit_check",
+    ):
+        assert not hasattr(watchdog_checks, name)
+    for module in (watchdog_checks, watchdog_state_checks):
+        assert len(Path(module.__file__).read_text(encoding="utf-8").splitlines()) < 500
+
+
+def test_collector_preserves_order_and_private_restart_observations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Execute the composed checks in alert order and persist restart identity privately."""
+
+    config = watchdog_config(tmp_path)
+    services = {
+        service: {"Id": service, "RestartCount": 2, "State": {"Running": True}}
+        for service in watchdog_compose_checks.MONITORED_SERVICES
+    }
+    snapshot = {
+        "application_age_seconds": 10,
+        "gateway_age_seconds": 20,
+        "application_qos0_after_cutoff": 0,
+        "gateway_qos0_after_cutoff": 0,
+        "pending": 0,
+        "in_progress": 0,
+        "blocked": 0,
+        "outstanding": 0,
+        "oldest_outstanding_age_seconds": 0,
+    }
+    monkeypatch.setattr(watchdog_compose_checks, "inspect_services", lambda *_args: services)
+    monkeypatch.setattr(watchdog_compose_checks, "database_snapshot", lambda *_args: snapshot)
+    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: True)
+    DiskUsage = namedtuple("DiskUsage", "total used free")
+    monkeypatch.setattr(
+        watchdog_checks.shutil, "disk_usage", lambda _path: DiskUsage(100, 40, 60)
+    )
+
+    class Runner:
+        """Return the remaining bridge and disk command observations."""
+
+        def run(self, command: Sequence[str]) -> str:
+            """Keep bridge output separate from the container disk output."""
+            if "mosquitto_sub" in command:
+                return "1"
+            return "Filesystem Capacity\nvol 40%"
+
+    config.observation_state_file.write_text("{invalid", encoding="utf-8")
+    checks = watchdog_checks.collect_checks(config, Runner())
+    assert [check.name for check in checks] == [
+        "primary-broker-process",
+        "private-broker-process",
+        "archive-consumer-process",
+        "replay-worker-process",
+        "mqtt-bridge",
+        "application-receipt-freshness",
+        "gateway-receipt-freshness",
+        "post-rollout-qos",
+        "delivery-backlog",
+        "container-restarts",
+        "disk-utilization",
+        "nextcloud-temp-files",
+        "nightly-upload",
+        "archive-backup",
+        "core-backup",
+        "service-state-backup",
+        "checksum-audit",
+    ]
+    assert [check.ok for check in checks] == [True] * 13 + [False] * 4
+    assert checks[9].details["baseline"] is True
+    observations = json.loads(config.observation_state_file.read_text(encoding="utf-8"))
+    assert observations["version"] == 1
+    assert observations["restart_counts"] == {service: 2 for service in services}
+    assert observations["container_ids"] == {service: service for service in services}
+    assert config.observation_state_file.stat().st_mode & 0o777 == 0o600
+    assert config.observation_state_file.parent.stat().st_mode & 0o777 == 0o700
+    steady = watchdog_checks.collect_checks(config, Runner())
+    assert steady[9].ok and steady[9].details["baseline"] is False
+
+
+def test_declared_deployment_bundle_imports_without_repository_sources(tmp_path: Path) -> None:
+    """Import the shipped watchdog closure without a full checkout on the module path."""
+
+    deployer = (ROOT / "sensors/chirpstack/deploy_local_archive_watchdog.sh").read_text(
+        encoding="utf-8"
+    )
+    assets = re.findall(r"^  ((?:sensors|common|storage)/\S+) \\$", deployer, re.MULTILINE)
+    alert_assets = subprocess.run(
+        [
+            "bash",
+            "-c",
+            "source k8s/failure_logging_asset_paths.sh; failure_alert_asset_paths",
+        ],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=15,
+    ).stdout.splitlines()
+    bundle = tmp_path / "bundle"
+    for relative_path in set(assets + alert_assets):
+        destination = bundle / relative_path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / relative_path, destination)
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            "import sys; sys.path.insert(0, sys.argv[1]); "
+            "from sensors.chirpstack.local_archive import watchdog, watchdog_checks, "
+            "watchdog_state_checks; "
+            "assert watchdog_checks.watchdog_state_checks is watchdog_state_checks; "
+            "print('watchdog bundle ready')",
+            str(bundle),
+        ],
+        cwd=tmp_path,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.stdout.strip() == "watchdog bundle ready"
