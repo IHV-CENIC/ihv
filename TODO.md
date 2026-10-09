@@ -245,6 +245,20 @@ identifies a current service blocker.
 
 ### Maintenance Tasks
 
+- [x] Use the shared file digest owner in semantic launcher stages. Remove the duplicate
+      storage hash function and call the existing shared owner from media and candidate stages.
+      Preserve digests and file errors. Package the owner in the maintained image build
+      context. All 62 focused tests, 11 frozen digest and error comparisons, and 19 retained
+      function comparisons pass. Both reviews find no issues. The full aggregate passes
+      formatting, lint, build, 4,730 main tests, eight configured integration skips, and 148
+      isolated Dagster tests. Select the installed PostgreSQL server directory for database
+      tests.
+
+- [ ] Consolidate file digests in the standalone SAM3 derivation, canopy refinement, and YOLO
+      semantic trial scripts after packaging their dependencies. Each runs as one
+      ConfigMap-mounted file. Add the shared owner to those bundles before replacing their
+      local functions. Preserve direct script invocation and the existing Job settings.
+
 - [x] Separate semantic candidate masks from CVAT review operations. Give marker validation,
       packed arrays, dirt derivation, and complete pre-import verification one direct owner.
       Preserve byte checks, candidate schema, stage commands, and CVAT write ordering. All 47

@@ -12,9 +12,11 @@ from pathlib import Path
 import shutil
 import subprocess
 
+from common.file_hashes import sha256_file
+
 from yolo.semantic_launcher.contracts import OUTPUT_ROOT, output_prefix, validate_source_key
 from yolo.semantic_launcher.storage import BUCKET, client as _s3, read_json as _json
-from yolo.semantic_launcher.storage import sha256 as _sha256, write_json as _put_json
+from yolo.semantic_launcher.storage import write_json as _put_json
 
 SCRATCH = Path("/scratch/semantic-selfservice")
 WIDTH = 1536
@@ -67,6 +69,22 @@ def _source_frame_count(path: Path, ordinal: int, stream: dict) -> int:
 
 
 def _get_source(s3, identity: dict, identifier: str) -> Path:
+    """Reuse or download source bytes after checking their selected S3 identity.
+
+    Args:
+        s3: S3 client for length, ETag, and download operations.
+        identity: Selected key, ETag, and size, with an optional expected digest.
+        identifier: Scratch-directory identifier for the inspection or run.
+
+    Returns:
+        Checked local source path. Add its digest to ``identity`` in place.
+
+    Raises:
+        ValueError: If the source key, S3 identity, length, or expected digest differs.
+        OSError: If local source bytes cannot be inspected or hashed.
+
+    Compare S3 identity before and after materializing the local file.
+    """
     key = validate_source_key(identity["key"])
     obj = s3.head_object(Bucket=BUCKET, Key=key)
     if obj["ETag"] != identity["etag"] or obj["ContentLength"] != identity["size"]:
@@ -80,7 +98,7 @@ def _get_source(s3, identity: dict, identifier: str) -> Path:
     current = s3.head_object(Bucket=BUCKET, Key=key)
     if current["ETag"] != identity["etag"] or current["ContentLength"] != identity["size"]:
         raise ValueError("source object changed during download; inspect it again")
-    digest = _sha256(path)
+    digest = sha256_file(path)
     if expected := identity.get("sha256"):
         if digest != expected:
             raise ValueError("source download checksum differs from inspection")
@@ -179,7 +197,24 @@ def _segment_frame_count(path: Path) -> int:
 
 
 def _upload_checked(s3, path: Path, key: str, content_type: str) -> dict:
-    digest = _sha256(path)
+    """Hash and upload prepared bytes, then check the stored object length.
+
+    Args:
+        s3: S3 client for uploads and stored length checks.
+        path: Local prepared segment or review frame.
+        key: Destination key within ``BUCKET``.
+        content_type: Media type supplied to the upload.
+
+    Returns:
+        Manifest record with the key, local byte length, and local digest.
+
+    Raises:
+        ValueError: If the stored byte length differs from the local file.
+        OSError: If the local file cannot be hashed or inspected.
+
+    This checks remote length. Full verification later reads the stored bytes.
+    """
+    digest = sha256_file(path)
     size = path.stat().st_size
     s3.upload_file(str(path), BUCKET, key, ExtraArgs={"ContentType": content_type})
     if s3.head_object(Bucket=BUCKET, Key=key)["ContentLength"] != size:

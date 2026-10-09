@@ -107,9 +107,6 @@ sam3)
     ;;
 yolo26)
     cp -R "${root}/yolo/yolo26_shim" "${tmpdir}/context/yolo/yolo26_shim"
-    mkdir -p "${tmpdir}/context/common"
-    cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
-    cp "${root}/common/file_hashes.py" "${tmpdir}/context/common/file_hashes.py"
     ;;
 gateway)
     cp -R "${root}/yolo/serverless_gateway" "${tmpdir}/context/yolo/serverless_gateway"
@@ -122,6 +119,13 @@ semantic-launcher)
     cp -R "${root}/yolo/semantic_launcher" "${tmpdir}/context/yolo/semantic_launcher"
     ;;
 esac
+
+# Both runtimes import the same file digest owner from the staged package.
+if [[ "${CVAT_COMPONENT}" == "yolo26" || "${CVAT_COMPONENT}" == "semantic-launcher" ]]; then
+    mkdir -p "${tmpdir}/context/common"
+    cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
+    cp "${root}/common/file_hashes.py" "${tmpdir}/context/common/file_hashes.py"
+fi
 
 if [[ "${CVAT_COMPONENT}" == "sam3" || "${CVAT_COMPONENT}" == "yolo26" || "${CVAT_COMPONENT}" == "gateway" ]]; then
     cp "${root}/yolo/cvat_shim_routes.py" "${tmpdir}/context/yolo/cvat_shim_routes.py"

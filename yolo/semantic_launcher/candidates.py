@@ -16,9 +16,11 @@ from botocore.exceptions import ClientError
 import numpy as np
 import zstandard as zstd
 
+from common.file_hashes import sha256_file
+
 from yolo.semantic_launcher.contracts import GPU_LABELS, output_prefix
 from yolo.semantic_launcher.storage import BUCKET, client as s3_client, read_json as get_json
-from yolo.semantic_launcher.storage import sha256, write_json as put_json
+from yolo.semantic_launcher.storage import write_json as put_json
 
 HEIGHT = WIDTH = 1536
 PACKED_WIDTH = HEIGHT * WIDTH // 8
@@ -116,7 +118,7 @@ def checked_marker(
         raise ValueError(f"mask byte count mismatch: {data_key}")
     if download is not None:
         s3.download_file(BUCKET, data_key, str(download))
-        if sha256(download) != marker["sha256"]:
+        if sha256_file(download) != marker["sha256"]:
             raise ValueError(f"mask checksum mismatch: {data_key}")
     return marker
 
@@ -207,7 +209,7 @@ def derive_dirt() -> None:
             zstd.ZstdCompressor(level=6, threads=2).copy_stream(source, target)
         data_key = key.removesuffix(".json") + ".packed.npy.zst"
         size = compressed.stat().st_size
-        digest = sha256(compressed)
+        digest = sha256_file(compressed)
         s3.upload_file(str(compressed), BUCKET, data_key)
         if s3.head_object(Bucket=BUCKET, Key=data_key)["ContentLength"] != size:
             raise ValueError(f"dirt upload byte count mismatch: {data_key}")

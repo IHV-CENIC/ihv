@@ -18,7 +18,9 @@ read runtime settings from the Job owner directly.
 `semantic_launcher/candidates.py` owns candidate markers, packed-array reads, dirt derivation,
 and complete pre-import verification. `semantic_launcher/postprocess.py` dispatches derivation
 and owns CVAT task imports, resume checks, and sampled pixel readback. It verifies all prepared
-inputs before publishing the verification summary and making CVAT writes.
+inputs before publishing the verification summary and making CVAT writes. Both media and
+candidate stages hash files through `common/file_hashes.py`. The launcher Dockerfile and
+maintained build context include that shared owner.
 
 ## CVAT Cluster Deployment
 

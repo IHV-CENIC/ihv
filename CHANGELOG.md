@@ -2,6 +2,11 @@
 
 ## 2026-10-09
 
+- Use the shared streaming file digest owner in semantic launcher media and candidate stages.
+  Remove the duplicate storage function. Include the shared package in the Dockerfile and
+  maintained build context. Preserve file digests and read errors. Record the separate bundle
+  work needed before consolidating standalone historical scripts.
+
 - Separate semantic candidate validation and dirt derivation from CVAT review operations. Give
   markers, packed arrays, and full pre-import verification one direct owner. Preserve worker
   commands, candidate bytes, publication order, and sealed-task reuse. Document both owners and

@@ -35,6 +35,10 @@ indexed coordinate selection. All client operations are mocked.
 bits, publication order, reuse, and complete verification order. S3 operations use local fakes.
 These checks make no CVAT writes.
 
+`test_yolo_semantic_hashes.py` checks streamed digests, missing-file errors, and actual
+launcher and YOLO26 build contexts. It stops each build at archive creation before upload or
+cluster operations, then imports launcher stages from the extracted payload.
+
 ## Current Coverage
 
 This table indexes the principal suites. It is not a complete file listing, because a split

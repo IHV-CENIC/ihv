@@ -21,7 +21,8 @@ path.
 
 It streams file SHA-256 calculation for I360 source-attachment identity and YOLO26 checkpoint
 provenance/runtime validation. Both domains import the same lowercase hexadecimal digest owner.
-The Dagster, I360 MediaSDK, and YOLO26 shim image paths stage that dependency directly.
+The semantic launcher uses the same owner for prepared media and candidate arrays. The Dagster,
+I360 MediaSDK, YOLO26 shim, and semantic launcher image paths stage that dependency directly.
 
 ## `common.geographic_distance`
 
