@@ -30,6 +30,7 @@ To roll back, restore `docker-compose.yml.before-devstatus-fix` as the base Comp
 restart only `chirpstack` with the archive overlay. Disable SE0X status polling again if the
 old parser must run. Rollback does not undo database contents or the archive.
 
-See the [incident report](../packet-processing-defects-2026-09-09.md) for frequency,
-deployment, and verification evidence. Reapply or upstream this regression when upgrading
-ChirpStack.
+See the
+[incident report](../../../tmp/tasks/sensors/chirpstack/packet-processing-defects-2026-09-09.md)
+for frequency, deployment, and verification evidence. Reapply or upstream this regression when
+upgrading ChirpStack.

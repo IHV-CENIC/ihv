@@ -3,6 +3,11 @@
 This repository contains the operational code and planning documents for the Iron Horse
 Vineyard CENIC project.
 
+**[Open the map webapp](https://map-ihv-cenic.nrp-nautilus.io/)** ·
+[Field workspace](https://map-ihv-cenic.nrp-nautilus.io/field-capture) (sign-in required) ·
+[Map user guide](map/WEBAPP.md). See [ACCESS.md](ACCESS.md#choose-an-access-method) for project
+service links and access requirements.
+
 The main workstreams are:
 
 - map-first planning for a vineyard operations application
@@ -13,6 +18,31 @@ The main workstreams are:
 - a Sage forwarder that republishes decoded ChirpStack LoRaWAN measurements from the H02A node
 - an in-cluster media sorter that routes unsorted field media by vineyard block
 - Kubernetes-based Gaussian splatting and nerfstudio workflows
+
+## Service access
+
+| Service             | Link or setup guide                                                                                                                             | Access                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Map webapp          | [Open map](https://map-ihv-cenic.nrp-nautilus.io/)                                                                                              | Public viewing                                                                 |
+| Field workspace     | [Open workspace](https://map-ihv-cenic.nrp-nautilus.io/field-capture)                                                                           | Sign-in required                                                               |
+| ThingsBoard         | [Open ThingsBoard](https://tb.nrp-nautilus.io/) · [Service guide](sensors/thingsboard/README.md)                                                | Project account                                                                |
+| Public dashboards   | [Choose a dashboard](ACCESS.md#thingsboard-public-dashboards)                                                                                   | No account when routes work. Direct links returned HTTP 404 on October 9, 2026 |
+| InfluxDB            | [Open InfluxDB](https://nrp-thingsboard-influxdb.nrp-nautilus.io/) · [Service guide](sensors/influxdb/README.md)                                | Project account or scoped API token                                            |
+| Sensor readings API | [Measurements](https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/measurements) · [API guide](sensors/influxdb/public_api/README.md) | No account                                                                     |
+| PostGIS / pgSTAC    | [Tunnel and QGIS setup](map/QGIS.md)                                                                                                            | Approved read-only account and local tunnel                                    |
+| STAC HTTP catalog   | [Open catalog](https://map-ihv-cenic.nrp-nautilus.io/stac/)                                                                                     | Public reads                                                                   |
+| TimescaleDB         | [SQL workflow](sensors/dashboard/README.md#in-cluster-sensor-store-reconciliation)                                                              | Cluster access                                                                 |
+| ChirpStack          | [Open ChirpStack](http://137.164.38.253:8080/) · [Service guide](sensors/CHIRPSTACK.md)                                                         | Project account                                                                |
+| CVAT                | [Open CVAT](https://cvat-ihv-cenic.nrp-nautilus.io/) · [Annotation guide](yolo/README.md)                                                       | CVAT account                                                                   |
+| JupyterHub          | [Open JupyterHub](https://ihv-cenic.nrp-nautilus.io/) · [Notebook guide](notebooks/README.md)                                                   | Approved CILogon identity                                                      |
+| MCP                 | [Endpoint health](https://mcp-ihv-cenic.nrp-nautilus.io/health) · [Client guide](ACCESS.md#ihv-mcp-server)                                      | Project API key                                                                |
+| S3                  | [Endpoint](https://s3-west.nrp-nautilus.io/) · [Access guide](ACCESS.md#read-only-object-storage)                                               | Anonymous reads on documented prefixes                                         |
+| CephFS WebDAV       | [Open WebDAV](https://cephfs-ihv-cenic.nrp-nautilus.io/) · [Storage guide](storage/README.md)                                                   | Project credentials                                                            |
+| Dagster reports     | [Open reports](https://ihv-dagster-webdav.nrp-nautilus.io/) · [Map operations](map/README.md#quick-access)                                      | Project credentials                                                            |
+| Prometheus          | [Open Prometheus](https://prometheus.nrp-nautilus.io/) · [Monitoring guide](k8s/monitoring/README.md)                                           | Cluster monitoring access                                                      |
+| Coder               | [Endpoint](https://ihv-cenic-coder.nrp-nautilus.io/) · [Deployment guide](coder/README.md)                                                      | Application absent. HTTP 503 on October 9, 2026                                |
+
+Database services have setup links where no public browser endpoint exists.
 
 ## Repository Layout
 
@@ -37,7 +67,7 @@ The main workstreams are:
 - `metadata/` - capture-hardware reference tables and vendor SDK archives
 - `security/` - the credential-free evidence retained by the audits in `SECURITY.md`
 - `tests/` - first-party pytest coverage for shared helpers and operational behavior
-- `tmp/` - logs and historical data only; keep all code with its owner.
+- `tmp/` - task documents, logs, and retained evidence; keep executable code with its owner.
 
 ## Start Here
 
@@ -63,6 +93,14 @@ The main workstreams are:
 
 Project-level tracking lives in [TODO.md](TODO.md), and user-visible history lives in
 [CHANGELOG.md](CHANGELOG.md).
+
+## Documentation lifecycle
+
+Keep maintained setup, usage, architecture, and recovery guides with their project owner. Start
+task plans and execution notes in `tmp/tasks/<owner>/<task>/`. Promote reusable guidance to the
+project docs when behavior changes or a feature needs its own guide. Retain cited evidence with
+the task records. See the [document policy](tmp/README.md#task-documents) and
+[task record index](tmp/tasks/README.md).
 
 ## Shared JupyterHub Access
 

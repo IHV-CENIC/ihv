@@ -101,7 +101,7 @@ access and PostGIS boundary export. The guarded patch resumes its unchanged 01:0
 schedule. Its October 7 natural West run passes all 91 sets and report readback. Keep CVAT
 backend consumers paused because a paired fresh probe still fails to mount their Pacific claim.
 See the
-[current resume record](../../../storage/west-primary-file-migration.md#october-6-sorter-resume-and-paired-backend-check).
+[current resume record](../../../tmp/tasks/storage/west-primary-file-migration.md#october-6-sorter-resume-and-paired-backend-check).
 
 Keep the current holds until recovery is verified. Do not treat the healthy block replicas as
 CephFS recovery evidence. Require a fresh read-only file consumer to mount and complete bounded
@@ -113,5 +113,5 @@ settings first.
 Restore only the nine original one-replica Deployments and the five original active schedules
 when their dependencies are usable. Leave the import worker and SAM3 shim at zero unless there
 is separate demand. Archive definitions are evidence, not manifests to apply blindly. The
-[West migration plan](../../../storage/west-primary-file-migration.md) still requires complete
-source copies, verified destination bytes, and application acceptance before cutover.
+[West migration plan](../../../tmp/tasks/storage/west-primary-file-migration.md) still requires
+complete source copies, verified destination bytes, and application acceptance before cutover.

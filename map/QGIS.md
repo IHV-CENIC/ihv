@@ -1,5 +1,10 @@
 # QGIS access to the map PostGIS and STAC services
 
+**Service access:** [STAC catalog](https://map-ihv-cenic.nrp-nautilus.io/stac/) ·
+[PostGIS tunnel setup](#foreground-alternative) ·
+[QGIS connection fields](#configure-the-postgis-connection). PostGIS requires an approved
+read-only account and the local tunnel.
+
 This guide connects a local QGIS installation to the live map services in the `ihv-cenic`
 Kubernetes namespace. QGIS is the one production workflow that intrinsically needs a desktop
 database connection, so it uses one loopback PostGIS tunnel. The workstation LaunchAgent

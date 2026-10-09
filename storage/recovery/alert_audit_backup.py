@@ -213,7 +213,10 @@ def main() -> None:
         or os.environ.get("PGUSER") != "ihv_alert_audit"
     ):
         raise ValueError("Expected the independent audit role and verified PostgreSQL TLS")
-    if os.environ.get("PGHOST") != "ihv-alert-audit-postgres-rw.ihv-cenic.svc":
+    if os.environ.get("PGHOST") not in {
+        "ihv-alert-audit-postgres-rw.ihv-cenic.svc",
+        "ihv-alert-audit-postgres-east-rw.ihv-cenic.svc",
+    }:
         raise ValueError("Unexpected audit backup source")
     os.umask(0o077)
     started = datetime.now(UTC).isoformat()
@@ -258,6 +261,7 @@ def main() -> None:
             startedAt=started,
             completedAt=datetime.now(UTC).isoformat(),
             source="ihv-alert-audit-postgres",
+            sourceHost=os.environ["PGHOST"],
             snapshot=snapshot,
             bytes=archive.stat().st_size,
             sha256=checksum,

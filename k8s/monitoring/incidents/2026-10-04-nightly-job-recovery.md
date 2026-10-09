@@ -58,7 +58,7 @@ recovery, without proving the original node or storage fault.
 Keep the H4 failure and its unfinished product task. Recover its saved bounded-cache
 diagnostics before choosing another full conversion. The existing public COG remains intact.
 See the [H4 task](../../../map/TODO.md) and
-[recovery record](../../../map/DEC16_H4_COG_RECONCILIATION.md).
+[recovery record](../../../tmp/tasks/map/DEC16_H4_COG_RECONCILIATION.md).
 
 Old terminating Pods remain under their existing shutdown and writer-isolation holds. The
 failed WebDAV Pod exited 143 during the requested Pacific pause. It remains in deletion. The

@@ -75,9 +75,9 @@ normal short delivery queue; a transient ThingsBoard post-write check may need a
 The September 27 weekly checksum audit still reports `failing`, with a run start of 11:00:05
 UTC. Its sorted-tree path mismatch was traced to six July 3 files and aligned on September 28.
 The alignment has local and S3 inventory and SHA-256 evidence in
-[the checksum review](../../../storage/CHECKSUM_AUDIT_20260927.md). That proves the targeted
-repair, while the scheduled full audit has not passed again. Preserve the failed state and
-alert until a full scheduled or equivalent content audit succeeds. Keep this check distinct
+[the checksum review](../../../tmp/tasks/storage/CHECKSUM_AUDIT_20260927.md). That proves the
+targeted repair, while the scheduled full audit has not passed again. Preserve the failed state
+and alert until a full scheduled or equivalent content audit succeeds. Keep this check distinct
 from the ThingsBoard delivery backlog. The prior full audit read 3.092 TiB from the raw tree
 and ran about 20 hours. A Tailscale file move is active, so do not start another full disk and
 network read during that move.
@@ -91,4 +91,4 @@ yet. Keep the independent alert until that result and its raw and sorted reports
 On September 29, that audit finished with `status=ok` and launchd exit status 0. Its full raw
 and sorted reports contain 506,094 and 242,892 matches, with zero differences. The September 30
 cluster deadman reported a healthy heartbeat and no failed checks. See the
-[full audit evidence](../../../storage/CHECKSUM_AUDIT_20260927.md#full-audit-after-path-alignment).
+[full audit evidence](../../../tmp/tasks/storage/CHECKSUM_AUDIT_20260927.md#full-audit-after-path-alignment).

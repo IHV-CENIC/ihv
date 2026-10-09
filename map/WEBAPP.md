@@ -1,5 +1,9 @@
 # IHV-CENIC Map Web Application
 
+- **[Open the map webapp](https://map-ihv-cenic.nrp-nautilus.io/)**
+- [Open the field workspace](https://map-ihv-cenic.nrp-nautilus.io/field-capture). Sign in to
+  use it.
+
 ## Purpose and audience
 
 The IHV-CENIC map is the day-to-day spatial workspace for vineyard operators, field managers,
@@ -18,10 +22,10 @@ workspace is an account-scoped capture surface for notes, tracks, and media.
 
 ## Entry points and access
 
-| Surface         | Route            | Sign-in | What it is for                                                                         |
-| --------------- | ---------------- | ------- | -------------------------------------------------------------------------------------- |
-| Public map      | `/`              | No      | Explore published map layers and voluntarily public Scout records.                     |
-| Field workspace | `/field-capture` | Yes     | Create and manage the signed-in user's field notes, Scout sessions, tracks, and media. |
+| Surface         | Route                                                                 | Sign-in | What it is for                                                         |
+| --------------- | --------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------- |
+| Public map      | [Open map](https://map-ihv-cenic.nrp-nautilus.io/)                    | No      | Explore published layers and Scout records shared publicly.            |
+| Field workspace | [Open workspace](https://map-ihv-cenic.nrp-nautilus.io/field-capture) | Yes     | Create and manage your field notes, Scout sessions, tracks, and media. |
 
 The public map never needs a field-workspace account. If an expired or stale sign-in session is
 present in the browser, public catalog, imagery, boundary, and sensor requests still load

@@ -82,7 +82,7 @@ pause. Successful monitoring probes do not establish filesystem recovery.
 
 Keep the parent placement task in progress until the remaining node reviews and natural sorter
 and sync execution checks pass. See the
-[placement record](../../../storage/west-compute-preference-2026-10-01.md) and
+[placement record](../../../tmp/tasks/storage/west-compute-preference-2026-10-01.md) and
 [file winddown](2026-10-04-pacific-cephfs-winddown.md).
 
 Private definitions, logs, inventories, events, cleanup records, and the immutable baseline are

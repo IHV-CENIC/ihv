@@ -1,5 +1,9 @@
 # IHV-CENIC Map Architecture
 
+**Service access:** [Map webapp](https://map-ihv-cenic.nrp-nautilus.io/) ·
+[STAC catalog](https://map-ihv-cenic.nrp-nautilus.io/stac/) · [PostGIS and QGIS setup](QGIS.md)
+· [InfluxDB](https://nrp-thingsboard-influxdb.nrp-nautilus.io/).
+
 ## Scope and current-state rule
 
 This is the implementation and operations guide for the map stack. It describes the components
@@ -149,9 +153,9 @@ mount, and browser cache are operational replicas or views and must not be treat
 independent sources of truth.
 
 Dagster service startup isolation is deployed and verified in
-[the rollout record](../storage/dagster-startup-isolation.md). The webserver and daemon use
-local scratch space, PostgreSQL state, and S3 compute logs in the new configuration. Worker
-PVCs and historical logs remain on Central until their separate migration is verified.
+[the rollout record](../tmp/tasks/storage/dagster-startup-isolation.md). The webserver and
+daemon use local scratch space, PostgreSQL state, and S3 compute logs in the new configuration.
+Worker PVCs and historical logs remain on Central until their separate migration is verified.
 
 ## Ingestion and publication pipeline
 

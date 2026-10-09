@@ -1,5 +1,11 @@
 # Access IHV Project Data
 
+**Service links:** [ThingsBoard](https://tb.nrp-nautilus.io/) ·
+[InfluxDB](https://nrp-thingsboard-influxdb.nrp-nautilus.io/) ·
+[Map](https://map-ihv-cenic.nrp-nautilus.io/) ·
+[STAC](https://map-ihv-cenic.nrp-nautilus.io/stac/) · [PostGIS setup](map/QGIS.md) ·
+[Full service directory](README.md#service-access).
+
 This guide covers how an external user can view or query the Iron Horse Vineyard project data.
 It explains the main access paths and links to detailed project documents.
 
@@ -103,7 +109,10 @@ See [Map Web Application](map/WEBAPP.md) for controls and supported layers.
 
 ## ThingsBoard public dashboards
 
-These dashboards open without a project account:
+These dashboards are configured for anonymous viewing. On October 9, 2026, all three direct
+links returned HTTP 404 through both ThingsBoard origins. Anonymous dashboard access needs
+route repair. The [ThingsBoard entry page](https://tb.nrp-nautilus.io/) still loads for tenant
+sign-in.
 
 - [PurpleAir](http://thingsboard.nrp-nautilus.io:8080/dashboard/09f51bc0-8f75-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f)
   shows local air-quality measurements.

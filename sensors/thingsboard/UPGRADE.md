@@ -1,5 +1,9 @@
 # ThingsBoard Upgrade Runbook
 
+**[Open ThingsBoard](https://tb.nrp-nautilus.io/)** ·
+[Public dashboards](../../ACCESS.md#thingsboard-public-dashboards). Sign in with a project
+account for tenant access.
+
 This runbook records the `nrp-thingsboard` deployment's move from ThingsBoard CE 4.2.1 to
 4.3.1.3. The earlier cloned-database rehearsal did not upgrade production. The production
 cutover completed on 2026-08-21. The operator paused the unchanged 4.2.1 application. Its

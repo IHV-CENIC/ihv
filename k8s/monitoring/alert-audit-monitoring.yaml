@@ -93,8 +93,12 @@ spec:
         - alert: IHVAlertAuditMirrorDisconnected
           expr: >-
             max by (namespace, ihv_audit_region) (
-              (cnpg_pg_replication_is_wal_receiver_up{namespace="ihv-cenic",service="ihv-alert-audit-postgres-east-metrics",ihv_audit_region="east"} != 1)
-              or absent(cnpg_pg_replication_is_wal_receiver_up{namespace="ihv-cenic",service="ihv-alert-audit-postgres-east-metrics",ihv_audit_region="east"})
+              ((cnpg_pg_replication_is_wal_receiver_up{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"} != 1) and on (namespace, ihv_audit_region) (cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"} == 1))
+              or ((cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"} == 1) unless on (namespace, ihv_audit_region) cnpg_pg_replication_is_wal_receiver_up{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"})
+              or absent(cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service="ihv-alert-audit-postgres-metrics",ihv_audit_region="west"})
+              or absent(cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service="ihv-alert-audit-postgres-east-metrics",ihv_audit_region="east"})
+              or ((cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"} != 0) and (cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"} != 1))
+              or (max by (namespace, ihv_audit_region) (cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"}) and on (namespace) ((sum by (namespace) (max by (namespace, ihv_audit_region) (cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"})) != 1) and on (namespace) (count by (namespace) (max by (namespace, ihv_audit_region) (cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"})) == 2)))
             )
           for: 2m
           labels:
@@ -102,16 +106,16 @@ spec:
             severity: critical
             team: ihv
           annotations:
-            summary: Independent East audit replication is unverified
+            summary: Independent audit replication is unverified
             description: >-
-              The East WAL receiver is stopped or its metric is missing for two minutes.
-              West can still accept audit writes. Possible history loss grows during the
-              outage. Check replication and connectivity before recovery.
+              The {{ $labels.ihv_audit_region }} mirror receiver or its metric is unverified for
+              two minutes. Missing, invalid, or ambiguous roles also fail this check.
+              Confirm writer ownership and replication before recovery. Preserve claims.
         - alert: IHVAlertAuditReplicaLag
           expr: >-
             max by (namespace, ihv_audit_region) (
-              (cnpg_pg_replication_lag{namespace="ihv-cenic",service="ihv-alert-audit-postgres-east-metrics",ihv_audit_region="east"} > 60)
-              or absent(cnpg_pg_replication_lag{namespace="ihv-cenic",service="ihv-alert-audit-postgres-east-metrics",ihv_audit_region="east"})
+              ((cnpg_pg_replication_lag{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"} > 60) and on (namespace, ihv_audit_region) (cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"} == 1))
+              or ((cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"} == 1) unless on (namespace, ihv_audit_region) cnpg_pg_replication_lag{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"})
             )
           for: 5m
           labels:
@@ -119,11 +123,11 @@ spec:
             severity: critical
             team: ihv
           annotations:
-            summary: Independent East audit replay lag exceeds its warning threshold
+            summary: Independent audit mirror replay lag exceeds its warning threshold
             description: >-
-              East replay lag exceeds 60 seconds or its lag metric is missing for five
-              minutes. Check the receiver and replay position. This threshold does not
-              impose a data-loss limit or make West commits wait for East.
+              The {{ $labels.ihv_audit_region }} mirror replay lag exceeds 60 seconds, or its lag
+              metric is missing for five minutes. Check roles, the receiver, and replay.
+              This threshold does not impose a data-loss limit or delay writer commits.
         - alert: IHVAlertAuditWALSpaceUnverified
           expr: >-
             (

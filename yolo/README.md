@@ -1,5 +1,9 @@
 # YOLO - Precision Viticulture Vision Workflow
 
+**[Open CVAT](https://cvat-ihv-cenic.nrp-nautilus.io/)** ·
+[Dense video launcher](https://cvat-ihv-cenic.nrp-nautilus.io/dense-video/). Sign in with a
+CVAT account.
+
 Deployed CVAT services and the maintained vineyard semantic-to-instance annotation workflow.
 
 For the proposed capture-to-report roadmap and example training layouts, see
@@ -48,7 +52,7 @@ The deployment uses [k8s/cvat-values.yaml](k8s/cvat-values.yaml) for the chart o
 `100Gi` RWX on `rook-cephfs-pacific` so the CVAT server and worker pods can share uploaded
 data. The `ihv-data-cephfs-west-v1` claim is also mounted read-only at the CVAT server-file
 path. Backend file consumers remain paused for source recovery. Follow the
-[migration record](../storage/west-primary-file-migration.md) for backend cutover and
+[migration record](../tmp/tasks/storage/west-primary-file-migration.md) for backend cutover and
 application acceptance. Current source media is under `/ihv-s3/IHV_UPLOAD/_unsorted/` or
 `/ihv-s3/IHV/SORTED/`. Use the matching S3 cloud storage for a new task. The sorted July I360
 source is
@@ -530,8 +534,8 @@ TypeScript check and production build. The existing user-menu plugin remains ins
 both the `sam3` and `semantic-frontend` components with
 [`scripts/build_cvat_runtime_image_in_k8s.sh`](scripts/build_cvat_runtime_image_in_k8s.sh)
 before deployment. A UI refresh alone cannot add the backend capability. See the
-[October 9 acceptance record](SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.md) for the deployed
-images, GPU and production API checks, and the open native browser check.
+[October 9 acceptance record](../tmp/tasks/yolo/SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.md) for
+the deployed images, GPU and production API checks, and the open native browser check.
 
 When the session is finished, release the GPU and verify that CVAT still responds:
 

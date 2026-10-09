@@ -20,6 +20,19 @@ def _documents(name: str) -> list[dict[str, Any]]:
     return list(yaml.safe_load_all((DIRECTORY / name).read_text()))
 
 
+def test_connection_owner_has_only_verified_writer_transport_settings() -> None:
+    """Keep one mutable writer host without copying credentials into public settings."""
+    config = _documents("alert-audit-connection.yaml")[0]
+    assert config["metadata"]["name"] == "ihv-alert-audit-connection"
+    assert config["data"] == {
+        "host": "ihv-alert-audit-postgres-rw.ihv-cenic.svc",
+        "port": "5432",
+        "sslmode": "verify-full",
+        "sslrootcert": "/postgres-ca/tls.crt",
+    }
+    assert not config.get("immutable", False)
+
+
 def test_audit_database_has_fresh_claims_and_no_map_replication() -> None:
     """Keep the new audit writer separate from Map data and ownership."""
     certificate, cluster = _documents("alert-audit-postgres.yaml")
@@ -123,11 +136,16 @@ def test_audit_receiver_is_internal_and_uses_only_its_database_identity() -> Non
     }
     for container in pod["containers"] + pod["initContainers"]:
         environment = {entry["name"]: entry for entry in container["env"]}
-        assert environment["SENSOR_INGESTION_POSTGRES_HOST"]["value"] == (
-            "ihv-alert-audit-postgres-rw.ihv-cenic.svc"
-        )
-        assert environment["PGSSLMODE"]["value"] == "verify-full"
-        assert environment["PGSSLROOTCERT"]["value"] == "/postgres-ca/tls.crt"
+        for variable, key in {
+            "SENSOR_INGESTION_POSTGRES_HOST": "host",
+            "SENSOR_INGESTION_POSTGRES_PORT": "port",
+            "PGSSLMODE": "sslmode",
+            "PGSSLROOTCERT": "sslrootcert",
+        }.items():
+            assert environment[variable]["valueFrom"] == {
+                "configMapKeyRef": {"name": "ihv-alert-audit-connection", "key": key}
+            }
+            assert "value" not in environment[variable]
         assert environment["SENSOR_INGESTION_POSTGRES_PASSWORD"]["valueFrom"][
             "secretKeyRef"
         ] == {"name": "ihv-alert-audit-postgres-app", "key": "password"}
@@ -203,12 +221,23 @@ def test_new_placements_are_registered_and_follow_owned_profiles() -> None:
         ("MirrorDisconnected", "receiver", "east", "0+0x10", "3m", True),
         ("MirrorDisconnected", "receiver", "east", None, "3m", True),
         ("MirrorDisconnected", "receiver", "east", "0+0x2 1+0x7", "7m", False),
+        ("MirrorDisconnected", "receiver", "west", "1+0x10", "7m", False),
+        ("MirrorDisconnected", "receiver", "west", "0+0x10", "1m", False),
+        ("MirrorDisconnected", "receiver", "west", "0+0x10", "3m", True),
+        ("MirrorDisconnected", "receiver", "west", None, "3m", True),
+        ("MirrorDisconnected", "receiver", "west", "0+0x2 1+0x7", "7m", False),
         ("ReplicaLag", "lag", "east", "0+0x10", "7m", False),
         ("ReplicaLag", "lag", "east", "60+0x10", "7m", False),
         ("ReplicaLag", "lag", "east", "61+0x10", "4m", False),
         ("ReplicaLag", "lag", "east", "61+0x10", "6m", True),
         ("ReplicaLag", "lag", "east", None, "6m", True),
         ("ReplicaLag", "lag", "east", "61+0x3 0+0x6", "7m", False),
+        ("ReplicaLag", "lag", "west", "0+0x10", "7m", False),
+        ("ReplicaLag", "lag", "west", "60+0x10", "7m", False),
+        ("ReplicaLag", "lag", "west", "61+0x10", "4m", False),
+        ("ReplicaLag", "lag", "west", "61+0x10", "6m", True),
+        ("ReplicaLag", "lag", "west", None, "6m", True),
+        ("ReplicaLag", "lag", "west", "61+0x3 0+0x6", "7m", False),
         ("WALSpaceUnverified", "available", "west", "30+0x10", "7m", False),
         ("WALSpaceUnverified", "available", "west", "29+0x10", "4m", False),
         ("WALSpaceUnverified", "available", "west", "29+0x10", "6m", True),
@@ -251,15 +280,19 @@ def test_audit_reliability_with_real_prometheus(
                 f"kubelet_volume_stats_{field}_bytes{{{claim_labels}}}",
                 default,
             )
-        if location == "east":
-            series["receiver", location] = (
-                f"cnpg_pg_replication_is_wal_receiver_up{{{labels}}}",
-                "1+0x10",
-            )
-            series["lag", location] = (
-                f"cnpg_pg_replication_lag{{{labels}}}",
-                "0+0x10",
-            )
+        mirror = region if metric in {"receiver", "lag"} else "east"
+        series["role", location] = (
+            f"cnpg_pg_replication_in_recovery{{{labels}}}",
+            "1+0x10" if location == mirror else "0+0x10",
+        )
+        series["receiver", location] = (
+            f"cnpg_pg_replication_is_wal_receiver_up{{{labels}}}",
+            "1+0x10" if location == mirror else "0+0x10",
+        )
+        series["lag", location] = (
+            f"cnpg_pg_replication_lag{{{labels}}}",
+            "0+0x10",
+        )
     changed_series, _ = series[metric, region]
     if values is None:
         del series[metric, region]
@@ -290,6 +323,19 @@ def test_audit_reliability_with_real_prometheus(
         if fires
         else []
     )
+    _replay_rule(tmp_path, rule, inputs, expected, eval_time)
+
+
+def _replay_rule(
+    tmp_path: Path,
+    rule: dict[str, Any],
+    inputs: list[dict[str, str]],
+    expected: list[dict[str, Any]],
+    eval_time: str,
+) -> None:
+    """Run the maintained alert with explicit samples and expected Prometheus results."""
+    promtool = shutil.which("promtool")
+    assert promtool is not None, "promtool is required for audit alert verification"
     rules = tmp_path / "rules.yaml"
     rules.write_text(yaml.safe_dump({"groups": [{"name": "audit", "rules": [rule]}]}))
     replay = tmp_path / "replay.yaml"
@@ -318,3 +364,86 @@ def test_audit_reliability_with_real_prometheus(
         [promtool, "test", "rules", str(replay)], capture_output=True, text=True, timeout=30
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(
+    "west_role,east_role,eval_time,expected_regions",
+    [
+        ("0+0x10", "1+0x10", "7m", []),
+        ("1+0x10", "0+0x10", "7m", []),
+        (None, "1+0x10", "1m", []),
+        (None, "1+0x10", "3m", ["west"]),
+        ("0+0x10", None, "3m", ["east"]),
+        ("0+0x10", "0+0x10", "3m", ["west", "east"]),
+        ("1+0x10", "1+0x10", "3m", ["west", "east"]),
+        ("0+0x10", "2+0x10", "3m", ["west", "east"]),
+        ("0+0x10", "0+0x2 1+0x7", "7m", []),
+    ],
+)
+def test_mirror_alert_rejects_unknown_roles_without_requiring_writer_receivers(
+    tmp_path: Path,
+    west_role: str | None,
+    east_role: str | None,
+    eval_time: str,
+    expected_regions: list[str],
+) -> None:
+    """Require known exclusive roles while allowing a healthy writer with no WAL receiver."""
+    rule = next(
+        x
+        for x in _documents("alert-audit-monitoring.yaml")[-1]["spec"]["groups"][0]["rules"]
+        if x["alert"] == "IHVAlertAuditMirrorDisconnected"
+    )
+    inputs = []
+    for region, role in (("west", west_role), ("east", east_role)):
+        database = "ihv-alert-audit-postgres" + ("-east" if region == "east" else "")
+        labels = (
+            f'namespace="ihv-cenic",ihv_audit_region="{region}",service="{database}-metrics"'
+        )
+        if role is not None:
+            inputs.append(
+                {"series": f"cnpg_pg_replication_in_recovery{{{labels}}}", "values": role}
+            )
+            if role.startswith("1+"):
+                inputs.append(
+                    {
+                        "series": f"cnpg_pg_replication_is_wal_receiver_up{{{labels}}}",
+                        "values": "1+0x10",
+                    }
+                )
+    # The recovery case needs a receiver once its East role becomes a mirror.
+    if east_role == "0+0x2 1+0x7":
+        inputs.append(
+            {
+                "series": (
+                    'cnpg_pg_replication_is_wal_receiver_up{namespace="ihv-cenic",'
+                    'ihv_audit_region="east",service="ihv-alert-audit-postgres-east-metrics"}'
+                ),
+                "values": "0+0x2 1+0x7",
+            }
+        )
+    inputs.append(
+        {
+            "series": (
+                'cnpg_pg_replication_in_recovery{namespace="other",ihv_audit_region="west",'
+                'service="ihv-alert-audit-postgres-metrics"}'
+            ),
+            "values": "0+0x10",
+        }
+    )
+    expected = []
+    for region in expected_regions:
+        annotations = {
+            k: v.replace("{{ $labels.ihv_audit_region }}", region)
+            for k, v in rule["annotations"].items()
+        }
+        expected.append(
+            {
+                "exp_labels": {
+                    **rule["labels"],
+                    "namespace": "ihv-cenic",
+                    "ihv_audit_region": region,
+                },
+                "exp_annotations": annotations,
+            }
+        )
+    _replay_rule(tmp_path, rule, inputs, expected, eval_time)

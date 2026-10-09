@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ihv-alert-audit-connection
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+data:
+  host: ihv-alert-audit-postgres-rw.ihv-cenic.svc
+  port: "5432"
+  sslmode: verify-full
+  sslrootcert: /postgres-ca/tls.crt

@@ -61,7 +61,8 @@ The temporary ciphertext and restore containers are gone. These local files are 
 durable backup. Use the stored encrypted copies and the separate recovery identity for an
 actual restore.
 
-An [isolated application check](chirpstack-application-recovery-2026-09-29.md) then started the
-matching ChirpStack image with this East core dump and the East Redis and broker files. Its
-authenticated API read returned 11 applications and matched an eight-device database count. The
-check did not test a West outage or original MQTT session continuity.
+An
+[isolated application check](../../tmp/tasks/storage/recovery/chirpstack-application-recovery-2026-09-29.md)
+then started the matching ChirpStack image with this East core dump and the East Redis and
+broker files. Its authenticated API read returned 11 applications and matched an eight-device
+database count. The check did not test a West outage or original MQTT session continuity.

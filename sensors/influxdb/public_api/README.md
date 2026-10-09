@@ -1,5 +1,10 @@
 # Anonymous InfluxDB sensor API
 
+**Public API:**
+[Measurements](https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/measurements) ·
+[Sample readings](https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/readings?measurement=temperature&limit=10).
+No account or token is needed.
+
 This API reads the `ihv` bucket on the InfluxDB standby. It requires no client account or
 token. It has no fallback to the primary. It returns JSON through two GET endpoints:
 

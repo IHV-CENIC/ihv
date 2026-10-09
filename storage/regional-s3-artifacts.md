@@ -130,7 +130,7 @@ backend requests. No object or version is changed by these probes.
 
 The retained Dagster East scheduled copy and its independent 91,688-file byte check passed in
 the
-[October 7 copy qualification](dagster-startup-isolation.md#october-7-scheduled-copy-qualification).
+[October 7 copy qualification](../tmp/tasks/storage/dagster-startup-isolation.md#october-7-scheduled-copy-qualification).
 That record proves its published receipt. The next active Dagster copy remains running. This
 check does not claim the earliest successful run across missing historical logs.
 
@@ -160,4 +160,4 @@ and older disposable versions pass. A separate West client writes and reads duri
 All six disposable versions are absent after guarded cleanup. This closes the client outage
 read test. The broad report copy and production failover remain open. Central self-redirects
 remain a maintenance task. See the
-[client outage record](recovery/regional-s3-read-drill-2026-10-09.md).
+[client outage record](../tmp/tasks/storage/recovery/regional-s3-read-drill-2026-10-09.md).

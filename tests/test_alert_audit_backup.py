@@ -3,13 +3,95 @@
 from __future__ import annotations
 
 import io
+import json
 from pathlib import Path
 import subprocess
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 
 from storage.recovery import alert_audit_backup as backup
+
+
+def _configure_source(monkeypatch, region: str, source: str) -> None:
+    """Set the shared audit connection prerequisites for an entrypoint test."""
+    for name, value in {
+        "BACKUP_REGION": region,
+        "PGHOST": source,
+        "PGSSLMODE": "verify-full",
+        "PGDATABASE": "ihv_alert_audit",
+        "PGUSER": "ihv_alert_audit",
+    }.items():
+        monkeypatch.setenv(name, value)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "ihv-alert-audit-postgres-rw.ihv-cenic.svc",
+        "ihv-alert-audit-postgres-east-rw.ihv-cenic.svc",
+    ],
+)
+def test_main_accepts_each_declared_writer_before_capture(monkeypatch, source: str) -> None:
+    """Permit either declared writer without attempting SQL or object publication."""
+    _configure_source(monkeypatch, "east", source)
+    monkeypatch.setattr(backup.os, "umask", lambda _: 0o022)
+
+    def stop_before_capture(**_: Any) -> None:
+        """Stop after configuration checks and before any capture side effect."""
+        raise RuntimeError("capture boundary reached")
+
+    monkeypatch.setattr(backup.tempfile, "TemporaryDirectory", stop_before_capture)
+    with pytest.raises(RuntimeError, match="capture boundary reached"):
+        backup.main()
+
+
+@pytest.mark.parametrize("source", ["", "map-postgis-east-rw.ihv-cenic.svc", "other.invalid"])
+def test_main_rejects_an_undeclared_source_before_capture(monkeypatch, source: str) -> None:
+    """Reject another database even when its user and TLS settings look valid."""
+    _configure_source(monkeypatch, "west", source)
+    with pytest.raises(ValueError, match="Unexpected audit backup source"):
+        backup.main()
+
+
+@pytest.mark.parametrize("region", ["west", "east"])
+@pytest.mark.parametrize(
+    "connection_state", [(False, False, True), (True, False, True), (False, True, True)]
+)
+def test_capture_requires_writer_and_records_source_host(
+    monkeypatch, capsys, region: str, connection_state: tuple[bool, bool, bool]
+) -> None:
+    """Reject a mirror or superuser before export and record the accepted writer host."""
+    source = "ihv-alert-audit-postgres" + ("-east" if region == "east" else "")
+    source += "-rw.ihv-cenic.svc"
+    _configure_source(monkeypatch, region, source)
+    monkeypatch.setattr(backup.os, "umask", lambda _: 0o022)
+    connection = MagicMock()
+    cursor = connection.cursor.return_value.__enter__.return_value
+    cursor.fetchone.side_effect = [connection_state, ("snapshot",)]
+    monkeypatch.setattr(backup.psycopg2, "connect", lambda **_: connection)
+    monkeypatch.setattr(backup, "table_fingerprints", lambda _: {"tables": []})
+    export = MagicMock(side_effect=lambda _s, _r, destination: destination.write_bytes(b"age"))
+    monkeypatch.setattr(backup, "encrypt_dump", export)
+    monkeypatch.setattr(backup.boto3, "client", lambda *_, **__: None)
+    publication = MagicMock(side_effect=lambda _c, _a, receipt, _r: receipt)
+    monkeypatch.setattr(backup, "publish", publication)
+    if connection_state != (False, False, True):
+        with pytest.raises(
+            ValueError, match="non-superuser TLS connection to the audit writer"
+        ):
+            backup.main()
+        export.assert_not_called()
+        publication.assert_not_called()
+    else:
+        backup.main()
+        receipt = json.loads(capsys.readouterr().out)
+        assert receipt["sourceHost"] == source
+        assert receipt["source"] == "ihv-alert-audit-postgres"
+        assert receipt["restoreVerified"] is False
+        export.assert_called_once()
+        publication.assert_called_once()
 
 
 def _versions(name: str) -> list[dict[str, Any]]:

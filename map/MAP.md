@@ -1,5 +1,9 @@
 # IHV-CENIC Precision Viticulture Application
 
+**[Open the map webapp](https://map-ihv-cenic.nrp-nautilus.io/)** ·
+[Field workspace](https://map-ihv-cenic.nrp-nautilus.io/field-capture) (sign-in required). See
+[WEBAPP.md](WEBAPP.md) for current features and access details.
+
 ## Target User
 
 Primary users are vineyard operators and field managers, including viticulturists, agronomists,

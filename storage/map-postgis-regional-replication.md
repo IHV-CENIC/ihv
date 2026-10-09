@@ -5,7 +5,8 @@ using independent regional data and WAL volumes. The canonical `map-postgis` Ser
 UID and ClusterIP. Native `map-postgis` is scaled to zero with its original fenced PVC
 retained. The controlled handoff through East passed catalog/sample parity, replicated writes,
 SQL/TLS, application checks, and regional monitoring. See the
-[cutover record](map-postgis-controlled-cutover.md) for evidence and remaining validation.
+[cutover record](../tmp/tasks/storage/map-postgis-controlled-cutover.md) for evidence and
+remaining validation.
 
 This database also contains Dagster state and archived ChirpStack records. Preserve every
 schema and database in physical copies. The sections below are a chronological implementation
@@ -587,10 +588,10 @@ The initial native-to-CNPG transition has no operator-generated demotion token. 
 own verified persistent fence, clean shutdown, and checkpoint replay evidence. Never release
 the native fence after another database has accepted writes on a new timeline.
 
-The [controlled cutover procedure](map-postgis-controlled-cutover.md) now records the exact
-phase order and recovery boundaries. Read-only preflight passed all three replicas and the live
-STAC collection/search and sensor readiness checks. The procedure and adapted fence helper are
-prepared. Production role and routing changes have not started.
+The [controlled cutover procedure](../tmp/tasks/storage/map-postgis-controlled-cutover.md) now
+records the exact phase order and recovery boundaries. Read-only preflight passed all three
+replicas and the live STAC collection/search and sensor readiness checks. The procedure and
+adapted fence helper are prepared. Production role and routing changes have not started.
 
 ### Application identity before promotion
 
@@ -630,4 +631,5 @@ own name. All three regional copies now have inactive self references to their o
 Services. They use the existing replication TLS identity. Live deployment kept all three
 read-only and preserved canonical routing. Self-promotion server dry-runs pass for each region.
 Production promotion remains pending. See the
-[controlled cutover](map-postgis-controlled-cutover.md) for verification and recovery steps.
+[controlled cutover](../tmp/tasks/storage/map-postgis-controlled-cutover.md) for verification
+and recovery steps.

@@ -103,9 +103,10 @@ database, then verify task references, frame reads, keys, and annotation/export 
 
 ## October 8 qualification
 
-See the [October 9 natural-run verification](task-status-verification-2026-10-09.md) for the
-completed first daily Jobs and fresh exact-version regional readbacks. Coordinated application
-restore remains open.
+See the
+[October 9 natural-run verification](../../tmp/tasks/storage/recovery/task-status-verification-2026-10-09.md)
+for the completed first daily Jobs and fresh exact-version regional readbacks. Coordinated
+application restore remains open.
 
 Three manual Jobs from the exact CronJob templates completed on October 8. Each captured 26
 files totaling 23,662,308 bytes. All three inventories matched SHA-256
@@ -147,11 +148,12 @@ attempts do not recover it. The original LaunchAgent configuration and cache rem
 separate priority task retains mount and endpoint recovery at that point. No reboot was
 performed.
 
-The subsequent [mount recovery](cephfs-webdav-recovery-2026-10-08.md) verifies the managed
-macFUSE mount, complete file hashes, writeback, and PowerShell completion. The post-recovery
-aggregate exits zero with 4,665 warning-strict main tests, eight existing skips, and 148
-Dagster tests. Format, lint, type, and build checks pass. This closes the local aggregate
-blocker while retaining the failed run and unresolved transient cause.
+The subsequent
+[mount recovery](../../tmp/tasks/storage/recovery/cephfs-webdav-recovery-2026-10-08.md)
+verifies the managed macFUSE mount, complete file hashes, writeback, and PowerShell completion.
+The post-recovery aggregate exits zero with 4,665 warning-strict main tests, eight existing
+skips, and 148 Dagster tests. Format, lint, type, and build checks pass. This closes the local
+aggregate blocker while retaining the failed run and unresolved transient cause.
 
 Promtool validates all thirteen rules. Prometheus loads all four relevant failure, freshness,
 and deadline rules with healthy evaluations. The failure alert uses its loaded failure record.

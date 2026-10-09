@@ -10,7 +10,7 @@ restore completed after excluding a Fresno node with a missing CephFS driver.
 
 The initial live queries still returned no rows for the five affected July measurements and the
 full-month August DS18B20 query. The original shard 53 and 90 TSM hashes matched the
-[September repair evidence](../../../storage/influx-full-backup-restore-2026-09-28.md).
+[September repair evidence](../../../tmp/tasks/storage/influx-full-backup-restore-2026-09-28.md).
 
 Job `influxdb-field-rollback-20261004` completed a verified West full backup at
 `/backup/full/2026-10-05T022518Z`. An isolated InfluxDB 2.7.12 restored every archived shard

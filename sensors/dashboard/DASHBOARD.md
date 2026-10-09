@@ -1,5 +1,10 @@
 # Dashboard - ThingsBoard and InfluxDB
 
+**Service links:** [ThingsBoard](https://tb.nrp-nautilus.io/) ·
+[InfluxDB](https://nrp-thingsboard-influxdb.nrp-nautilus.io/). See
+[access requirements](README.md#access-checklist) and
+[public dashboards](../../ACCESS.md#thingsboard-public-dashboards).
+
 Improve the usability of the existing ThingsBoard dashboards and create new ones as needed to
 surface key metrics and insights from the data. They are fed by the InfluxDB time-series
 database.

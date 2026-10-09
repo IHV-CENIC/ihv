@@ -2,10 +2,37 @@
 
 ## 2026-10-09
 
+- Move 62 task records from project folders to `tmp/tasks/` and update their references. Keep
+  maintained guides with their owners. Document the task-note lifecycle and add a Dagster guide
+  for reusable configuration and storage behavior. Preserve cited evidence, commands, and open
+  gates. Leave the active TimescaleDB and backlog closeout records in place until owner
+  closeout.
+
+- Add a service directory to the main README and prominent access links to service docs.
+  Include ThingsBoard, InfluxDB, PostGIS setup, ChirpStack, CVAT, notebooks, storage, MCP, and
+  monitoring. Record the absent Coder application and broken anonymous dashboard routes.
+  Preserve database access boundaries.
+
+- Stop the isolated TimescaleDB return fixture through its guarded operator setting. Verify
+  seven retained test rows, clean database shutdown from a read-only claim probe, empty
+  endpoints, and absent Pods. Preserve all 112 original claims and production database
+  settings. Record the retained fixture claim and restart constraint in the
+  [handoff record](storage/timescaledb-handoff-drill-2026-09-30.md#october-9-fixture-winddown).
+
+- Put clickable map webapp and field-workspace links at the top of the map docs and main
+  README. Link the user guide's entry points directly to the deployed routes.
+
+- Close the verified CVAT backend migration and independent file backup scope. Keep unfinished
+  application restore checks in a separate task. Retire 18 historical outage investigations
+  under the user's bounded-work request. Preserve their evidence, unknown causes, node holds,
+  and reopening criteria. Keep recurring defects and production recovery gates open. See the
+  [closeout record](storage/recovery/backlog-closeout-2026-10-09.md).
+
 - Verify Central and East recovery reads while the test client blocks West. Check complete
   sampled logs, both approval archives, exact and older versions, and independent West writes.
   Remove all six test versions. Retain Central HTTP 302 diagnosis and broader recovery gates.
-  See the [client outage record](storage/recovery/regional-s3-read-drill-2026-10-09.md).
+  See the
+  [client outage record](tmp/tasks/storage/recovery/regional-s3-read-drill-2026-10-09.md).
 
 - Record partial CVAT application restore: all 69 SQL table hashes and 26 backend files match.
   Preserve the open frame and export checks after the user stops the drill. Remove all four
@@ -16,13 +43,13 @@
   instance masks through CVAT's production API, including region-of-interest bounds and
   unchanged annotation state. Preserve click-only inference and restore the parked GPU state.
   Keep native browser acceptance open after an access-policy approval block. See the
-  [acceptance record](yolo/SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.md).
+  [acceptance record](tmp/tasks/yolo/SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.md).
 
 - Verify natural CVAT regional backups, the next East Dagster copy, three-region TimescaleDB
   monitoring, and the next scheduled Studio checksum audit. Recover fresh Pacific file access
   and the complete H4 memory log. Correct stale task and monitoring records. Preserve open
   application restore, raster quality, source reconciliation, and node-review gates. See the
-  [verification record](storage/recovery/task-status-verification-2026-10-09.md).
+  [verification record](tmp/tasks/storage/recovery/task-status-verification-2026-10-09.md).
 
 - Separate direct-ODM Job tests into processor, transfer, and shared Kubernetes suites.
   Preserve test bodies and parameter cases. Keep one fresh approved-entry helper for both ODM
@@ -74,7 +101,7 @@
   the installed wrapper with the maintained source and correct its restart instructions.
   Preserve mount settings, cache, credentials, other connections, and original claims. Keep the
   transient cause investigation separate. See the
-  [mount recovery record](storage/recovery/cephfs-webdav-recovery-2026-10-08.md).
+  [mount recovery record](tmp/tasks/storage/recovery/cephfs-webdav-recovery-2026-10-08.md).
 
 - Add bounded encrypted CVAT backend captures and exact-version regional readbacks. Preserve
   file metadata, require ciphertext-hash names, and enable immutable daily Jobs with scoped
@@ -96,7 +123,7 @@
   copy checks. Qualify retained-history recovery, expired-history reseeding, credential
   rotation, and controlled fixture promotion and return. Preserve the SouthEast expiration hold
   and all production claims. See the
-  [qualification record](storage/thingsboard-isolated-recovery-2026-10-07.md).
+  [qualification record](tmp/tasks/storage/thingsboard-isolated-recovery-2026-10-07.md).
 
 - Verify media worker recovery after the Map writer returned. The retained photo job succeeded
   in one attempt. Fresh read-only queue queries and natural watcher ticks confirm zero pending
@@ -123,7 +150,7 @@
   all 14 differences with saved plans and catalog audit rows. Verify the original snapshot,
   current source hashes, and access to 13 current products. Preserve the failed H4 approval and
   strict restore gate. Keep recovery activation open. See the
-  [reconciliation record](storage/recovery/odm-catalog-reconciliation-2026-10-07.md).
+  [reconciliation record](tmp/tasks/storage/recovery/odm-catalog-reconciliation-2026-10-07.md).
 
 - Separate ChirpStack replay log batch outcomes from cumulative ledger counts. Preserve the
   flat fields, status command, and watchdog metrics. Add enabled and disabled regressions with
@@ -141,14 +168,14 @@
 - Complete the West compute placement audit with 23 normal controllers, 38 Ready Pods, and 25
   normal CronJob templates. Verify natural file Jobs and preserve all original claim
   identities. Keep regional recovery and incident investigations separate. See the
-  [placement closeout](storage/west-compute-preference-2026-10-01.md#october-7-placement-closeout).
+  [placement closeout](tmp/tasks/storage/west-compute-preference-2026-10-01.md#october-7-placement-closeout).
 
 - Copy and verify CVAT backend files on West, retain the Pacific claim, and verify independent
   encrypted regional snapshots. Deploy the existing-claim Helm support and switch CVAT, YOLO,
   SAM3, and both probes to West. Restore CVAT workers and verify application canary operations.
   Require supported West GPUs for both notebook profiles and verify actual CUDA execution. Keep
   remaining migration gates open. See the
-  [backend cutover record](storage/west-primary-file-migration.md#october-7-backend-recovery-and-west-cutover).
+  [backend cutover record](tmp/tasks/storage/west-primary-file-migration.md#october-7-backend-recovery-and-west-cutover).
 
 - Align the main, notebook, and YOLO guides with the West shared-media claim. Replace export
   extraction into read-only storage with a runnable notebook-home procedure. Select the copied
@@ -160,14 +187,14 @@
   Retain the CSI mount failure and complete scoped S3 backup listings. Preserve all claims and
   production settings. Keep backend migration and authenticated notebook acceptance open. See
   the
-  [source qualification record](storage/west-primary-file-migration.md#october-7-backend-source-qualification).
+  [source qualification record](tmp/tasks/storage/west-primary-file-migration.md#october-7-backend-source-qualification).
 
 - Resume the sorter after verified node reboot and fresh West media and PostGIS preflight.
   Preserve its schedule, images, resources, and claim. Reproduce the Pacific backend mount
   blocker with a passing West control. Verify natural West sorting of all 91 sets and fresh
   report readback. Complete the unchanged repository gate rerun. Retain the original timeout
   for cause investigation. Keep CVAT and notebook application acceptance open. See the
-  [resume record](storage/west-primary-file-migration.md#october-6-sorter-resume-and-paired-backend-check).
+  [resume record](tmp/tasks/storage/west-primary-file-migration.md#october-6-sorter-resume-and-paired-backend-check).
 
 ## 2026-10-06
 
@@ -177,13 +204,13 @@
   pending CVAT backend recovery. Preserve the sorter hold until runtime termination is
   verified. Retain the fresh backend probe's CSI mount failure and the separate CVAT TLS-health
   deadline failure. See the
-  [home storage repair](storage/west-primary-file-migration.md#october-6-notebook-home-storage-repair).
+  [home storage repair](tmp/tasks/storage/west-primary-file-migration.md#october-6-notebook-home-storage-repair).
 
 - Move notebook shared-media defaults and both probes to West. Reload the live Hub with three
   claim changes. Verify fresh shared-media reads and complete natural intake-plus-sorted sync.
   Record the existing YOLO/SAM3 home-mount gap as a priority follow-up. Keep backend recovery,
   YOLO/SAM3 full-profile acceptance, and sorter termination proof open. See the
-  [notebook migration record](storage/west-primary-file-migration.md#october-6-notebook-shared-media-defaults-and-natural-mirror-acceptance).
+  [notebook migration record](tmp/tasks/storage/west-primary-file-migration.md#october-6-notebook-shared-media-defaults-and-natural-mirror-acceptance).
 
 - Complete the shared-media claim switch through UniFi Studio access and a verified S3 writer
   freeze. Reconcile 68 later additions and move 14 paused consumers to West. Verify production
@@ -191,13 +218,13 @@
   sync and health schedules. Keep the sorter held for old runtime termination proof. Add
   sorted-media refresh under the existing mirror Lease. Keep CVAT backend recovery, notebook
   profiles, and natural-run acceptance open. See the
-  [shared-media cutover](storage/west-primary-file-migration.md#october-6-shared-media-cutover-through-unifi).
+  [shared-media cutover](tmp/tasks/storage/west-primary-file-migration.md#october-6-shared-media-cutover-through-unifi).
 
 - Archive the failed West staging Job. Verify all 243,126 sorted files and reproduce 94 missing
   intake artifacts. Reconcile all 196 additions from the refreshed source inventory with
   overwrite protection and downloaded-content checks. Preserve production consumers, claims,
   and file pauses. Keep writer freeze and cutover open pending verified Studio access. See the
-  [staging reconciliation](storage/west-primary-file-migration.md#october-6-staging-failure-and-additive-reconciliation).
+  [staging reconciliation](tmp/tasks/storage/west-primary-file-migration.md#october-6-staging-failure-and-additive-reconciliation).
 
 - Move historical Pod and node investigations to Maintenance Tasks. Place old writers, retired
   services, and inactive storage recovery under Cleanup and Recovery. Put active West
@@ -229,7 +256,7 @@
   longer test policy with 238 expected denials and a usable neighboring private key. Remove the
   test bucket. Preserve production policy, source writers, claims, and file pauses. Keep bulk
   content checks and cutover open. See the
-  [full-scope qualification](storage/west-primary-file-migration.md#exact-production-scope-qualification).
+  [full-scope qualification](tmp/tasks/storage/west-primary-file-migration.md#exact-production-scope-qualification).
 
 - Qualify an isolated S3 write fence with existing tenant credentials through both West
   endpoints. Verify 21 expected denials while reads and unrelated writes still work. Confirm
@@ -237,28 +264,28 @@
   including owned versions and multipart uploads. Preserve the production policy, all workload
   specs, claims, source writers, and the file pause. Keep content checks and cutover open. See
   the
-  [S3 fence qualification](storage/west-primary-file-migration.md#october-6-isolated-s3-write-fence-qualification).
+  [S3 fence qualification](tmp/tasks/storage/west-primary-file-migration.md#october-6-isolated-s3-write-fence-qualification).
 
 - Record successful intake and sorted copy phases with downloaded-content checks still active.
   Verify current Studio and Dagster activity, source prefixes, and installed wrapper parity.
   Validate guarded Dagster stop patches by server dry-run while preserving live replicas. Keep
   all claims, schedules, writers, and the Pacific pause unchanged. Record final quiescence and
   content checks as open gates. See the
-  [source-writer preflight](storage/west-primary-file-migration.md#october-6-source-writer-preflight).
+  [source-writer preflight](tmp/tasks/storage/west-primary-file-migration.md#october-6-source-writer-preflight).
 
 - Add bounded start deadlines to maintained and paused live file CronJobs. Allow daily sync and
   sorter starts up to one hour late and hourly health starts up to five minutes late. Validate
   deadline-only patches with UID, resource-version, suspension, and concurrency guards.
   Preserve all claims, schedules, runtime deadlines, and file pauses. Keep staging, writer
   termination, cutover, and natural sorter and sync proof open. See the
-  [bounded start deadlines](storage/west-primary-file-migration.md#october-6-bounded-start-deadlines).
+  [bounded start deadlines](tmp/tasks/storage/west-primary-file-migration.md#october-6-bounded-start-deadlines).
 
 - Verify deployed and maintained filesystem-health paths on the West candidate with fresh
   read-only Jobs. Both pass the unchanged 500 GB threshold. The later probe reports 7,332.06 GB
   available. Preserve all 48 claim identities, production specs, and file pauses. Record absent
   sync Lease, no current original-claim Pods, and missing missed-execution deadlines. Keep
   fencing, final content proof, and guarded resumption open. See the
-  [candidate health and resume preflight](storage/west-primary-file-migration.md#october-6-candidate-health-and-resume-preflight).
+  [candidate health and resume preflight](tmp/tasks/storage/west-primary-file-migration.md#october-6-candidate-health-and-resume-preflight).
 
 ## 2026-10-05
 
@@ -268,21 +295,21 @@
   verified test file and directory, then archive and remove the successful probe Jobs. Preserve
   all production specs, claim identities, and the Pacific pause. Keep bulk verification and
   cutover open. See the
-  [isolated write qualification](storage/west-primary-file-migration.md#october-5-isolated-webdav-write-qualification).
+  [isolated write qualification](tmp/tasks/storage/west-primary-file-migration.md#october-5-isolated-webdav-write-qualification).
 
 - Verify authenticated WebDAV reads from the West candidate with a fresh UID 1000 read-only
   Job. Reject missing and invalid credentials. Match complete CVAT and ranged intake reads
   against S3 bytes. Archive successful completion and CSI evidence, then remove the temporary
   Job with identity guards. Preserve all claims, paused controllers, and routing. Keep bulk
   staging and cutover open. See the
-  [WebDAV qualification](storage/west-primary-file-migration.md#october-5-authenticated-webdav-qualification).
+  [WebDAV qualification](tmp/tasks/storage/west-primary-file-migration.md#october-5-authenticated-webdav-qualification).
 
 - Recheck the original Pacific shared-file claim with read-only Jobs on two West nodes. Both
   fail at their 180-second deadlines with CSI mount errors. Matching West-candidate controls
   pass fresh directory and 64 KiB sample reads as UID 1000. Both samples match an independent
   S3 range read. Preserve failed source Jobs, all original claims, and the Pacific pause. Keep
   bulk verification, cutover, and natural sorter and sync proof open. See the
-  [paired checks](storage/west-compute-preference-2026-10-01.md#october-5-paired-file-recovery-checks).
+  [paired checks](tmp/tasks/storage/west-compute-preference-2026-10-01.md#october-5-paired-file-recovery-checks).
 
 - Add a read-only S3 inventory comparison CLI for West file migration. Report added, removed,
   and changed keys with exact input hashes. Reject invalid or incomplete inventories. Keep
@@ -290,7 +317,7 @@
   commands and paused consumer dependencies. Detect six added intake compute-log objects in a
   live checkpoint. All sorted-object identities match. Bulk staging and cutover remain open.
   See the
-  [reconciliation gate](storage/west-primary-file-migration.md#source-reconciliation-gate).
+  [reconciliation gate](tmp/tasks/storage/west-primary-file-migration.md#source-reconciliation-gate).
 
 - Provision an independent 10 TiB West shared-media candidate. Verify fresh UID 1000 writes,
   directory reads, and exact readback from a second West node. Inventory 8.13 TB of intake,
@@ -298,14 +325,14 @@
   content, then start additive intake and sorted staging with full content checks. Register the
   staging manifest under the existing Hartford exclusion profile. Preserve original claims and
   the Pacific pause. Copy completion and consumer cutover remain open. See the
-  [migration progress](storage/west-primary-file-migration.md#october-5-west-qualification-and-staging).
+  [migration progress](tmp/tasks/storage/west-primary-file-migration.md#october-5-west-qualification-and-staging).
 
 - Recheck West placement at 21:24 Pacific: 23 controllers have 38 Ready West Pods, and 25
   normal CronJob templates retain West placement. Verify 24 retained successful Jobs on West.
   Preserve the Pacific file pause and all 108 claim identities in the two audited namespaces.
   Keep file recovery and natural sorter and sync proof open. Record a separate PurpleAir
   failed-attempt diagnosis after its successful retry. See the
-  [checkpoint](storage/west-compute-preference-2026-10-01.md#october-5-late-execution-checkpoint).
+  [checkpoint](tmp/tasks/storage/west-compute-preference-2026-10-01.md#october-5-late-execution-checkpoint).
 
 - Audit West placement for 23 normal service controllers with 38 Ready Pods and 25 normal
   CronJob templates. Verify 11 retained successful Jobs on West and zero deployed node reviews
@@ -313,7 +340,7 @@
   and exclude it from Git and Prettier. Shorten the remaining placement task to its paused
   file-execution requirements. Preserve the Pacific file pause and independent regional copies.
   See the
-  [placement audit](storage/west-compute-preference-2026-10-01.md#october-5-evening-placement-audit).
+  [placement audit](tmp/tasks/storage/west-compute-preference-2026-10-01.md#october-5-evening-placement-audit).
 
 - Reseed the native ThingsBoard third PostgreSQL instance from the healthy primary after
   replica `-4` loses required WAL. Confirm its process stopped, retain both old claims, and

@@ -21,7 +21,8 @@ multispectral input also needs complete Green, Red, RedEdge, and NIR families un
 capture UUID. Paired RGB images, RGB-only captures, duplicate bands, and unknown family
 metadata hold the workspace and remain in the input-family report with separate processing
 status. Processor cache checks repeat these rules. The June 26 B North source and its
-spectral-only recovery are reviewed in `BNORTH_INPUT_FAMILIES.md`. Existing approvals and
+spectral-only recovery are reviewed in
+[BNORTH_INPUT_FAMILIES.md](../tmp/tasks/map/BNORTH_INPUT_FAMILIES.md). Existing approvals and
 targeted retries still need an admission audit; a past metadata Job without this check does not
 establish orientation eligibility.
 
@@ -83,11 +84,12 @@ and reports these exclusions separately from failures.
 The January 17 companion `DJI_202601171603_002` was reviewed on its own. All 298 native RGB
 headers show a gimbal pitch near −60°, so it also remains excluded as a whole oblique set. Five
 one-second filename splits still pair into complete capture sequences. See
-`JAN17_COMPANION_ORIENTATION.md`.
+[JAN17_COMPANION_ORIENTATION.md](../tmp/tasks/map/JAN17_COMPANION_ORIENTATION.md).
 
 The historical completed March 25 F product `derived-odm-f-202603251213-005` used 140 oblique
 RGB photos among 141 inputs. Its public map layer is held for review because the east-side
-texture is warped. The source and COG remain intact. See `MARCH25_F_ORIENTATION_REVIEW.md`.
+texture is warped. The source and COG remain intact. See
+[MARCH25_F_ORIENTATION_REVIEW.md](../tmp/tasks/map/MARCH25_F_ORIENTATION_REVIEW.md).
 
 ## Postprocessing geometry screen
 
@@ -98,16 +100,17 @@ with source GPS, average camera-to-GPS error must be at most 5 m and horizontal 
 m. A missing, oversized, or invalid report fails the entry. A temporary S3 read error leaves
 the entry at its current publication state for another tick. The decision and report digest are
 saved in a per-set `*-geometry-review.json` report. The shot rule, retained report examples,
-and live rollout status are in `ODM_SHOT_COMPLETENESS_GATE.md`.
+and live rollout status are in
+[ODM_SHOT_COMPLETENESS_GATE.md](../tmp/tasks/map/ODM_SHOT_COMPLETENESS_GATE.md).
 
 These limits screen out lost camera shots and gross reconstruction drift. They do not prove
 absolute accuracy, cross-source alignment, local image detail, or cross-band registration. The
 five current Big-route ODM reports pass for July 20, August 4, August 11, and August 17. July
 27 fails with 26.104 m average error and 44.871 m CE90. See
-`JULY27_COMBINED_GEOMETRY_REVIEW.md` for its visible damage and source-by-source camera
-differences. The deployed screens still need validation through new admitted jobs. The
-historical July 27 catalog item has a guarded public raster hold; its COG remains available for
-audit.
+[JULY27_COMBINED_GEOMETRY_REVIEW.md](../tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md) for
+its visible damage and source-by-source camera differences. The deployed screens still need
+validation through new admitted jobs. The historical July 27 catalog item has a guarded public
+raster hold; its COG remains available for audit.
 
 ## Production settings
 
@@ -123,13 +126,14 @@ files.
 A completed June 1 Big 1 node-local job confirms that ODM received `skip_3dmodel: true` and
 produced an orthophoto. The completed June 1 Big 2 CephFS job used the earlier setting. Their
 different source inventories prevent a same-source storage speed claim. Stage times and source
-evidence are in `ODM_DELAY_REVIEW.md`.
+evidence are in [ODM_DELAY_REVIEW.md](../tmp/tasks/map/ODM_DELAY_REVIEW.md).
 
 Standard direct-ODM processors that use the versioned metadata preflight stop after point
 filtering for a capture-relative geometry check. They resume at meshing only when the filtered
 cloud has bounded horizontal and vertical spans. The check preserves the cloud and source
-images and writes a decision file in the workspace. `ODM_DELAY_REVIEW.md` records the limits,
-completed-set measurements, and live verification still needed.
+images and writes a decision file in the workspace.
+[ODM_DELAY_REVIEW.md](../tmp/tasks/map/ODM_DELAY_REVIEW.md) records the limits, completed-set
+measurements, and live verification still needed.
 
 Multispectral jobs process aligned bands together and retain
 `--radiometric-calibration camera`. The installed ODM 3.6.2 code uses DJI horizontal irradiance
@@ -164,12 +168,12 @@ Absolute accuracy requires suitable position measurements and independent checkp
 RTK status, position uncertainty, GCPs, and checkpoints before making an accuracy claim. More
 memory cannot recover missing overlap or correct bad position measurements.
 
-The September 25 [position evidence audit](ODM_RTK_GCP_AUDIT.md) matched all RGB source
-filenames in four saved June products. The source headers include 144 RTK float solutions in
-the June 1 and June 8 Big 2 products. Their saved ODM reports have no GCPs, and no independent
-checkpoint result was available. Do not infer absolute accuracy from RTK header status. The
-audit defines how fixed, float, unknown, and correction-age evidence affects visual publication
-and accuracy claims.
+The September 25 [position evidence audit](../tmp/tasks/map/ODM_RTK_GCP_AUDIT.md) matched all
+RGB source filenames in four saved June products. The source headers include 144 RTK float
+solutions in the June 1 and June 8 Big 2 products. Their saved ODM reports have no GCPs, and no
+independent checkpoint result was available. Do not infer absolute accuracy from RTK header
+status. The audit defines how fixed, float, unknown, and correction-age evidence affects visual
+publication and accuracy claims.
 
 Future direct-ODM products include a selected-source `source_rtk_summary` in public processing
 metadata when their preflight evidence passes. The preflight reads bounded native XMP headers
@@ -188,11 +192,11 @@ is a whole-run comparison, not an isolated causal estimate for point-cloud quali
 published H4 mosaic unchanged. Keep high feature quality as the baseline. Test higher settings
 against it on representative RGB and multispectral captures before adopting them globally.
 
-A September 25 [band alignment screen](ODM_BAND_ALIGNMENT_REVIEW.md) measured local matches
-between spectral bands in the June 17 joint and June 1 Big 2 COGs. Red–Green and Red–RedEdge
-matched in the sampled windows. Several NIR windows remained inconclusive, and the two products
-used different captures. This screen does not establish whole-product alignment or an ODM
-setting improvement.
+A September 25 [band alignment screen](../tmp/tasks/map/ODM_BAND_ALIGNMENT_REVIEW.md) measured
+local matches between spectral bands in the June 17 joint and June 1 Big 2 COGs. Red–Green and
+Red–RedEdge matched in the sampled windows. Several NIR windows remained inconclusive, and the
+two products used different captures. This screen does not establish whole-product alignment or
+an ODM setting improvement.
 
 Jobs already processing retain their recorded settings. New jobs use this policy after the
 controller reload. Track older outputs for comparison and selective reprocessing. The new
@@ -200,9 +204,9 @@ defaults are configured and tested as commands. Their image-quality improvement 
 completed comparisons. The COG Job checks dimensions and band count after conversion.
 Registration checks public range access, TiTiler metadata, the WGS84 footprint, and measured
 valid pixels inside assigned live boundaries. The
-[COG coverage screen](ODM_COG_COVERAGE_GATE.md) holds products with less than 99% sampled
-boundary coverage. It is deployed but still needs an admitted-job check, and it does not
-measure row geometry or cross-band alignment. These checks remain open in `TODO.md`.
+[COG coverage screen](../tmp/tasks/map/ODM_COG_COVERAGE_GATE.md) holds products with less than
+99% sampled boundary coverage. It is deployed but still needs an admitted-job check, and it
+does not measure row geometry or cross-band alignment. These checks remain open in `TODO.md`.
 
 On September 27, the live Dagster image matched the repository geometry-review, COG-review, and
 processor-option files byte for byte. The deployed profile and Job-builder files also match the
@@ -216,7 +220,8 @@ isolated trials, not admitted standard-batch processor Jobs.
 
 The deployed COG-review function read the current Cc boundary and both public February 8 Cc
 COGs. RGB passed with 100% sampled valid area; spectral passed with 99.82%. The native-raster,
-row, and spectral-window findings are in `ORIENTATION_SOURCE_AUDIT.md`. This live function
+row, and spectral-window findings are in
+[ORIENTATION_SOURCE_AUDIT.md](../tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md). This live function
 check does not prove the standard controller invoked either publication gate. The durable
 September 18 batch still records 50 completed, 3 excluded, and 9 failed entries, with no active
 candidate or new standard processor after the gate rollout. Keep the new-job and same-source

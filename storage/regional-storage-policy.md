@@ -1,8 +1,8 @@
 # Regional storage policy
 
 Accepted direction, September 14, 2026. West-primary service recovery is verified. See the
-[September 15 checkpoint](operational-status-2026-09-15.md). Placement and replication work
-continues, and regional failover tests remain pending.
+[September 15 checkpoint](../tmp/tasks/storage/operational-status-2026-09-15.md). Placement and
+replication work continues, and regional failover tests remain pending.
 
 US West is the default for normal compute and all active primary storage. Other Ceph pools hold
 independent mirrors and backups for redundancy. A temporary recovery primary outside West
@@ -69,7 +69,7 @@ West compute placement does not satisfy West storage placement. Each active file
 resolve to the verified West primary. A read-only mount of a remote mirror can still block Pod
 startup. Remove unnecessary mirror mounts and migrate required file mounts after verified copy
 and cutover. The current CVAT and shared-media migration is recorded in
-[West primary file migration](west-primary-file-migration.md).
+[West primary file migration](../tmp/tasks/storage/west-primary-file-migration.md).
 
 ## Write availability and replica recovery
 

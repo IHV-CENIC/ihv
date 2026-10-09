@@ -1,5 +1,8 @@
 # map/
 
+**[Open the map webapp](https://map-ihv-cenic.nrp-nautilus.io/)** ·
+[Field workspace](https://map-ihv-cenic.nrp-nautilus.io/field-capture) (sign-in required).
+
 Planning documents for the map-first vineyard operations application.
 
 This area describes the intended product surface, available data sources, initial schema, and
@@ -8,7 +11,12 @@ sensor readings, notes, and time-aware exploration.
 
 ## Quick Access
 
-Use the deployed map at `https://map-ihv-cenic.nrp-nautilus.io`. Production database audits,
+- [STAC catalog](https://map-ihv-cenic.nrp-nautilus.io/stac/)
+- [PostGIS and QGIS access](QGIS.md)
+- [InfluxDB](https://nrp-thingsboard-influxdb.nrp-nautilus.io/)
+- [Dagster reports](https://ihv-dagster-webdav.nrp-nautilus.io/) (project credentials required)
+
+Use the [deployed map](https://map-ihv-cenic.nrp-nautilus.io/). Production database audits,
 backfills, and reconciliations run as bounded Kubernetes Jobs.
 
 The October 2 writer recovery retains a wildcard CNPG stop request on `map-postgis-west`. The
@@ -25,8 +33,9 @@ For the one intrinsic desktop exception, see [QGIS.md](QGIS.md). The workstation
 maintains one loopback PostGIS tunnel for the read-only QGIS connection. Dagster reports remain
 available from the authenticated WebDAV endpoint rather than through a workstation supervisor.
 
-The reports mount expects [k8s/dagster-pvc-webdav.yaml](k8s/dagster-pvc-webdav.yaml) to expose
-the Dagster PVC at `https://ihv-dagster-webdav.nrp-nautilus.io`. It also expects a local rclone
+The reports mount expects
+[Dagster WebDAV manifest](../ingestion/dagster/k8s/dagster-pvc-webdav.yaml) to expose the
+Dagster PVC at `https://ihv-dagster-webdav.nrp-nautilus.io`. It also expects a local rclone
 remote named `map-dagster-pvc` to point at that endpoint. The editable review sheet is
 `~/mnt/map-dagster-reports/unsorted-media-review-table-decisions.csv`.
 
@@ -44,6 +53,10 @@ remote named `map-dagster-pvc` to point at that endpoint. The editable review sh
 - [SCHEMA.md](SCHEMA.md) - initial map dataset, spatial asset, sensor, time-query, and
   asset-state schema
 - [TODO.md](TODO.md) - map-specific implementation backlog
+
+Capture audits, processing trials, and rollout notes live in the
+[map task records](../tmp/tasks/README.md#map). Use the guides above for supported behavior.
+Keep open quality holds and publication gates in TODO.md with links to their evidence.
 
 ## Manual GIS Import Pod
 
@@ -920,7 +933,7 @@ Current limitations:
 
 ## Ingestion Scaffold
 
-The first ingestion slice lives in [ingestion/](ingestion/). It has:
+The first ingestion slice lives in [ingestion/](../ingestion/). It has:
 
 - Dataset metadata validation against the fields in [SCHEMA.md](SCHEMA.md). Dataset
   registration and STAC code import `ingestion.dataset_contracts` directly.
@@ -1253,9 +1266,9 @@ executor, Helm release, or credentials.
 
 New direct-ODM metadata preflights bind an RTK source summary to the selected-source manifest.
 A float or unknown RTK solution or correction age above 10 seconds holds catalog registration
-for a source-position review. See [ODM_RTK_GCP_AUDIT.md](ODM_RTK_GCP_AUDIT.md) for the review
-record and visual-publication decision. Pause the schedule while editing the durable approval
-manifest so its next tick does not overwrite the operator's review.
+for a source-position review. See [ODM_RTK_GCP_AUDIT.md](../tmp/tasks/map/ODM_RTK_GCP_AUDIT.md)
+for the review record and visual-publication decision. Pause the schedule while editing the
+durable approval manifest so its next tick does not overwrite the operator's review.
 
 The separate `map_sorted_odm_pipeline_job` also checks the uploaded source summary before its
 registration stage opens the catalog. Set `position_review_path` on that stage to a JSON file
@@ -2058,7 +2071,7 @@ their current reports under
 Build the packaged Dagster runtime image whenever `ingestion` product code, a Python package, a
 system package, or an extractor binary changes. The canonical path is an in-cluster Kaniko +
 shared-publisher build through
-[scripts/build_dagster_image_in_k8s.sh](scripts/build_dagster_image_in_k8s.sh):
+[build_dagster_image_in_k8s.sh](../ingestion/dagster/build_dagster_image_in_k8s.sh):
 
 ```bash
 TAG=20260625-exiftool-1359-cache-bump bash ingestion/dagster/build_dagster_image_in_k8s.sh
@@ -2077,17 +2090,17 @@ Prerequisites for that command:
   endpoint. Set `BUILD_CONTEXT_UPLOAD_MODE=k8s` to force the historical in-cluster
   `upload-buildctx` Job instead.
 
-The image is built from [k8s/Dockerfile.dagster](k8s/Dockerfile.dagster) and carries ExifTool,
-ffmpeg/ffprobe, GDAL, procps/`ps`, Rasterio, Dagster, dagster-k8s, dagster-postgres,
-dagster-webserver, `psycopg2-binary`, checksum-pinned AWS CLI v2, the complete `ingestion`
-workspace, shared `map.postgres_json`, `ihv`, and geographic-distance helpers, sorter/GIS
-packages, and immutable dataset fixtures. The runtime owns `/workspace` on `PYTHONPATH`. Its
-build smoke-imports the spatial boundary-fit path with bytecode disabled so the Kaniko new-run
-snapshot cannot replace the staged source tree with a whiteout layer. The live catalog requires
-that packaged adapter owner and driver for every JSON write. It does not silently send raw
-Python mappings to Postgres. Product Python and fixtures must not be overlaid with ConfigMaps:
-the webserver, daemon, and Kubernetes-launched run pods all execute the exact source in one
-image digest.
+The image is built from [Dockerfile.dagster](../ingestion/dagster/k8s/Dockerfile.dagster) and
+carries ExifTool, ffmpeg/ffprobe, GDAL, procps/`ps`, Rasterio, Dagster, dagster-k8s,
+dagster-postgres, dagster-webserver, `psycopg2-binary`, checksum-pinned AWS CLI v2, the
+complete `ingestion` workspace, shared `map.postgres_json`, `ihv`, and geographic-distance
+helpers, sorter/GIS packages, and immutable dataset fixtures. The runtime owns `/workspace` on
+`PYTHONPATH`. Its build smoke-imports the spatial boundary-fit path with bytecode disabled so
+the Kaniko new-run snapshot cannot replace the staged source tree with a whiteout layer. The
+live catalog requires that packaged adapter owner and driver for every JSON write. It does not
+silently send raw Python mappings to Postgres. Product Python and fixtures must not be overlaid
+with ConfigMaps: the webserver, daemon, and Kubernetes-launched run pods all execute the exact
+source in one image digest.
 
 `../requirements-dagster.txt` is the single exact-version owner for Dagster, dagster-k8s,
 dagster-postgres, and dagster-webserver in both the dedicated local environment and runtime
@@ -2138,7 +2151,8 @@ Known successful evidence:
   `sha256:fe871f5e9f17e2611d21dca2622bb84bdc1051034bbda19ff43fc358f21cc854`. A second isolated
   Job completed the detector check after the first Job stalled on its node. The West v2 run
   launcher, daemon, and webserver now use this digest. Both Deployments are ready, and the
-  webserver returned HTTP 200. See `SORTED_SET_DETECTOR_ROLLOUT.md`.
+  webserver returned HTTP 200. See
+  [SORTED_SET_DETECTOR_ROLLOUT.md](../tmp/tasks/map/SORTED_SET_DETECTOR_ROLLOUT.md).
 - `TAG=20260924-odm-source-links-94def5b` passed the published-image check. Its immutable
   digest `sha256:b7240483658060cc97f3de99c25da15defd4b0670b9d2bbfe7538237f83a9d7f` is live on
   the West v2 run launcher, daemon, and webserver. Both Deployments became ready, the webserver
@@ -2341,7 +2355,7 @@ scratch storage. Run workers and WebDAV use the `map-dagster-data-west-v1` ReadW
 retained for later reconciliation. The direct-ODM approval was recovered from Pacific storage,
 and its live catalog was intact. A normal batch run succeeded on West with all candidate
 records unchanged. Its schedule is running again. See the
-[West recovery record](../storage/dagster-startup-isolation.md#west-worker-recovery-during-central-maintenance).
+[West recovery record](../tmp/tasks/storage/dagster-startup-isolation.md#west-worker-recovery-during-central-maintenance).
 
 The [restart CronJob](../ingestion/dagster/k8s/dagster-restart.yaml) validates the `Recreate`
 strategy on both deployments. It restarts the webserver and waits for readiness before
@@ -2495,8 +2509,9 @@ nonzero when failed entries remain, and the Job has `backoffLimit: 0`. Do not re
 queue recovery. The retained v16 ConfigMap still holds the temporary transfer module, but this
 is historical configuration, not an active controller. For any new approved batch, use a
 current image with the tested root-depth owner and omit the overlay mount. Verify the
-source/scratch boundary on that new run. See `ORIENTATION_SOURCE_AUDIT.md` for the failed-entry
-disposition.
+source/scratch boundary on that new run. See
+[ORIENTATION_SOURCE_AUDIT.md](../tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md) for the
+failed-entry disposition.
 
 ### Capture Sources gallery
 

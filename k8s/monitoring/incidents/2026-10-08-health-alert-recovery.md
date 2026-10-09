@@ -114,7 +114,7 @@ files and zero differences. Fresh readback verifies the published receipt, its c
 and SHA-256, the matching success marker, and no incoming receipt. CronJob failure, deadline,
 and freshness evaluations are healthy and inactive. The 18-hour deadline remains unchanged. The
 Chase07 exclusion still needs review by October 15. See the
-[verification record](../../../storage/recovery/task-status-verification-2026-10-09.md).
+[verification record](../../../tmp/tasks/storage/recovery/task-status-verification-2026-10-09.md).
 
 ## Database memory and monitoring
 

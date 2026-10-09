@@ -82,3 +82,53 @@ checks. If the old writer cannot be proven stopped, keep the replacement read-on
 
 This fixture can prove the handoff mechanics. It cannot prove production application routing,
 Kafka recovery, a West control-plane outage, or fencing an unreachable production writer.
+
+## October 9 fixture winddown
+
+The fixture is stopped. Its maintained PostgreSQL resource and generated StatefulSet both
+request zero instances. The operator remains responsible for that desired state. The Pod is
+absent, and its primary Service has no endpoints. The original 10 GiB claim remains Bound with
+UID `1337954b-5ef9-4e83-bec9-e8fe2bf4696c`.
+
+Before shutdown, SQL returned system identifier `7686233542031257664` and all seven fixture
+rows. Their ordered JSON digest is `50723170ccb559d3ab559e89bb6afa6c`. No external SQL client
+session or replication receiver was present. The inspected Service, Deployment, StatefulSet,
+PostgreSQL, and CronJob specifications contain no external dependency on the fixture. Its
+StatefulSet explicitly retains claims on scaling and deletion.
+
+The operator update uses UID, resource-version, and prior-value guards. Server dry-run passes.
+The only PostgreSQL specification change sets `numberOfInstances` from one to zero. The
+operator replaces the fixture StatefulSet UID. Its only specification change sets replicas from
+one to zero. Other PostgreSQL-operator resources and StatefulSets in these inventories retain
+their identities and specifications. All 112 original PVC identities and specifications match
+across both namespaces.
+
+The first log stream ends at its fifteen-second client timeout. It records Patroni exit, but it
+does not prove a complete database shutdown. A separate sixty-second-deadline Job mounts only
+the retained fixture claim read-only, using the same pinned image and original node. The probe
+verifies no `postmaster.pid` and reads PostgreSQL control data. Its system identifier matches,
+and its cluster state is `shut down`. The probe completes without starting PostgreSQL or
+modifying the claim. This establishes clean database shutdown beyond Pod absence.
+
+Cleanup targets only that disposable Job with UID and resource-version preconditions. The first
+request returns success. The subsequent request reports `NotFound`. Final inventories contain
+neither the verifier Job nor its Pod. No forced Pod deletion, claim deletion, or storage detach
+occurs. The retained fixture claim is preserved for a later recovery decision.
+
+A final production SQL read returns system identifier `7597982483823112243` and a writable West
+primary. East and Pacific receivers report streaming. Production specifications remain
+unchanged. This closes fixture winddown, not production promotion or unreachable-writer
+fencing. Private baseline, guard, control-state, and preservation evidence is in
+`/tmp/ihv-backlog-closeout-20261009/fixture-slice/`.
+
+The earlier unreachable Sacramento process was not inspected. This slice clears no old Pod
+object and does not establish broader unreachable-process fencing.
+
+Keep the stopped fixture at zero instances. A later operator must review timeline ownership
+before restarting it. The retained data is test data, not a production recovery source.
+
+The complete `direnv exec . make lint` rerun exits zero. The first run stops on formatting of
+the restored working marker. The formatter repairs that owned marker before the rerun. Scoped
+Markdown, format, and prose checks pass. Both immutable reviews report no findings. No runtime
+source or image changes. The direct SQL reads, guarded live update, and read-only control-state
+probe exercise the affected fixture. Source tests and image builds are outside this slice.

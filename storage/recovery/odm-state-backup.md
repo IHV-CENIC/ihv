@@ -22,12 +22,13 @@ outage. It does not replace the old Pacific claim or prove database consistency.
 
 ## October 7 catalog reconciliation
 
-The [October 7 catalog reconciliation](odm-catalog-reconciliation-2026-10-07.md) explains all
-14 differences through retained plans and current catalog audit rows. The source still matches
-the selected 142-file snapshot. Six aliases were renamed, two G views were retired, five
-sources have distinct alternate products, and H4 remains under its validity hold. Keep the
-original approval and strict restore check. Historical reconciliation does not authorize
-recovery activation.
+The
+[October 7 catalog reconciliation](../../tmp/tasks/storage/recovery/odm-catalog-reconciliation-2026-10-07.md)
+explains all 14 differences through retained plans and current catalog audit rows. The source
+still matches the selected 142-file snapshot. Six aliases were renamed, two G views were
+retired, five sources have distinct alternate products, and H4 remains under its validity hold.
+Keep the original approval and strict restore check. Historical reconciliation does not
+authorize recovery activation.
 
 ## Deploy and verify
 

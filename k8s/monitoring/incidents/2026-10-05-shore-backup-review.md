@@ -72,7 +72,7 @@ gate passed with 4,650 Python tests and 38 skips. Both independent review axes f
 blockers. A naming heuristic in the private payload command was corrected before execution.
 Keep the parent West placement task in progress. Natural sorter and sync proof still depends on
 file recovery. See the
-[placement record](../../../storage/west-compute-preference-2026-10-01.md).
+[placement record](../../../tmp/tasks/storage/west-compute-preference-2026-10-01.md).
 
 Private evidence and the immutable slice baseline are in
 `/tmp/ihv-shore-task-20261005T142938Z/`. No Secret resource was read.

@@ -1,5 +1,10 @@
 # storage/
 
+**Storage endpoints:** [S3](https://s3-west.nrp-nautilus.io/) ·
+[CephFS WebDAV](https://cephfs-ihv-cenic.nrp-nautilus.io/) ·
+[Read-only access guide](../ACCESS.md#read-only-object-storage). WebDAV requires project
+credentials. The access guide identifies the anonymous S3 prefixes.
+
 All field-data storage resources for the IHV project: S3, CephFS, WebDAV, Kubernetes sync jobs,
 and macOS integration. For project-level orientation see the root [README.md](../README.md).
 
@@ -17,20 +22,19 @@ storage/
 ## Regional storage direction
 
 The accepted [regional storage policy](regional-storage-policy.md) prefers West for normal
-compute and primary storage, with independent copies in other regions. Primary sensor storage
-and Dagster are operating on West. See the
-[verified operational status](operational-status-2026-09-15.md) for current health, placement
-exceptions, and next steps. Regional failover tests remain pending. The
+compute and primary storage, with independent copies in other regions. Deployment and recovery
+guides cover [Map PostGIS](map-postgis-regional-replication.md),
+[ThingsBoard PostgreSQL](thingsboard-regional-postgres.md),
+[CVAT PostgreSQL](cvat-postgres-regional-replication.md), and
+[Dagster artifacts](../ingestion/dagster/README.md). The
 [regional S3 artifact record](regional-s3-artifacts.md) tracks the tenant-owned Central and
 East buckets, approval archive readback, and enabled log-copy schedules.
 
-## Historical migration docs
+## Task records
 
-- [local-s3-cephfs-migration-plan.md](local-s3-cephfs-migration-plan.md) records the completed
-  retirement of the old Nextcloud-backed mirror flow. The current direct `local → S3 → CephFS`
-  path replaced it.
-- [local-s3-cephfs-cutover-runbook.md](local-s3-cephfs-cutover-runbook.md) keeps the operator
-  checklist. That checklist validated the live cutover and retired the legacy cluster assets.
+Migration plans, cutover checklists, dated drills, and verification notes live in the
+[storage task records](../tmp/tasks/README.md#storage). The completed Nextcloud cutover remains
+there as historical evidence. Use this guide for the supported `local → S3 → CephFS` flow.
 
 ---
 
@@ -92,9 +96,9 @@ canonical media.
 The shared-media consumers now use the 10 TiB West claim `ihv-data-cephfs-west-v1`. The earlier
 Pacific claim remains intact. Notebook shared-media defaults now use West. CVAT backend
 recovery and YOLO/SAM3 full-profile acceptance remain open. Follow the
-[migration record](west-primary-file-migration.md) before application acceptance. The nightly
-mirror syncs intake and then copies canonical sorted media under the same Lease. Sorted copy is
-additive and preserves destination-only files.
+[migration record](../tmp/tasks/storage/west-primary-file-migration.md) before application
+acceptance. The nightly mirror syncs intake and then copies canonical sorted media under the
+same Lease. Sorted copy is additive and preserves destination-only files.
 
 ### One-time cluster setup
 

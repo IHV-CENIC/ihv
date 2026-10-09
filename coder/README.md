@@ -1,6 +1,11 @@
 # Coder on NRP
 
-The IHV Coder control plane runs in the `ihv-cenic-coder` NRP namespace at
+**[Coder endpoint](https://ihv-cenic-coder.nrp-nautilus.io/)** ·
+[Deployment and access](#deploy-and-verify). The endpoint returned HTTP 503 on October 9, 2026.
+The application Deployment is absent, while PostgreSQL remains running. Use the deployment
+guide before starting Coder.
+
+The IHV Coder control plane uses the `ihv-cenic-coder` NRP namespace and endpoint
 <https://ihv-cenic-coder.nrp-nautilus.io>. The base deployment uses path-based application
 URLs, so it does not require a wildcard ingress exception.
 

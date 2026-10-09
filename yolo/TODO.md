@@ -8,9 +8,14 @@
   - [x] Check the text and example backend through the HTTP contract with model doubles.
   - [x] Build and deploy both images. Verify real GPU inference through CVAT's interactor API,
         including crop bounds, confidence values, and unchanged annotation state. See
-        `SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.md`. Restore the parked replica count.
-  - [ ] Check native UI previews, confidence filtering, and polygon conversion. Automatic
-        browser approval could not verify the admin-enforced access policy.
+        [SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.md](../tmp/tasks/yolo/SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.md).
+        Restore the parked replica count.
+  - [x] Verify the native label switch, selected-label request, separate mask previews, and
+        confidence filtering in the authenticated Chrome session. Saved annotations are
+        unchanged.
+  - [ ] Finish native polygon conversion and click-only checks. Chrome controls timed out after
+        successful text-prompt inference. Confirm preview cancellation and restore local tool
+        settings.
 
 - [ ] Upgrade the CVAT, YOLO, and SAM stack after SAM3 text-prompt acceptance is complete.
   - [ ] Recheck official stable releases. Align the CVAT chart, server, UI, and CLI versions.
@@ -37,7 +42,8 @@
 - [x] Restore the repository `make lint` type check for YOLO. The September 27 errors are
       superseded by the October 9 aggregate and fresh repository lint verification. Optional
       dependency, SDK, assignment, argument, annotation, and controller response checks pass.
-      See `../storage/recovery/task-status-verification-2026-10-09.md`.
+      See
+      [task-status-verification-2026-10-09.md](../tmp/tasks/storage/recovery/task-status-verification-2026-10-09.md).
 
 - [x] Audit CVAT, SAM3, and YOLO S3 paths and manual scaling after the sorted/unsorted
       reorganization.

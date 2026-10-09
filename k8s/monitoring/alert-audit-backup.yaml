@@ -85,17 +85,31 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:a951b984550e23192f3a87b5cf5a547afe2a525cc235a0d45e7f466e8cf682a5
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION
                   value: west
                 - name: PGHOST
-                  value: ihv-alert-audit-postgres-rw.ihv-cenic.svc
+                  valueFrom:
+                    configMapKeyRef:
+                      name: ihv-alert-audit-connection
+                      key: host
+                - name: PGPORT
+                  valueFrom:
+                    configMapKeyRef:
+                      name: ihv-alert-audit-connection
+                      key: port
                 - name: PGSSLMODE
-                  value: verify-full
+                  valueFrom:
+                    configMapKeyRef:
+                      name: ihv-alert-audit-connection
+                      key: sslmode
                 - name: PGSSLROOTCERT
-                  value: /postgres-ca/tls.crt
+                  valueFrom:
+                    configMapKeyRef:
+                      name: ihv-alert-audit-connection
+                      key: sslrootcert
                 - name: AWS_EC2_METADATA_DISABLED
                   value: "true"
                 - name: PGDATABASE
@@ -235,17 +249,31 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:a951b984550e23192f3a87b5cf5a547afe2a525cc235a0d45e7f466e8cf682a5
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION
                   value: central
                 - name: PGHOST
-                  value: ihv-alert-audit-postgres-rw.ihv-cenic.svc
+                  valueFrom:
+                    configMapKeyRef:
+                      name: ihv-alert-audit-connection
+                      key: host
+                - name: PGPORT
+                  valueFrom:
+                    configMapKeyRef:
+                      name: ihv-alert-audit-connection
+                      key: port
                 - name: PGSSLMODE
-                  value: verify-full
+                  valueFrom:
+                    configMapKeyRef:
+                      name: ihv-alert-audit-connection
+                      key: sslmode
                 - name: PGSSLROOTCERT
-                  value: /postgres-ca/tls.crt
+                  valueFrom:
+                    configMapKeyRef:
+                      name: ihv-alert-audit-connection
+                      key: sslrootcert
                 - name: AWS_EC2_METADATA_DISABLED
                   value: "true"
                 - name: PGDATABASE
@@ -389,17 +417,31 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:a951b984550e23192f3a87b5cf5a547afe2a525cc235a0d45e7f466e8cf682a5
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION
                   value: east
                 - name: PGHOST
-                  value: ihv-alert-audit-postgres-rw.ihv-cenic.svc
+                  valueFrom:
+                    configMapKeyRef:
+                      name: ihv-alert-audit-connection
+                      key: host
+                - name: PGPORT
+                  valueFrom:
+                    configMapKeyRef:
+                      name: ihv-alert-audit-connection
+                      key: port
                 - name: PGSSLMODE
-                  value: verify-full
+                  valueFrom:
+                    configMapKeyRef:
+                      name: ihv-alert-audit-connection
+                      key: sslmode
                 - name: PGSSLROOTCERT
-                  value: /postgres-ca/tls.crt
+                  valueFrom:
+                    configMapKeyRef:
+                      name: ihv-alert-audit-connection
+                      key: sslrootcert
                 - name: AWS_EC2_METADATA_DISABLED
                   value: "true"
                 - name: PGDATABASE

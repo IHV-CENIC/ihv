@@ -1,5 +1,9 @@
 # Native ThingsBoard runtime
 
+**[Open ThingsBoard](https://tb.nrp-nautilus.io/)** ·
+[Public dashboards](../../../../ACCESS.md#thingsboard-public-dashboards). Sign in with a
+project account for tenant access.
+
 ## Supporting services
 
 | Service     | Role in this deployment                                                             |

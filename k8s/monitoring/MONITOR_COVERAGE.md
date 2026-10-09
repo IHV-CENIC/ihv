@@ -199,7 +199,8 @@ inactive evaluations. The rules cover missing targets or metrics, role mismatch,
 writers, stopped streaming, paused replay, replay byte lag, timeline mismatch, and missing or
 low volume space. Thirty focused PromQL checks previously passed. Notification delivery and an
 actual regional outage remain untested. Defer added SQL monitoring until core recovery passes.
-See the [verification record](../../storage/recovery/task-status-verification-2026-10-09.md).
+See the
+[verification record](../../tmp/tasks/storage/recovery/task-status-verification-2026-10-09.md).
 
 See the
 [TimescaleDB monitoring procedure](../../sensors/influxdb/runtime/README.md#timescaledb-regional-monitoring)

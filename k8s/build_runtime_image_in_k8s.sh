@@ -23,6 +23,7 @@ set -euo pipefail
 #   sensor-notebook notebooks/Dockerfile.sensor-jupyterhub.
 #   collectors     sensors/k8s/Dockerfile.collectors.
 #   operations     k8s/images/Dockerfile.operations.
+#   alert-audit-backup storage/recovery/Dockerfile.alert-audit-backup.
 #   failure-runtime k8s/images/Dockerfile.failure-runtime.
 #   influx-runtime sensors/influxdb/runtime/Dockerfile.python.
 #   influx-restore sensors/influxdb/runtime/Dockerfile.restore.
@@ -150,6 +151,13 @@ collectors)
     export_name="ENVIRONMENTAL_COLLECTORS_IMAGE"
     sources_file="sensors/k8s/collector-sources.list"
     ;;
+alert-audit-backup)
+    dockerfile_name="Dockerfile.alert-audit-backup"
+    dockerfile_relative_path="storage/recovery/${dockerfile_name}"
+    image_name="ihv-alert-audit-backup"
+    export_name="ALERT_AUDIT_BACKUP_IMAGE"
+    sources_file="storage/recovery/alert-audit-backup-sources.list"
+    ;;
 sensor-reconciliation)
     dockerfile_name="Dockerfile.reconciliation"
     dockerfile_relative_path="sensors/chirpstack/${dockerfile_name}"
@@ -157,7 +165,7 @@ sensor-reconciliation)
     export_name="SENSOR_STORE_RECONCILIATION_IMAGE"
     ;;
 *)
-    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, sensor, sensor-notebook, collectors, operations, failure-runtime, influx-runtime, influx-restore, postgres-tls, cvat-postgres, or sensor-reconciliation, got: ${FIELD_CAPTURE_COMPONENT}" >&2
+    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, sensor, sensor-notebook, collectors, operations, failure-runtime, influx-runtime, influx-restore, postgres-tls, cvat-postgres, alert-audit-backup, or sensor-reconciliation, got: ${FIELD_CAPTURE_COMPONENT}" >&2
     exit 2
     ;;
 esac

@@ -1,5 +1,9 @@
 # Notebook guide
 
+**[Open JupyterHub](https://ihv-cenic.nrp-nautilus.io/)** ·
+[Sign-in and notebook setup](#accessing-the-shared-jupyterhub). Use an approved institutional
+CILogon account.
+
 The repository-level `notebooks/` directory is the canonical home for interactive analysis and
 one-off data exploration.
 
@@ -154,7 +158,8 @@ with the inherited home and shared-media mounts. Their CVAT data and optional SA
 remain read-only. YOLO and SAM3 mount `cvat-backend-data-west-v1` at `/home/shared/cvat-data`.
 Both profiles require West placement and GPU compute capability 7.5 or higher, as supported by
 their current PyTorch images. Follow the
-[West migration record](../storage/west-primary-file-migration.md) for live acceptance results.
+[West migration record](../tmp/tasks/storage/west-primary-file-migration.md) for live
+acceptance results.
 
 The image mounts the four maintained YOLO notebooks and their shared semantic-dataset validator
 read-only at `/home/jovyan/ihv-notebooks`. They appear in the JupyterLab file browser
@@ -343,7 +348,8 @@ apply [k8s/jhub-proxy-restart.yaml](k8s/jhub-proxy-restart.yaml) in `ihv-cenic`.
 
 The shared data mounts only permit reads. Extract personal CVAT exports into the writable
 notebook home. Keep shared data as input. CVAT backend recovery and full YOLO/SAM3 profile
-acceptance remain open in the [migration record](../storage/west-primary-file-migration.md).
+acceptance remain open in the
+[migration record](../tmp/tasks/storage/west-primary-file-migration.md).
 
 1. Export a dataset in the
    [CVAT Ultralytics YOLO format](https://docs.cvat.ai/docs/dataset_management/formats/format-yolo-ultralytics/).

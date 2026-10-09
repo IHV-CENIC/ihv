@@ -1,5 +1,9 @@
 # InfluxDB runtime images
 
+**[Open InfluxDB](https://nrp-thingsboard-influxdb.nrp-nautilus.io/)** ·
+[Access requirements](../../dashboard/README.md#influxdb) ·
+[Anonymous readings API](../public_api/README.md).
+
 This directory owns five programs recovered from the live `nrp-thingsboard` namespace on
 2026-09-07. `recovery-provenance.json` records the original ConfigMap names and source hashes.
 The provenance hashes describe the recovered source before formatting and compatibility edits.
@@ -383,7 +387,8 @@ matched the live primary. The July 27–August 3 `ihv` window differed: the rest
 measurements absent from live, totaling 89,013 extra Flux records. Counts for the 52 shared
 measurements matched exactly, and the archived shard TSM file matched the live file by SHA-256.
 The cause and recovery semantics of the reappearing measurements remain open. See the
-[restore drill](../../../storage/influx-full-backup-restore-2026-09-28.md) and the open TODO.
+[restore drill](../../../tmp/tasks/storage/influx-full-backup-restore-2026-09-28.md) and the
+open TODO.
 
 A later read-only listing found only the TSM file inside the July shard 53 archive. It did not
 contain the live TSI index or a tombstone file. TSM index scans found keys for all five

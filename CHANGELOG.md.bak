@@ -12595,7 +12595,7 @@ extended to surface seam analysis details. Added `conftest.py` for pytest PYTHON
 new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
 
 - **Backup flow migration plan**: Planned the eventual `local → S3 → CephFS` cutover in
-  [storage/local-s3-cephfs-migration-plan.md](storage/local-s3-cephfs-migration-plan.md).
+  [storage/local-s3-cephfs-migration-plan.md](tmp/tasks/storage/local-s3-cephfs-migration-plan.md).
   Breakdown: (1) general `scripts/upload_ihv_data.sh` local→S3 upload, (2) the new
   `storage/k8s/s3-to-cephfs-cronjob.yaml` mirror path, (3) prerequisite WebDAV credentials, (4)
   parallel-run cutover steps, and (5) retirement of the legacy `ihv-nextcloud-mirror-nightly`

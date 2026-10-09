@@ -97,11 +97,12 @@ containers, volumes, network, and local ciphertext and plaintext copies were rem
 The client check records are under `/tmp/ihv-sections-1-2-20260929/state-client-recovery/`. The
 helper's live check is under `/tmp/ihv-sections-1-2-20260929/verified-stream-helper/`.
 
-An [isolated application check](chirpstack-application-recovery-2026-09-29.md) combined these
-East state files with the East core database dump. The matching ChirpStack image started and
-served authenticated application and device lists. The primary broker expired the original
-saved `ihv-chirpstack` session before the application connected again, so session continuity
-remains unproven.
+An
+[isolated application check](../../tmp/tasks/storage/recovery/chirpstack-application-recovery-2026-09-29.md)
+combined these East state files with the East core database dump. The matching ChirpStack image
+started and served authenticated application and device lists. The primary broker expired the
+original saved `ihv-chirpstack` session before the application connected again, so session
+continuity remains unproven.
 
 The evidence and temporary probe manifests are under
 `/tmp/ihv-sections-1-2-20260929/core-backup/` on the recovery workstation. This directory is an

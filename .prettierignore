@@ -20,6 +20,8 @@ _private/
 output/
 tmp/*
 !tmp/README.md
+!tmp/tasks/
+!tmp/tasks/**/*.md
 temp/
 .tmp/
 splat/_vendor/

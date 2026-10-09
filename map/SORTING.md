@@ -100,16 +100,17 @@ a copy. The estimator checks the telemetry bytes with SHA-256. A pitch band can 
 ranges. A reviewed range must also bound a return flight with unchanged pitch. Empty sidecars
 add no footprint. Missing scan evidence gives `unknown` coverage. The estimator runs for
 explicit reviews. Scheduled intake does not yet generate area estimates. See
-[RETURN_FLIGHT_COVERAGE.md](RETURN_FLIGHT_COVERAGE.md) for the scan review and live replay.
+[RETURN_FLIGHT_COVERAGE.md](../tmp/tasks/map/RETURN_FLIGHT_COVERAGE.md) for the scan review and
+live replay.
 
 This policy governs operator area reviews and planned coverage tags. The automatic spatial
 matcher's full-containment field is a separate geometric test. Historical reports and applied
 move receipts retain their original policy; the latest coverage assessment supersedes their
 current completeness classification. The September 18 approved M3M move queue was applied and
 later reconciled against live S3 paths; see
-[the move reconciliation](DEFERRED_M3M_MOVE_RECONCILIATION.md). Future batches still require
-source review. Mixed-boundary approvals retain every association and do not invent one block
-destination before the mission layout is supported.
+[the move reconciliation](../tmp/tasks/map/DEFERRED_M3M_MOVE_RECONCILIATION.md). Future batches
+still require source review. Mixed-boundary approvals retain every association and do not
+invent one block destination before the mission layout is supported.
 
 ### 2. Group objects into logical capture sets
 

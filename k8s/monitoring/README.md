@@ -1,5 +1,8 @@
 # IHV Prometheus Reliability Alerts
 
+**[Open Prometheus](https://prometheus.nrp-nautilus.io/)** ·
+[Alert coverage and response windows](MONITOR_COVERAGE.md).
+
 `thingsboard-influxdb-alerts.yaml` is the live Prometheus monitoring contract for the
 `nrp-thingsboard` namespace. It covers the production Docker-in-Docker ThingsBoard Pod, the
 native replacement, the TimescaleDB bridge, and both InfluxDB replicas. Reconcile it with:

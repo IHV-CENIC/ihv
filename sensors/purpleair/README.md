@@ -1,5 +1,11 @@
 # PurpleAir Telemetry
 
+**[Open ThingsBoard](https://tb.nrp-nautilus.io/)** ·
+[PurpleAir dashboard](http://thingsboard.nrp-nautilus.io:8080/dashboard/09f51bc0-8f75-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f).
+The direct dashboard route returned HTTP 404 on October 9, 2026. The
+[ThingsBoard entry page](https://tb.nrp-nautilus.io/) still loads. Anonymous dashboard access
+needs route repair.
+
 The vineyard PurpleAir sensor is a Wi-Fi device, so it cannot enter the LoRaWAN-native
 ChirpStack device path. The current local diagnostic endpoint is `http://192.168.1.32/json`.
 Identify it by `SensorId` `48:e7:29:7e:6a:1c` and hostname `PurpleAir-6a1c` rather than

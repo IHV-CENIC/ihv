@@ -65,9 +65,15 @@ spec:
                   name: map-sensor-ingestion-runtime
                   key: SENSOR_INGESTION_TOKEN
             - name: SENSOR_INGESTION_POSTGRES_HOST
-              value: ihv-alert-audit-postgres-rw.ihv-cenic.svc
+              valueFrom:
+                configMapKeyRef:
+                  name: ihv-alert-audit-connection
+                  key: host
             - name: SENSOR_INGESTION_POSTGRES_PORT
-              value: "5432"
+              valueFrom:
+                configMapKeyRef:
+                  name: ihv-alert-audit-connection
+                  key: port
             - name: SENSOR_INGESTION_POSTGRES_DATABASE
               valueFrom:
                 secretKeyRef:
@@ -84,9 +90,15 @@ spec:
                   name: ihv-alert-audit-postgres-app
                   key: password
             - name: PGSSLMODE
-              value: verify-full
+              valueFrom:
+                configMapKeyRef:
+                  name: ihv-alert-audit-connection
+                  key: sslmode
             - name: PGSSLROOTCERT
-              value: /postgres-ca/tls.crt
+              valueFrom:
+                configMapKeyRef:
+                  name: ihv-alert-audit-connection
+                  key: sslrootcert
             - name: PYTHONDONTWRITEBYTECODE
               value: "1"
           securityContext:
@@ -123,9 +135,15 @@ spec:
                   name: map-sensor-ingestion-runtime
                   key: SENSOR_INGESTION_TOKEN
             - name: SENSOR_INGESTION_POSTGRES_HOST
-              value: ihv-alert-audit-postgres-rw.ihv-cenic.svc
+              valueFrom:
+                configMapKeyRef:
+                  name: ihv-alert-audit-connection
+                  key: host
             - name: SENSOR_INGESTION_POSTGRES_PORT
-              value: "5432"
+              valueFrom:
+                configMapKeyRef:
+                  name: ihv-alert-audit-connection
+                  key: port
             - name: SENSOR_INGESTION_POSTGRES_DATABASE
               valueFrom:
                 secretKeyRef:
@@ -142,9 +160,15 @@ spec:
                   name: ihv-alert-audit-postgres-app
                   key: password
             - name: PGSSLMODE
-              value: verify-full
+              valueFrom:
+                configMapKeyRef:
+                  name: ihv-alert-audit-connection
+                  key: sslmode
             - name: PGSSLROOTCERT
-              value: /postgres-ca/tls.crt
+              valueFrom:
+                configMapKeyRef:
+                  name: ihv-alert-audit-connection
+                  key: sslrootcert
             - name: PYTHONDONTWRITEBYTECODE
               value: "1"
           readinessProbe:

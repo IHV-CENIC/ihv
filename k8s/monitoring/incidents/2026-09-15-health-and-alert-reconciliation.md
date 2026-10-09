@@ -45,8 +45,8 @@ The live backend has analytics disabled and only its primary database alias. The
 returned HTTP 200, and a read-only task query passed. ClickHouse is unavailable, but it is not
 an active dependency of that backend. Its old analytics claim remains intact. Full annotation
 workflows were not tested. See
-[CVAT preflight](../../../storage/regional-workload-inventory.md#cvat-dependency-preflight) for
-the remaining database replication and retained chart dependency work.
+[CVAT preflight](../../../tmp/tasks/storage/regional-workload-inventory.md#cvat-dependency-preflight)
+for the remaining database replication and retained chart dependency work.
 
 ## Sensor and Dagster follow-up at 23:20 UTC
 
@@ -54,7 +54,7 @@ The scheduled Dagster restart failure is fixed and live verification passed. Bot
 one ready replica. GraphQL loads the repository, and all seven required daemon types have fresh
 heartbeats. The old daemon exited before the replacement started. The CronJob now records a
 successful run at 23:18:58 UTC. See the
-[restart evidence](../../../storage/dagster-startup-isolation.md#scheduled-restart-recovery).
+[restart evidence](../../../tmp/tasks/storage/dagster-startup-isolation.md#scheduled-restart-recovery).
 
 At 23:20:33 UTC, the latest sensor record had arrived 13 seconds earlier. Both Map database
 replicas were streaming asynchronously, and no database session had a blocker. This does not
@@ -73,7 +73,7 @@ and the original schedule is running. Workers and WebDAV use the recovered West 
 Studio nightly upload completed successfully in 11 minutes. The latest active-volume scan found
 no Central-class claim consumer in either namespace. Historical archive recovery continues in a
 separate Job. See the
-[West recovery record](../../../storage/dagster-startup-isolation.md#west-worker-recovery-during-central-maintenance).
+[West recovery record](../../../tmp/tasks/storage/dagster-startup-isolation.md#west-worker-recovery-during-central-maintenance).
 
 The 01:37 Influx watchdog passed all eight checks. Primary and standby service checks passed,
 replication queues were small, current ingestion was fresh, and both bridge watermarks were

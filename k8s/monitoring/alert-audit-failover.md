@@ -80,10 +80,40 @@ power off a whole region or prove recovery from an unreachable, unacknowledged w
 case must fail closed until an independent shutdown acknowledgment exists. Asynchronous
 replication does not provide a fixed data-loss limit during a real primary failure.
 
-Continued East writer operation has a separate qualification task. The three backup CronJobs
-still select the West database endpoint. The replay and receiver rules still select East as the
-mirror. Before continued East operation, qualify backup routing and alarms for the new roles.
-The drill returned all runtime routing to its original West state.
+The [connection manifest](alert-audit-connection.yaml) owns the writer host, port, TLS mode,
+and CA path. The receiver, schema Job, and three backup CronJobs read its named keys.
+Application credentials remain in their existing Secret. The normal host is the West `-rw`
+Service. A controlled East handoff changes only `data.host` to the East `-rw` Service after
+promotion. Use UID, resource-version, and old-value guards. Restart the receiver to load the
+new settings. New backup Pods load them at creation. Running Pods keep their captured
+environment.
+
+The backup code permits only the two declared audit hosts. It still requires verified TLS, the
+independent application role, and a writable source. A replica, superuser connection, or
+another database fails before export and publication. Changing the host does not promote a copy
+or establish writer shutdown.
+
+The receiver and lag alarms select the mirror through its live recovery role. Missing, invalid,
+or ambiguous roles fail the receiver check. Writer metrics do not need a WAL receiver. The
+receiver delay stays two minutes. The lag threshold stays 60 seconds with a five-minute delay.
+Both target checks, WAL reserve checks, and backup freshness checks remain in place.
+
+Build the maintained backup image through the native workflow:
+
+```bash
+FIELD_CAPTURE_COMPONENT=alert-audit-backup TAG=20261009-audit-regional-writer \
+  BUILD_CONTEXT_UPLOAD_MODE=local WAIT_TIMEOUT=60s \
+  bash k8s/build_runtime_image_in_k8s.sh
+```
+
+A client observation timeout does not stop the build Job. Check that same Job before another
+build. Record the published digest before updating the three CronJob images. Apply the
+connection manifest before any consumer references it. During East operation, do not apply its
+normal West host. Preserve the recorded value for return.
+
+Continued East operation still requires native export and private regional readback from all
+three backup destinations. Qualify those paths and the loaded alarms during the controlled
+handoff. Preserve pending production-outage and unreachable-writer fencing requirements.
 
 See the [recovery record](incidents/2026-10-03-alert-audit-recovery.md) for measured results
 and the retained evidence path.

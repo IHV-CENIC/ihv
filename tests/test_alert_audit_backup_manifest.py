@@ -47,8 +47,16 @@ def test_backups_use_separate_regions_application_credentials_and_no_database_cl
         )
         env = {item["name"]: item for item in container["env"]}
         assert env["BACKUP_REGION"]["value"] == region
-        assert env["PGHOST"]["value"] == "ihv-alert-audit-postgres-rw.ihv-cenic.svc"
-        assert env["PGSSLMODE"]["value"] == "verify-full"
+        for variable, key in {
+            "PGHOST": "host",
+            "PGPORT": "port",
+            "PGSSLMODE": "sslmode",
+            "PGSSLROOTCERT": "sslrootcert",
+        }.items():
+            assert env[variable]["valueFrom"] == {
+                "configMapKeyRef": {"name": "ihv-alert-audit-connection", "key": key}
+            }
+            assert "value" not in env[variable]
         assert (
             env["PGPASSWORD"]["valueFrom"]["secretKeyRef"]["name"]
             == "ihv-alert-audit-postgres-app"

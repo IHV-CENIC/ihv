@@ -1,5 +1,9 @@
 # Dashboard
 
+**Service links:** [ThingsBoard](https://tb.nrp-nautilus.io/) ·
+[InfluxDB](https://nrp-thingsboard-influxdb.nrp-nautilus.io/). Sign in with a project account.
+See [public dashboards](../../ACCESS.md#thingsboard-public-dashboards) for anonymous viewing.
+
 This directory tracks the current dashboard assets for the IHV telemetry stack:
 
 - ThingsBoard dashboard exports under `sensors/thingsboard/`
@@ -7,7 +11,7 @@ This directory tracks the current dashboard assets for the IHV telemetry stack:
 - dashboard-specific planning in `sensors/dashboard/DASHBOARD.md`
 
 ThingsBoard production upgrade planning, verified backup commands, no-go gates, and rollback
-steps live in [`thingsboard/UPGRADE.md`](thingsboard/UPGRADE.md).
+steps live in [`../thingsboard/UPGRADE.md`](../thingsboard/UPGRADE.md).
 
 The repository stores dashboard definitions and access notes, but it does not store live
 credentials.

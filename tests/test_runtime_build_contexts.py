@@ -43,6 +43,11 @@ import pytest
         ),
         ("collectors", "sensors/k8s/Dockerfile.collectors", "sensors/purpleair/sync.py"),
         (
+            "alert-audit-backup",
+            "storage/recovery/Dockerfile.alert-audit-backup",
+            "storage/recovery/alert_audit_backup.py",
+        ),
+        (
             "operations",
             "k8s/images/Dockerfile.operations",
             "ingestion/dagster/dagster_run_pod_health_cli.py",
