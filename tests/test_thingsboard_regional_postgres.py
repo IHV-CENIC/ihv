@@ -43,7 +43,18 @@ def test_regional_replicas_use_independent_storage_and_preserve_identity():
             "secret": {"name": "thingsboard-native-postgres-app"},
         }
         assert spec["imageName"] == primary["imageName"]
-        assert spec["resources"] == primary["resources"]
+        assert spec["resources"] == {
+            "requests": {
+                "cpu": "1000m",
+                "memory": "12Gi",
+                "ephemeral-storage": "1Gi",
+            },
+            "limits": {
+                "cpu": "1000m",
+                "memory": "12Gi",
+                "ephemeral-storage": "4Gi",
+            },
+        }
         assert spec["postgresql"]["parameters"] == primary["postgresql"]["parameters"]
         assert "synchronous" not in spec["postgresql"]
         assert "minSyncReplicas" not in spec and "maxSyncReplicas" not in spec
@@ -256,9 +267,13 @@ def test_replica_connection_uses_source_namespace(region):
         (ROOT / "sensors/thingsboard/k8s/native/00-postgres.yaml").read_text()
     )
     primary["metadata"]["namespace"] = "tenant-sensors"
+    primary["spec"]["resources"]["requests"]["memory"] = "24Gi"
+    primary["spec"]["resources"]["limits"]["memory"] = "24Gi"
     original = deepcopy(primary)
     replica = replica_manifest(primary, region)
     assert replica["metadata"]["namespace"] == "tenant-sensors"
     connection = replica["spec"]["externalClusters"][0]["connectionParameters"]
     assert connection["host"] == "thingsboard-native-postgres-rw.tenant-sensors.svc"
+    assert replica["spec"]["resources"]["requests"]["memory"] == "12Gi"
+    assert replica["spec"]["resources"]["limits"]["memory"] == "12Gi"
     assert primary == original

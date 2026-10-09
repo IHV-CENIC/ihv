@@ -112,3 +112,32 @@ def test_reference_ingest_uses_shared_papers_and_durable_state_claims() -> None:
         "ihv-papers": "ihv-papers",
         "ihv-data": "ihv-index-state",
     }
+
+
+def test_reference_checkpoint_errors_fail_the_nightly_job(tmp_path: Path) -> None:
+    """Run the deployed post-check against healthy, failed, and malformed state."""
+    import json
+    import subprocess
+    import sys
+
+    cronjob = _documents()["CronJob"]
+    command = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0][
+        "args"
+    ][0]
+    postcheck = command.split("python - <<'PYTHON'\n", 1)[1].rsplit("PYTHON", 1)[0]
+    checkpoint = tmp_path / "state.json"
+    postcheck = postcheck.replace("/storage/data/reference_papers_state.json", str(checkpoint))
+    for content, success in [
+        (json.dumps({"docs": {"paper.pdf": {"chunks": 3}}}), True),
+        (json.dumps({"docs": {"paper.pdf": {"error": "Qdrant conflict"}}}), False),
+        ("\x00", False),
+    ]:
+        checkpoint.write_text(content)
+        result = subprocess.run(
+            [sys.executable, "-c", postcheck], capture_output=True, text=True, check=False
+        )
+        assert (result.returncode == 0) == success
+        if success:
+            assert "1 documents, zero errors" in result.stdout
+        elif "Qdrant conflict" in content:
+            assert "1 document errors" in result.stderr

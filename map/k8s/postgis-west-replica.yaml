@@ -209,3 +209,4 @@ spec:
       targetPort: 9187
   selector:
     cnpg.io/cluster: map-postgis-west-recovery-20261002
+    cnpg.io/instanceRole: primary

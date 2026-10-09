@@ -17,20 +17,35 @@ spec:
             max by (namespace, pod)
             (kube_pod_status_phase{namespace=~"ihv-cenic|nrp-thingsboard",phase="Running"} == 1) unless on
             (namespace, pod) kube_pod_deletion_timestamp{namespace=~"ihv-cenic|nrp-thingsboard"}
+        - record: ihv:pod_init_sidecars:bool
+          expr: >-
+            max by (namespace, pod, container)
+            (kube_pod_init_container_info{namespace=~"ihv-cenic|nrp-thingsboard",restart_policy="Always"})
+            and on (namespace, pod, container)
+            (max by (namespace, pod, container)
+            (kube_pod_init_container_status_running{namespace=~"ihv-cenic|nrp-thingsboard"}) == 1)
+            and on (namespace, pod) ihv:pod_running:bool
         - record: ihv:pod_containers:count
           expr: >-
             count by (namespace, pod) (max by (namespace, pod, container)
-            (kube_pod_container_info{namespace=~"ihv-cenic|nrp-thingsboard"})) and on (namespace, pod)
+            (kube_pod_container_info{namespace=~"ihv-cenic|nrp-thingsboard"} or
+            ihv:pod_init_sidecars:bool)) and on (namespace, pod)
             ihv:pod_running:bool
         - record: ihv:pod_cpu_request:cores
           expr: >-
             sum by (namespace, pod) (max by (namespace, pod, container)
-            (kube_pod_container_resource_requests{namespace=~"ihv-cenic|nrp-thingsboard",resource="cpu"})) and
+            (kube_pod_container_resource_requests{namespace=~"ihv-cenic|nrp-thingsboard",resource="cpu"} or
+            (kube_pod_init_container_resource_requests{namespace=~"ihv-cenic|nrp-thingsboard",resource="cpu"}
+            and on (namespace, pod, container)
+            ihv:pod_init_sidecars:bool))) and
             on (namespace, pod) ihv:pod_running:bool
         - record: ihv:pod_cpu_limit:cores
           expr: >-
             sum by (namespace, pod) (max by (namespace, pod, container)
-            (kube_pod_container_resource_limits{namespace=~"ihv-cenic|nrp-thingsboard",resource="cpu"})) and on
+            (kube_pod_container_resource_limits{namespace=~"ihv-cenic|nrp-thingsboard",resource="cpu"} or
+            (kube_pod_init_container_resource_limits{namespace=~"ihv-cenic|nrp-thingsboard",resource="cpu"}
+            and on (namespace, pod, container)
+            ihv:pod_init_sidecars:bool))) and on
             (namespace, pod) ihv:pod_running:bool
         - record: ihv:pod_cpu_eligible:cores
           expr: >-
@@ -38,12 +53,18 @@ spec:
         - record: ihv:pod_memory_request:bytes
           expr: >-
             sum by (namespace, pod) (max by (namespace, pod, container)
-            (kube_pod_container_resource_requests{namespace=~"ihv-cenic|nrp-thingsboard",resource="memory"}))
+            (kube_pod_container_resource_requests{namespace=~"ihv-cenic|nrp-thingsboard",resource="memory"} or
+            (kube_pod_init_container_resource_requests{namespace=~"ihv-cenic|nrp-thingsboard",resource="memory"}
+            and on (namespace, pod, container)
+            ihv:pod_init_sidecars:bool)))
             and on (namespace, pod) ihv:pod_running:bool
         - record: ihv:pod_memory_limit:bytes
           expr: >-
             sum by (namespace, pod) (max by (namespace, pod, container)
-            (kube_pod_container_resource_limits{namespace=~"ihv-cenic|nrp-thingsboard",resource="memory"})) and
+            (kube_pod_container_resource_limits{namespace=~"ihv-cenic|nrp-thingsboard",resource="memory"} or
+            (kube_pod_init_container_resource_limits{namespace=~"ihv-cenic|nrp-thingsboard",resource="memory"}
+            and on (namespace, pod, container)
+            ihv:pod_init_sidecars:bool))) and
             on (namespace, pod) ihv:pod_running:bool
         - record: ihv:pod_memory_eligible:bytes
           expr: >-
@@ -51,12 +72,18 @@ spec:
         - record: ihv:pod_gpu_request:devices
           expr: >-
             sum by (namespace, pod) (max by (namespace, pod, container)
-            (kube_pod_container_resource_requests{namespace=~"ihv-cenic|nrp-thingsboard",resource="nvidia_com_gpu"}))
+            (kube_pod_container_resource_requests{namespace=~"ihv-cenic|nrp-thingsboard",resource="nvidia_com_gpu"} or
+            (kube_pod_init_container_resource_requests{namespace=~"ihv-cenic|nrp-thingsboard",resource="nvidia_com_gpu"}
+            and on (namespace, pod, container)
+            ihv:pod_init_sidecars:bool)))
             and on (namespace, pod) ihv:pod_running:bool
         - record: ihv:pod_gpu_limit:devices
           expr: >-
             sum by (namespace, pod) (max by (namespace, pod, container)
-            (kube_pod_container_resource_limits{namespace=~"ihv-cenic|nrp-thingsboard",resource="nvidia_com_gpu"}))
+            (kube_pod_container_resource_limits{namespace=~"ihv-cenic|nrp-thingsboard",resource="nvidia_com_gpu"} or
+            (kube_pod_init_container_resource_limits{namespace=~"ihv-cenic|nrp-thingsboard",resource="nvidia_com_gpu"}
+            and on (namespace, pod, container)
+            ihv:pod_init_sidecars:bool)))
             and on (namespace, pod) ihv:pod_running:bool
         - record: ihv:pod_gpu_eligible:devices
           expr: >-

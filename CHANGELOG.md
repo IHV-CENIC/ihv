@@ -2,6 +2,13 @@
 
 ## 2026-10-08
 
+- Protect index checkpoints with atomic, synchronized writes and preserve the damaged nightly
+  checkpoint before recovery. Include running init sidecars in pod resource records. Add
+  database memory headroom through managed updates and parallelize full East Dagster receipt
+  verification. Verify a fresh West audit backup and recover the Influx standby warning. Retain
+  the engine recurrence task and natural schedule qualification. See the
+  [health recovery record](k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md).
+
 - Scope the read-only CVAT source share to the server and import worker. Pass each permission
   initializer its caller's mounts and preserve its existing resources. Reject chart drift
   before writing templates. Deploy seven guarded worker patches and verify Ready Pods, fresh

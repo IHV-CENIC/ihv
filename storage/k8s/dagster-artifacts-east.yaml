@@ -46,6 +46,16 @@ spec:
           nodeSelector:
             kubernetes.io/arch: amd64
             topology.kubernetes.io/region: us-west
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: dagster-artifacts-east
+                          - k8s-chase-ci-07.calit2.optiputer.net
+
           securityContext:
             runAsNonRoot: false
             runAsUser: 0
@@ -121,7 +131,8 @@ spec:
                     exit 1
                   }
                   rclone md5sum "${backup_root}/current" \
-                    --files-from "${file_list}" -C "${receipt_tmp}"
+                    --files-from "${file_list}" -C "${receipt_tmp}" \
+                    --download --checkers 16 --stats 60s
                   check_free_space
                   mv -- "${receipt_tmp}" "${receipt}"
                   printf '%s\n' "${run_id}" > "${backup_root}/latest-success.new"

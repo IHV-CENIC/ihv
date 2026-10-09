@@ -58,7 +58,7 @@ class FinalManifests(unittest.TestCase):
             self.assertEqual(spec["postgresql"]["parameters"]["max_slot_wal_keep_size"], "4GB")
         self.assertEqual(
             by_key["Service", "map-postgis-west-metrics"]["spec"]["selector"],
-            {"cnpg.io/cluster": writer},
+            {"cnpg.io/cluster": writer, "cnpg.io/instanceRole": "primary"},
         )
         self.assertEqual(
             by_key["Service", "map-postgis-west-metrics"]["metadata"]["labels"][

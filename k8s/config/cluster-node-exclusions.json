@@ -139,7 +139,8 @@
     "map-west-outage-recovery": ["cph-blade12.humboldt.edu", "cph-blade16.humboldt.edu"],
     "influx-full-backup-west": ["bw6600-01.ts.fresnostate.edu"],
     "influx-restore-west": ["bw6600-01.ts.fresnostate.edu"],
-    "audit-backup-east": ["nrp-fiona-001.sdmz.amnh.org"]
+    "audit-backup-east": ["nrp-fiona-001.sdmz.amnh.org"],
+    "dagster-artifacts-east": ["k8s-chase-ci-07.calit2.optiputer.net"]
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
@@ -850,6 +851,15 @@
       ],
       "last_reviewed": "2026-10-05",
       "review_due": "2026-10-12"
+    },
+    "k8s-chase-ci-07.calit2.optiputer.net": {
+      "reason": "October 8 East Dagster verification lost its Pod after NodeNotReady and TaintManagerEviction. The concurrent Map replica join also required a replacement Pod. Exclude only this backup path pending normal-path qualification.",
+      "evidence": [
+        "k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md",
+        "storage/k8s/dagster-artifacts-east.yaml"
+      ],
+      "last_reviewed": "2026-10-08",
+      "review_due": "2026-10-15"
     }
   },
   "targets": [
@@ -896,6 +906,7 @@
     "k8s/monitoring/alert-audit-schema.yaml",
     "k8s/monitoring/alert-audit-backup.yaml",
     "sensors/influxdb/runtime/influxdb-restore-drill.yaml",
-    "storage/k8s/cvat-backend-backup.yaml"
+    "storage/k8s/cvat-backend-backup.yaml",
+    "storage/k8s/dagster-artifacts-east.yaml"
   ]
 }

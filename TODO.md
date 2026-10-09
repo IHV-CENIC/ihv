@@ -475,7 +475,10 @@ identifies a current service blocker.
       restart is recovery, not an engine patch. Verify an upstream fix or a tested patch that
       clears queued metrics after compaction workers stop. Reproduce the compact-to-idle
       transition before deployment. Keep existing alert thresholds and do not hide single-file
-      shards: tombstones can still require real compaction.
+      shards: tombstones can still require real compaction. The October 8 standby warning
+      recurred for shards 35 and 53. Both had one TSM file, no tombstones, and no active TSM
+      worker. A guarded restart passed the natural watchdog. See the
+      [recovery record](k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md).
 
 - [ ] Reconcile Map PostGIS extension definitions after verified recovery copies exist. The
       running image has PostGIS 3.6.4 libraries, while the installed catalog definitions remain
@@ -722,3 +725,18 @@ identifies a current service blocker.
   - [ ] Verify complete video bytes and reconcile the second set's four-part upload before
         clearing either integrity hold. Preserve the existing chunks and folders meanwhile. See
         `MARCH25_VIDEO_RECOVERY_AUDIT.md`.
+
+- [ ] Qualify the next natural East Dagster backup after the October 8 recovery. Retain the
+      18-hour deadline and full receipt comparison. Confirm scheduled completion, the exact
+      file count, zero differences, receipt readback, and fresh healthy alert evaluations.
+      Review the scoped `k8s-chase-ci-07.calit2.optiputer.net` exclusion by October 15. The
+      node became NotReady and evicted the first full verification recovery Pod. See the
+      [recovery record](k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md).
+
+- [ ] Qualify reference PDF extraction coverage after the October 8 checkpoint recovery. All
+      744 entries and all 734 indexed document IDs passed readback. Ten PDFs produced no text
+      chunks, and one PDF logged a first-page font extraction error. Preserve the source PDFs.
+      Test a parser fallback or OCR on copies before reindexing affected inputs. Compare the
+      15-point count difference with a retained earlier snapshot. Verify the resulting chunks
+      and checkpoint. See the
+      [recovery record](k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md).

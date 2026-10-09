@@ -50,7 +50,8 @@ def test_west_recovery_copy_preserves_native_storage_and_verified_sources():
     ]:
         assert name + ".ihv-cenic.svc" in cert["dnsNames"]
     assert service["spec"]["selector"] == {
-        "cnpg.io/cluster": "map-postgis-west-recovery-20261002"
+        "cnpg.io/cluster": "map-postgis-west-recovery-20261002",
+        "cnpg.io/instanceRole": "primary",
     }
     monitor = next(
         d

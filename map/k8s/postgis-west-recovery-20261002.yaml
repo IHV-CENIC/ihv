@@ -54,7 +54,8 @@ metadata:
     ihv-storage-region: west
     ihv-recovery-incident: "2026-10-02"
 spec:
-  instances: 1
+  instances: 2
+  primaryUpdateMethod: switchover
   imageName: postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025319c18c70cf8e1bcebb742b9b7
   postgresUID: 70
   postgresGID: 70
@@ -125,10 +126,10 @@ spec:
   resources:
     requests:
       cpu: "1"
-      memory: 4Gi
+      memory: 6Gi
     limits:
       cpu: "1"
-      memory: 4Gi
+      memory: 6Gi
   storage:
     storageClass: rook-ceph-block
     size: 50Gi

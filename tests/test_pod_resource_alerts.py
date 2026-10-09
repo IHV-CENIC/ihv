@@ -87,6 +87,40 @@ def _case(name: str, **changes: object) -> dict:
             for item in list(series)
             if 'container="main"' in item["series"]
         )
+    if settings.get("running_init") or settings.get("stopped_init"):
+        copies = [item for item in list(series) if 'container="main"' in item["series"]]
+        for item in copies:
+            metric, labels_text = item["series"].split("{", 1)
+            if (
+                settings.get("missing_init_metrics") or settings.get("stopped_init")
+            ) and metric.startswith("container_"):
+                continue
+            if metric.startswith("kube_pod_container_"):
+                metric = metric.replace("kube_pod_container_", "kube_pod_init_container_")
+            series.append(
+                {
+                    "series": metric
+                    + "{"
+                    + labels_text.replace(
+                        'container="main"', 'container="init-sidecar"'
+                    ).replace(
+                        "}",
+                        ',restart_policy="Always"}'
+                        if metric == "kube_pod_init_container_info"
+                        else "}",
+                    ),
+                    "values": item["values"],
+                }
+            )
+        series.append(
+            {
+                "series": (
+                    "kube_pod_init_container_status_running"
+                    f'{{{pod_labels},container="init-sidecar"}}'
+                ),
+                "values": "0+0x430" if settings.get("stopped_init") else "1+0x430",
+            }
+        )
     checks = settings["checks"]
     return {
         "name": name,
@@ -124,6 +158,47 @@ def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
         yaml.safe_dump({"groups": resource["spec"]["groups"] + legacy["spec"]["groups"]})
     )
     cases = [
+        _case(
+            "Running init sidecar contributes metrics and allocations",
+            cpu=0.1,
+            cpu_request=0.6,
+            memory=0.1,
+            working=0.1,
+            memory_request=1.1,
+            running_init=True,
+            checks=[
+                ("IHVPodCPUMetricsMissing", "35m", 0),
+                ("IHVPodMemoryMetricsMissing", "35m", 0),
+                ("IHVPodCPUUnderutilized", "65m", 1),
+                ("IHVPodMemoryUnderutilized", "6h5m", 1),
+            ],
+        ),
+        _case(
+            "Running init sidecar missing telemetry still alerts",
+            running_init=True,
+            missing_init_metrics=True,
+            checks=[
+                ("IHVPodCPUMetricsMissing", "35m", 1),
+                ("IHVPodMemoryMetricsMissing", "35m", 1),
+                ("IHVPodCPUUnderutilized", "65m", 0),
+                ("IHVPodMemoryUnderutilized", "6h5m", 0),
+            ],
+        ),
+        _case(
+            "Stopped init sidecar does not enter active totals",
+            cpu=0.1,
+            cpu_request=1,
+            memory=0.1,
+            working=0.1,
+            memory_request=2,
+            stopped_init=True,
+            checks=[
+                ("IHVPodCPUMetricsMissing", "35m", 0),
+                ("IHVPodMemoryMetricsMissing", "35m", 0),
+                ("IHVPodCPUUnderutilized", "65m", 0),
+                ("IHVPodMemoryUnderutilized", "6h5m", 0),
+            ],
+        ),
         _case(
             "Exempt idle pod",
             cpu=0.1,

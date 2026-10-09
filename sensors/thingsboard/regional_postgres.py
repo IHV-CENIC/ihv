@@ -45,6 +45,9 @@ def replica_manifest(primary: dict[str, Any], region: str) -> dict[str, Any]:
             )
         }
     )
+    # Regional copies retain their qualified allocation when West needs more memory.
+    spec["resources"]["requests"]["memory"] = "12Gi"
+    spec["resources"]["limits"]["memory"] = "12Gi"
     spec.update(
         instances=1,
         bootstrap={
