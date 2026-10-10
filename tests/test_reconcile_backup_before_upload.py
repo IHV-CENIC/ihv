@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import hashlib
 import json
 import os
 import stat
@@ -99,11 +100,40 @@ def test_nightly_installer_support_copies_the_reconcile_package() -> None:
     assert "preupload_reconcile_actions.py" not in installer
 
 
+def _verified_nightly_wheel_source(wheel_root: Path) -> dict[str, dict[str, object]]:
+    """Verify every local distribution before the installer can consume it."""
+
+    manifest = json.loads((wheel_root / "manifest.json").read_text(encoding="utf-8"))
+    wheels = {item["filename"]: item for item in manifest["wheels"]}
+    assert set(wheels) == {path.name for path in wheel_root.glob("*.whl")}
+    for filename, item in wheels.items():
+        content = (wheel_root / filename).read_bytes()
+        assert len(content) == item["bytes"], filename
+        assert hashlib.sha256(content).hexdigest() == item["sha256"], filename
+    return wheels
+
+
+def test_nightly_wheel_source_rejects_changed_bytes(tmp_path: Path) -> None:
+    """A modified local distribution must fail before dependency installation."""
+
+    wheel_root = Path(__file__).parent / "fixtures/nightly-upload-wheels"
+    manifest = json.loads((wheel_root / "manifest.json").read_text(encoding="utf-8"))
+    item = manifest["wheels"][0]
+    (tmp_path / "manifest.json").write_text(json.dumps({"wheels": [item]}))
+    content = (wheel_root / item["filename"]).read_bytes()
+    (tmp_path / item["filename"]).write_bytes(bytes([content[0] ^ 1]) + content[1:])
+    with pytest.raises(AssertionError, match=item["filename"]):
+        _verified_nightly_wheel_source(tmp_path)
+
+
 def test_installed_nightly_payload_imports_reconcile_and_lock_clis(tmp_path: Path) -> None:
-    """The isolated installed payload includes both nightly CLI import closures."""
+    """Install real offline dependencies and import through the isolated payload venv."""
 
     repo_root = Path(__file__).resolve().parents[1]
+    wheel_root = repo_root / "tests/fixtures/nightly-upload-wheels"
+    wheels = _verified_nightly_wheel_source(wheel_root)
     install_root = tmp_path / "installed"
+    install_report = tmp_path / "installed-packages.json"
     install_script = """
 set -euo pipefail
 MACOS_INSTALL_REPO_ROOT="$1"
@@ -112,49 +142,99 @@ MACOS_INSTALL_SCRIPTS_DIR="$2/scripts"
 MACOS_INSTALL_AGENT_DIR="$2/agents"
 MACOS_INSTALL_LOGS_DIR="$2/logs"
 mkdir -p "$MACOS_INSTALL_SCRIPTS_DIR" "$MACOS_INSTALL_AGENT_DIR" "$MACOS_INSTALL_LOGS_DIR"
-# This check owns installed package closure, not SDK download or venv provisioning.
-# Record the package request at that boundary while running the copied CLIs below.
-python3() {
-    [[ "$#" -eq 3 && "$1" == -m && "$2" == venv ]] || return 1
-    mkdir -p "$3/bin"
-    cat > "$3/bin/python3" <<'PYTHON_FIXTURE'
-#!/usr/bin/env bash
-set -euo pipefail
-[[ "$#" -eq 4 && "$1" == -m && "$2" == pip && "$3" == install ]]
-printf '%s\n' "$4" > "$0.requirement"
-PYTHON_FIXTURE
-    chmod +x "$3/bin/python3"
-}
+python3() { "$IHV_TEST_PYTHON" "$@"; }
 source "$1/storage/macos/install_macos_support.sh"
 macos_install_nightly_payload
 """
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith("PIP_")
+        and key not in {"PYTHONPATH", "PYTHONHOME", "PYTHONUSERBASE"}
+    }
+    env.update(
+        {
+            "IHV_TEST_PYTHON": sys.executable,
+            "PYTHONNOUSERSITE": "1",
+            "PIP_CONFIG_FILE": os.devnull,
+            "PIP_NO_INDEX": "1",
+            "PIP_FIND_LINKS": str(wheel_root),
+            "PIP_NO_CACHE_DIR": "1",
+            "PIP_DISABLE_PIP_VERSION_CHECK": "1",
+            "PIP_REPORT": str(install_report),
+        }
+    )
     install_proc = subprocess.run(
         ["bash", "-c", install_script, "install-nightly", str(repo_root), str(install_root)],
-        env={**os.environ, "PIP_NO_INDEX": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1"},
+        env=env,
         check=False,
         capture_output=True,
         text=True,
+        timeout=120,
     )
 
     assert install_proc.returncode == 0, install_proc.stderr
+    installed = json.loads(install_report.read_text(encoding="utf-8"))["install"]
+    assert len(installed) == len(wheels)
+    for item in installed:
+        download = item["download_info"]
+        filename = Path(download["url"]).name
+        assert download["url"].startswith(wheel_root.as_uri() + "/")
+        assert download["archive_info"]["hashes"]["sha256"] == wheels[filename]["sha256"]
+        assert item["metadata"]["version"] == wheels[filename]["version"]
     payload_root = install_root / "scripts"
-    requirement = (payload_root / "upload-venv/bin/python3.requirement").read_text().strip()
-    assert requirement.startswith("boto3>=") and ",<2" in requirement
-    env = {**os.environ, "PYTHONPATH": str(payload_root)}
+    installed_python = payload_root / "upload-venv/bin/python3"
+    env["PYTHONPATH"] = str(payload_root)
+    check_proc = subprocess.run(
+        [str(installed_python), "-m", "pip", "check"],
+        cwd=tmp_path,
+        env=env,
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert check_proc.returncode == 0, check_proc.stdout + check_proc.stderr
     for module_name in (
         "storage.scripts.reconcile_backup_before_upload",
         "storage.scripts.s3_operation_lock",
     ):
         import_proc = subprocess.run(
-            [sys.executable, "-m", module_name, "--help"],
+            [str(installed_python), "-m", module_name, "--help"],
             check=False,
             capture_output=True,
             text=True,
             cwd=tmp_path,
             env=env,
+            timeout=30,
         )
 
         assert import_proc.returncode == 0, import_proc.stderr
+
+    closure_proc = subprocess.run(
+        [
+            str(installed_python),
+            "-c",
+            "import boto3, json, storage.scripts.reconcile_backup_before_upload as cli, sys; "
+            "print(json.dumps({'prefix': sys.prefix, 'base_prefix': sys.base_prefix, "
+            "'boto3': boto3.__file__, 'cli': cli.__file__, 'paths': sys.path}))",
+        ],
+        cwd=tmp_path,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    closure = json.loads(closure_proc.stdout)
+    assert closure["prefix"] != closure["base_prefix"]
+    assert Path(closure["prefix"]) == payload_root / "upload-venv"
+    assert Path(closure["boto3"]).is_relative_to(payload_root / "upload-venv")
+    assert Path(closure["cli"]).is_relative_to(payload_root)
+    assert str(repo_root) not in closure["paths"]
+    assert not any(
+        Path(path).is_relative_to(repo_root / ".venv") for path in closure["paths"] if path
+    )
 
 
 def test_storage_reconcile_entrypoints_are_package_only() -> None:

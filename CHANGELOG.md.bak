@@ -2,6 +2,8 @@
 
 # Changelog
 
+References to 63 retired paths remain as code spans in this dated record.
+
 ## 2026-09-05
 
 - Removed the redundant cast from the shared JSON container validator. Its runtime shape check
@@ -8001,36 +8003,36 @@
   keeps Kaniko, skopeo, and the relay helper all pointed at the same `/workspace/image.tar`
   path.
 - Add the checked-in in-cluster image push relay:
-  [splat/scripts/push_image_from_pod.sh](splat/scripts/push_image_from_pod.sh),
+  `splat/scripts/push_image_from_pod.sh`,
   [splat/k8s/jobs/push-image-from-pod.job.yaml](splat/k8s/jobs/push-image-from-pod.job.yaml),
   and
   [splat/k8s/rbac/push-image-from-pod.rbac.yaml](splat/k8s/rbac/push-image-from-pod.rbac.yaml),
   then cover the rendered relay manifests in
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) so
+  `tests/test_helper_scripts_splat_builds.py` so
   stalled `skopeo-push` builds can be recovered fully in-cluster.
 - Lower the stale server-side scene-runner COLMAP and trainer memory limits from `19661Mi` to
   `19660Mi` in [splat/k8s/jobs/scene-runner.job.yaml](splat/k8s/jobs/scene-runner.job.yaml) so
   `submit_scene.sh --server` stays under the cluster's 1.2 request-to-limit Gatekeeper policy,
   and extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with a
+  `tests/test_helper_scripts_splat_builds.py` with a
   ratio-based rendered `runner.yaml` assertion.
 
 ## 2026-04-13
 
 - Normalize the block-prefix helper's local KML directory guidance in
-  [splat/scripts/storage/blocks_prefixes.py](splat/scripts/storage/blocks_prefixes.py) so the
+  `splat/scripts/storage/blocks_prefixes.py` so the
   fallback note no longer references a TODO marker.
 - Add Google-style docstrings to the Blender addon in
-  [splat/nerfstudio_blender.py](splat/nerfstudio_blender.py), covering the camera export and
+  `splat/nerfstudio_blender.py`, covering the camera export and
   import operators plus the UI panels.
 - Add Google-style docstrings to the smaller splat Python utilities in
-  [splat/scripts/python/extract_video_frames.py](splat/scripts/python/extract_video_frames.py),
-  [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py),
-  and [splat/scripts/storage/blocks_prefixes.py](splat/scripts/storage/blocks_prefixes.py).
+  `splat/scripts/python/extract_video_frames.py`,
+  `splat/scripts/python/submit_scene_manifest.py`,
+  and `splat/scripts/storage/blocks_prefixes.py`.
 - Add descriptive comments to the shared COLMAP and trainer shell helper bundles in
-  [splat/images/colmap-runner/colmap_helpers.sh](splat/images/colmap-runner/colmap_helpers.sh)
+  `splat/images/colmap-runner/colmap_helpers.sh`
   and
-  [splat/images/splat-trainer/nerfstudio_helpers.sh](splat/images/splat-trainer/nerfstudio_helpers.sh),
+  `splat/images/splat-trainer/nerfstudio_helpers.sh`,
   continuing the splat documentation slice.
 - Collapse the duplicated image-input and local-scratch setup into a shared helper in
   [splat/images/splat-trainer/pipeline_common.sh](splat/images/splat-trainer/pipeline_common.sh),
@@ -8250,7 +8252,7 @@
   - Script: [splat/scripts/scene_env.sh](splat/scripts/scene_env.sh)
 - Compact long scene/run identifiers into bounded Kubernetes-safe Job names while preserving
   the full runtime identifiers for S3 paths and logs.
-  - Scripts: [splat/scripts/common.sh](splat/scripts/common.sh),
+  - Scripts: `splat/scripts/common.sh`,
     [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh),
     [splat/scripts/verify_run.sh](splat/scripts/verify_run.sh),
     [splat/scripts/cleanup_scene.sh](splat/scripts/cleanup_scene.sh)
@@ -8332,8 +8334,8 @@
   - Runner:
     [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh)
   - Scripts: [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh),
-    [splat/scripts/submit_scene_server.sh](splat/scripts/submit_scene_server.sh),
-    [splat/scripts/build_images_in_k8s.sh](splat/scripts/build_images_in_k8s.sh),
+    `splat/scripts/submit_scene_server.sh`,
+    `splat/scripts/build_images_in_k8s.sh`,
     [splat/scripts/verify_run.sh](splat/scripts/verify_run.sh)
 
 - Add function-level doc comments to the trainer entrypoint and harden retry/checkpoint sleep
@@ -8342,12 +8344,12 @@
     [splat/images/splat-trainer/run_train.sh](splat/images/splat-trainer/run_train.sh)
 
 - Add docstrings to CLI entrypoints and helpers across repo-root and splat Python scripts.
-  - Repo scripts: [scripts/](scripts/)
+  - Repo scripts: `scripts/`
   - Splat scripts: [splat/scripts/](splat/scripts/)
 
 - Add header comments to splat Kubernetes/Helm manifests so their purpose and placeholders are
   clear at a glance.
-  - Manifests: [splat/k8s/](splat/k8s/), [splat/helm/splat-argo/](splat/helm/splat-argo/)
+  - Manifests: [splat/k8s/](splat/k8s/), `splat/helm/splat-argo/`
 
 - Enable Nerfstudio artifact exports by default so Gaussian splat `.ply` files are produced.
   - Exports toggle: `EXPORT_ARTIFACTS=1` (disable with `EXPORT_ARTIFACTS=0`)
@@ -8355,12 +8357,12 @@
     `s3://$S3_BUCKET/$S3_PREFIX_OUT/exports/`)
 
 - Add a macOS-friendly `rclone mount` helper to mount import/export prefixes locally.
-  - Script: [splat/scripts/storage/mount_s3_local.sh](splat/scripts/storage/mount_s3_local.sh)
+  - Script: `splat/scripts/storage/mount_s3_local.sh`
   - Unmount:
-    [splat/scripts/storage/unmount_s3_local.sh](splat/scripts/storage/unmount_s3_local.sh)
+    `splat/scripts/storage/unmount_s3_local.sh`
 
 - Add a bucket-root `rclone mount` helper for traversing all S3 prefixes locally.
-  - Script: [splat/scripts/storage/mount_s3_local.sh](splat/scripts/storage/mount_s3_local.sh)
+  - Script: `splat/scripts/storage/mount_s3_local.sh`
 
 - Confirm trainer patch build compiles `gsplat` CUDA extension in a CPU-only Kaniko build
   environment (using `TORCH_CUDA_ARCH_LIST=8.6+PTX` for RTX A4000 / sm_86), and verifies `_C`
@@ -8418,11 +8420,11 @@
 - Set `PATH`/`VIRTUAL_ENV` in the trainer K8s job so Nerfstudio CLIs resolve reliably.
   [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh)
   - Manifest submission: `colmap.matching` → `COLMAP_MATCHING`:
-    [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py)
+    `splat/scripts/python/submit_scene_manifest.py`
   - Job templates + submit scripts: plumb `COLMAP_MATCHING` into jobs/workflows:
     [splat/k8s/jobs/colmap-sfm.job.yaml](splat/k8s/jobs/colmap-sfm.job.yaml),
     [splat/k8s/jobs/scene-runner.job.yaml](splat/k8s/jobs/scene-runner.job.yaml),
-    [splat/k8s/argo/colmap-train.workflow.yaml](splat/k8s/argo/colmap-train.workflow.yaml)
+    `splat/k8s/argo/colmap-train.workflow.yaml`
   - Documentation: update usage examples: [splat/README.md](splat/README.md)
 
 - SfM image downscaling: add optional image downscale step to reduce COLMAP CPU/RAM for large
@@ -8431,11 +8433,11 @@
     [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh)
   - Scene config: expose env vars + manifest fields:
     [splat/scripts/scene_env.sh](splat/scripts/scene_env.sh),
-    [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py)
+    `splat/scripts/python/submit_scene_manifest.py`
   - Orchestration: plumb vars through Jobs + Argo + Helm template:
     [splat/k8s/jobs/colmap-sfm.job.yaml](splat/k8s/jobs/colmap-sfm.job.yaml),
-    [splat/k8s/argo/colmap-train.workflow.yaml](splat/k8s/argo/colmap-train.workflow.yaml),
-    [splat/helm/splat-argo](splat/helm/splat-argo)
+    `splat/k8s/argo/colmap-train.workflow.yaml`,
+    `splat/helm/splat-argo`
 
 - SfM skip-if-present: add safe retry behavior to skip COLMAP when outputs already exist on the
   PVC, with a `FORCE_SFM=1` override to clear and rerun.
@@ -8457,9 +8459,9 @@
     [splat/images/splat-trainer/run_train.sh](splat/images/splat-trainer/run_train.sh)
   - Scene config + orchestration: plumb checkpoint knobs through env/manifest/jobs/Argo/Helm:
     [splat/scripts/scene_env.sh](splat/scripts/scene_env.sh),
-    [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py),
-    [splat/k8s/argo/colmap-train.workflow.yaml](splat/k8s/argo/colmap-train.workflow.yaml),
-    [splat/helm/splat-argo](splat/helm/splat-argo)
+    `splat/scripts/python/submit_scene_manifest.py`,
+    `splat/k8s/argo/colmap-train.workflow.yaml`,
+    `splat/helm/splat-argo`
 
 - Upload retry strategy: add exponential-backoff retries for S3 sync operations to reduce
   flakiness from transient network/S3 errors.
@@ -8477,15 +8479,15 @@
 - Argo artifact tracking: upload per-step `/work/logs` as Argo artifacts to S3 for easier
   debugging via the Argo UI and via direct S3 download.
   - Argo workflow + example overlay:
-    [splat/k8s/argo/colmap-train.workflow.yaml](splat/k8s/argo/colmap-train.workflow.yaml),
-    [splat/k8s/overlays/example-scene/colmap-train.workflow.yaml](splat/k8s/overlays/example-scene/colmap-train.workflow.yaml)
-  - Helm WorkflowTemplate defaults + template: [splat/helm/splat-argo](splat/helm/splat-argo)
+    `splat/k8s/argo/colmap-train.workflow.yaml`,
+    `splat/k8s/overlays/example-scene/colmap-train.workflow.yaml`
+  - Helm WorkflowTemplate defaults + template: `splat/helm/splat-argo`
 
 - Helm chart validation: add a helper script to catch broken Helm delimiters and confirm
   `helm template` renders successfully.
   - Script:
-    [splat/scripts/validate_helm_splat_argo.sh](splat/scripts/validate_helm_splat_argo.sh)
-  - Chart: [splat/helm/splat-argo](splat/helm/splat-argo)
+    `splat/scripts/validate_helm_splat_argo.sh`
+  - Chart: `splat/helm/splat-argo`
 
 - Resource defaults: allow COLMAP/training pods to burst above the conservative request by
   raising default CPU/memory limits (keeping requests unchanged).
@@ -8503,7 +8505,7 @@
     [splat/scripts/scene_env.sh](splat/scripts/scene_env.sh)
   - Scene scripts: build and inject node affinity blocks:
     [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh),
-    [splat/scripts/submit_scene_server.sh](splat/scripts/submit_scene_server.sh)
+    `splat/scripts/submit_scene_server.sh`
   - Documentation: added "Node affinity (optional)" section with examples:
     [splat/README.md](splat/README.md)
 
@@ -8523,7 +8525,7 @@
     [splat/k8s/jobs/train-3dgs.job.yaml](splat/k8s/jobs/train-3dgs.job.yaml)
   - Scene scripts: support export parameters:
     [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh),
-    [splat/scripts/submit_scene_server.sh](splat/scripts/submit_scene_server.sh)
+    `splat/scripts/submit_scene_server.sh`
   - Documentation: added artifact export configuration section:
     [splat/README.md](splat/README.md)
 
@@ -8539,7 +8541,7 @@
     [splat/k8s/jobs/train-3dgs.job.yaml](splat/k8s/jobs/train-3dgs.job.yaml)
   - Scene scripts: support checkpoint parameters:
     [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh),
-    [splat/scripts/submit_scene_server.sh](splat/scripts/submit_scene_server.sh)
+    `splat/scripts/submit_scene_server.sh`
   - Documentation: added checkpoint configuration section to Nerfstudio inputs/outputs:
     [splat/README.md](splat/README.md)
 
@@ -8547,13 +8549,13 @@
   extraction and matching.
   - Dockerfile: add CUDA 11.8 runtime and libraries:
     [splat/images/colmap-runner/Dockerfile](splat/images/colmap-runner/Dockerfile)
-  - GPU detection script: [splat/scripts/test_colmap_gpu.sh](splat/scripts/test_colmap_gpu.sh)
+  - GPU detection script: `splat/scripts/test_colmap_gpu.sh`
   - Job manifests: add optional GPU resource requests for COLMAP:
     [splat/k8s/jobs/colmap-sfm.job.yaml](splat/k8s/jobs/colmap-sfm.job.yaml)
   - Environment variable: `COLMAP_GPU_COUNT` to enable GPU for COLMAP (default: 0 for CPU-only)
   - Scene scripts: support `COLMAP_GPU_COUNT` parameter:
     [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh),
-    [splat/scripts/submit_scene_server.sh](splat/scripts/submit_scene_server.sh),
+    `splat/scripts/submit_scene_server.sh`,
     [splat/scripts/scene_env.sh](splat/scripts/scene_env.sh)
   - Documentation: updated Job A description with GPU acceleration notes:
     [splat/README.md](splat/README.md)
@@ -8563,7 +8565,7 @@
 - Video input support: add automatic frame extraction from video files for COLMAP
   reconstruction.
   - Frame extraction script:
-    [splat/scripts/python/extract_video_frames.py](splat/scripts/python/extract_video_frames.py)
+    `splat/scripts/python/extract_video_frames.py`
 
 - Default COLMAP jobs to request 1 GPU (can be overridden by setting `COLMAP_GPU_COUNT=0`).
   - Scene env defaults: [splat/scripts/scene_env.sh](splat/scripts/scene_env.sh)
@@ -8577,7 +8579,7 @@
     [splat/k8s/jobs/colmap-sfm.job.yaml](splat/k8s/jobs/colmap-sfm.job.yaml)
   - Scene scripts: support video extraction parameters:
     [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh),
-    [splat/scripts/submit_scene_server.sh](splat/scripts/submit_scene_server.sh),
+    `splat/scripts/submit_scene_server.sh`,
     [splat/scripts/scene_env.sh](splat/scripts/scene_env.sh)
   - Documentation: added "Working with video inputs" section:
     [splat/README.md](splat/README.md)
@@ -8591,7 +8593,7 @@
     [splat/k8s/jobs/colmap-sfm.job.yaml](splat/k8s/jobs/colmap-sfm.job.yaml)
   - Scene scripts: support both single-source and multi-source modes:
     [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh),
-    [splat/scripts/submit_scene_server.sh](splat/scripts/submit_scene_server.sh),
+    `splat/scripts/submit_scene_server.sh`,
     [splat/scripts/scene_env.sh](splat/scripts/scene_env.sh)
   - Example configurations:
     [splat/configs/scenes/example-scene-multisource.yaml](splat/configs/scenes/example-scene-multisource.yaml),
@@ -8602,9 +8604,9 @@
 - S3 local mounting: add scripts for mounting Ceph S3 buckets as local directories using
   s3fs-fuse for easier file transfer.
   - Mount script:
-    [splat/scripts/storage/mount_s3_local.sh](splat/scripts/storage/mount_s3_local.sh)
+    `splat/scripts/storage/mount_s3_local.sh`
   - Unmount script:
-    [splat/scripts/storage/unmount_s3_local.sh](splat/scripts/storage/unmount_s3_local.sh)
+    `splat/scripts/storage/unmount_s3_local.sh`
   - Documentation: expanded "Working with S3 storage locally" section in
     [splat/README.md](splat/README.md)
 
@@ -8613,25 +8615,25 @@
   - RBAC: [splat/k8s/rbac/scene-runner.rbac.yaml](splat/k8s/rbac/scene-runner.rbac.yaml)
   - Runner Job: [splat/k8s/jobs/scene-runner.job.yaml](splat/k8s/jobs/scene-runner.job.yaml)
   - Submit script (no local waiting):
-    [splat/scripts/submit_scene_server.sh](splat/scripts/submit_scene_server.sh)
+    `splat/scripts/submit_scene_server.sh`
 
 - Scene runner fixes:
   - Make the runner kubectl image configurable (default `bitnami/kubectl:latest`) to avoid
     broken pinning:
     [splat/k8s/jobs/scene-runner.job.yaml](splat/k8s/jobs/scene-runner.job.yaml),
-    [splat/scripts/submit_scene_server.sh](splat/scripts/submit_scene_server.sh)
+    `splat/scripts/submit_scene_server.sh`
   - Default H4 runs to use `IMAGE_PULL_SECRET_NAME=gitlab-git-ihv-cenic` so private registry
     images can be pulled:
     [splat/configs/scenes/h4-20260107.yaml](splat/configs/scenes/h4-20260107.yaml)
 
 - In-cluster image build improvements:
   - Support “submit and disconnect” builds: `WAIT_FOR_COMPLETION=0` in
-    [splat/scripts/build_images_in_k8s.sh](splat/scripts/build_images_in_k8s.sh)
+    `splat/scripts/build_images_in_k8s.sh`
   - Make trainer build more resilient to apt flakiness (timeouts/retries):
     [splat/images/splat-trainer/Dockerfile](splat/images/splat-trainer/Dockerfile)
   - Add S3 build-context tarball option for Kaniko to avoid in-cluster git clone/auth issues:
     `S3_CONTEXT_BUCKET` + `S3_CONTEXT_KEY` in
-    [splat/scripts/build_images_in_k8s.sh](splat/scripts/build_images_in_k8s.sh)
+    `splat/scripts/build_images_in_k8s.sh`
   - Increase trainer Kaniko build memory (8Gi → 16Gi) after an OOMKilled build attempt:
     [splat/k8s/jobs/build-train-image.job.yaml](splat/k8s/jobs/build-train-image.job.yaml)
   - Add Kaniko push retries (`--push-retry=10`) to reduce transient registry push failures
@@ -8645,7 +8647,7 @@
     and reliability:
     [splat/k8s/jobs/build-colmap-image.job.yaml](splat/k8s/jobs/build-colmap-image.job.yaml)
   - Add a one-shot job status checker to avoid local polling loops:
-    [splat/scripts/check_job.sh](splat/scripts/check_job.sh)
+    `splat/scripts/check_job.sh`
   - Print `check_job.sh` output to stdout (keep errors on stderr) and use conventional exit
     codes.
 
@@ -8679,26 +8681,26 @@
 
 - Environment setup: [splat/scripts/scene_env.sh](splat/scripts/scene_env.sh)
 - Submit pipeline: [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh)
-- Wait helper: [splat/scripts/wait_job.sh](splat/scripts/wait_job.sh)
+- Wait helper: `splat/scripts/wait_job.sh`
 - Cleanup helper: [splat/scripts/cleanup_scene.sh](splat/scripts/cleanup_scene.sh)
 
 - Example manifest:
   [splat/configs/scenes/example-scene.yaml](splat/configs/scenes/example-scene.yaml)
 - Submit helper:
-  [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py)
+  `splat/scripts/python/submit_scene_manifest.py`
 
 - Workflow:
-  [splat/k8s/argo/colmap-train.workflow.yaml](splat/k8s/argo/colmap-train.workflow.yaml)
+  `splat/k8s/argo/colmap-train.workflow.yaml`
 - GPU semaphore ConfigMap:
-  [splat/k8s/argo/gpu-semaphore.configmap.yaml](splat/k8s/argo/gpu-semaphore.configmap.yaml)
-- Helm chart (optional): [splat/helm/splat-argo](splat/helm/splat-argo)
+  `splat/k8s/argo/gpu-semaphore.configmap.yaml`
+- Helm chart (optional): `splat/helm/splat-argo`
 
 - Kustomize base + example overlay:
-  [splat/k8s/kustomization.yaml](splat/k8s/kustomization.yaml),
-  [splat/k8s/overlays/example-scene](splat/k8s/overlays/example-scene)
+  `splat/k8s/kustomization.yaml`,
+  `splat/k8s/overlays/example-scene`
 
-- Job + helper: [splat/k8s/jobs/gpu-smoke.job.yaml](splat/k8s/jobs/gpu-smoke.job.yaml),
-  [splat/scripts/submit_gpu_smoke.sh](splat/scripts/submit_gpu_smoke.sh)
+- Job + helper: `splat/k8s/jobs/gpu-smoke.job.yaml`,
+  `splat/scripts/submit_gpu_smoke.sh`
 
 - COLMAP versions:
   [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh)
@@ -8709,7 +8711,7 @@
   Secret credentials.
   - Job template: [splat/k8s/jobs/s3-mkbucket.job.yaml](splat/k8s/jobs/s3-mkbucket.job.yaml)
   - Script:
-    [splat/scripts/storage/create_s3_bucket.sh](splat/scripts/storage/create_s3_bucket.sh)
+    `splat/scripts/storage/create_s3_bucket.sh`
 
 ## Unreleased
 
@@ -12445,7 +12447,7 @@
   [notebooks/Dockerfile.nerfstudio-jupyterhub](notebooks/Dockerfile.nerfstudio-jupyterhub) and
   the inline Dockerfile in
   [notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml](notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml),
-  and taught [splat/scripts/common.sh](splat/scripts/common.sh) to derive the source namespace
+  and taught `splat/scripts/common.sh` to derive the source namespace
   from the pod service account and bootstrap a temporary kubeconfig when kubectl starts inside
   JupyterHub without one. That lets the notebook submit the Nerfstudio Job and copy
   `s3-credentials` without a manual kubeconfig.
@@ -12456,7 +12458,7 @@
   JupyterHub instead of falling back to localhost.
 
 - **Nerfstudio notebook kubectl fallback**: Added an on-demand kubectl downloader to
-  [splat/scripts/common.sh](splat/scripts/common.sh) so the notebook submit and verify helpers
+  `splat/scripts/common.sh` so the notebook submit and verify helpers
   still work if a live pod is briefly running an older image that did not include kubectl.
   Updated the notebook notes to describe the cache path used for that fallback.
 
@@ -12495,7 +12497,7 @@
 - **Shared haversine helper**: Removed the duplicate haversine implementation from
   [ingestion/sorter/set_report_ranges.py](ingestion/sorter/set_report_ranges.py) and had
   seam analysis reuse the public distance helper from
-  [ingestion/sorter/kml_blocks.py](ingestion/sorter/kml_blocks.py). Updated
+  `ingestion/sorter/kml_blocks.py`. Updated
   [tests/test_gps_seam_detection.py](tests/test_gps_seam_detection.py) to exercise the shared
   helper directly.
 
@@ -12507,7 +12509,7 @@
 
 - **Scene GPU preflight split**: Extracted the GPU preflight helpers from
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh) into
-  [splat/scripts/scene_gpu_preflight.sh](splat/scripts/scene_gpu_preflight.sh), trimming the
+  `splat/scripts/scene_gpu_preflight.sh`, trimming the
   scene submitter below 500 lines while keeping the preflight retry/manifest logic reusable.
 
 - **Exhaustive subprocess sweep**: Finished the remaining tracked command wrappers by switching
@@ -12612,8 +12614,8 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh); both dispatch paths now pass
   `${K8S_NAMESPACE}` directly to `submit_local_scene_runner` and `submit_server_scene_runner`.
 - **`gps_parsing.py` module split**: Split the 660-line
-  [ingestion/sorter/gps_parsing.py](ingestion/sorter/gps_parsing.py) into three focused
-  modules: [`kml_blocks.py`](ingestion/sorter/kml_blocks.py) (KML polygon loading and spatial
+  `ingestion/sorter/gps_parsing.py` into three focused
+  modules: `kml_blocks.py` (historical path: `ingestion/sorter/kml_blocks.py`) (KML polygon loading and spatial
   lookup), [`gps_sidecar.py`](ingestion/sorter/gps_sidecar.py) (sidecar file discovery and
   exiftool GPS extraction), and a trimmed `gps_parsing.py` (GPS file format parsing and
   point-sequence sampling only). Updated callsites in `gps_assignment.py`,
@@ -12738,7 +12740,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   [splat/k8s/jobs/build-colmap-image.job.yaml](splat/k8s/jobs/build-colmap-image.job.yaml) and
   [splat/k8s/jobs/push-image-from-pod.job.yaml](splat/k8s/jobs/push-image-from-pod.job.yaml),
   then extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) so the
+  `tests/test_helper_scripts_splat_builds.py` so the
   rendered manifests keep the transient-registry retry behavior permanent.
 - **Splat GPU driver preflight**: Add a fast CUDA runtime preflight to scene submission so GPU
   jobs check `nvidia-smi` and `cudaGetDeviceCount` before the full run starts, and retry the
@@ -12758,9 +12760,9 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
 ## 2026-04-17
 
 - **Nextcloud mirror lease cleanup on failure**: Update
-  [mcp/k8s/nextcloud-mirror-cronjob.yaml](mcp/k8s/nextcloud-mirror-cronjob.yaml) so the mirror
+  `mcp/k8s/nextcloud-mirror-cronjob.yaml` so the mirror
   pod records its exit status, a small watcher sidecar deletes the Lease after a failed run,
-  and [mcp/k8s/nextcloud-mirror-rbac.yaml](mcp/k8s/nextcloud-mirror-rbac.yaml) grants the extra
+  and `mcp/k8s/nextcloud-mirror-rbac.yaml` grants the extra
   `delete` verb needed for that cleanup path.
 
 ## 2026-04-16
@@ -12776,10 +12778,10 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh) and
   [splat/images/colmap-runner/Dockerfile](splat/images/colmap-runner/Dockerfile) so the shared
   `pipeline_common.sh` helper is sourced from `/opt/splat/bin`, and update
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) to
+  `tests/test_helper_scripts_splat_builds.py` to
   match the corrected layout.
 - **Splat push relay retries**: Extend
-  [splat/scripts/push_image_from_pod.sh](splat/scripts/push_image_from_pod.sh) to retry failed
+  `splat/scripts/push_image_from_pod.sh` to retry failed
   in-cluster relay jobs with bounded backoff and document the recovery flow in
   [splat/scripts/README.md](splat/scripts/README.md) and [splat/README.md](splat/README.md).
 
@@ -12792,32 +12794,32 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   the in-cluster Kaniko jobs can keep `/workspace/image.tar` at the same path while staging the
   actual tarball on a dedicated `image-tar` volume backed by an optional PVC via
   `IMAGE_TAR_PVC_NAME`; extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   coverage for both the default and PVC-backed render paths, and refresh
   [splat/README.md](splat/README.md) plus [splat/scripts/README.md](splat/scripts/README.md)
   with the new staging guidance.
 - **Splat in-cluster image push relay**: Add
-  [splat/scripts/push_image_from_pod.sh](splat/scripts/push_image_from_pod.sh) plus the
+  `splat/scripts/push_image_from_pod.sh` plus the
   companion manifests
   [splat/k8s/jobs/push-image-from-pod.job.yaml](splat/k8s/jobs/push-image-from-pod.job.yaml)
   and
   [splat/k8s/rbac/push-image-from-pod.rbac.yaml](splat/k8s/rbac/push-image-from-pod.rbac.yaml)
   so finished Kaniko tarballs can be re-pushed entirely in-cluster when the original
   `skopeo-push` step stalls; extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   relay-manifest coverage and document the recovery path in [splat/README.md](splat/README.md)
   and [splat/scripts/README.md](splat/scripts/README.md) (`4 passed`).
 - **Splat scene-runner memory ratio cleanup**: Update
   [splat/k8s/jobs/scene-runner.job.yaml](splat/k8s/jobs/scene-runner.job.yaml) so the
   server-submitted COLMAP and train Jobs use `19660Mi` instead of the stale `19661Mi` limit,
-  extend [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py)
+  extend `tests/test_helper_scripts_splat_builds.py`
   with a ratio-based server-render assertion on `runner.yaml`, and keep the targeted
   server-mode regression green (`1 passed`).
 - **Splat COLMAP repo-clone build fix**: Update
   [splat/k8s/jobs/build-colmap-image.job.yaml](splat/k8s/jobs/build-colmap-image.job.yaml) so
   the repo-clone `stage-context` init container stages the helper files required by the current
   COLMAP Dockerfile, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with a
+  `tests/test_helper_scripts_splat_builds.py` with a
   focused regression check for the staged helper set, and keep the targeted build helper slice
   green (`5 passed`).
 - **Splat build context source selection cleanup**: Update
@@ -12825,7 +12827,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   prefers the repo-clone build context whenever clone auth is configured and only falls back to
   S3 build-context tarballs when clone auth is unavailable or `BUILD_CONTEXT_SOURCE=s3` is
   requested, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   focused auto-selection coverage, refresh [splat/README.md](splat/README.md) and
   [splat/scripts/README.md](splat/scripts/README.md) to document the git-first behavior, and
   keep the focused build-wrapper regression slice green (`4 passed`).
@@ -12833,80 +12835,80 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   `submit_scene_server_mode()` wrappers from
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the bottom-level mode
   dispatch directly to the shared runner helpers, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   updated mode-dispatch coverage, and keep the focused splat helper slice green (`57 passed`).
 - **Splat scene local submission helper cleanup**: Add the shared `submit_local_scene_runner()`
   helper in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the remaining
   local staging, render-only, state-prep, submit, and completion flow through it, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   shared local-submission helper coverage, and keep the focused splat helper slice green
   (`57 passed`).
 - **Splat scene optional buildctx helper cleanup**: Add the shared
   `submit_optional_buildctx_upload_job()` helper in
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the remaining local and
   server `SUBMIT_BUILDCTX_UPLOAD_JOB` gates through it, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   shared optional-buildctx helper coverage, and keep the focused splat helper slice green
   (`56 passed`).
 - **Splat scene server submission helper cleanup**: Add the shared
   `submit_server_scene_runner()` helper in
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the remaining server
   manifest staging, optional buildctx submission, and tracking output through it, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   shared server-submission helper coverage, and keep the focused splat helper slice green
   (`55 passed`).
 - **Splat scene server manifest apply helper cleanup**: Add the shared
   `apply_server_scene_manifests()` helper in
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the staged server
   `rbac.yaml` and `runner.yaml` applies through it, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   shared server-apply helper coverage, and keep the focused splat helper slice green
   (`54 passed`).
 - **Splat scene render-only helper cleanup**: Add the shared `print_render_only_scene_output()`
   helper in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local
   render-only manifest output through it, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   shared render-only helper coverage, and keep the focused splat helper slice green
   (`53 passed`).
 - **Splat scene local pipeline submit helper cleanup**: Add the shared
   `submit_local_scene_pipeline_jobs()` helper in
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local PVC apply,
   job summary, and staged job submissions through it, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   shared local-pipeline helper coverage, and keep the focused splat helper slice green
   (`52 passed`).
 - **Splat scene local job state helper cleanup**: Add the shared
   `prepare_local_scene_job_state()` helper in
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local wait-mode and
   staged job-name setup through it, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   shared local-job-state helper coverage, and keep the focused splat helper slice green
   (`51 passed`).
 - **Splat scene server tracking message cleanup**: Add the shared
   `print_scene_runner_tracking_instructions()` helper in
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the server-side job
   tracking output through it, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   shared server-tracking helper coverage, and keep the focused splat helper slice green
   (`50 passed`).
 - **Splat scene mode dispatch cleanup**: Add the shared `submit_scene_server_mode()` and
   `submit_scene_local_mode()` helpers in
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the top-level mode
   dispatch through a single `case`, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   mode-dispatch helper coverage, and keep the focused splat helper slice green (`49 passed`).
 - **Splat scene render wrapper cleanup**: Remove the thin `render_local()` and
   `render_server()` wrappers from
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route staged manifest
   rendering through `render_scene_manifest_for_mode()` directly, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   updated render-mode helper coverage, and keep the focused splat helper slice green
   (`49 passed`).
 - **Splat scene manifest list helper cleanup**: Add the shared
   `stage_submit_scene_manifests_for_mode()` helper in
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local and server
   manifest pair lists through it, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   mode-aware manifest staging coverage, and keep the focused splat helper slice green
   (`49 passed`).
 
@@ -12916,179 +12918,179 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   `submit_optional_staged_scene_job()` helper in
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local COLMAP and
   train job branches through it, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   shared-optional-job helper coverage, and keep the focused splat helper slice green
   (`47 passed`).
 - **Splat scene buildctx submit helper cleanup**: Add the shared
   `submit_staged_buildctx_upload_job()` helper in
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local and server
   build-context upload branches through it, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   shared-buildctx-submit helper coverage, and keep the focused splat helper slice green
   (`47 passed`).
 - **Splat scene render mode helper cleanup**: Add the shared `render_scene_manifest_for_mode()`
   helper in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route
   `render_local()` and `render_server()` through it, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   shared-render-mode helper coverage, and keep the focused splat helper slice green
   (`45 passed`).
 - **Splat scene perl replacement cleanup**: Add the shared `build_scene_render_perl_script()`
   helper in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local and
   server renderers through it, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   shared-perl-helper coverage, and keep the focused splat helper slice green (`43 passed`).
 - **Splat scene render arg cleanup**: Add the shared `append_scene_render_sed_args_for_mode()`
   helper in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local and
   server renderers through it, fix the rendered node-selector newline handling, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   shared-render-arg coverage, and keep the focused splat helper slice green (`43 passed`).
 - **Changed-file coverage cleanup**: Add dedicated branch-coverage suites in
-  [tests/test_helper_scripts_splat_cli_branches.py](tests/test_helper_scripts_splat_cli_branches.py)
+  `tests/test_helper_scripts_splat_cli_branches.py`
   and
-  [tests/test_sort_unsorted_media_branch_coverage.py](tests/test_sort_unsorted_media_branch_coverage.py)
+  `tests/test_sort_unsorted_media_branch_coverage.py`
   so the changed splat CLI helpers plus sorter assignment/parsing/runtime/discovery modules
   clear the 80% changed-file threshold while keeping the repo-wide validation pass green.
 - **Pytest discovery boundary cleanup**: Scope default pytest collection to [tests](tests) in
-  [pyproject.toml](pyproject.toml) so vendored [splat/3dgrut](splat/3dgrut) suites with
+  [pyproject.toml](pyproject.toml) so vendored `splat/3dgrut` suites with
   optional Torch dependencies do not block the repo's normal validation pass, and document the
   repo-wide `pytest -W error` workflow in [README.md](README.md).
 - **Splat scene render helper cleanup**: Add the shared `render_scene_manifest_with_perl()`
   wrapper in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local
   and server renderers through it, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   shared-render-helper coverage, and keep the focused splat helper slice green (`21 passed`).
 - **Splat scene manifest staging cleanup**: Add the shared `stage_submit_scene_manifests()`
   helper in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local and
   server manifest staging branches through it, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   render-only staging-layout coverage, and keep the focused splat helper slice green
   (`21 passed`).
 - **Splat scene submit input validation cleanup**: Add the shared
   `require_colmap_submission_inputs()` helper in
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), reuse it across the local and
   server validation branches, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   submit-scene validation regressions, and keep the focused splat helper slice green
   (`21 passed`).
 - **Splat scene submit apply/wait cleanup**: Add shared staged-manifest apply helpers in
-  [splat/scripts/common.sh](splat/scripts/common.sh), route
+  `splat/scripts/common.sh`, route
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh) through them for local and
   server-side submission, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   staged-helper and `WAIT_FOR_JOBS=0` regressions, and keep the focused splat helper slice
   green (`21 passed`).
 - **Splat scene render placeholder cleanup**: Consolidate the duplicated shared sed placeholder
   chains in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh) behind a common
   builder, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with a
+  `tests/test_helper_scripts_splat_builds.py` with a
   `RENDER_ONLY=1` regression, and keep the focused splat helper slice green (`21 passed`).
 - **Splat shell escape helper cleanup**: Remove the duplicate sed-replacement escape helper
   from [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), align the shared escape
-  logic in [splat/scripts/common.sh](splat/scripts/common.sh), extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py), and
+  logic in `splat/scripts/common.sh`, extend
+  `tests/test_helper_scripts_splat_builds.py`, and
   keep the focused splat helper slice green (`20 passed`).
 - **Splat storage job bootstrap cleanup**: Add the shared `prepare_incluster_storage_job()`
-  helper in [splat/scripts/common.sh](splat/scripts/common.sh), route
-  [splat/scripts/storage/create_s3_bucket.sh](splat/scripts/storage/create_s3_bucket.sh),
-  [splat/scripts/storage/copy_s3_bucket.sh](splat/scripts/storage/copy_s3_bucket.sh), and
-  [splat/scripts/storage/set_public_read_policy.sh](splat/scripts/storage/set_public_read_policy.sh)
+  helper in `splat/scripts/common.sh`, route
+  `splat/scripts/storage/create_s3_bucket.sh`,
+  `splat/scripts/storage/copy_s3_bucket.sh`, and
+  `splat/scripts/storage/set_public_read_policy.sh`
   through the shared secret-sync plus run-id bootstrap flow, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py), and
+  `tests/test_helper_scripts_splat_builds.py`, and
   keep the focused splat helper slice green (`18 passed`).
 - **Splat storage job staging cleanup**: Add the shared rendered-manifest apply/wait helpers in
-  [splat/scripts/common.sh](splat/scripts/common.sh), route
-  [splat/scripts/storage/create_s3_bucket.sh](splat/scripts/storage/create_s3_bucket.sh),
-  [splat/scripts/storage/copy_s3_bucket.sh](splat/scripts/storage/copy_s3_bucket.sh), and
-  [splat/scripts/storage/set_public_read_policy.sh](splat/scripts/storage/set_public_read_policy.sh)
+  `splat/scripts/common.sh`, route
+  `splat/scripts/storage/create_s3_bucket.sh`,
+  `splat/scripts/storage/copy_s3_bucket.sh`, and
+  `splat/scripts/storage/set_public_read_policy.sh`
   through the shared staging flow, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py), and
+  `tests/test_helper_scripts_splat_builds.py`, and
   keep the focused splat helper slice green (`17 passed`).
 - **Splat storage template-renderer cleanup**: Add the shared `render_placeholder_template()`
-  helper in [splat/scripts/common.sh](splat/scripts/common.sh), route
-  [splat/scripts/storage/create_s3_bucket.sh](splat/scripts/storage/create_s3_bucket.sh),
-  [splat/scripts/storage/copy_s3_bucket.sh](splat/scripts/storage/copy_s3_bucket.sh), and
-  [splat/scripts/storage/set_public_read_policy.sh](splat/scripts/storage/set_public_read_policy.sh)
+  helper in `splat/scripts/common.sh`, route
+  `splat/scripts/storage/create_s3_bucket.sh`,
+  `splat/scripts/storage/copy_s3_bucket.sh`, and
+  `splat/scripts/storage/set_public_read_policy.sh`
   through it, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py), and
+  `tests/test_helper_scripts_splat_builds.py`, and
   keep the focused splat helper slice green (`15 passed`).
 - **Splat CLI bootstrap cleanup**: Add the shared file-path loader in
-  [splat/scripts/cli_bootstrap.py](splat/scripts/cli_bootstrap.py), route
-  [splat/scripts/python/extract_video_frames.py](splat/scripts/python/extract_video_frames.py),
-  [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py),
-  and [splat/scripts/storage/blocks_prefixes.py](splat/scripts/storage/blocks_prefixes.py)
+  `splat/scripts/cli_bootstrap.py`, route
+  `splat/scripts/python/extract_video_frames.py`,
+  `splat/scripts/python/submit_scene_manifest.py`,
+  and `splat/scripts/storage/blocks_prefixes.py`
   through it instead of local `sys.path` mutation, and keep the focused splat helper slice
   green (`13 passed`).
 - **Splat manifest env-builder consolidation**: Replace the repetitive extract/convert/env-dict
   assembly in
-  [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py)
+  `splat/scripts/python/submit_scene_manifest.py`
   with a declarative manifest-to-env builder, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py), and
+  `tests/test_helper_scripts_splat_builds.py`, and
   keep the focused splat helper slice green (`13 passed`).
 - **Splat subprocess helper extraction**: Move the reusable stderr logger and logged subprocess
   runner from
-  [splat/scripts/python/extract_video_frames.py](splat/scripts/python/extract_video_frames.py)
+  `splat/scripts/python/extract_video_frames.py`
   into [splat/scripts/cli_utils.py](splat/scripts/cli_utils.py), keep
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) green,
+  `tests/test_helper_scripts_splat_builds.py` green,
   and preserve the focused splat helper slice (`12 passed`).
 - **Splat submit-scene entrypoint alignment**: Route
-  [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py)
+  `splat/scripts/python/submit_scene_manifest.py`
   through the shared `run_cli()` pattern used by the other splat Python CLIs, update
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py), and
+  `tests/test_helper_scripts_splat_builds.py`, and
   keep the focused splat CLI slice green (`12 passed`).
 - **Splat CLI entrypoint consolidation**: Add the shared CLI runner in
   [splat/scripts/cli_utils.py](splat/scripts/cli_utils.py), route
-  [splat/scripts/python/extract_video_frames.py](splat/scripts/python/extract_video_frames.py)
-  and [splat/scripts/storage/blocks_prefixes.py](splat/scripts/storage/blocks_prefixes.py)
+  `splat/scripts/python/extract_video_frames.py`
+  and `splat/scripts/storage/blocks_prefixes.py`
   through explicit parser plus handler entrypoints, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) and
-  [tests/test_helper_scripts_test_support.py](tests/test_helper_scripts_test_support.py), and
+  `tests/test_helper_scripts_splat_builds.py` and
+  `tests/test_helper_scripts_test_support.py`, and
   keep the focused splat CLI slice green (`12 passed`).
 - **Splat frame-extraction subprocess cleanup**: Consolidate the repeated logged
   `subprocess.run(...)` boilerplate in
-  [splat/scripts/python/extract_video_frames.py](splat/scripts/python/extract_video_frames.py),
+  `splat/scripts/python/extract_video_frames.py`,
   extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py), and
+  `tests/test_helper_scripts_splat_builds.py`, and
   keep the focused splat helper slice green (`10 passed`).
 - **Splat manifest accessor cleanup**: Consolidate the repeated dotted-path manifest lookup and
   submit-script resolution in
-  [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py),
+  `splat/scripts/python/submit_scene_manifest.py`,
   extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py), and
+  `tests/test_helper_scripts_splat_builds.py`, and
   keep the focused splat helper slice green (`8 passed`).
 - **Sorter report line builder consolidation**: Share the duplicated range-section builder
   logic in [ingestion/sorter/reporting.py](ingestion/sorter/reporting.py) across the
   filename and video chunk sections, extend
-  [tests/test_sort_unsorted_media_reporting.py](tests/test_sort_unsorted_media_reporting.py),
+  `tests/test_sort_unsorted_media_reporting.py`,
   and keep the focused sorter reporting slice green (`11 passed`).
 - **Sorter localized media wrapper cleanup**: Add the shared local-or-S3 media analysis helper
   in [ingestion/sorter/media_analysis.py](ingestion/sorter/media_analysis.py), route
   [ingestion/sorter/gps_assignment.py](ingestion/sorter/gps_assignment.py) and
   [ingestion/sorter/set_date_resolution.py](ingestion/sorter/set_date_resolution.py)
   through it, extend
-  [tests/test_sort_unsorted_media_orchestration.py](tests/test_sort_unsorted_media_orchestration.py)
+  `tests/test_sort_unsorted_media_orchestration.py`
   and
-  [tests/test_sort_unsorted_media_set_dates.py](tests/test_sort_unsorted_media_set_dates.py),
+  `tests/test_sort_unsorted_media_set_dates.py`,
   and keep the focused sorter regression slice green (`33 passed`).
 - **Sorter GPS sidecar wrapper cleanup**: Route both local and S3 folder-sidecar parsing
   through the shared parser in
-  [ingestion/sorter/gps_parsing.py](ingestion/sorter/gps_parsing.py), slim the S3 wrapper
+  `ingestion/sorter/gps_parsing.py`, slim the S3 wrapper
   in [ingestion/sorter/gps_localization.py](ingestion/sorter/gps_localization.py), extend
-  [tests/test_sort_unsorted_media_orchestration.py](tests/test_sort_unsorted_media_orchestration.py)
+  `tests/test_sort_unsorted_media_orchestration.py`
   and
-  [tests/test_sort_unsorted_media_main_flow.py](tests/test_sort_unsorted_media_main_flow.py),
+  `tests/test_sort_unsorted_media_main_flow.py`,
   and keep the focused sorter regression slice green (`26 passed`).
 - **MCP script bootstrap cleanup**: Centralize the repeated `mcp/src` `sys.path` bootstraps in
-  [mcp/scripts/indexer_cli_framework.py](mcp/scripts/indexer_cli_framework.py), remove the
-  duplicated startup blocks from [mcp/scripts/index_papers.py](mcp/scripts/index_papers.py),
-  [mcp/scripts/index_code.py](mcp/scripts/index_code.py),
-  [mcp/scripts/index_images.py](mcp/scripts/index_images.py),
-  [mcp/scripts/index_videos.py](mcp/scripts/index_videos.py),
-  [mcp/scripts/embed_chunks.py](mcp/scripts/embed_chunks.py),
-  [mcp/scripts/extract_papers.py](mcp/scripts/extract_papers.py),
-  [mcp/scripts/chunk_pages.py](mcp/scripts/chunk_pages.py),
-  [mcp/scripts/run_mcp_server.py](mcp/scripts/run_mcp_server.py), and
-  [mcp/scripts/upsert_points.py](mcp/scripts/upsert_points.py), extend
-  [tests/test_indexer_cli_framework.py](tests/test_indexer_cli_framework.py), and keep the
+  `mcp/scripts/indexer_cli_framework.py`, remove the
+  duplicated startup blocks from `mcp/scripts/index_papers.py`,
+  `mcp/scripts/index_code.py`,
+  `mcp/scripts/index_images.py`,
+  `mcp/scripts/index_videos.py`,
+  `mcp/scripts/embed_chunks.py`,
+  `mcp/scripts/extract_papers.py`,
+  `mcp/scripts/chunk_pages.py`,
+  `mcp/scripts/run_mcp_server.py`, and
+  `mcp/scripts/upsert_points.py`, extend
+  `tests/test_indexer_cli_framework.py`, and keep the
   focused script regression slice green (`8 passed`).
 - **MCP result-formatting wrapper cleanup**: Remove the final thin MCP search/fetch response
   wrappers from [mcp/src/ihv/result_formatting.py](mcp/src/ihv/result_formatting.py), wire
@@ -13097,16 +13099,16 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   [tests/test_result_formatting.py](tests/test_result_formatting.py), and keep the focused MCP
   formatting slice green (`5 passed`).
 - **MCP indexer CLI wrapper cleanup**: Add shared parser-shell and parse→dispatch→summary
-  helpers in [mcp/scripts/indexer_cli_framework.py](mcp/scripts/indexer_cli_framework.py) so
-  [mcp/scripts/index_papers.py](mcp/scripts/index_papers.py),
-  [mcp/scripts/index_code.py](mcp/scripts/index_code.py),
-  [mcp/scripts/index_images.py](mcp/scripts/index_images.py), and
-  [mcp/scripts/index_videos.py](mcp/scripts/index_videos.py) share the repeated CLI wrapper
+  helpers in `mcp/scripts/indexer_cli_framework.py` so
+  `mcp/scripts/index_papers.py`,
+  `mcp/scripts/index_code.py`,
+  `mcp/scripts/index_images.py`, and
+  `mcp/scripts/index_videos.py` share the repeated CLI wrapper
   flow while keeping their artifact-specific flags, and keep the focused CLI slice green
   (`6 passed`).
 - **MCP indexer orchestration cleanup**: Add a higher-level typed entrypoint helper in
   [mcp/src/ihv/indexer_entrypoint_helpers.py](mcp/src/ihv/indexer_entrypoint_helpers.py) so
-  [mcp/src/ihv/indexer.py](mcp/src/ihv/indexer.py),
+  `mcp/src/ihv/indexer.py`,
   [mcp/src/ihv/image_indexer.py](mcp/src/ihv/image_indexer.py), and
   [mcp/src/ihv/video_indexer.py](mcp/src/ihv/video_indexer.py) share the repeated config-
   builder plus `run_indexer_entrypoint(...)` wrapper flow, add direct helper coverage in
@@ -13116,16 +13118,16 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   [mcp/src/ihv/page_chunking.py](mcp/src/ihv/page_chunking.py) and
   [mcp/src/ihv/artifact_chunking.py](mcp/src/ihv/artifact_chunking.py) behind the new shared
   source-item preparation and chunk-record builder helpers in
-  [mcp/src/ihv/chunk_utils.py](mcp/src/ihv/chunk_utils.py), add direct helper coverage in
-  [tests/test_chunk_utils.py](tests/test_chunk_utils.py), and keep the focused chunking slice
+  `mcp/src/ihv/chunk_utils.py`, add direct helper coverage in
+  `tests/test_chunk_utils.py`, and keep the focused chunking slice
   green (`10 passed`).
 - **Sorter subprocess runner cleanup**: Centralize the shared captured-text
   `subprocess.run(...)` boilerplate in
-  [ingestion/sorter/runtime.py](ingestion/sorter/runtime.py), route the quiet exiftool,
+  `ingestion/sorter/runtime.py`, route the quiet exiftool,
   `find`, and AWS command callsites in
   [ingestion/sorter/set_date_cache.py](ingestion/sorter/set_date_cache.py),
-  [ingestion/sorter/gps_parsing.py](ingestion/sorter/gps_parsing.py),
-  [ingestion/sorter/scan_discovery.py](ingestion/sorter/scan_discovery.py), and
+  `ingestion/sorter/gps_parsing.py`,
+  `ingestion/sorter/scan_discovery.py`, and
   [ingestion/sorter/gps_localization.py](ingestion/sorter/gps_localization.py) through the
   shared runner, and keep the focused sorter regression slice green (`31 passed`).
 - **MCP server retrieval wrapper cleanup**: Remove the thin nested `_search_results()` and
@@ -13135,13 +13137,13 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   slice green (`2 passed`).
 - **Sorter scan-discovery dead wrapper cleanup**: Remove the unused local
   `collect_media_files()` wrapper and export from
-  [ingestion/sorter/scan_discovery.py](ingestion/sorter/scan_discovery.py), keep the active
+  `ingestion/sorter/scan_discovery.py`, keep the active
   `find`-based collection path intact, and keep the focused discovery + main-flow regression
   slice green (`8 passed`).
 - **Sorter set-report wrapper cleanup**: Remove the single-use range, destination, stats, and
   set-created payload wrappers from
   [ingestion/sorter/set_reports.py](ingestion/sorter/set_reports.py), keep
-  [tests/test_sort_unsorted_media_reporting.py](tests/test_sort_unsorted_media_reporting.py)
+  `tests/test_sort_unsorted_media_reporting.py`
   aligned to the generic range and destination helpers plus the public set-record contract, and
   keep the focused reporting + orchestration regression slice green (`27 passed`).
 - **Sorter set-date cache surface cleanup**: Move the public filtered cache loader onto
@@ -13154,17 +13156,17 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
 - **Sorter folder-sidecar dispatch cleanup**: Remove the generic S3/local lambda dispatcher
   from [ingestion/sorter/gps_assignment.py](ingestion/sorter/gps_assignment.py), share the
   ranked folder-sidecar candidate parsing flow across
-  [ingestion/sorter/gps_parsing.py](ingestion/sorter/gps_parsing.py) and
+  `ingestion/sorter/gps_parsing.py` and
   [ingestion/sorter/gps_localization.py](ingestion/sorter/gps_localization.py), and keep
   the focused sorter regression slice green (`23 passed`).
 - **Repo-wide documentation coverage audit**: Fill the remaining docstring gaps in the
   Nextcloud, sorter, and indexing entrypoints plus the focused regression tests, then add
-  [tests/test_docstring_coverage.py](tests/test_docstring_coverage.py) to enforce first-party
+  `tests/test_docstring_coverage.py` to enforce first-party
   Python docstrings and shell header comments.
 - **Shell helper documentation slice**: Add missing top-of-file purpose/usage comments to
   [dev/gitlab_push_https.sh](dev/gitlab_push_https.sh),
   [mcp/scripts/install_sort_unsorted_cronjob.sh](mcp/scripts/install_sort_unsorted_cronjob.sh),
-  and [splat/scripts/storage/mount_s3_rclone.sh](splat/scripts/storage/mount_s3_rclone.sh), add
+  and `splat/scripts/storage/mount_s3_rclone.sh`, add
   clarifying inline comments to the shared splat shell helpers, and extend the focused
   shell-script regression tests to keep that documentation contract covered.
 - **Metadata/K8s helper docstrings**: Add Google-style docstrings to
@@ -13183,12 +13185,12 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   [ingestion/sorter/field_extraction.py](ingestion/sorter/field_extraction.py), then update
   the set-date and KMZ helpers to use the shared module.
 - **Sorter runtime/GPS/model docstrings**: Add Google-style docstrings to
-  [ingestion/sorter/runtime.py](ingestion/sorter/runtime.py),
-  [ingestion/sorter/gps_parsing.py](ingestion/sorter/gps_parsing.py), and
+  `ingestion/sorter/runtime.py`,
+  `ingestion/sorter/gps_parsing.py`, and
   [ingestion/sorter/models.py](ingestion/sorter/models.py) so the runtime, spatial lookup,
   and dataclass helpers are documented.
 - **Sorter discovery/inventory docstrings**: Add Google-style docstrings to
-  [ingestion/sorter/scan_discovery.py](ingestion/sorter/scan_discovery.py) and
+  `ingestion/sorter/scan_discovery.py` and
   [ingestion/sorter/scan_inventory.py](ingestion/sorter/scan_inventory.py) so the media
   discovery and inventory helpers are documented.
 - **Sorter GPS localization docstrings**: Add Google-style docstrings to
@@ -13204,18 +13206,18 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   [ingestion/sorter/gps_assignment.py](ingestion/sorter/gps_assignment.py) so the core
   assignment helpers and progress protocol are documented.
 - **Splat Blender docstring slice**: Add Google-style docstrings to the Blender addon in
-  [splat/nerfstudio_blender.py](splat/nerfstudio_blender.py), covering the camera export and
+  `splat/nerfstudio_blender.py`, covering the camera export and
   import operators plus the UI panels.
 - **Splat Python docstring slice**: Add Google-style docstrings to the smaller splat Python
   utilities in
-  [splat/scripts/python/extract_video_frames.py](splat/scripts/python/extract_video_frames.py),
-  [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py),
-  and [splat/scripts/storage/blocks_prefixes.py](splat/scripts/storage/blocks_prefixes.py).
+  `splat/scripts/python/extract_video_frames.py`,
+  `splat/scripts/python/submit_scene_manifest.py`,
+  and `splat/scripts/storage/blocks_prefixes.py`.
 - **Splat helper doc comment pass**: Add descriptive comments to the shared COLMAP and trainer
   shell helper bundles in
-  [splat/images/colmap-runner/colmap_helpers.sh](splat/images/colmap-runner/colmap_helpers.sh)
+  `splat/images/colmap-runner/colmap_helpers.sh`
   and
-  [splat/images/splat-trainer/nerfstudio_helpers.sh](splat/images/splat-trainer/nerfstudio_helpers.sh),
+  `splat/images/splat-trainer/nerfstudio_helpers.sh`,
   continuing the splat documentation slice.
 - **Sorter GPS dispatch helper**: Collapse the repeated S3-vs-local branching in
   [ingestion/sorter/gps_assignment.py](ingestion/sorter/gps_assignment.py) behind one
@@ -13241,7 +13243,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   [ingestion/sorter/set_reports.py](ingestion/sorter/set_reports.py) so the per-set routing
   and record builders are documented.
 - **Sorter orchestration docstrings**: Add Google-style docstrings to
-  [ingestion/sorter/orchestration.py](ingestion/sorter/orchestration.py) so the entrypoint
+  `ingestion/sorter/orchestration.py` so the entrypoint
   progress, discovery, reporting, and inventory helpers are documented.
 - **Sorter reporting docstrings**: Add Google-style docstrings to
   [ingestion/sorter/reporting.py](ingestion/sorter/reporting.py) so the plaintext and JSON
@@ -13633,7 +13635,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   `print_scene_runner_tracking_instructions()` helper in
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the server-side job
   tracking output through it, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   shared server-tracking helper coverage, and keep the focused splat helper slice green
   (`50 passed`).
 - **HTTP route auth guard split**: Move the repeated request-authorizer guard flow out of the
@@ -13703,14 +13705,14 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
 - **Splat scene node selector block cleanup**: Add the shared `build_node_selector_block()`
   helper in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), reuse it for the
   COLMAP and train node-selector blocks, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   render-only node-selector coverage, and keep the focused splat helper slice green
   (`21 passed`).
 - **Splat scene buildctx upload validation cleanup**: Add the shared
   `require_buildctx_upload_inputs()` helper in
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), reuse it across the local and
   server buildctx submission branches, extend
-  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  `tests/test_helper_scripts_splat_builds.py` with
   buildctx validation regressions, and keep the focused splat helper slice green (`21 passed`).
 - **Notebook storage workflow**: Streamline the notebook CephFS guidance around the checked-in
   PVC and transfer-pod manifests, shorten the S3 <-> PVC and notebook <-> PVC copy flows, and

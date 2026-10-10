@@ -61,5 +61,6 @@ spec:
               persistentVolumeClaim:
                 claimName: influx-backup-central
   schedule: 7,37 * * * *
+  startingDeadlineSeconds: 1800
   successfulJobsHistoryLimit: 1
-  suspend: true
+  suspend: false

@@ -90,6 +90,10 @@ def test_regional_jobs_have_only_their_own_readonly_mount(region):
             assert pod["nodeSelector"] == {"kubernetes.io/hostname": "nrp-c16.nysernet.org"}
         env = {item["name"]: item for item in container["env"]}
         if "snapshot-check" in filename:
+            if region == "central":
+                # A long pause must not leave more than 100 starts in the controller window.
+                assert job["spec"]["suspend"] is False
+                assert 10 <= job["spec"]["startingDeadlineSeconds"] <= 30 * 60
             assert env["WATCHDOG_MODE"]["value"] == "snapshots"
             assert env["SNAP_DIRS"]["value"] == "/snapshots/meta"
             assert not any("secretKeyRef" in e.get("valueFrom", {}) for e in env.values())

@@ -255,9 +255,11 @@ See the
 Query the sources separately. Preserve original Map history and current archive records. A
 prepared qualification record with no SMTP acceptance time is not an accepted email.
 
-The October 9 archive query passed. The retained Map query exceeded its statement limit. Its
-concurrent index build also exceeded its three-minute SQL limit. The invalid, empty index
-remains. Map history qualification stays open until index repair and the exact query pass.
+The October 9 Map query and first index build exceeded their execution limits. The guarded
+October 10 [index repair](alert-delivery-history-reindex.sql) passes in 9.5 minutes. The
+original 1000-row Map query passes in 2.8 seconds, and its plan uses the index without a sort.
+The archive query returns 381 rows. Query fields, ordering, and deadlines remain unchanged. See
+the [repair record](../../tmp/tasks/k8s/monitoring/alert-audit-history-repair-2026-10-10.md).
 
 The audit starts when you deploy these notification owners. Older Prometheus `ALERTS` time
 series remain available for incident reconstruction. They cannot prove that SMTP accepted a

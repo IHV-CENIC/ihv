@@ -51,3 +51,33 @@ See the [maintained copy procedure](../../../storage/regional-s3-artifacts.md) a
 
 Evidence:
 `/Users/josephording/Downloads/ihv-health-evidence/2026-10-09-dagster-report-copy-progress`.
+
+## October 10 terminal checkpoint
+
+A bounded read-only check at 09:51 UTC finds the original Central Job failed. Its UID remains
+`977fc59d-3e46-4117-83e0-c5fc7f50dec7`. The Job records `BackoffLimitExceeded` at 08:37:42 UTC.
+Its original Pod, UID `87750788-316d-421b-9086-0a01f541537e`, records container exit 1 at
+08:37:36 UTC. The final rclone log reports 252 errors and ends in S3 PUT HTTP 403
+`SignatureDoesNotMatch`. The failure cause remains unproven. The available log tail is
+retained. This is a terminal copy failure, separate from a client observation timeout.
+
+The original East Job remains active at this checkpoint. Its UID remains
+`5692bb85-bcde-49d2-822f-5fc074733674`. Active status supplies no parity or completion proof.
+Neither region qualifies the report set at this checkpoint. No duplicate Job, new retry,
+controller change, or source or destination deletion occurs.
+
+A bounded Central resume decision remains next. The retained selected names define its set. The
+252 errors do not identify all missing or mismatched objects. Full comparison must cover every
+selected object. Regional readback, report version retention, and a sustainable schedule remain
+open. The checkpoint adds no node or service diagnosis.
+
+Keep the failed Job and its Pod. Keep the active East Job. Keep existing copies.
+
+Repository lint passes. Both review axes are clear after one accuracy correction. The final
+count states 252 errors and identifies the last observed PUT error separately. The first two
+strict drafts scored 4.60 and 2.67. The final shortened preservation instructions and recovery
+constraints pass manual Standards review. The two-pass limit prevented another mechanical
+strict check, so no final numeric strict score is claimed. Runtime source stays unchanged.
+Build and test suites are not repeated for this read-only record update. The migration task and
+its working marker remain active. Evidence:
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-10-report-copy-terminal-checkpoint/`.

@@ -10,6 +10,9 @@ ASCII escaping, and a trailing newline. Only one writer can use a report path at
 failed write or replacement can leave its temporary file for inspection. The path-comparison
 command requires an existing parent directory. The three restoration commands create parents.
 
+The [S3 write contracts](../s3-write-contracts.md) cover backup publication, exact versions,
+and destination reservations. Preserve exclusive worker ownership before destructive recovery.
+
 Object-shaped report reads use `common.json_helpers.load_json_object`. Recovery callers retain
 their existing invalid-object messages. JSON syntax and filesystem errors still propagate.
 

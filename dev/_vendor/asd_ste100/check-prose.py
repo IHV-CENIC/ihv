@@ -65,7 +65,7 @@ def git(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     )
 
 
-def changed_candidates(base: str) -> dict[str, Candidate]:
+def changed_candidates(base: str, *, infer_renames: bool = True) -> dict[str, Candidate]:
     """Return changed and untracked prose files, with rename origins."""
     candidates: dict[str, Candidate] = {}
     deleted: list[str] = []
@@ -91,7 +91,8 @@ def changed_candidates(base: str) -> dict[str, Candidate]:
     for path in filter(None, untracked.split("\0")):
         candidates.setdefault(path, Candidate(path, None, "untracked"))
 
-    infer_unstaged_renames(candidates, deleted, base)
+    if infer_renames:
+        infer_unstaged_renames(candidates, deleted, base)
     return candidates
 
 
@@ -131,7 +132,7 @@ def select_candidates(
     base: str, paths: list[str], renames: list[tuple[str, str]]
 ) -> list[Candidate]:
     """Select prose candidates from the diff or explicit paths."""
-    changed = changed_candidates(base)
+    changed = changed_candidates(base, infer_renames=not renames)
     for old_path, path in renames:
         changed[path] = Candidate(path, old_path, "renamed")
     if paths:
@@ -219,7 +220,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         default=[],
         type=parse_rename,
         metavar="OLD=NEW",
-        help="Map a known rename that Git reports as delete and add",
+        help="Map a known rename and skip automatic unstaged rename inference",
     )
     parser.add_argument("--strict", action="store_true", help="Use strict prose rules")
     parser.add_argument(

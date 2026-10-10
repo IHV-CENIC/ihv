@@ -84,6 +84,8 @@ Database services have setup links where no public browser endpoint exists.
 - Unsorted media sorter: [ingestion/sorter/README.md](ingestion/sorter/README.md)
 - Gaussian splatting pipeline: [splat/README.md](splat/README.md)
 - YOLO labeling and CVAT deployment: [yolo/README.md](yolo/README.md)
+- CVAT cloud recovery copies:
+  [storage/recovery/cvat-cloud-recovery.md](storage/recovery/cvat-cloud-recovery.md)
 - Notebook setup and JupyterHub access: [notebooks/README.md](notebooks/README.md)
 - NRP Coder deployment and access: [coder/README.md](coder/README.md)
 - Map application planning: [map/README.md](map/README.md)

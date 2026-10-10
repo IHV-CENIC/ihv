@@ -33,6 +33,9 @@ def test_metadata_jobs_have_independent_regional_mount_dependencies() -> None:
         if claim == "influx-backup":
             assert pod["nodeSelector"] == {"topology.kubernetes.io/region": "us-west"}
         else:
+            # Bound missed-start counting after long maintenance.
+            assert job["spec"]["suspend"] is False
+            assert 10 <= job["spec"]["startingDeadlineSeconds"] <= 15 * 60
             assert pod["nodeSelector"] == {"kubernetes.io/hostname": "nrp-c16.nysernet.org"}
     assert claims == {"influx-backup", "influx-backup-central"}
     assert names == {"influxdb-metadata-snapshot", "influxdb-metadata-snapshot-central"}

@@ -50,3 +50,14 @@ repaired. A reviewer must complete these steps for each due node:
 
 A Ready node alone does not prove that workload access has recovered. Do not reset deadlines
 merely because the weekly job failed.
+
+## Review input and placement
+
+The review ConfigMap contains the registry and script. Updating that input does not deploy
+workload placement. Each affected workload still needs its documented deployment and
+qualification. Preserve the maintained exclusions and review dates during synchronization.
+
+The October 10 input update copied all 52 maintained node records and five missing profiles.
+Mounted-file hashes and the exact deadline report passed. Three SAM3 records remain overdue.
+Their exclusions and dates remain. See the
+[synchronization record](../../tmp/tasks/k8s/monitoring/node-review-config-closeout-2026-10-10.md).

@@ -1,27 +1,32 @@
+"""Deploy the verified alert image against the active Dagster instance."""
+
+import argparse
 import json
+from pathlib import Path
 import re
 import subprocess
-from pathlib import Path
+from typing import Any
 
-prefix = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:"
-log = Path("tmp/alerts-20260910/dagster-build.log").read_text()
-match = re.search(
-    r"^export MAP_DAGSTER_IMAGE=(" + re.escape(prefix) + r"[a-f0-9]{64})$", log, re.M
+from ingestion.dagster.diagnostics.instance_configmap import (
+    instance_patch,
+    load_instance_configmap,
 )
-if not match:
-    raise SystemExit("Build has not reported a verified immutable image")
-image = match[1]
 
 
-def get(kind, name):
+PREFIX = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:"
+
+
+def get(kind: str, name: str) -> dict[str, Any]:
     return json.loads(
         subprocess.check_output(
-            ["kubectl", "get", kind, name, "-n", "ihv-cenic", "-o", "json"], text=True
+            ["kubectl", "get", kind, name, "-n", "ihv-cenic", "-o", "json"],
+            text=True,
+            timeout=60,
         )
     )
 
 
-def patch(kind, name, operations):
+def patch(kind: str, name: str, operations: list[dict[str, Any]]) -> None:
     subprocess.run(
         [
             "kubectl",
@@ -35,38 +40,56 @@ def patch(kind, name, operations):
             json.dumps(operations),
         ],
         check=True,
+        timeout=60,
     )
 
 
-cm = get("configmap", "map-dagster-instance-object-v1")
-old = cm["data"]["dagster.yaml"]
-new = re.sub(re.escape(prefix) + r"[a-f0-9]{64}", image, old)
-assert new != old
-patch(
-    "configmap",
-    "map-dagster-instance-object-v1",
-    [
-        {"op": "test", "path": "/data/dagster.yaml", "value": old},
-        {"op": "replace", "path": "/data/dagster.yaml", "value": new},
-    ],
-)
-for name in ["map-dagster-webserver", "map-dagster-daemon"]:
-    d = get("deployment", name)
-    containers = d["spec"]["template"]["spec"]["containers"]
-    assert len(containers) == 1 and containers[0]["image"].startswith(prefix)
-    p = "/spec/template/spec/containers/0/image"
-    patch(
-        "deployment",
-        name,
-        [
-            {"op": "test", "path": p, "value": containers[0]["image"]},
-            {"op": "replace", "path": p, "value": image},
-        ],
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--expected-instance-configmap", required=True)
+    parser.add_argument("--check-only", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        cm = load_instance_configmap(get, args.expected_instance_configmap)
+    except ValueError as error:
+        parser.error(str(error))
+    name = cm["metadata"]["name"]
+    if args.check_only:
+        print(json.dumps({"instance_configmap": name, "check_only": True}))
+        return 0
+    log = Path("tmp/alerts-20260910/dagster-build.log").read_text()
+    match = re.search(
+        r"^export MAP_DAGSTER_IMAGE=(" + re.escape(PREFIX) + r"[a-f0-9]{64})$", log, re.M
     )
-manifest_path = Path("ingestion/dagster/k8s/dagster.yaml")
-s = manifest_path.read_text()
-s, n = re.subn(re.escape(prefix) + r"[a-f0-9]{64}", image, s)
-assert n == 3
-manifest_path.write_text(s)
-Path("tmp/alerts-20260910/deployed-image.txt").write_text(image + "\n")
-print(image)
+    if not match:
+        raise SystemExit("Build has not reported a verified immutable image")
+    image = match[1]
+    old = cm["data"]["dagster.yaml"]
+    new = re.sub(re.escape(PREFIX) + r"[a-f0-9]{64}", image, old)
+    assert new != old
+    patch("configmap", name, instance_patch(cm, new))
+    for deployment_name in ["map-dagster-webserver", "map-dagster-daemon"]:
+        deployment = get("deployment", deployment_name)
+        containers = deployment["spec"]["template"]["spec"]["containers"]
+        assert len(containers) == 1 and containers[0]["image"].startswith(PREFIX)
+        path = "/spec/template/spec/containers/0/image"
+        patch(
+            "deployment",
+            deployment_name,
+            [
+                {"op": "test", "path": path, "value": containers[0]["image"]},
+                {"op": "replace", "path": path, "value": image},
+            ],
+        )
+    manifest_path = Path("ingestion/dagster/k8s/dagster.yaml")
+    source = manifest_path.read_text()
+    source, count = re.subn(re.escape(PREFIX) + r"[a-f0-9]{64}", image, source)
+    assert count == 3
+    manifest_path.write_text(source)
+    Path("tmp/alerts-20260910/deployed-image.txt").write_text(image + "\n")
+    print(image)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -61,4 +61,4 @@ spec:
             kubernetes.io/hostname: nrp-c16.nysernet.org
   schedule: 23 5 * * 0
   successfulJobsHistoryLimit: 2
-  suspend: true
+  suspend: false

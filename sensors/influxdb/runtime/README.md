@@ -222,8 +222,8 @@ successful snapshot is a payload check, not a restore drill.
 The split was deployed on September 14. West wrote `2026-09-14T231449Z` while the legacy
 Central-dependent job remained blocked. A separate read-only job verified the saved 86,016-byte
 Bolt payload and its completion marker. Both ran on `bw6600-02.ts.fresnostate.edu`, a Nautilus
-West node. The new Central-only job remains subject to the existing Central storage outage. No
-Central recovery is claimed.
+West node. At that deployment, the new Central-only job remained blocked by the storage outage.
+No Central recovery was claimed then.
 
 The old blocked metadata Job was removed after saving its evidence so it cannot hold the West
 CronJob's concurrency slot. Live Prometheus rules evaluate without errors. Both reviews passed,
@@ -368,9 +368,10 @@ Only the scoped node exclusion changed. This proves a new backup and readback, n
 application-data recovery. See the
 [October 2 recovery record](../../../k8s/monitoring/incidents/2026-10-02-west-service-recovery.md).
 
-Central storage is under known maintenance, as reported by the user. Central job startup
-failures during that maintenance do not block West. No administrator operation is required for
-this split. Central recovery remains unverified until its storage returns.
+Central schedules were suspended during user-reported maintenance. October 10 checks qualify
+Central metadata storage, a fresh snapshot, and isolated metadata startup. The daily
+full-backup schedule stays suspended while a separate staged backup receives readback and
+full-data restore qualification. No administrator operation is required for this split.
 
 The full-backup split was deployed on September 14 with tenant permissions. The West test
 completed in about six minutes during Central maintenance. It published `2026-09-14T232151Z`:
@@ -762,3 +763,33 @@ A fresh metadata Job completed on `bw6600-02.ts.fresnostate.edu` with the origin
 separate Job mounted that claim read-only and verified the new snapshot. These checks prove a
 usable West snapshot path. They do not prove Pacific filesystem recovery or backup restore. See
 the [recovery record](../../../k8s/monitoring/incidents/2026-10-02-west-service-recovery.md).
+
+## Central metadata resumption: October 10
+
+The existing Central claim passes real application reads on its original pinned node. A fresh
+snapshot, independent content check, and isolated metadata restore pass. The three metadata
+schedules resume after validation and review. Their claim, node pin, images, credentials,
+resources, schedules, retention, and alert thresholds stay unchanged. The full-backup schedule
+remains suspended.
+
+The snapshot has a 900-second delayed-start window. The check has a 1,800-second window. These
+cover one schedule interval each and bound missed-start counting after the long suspension.
+Active execution deadlines remain unchanged. See the
+[Kubernetes CronJob rules](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/#job-creation).
+
+The preserved `meta-legacy-20261010` directory contains all 192 old metadata snapshots. The
+mode-600 `meta-legacy-20261010-inventory.json` records their file hashes, permissions, owners,
+and modification times. Normal retention runs only inside `meta` and leaves that directory
+outside its selection. These are historical recovery files. Their credentials can be revoked.
+Do not activate an old credential from a historical restore.
+
+The isolated metadata drill reports recovered object counts and startup. It does not establish
+complete metadata identity parity, time-series recovery, production outage behavior, or
+unavailable-writer fencing. The separate full-backup qualification uses
+`qualification-full-20261010/full` on the same Central claim. Its readback and full-data
+restore must pass before resuming the daily full-backup schedule. Existing full backups stay
+intact.
+
+See the
+[qualification record](../../../tmp/tasks/storage/influx-central-metadata-recovery-2026-10-10.md)
+for identities, preservation receipts, validation, and remaining gates.

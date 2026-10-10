@@ -15,7 +15,7 @@ ROWS BY MONTH:
   2026-08: 1,468,298
   2026-09: 18,083
 
-DEVICES — (sensor type, block, slope):
+DEVICES (sensor type, block, slope):
   EM500-CO2-915M-1: [('EM500-CO2-915M', 'P', 'upslope')]
   EM500-CO2-915M-2: [('EM500-CO2-915M', 'Cc', 'downslope')]
   EM500-CO2-915M-3: [('EM500-CO2-915M', 'B North', 'upslope')]

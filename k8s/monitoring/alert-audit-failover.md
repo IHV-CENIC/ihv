@@ -116,8 +116,11 @@ three backup destinations while East was writer. Loaded alarms followed West as 
 writer operation, East streaming, the normal receiver specification, and backup schedules were
 restored. One alternate Central placement passed after a bounded startup stall. Its cause
 remains unknown. The next natural scheduled copies passed full private readback in all three
-destinations. Production outage, archive restore, and unreachable-writer fencing remain
-independent gates. See the
+destinations. The same three scheduled archives pass complete isolated native restore on
+October 10. Each table fingerprint matches its own snapshot receipt. Production outage and
+unreachable-writer fencing remain independent gates. See the
+[fresh restore record](../../tmp/tasks/k8s/monitoring/alert-audit-fresh-restore-2026-10-10.md).
+See the
 [scheduled backup record](../../tmp/tasks/k8s/monitoring/alert-audit-natural-2026-10-09.md).
 See the
 [qualification record](../../tmp/tasks/k8s/monitoring/alert-audit-continued-2026-10-09.md).
@@ -128,7 +131,8 @@ and the retained evidence path.
 ## History query qualification
 
 The maintained [audit query](README.md#alert-delivery-audit) defaults to the independent
-archive and selects retained Map history separately. Its October 9 archive check passed. The
-retained Map query and received-time index repair remain open. These read-only checks send no
-email and do not qualify a new archive restore or an unreachable writer shutdown. See the
-[history record](../../tmp/tasks/k8s/monitoring/alert-audit-history-2026-10-09.md).
+archive and selects retained Map history separately. The October 10 guarded index repair and
+original 1000-row Map query pass. The archive query also passes with 381 rows. These read-only
+checks send no email and preserve all query fields and deadlines. The separate fresh native
+archive restores pass as recorded above. Unreachable-writer shutdown remains open. See the
+[repair record](../../tmp/tasks/k8s/monitoring/alert-audit-history-repair-2026-10-10.md).

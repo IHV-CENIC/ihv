@@ -1,6 +1,162 @@
 # Changelog
 
+## 2026-10-10
+
+- Retire nine pending tracker rows by explicit disposition. Preserve original requirements,
+  reopening triggers, unknown causes, and all unfinished migration gates. Eight rows cover
+  historical or optional work. One duplicates the existing SAM3 review. See the
+  [backlog reset](tmp/tasks/storage/recovery/backlog-reset-2026-10-10.md).
+
+- Launch guarded East report-copy batches after the original East deadline and Central resume
+  failure. Preserve the retained selection, private versions, and exact downloaded comparison.
+  Keep two bounded workers with the original configured aggregate transfer target. Hold further
+  Central copies and keep all migration acceptance gates open. See the
+  [batch record](tmp/tasks/storage/regional-s3-report-batches-2026-10-10.md).
+
+- Launch an isolated Central full-data restore and captured-prefix comparison fixture. The
+  restore command fails on inherited CLI organization scope. Full restore and query parity
+  remain unqualified. Preserve the original claim and full history with read-only mounts. Bound
+  the Job to one hour with zero retries and verified private evidence export. Keep daily full
+  backup suspended until qualification and historical preservation pass. See the
+  [qualification record](tmp/tasks/storage/influx-central-full-qualification-2026-10-10.md).
+
+- Close the September 14 Ceph investigation by disposition with cause unknown. Preserve the
+  original OOM, Job creation gaps, and failed restart evidence. Record current application and
+  Central metadata recovery separately. Keep full-backup qualification and current S3 queue
+  recovery open. See the
+  [closeout record](tmp/tasks/k8s/monitoring/ceph-incident-closeout-2026-10-10.md).
+
+- Qualify Central Influx metadata access, a fresh snapshot, and isolated metadata startup on
+  the retained claim. Preserve all 192 historical snapshots outside normal retention. Resume
+  the three metadata schedules with bounded delayed-start windows. Stage and independently read
+  back a separate full backup while its daily schedule stays suspended. Keep full-data restore
+  and query parity open. See the
+  [qualification record](tmp/tasks/storage/influx-central-metadata-recovery-2026-10-10.md).
+
+- Close the historical combined credential inventory investigation with cause unknown. Keep the
+  helper unqualified for reuse and collector recovery hardening open. Correct the maintained
+  collector helper path. Preserve all executable sources and credential evidence. See the
+  [closeout record](tmp/tasks/security/credential-inventory-closeout-2026-10-10.md).
+
+- Record one report-copy checkpoint after other completed work. The saved East and Central
+  resume Jobs remain active. Central logs contain more signature failures. Hold further retries
+  for a concrete corrective change and preserve existing destinations. Full parity stays open.
+  See the
+  [checkpoint](tmp/tasks/storage/regional-s3-report-resume-2026-10-10.md#later-checkpoint).
+
+- Close the historical PurpleAir DNS investigation by disposition with cause unknown. Preserve
+  original and recent failure logs, record natural collection acknowledgments, and keep
+  deployment settings and exclusions intact. Reopen for current delivery or integrity failures,
+  or useful DNS capture. See the
+  [closeout record](tmp/tasks/sensors/purpleair-dns-closeout-2026-10-10.md).
+
+- Qualify the existing CA-scoped adapter for one authenticated Python 3.14 Kubernetes SDK read.
+  Reject the default strict client, retain certificate and hostname verification, and record
+  the CA's zero-serial parser warning separately. Keep native guarded mutations. See the
+  [qualification record](tmp/tasks/k8s/sdk-tls-qualification-2026-10-10.md).
+
+- Keep GIS typechecking runnable after a Homebrew Python update removes the unversioned
+  framework executable. Preserve the existing default when present and explicit runtime
+  overrides. Verify all typecheck groups. See the
+  [repair evidence](tmp/tasks/storage/regional-s3-report-resume-2026-10-10.md#validation-repairs).
+
+- Add a guarded Central report-copy resume through the original immutable copy script. Verify
+  retained names and metadata before writes, preserve full downloaded comparison, and qualify
+  inputs with a read-only preflight. Launch the bounded resume and preserve its identities.
+  Keep the original East and failed Central Jobs intact. See the
+  [resume record](tmp/tasks/storage/regional-s3-report-resume-2026-10-10.md).
+
+- Record the original Central report-copy Job's terminal failure and retained error evidence.
+  Keep the original East Job active, existing copies intact, and full migration qualification
+  open. See the
+  [terminal checkpoint](tmp/tasks/storage/regional-s3-report-copy-2026-10-09.md#october-10-terminal-checkpoint).
+
+- Share repeated same-day source-member records in the direct-ODM transfer tests. Return fresh
+  nested fixtures while preserving explicit collision, retry cleanup, shell doubles, and
+  source-retention checks. Runtime source stays unchanged. See the
+  [fixture record](tmp/tasks/dev/odm-source-fixtures-2026-10-10.md).
+
+- Reconcile six Timescale controller generations with a bounded read-only inventory. Preserve
+  all 61 saved claims, current Pod references, and zero-replica fixtures. Close actor
+  investigation by disposition with explicit reopen criteria. See the
+  [identity record](tmp/tasks/storage/recovery/timescale-controller-identities-2026-10-10.md).
+
+- Resolve operational Dagster instance ConfigMaps from both active Deployment mounts. Require
+  the expected name before release work, retain identity and data patch guards, and bound
+  command waits to 60 seconds. Verify both helpers without a release. See the
+  [selection record](tmp/tasks/storage/dagster-instance-selection-2026-10-10.md).
+
+- Restore real isolated nightly payload installation coverage with seven verified local wheels.
+  Preserve dependency resolution and both installed CLI checks without a live package index.
+  Reject changed wheel bytes before installation. See the
+  [validation record](tmp/tasks/storage/nightly-offline-install-2026-10-10.md).
+
+- Close the natural ChirpStack retention gate. Verify all three scheduled runs, unchanged
+  installed programs, exactly five eligible local deletions, and preserved retained backups.
+  Keep aged regional deletion and broader recovery gates open. See the
+  [qualification record](tmp/tasks/storage/recovery/chirpstack-pruner-natural-qualified-2026-10-10.md).
+
+- Audit maintained S3 write and copy paths against the retained regional conditional PUT
+  controls. Document content checks, version identity, client flags, and separate ownership
+  requirements. Preserve all source code and production objects. See the
+  [audit record](tmp/tasks/storage/recovery/s3-conditional-write-audit-2026-10-10.md).
+
+- Record one bounded post-schedule ChirpStack check. The archive and core backups completed,
+  while the service-state backup remains active. Preserve all old files and the open retention
+  gate. See the
+  [checkpoint record](tmp/tasks/storage/recovery/chirpstack-pruner-natural-2026-10-10.md).
+
+- Close the stale Cropmind prose-gate task after fresh nonregression checks and repository lint
+  pass. Preserve both source files, their legacy scores, and the CVAT pause. See the
+  [status record](tmp/tasks/dev/cropmind-prose-gate-closeout-2026-10-10.md).
+
+- Reconcile 180 archived links to 63 retired paths as historical text. Preserve every date,
+  path, recorded fact, and other link. Verify no remaining missing relative target. See the
+  [closeout record](tmp/tasks/dev/legacy-changelog-links-2026-10-10.md).
+
+- Skip automatic prose rename comparisons when explicit mappings are supplied. Preserve
+  baseline scores and ordinary unstaged rename discovery. Verify the 62-document fast path and
+  exact CLI output. See the
+  [closeout record](tmp/tasks/dev/prose-rename-closeout-2026-10-10.md).
+
+- Bound the retained Qdrant East restart scan and preserve its first-page timeout. Record
+  terminal exit 137, remove only owned test resources, and retain all 52 claims and production
+  routing. Complete parity and clean shutdown remain open. See the
+  [attempt record](tmp/tasks/storage/qdrant-east-restart-parity-2026-10-10.md).
+
+- Complete the guarded concurrent Map audit index repair and original 1000-row history query.
+  Verify index identity, received-time ordering, both sources, and unchanged query deadlines.
+  Remove the completed repair Job and preserve source resources. See the
+  [repair record](tmp/tasks/k8s/monitoring/alert-audit-history-repair-2026-10-10.md).
+
+- Remove one prohibited punctuation mark from the local sensor summary header. Preserve every
+  other byte and all device data. The prose check passes. See the
+  [closeout record](tmp/tasks/sensors/sensor-summary-prose-closeout-2026-10-10.md).
+
+- Qualify native restores of the three scheduled writer-aware alert-audit archives. Match all
+  table fingerprints, preserve the UTC verification contract, and remove the isolated runtime
+  and reader Job. Keep production outage and key escrow gates open. See the
+  [fresh restore record](tmp/tasks/k8s/monitoring/alert-audit-fresh-restore-2026-10-10.md).
+
+- Synchronize the node-review ConfigMap with all 52 maintained node records and five missing
+  profiles. Verify mounted input hashes and the exact deadline report. Preserve workload
+  placements and three overdue SAM3 exclusions. See the
+  [synchronization record](tmp/tasks/k8s/monitoring/node-review-config-closeout-2026-10-10.md).
+
 ## 2026-10-09
+
+- Add private exact-version CVAT cloud copies with complete hashing, regional readback, and
+  retained receipts. Verify all 217 East objects and a matching encrypted database/backend
+  bundle. Qualify the East-only restore with all 414 frames, annotation write, and dataset
+  export. Remove the four owned fixtures. Track Central self-redirects and unrelated Timescale
+  controller identity replacements. See the
+  [cloud recovery record](tmp/tasks/storage/recovery/cvat-cloud-recovery-2026-10-09.md).
+
+- Complete the isolated CVAT application restore with matching database and backend hashes,
+  nine-task annotation parity, 17 decoded frame reads, and a verified dataset export. Remove
+  all four fixture resources and preserve production resources. Track the missing regional
+  cloud files and conditional authentication-rule response error. See the
+  [restore record](tmp/tasks/storage/recovery/cvat-application-restore-2026-10-09.md).
 
 - Add bounded read-only audit queries for the independent archive and retained Map history.
   Preserve the original fields and CLI defaults. Make the installed-nightly-payload import test

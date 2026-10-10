@@ -127,7 +127,20 @@ completed at 08:25:44 UTC. Independent readers matched all three complete cipher
 private West S3 and the East-only claim. The natural run gate is closed.
 
 Local aged deletion is verified. Both maintained timestamp pruners are now deployed with
-private permissions and successful dry runs. The next natural use of those fixes, aged regional
-deletion, escrow, alert delivery, original client continuity, and application outage recovery
-remain open. See the
+private permissions and successful dry runs. At this checkpoint, the next natural use of those
+fixes, aged regional deletion, escrow, alert delivery, original client continuity, and
+application outage recovery remained open. See the
 [qualification record](../../tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md).
+
+## October 10 natural retention qualification
+
+The scheduled service-state run completed at `08:26:29 UTC` with exit zero. It used both
+installed full-duration timestamp fixes. Its log records exactly five eligible local removals,
+including the October 3 Redis and two MQTT ciphertexts. Fresh absence checks match every logged
+path. The other 30 earlier files remain unchanged. All five current backup ciphertexts match
+receipt sizes and retain mode `0600`.
+
+West pruning ran with zero eligible versions. The natural retention gate is closed. Aged West
+and East deletion, escrow, alert delivery, original client continuity, and application outage
+recovery remain open. This check adds no independent regional ciphertext readback. See the
+[retention record](../../tmp/tasks/storage/recovery/chirpstack-pruner-natural-qualified-2026-10-10.md).

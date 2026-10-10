@@ -52,9 +52,10 @@ place. No automatic drop or duplicate migration was attempted. The timeout cause
 unknown. The plan mismatch supports the repair candidate. It does not prove that the index will
 resolve the original query timeout.
 
-The failed Job and Pod receive normal UID and resource-version guarded cleanup after their logs
-and terminal states are saved. Original controllers, connection settings, and the Map Service
-remain unchanged. No claims were mounted, changed, or deleted by this slice.
+Normal UID and resource-version guarded cleanup removed the failed Job and Pod after their logs
+and terminal states were saved. Both resources are absent. Original controllers, connection
+settings, and the Map Service remain unchanged. No claims were mounted, changed, or deleted by
+this slice.
 
 ## Validation and installer test repair
 
@@ -67,7 +68,11 @@ Package-index access stays disabled. Both copied CLIs still run through the real
 Python environment from outside the checkout. This preserves the installed import checks.
 Production installation, dependency provisioning, and SDK versions remain unchanged. All 56
 focused query, deployment, installer, and reconciliation cases passed with warnings as errors.
-The same full aggregate is rerun after this direct test repair.
+The second aggregate stopped during early pytest without a completion result. Its process
+handle was absent. The resumed `direnv exec . make lint build test` aggregate passed on
+October 10. It passed 4800 main tests and 148 Dagster tests, with 38 documented skips. Lint,
+types, builds, JavaScript, and shell checks also passed. Optional numeric coverage was not
+measured. The optional coverage tool is not installed.
 
 ## Remaining work
 

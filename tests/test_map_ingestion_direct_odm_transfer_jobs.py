@@ -16,6 +16,21 @@ from ingestion.direct_odm_batch_transfer_jobs import (
 from direct_odm_job_test_support import direct_odm_entry
 
 
+def _same_day_source_members() -> list[dict[str, str]]:
+    """Return independent records for the two May 27 source folders."""
+
+    return [
+        {
+            "set_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202605271323_002",
+            "capture_date": "2026-05-27",
+        },
+        {
+            "set_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202605271338_003",
+            "capture_date": "2026-05-27",
+        },
+    ]
+
+
 @pytest.mark.parametrize("scope", [None, "", "recursive", "root_native_only_typo"])
 def test_download_rejects_native_exclusions_outside_root_scope(scope: str | None) -> None:
     """Do not silently retain images that the approval explicitly excludes."""
@@ -190,16 +205,7 @@ def test_group_download_preserves_unique_names_and_rejects_collision(tmp_path: P
     executable.chmod(0o755)
     entry = direct_odm_entry()
     entry["path_metadata"] = {"capture_date": "2026-05-27"}
-    entry["source_inputs"] = [
-        {
-            "set_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202605271323_002",
-            "capture_date": "2026-05-27",
-        },
-        {
-            "set_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202605271338_003",
-            "capture_date": "2026-05-27",
-        },
-    ]
+    entry["source_inputs"] = _same_day_source_members()
     script = direct_odm_transfer_jobs_script = (
         direct_odm_batch_transfer_jobs._group_download_script(entry, str(tmp_path / "work"))
     )
@@ -233,16 +239,7 @@ def test_group_download_restarts_after_later_member_failure(tmp_path: Path) -> N
     executable.chmod(0o755)
     entry = direct_odm_entry()
     entry["path_metadata"] = {"capture_date": "2026-05-27"}
-    entry["source_inputs"] = [
-        {
-            "set_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202605271323_002",
-            "capture_date": "2026-05-27",
-        },
-        {
-            "set_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202605271338_003",
-            "capture_date": "2026-05-27",
-        },
-    ]
+    entry["source_inputs"] = _same_day_source_members()
     script = direct_odm_batch_transfer_jobs._group_download_script(
         entry, str(tmp_path / "work")
     )
@@ -281,13 +278,7 @@ def test_root_group_download_excludes_nested_other_date_without_deleting_source(
         "file_count": 2,
         "source_image_scope": "root_native_only",
         "path_metadata": {"capture_date": "2026-05-27"},
-        "source_inputs": [
-            {
-                "set_prefix": f"IHV_UPLOAD/_unsorted/M3M/{name}",
-                "capture_date": "2026-05-27",
-            }
-            for name, _, _ in members
-        ],
+        "source_inputs": _same_day_source_members(),
     }
     job = build_direct_odm_transfer_job(entry, stage="source-download", batch_id="root")
     script = job["spec"]["template"]["spec"]["containers"][0]["args"][0]

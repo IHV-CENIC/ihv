@@ -101,6 +101,32 @@ The service-account owner also builds the shared Python 3.13+ TLS context for th
 legacy CA. It installs an optional urllib3 adapter scoped to that CA path. That adapter does
 not weaken verification for unrelated HTTPS clients.
 
+### Python SDK certificate qualification
+
+The October 10 check rejects the unmodified Python 3.14 Kubernetes SDK for this cluster. Its
+strict X.509 check fails with `Missing Authority Key Identifier`. Both the API leaf and
+configured CA lack that extension. The same authenticated Job read succeeds through native
+`kubectl` and the existing CA-scoped adapter. The adapter retains required certificates,
+trusted-chain checks, and hostname checks. Wrong hostname and trust-store controls both fail.
+See the [qualification record](../tmp/tasks/k8s/sdk-tls-qualification-2026-10-10.md).
+
+For a reviewed SDK read, install `install_urllib3_service_account_ssl_context` with the exact
+trusted CA path before creating its `ApiClient`. In-cluster callers use the projected CA. Local
+callers use the CA path loaded from their trusted kubeconfig. The adapter changes only
+`VERIFY_X509_STRICT` in the verification flags for that path. It preserves other verification
+flags and unrelated clients.
+[Python's TLS defaults](https://docs.python.org/3.14/library/ssl.html#ssl.create_default_context)
+and [urllib3's change record](https://urllib3.readthedocs.io/en/stable/changelog.html#id116)
+describe the stricter defaults.
+
+Keep certificate verification enabled. Keep hostname checks enabled. Use native `kubectl` for
+guarded mutations until the selected SDK operation has its own qualification.
+
+This result covers one authenticated read and the current installed versions. It does not
+qualify SDK deletion, patching, proxy transport, or future certificate parsers. The captured CA
+has serial number zero. Cryptography warns that a future parser will reject it. That separate
+compatibility limit remains open. Native recovery does not depend on replacing the cluster CA.
+
 ### Failure-alert delivery
 
 Seven modules own the alert path: `k8s.k8s_failure_alert_state`,

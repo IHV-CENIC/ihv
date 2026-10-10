@@ -1,0 +1,98 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: regional-s3-report-batches-east-20261010
+  namespace: ihv-cenic
+  labels:
+    ihv-dagster-report-copy: 20261010-batches
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 43200
+  template:
+    metadata:
+      labels:
+        ihv-dagster-report-copy: 20261010-batches
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        topology.kubernetes.io/region: us-east
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: copy
+          image: docker.io/rclone/rclone@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548
+          command:
+            - /bin/ash
+            - /batch/copy.sh
+          env:
+            - name: DEST_REGION
+              value: east
+            - name: TMPDIR
+              value: /scratch
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: COPY_RUN_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.uid
+            - name: RESUME_SOURCE_RUN_ID
+              value: 668b288a-10f9-4ead-bfb8-a42bbb59329c
+            - name: EXPECTED_SOURCE_LIST_SHA256
+              value: 2f0470850f6b36a1ff16f6319b1a9b6e65488cd45eeda9daeb3eb4e96996b166
+            - name: EXPECTED_SOURCE_COUNT
+              value: "70221"
+            - name: EXPECTED_SOURCE_BYTES
+              value: "194249053121"
+            - name: JOB_COMPLETION_INDEX
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.annotations['batch.kubernetes.io/job-completion-index']
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+              ephemeral-storage: 128Mi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+              ephemeral-storage: 128Mi
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: scratch
+              mountPath: /scratch
+            - name: batch
+              mountPath: /batch
+              readOnly: true
+      volumes:
+        - name: scratch
+          emptyDir:
+            sizeLimit: 128Mi
+        - name: batch
+          configMap:
+            name: regional-s3-report-batches-20261010
+            defaultMode: 365
+      activeDeadlineSeconds: 10800
+  completionMode: Indexed
+  completions: 71
+  parallelism: 2

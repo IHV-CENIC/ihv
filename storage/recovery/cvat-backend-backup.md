@@ -209,3 +209,18 @@ export.
 
 Evidence is in
 `../../../ihv-health-evidence/2026-10-09-cvat-coordinated-restore-20261009T193819Z/`.
+
+## October 9 completed application restore
+
+The resumed isolated restore matches all 69 database table hashes and all 26 backend files,
+including numeric ownership. All nine organization tasks pass authentication, metadata, and
+annotation parity. All 17 complete boundary frames match saved hashes and decode. A disposable
+annotation write and dataset export also pass. All four fixture resources are absent.
+Production routing, controllers, and all 113 original claims stay intact.
+
+The fixture stages 217 exact West cloud object versions before blocking external object access.
+All 217 corresponding East keys are absent. This qualifies the tested application restore with
+recovered cloud inputs. Independent regional cloud copies and coordinated production recovery
+remain open. A separate maintenance task retains the conditional `/api/auth/rules` ASGI
+response-length error. See the
+[completed drill and limits](../../tmp/tasks/storage/recovery/cvat-application-restore-2026-10-09.md).

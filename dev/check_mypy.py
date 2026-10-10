@@ -42,9 +42,12 @@ def main() -> int:
             # The main group checks shared owners; diagnostics use the Dagster runtime.
             options = ["--follow-imports=silent"]
         elif runtime == "gis":
-            gis_python = os.environ.get(
-                "GIS_PYTHON", str(Path(sys.base_prefix) / "bin/python3")
-            )
+            default_gis_python = Path(sys.base_prefix) / "bin/python3"
+            if not default_gis_python.is_file():
+                default_gis_python = default_gis_python.with_name(
+                    f"python{sys.version_info.major}.{sys.version_info.minor}"
+                )
+            gis_python = os.environ.get("GIS_PYTHON", str(default_gis_python))
             options = ["--python-executable", gis_python, "--follow-untyped-imports"]
         result = subprocess.run(
             [executable, "-m", "mypy", "--explicit-package-bases", *options, *sources],

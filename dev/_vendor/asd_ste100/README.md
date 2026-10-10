@@ -26,16 +26,22 @@ ASD-STE100 specification. This project is unofficial, and no part of ASD endorse
 
 ## Updating
 
-Copy both files from the installed skill without any edit, then run `make prose`:
+Copy both files from the installed skill, then restore the local patch below and run
+`make prose`:
 
 ```sh
 cp ~/.claude/skills/asd-ste100/scripts/{ste-lint.py,check-prose.py} \
   dev/_vendor/asd_ste100/
 ```
 
-Keep these two files identical to the upstream skill. A local edit turns the next update into a
-merge. Repository lint rules do not apply here. `pyproject.toml` excludes this directory from
-Ruff, and `dev/audit_python_maintainability.py` skips every `_vendor` path.
+Keep `ste-lint.py` identical to the upstream skill. The local `check-prose.py` patch skips
+automatic unstaged rename inference when callers supply `--rename OLD=NEW`. It preserves
+explicit baseline scoring and ordinary rename discovery when no mappings are supplied. Supply
+all unstaged rename mappings in that call. Unmapped new files have no inferred baseline. After
+an update, run `tests/test_prose_rename.py` to verify this patch.
+
+Repository lint rules do not apply here. `pyproject.toml` excludes this directory from Ruff,
+and `dev/audit_python_maintainability.py` skips every `_vendor` path.
 
 ## Direct use
 

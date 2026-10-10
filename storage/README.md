@@ -30,6 +30,12 @@ guides cover [Map PostGIS](map-postgis-regional-replication.md),
 [regional S3 artifact record](regional-s3-artifacts.md) tracks the tenant-owned Central and
 East buckets, approval archive readback, and enabled log-copy schedules.
 
+## S3 write guarantees
+
+The [S3 write contract guide](s3-write-contracts.md) identifies each maintained writer, its
+content and version checks, and its limits. Keep conditional headers, client immutable flags,
+and exclusive writer ownership as separate guarantees.
+
 ## Task records
 
 Migration plans, cutover checklists, dated drills, and verification notes live in the

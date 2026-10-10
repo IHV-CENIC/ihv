@@ -210,3 +210,80 @@ After both initial comparisons pass, use separate destination-only readers. Bloc
 clients and verify the full selected set. Check current and older destination versions. Choose
 an update schedule from measured transfer time and source growth. Keep the existing compute-log
 and approval schedules separate until qualification of this larger scope passes.
+
+## Retained report selection resume
+
+The [Central resume manifest](k8s/regional-s3-report-resume.job.yaml) and
+[resume wrapper](scripts/resume_regional_s3_report_copy.sh) reuse the original immutable report
+copy script. The wrapper reads the failed Pod's saved name list and size record from Central.
+Its expected list hash, count, initial bytes, and original-script hash are explicit in the
+manifest. Wrong inputs stop before copy writes. The original copy retains its image, resource
+limits, transfer settings, full downloaded comparison, and completion-publication gate.
+
+The selection contains names, not pinned source versions or an atomic snapshot. A completed
+resume still needs separate destination-only readback, report version qualification, and an
+update schedule. The Central upload failure cause remains unknown.
+
+A preflight clone sets `RESUME_PREFLIGHT_ONLY=true` and a 180-second Job deadline. It exits
+before the first original evidence write after checking both retained input files. Both reads
+use verified TLS and bounded rclone transport. The full resume keeps a twelve-hour deadline.
+The [October 10 record](../tmp/tasks/storage/regional-s3-report-resume-2026-10-10.md) retains
+its exact preflight manifest, identities, and launch status.
+
+Keep the original failed Jobs and their available Pods. The October 10 terminal checkpoint
+finds both the original East Job and Central resume failed. Check the preflight before any new
+resume. Check that the selected destination has no active report copy. Keep further Central
+copies on hold for a concrete correction or actionable evidence.
+
+The wrapper ConfigMap is a new immutable generation. Its creation uses the maintained source:
+
+```bash
+kubectl -n ihv-cenic create configmap regional-s3-report-resume-20261010 \
+  --from-file=resume.sh=storage/scripts/resume_regional_s3_report_copy.sh \
+  --dry-run=client -o json | jq '.immutable = true' | kubectl create -f -
+```
+
+A name collision stops creation. The original `regional-s3-report-copy-20261009` ConfigMap
+remains intact for East and the failed Central Job. The full resume manifest references both
+immutable generations. Apply no change to the original ConfigMap.
+
+## East report batches
+
+The [batch worker](scripts/copy_regional_s3_report_batch.sh) and
+[indexed Job](k8s/regional-s3-report-batches.job.yaml) replace one long East copy with bounded
+slices of the retained selection. The seed remains 70,221 raw names and the saved initial size
+record. Its source Pod UID and list hash are explicit in the manifest. A changed list, size
+record, disabled bucket versioning, or invalid index stops before remote writes.
+
+Indexes 0 through 70 select disjoint consecutive slices. Each has 1,000 names except the final
+221-name slice. Two workers each use a 16 MiB/s limit. Their configured aggregate target is 32
+MiB/s. Duplicate index Pods can briefly overlap. The whole Job keeps a twelve-hour deadline and
+zero retries. Each Pod has a three-hour deadline. The pinned image, private ACL, streaming
+transfer, existing Secret, and claim-free execution remain. Historical immutable scripts remain
+unchanged.
+
+Each batch needs downloaded byte comparison for every exact selected name. Equal counts alone
+cannot publish a receipt. Private receipts use
+`_backups/dagster-report-batches/v1/<selection-sha256>/batch-<index>/<pod-uid>/east/`. They
+retain the raw batch list and comparison record. A failed copy leaves destination data and
+versions intact. Current bucket versioning must pass its read-only check before writes.
+
+Create a new immutable ConfigMap from the maintained worker. A name collision stops creation.
+
+```bash
+set -o pipefail
+kubectl --request-timeout=15s -n ihv-cenic create configmap regional-s3-report-batches-20261010 \
+  --from-file=copy.sh=storage/scripts/copy_regional_s3_report_batch.sh \
+  --dry-run=client -o json | jq '.immutable = true' | kubectl --request-timeout=15s create -f -
+```
+
+Before the full launch, run one index as a preflight with `BATCH_PREFLIGHT_ONLY=true`. Limit
+that Job to five minutes and one completion. Save its native identities and input hashes.
+Require exit zero and the no-write marker. Check that no copy remains active for East. Then
+create the indexed manifest once. Preserve its UID and inspect that same Job after other work.
+
+The [execution record](../tmp/tasks/storage/regional-s3-report-batches-2026-10-10.md) tracks
+validation, preflight, and launch. A completed batch supplies only its own comparison evidence.
+The full initial gate requires every index, matching receipts, and exact whole-selection
+coverage. Destination-only reads, report version qualification, and a sustainable update
+schedule remain separate. Central retries remain held. No batch routes clients or changes West.
