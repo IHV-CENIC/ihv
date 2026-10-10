@@ -53,7 +53,15 @@ review ConfigMap retains its UID and unrelated data. The weekly CronJob UID and 
 specification remain unchanged.
 
 All 14 focused registry tests pass with warnings as errors. Regeneration changes no workload
-placement. Both operation review axes pass. The final aggregate and record review remain.
+placement. Both operation and record review axes pass. Repository lint, type checks, prose, and
+build pass.
+
+The aggregate tests stop on a 120-second Mypy timeout in the Influx negative type contract. One
+isolated retry passes in 101.90 seconds. The remaining main tests pass separately. Across these
+runs, all 5,099 main cases finish: 5,061 pass and 38 skip. All 148 Dagster tests pass. This is
+cumulative coverage, not a clean aggregate pass. The timeout cause remains unknown. No timeout,
+assertion, or warning threshold changes. Reopen if a fresh focused run fails. No exhaustive
+investigation or full-suite retry follows.
 
 Private evidence is retained under
 `/Users/josephording/Downloads/ihv-health-evidence/2026-10-10-sam3-exclusion-review/`.

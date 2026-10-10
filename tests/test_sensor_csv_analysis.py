@@ -221,6 +221,53 @@ def test_notebook_runs_all_cells_and_writes_charts(sensor_csv, tmp_path, hub_mod
     )
 
 
+def test_notebook_read_reruns_reuse_only_completed_unchanged_data(
+    sensor_csv, tmp_path, monkeypatch
+):
+    monkeypatch.setenv("IHV_SENSOR_CSV", str(sensor_csv))
+    monkeypatch.setenv("IHV_SENSOR_ANALYSIS_OUTPUT", str(tmp_path / "out"))
+    codes = [
+        "".join(c["source"])
+        for c in documents.render_analysis_notebook()["cells"]
+        if c["cell_type"] == "code"
+    ]
+    scope = {}
+    for code in codes[:3]:
+        exec(code, scope)
+    scope["display"] = lambda *_: None
+    partial = scope["run_dir"] / "selected-native.parquet"
+    partial.write_bytes(b"unfinished prior attempt")
+    source_bytes = sensor_csv.read_bytes()
+    read = analysis.read_sensor_csv
+    calls = []
+
+    def counted_read(*args, **kwargs):
+        calls.append(kwargs["working_path"])
+        return read(*args, **kwargs)
+
+    monkeypatch.setattr(analysis, "read_sensor_csv", counted_read)
+    exec(codes[3], scope)
+    first = scope["dataset"]
+    assert calls[0] != partial
+    exec(codes[3], scope)
+    assert scope["dataset"] is first and len(calls) == 1
+    scope["selection"] = analysis.CsvSelection(blocks=("B North",))
+    exec(codes[3], scope)
+    assert len(calls) == 2 and calls[1] != calls[0]
+    assert scope["dataset"].receipt["rows_selected"] == 1
+    # A missing working copy invalidates an otherwise matching completed read.
+    calls[1].unlink()
+    exec(codes[3], scope)
+    assert len(calls) == 3 and calls[2] not in calls[:2]
+    # A changed source identity also requires a fresh read.
+    stat = sensor_csv.stat()
+    os.utime(sensor_csv, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000))
+    exec(codes[3], scope)
+    assert len(calls) == 4 and calls[3] not in calls[:3]
+    assert partial.read_bytes() == b"unfinished prior attempt"
+    assert sensor_csv.read_bytes() == source_bytes
+
+
 def test_figures_preserve_missing_values(sensor_csv, tmp_path):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt

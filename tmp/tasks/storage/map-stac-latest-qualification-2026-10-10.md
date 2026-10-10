@@ -84,6 +84,17 @@ migration remains open.
 Retained private evidence:
 `/Users/josephording/Downloads/ihv-health-evidence/2026-10-10-stac-native-readiness/`.
 
+## Source compatibility preflight
+
+Fresh read-only queries confirm `en_US.utf8` with the libc provider in both `ihv-cenic` and
+`template_postgis`. The image offers installation files for PostGIS 3.6.4, but not 3.6.3. The
+installed definitions remain 3.6.3. A new logical restore with 3.6.4 extensions cannot
+reproduce those old definitions. Preserve that distinction during rehearsal.
+
+Both queries retain the original East Pod UID. The source system identifier remains
+`7636818931317841955`, with recovery enabled and PgSTAC 0.9.12. No production SQL write runs.
+The source locale and old extension definitions remain separate qualification gates.
+
 An isolated Python environment contains pypgstac 0.10.0 and its required PostgreSQL driver. The
 real CLI help passes. The upstream 0.9.12-to-0.10.0 migration is 171,064 bytes and wraps itself
 in a transaction. Its SHA-256 is

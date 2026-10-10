@@ -1,4 +1,3 @@
-<!-- working-on: Review the three overdue SAM3 exclusion records with bounded original-workload checks. -->
 <!-- working-on: Update STAC and PgSTAC to the latest stable compatible versions. -->
 <!-- working-on: Reconcile Map PostGIS extension definitions after verified recovery copies exist. -->
 <!-- working-on: Qualify reference PDF extraction coverage after the October 8 checkpoint recovery. -->
@@ -367,7 +366,9 @@ current service blocker.
   consumers before changing production. Keep the replication bootstrap free of implicit
   extension upgrades. October 10 confirms the mismatch in both the application and template
   databases. Both full-copy attempts reach their native deadlines without a verified backup.
-  Hold another copy until a concrete backup-method change. No production upgrade runs. See the
+  The changed server-compressed tar copy launches once with a twenty-minute backup limit. Full
+  file and WAL verification must precede restored-copy startup and migration. No production
+  upgrade runs before recovery, explicit SQL migration, and consumer checks pass. See the
   [rehearsal record](tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md).
 
 - [x] Share packet-permanent storage diagnostics through one standalone payload. The common
@@ -394,12 +395,14 @@ current service blocker.
       [repair record](tmp/tasks/k8s/monitoring/alert-audit-history-repair-2026-10-10.md) and
       [fresh restore record](tmp/tasks/k8s/monitoring/alert-audit-fresh-restore-2026-10-10.md).
 
-- [/] Review the three overdue SAM3 exclusion records with bounded original-workload checks.
-  Both original CPU dirt Jobs complete with exact output parity. All three A10 pilot Jobs reach
-  their fixed deadlines without GPU admission. Keep all exclusions. The recorded workload
-  reviews support an October 17 follow-up date. No broad node investigation or unchanged retry
-  runs. Weekly input and terminal cleanup pass. Final validation remains. See the
-  [review record](tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.md).
+- [x] Review the three overdue SAM3 exclusion records with bounded original-workload checks.
+      Both original CPU dirt Jobs complete with exact output parity. All three A10 pilot Jobs
+      reach their fixed deadlines without GPU admission. Keep all exclusions. The recorded
+      workload reviews support an October 17 follow-up date. No broad node investigation or
+      unchanged retry runs. Weekly input, terminal cleanup, scoped checks, and both reviews
+      pass. The aggregate stops on one type-check timeout. Its single retry and the remaining
+      tests pass. See the
+      [review record](tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.md).
 
 - [/] Update STAC and PgSTAC to the latest stable compatible versions. Qualify STAC backend
   7.1.0, core API 7.0.0, and PgSTAC 0.10.0 through a restored-copy migration, verified TLS,

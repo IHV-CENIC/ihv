@@ -33,6 +33,36 @@ Hold another full copy until a concrete backup-method change. Do not repeat the 
 or start a node investigation. Full recovery verification remains required for the PostGIS
 update.
 
+## Compressed recovery copy
+
+The prepared PostGIS runner checks full table parity after rollback and commit in both
+databases. Consumer readers have a sixty-second wall-clock limit. Both reviews clear these
+controls; execution remains pending verified restore startup. Tenant permission does not allow
+VolumeSnapshots, and East has no snapshot backup configuration. This alternative requires no
+further work in this run; administrator access is not a recovery prerequisite.
+
+The user explicitly confirmed the database upgrade. One changed-method copy starts at 22:06:33
+UTC under Pod UID `8cf4badd-62a8-4874-9729-780bde982cd1`. Server gzip compression and
+sequential tar output replace the previous uncompressed copy method. The source remains the
+same East standby, with verified TLS and the maintained exclusions. Fresh read-only checks
+confirm the source identity, recovery state, PgSTAC 0.9.12, default tablespaces, and no active
+base backup. Both operation reviews and server admission pass.
+
+The backup has a 1,200-second limit. Complete extraction and full `pg_verifybackup`, including
+WAL verification, precede any restored-server startup. The Pod cannot restart and has a
+2,400-second deadline. It mounts fresh temporary storage and listens only on localhost after
+restore. A single native event and log observer retains progress and actual termination. No
+production SQL upgrade runs in this copy operation. Durable backup retention, extension and
+PgSTAC migration rehearsals, and consumer parity still precede production changes.
+
+The prepared PgSTAC wrapper closes the migration connection before fresh administrative queue
+maintenance. It requires the original-version data receipt even when resuming after a lost
+commit reply. A database path and exact Pod UID file bind the SQL endpoint to the owned clone.
+Both wrapper reviews and compilation pass. Actual rollback, commit, queue, and consumer checks
+remain pending. Tenant permissions also permit native STAC acceptance inside the same temporary
+Pod after the database migration. The prepared API check reads every collection and item with
+the existing read role. No API attaches before clone and migration qualification.
+
 ## Prepared migration gates
 
 The separate SQL transaction updates core, topology, and Tiger geocoder to 3.6.4. It checks the

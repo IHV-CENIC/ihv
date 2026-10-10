@@ -148,6 +148,12 @@ Charts go in its `charts` directory.
 Each run creates new directories. Existing outputs are retained.
 A full scan is required even for a short date selection.
 Narrow filters reduce the size of the working files, not the input scan.
+
+With `HASH_SOURCE=True`, this cell first reads the entire CSV to calculate its SHA-256.
+The next cell then makes two scans for the inventory and filtered copy. Large exports
+can take several minutes per step. Each step prints a start and completion message.
+`[*]` means a cell is running or queued. A numbered prompt means its execution ended.
+Check for a completion message or an error before continuing.
 """,
         ),
         (
@@ -189,7 +195,14 @@ chart_dir = OUTPUT_ROOT / "charts/sensor-data-analysis" / run_id
 run_dir.mkdir(parents=True, exist_ok=False)
 chart_dir.mkdir(parents=True, exist_ok=False)
 source_stat = CSV_PATH.stat()
+if HASH_SOURCE:
+    print(
+        f"Running: hashing {source_stat.st_size / 1e9:.2f} GB of CSV bytes. "
+        "The inventory cell waits for this full-file read to finish.",
+        flush=True,
+    )
 source_hash = analysis.sha256_file(CSV_PATH) if HASH_SOURCE else None
+print("Completed: configuration and source hash (or hashing disabled).", flush=True)
 print(f"Source: {CSV_PATH}\nData: {run_dir}\nCharts: {chart_dir}")
 """,
         ),
@@ -204,13 +217,64 @@ The table counts observations, not independent sensor events. Examine measuremen
 and dates
 before interpreting gaps. Counts alone cannot prove that the source export contains
 every physical sample.
+
+This cell makes two full CSV scans. It prints a start message immediately and the
+tables after both scans finish. The final completion message confirms success.
+If an earlier cell still shows `[*]`, this cell can be queued with no output yet.
+Rerunning this cell reuses a completed read in this kernel when the source, selection,
+run directory, and working file are unchanged. Otherwise it reads again into a fresh
+working file. An existing file alone is never treated as a completed read.
 """,
         ),
         (
             "code",
             r"""
-dataset = analysis.read_sensor_csv(
-    CSV_PATH, selection, working_path=run_dir / "selected-native.parquet"
+current_source_stat = CSV_PATH.stat()
+read_key = (
+    str(CSV_PATH),
+    current_source_stat.st_size,
+    current_source_stat.st_mtime_ns,
+    json.dumps(asdict(selection), sort_keys=True),
+    str(run_dir),
+)
+cached_dataset = globals().get("_completed_dataset")
+reuse_read = (
+    cached_dataset is not None
+    and cached_dataset is globals().get("dataset")
+    and globals().get("_completed_read_key") == read_key
+)
+if reuse_read:
+    cached_path = Path(cached_dataset.receipt["working_file"])
+    reuse_read = cached_path.is_file() and globals().get("_completed_working_stat") == (
+        str(cached_path),
+        cached_path.stat().st_size,
+        cached_path.stat().st_mtime_ns,
+    )
+if reuse_read:
+    print("Reusing the completed inventory and working copy. No CSV rescan.", flush=True)
+else:
+    working_path = run_dir / "selected-native.parquet"
+    if working_path.exists():
+        working_path = run_dir / f"selected-native-{uuid4().hex}.parquet"
+    print(
+        f"Running: inventory and filtered copy of {current_source_stat.st_size / 1e9:.2f} GB. "
+        "Two full CSV scans are required. Tables appear when both finish.",
+        flush=True,
+    )
+    dataset = analysis.read_sensor_csv(CSV_PATH, selection, working_path=working_path)
+    _completed_dataset = dataset
+    _completed_read_key = read_key
+    completed_path = Path(dataset.receipt["working_file"])
+    completed_stat = completed_path.stat()
+    _completed_working_stat = (
+        str(completed_path),
+        completed_stat.st_size,
+        completed_stat.st_mtime_ns,
+    )
+print(
+    f"Completed: {dataset.receipt['rows_scanned']:,} rows inventoried and "
+    f"{dataset.receipt['rows_selected']:,} rows saved to the working copy.",
+    flush=True,
 )
 display(pd.Series(dataset.receipt, name="read_receipt"))
 display(dataset.inventory.head(80))
