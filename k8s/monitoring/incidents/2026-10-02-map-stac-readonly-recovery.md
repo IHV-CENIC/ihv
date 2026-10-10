@@ -482,3 +482,15 @@ database. One needs Dagster in the main environment, and five need TiTiler depen
 gate emits no warnings. The directory retains the gate results and other private evidence:
 
 `/Users/josephording/Downloads/ihv-health-evidence/2026-10-07-field-capture-tls-20261007T200128Z`.
+
+## October 9 fallback retirement verification
+
+The temporary public Scout Deployment, Service, Ingress, and Pods are absent. Three canonical
+public reads matched the saved fallback response. The canonical deployments and Ingress retain
+their original UIDs and complete specifications. The first canonical proxy read failed with a
+closed database connection. Later checks passed. Its cause remains unknown.
+
+The fallback resources were already absent when the guarded cutover began. No DELETE was issued
+by this operation. Their deletion actor and time remain unverified. Broader Dagster GraphQL and
+notification-audit checks remain open. See the
+[retirement verification](../../../tmp/tasks/map/scout-fallback-retirement-2026-10-09.md).

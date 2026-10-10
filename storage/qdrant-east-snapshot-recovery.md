@@ -55,12 +55,29 @@ MCP `/health` and `/search` each returned HTTP 200; the search returned three re
 Job's `podReplacementPolicy: Failed` was accepted by the cluster for future interrupted runs.
 The interruption paths were tested with a fake Kubernetes API, not by killing this live Job.
 
+## October 9 durable East staging
+
+A new 10 GiB `rook-ceph-block-east` claim, `qdrant-recovery-east-v1`, retains the verified
+October 9 snapshot. Its UID is `1828baf7-d748-426c-b326-4291b63369fc`. Complete bootstrap
+readback matches every West vector and payload for 18,587 points. Configuration, aliases,
+payload indexes, and the saved vector query also match.
+
+A normal Pod replacement starts from that claim without another snapshot restore. Count,
+metadata, 100 complete points, and the saved query match. The complete restart scan exceeds its
+90-second client limit. Complete restart parity and production handoff remain open. See the
+[durable staging record](../tmp/tasks/storage/qdrant-east-durable-staging-2026-10-09.md).
+
+Preserve the new claim. Start existing storage without snapshot arguments or snapshot init
+containers. Do not run the snapshot bootstrap against this nonempty claim. Check the claim UID,
+image, and East placement before reuse. The retained copy has no ongoing replication. Account
+for later West writes before a handoff.
+
 ## Repeat the readback
 
 1. Check that the copy Job succeeded and `latest-success` names a retained snapshot.
 2. Delete any earlier disposable restore Pod.
 3. Apply `storage/k8s/qdrant-snapshot-east-restore-drill.yaml`.
-4. Wait for the Pod to become Ready. Check the init container log for the checksum result.
+4. Use one 60-second readiness check. Check the init container log for the checksum result.
 5. Inspect the restored collections, aliases, counts, and a vector query.
 6. Delete the disposable restore Pod after the test.
 
@@ -70,10 +87,13 @@ Run these commands from the repository root:
 kubectl -n ihv-cenic get job -l app.kubernetes.io/name=qdrant-snapshot-east
 kubectl -n ihv-cenic delete pod qdrant-snapshot-east-restore-drill --ignore-not-found
 kubectl apply -f storage/k8s/qdrant-snapshot-east-restore-drill.yaml
-kubectl -n ihv-cenic wait --for=condition=Ready pod/qdrant-snapshot-east-restore-drill --timeout=300s
+kubectl -n ihv-cenic wait --for=condition=Ready pod/qdrant-snapshot-east-restore-drill --timeout=60s
 kubectl -n ihv-cenic logs pod/qdrant-snapshot-east-restore-drill -c check-east-copy
 kubectl -n ihv-cenic port-forward pod/qdrant-snapshot-east-restore-drill 16333:6333
 ```
+
+A readiness timeout does not prove failure. Preserve the same Pod UID and inspect its state
+once after other work. Do not create a duplicate restore.
 
 The last command keeps running while the local Qdrant API is inspected. Use a second shell to
 query `http://127.0.0.1:16333/collections` and `/aliases`. Compare with the current source only

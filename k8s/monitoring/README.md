@@ -224,6 +224,41 @@ k8s/monitoring/query_alert_delivery_audit.sh \
   --limit 100
 ```
 
+The query defaults to the independent archive through `deployment/ihv-alert-audit`. Use
+`--source map-history` for the retained rows through `deployment/map-field-capture-api`:
+
+```bash
+k8s/monitoring/query_alert_delivery_audit.sh --source map-history --limit 1000
+```
+
+Both sources use verified TLS and a read-only transaction. The archive requires its existing
+non-superuser application role. Map history uses its existing application role. Database
+credentials stay inside the selected Pod.
+
+Each query has a five-second connection limit, a 20-second statement limit, and a 35-second
+client limit. The command emits complete JSON Lines only after the selected query succeeds. It
+preserves the 14 fields, newest-first order, `--since` filter, and limit from one through 1000.
+
+The original `IHV_ALERT_AUDIT_NAMESPACE`, `IHV_ALERT_AUDIT_SINCE`, and `IHV_ALERT_AUDIT_LIMIT`
+defaults still apply. An explicit `IHV_ALERT_AUDIT_POSTGRES_RESOURCE` selects the legacy
+`postgis` container and `psql` transport. Use `--source legacy` with that override when needed.
+Do not combine the override with either new source.
+
+The [history index](alert-delivery-history-index.sql) supports the received-time order of the
+Map query. Build it outside a transaction with `CREATE INDEX CONCURRENTLY`. Confirm the active
+writer and database identity before execution. Keep the query read-only. If a build fails,
+record the index state before another migration. Do not drop an invalid index automatically.
+
+See the
+[history qualification record](../../tmp/tasks/k8s/monitoring/alert-audit-history-2026-10-09.md).
+
+Query the sources separately. Preserve original Map history and current archive records. A
+prepared qualification record with no SMTP acceptance time is not an accepted email.
+
+The October 9 archive query passed. The retained Map query exceeded its statement limit. Its
+concurrent index build also exceeded its three-minute SQL limit. The invalid, empty index
+remains. Map history qualification stays open until index repair and the exact query pass.
+
 The audit starts when you deploy these notification owners. Older Prometheus `ALERTS` time
 series remain available for incident reconstruction. They cannot prove that SMTP accepted a
 historical message from before the audit contract existed.

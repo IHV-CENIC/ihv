@@ -112,11 +112,25 @@ MACOS_INSTALL_SCRIPTS_DIR="$2/scripts"
 MACOS_INSTALL_AGENT_DIR="$2/agents"
 MACOS_INSTALL_LOGS_DIR="$2/logs"
 mkdir -p "$MACOS_INSTALL_SCRIPTS_DIR" "$MACOS_INSTALL_AGENT_DIR" "$MACOS_INSTALL_LOGS_DIR"
+# This check owns installed package closure, not SDK download or venv provisioning.
+# Record the package request at that boundary while running the copied CLIs below.
+python3() {
+    [[ "$#" -eq 3 && "$1" == -m && "$2" == venv ]] || return 1
+    mkdir -p "$3/bin"
+    cat > "$3/bin/python3" <<'PYTHON_FIXTURE'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$#" -eq 4 && "$1" == -m && "$2" == pip && "$3" == install ]]
+printf '%s\n' "$4" > "$0.requirement"
+PYTHON_FIXTURE
+    chmod +x "$3/bin/python3"
+}
 source "$1/storage/macos/install_macos_support.sh"
 macos_install_nightly_payload
 """
     install_proc = subprocess.run(
         ["bash", "-c", install_script, "install-nightly", str(repo_root), str(install_root)],
+        env={**os.environ, "PIP_NO_INDEX": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1"},
         check=False,
         capture_output=True,
         text=True,
@@ -124,6 +138,8 @@ macos_install_nightly_payload
 
     assert install_proc.returncode == 0, install_proc.stderr
     payload_root = install_root / "scripts"
+    requirement = (payload_root / "upload-venv/bin/python3.requirement").read_text().strip()
+    assert requirement.startswith("boto3>=") and ",<2" in requirement
     env = {**os.environ, "PYTHONPATH": str(payload_root)}
     for module_name in (
         "storage.scripts.reconcile_backup_before_upload",

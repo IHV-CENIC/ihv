@@ -1,7 +1,7 @@
 # October 9 backlog closeout
 
 The user requested bounded backlog work and an end to exhaustive transient-outage diagnosis.
-This record retires 18 historical investigation tasks from the active queue. It preserves
+This record retires 20 historical investigation tasks from the active queue. It preserves
 reported evidence and unknown causes. Retirement is a scope decision, not a root-cause finding.
 No failure threshold, node exclusion, production object, or recovery requirement changes.
 
@@ -14,12 +14,12 @@ records. The recurring PurpleAir DNS task remains open.
 ## Migration completion and remaining gates
 
 The CVAT backend migration and independent file backups are complete within their verified
-scope. The [backup record](cvat-backend-backup.md) retains file, metadata, ownership,
-retention, natural-run, and restoration evidence. The
-[worker record](cvat-worker-mounts-2026-10-08.md) retains live application canaries. A separate
-task preserves unfinished coordinated restore frame and export checks. The user's stopped CVAT
-drill is not restarted for this closeout. Production regional handoff, unreachable-writer
-fencing, and large report copies remain open.
+scope. The [backup record](../../../../storage/recovery/cvat-backend-backup.md) retains file,
+metadata, ownership, retention, natural-run, and restoration evidence. The
+[worker record](../../../../storage/recovery/cvat-worker-mounts-2026-10-08.md) retains live
+application canaries. A separate task preserves unfinished coordinated restore frame and export
+checks. The user's stopped CVAT drill is not restarted for this closeout. Production regional
+handoff, unreachable-writer fencing, and large report copies remain open.
 
 ## Bounded current inventory
 
@@ -55,7 +55,7 @@ bounded same-endpoint retries pass. The completed regional client drill records 
 retries and five object-read retries. Their cause remains unknown. Preserve failed response
 metadata and request tokens. Test gateway routing, caching, and connection reuse without
 following a redirect to West or changing shared infrastructure. See the
-[client outage record](../../tmp/tasks/storage/recovery/regional-s3-read-drill-2026-10-09.md).
+[client outage record](regional-s3-read-drill-2026-10-09.md).
 
 ### WebDAV and workstation stalls
 
@@ -66,7 +66,7 @@ previously waits in `statfs`, and one direct file read times out. Later startup 
 fresh stall before assigning its cause. Recovery checks, real-file hashes, and isolated writes
 now pass. Preserve the failed evidence and compare future endpoint latency, mount waits, and
 server filesystem access before assigning a network, CephFS, or client cause. See the
-[mount recovery record](../../tmp/tasks/storage/recovery/cephfs-webdav-recovery-2026-10-08.md).
+[mount recovery record](cephfs-webdav-recovery-2026-10-08.md).
 
 ### East S3 cleanup timeout
 
@@ -98,7 +98,7 @@ unchanged limits. The same claims later passed eight acknowledgment cycles on th
 Hawaii host. The East UAH path then failed a cycle at 16.82 seconds. MGHPCC passed the later
 bounded run. These observations do not identify the storage or node cause. A recovered mount or
 a green read does not resolve this failure. See the
-[isolated qualification record](../../tmp/tasks/storage/thingsboard-isolated-recovery-2026-10-07.md).
+[isolated qualification record](../thingsboard-isolated-recovery-2026-10-07.md).
 
 ### Earlier Dagster restart fixture timeout
 
@@ -148,7 +148,7 @@ October 7 probes failed while West controls passed, including a Hawaii-local pai
 paired Hawaii read recovered without a proven cause. Preserve the failed Jobs, volume
 identities, CSI events, and source inventory. Require fresh failure-path evidence before
 assigning the cause. Keep the original Pacific claim as a recovery source. See the
-[backend cutover record](../../tmp/tasks/storage/west-primary-file-migration.md#october-7-backend-recovery-and-west-cutover).
+[backend cutover record](../west-primary-file-migration.md#october-7-backend-recovery-and-west-cutover).
 
 ### Mypy deadline
 
@@ -157,7 +157,7 @@ lint and build, then stopped when `odm_protocol_writes` exceeded its 120-second 
 The focused rerun passed unchanged. The full gate rerun also passes. Compare host contention,
 cache state, and fixture behavior before claiming a cause. Preserve the deadline and typing
 assertions. See the
-[validation record](../../tmp/tasks/storage/west-primary-file-migration.md#october-7-validation-timeout-and-recheck).
+[validation record](../west-primary-file-migration.md#october-7-validation-timeout-and-recheck).
 
 ### CVAT TLS health deadline
 
@@ -167,7 +167,7 @@ Diagnose the CVAT TLS-health Job's deadline failure after a successful Pod exit.
 seconds. The failure condition appeared over three minutes later. Compare Job controller status
 timing with Pod events and retained logs. Preserve the failed Job and current deadline. Later
 successes establish recovery only. See the
-[retained evidence](../../tmp/tasks/storage/west-primary-file-migration.md#october-6-notebook-home-storage-repair).
+[retained evidence](../west-primary-file-migration.md#october-6-notebook-home-storage-repair).
 
 ### PostgreSQL controller identities
 
@@ -177,7 +177,7 @@ specifications and retained Pod and PVC identities. Six creation timestamps adva
 30 minutes. Each records the PostgreSQL operator as its creator. Identify the deletion and
 recreation path before changing controller ownership or desired state. Preserve existing
 writers and do not treat controller recreation as a database restart. See the
-[cleanup follow-up](../../k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md).
+[cleanup follow-up](../../../../k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md).
 
 ### Earlier full-suite Dagster timeout
 
@@ -201,7 +201,7 @@ Diagnose the intermittent East audit-backup native export failure. Its 01:31 UTC
 4 failed before publication. The next natural run, ten complete same-node backups, and 100
 held-snapshot native exports passed. Preserve the failed Job evidence. Use bounded, redacted
 process diagnostics on recurrence. Successful retries do not establish its cause. See the
-[audit record](../../k8s/monitoring/incidents/2026-10-03-alert-audit-recovery.md).
+[audit record](../../../../k8s/monitoring/incidents/2026-10-03-alert-audit-recovery.md).
 
 ### West file reader startup
 
@@ -211,7 +211,7 @@ The volume attached, but the pinned Python init container remained at image pull
 Fullerton. Retain the failed Job, Pod status, and events. Both image-only diagnostics passed
 with cached images. Capture pull, runtime, and mount timing on recurrence before assigning a
 cause or changing exclusions. See the
-[qualification record](../../tmp/tasks/storage/west-primary-file-migration.md#october-5-west-qualification-and-staging).
+[qualification record](../west-primary-file-migration.md#october-5-west-qualification-and-staging).
 
 ### Archived PurpleAir startup
 
@@ -220,7 +220,7 @@ Diagnose the archived PurpleAir Job `ihv-purpleair-sync-29853870`, failed with
 archived failure, locate earlier logs or capture a recurrence, and identify its cause. Later
 successful runs prove recovery only. October 9 namespace inventories contain neither the
 original Job nor its Pod. Preserve the saved October 6 identities and evidence. See the
-[retained failure](../../k8s/monitoring/incidents/2026-10-06-purpleair-dns-diagnosis.md#retained-earlier-failure).
+[retained failure](../../../../k8s/monitoring/incidents/2026-10-06-purpleair-dns-diagnosis.md#retained-earlier-failure).
 
 Historical monitoring identifies the deleted Pod on Humboldt. Its retained samples show
 `ContainerCreating` throughout the failure window. No sample shows a running collector. A
@@ -228,7 +228,7 @@ current source-only probe starts and completes with zero sink writes. The hardwa
 a correlation, not a proved cause. Original events and failure archives are absent. A bounded
 read-only capture completed on October 6 at 20:17 UTC. Preserve the archived failure and locate
 a startup error before cleanup. See the
-[startup evidence](../../k8s/monitoring/incidents/2026-10-06-purpleair-startup-failure.md).
+[startup evidence](../../../../k8s/monitoring/incidents/2026-10-06-purpleair-startup-failure.md).
 
 ## Validation
 
@@ -239,3 +239,69 @@ are outside this slice. The immutable review excludes the initial 77-line task-h
 deletion. The Intent review reports no findings. The Standards review requests removal of the
 completed migration entry from the active tracker. Its history remains here and in
 `CHANGELOG.md`. The corrected tracker keeps only the unfinished application restore task.
+
+## Additional recovered investigations
+
+The October 9 continuation retires two more historical investigations. Existing exclusions and
+scheduled node-review dates remain unchanged. This does not report a passing test on either
+excluded node or classify the original failed Jobs.
+
+The current West Influx metadata schedule last succeeded at 23:00:35 UTC. Its snapshot check
+last succeeded at 22:37:12 UTC. Both schedules are enabled with no active Job in that
+inventory. These are fresh controller status checks. The existing recovery record retains the
+stronger read-only snapshot evidence. Central schedules remain suspended. Pacific recovery,
+full restore, and the reproduced native Flux duplicate-row defect remain open.
+
+### East audit backup node probe
+
+The dedicated manual node investigation leaves the active queue under the user's bounded-work
+request. The `audit-backup-east` profile still excludes the original node. The registry retains
+its October 12 review date. The October 9 controlled handoff independently verified all three
+backup destinations from East, including private readback. That proves regional backup paths on
+their selected compute. It does not qualify SQL from the excluded AMNH node or prove its
+network cause. A passing workload SQL path remains necessary before its exclusion can change.
+See the [continued operation record](../../k8s/monitoring/alert-audit-continued-2026-10-09.md).
+
+Prior task:
+
+> Recheck East audit-backup access from `nrp-fiona-001.sdmz.amnh.org` by October 12.
+> Verified-TLS SQL timed out through both Service and direct Pod addresses while TCP connects
+> passed. A control-node SQL read, full backup retry, and the next natural East backup passed.
+> Keep the scoped exclusion until the original SQL path passes. The network cause and restore
+> verification remain unproven. See the
+> [tenant cleanup](../../../../k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md).
+
+### West Influx historical snapshot failures
+
+The request to classify the earlier failed checks leaves the active queue. Their failure
+records and the September 29 and October 2 recovery evidence remain intact. Fresh schedule
+success does not establish their causes. Retain the scoped Fresno exclusion and reopen this
+investigation only for a current blocker or useful fresh failure. Keep the separate reproduced
+native duplicate-row defect and its isolated engine-fix requirement active.
+
+Prior task:
+
+> Diagnose intermittent West Influx snapshot-check failures. The October 2 Fresno driver
+> failure has a scoped exclusion. A fresh metadata Job and read-only snapshot check passed on
+> the original claim at Fresno's other node. The next natural metadata and readback schedules
+> also passed. Classify the earlier failures before closing this task. See the
+> [recovery record](../../../../k8s/monitoring/incidents/2026-10-02-west-service-recovery.md).
+> Three of the four retained checks before 22:08 Pacific on October 1 failed, while metadata
+> snapshots completed. Classify each retained failed Job using its Pod, events, and logs. Keep
+> metadata success separate from full snapshot readback. Compare the
+> [September 29 mount failure](../../../../k8s/monitoring/incidents/2026-09-29-influx-snapshot-mount.md).
+> Initial Job states are in `/tmp/ihv-west-task-20261001-recheck/nrp-thingsboard-jobs.json`.
+
+## CronJob inventory consolidation
+
+The earlier selector-owner task now includes the duplicate request below. Its distinct alert
+scopes, two deadman regexes, coverage table, test inventories, and exact image-reference guard
+remain in the active requirement. No inventory implementation or alarm behavior changed. This
+consolidates queue ownership rather than claiming the shared owner is implemented.
+
+Prior duplicate task:
+
+> Check whether one declared CronJob inventory can keep monitoring lists in step. The backup
+> deadman required edits to two alert owner regexes, the coverage table, and test inventories.
+> Preserve each alert's different scope and the exact image-reference guard if these lists are
+> generated.

@@ -32,13 +32,15 @@ kubectl apply -f storage/k8s/regional-s3-artifacts.yaml
 ```
 
 After the first regional copy, run a Job from each CronJob and check its final status and logs.
-Run only one copy to a given destination at a time:
+Run only one copy to a given destination at a time: Use one bounded observation window. A
+client wait timeout does not stop a Job. Record its UID and inspect that same Job later. Do not
+start a duplicate because a wait expired.
 
 ```bash
 kubectl -n ihv-cenic create job --from=cronjob/regional-s3-artifacts-central regional-s3-artifacts-central-manual
 kubectl -n ihv-cenic create job --from=cronjob/regional-s3-artifacts-east regional-s3-artifacts-east-manual
-kubectl -n ihv-cenic wait --for=condition=complete job/regional-s3-artifacts-central-manual --timeout=43200s
-kubectl -n ihv-cenic wait --for=condition=complete job/regional-s3-artifacts-east-manual --timeout=43200s
+kubectl -n ihv-cenic wait --for=condition=complete job/regional-s3-artifacts-central-manual --timeout=60s
+kubectl -n ihv-cenic wait --for=condition=complete job/regional-s3-artifacts-east-manual --timeout=60s
 kubectl -n ihv-cenic logs job/regional-s3-artifacts-central-manual
 kubectl -n ihv-cenic logs job/regional-s3-artifacts-east-manual
 ```
@@ -54,8 +56,8 @@ the limit if the downloaded history approaches it.
 
 ```bash
 kubectl create -f storage/k8s/regional-s3-artifacts-readback.job.yaml
-kubectl -n ihv-cenic wait --for=condition=complete job/regional-s3-artifacts-readback-central --timeout=43200s
-kubectl -n ihv-cenic wait --for=condition=complete job/regional-s3-artifacts-readback-east --timeout=43200s
+kubectl -n ihv-cenic wait --for=condition=complete job/regional-s3-artifacts-readback-central --timeout=60s
+kubectl -n ihv-cenic wait --for=condition=complete job/regional-s3-artifacts-readback-east --timeout=60s
 kubectl -n ihv-cenic logs job/regional-s3-artifacts-readback-central
 kubectl -n ihv-cenic logs job/regional-s3-artifacts-readback-east
 ```
@@ -161,3 +163,50 @@ All six disposable versions are absent after guarded cleanup. This closes the cl
 read test. The broad report copy and production failover remain open. Central self-redirects
 remain a maintenance task. See the
 [client outage record](../tmp/tasks/storage/recovery/regional-s3-read-drill-2026-10-09.md).
+
+## Report-prefix copy Jobs
+
+The [report copy manifest](k8s/regional-s3-report-copy.job.yaml) defines separate Central and
+East Jobs. It uses the existing tenant credential and a pinned rclone image. Each Job selects
+only `IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/`. It mounts no production claim and
+has no API token. It makes no source write or destination deletion.
+
+Each Job saves one source file list. It checks the selected count and byte total against the
+September 30 recovery floor. It then copies those names and compares their full bytes with
+West. The comparison must cover every selected name before the Job publishes a completion
+record. New names that arrive after the Job saved the list belong to a later run. The list
+fixes names, not source versions or one atomic snapshot.
+
+A change to a selected source object can fail the comparison. Keep that failure distinct from
+an unavailable storage endpoint.
+
+The Job uses four transfers, bounded multipart buffers, and a 32 MiB/s transfer limit. Full
+objects stream through rclone. The 36.5 GB source object does not need local staging. The Job
+limits scratch space to 128 MiB for lists and comparison records. Each Job has a 12-hour
+execution limit. That limit permits a long data transfer. It is not a client wait period.
+
+Evidence goes to `_backups/dagster-report-copy/v1/<pod-uid>/<region>/`. Each attempt has its
+own prefix. The requested ACL is private. Save the Job and Pod UIDs, logs, file list, size
+record, and complete comparison record before cleanup. A completion record proves that run's
+byte comparison. It does not prove a destination-only restore or a retention period.
+
+Before the initial launch, verify destination versioning, pool headroom, tenant access, and a
+bounded transfer with full sample readback. Check that no report-copy Job is active for either
+destination. Create the manifest once:
+
+```bash
+kubectl --request-timeout=15s create -f storage/k8s/regional-s3-report-copy.job.yaml
+kubectl --request-timeout=15s -n ihv-cenic get jobs -l ihv-dagster-report-copy=20261009 -o wide
+```
+
+Record each Job UID. Inspect each existing Job after other work. Use at most a 60-second wait
+for one observation. A timeout leaves the Job running. Do not create another copy for that
+destination while this Job is active.
+
+A terminal failure leaves copied objects and their versions in place. Save its evidence before
+planning a retry with a new Job name.
+
+After both initial comparisons pass, use separate destination-only readers. Block West in those
+clients and verify the full selected set. Check current and older destination versions. Choose
+an update schedule from measured transfer time and source growth. Keep the existing compute-log
+and approval schedules separate until qualification of this larger scope passes.

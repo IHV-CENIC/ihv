@@ -13,8 +13,8 @@ does not copy the live PostgreSQL data directory.
 
 The hourly [`East copy`](../k8s/chirpstack-archive-backup-east.yaml) also retains the encrypted
 core dump on the `rook-cephfs-east` claim. It keeps older completed files if West removes an
-object. The 10 GiB free-space floor applies to the shared East claim. No deletion policy is
-active.
+object. The 10 GiB free-space floor applies to the shared East claim. East applies a thirty-day
+cutoff after complete-set checks. Aged East deletion remains unqualified.
 
 ## September 29 recovery check
 
@@ -66,3 +66,14 @@ An
 then started the matching ChirpStack image with this East core dump and the East Redis and
 broker files. Its authenticated API read returned 11 applications and matched an eight-device
 database count. The check did not test a West outage or original MQTT session continuity.
+
+## October 9 natural backup qualification
+
+The natural 01:10 local core backup completed successfully. Independent readers matched its
+complete 4,241,503-byte ciphertext and SHA-256 from private West S3 and the East-only claim.
+The natural core and service-state gates are closed. Local aged-file deletion is verified. The
+maintained full-duration timestamp pruners are deployed and pass live dry runs.
+
+Independent escrow, the next natural pruner run, aged regional deletion, alert delivery, and
+application outage recovery remain open. See the
+[qualification record](../../tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md).

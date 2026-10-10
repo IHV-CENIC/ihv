@@ -12,10 +12,10 @@ is `7686233542031257664`. The source uses PostgreSQL 16.6 and the deployed Spilo
 | `thingsboard-ts-handoff-916-east`        | Standby, then writer          | `rook-ceph-block-east` | `us-east`      |
 | `thingsboard-ts-handoff-930-west-return` | Fresh return standby          | `rook-ceph-block`      | `us-west`      |
 
-The [East fixture manifest](k8s/timescaledb-handoff-east.yaml) and
-[West return manifest](k8s/timescaledb-handoff-west-return.yaml) use 10 GiB claims and bounded
-64 MiB slot retention. They use separate claims and the tenant's normal service account. No
-administrator action is part of the drill.
+The [East fixture manifest](../../../storage/k8s/timescaledb-handoff-east.yaml) and
+[West return manifest](../../../storage/k8s/timescaledb-handoff-west-return.yaml) use 10 GiB
+claims and bounded 64 MiB slot retention. They use separate claims and the tenant's normal
+service account. No administrator action is part of the drill.
 
 These manifests describe bootstrap state. Do not apply them to the promoted clusters. That
 would restore their old standby settings. Inspect live roles and resource identities before

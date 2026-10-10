@@ -17,6 +17,7 @@ VALIDATOR = ROOT / "k8s/monitoring/validate_prometheus_email_delivery.sh"
 MAKEFILE = ROOT / "Makefile"
 ASSET_OWNER = ROOT / "k8s/failure_logging_asset_paths.sh"
 AUDIT_QUERY = ROOT / "k8s/monitoring/query_alert_delivery_audit.sh"
+AUDIT_QUERY_OWNER = ROOT / "k8s/alert_delivery_audit_query.py"
 
 
 def _documents() -> list[dict[str, object]]:
@@ -151,12 +152,13 @@ def test_alert_harness_assets_include_transitive_python_dependencies() -> None:
 def test_delivery_audit_query_is_bounded_and_credential_safe() -> None:
     """Bound the audit query row count and keep credentials out of its source."""
 
-    source = AUDIT_QUERY.read_text(encoding="utf-8")
+    wrapper = AUDIT_QUERY.read_text(encoding="utf-8")
+    source = AUDIT_QUERY_OWNER.read_text(encoding="utf-8")
 
     assert "event_type = 'alert_delivery'" in source
     assert "deliveryStatus" in source
     assert "smtpAcceptedAt" in source
     assert "--limit must be an integer from 1 through 1000" in source
-    assert 'exec -i "$postgres_resource"' in source
+    assert '"$repo_root/k8s/alert_delivery_audit_query.py" "$@"' in wrapper
     assert "map-postgis-credentials" not in source
     assert "PGPASSWORD" not in source

@@ -101,7 +101,7 @@ Both target checks, WAL reserve checks, and backup freshness checks remain in pl
 Build the maintained backup image through the native workflow:
 
 ```bash
-FIELD_CAPTURE_COMPONENT=alert-audit-backup TAG=20261009-audit-regional-writer \
+FIELD_CAPTURE_COMPONENT=alert-audit-backup TAG=20261009-audit-regional-writer-age132 \
   BUILD_CONTEXT_UPLOAD_MODE=local WAIT_TIMEOUT=60s \
   bash k8s/build_runtime_image_in_k8s.sh
 ```
@@ -111,9 +111,24 @@ build. Record the published digest before updating the three CronJob images. App
 connection manifest before any consumer references it. During East operation, do not apply its
 normal West host. Preserve the recorded value for return.
 
-Continued East operation still requires native export and private regional readback from all
-three backup destinations. Qualify those paths and the loaded alarms during the controlled
-handoff. Preserve pending production-outage and unreachable-writer fencing requirements.
+The October 9 controlled handoff qualified native export and private regional readback from all
+three backup destinations while East was writer. Loaded alarms followed West as mirror. West
+writer operation, East streaming, the normal receiver specification, and backup schedules were
+restored. One alternate Central placement passed after a bounded startup stall. Its cause
+remains unknown. The next natural scheduled copies passed full private readback in all three
+destinations. Production outage, archive restore, and unreachable-writer fencing remain
+independent gates. See the
+[scheduled backup record](../../tmp/tasks/k8s/monitoring/alert-audit-natural-2026-10-09.md).
+See the
+[qualification record](../../tmp/tasks/k8s/monitoring/alert-audit-continued-2026-10-09.md).
 
 See the [recovery record](incidents/2026-10-03-alert-audit-recovery.md) for measured results
 and the retained evidence path.
+
+## History query qualification
+
+The maintained [audit query](README.md#alert-delivery-audit) defaults to the independent
+archive and selects retained Map history separately. Its October 9 archive check passed. The
+retained Map query and received-time index repair remain open. These read-only checks send no
+email and do not qualify a new archive restore or an unreachable writer shutdown. See the
+[history record](../../tmp/tasks/k8s/monitoring/alert-audit-history-2026-10-09.md).

@@ -2,6 +2,56 @@
 
 ## 2026-10-09
 
+- Add bounded read-only audit queries for the independent archive and retained Map history.
+  Preserve the original fields and CLI defaults. Make the installed-nightly-payload import test
+  independent of package downloads. Verify 377 archive rows. Keep Map history qualification
+  open after query and concurrent-index deadlines. Preserve the empty invalid index and add its
+  repair task. See the
+  [history record](tmp/tasks/k8s/monitoring/alert-audit-history-2026-10-09.md).
+
+- Restore Qdrant to a new durable East claim with complete bootstrap vector and payload parity.
+  Verify sampled readback after normal Pod replacement without snapshot access. Preserve the
+  complete-scan timeout and production handoff gates. See the
+  [staging record](tmp/tasks/storage/qdrant-east-durable-staging-2026-10-09.md).
+
+- Close the recovered MCP search-latency investigation after direct, public, and connected
+  search/fetch checks. Preserve the unknown historical cause and reopening criteria. See the
+  [MCP closeout record](tmp/tasks/mcp/search-latency-closeout-2026-10-09.md).
+
+- Qualify natural ChirpStack core and service-state backups with independent full West and East
+  ciphertext checks. Verify local aged-file removal and deploy maintained timestamp retention
+  cutoffs on Studio without running deletion. Keep escrow, regional pruning, and application
+  outage gates open. See the
+  [qualification record](tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md).
+
+- Verify the next natural alert-audit backups in all three regions through full encrypted
+  archive readback, receipt checks, and privacy checks. Close the freshness follow-up while
+  keeping restore and outage gates open. See the
+  [scheduled backup record](tmp/tasks/k8s/monitoring/alert-audit-natural-2026-10-09.md).
+
+- Launch separate Central and East Jobs for the full Dagster report prefix. Preserve source
+  data and bounded retries. Keep full parity and recovery reads open. See the
+  [copy progress record](tmp/tasks/storage/regional-s3-report-copy-2026-10-09.md).
+
+- Verify the Scout fallback resources are absent and canonical public reads match saved
+  content. Preserve the unknown deletion actor, initial connection error, and broader outage
+  gates. See the [retirement record](tmp/tasks/map/scout-fallback-retirement-2026-10-09.md).
+
+- Move the completed TimescaleDB handoff and backlog closeout records into
+  `tmp/tasks/storage/`. Rebase their links and preserve the recorded evidence and remaining
+  recovery gates.
+
+- Retire two recovered historical node and snapshot investigations under the bounded-work
+  request. Keep their exclusions, evidence, unknown causes, and independent recovery gates.
+  Consolidate duplicate CronJob inventory requirements into the existing selector-owner task.
+  See the [closeout record](tmp/tasks/storage/recovery/backlog-closeout-2026-10-09.md).
+
+- Deploy shared alert-audit writer settings and role-aware replica alarms. Qualify native
+  encrypted exports and private readback in all three destinations while East is writer. Return
+  West to normal, restore backup schedules, and preserve all 112 claims. Keep natural scheduled
+  backup and broader outage gates open. See the
+  [qualification record](tmp/tasks/k8s/monitoring/alert-audit-continued-2026-10-09.md).
+
 - Move 62 task records from project folders to `tmp/tasks/` and update their references. Keep
   maintained guides with their owners. Document the task-note lifecycle and add a Dagster guide
   for reusable configuration and storage behavior. Preserve cited evidence, commands, and open
@@ -17,7 +67,7 @@
   seven retained test rows, clean database shutdown from a read-only claim probe, empty
   endpoints, and absent Pods. Preserve all 112 original claims and production database
   settings. Record the retained fixture claim and restart constraint in the
-  [handoff record](storage/timescaledb-handoff-drill-2026-09-30.md#october-9-fixture-winddown).
+  [handoff record](tmp/tasks/storage/timescaledb-handoff-drill-2026-09-30.md#october-9-fixture-winddown).
 
 - Put clickable map webapp and field-workspace links at the top of the map docs and main
   README. Link the user guide's entry points directly to the deployed routes.
@@ -26,7 +76,7 @@
   application restore checks in a separate task. Retire 18 historical outage investigations
   under the user's bounded-work request. Preserve their evidence, unknown causes, node holds,
   and reopening criteria. Keep recurring defects and production recovery gates open. See the
-  [closeout record](storage/recovery/backlog-closeout-2026-10-09.md).
+  [closeout record](tmp/tasks/storage/recovery/backlog-closeout-2026-10-09.md).
 
 - Verify Central and East recovery reads while the test client blocks West. Check complete
   sampled logs, both approval archives, exact and older versions, and independent West writes.

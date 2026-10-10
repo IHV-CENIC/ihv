@@ -19,7 +19,7 @@ delete markers only when their timestamp is older than 90 full days. An unexpect
 than 50 deletion candidates stops the run. This bounds both visible objects and older versions
 within those prefixes. The September 29 live no-op run found zero eligible versions. The
 matching [`Mac retention`](../macos/prune-chirpstack-local-backups.py) no-op run found zero
-eligible files. No aged production file has yet exercised either delete path.
+eligible files. At that checkpoint, no aged production file had exercised either delete path.
 
 The wrapper checks the SHA-256 of the public recipient before writing. It uploads ciphertext to
 `nrp:ihv-cenic/_backups/chirpstack_integration/` with a private ACL and no overwrite, then
@@ -189,3 +189,14 @@ independent 1Password identity copy, alert delivery, and broker recovery remain 
 PostgreSQL database now has a separate encrypted backup and East-origin restore; see the
 [core backup record](chirpstack-core-backup.md). The East CephFS copy is separate from West S3.
 These checks do not establish full regional failover.
+
+## October 9 backup and retention qualification
+
+Natural core and service-state runs pass complete ciphertext readback from West and East. Fresh
+local checks confirm logged aged-file deletions and seven daily sets retained. The installed
+local and West pruners now match maintained full-duration timestamp cutoffs. Both live dry runs
+passed without deletion.
+
+The next natural pruner run, independent escrow, aged regional deletion, alert delivery,
+original client continuity, and West-outage recovery remain open. See the
+[qualification record](../../tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md).

@@ -1,3 +1,8 @@
+<!-- working-on: Finish independent alert-audit backup and history maintenance. -->
+<!-- working-on: Prove Qdrant and MCP recovery routing through East and return to West. -->
+<!-- working-on: Complete ChirpStack regional recovery proof. -->
+<!-- working-on: Copy the remaining Dagster S3 report prefix to Central and East. -->
+
 # IHV - TODO Tasklist
 
 Keep reusable development tools in `dev/`. Keep task documents, logs, and historical data in
@@ -122,23 +127,29 @@ current service blocker.
       a three-minute West mirror outage, catch-up on the same West claim, and return through a
       fresh West claim. It caught a promoted-standby password mismatch and verified its repair
       through TLS Services. See the
-      [handoff drill](storage/timescaledb-handoff-drill-2026-09-30.md). Production promotion,
-      application routing, and unreachable-writer fencing remain open.
+      [handoff drill](tmp/tasks/storage/timescaledb-handoff-drill-2026-09-30.md). Production
+      promotion, application routing, and unreachable-writer fencing remain open.
 
-- [ ] Prove Qdrant and MCP recovery routing through East and return to West. Restore a verified
-      East snapshot, fence the West writer before routing reads or index writes to East, and
-      measure recovery. Reconcile writes or reseed West before returning traffic. Preserve both
-      source claims and require an exclusive writer throughout the drill. See the
-      [Qdrant restore drill](storage/qdrant-east-snapshot-recovery.md). October 4 recovery
-      restored Qdrant and MCP on their original West claims under the user's assumption that
-      the old terminating processes were dead. The collection is green with 18,602 points;
-      authenticated public HTTP and native MCP search/fetch passed. A fresh East snapshot
-      verified and its recovered failure was archived and removed. A fresh exact-template
-      ingestion Job passed with 744 unchanged PDFs and zero failures. Its original failure and
-      two terminal Pods were archived and removed. See the
-      [nightly Job recovery](k8s/monitoring/incidents/2026-10-04-nightly-job-recovery.md).
-      Production East routing and independent unreachable-writer fencing proof remain open. See
-      the [West recovery record](k8s/monitoring/incidents/2026-10-04-qdrant-mcp-recovery.md).
+- [/] Prove Qdrant and MCP recovery routing through East and return to West. Restore a verified
+  East snapshot, fence the West writer before routing reads or index writes to East, and
+  measure recovery. Reconcile writes or reseed West before returning traffic. Preserve both
+  source claims and require an exclusive writer throughout the drill. See the
+  [Qdrant restore drill](storage/qdrant-east-snapshot-recovery.md). October 4 recovery restored
+  Qdrant and MCP on their original West claims under the user's assumption that the old
+  terminating processes were dead. The collection is green with 18,602 points; authenticated
+  public HTTP and native MCP search/fetch passed. A fresh East snapshot verified and its
+  recovered failure was archived and removed. A fresh exact-template ingestion Job passed with
+  744 unchanged PDFs and zero failures. Its original failure and two terminal Pods were
+  archived and removed. See the
+  [nightly Job recovery](k8s/monitoring/incidents/2026-10-04-nightly-job-recovery.md).
+  Production East routing and independent unreachable-writer fencing proof remain open. See the
+  [West recovery record](k8s/monitoring/incidents/2026-10-04-qdrant-mcp-recovery.md). October 9
+  durable East staging matches all 18,587 current West vectors and payloads. Normal replacement
+  without snapshot access matches metadata, 100 complete points, and a saved query. Its
+  complete scan exceeds the 90-second client limit. Retain the new 10 GiB East claim and
+  qualify bounded complete restart parity before production handoff. Both temporary East Pods
+  and the snapshot Job receive guarded cleanup. See the
+  [staging record](tmp/tasks/storage/qdrant-east-durable-staging-2026-10-09.md).
 
 - [ ] Implement storage selection and application-level writer fencing within tenant
       privileges. Keep recovery read-only if exclusive write ownership cannot be established.
@@ -162,11 +173,16 @@ current service blocker.
   changing production. See the
   [recovery record](k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md).
 
-- [ ] Complete ChirpStack regional recovery proof. Verify independent recovery-key escrow,
-      natural core and state backup runs, aged-file pruning, backup-alert delivery, broker
-      client continuity, and East recovery during a West outage. See the
-      [backup record](storage/recovery/chirpstack-archive-backup.md) and
-      [application recovery check](tmp/tasks/storage/recovery/chirpstack-application-recovery-2026-09-29.md).
+- [/] Complete ChirpStack regional recovery proof. October 9 natural core and service-state
+  backups pass independent full West and East ciphertext checks. Local aged-file deletions pass
+  fresh absence checks. Both full-duration retention fixes are deployed with preserved private
+  permissions and successful dry runs. Remaining: verify the next natural run uses those fixes,
+  independent recovery-key escrow, aged East/West pruning, backup-alert delivery, original
+  broker client continuity, and East recovery during a West outage. The 1Password app is
+  locked, and the prepared escrow item awaits specific approval. See the
+  [October 9 qualification](tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md),
+  [backup record](storage/recovery/chirpstack-archive-backup.md), and
+  [application recovery check](tmp/tasks/storage/recovery/chirpstack-application-recovery-2026-09-29.md).
 
 - [ ] Validate live Dragino history and resolve canonical replay for the seven configured
       nodes. Read back a naturally received SE01 FPort 3 frame after the codec rollout and a
@@ -180,11 +196,14 @@ current service blocker.
       contains 40 candidates; their stored records have `sample_time_proven=false`. Another
       1,240 entries remain held.
 
-- [ ] Copy the remaining Dagster S3 report prefix to Central and East. The September 30 West
-      inventory held 67,057 objects and 188,305,559,033 bytes. Verify tenant capacity and
-      throughput, then use separate destination jobs. Check full initial copy parity,
-      destination-only reads, version retention, and a sustainable update schedule. Keep the
-      existing West and regional copies intact during the rollout.
+- [/] Copy the remaining Dagster S3 report prefix to Central and East. The September 30 West
+  inventory held 67,057 objects and 188,305,559,033 bytes. Verify tenant capacity and
+  throughput, then use separate destination jobs. Check full initial copy parity,
+  destination-only reads, version retention, and a sustainable update schedule. Keep the
+  existing West and regional copies intact during the rollout. October 9 launched separate
+  bounded copy Jobs for 70,221 objects and 194,249,053,121 bytes. Central reports signature
+  errors. Keep the existing Job UIDs and full comparison gates. See the
+  [progress record](tmp/tasks/storage/regional-s3-report-copy-2026-10-09.md).
 
 - [ ] Prove coordinated West-primary regional failover and return. Prioritize the core outcome:
       healthy West services, independent authoritative data copies, continued writes during
@@ -197,7 +216,11 @@ current service blocker.
       documentation and live labels for region mappings, not AWS names. Verify compute
       placement, Ceph locations, and S3 endpoints separately. Design every replication and
       recovery step to work without administrator action or new privileges. Use tenant-owned
-      transfer jobs, application controls, and database replication.
+      transfer jobs, application controls, and database replication. Keep the broader Dagster
+      GraphQL and notification-audit checks from the Map outage open. The Scout fallback is
+      absent and canonical public reads pass. Reopen a bounded current Scout check if the
+      retained closed-connection error recurs. See the
+      [retirement verification](tmp/tasks/map/scout-fallback-retirement-2026-10-09.md).
 
 - [/] Add independent regional copies for the active CVAT database. West source TLS and
   independent East/Pacific copies passed parity, authenticated access, read-only rejection, and
@@ -218,9 +241,10 @@ current service blocker.
 - [x] Organize task documents under tmp/tasks and promote durable project guidance.
 
 Recovered transient investigations are closed by disposition in the
-[October 9 closeout record](storage/recovery/backlog-closeout-2026-10-09.md). Their causes
-remain unknown. Reopen only for a current blocker, data-integrity failure, or useful failure
-capture. The latest Dagster fixture deadline task retains the shared repeatable-test work.
+[October 9 closeout record](tmp/tasks/storage/recovery/backlog-closeout-2026-10-09.md). Their
+causes remain unknown. Reopen only for a current blocker, data-integrity failure, or useful
+failure capture. The latest Dagster fixture deadline task retains the shared repeatable-test
+work.
 
 - [ ] Restore the repository prose gate for the concurrent Cropmind documents. The October 9
       `make lint` run reaches its final prose check, then exits 2.
@@ -273,18 +297,10 @@ capture. The latest Dagster fixture deadline task retains the shared repeatable-
       the current namespace scope, age windows, failure ownership, suspension behavior, and
       near-deadline expressions. Retain actual Prometheus lifecycle replays for failure,
       recovery, missing metrics, and first-success grace. Include the qualified Dagster East
-      copy without changing existing alert thresholds.
-
-<!-- working-on: Qualify continued East alert-audit writer operation. -->
-
-- [/] Qualify continued East alert-audit writer operation. Make the three backup CronJobs
-  follow the active writer instead of the fixed West endpoint. Require native export and
-  private regional readback during East operation. Make replay and receiver alarms follow the
-  current mirror role. The current expressions always select East. Retain missing-target
-  checks, delays, and thresholds. Add actual Prometheus replays for West as mirror, East as
-  writer, and unknown roles. Give API and migration connection settings one owner without
-  changing the receiver protocol. The October 7 drill qualified API handoff and return, with
-  the [continued-operation limit](k8s/monitoring/alert-audit-failover.md#drill-scope).
+      copy without changing existing alert thresholds. Assess whether one declared CronJob
+      inventory can also keep the two deadman owner regexes, coverage table, and test
+      inventories in step. Preserve each alert's different scope and the exact image-reference
+      guard if these lists are generated.
 
 - [ ] Qualify direct-ODM recovery activation after the historical catalog reconciliation.
       Preserve the original 45-candidate approval and 142-file snapshot. Resolve the
@@ -316,33 +332,10 @@ capture. The latest Dagster fixture deadline task retains the shared repeatable-
       the fresh image payload. Keep full authenticated startup and restart acceptance open
       until CVAT backend recovery.
 
-- [ ] Recheck East audit-backup access from `nrp-fiona-001.sdmz.amnh.org` by October 12.
-      Verified-TLS SQL timed out through both Service and direct Pod addresses while TCP
-      connects passed. A control-node SQL read, full backup retry, and the next natural East
-      backup passed. Keep the scoped exclusion until the original SQL path passes. The network
-      cause and restore verification remain unproven. See the
-      [tenant cleanup](k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md).
-
-- [/] Diagnose intermittent West Influx snapshot-check failures. The October 2 Fresno driver
-  failure has a scoped exclusion. A fresh metadata Job and read-only snapshot check passed on
-  the original claim at Fresno's other node. The next natural metadata and readback schedules
-  also passed. Classify the earlier failures before closing this task. See the
-  [recovery record](k8s/monitoring/incidents/2026-10-02-west-service-recovery.md). Three of the
-  four retained checks before 22:08 Pacific on October 1 failed, while metadata snapshots
-  completed. Classify each retained failed Job using its Pod, events, and logs. Keep metadata
-  success separate from full snapshot readback. Compare the
-  [September 29 mount failure](k8s/monitoring/incidents/2026-09-29-influx-snapshot-mount.md).
-  Initial Job states are in `/tmp/ihv-west-task-20261001-recheck/nrp-thingsboard-jobs.json`.
-
 - [ ] Consider one active Valkey identity source if another cache generation is needed. The
       manifest, staging script, and stack validator currently name generation 3 explicitly.
       Keep independent expected-value tests. Avoid a new abstraction until another generation
       requires these operational consumers to change.
-
-- [ ] Check whether one declared CronJob inventory can keep monitoring lists in step. The
-      backup deadman required edits to two alert owner regexes, the coverage table, and test
-      inventories. Preserve each alert's different scope and the exact image-reference guard if
-      these lists are generated.
 
 - [ ] Qualify the retained SAM3 hostname exclusions. The node registry now owns eight static
       Job lists, and the strict exclusion test passes. Two A10 nodes and one A100 node report
@@ -401,11 +394,6 @@ capture. The latest Dagster fixture deadline task retains the shared repeatable-
       idle capacity warrants it. Per the user, allocations at or below 1 CPU and 2 GB RAM are
       exempt from utilization penalties.
 
-- [ ] Diagnose IHV MCP search latency. The authenticated proxy lists search/fetch, but an `IHV`
-      search did not finish before cancellation after 130 seconds on September 15. Compare
-      direct server and proxy requests, inspect retrieval logs, and verify a bounded search
-      response before closing this item.
-
 - [/] Share packet-permanent storage diagnostics through one standalone payload. Preserve the
   common query, device filtering, output fields, and detailed renamed-device errors.
 
@@ -437,6 +425,17 @@ capture. The latest Dagster fixture deadline task retains the shared repeatable-
       checks for images, schedules, and retention. Consolidate watchdog mode policy before
       adding more modes. These are review follow-ups, not deployment blockers.
 
+- [ ] Complete the received-time index migration for retained Map audit history. The verified
+      writer is `map-postgis-west-recovery-20261002`, system identifier `7636818931317841955`.
+      The 1000-row history query exceeded its 20-second statement limit. The first concurrent
+      index build exceeded 180 seconds on the 3.7 GB table. It left
+      `chirpstack.chirpstack_alert_delivery_received_idx` invalid, not ready, and zero bytes.
+      No migration session remains. Inspect its state before guarded repair. Use a bounded
+      execution budget suitable for the table size while doing other work. Require a valid,
+      ready index, its exact definition, and the original query and plan checks. Preserve the
+      failed receipts and query deadlines. See the
+      [history record](tmp/tasks/k8s/monitoring/alert-audit-history-2026-10-09.md).
+
 - [/] Finish independent alert-audit backup and history maintenance. Hourly encrypted backups
   are active in West, Central, and East. Three natural scheduler Jobs completed with private
   object readback. Each regional qualification archive passed isolated native restore with 47
@@ -445,7 +444,11 @@ capture. The latest Dagster fixture deadline task retains the shared repeatable-
   four existing audit alerts loaded with healthy, inactive evaluations. Make the audit query
   support both retained Map history and the new archive after safe writer recovery. Keep
   original history and synthetic qualification records distinct from actual SMTP acceptance.
-  See the [recovery record](k8s/monitoring/incidents/2026-10-03-alert-audit-recovery.md).
+  See the [recovery record](k8s/monitoring/incidents/2026-10-03-alert-audit-recovery.md). The
+  new query selects both sources through their existing API images. The archive check returned
+  377 rows. Map history qualification remains open under the received-time index repair task.
+  The failed migration left an empty invalid index. No SMTP test or new archive restore ran.
+  See the [history record](tmp/tasks/k8s/monitoring/alert-audit-history-2026-10-09.md).
 
 - [ ] Reconcile node-review ConfigMap drift with approved local registry changes. The Fresno
       backup profiles and full-backup target are synchronized. The live ConfigMap still lacks
@@ -483,10 +486,6 @@ capture. The latest Dagster fixture deadline task retains the shared repeatable-
   `NoExecute` taints. Normal admission remains blocked. Do not add tolerations for this probe.
 
 ### Cleanup and Recovery
-
-- [ ] Move the active TimescaleDB handoff and October 9 backlog closeout records into
-      `tmp/tasks/storage/` after their owners finish the current work. Keep the closeout record
-      under `recovery/`, and update inbound and outbound references.
 
 - [ ] Reconcile 63 links to retired files in CHANGELOG.md.bak. Keep the dated record intact.
       Convert references to historical text or verified revision links, rather than restoring
@@ -527,10 +526,6 @@ capture. The latest Dagster fixture deadline task retains the shared repeatable-
       claims, wildcard stop request, and client quarantine. Reconcile any history beyond the
       retained replica checkpoint before reusing its storage. Never route clients to its stale
       timeline after replacement writes.
-
-- [ ] Retire the temporary public Scout read Deployment, Service, and Ingress after canonical
-      public Scout verification. Keep read availability during the transition. Finish the
-      broader Dagster GraphQL and notification-audit checks recorded in the outage task.
 
 - [/] Reconcile recovered legacy Pacific files and verify mirror repair. October 9 fresh
   read-only mounts and directory reads pass for the original media, CVAT backend, ODM scratch,

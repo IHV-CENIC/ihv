@@ -117,5 +117,17 @@ service in isolation first. Verify the Redis RDB checksum and start the matching
 Start matching Mosquitto versions with the saved persistence files, then test the original
 clients, subscriptions, and application behavior before returning traffic. Keep the source
 broker and Redis volumes untouched during an exercise. Test an actual West outage, verify the
-first aged-file retention deletion, test failure notification delivery, and check the first
-natural Mac run.
+first aged East and West retention deletion, and test failure notification delivery. Natural
+Mac runs and earlier local aged deletion passed the October 9 qualification.
+
+## October 9 natural capture qualification
+
+The 01:20 local schedule captured Redis and both MQTT persistence files. Its success receipt
+completed at 08:25:44 UTC. Independent readers matched all three complete ciphertexts from
+private West S3 and the East-only claim. The natural run gate is closed.
+
+Local aged deletion is verified. Both maintained timestamp pruners are now deployed with
+private permissions and successful dry runs. The next natural use of those fixes, aged regional
+deletion, escrow, alert delivery, original client continuity, and application outage recovery
+remain open. See the
+[qualification record](../../tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md).

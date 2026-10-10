@@ -396,3 +396,13 @@ failure remains open. These successful runs do not prove writer shutdown, storag
 complete Map history recovery.
 
 Evidence: `/tmp/ihv-recovery-20261004-024853`.
+
+## October 9 history query
+
+The operator query now selects the independent archive by default and retained Map history
+through `--source map-history`. The archive returned 377 rows. The retained Map query exceeded
+its 20-second statement limit. One guarded concurrent received-time index build exceeded its
+180-second SQL limit. It left an empty invalid index with no running migration session. The
+parent history task remains open. No email, new synthetic row, or archive restore ran. See the
+[history record](../../../tmp/tasks/k8s/monitoring/alert-audit-history-2026-10-09.md) and
+[query guide](../README.md#alert-delivery-audit).
