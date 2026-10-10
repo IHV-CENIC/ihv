@@ -212,3 +212,22 @@ def test_analysis_home_seed_preserves_existing_edits(tmp_path):
     seed_analysis_notebook(source, home)
     assert destination.read_text() == "saved notes and selection"
     assert not list(home.glob(".sensor-analysis-*"))
+
+
+def test_analysis_home_seed_keeps_a_file_created_during_publication(tmp_path, monkeypatch):
+    from sensors.influxdb.sensor_notebook_home import seed_analysis_notebook
+
+    source = tmp_path / "source.ipynb"
+    source.write_text('{"cells": []}')
+    home = tmp_path / "home"
+    home.mkdir()
+    link = os.link
+
+    def concurrent_create(staged, destination):
+        Path(destination).write_text("user saved this while startup was running")
+        link(staged, destination)
+
+    monkeypatch.setattr(os, "link", concurrent_create)
+    destination = seed_analysis_notebook(source, home)
+    assert destination.read_text() == "user saved this while startup was running"
+    assert not list(home.glob(".sensor-analysis-*"))

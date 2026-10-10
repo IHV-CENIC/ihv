@@ -74,7 +74,68 @@ from sensors.influxdb import sensor_csv_analysis as analysis  # noqa: E402
         (
             "markdown",
             r"""
-## 1. Configure the read
+## 1a. Find a saved CSV
+
+In JupyterHub, exports are saved under `/home/jovyan/sensor-exports` (`~/sensor-exports`).
+Run the next cell to list CSV files there. This only lists files. It does not read the
+data or choose a file. Copy the **relative filename** from its output into `CSV_FILE`
+in section 1b. If the list is empty, use the export notebook to save a CSV first.
+
+`EXPORT_DIR` controls which folder is searched. `IHV_SENSOR_EXPORT_DIR` can override
+that folder for automated runs. The helper code under `/opt/ihv` is separate from
+the CSV files in your persistent Hub volume.
+""",
+        ),
+        (
+            "code",
+            r"""
+IN_JUPYTERHUB = bool(os.environ.get("JUPYTERHUB_SERVICE_PREFIX"))
+EXPORT_DIR = (
+    Path(os.environ.get("IHV_SENSOR_EXPORT_DIR", Path.home() / "sensor-exports"))
+    .expanduser()
+    .resolve()
+)
+exports = sorted(
+    path
+    for path in EXPORT_DIR.rglob("*.csv")
+    if path.is_file()
+    and not any(part.startswith(".") for part in path.relative_to(EXPORT_DIR).parts)
+)
+print(f"CSV folder: {EXPORT_DIR}")
+print("Copy one relative filename below into CSV_FILE in the next code cell:")
+for path in exports:
+    print(f"  {path.relative_to(EXPORT_DIR)} ({path.stat().st_size:,} bytes)")
+if not exports:
+    print("No CSV files found here. Save an export or specify an absolute path below.")
+""",
+        ),
+        (
+            "markdown",
+            r"""
+## 1b. Choose the CSV and configure the read
+
+Edit the **first line** of the next cell. Keep the filename inside quotes, then run
+the cell. For a file from the list above, use its path relative to `EXPORT_DIR`:
+
+```python
+CSV_FILE = "your-export-folder/sensor-data.csv"
+```
+
+You can also use a full path, for example:
+
+```python
+CSV_FILE = "/home/jovyan/sensor-exports/your-export-folder/sensor-data.csv"
+```
+
+Replace `your-export-folder` with an actual folder from the list. A relative filename
+is resolved inside `EXPORT_DIR`, regardless of the notebook's working directory.
+`CSV_PATH` below shows the resolved path. For automated runs, `IHV_SENSOR_CSV` supplies
+the filename when `CSV_FILE` is empty. An explicit `CSV_FILE` takes priority.
+Hub requires an explicit choice. When running locally with both settings empty, the
+default is the repository's `ihv-sensor-data-2026.csv`.
+
+A filename or file size alone does not establish completeness. Check the inventory
+and coverage after choosing a CSV.
 
 Set the source path, dates, and optional filters. Start is inclusive. Stop is exclusive.
 Dates need explicit UTC offsets. Empty filter tuples include all values.
@@ -82,9 +143,6 @@ Block, device, and measurement filters combine with AND. Use
 `analysis_channels_only=False`
 to retain other raw channels. Their units are not guessed by the decoder.
 
-In JupyterHub, saved exports are listed below. Set `CSV_PATH` to the export you want to read,
-then rerun the configuration cell. Multiple exports require an explicit choice.
-A filename or file size alone does not establish that an export is complete.
 The default destination is `~/ece514` in JupyterHub and `~/Downloads/ece514` locally.
 Charts go in its `charts` directory.
 Each run creates new directories. Existing outputs are retained.
@@ -95,22 +153,20 @@ Narrow filters reduce the size of the working files, not the input scan.
         (
             "code",
             r"""
-IN_JUPYTERHUB = bool(os.environ.get("JUPYTERHUB_SERVICE_PREFIX"))
-export_root = Path(os.environ.get("IHV_SENSOR_EXPORT_DIR", Path.home() / "sensor-exports"))
-exports = sorted(export_root.glob("*/sensor-data.csv")) if IN_JUPYTERHUB else []
-if IN_JUPYTERHUB:
-    print("Saved CSV exports (choose one explicitly):")
-    for path in exports:
-        print(f"  {path} ({path.stat().st_size:,} bytes)")
-# Set a path below, or supply IHV_SENSOR_CSV.
-CSV_PATH = os.environ.get("IHV_SENSOR_CSV")
-if CSV_PATH is None:
+CSV_FILE = ""  # EDIT THIS: copy a relative filename from 1a, or use an absolute path.
+
+csv_choice = CSV_FILE.strip() or os.environ.get("IHV_SENSOR_CSV", "").strip()
+if not csv_choice:
     if IN_JUPYTERHUB:
-        raise ValueError("Set CSV_PATH to a saved export above, then rerun this cell.")
-    CSV_PATH = repo_root / "ihv-sensor-data-2026.csv"
-CSV_PATH = Path(CSV_PATH).expanduser().resolve()
+        raise ValueError("Set CSV_FILE using the list in 1a, then rerun this cell.")
+    csv_choice = str(repo_root / "ihv-sensor-data-2026.csv")
+CSV_PATH = Path(csv_choice).expanduser()
+if not CSV_PATH.is_absolute():
+    CSV_PATH = EXPORT_DIR / CSV_PATH
+CSV_PATH = CSV_PATH.resolve()
 if not CSV_PATH.is_file():
     raise FileNotFoundError(f"CSV not found: {CSV_PATH}")
+print(f"Selected CSV: {CSV_PATH}")
 default_output = Path.home() / ("ece514" if IN_JUPYTERHUB else "Downloads/ece514")
 OUTPUT_ROOT = (
     Path(os.environ.get("IHV_SENSOR_ANALYSIS_OUTPUT", default_output)).expanduser().resolve()

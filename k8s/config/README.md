@@ -57,7 +57,13 @@ The review ConfigMap contains the registry and script. Updating that input does 
 workload placement. Each affected workload still needs its documented deployment and
 qualification. Preserve the maintained exclusions and review dates during synchronization.
 
-The October 10 input update copied all 52 maintained node records and five missing profiles.
-Mounted-file hashes and the exact deadline report passed. Three SAM3 records remain overdue.
-Their exclusions and dates remain. See the
+The earlier October 10 input update copied all 52 maintained node records and five missing
+profiles. Mounted-file hashes and the exact deadline report passed. Its report found three
+overdue SAM3 records. That synchronization changed no exclusion or date. See the
 [synchronization record](../../tmp/tasks/k8s/monitoring/node-review-config-closeout-2026-10-10.md).
+
+The later October 10 bounded workload review retains all three SAM3 exclusions. The original
+CPU dirt segment matches its healthy control. The A10 Jobs cannot obtain GPU admission before
+their native deadlines. The review sets October 17 as the next date, with cause unknown. See
+the [workload review](../../tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.md). The
+updated mounted inputs and exact deadline report pass. The weekly schedule remains unchanged.

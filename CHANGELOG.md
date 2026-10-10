@@ -2,6 +2,21 @@
 
 ## 2026-10-10
 
+- Qualify native STAC 7.1.0 readiness through an effective database cut and recovery. Preserve
+  earlier control failures and keep combined PgSTAC 0.10.0 acceptance and deployment open.
+
+- Complete bounded SAM3 exclusion reviews. Verify exact CPU dirt parity, retain unavailable GPU
+  qualification, and keep all exclusions with recorded October 17 review dates.
+
+- Rehearse PgSTAC 0.10.0 on the complete catalog. Preserve all item and collection objects,
+  qualify a fresh queue drain, and retain the CLI failure and remaining deployment gates.
+
+- Qualify the latest stable STAC image through complete native item parity, verified TLS, and
+  the existing standby read role. Prepare the coordinated PgSTAC and PostGIS migrations.
+  Preserve the terminal West-copy failure and original report Job. Keep full-copy, migration,
+  and effective readiness failure gates open. See the
+  [qualification record](tmp/tasks/storage/map-stac-latest-qualification-2026-10-10.md).
+
 - Support sensor CSV analysis in JupyterHub with packaged helpers and Polars. List saved
   exports for explicit CSV selection and save Hub outputs under `~/ece514`.
 

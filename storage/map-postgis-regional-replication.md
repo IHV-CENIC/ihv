@@ -1,12 +1,12 @@
 # Map PostGIS regional replication
 
-CNPG `map-postgis-west` is now the sole writer on timeline 3. East and Pacific stream from West
-using independent regional data and WAL volumes. The canonical `map-postgis` Service keeps its
-UID and ClusterIP. Native `map-postgis` is scaled to zero with its original fenced PVC
-retained. The controlled handoff through East passed catalog/sample parity, replicated writes,
-SQL/TLS, application checks, and regional monitoring. See the
-[cutover record](../tmp/tasks/storage/map-postgis-controlled-cutover.md) for evidence and
-remaining validation.
+CNPG `map-postgis-west-recovery-20261002` is the active writer. Native SQL on October 10
+confirms timeline 5. West, East, and Pacific stream from that replacement using independent
+data and WAL volumes. The canonical `map-postgis` Service selects the replacement. Keep the
+unavailable original CNPG writer, its claims, stop request, and client quarantine separate. Its
+shutdown remains unknown. Native `map-postgis` remains scaled to zero with its fenced claim.
+See the [cutover record](../tmp/tasks/storage/map-postgis-controlled-cutover.md) and
+[extension rehearsal](../tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md).
 
 This database also contains Dagster state and archived ChirpStack records. Preserve every
 schema and database in physical copies. The sections below are a chronological implementation

@@ -264,6 +264,10 @@ def test_hub_lists_exports_and_requires_selection_before_writing(
         path = export_dir / name / "sensor-data.csv"
         path.parent.mkdir(parents=True)
         path.write_text("timestamp,device_name,measurement,value\n")
+    (export_dir / "renamed.csv").write_text("timestamp,device_name,measurement,value\n")
+    checkpoint = export_dir / "old/.ipynb_checkpoints/sensor-data-checkpoint.csv"
+    checkpoint.parent.mkdir()
+    checkpoint.write_text("timestamp,device_name,measurement,value\n")
     monkeypatch.setenv("JUPYTERHUB_SERVICE_PREFIX", "/user/test/")
     monkeypatch.setenv("IHV_SENSOR_EXPORT_DIR", str(export_dir))
     monkeypatch.delenv("IHV_SENSOR_CSV", raising=False)
@@ -272,9 +276,43 @@ def test_hub_lists_exports_and_requires_selection_before_writing(
     ]
     scope = {}
     exec("".join(cells[0]["source"]), scope)
-    with pytest.raises(ValueError, match="Set CSV_PATH"):
-        exec("".join(cells[1]["source"]), scope)
+    exec("".join(cells[1]["source"]), scope)
+    assert "CSV_PATH" not in scope
+    with pytest.raises(ValueError, match="Set CSV_FILE"):
+        exec("".join(cells[2]["source"]), scope)
     output = capsys.readouterr().out
-    assert str(export_dir / "old/sensor-data.csv") in output
-    assert str(export_dir / "new/sensor-data.csv") in output
+    assert f"CSV folder: {export_dir}" in output
+    assert "old/sensor-data.csv" in output
+    assert "new/sensor-data.csv" in output
+    assert "renamed.csv" in output
+    assert "checkpoint.csv" not in output
     assert "run_dir" not in scope
+
+
+@pytest.mark.parametrize("absolute", [False, True])
+def test_hub_csv_choice_resolves_from_export_folder_and_beats_environment(
+    sensor_csv, tmp_path, monkeypatch, absolute
+):
+    export_dir = tmp_path / "sensor-exports"
+    selected = export_dir / "chosen/sensor-data.csv"
+    selected.parent.mkdir(parents=True)
+    selected.write_bytes(sensor_csv.read_bytes())
+    original = selected.read_bytes()
+    monkeypatch.setenv("JUPYTERHUB_SERVICE_PREFIX", "/user/test/")
+    monkeypatch.setenv("IHV_SENSOR_EXPORT_DIR", str(export_dir))
+    monkeypatch.setenv("IHV_SENSOR_CSV", str(tmp_path / "wrong.csv"))
+    monkeypatch.setenv("IHV_SENSOR_ANALYSIS_OUTPUT", str(tmp_path / "out"))
+    cells = [
+        c for c in documents.render_analysis_notebook()["cells"] if c["cell_type"] == "code"
+    ]
+    scope = {}
+    exec("".join(cells[0]["source"]), scope)
+    # The notebook may be opened in a folder unrelated to the export directory.
+    monkeypatch.chdir(tmp_path)
+    exec("".join(cells[1]["source"]), scope)
+    choice = str(selected) if absolute else "chosen/sensor-data.csv"
+    config = "".join(cells[2]["source"]).replace('CSV_FILE = ""', f"CSV_FILE = {choice!r}")
+    exec(config, scope)
+    assert scope["CSV_PATH"] == selected
+    assert scope["source_hash"] == analysis.sha256_file(selected)
+    assert selected.read_bytes() == original

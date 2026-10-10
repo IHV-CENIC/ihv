@@ -769,22 +769,34 @@
       "review_due": "2026-10-12"
     },
     "hcc-nrp-shor-c5809.unl.edu": {
-      "reason": "Retain the existing SAM3 A10 workload exclusion. The node is Ready, but no SAM3 qualification or original failure evidence is recorded. Review the exclusion after a bounded workload test.",
-      "evidence": ["k8s/monitoring/incidents/2026-09-30-sam3-node-exclusions.md"],
-      "last_reviewed": "2026-09-30",
-      "review_due": "2026-10-07"
+      "reason": "Retain after October 10 bounded review. The original A10 pilot constraints do not admit the target. The current GPU product label is absent. The zero-retry Job reaches its 480-second deadline without GPU inference. The healthy GPU control also cannot schedule. The original failure cause remains unknown. Review again on October 17.",
+      "evidence": [
+        "k8s/monitoring/incidents/2026-09-30-sam3-node-exclusions.md",
+        "tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.md",
+        "tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.json"
+      ],
+      "last_reviewed": "2026-10-10",
+      "review_due": "2026-10-17"
     },
     "hcc-nrp-shor-c6017.unl.edu": {
-      "reason": "Retain the existing SAM3 A10 workload exclusion. The node is Ready, but no SAM3 qualification or original failure evidence is recorded. Review the exclusion after a bounded workload test.",
-      "evidence": ["k8s/monitoring/incidents/2026-09-30-sam3-node-exclusions.md"],
-      "last_reviewed": "2026-09-30",
-      "review_due": "2026-10-07"
+      "reason": "Retain after October 10 bounded review. The original A10 pilot reports insufficient GPU capacity and reaches its 480-second deadline with zero retries. The healthy GPU control also cannot schedule. Model load, GPU memory, and output parity remain unqualified. The original failure cause remains unknown. Review again on October 17.",
+      "evidence": [
+        "k8s/monitoring/incidents/2026-09-30-sam3-node-exclusions.md",
+        "tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.md",
+        "tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.json"
+      ],
+      "last_reviewed": "2026-10-10",
+      "review_due": "2026-10-17"
     },
     "node-1-1.sdsc.optiputer.net": {
-      "reason": "Retain the existing SAM3 dirt Job exclusion. The node is Ready, but no dirt Job qualification or original failure evidence is recorded. Review the exclusion after a bounded workload test.",
-      "evidence": ["k8s/monitoring/incidents/2026-09-30-sam3-node-exclusions.md"],
-      "last_reviewed": "2026-09-30",
-      "review_due": "2026-10-07"
+      "reason": "Retain after October 10 bounded review. The original CPU dirt calculation completes one 900-frame segment and matches a healthy control. All four test objects pass exact-version full-byte readback. GPU inference and the unknown original incident remain unqualified. Keep the exclusion and review again on October 17.",
+      "evidence": [
+        "k8s/monitoring/incidents/2026-09-30-sam3-node-exclusions.md",
+        "tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.md",
+        "tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.json"
+      ],
+      "last_reviewed": "2026-10-10",
+      "review_due": "2026-10-17"
     },
     "nrp-01.laccd.edu": {
       "reason": "Exclude only alert email and both archive deadman schedules after October 5 runtime failures. The node reports Ready, but 09:02 Pacific sandbox creation and 09:35 sandbox cleanup returned RPC EOF. The 09:35 email init container also ended with exit 255 and Unknown before the email process started. Later schedules succeeded elsewhere. Keep this mitigation until node-side diagnosis and separate-day workload startup qualify these paths.",
