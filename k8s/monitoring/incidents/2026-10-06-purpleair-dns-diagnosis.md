@@ -75,4 +75,5 @@ are in:
 
 `/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-purpleair-dns-20261006T172629Z/`.
 
-See the [structured results](2026-10-06-purpleair-dns-diagnosis.json).
+See the
+[structured results](../../../tmp/tasks/k8s/monitoring/evidence/2026-10-06-purpleair-dns-diagnosis.json).

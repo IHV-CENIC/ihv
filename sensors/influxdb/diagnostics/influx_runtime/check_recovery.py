@@ -38,7 +38,7 @@ for p in (base / "sources").glob("*/*"):
         "source_sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
         "python_ast_sha256": digest,
     }
-Path("sensors/influxdb/runtime/recovery-provenance.json").write_text(
+Path("tmp/tasks/sensors/influxdb/runtime/evidence/recovery-provenance.json").write_text(
     json.dumps(
         {"namespace": "nrp-thingsboard", "recovered_on": "2026-09-07", "files": report},
         indent=2,

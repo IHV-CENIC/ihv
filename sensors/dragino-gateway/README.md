@@ -1,46 +1,42 @@
-# Dragino gateway investigation
+# Dragino gateway hardware
 
-Collected 2026-09-18 for the DLOS8N solar-powered LoRa relay investigation.
+This guide owns the hardware reference for the vineyard Dragino gateway. See
+[solar power calculations](SOLAR-POWER-CALCULATIONS.md) for the photographed solar kit, relay
+estimates, and battery calculations.
 
-See [solar power calculations](SOLAR-POWER-CALCULATIONS.md) for the photographed 20 W / 88.8 Wh
-kit, LA66 relay estimates, and battery/solar calculations.
+Keep investigation notes and captured data in the
+[gateway task records](../../tmp/tasks/sensors/dragino-gateway/). The
+[September 18 collection record](../../tmp/tasks/sensors/dragino-gateway/collection-2026-09-18.md)
+describes the source material, missing attachments, and collection limits.
 
-## Contents
+## Hardware and firmware checks
 
-- `research/`: hardware/firmware findings, follow-up component notes, source and download
-  manifests.
-- `photos/originals/`: copies of the 12 board HEIC originals and solar-kit HEIC. Originals in
-  Photos were left intact.
-- `photos/board-jpeg/`: twelve numbered JPEG previews and reference images;
-  `photos/photo-index.json` maps numbers to original filenames.
-- `photos/uart-header.png`: supplied close-up showing GND, RXD, TXD, 3V3.
-- `documents/`: datasheets, schematics, pinout extracts, and comparison documents.
-- `fcc/`: available FCC report. The report concerns the original DLOS8, not proof of DLOS8N/NR
-  hardware equivalence.
-- `reference-pages/`: downloaded HTML snapshots; linked images/assets are not necessarily
-  embedded. The download manifest retains original URLs and retrieval failures.
-- `source/openwrt_lede-18.06/`: full clone of Dragino's firmware repository.
-- `source/dragino_fwd_src/`: full clone of the separate forwarder/relay implementation.
-- `source/dragino-packages/`: full clone of Dragino's package repository; its default branch is
-  not asserted to be the firmware's selected feed branch.
+The photographed board is marked DLOS8N-v2.0.0. The PG1302 is the concentrator. The
+[component review](../../tmp/tasks/sensors/dragino-gateway/research/component-follow-up.md)
+records the serial-radio requirements and unresolved electrical checks. Verify wiring, voltage,
+and firmware support before adding a relay radio.
 
-The nested repositories are ignored by the parent repository and retain their own Git history
-and GitHub origins. See `research/repository-manifest.json` for exact checked-out revisions.
-Dependencies/toolchains have not been fetched, and no firmware has been built or flashed.
+The
+[hardware research](../../tmp/tasks/sensors/dragino-gateway/research/dlos8n-dlos8nr-hardware-research-2026-09-18.md)
+does not establish DLOS8N/NR firmware interchangeability. The FCC report concerns the original
+DLOS8. It does not prove hardware equivalence.
 
-## macOS checkout limitation
+Firmware source clones stay under the ignored `source/` directory with their own Git histories.
+The
+[repository manifest](../../tmp/tasks/sensors/dragino-gateway/evidence/research/repository-manifest.json)
+records the reviewed revisions. On a case-insensitive volume, `.config.FULL` and `.config.full`
+cannot coexist correctly. Use a case-sensitive filesystem before building. The collection
+record retains the captured configuration files and the checkout limitation.
 
-The firmware repository tracks both `.config.FULL` and `.config.full`. This volume is
-case-insensitive, so both cannot coexist correctly in the checkout. Both committed blobs are
-preserved under `research/firmware-config-collision/`. Use a case-sensitive filesystem/Linux
-environment before building; do not treat the current checkout as build-ready.
+## Retained reference material
 
-## Missing original attachments
+- [Datasheets and schematics](../../tmp/tasks/sensors/dragino-gateway/evidence/documents/)
+- [Board and solar-kit photographs](../../tmp/tasks/sensors/dragino-gateway/evidence/photos/)
+- [FCC report](../../tmp/tasks/sensors/dragino-gateway/evidence/fcc/dlos8-test-report.pdf)
+- [Downloaded vendor pages](../../tmp/tasks/sensors/dragino-gateway/evidence/reference-pages/)
+- [Download manifest](../../tmp/tasks/sensors/dragino-gateway/evidence/research/download-manifest.json)
 
-The two saved FCC HTML files and their asset directories, and `LA66_USB-30.jpg`, were no longer
-at the user-supplied Downloads paths when this collection was created. See
-`research/file-provenance.json`. Source links and prior observations are retained; fresh
-downloads are not represented as recovered originals.
-
-The research note was copied from `sensors/chirpstack/` rather than moved because the original
-has both staged and unstaged changes. Its existing Git state was preserved.
+These files retain their captured bytes. Vendor pages can depend on uncaptured assets. The
+download manifest records original URLs and retrieval failures. Use the
+[relocation manifest](../../tmp/tasks/documentation-evidence-cleanup-2026-10-10/evidence/relocations.json)
+to map original checksum and provenance paths to the retained files.

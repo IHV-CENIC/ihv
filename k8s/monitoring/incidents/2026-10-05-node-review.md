@@ -33,9 +33,10 @@ failures or qualify node recovery.
 | `cph-blade12.humboldt.edu`             | Unknown | `nautilus.io/issue=1744`, `node.kubernetes.io/unreachable=`, `node.kubernetes.io/unschedulable=`                                                  |
 | `cph-blade16.humboldt.edu`             | Unknown | `nautilus.io/issue=1744`, `node.kubernetes.io/unreachable=`, `node.kubernetes.io/unschedulable=`                                                  |
 
-The [per-node record](2026-10-05-node-review.json) preserves the prior reasons, review dates,
-node conditions, Pod identities, and scheduler messages. Existing workload exclusions stay in
-place. Each retained record links both review files.
+The [per-node record](../../../tmp/tasks/k8s/monitoring/evidence/2026-10-05-node-review.json)
+preserves the prior reasons, review dates, node conditions, Pod identities, and scheduler
+messages. Existing workload exclusions stay in place. Each retained record links both review
+files.
 
 ## West monitoring checks
 

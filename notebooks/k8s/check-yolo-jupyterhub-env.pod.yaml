@@ -9,7 +9,7 @@ spec:
   restartPolicy: Never
   containers:
     - name: check
-      image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@sha256:5f3c644a20e584b4560314c62f0f718761b6888374c4fac71179a9fa1f1158d5
+      image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@sha256:1aa168efa41b8eb8ab268c453ed90fe3652c59df32babfb4ab30f8e449f93ea0
       imagePullPolicy: Always
       command: ["python", "-c"]
       args:

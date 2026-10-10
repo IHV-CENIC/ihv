@@ -44,11 +44,11 @@ two pre-existing local `rclone` processes remained present.
 
 A second consistent dump was encrypted on the Studio with `age` before it reached the external
 disk. The public recipient is in
-[`chirpstack-archive-backup-recipient.txt`](chirpstack-archive-backup-recipient.txt), SHA-256
-`ec201459cd413cd0498c4405b747a3757d36e06912749680a3a87e8b1a0e1dc6`. The private identity stays
-on a separate workstation at `~/.config/ihv/archive-backup/identity.agekey`, mode 0600. We did
-not copy it to the Studio or S3. We checked the Studio external volume UUID before writing
-ciphertext outside `IHV-UPLOAD`.
+[`chirpstack-archive-backup-recipient.txt`](../../../../storage/recovery/chirpstack-archive-backup-recipient.txt),
+SHA-256 `ec201459cd413cd0498c4405b747a3757d36e06912749680a3a87e8b1a0e1dc6`. The private
+identity stays on a separate workstation at `~/.config/ihv/archive-backup/identity.agekey`,
+mode 0600. We did not copy it to the Studio or S3. We checked the Studio external volume UUID
+before writing ciphertext outside `IHV-UPLOAD`.
 
 The encrypted file is `chirpstack_integration-20260928T182152Z.dump.age`. It has 281,906,352
 bytes and SHA-256 `c3d02fbba8f26342b8ae1133e5c823e37b2f8db521e944997eb77c7ca4fba85a`. A

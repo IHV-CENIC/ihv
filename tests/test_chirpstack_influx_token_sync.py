@@ -457,7 +457,7 @@ def test_influx_token_creation_attempt_records_no_partial_mutation() -> None:
     """Preserve the failed least-privilege attempt without retaining a token."""
     proof = json.loads(
         Path(
-            "sensors/chirpstack/reconciliation/influxdb-token-creation-attempt.json"
+            "tmp/tasks/sensors/chirpstack/evidence/influxdb-token-creation-attempt.json"
         ).read_text(encoding="utf-8")
     )
 

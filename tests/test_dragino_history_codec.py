@@ -17,7 +17,9 @@ from sensors.chirpstack.milesight_profile_decoder import execute_decoder
 from sensors.chirpstack.sync_dragino_codec_safety import PROFILE_ASSIGNMENTS
 
 
-_PROFILE_SNAPSHOT = Path("sensors/chirpstack/reconciliation/dragino-codec-safety-before.json")
+_PROFILE_SNAPSHOT = Path(
+    "tmp/tasks/sensors/chirpstack/evidence/dragino-codec-safety-before.json"
+)
 
 
 def _codec(profile_name: str) -> str:

@@ -2,8 +2,10 @@
 
 Reviewed 40 due records. Retain all 40 exclusions and review them again by September 24. These
 are temporary retention decisions, not node recovery claims. No hostname or profile membership
-changed. The [per-node record](2026-09-17-node-exclusion-review.json) preserves prior reasons,
-evidence, current observations, decisions, and the next qualification check.
+changed. The
+[per-node record](../../../tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json)
+preserves prior reasons, evidence, current observations, decisions, and the next qualification
+check.
 
 ## Evidence and limits
 

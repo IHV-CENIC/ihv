@@ -136,3 +136,19 @@ original 1000-row Map query pass. The archive query also passes with 381 rows. T
 checks send no email and preserve all query fields and deadlines. The separate fresh native
 archive restores pass as recorded above. Unreachable-writer shutdown remains open. See the
 [repair record](../../tmp/tasks/k8s/monitoring/alert-audit-history-repair-2026-10-10.md).
+
+## Backup recovery key
+
+Alert-audit and ChirpStack backups use the same existing age identity. The ignored mode-0600
+`.env` stores it as `CHIRPSTACK_BACKUP_AGE_SECRET_KEY`. The immutable Secret
+`ihv-cenic/chirpstack-backup-recovery-identity` supplies the independent recovery copy under
+`identity.agekey`. Backup writers mount only the public recipient. No additional key copy or
+vault is required.
+
+On October 10, a fresh Secret readback decrypts the complete retained West, Central, and East
+alert-audit archives. Each ciphertext matches its qualified receipt, and all archive lists
+pass. The check removes disposable keys and plaintext. It adds no new full restore or outage
+proof. See the
+[key retrieval procedure](../../storage/recovery/chirpstack-archive-backup.md#recovery-key-copies)
+and
+[shared-key qualification](../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).

@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import sys
 from typing import Any
+from unittest.mock import patch
+from zipfile import ZipFile
 
 import yaml
 
@@ -16,7 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 CUSTOM_PROFILE_IMAGES = {
     "YOLO": (
         "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@"
-        "sha256:5f3c644a20e584b4560314c62f0f718761b6888374c4fac71179a9fa1f1158d5"
+        "sha256:1aa168efa41b8eb8ab268c453ed90fe3652c59df32babfb4ab30f8e449f93ea0"
     ),
     "SAM3": (
         "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub@"
@@ -375,6 +378,48 @@ def test_yolo_notebook_has_training_and_inference_cells() -> None:
     assert any("model.train" in source for source in sources)
     assert any("predict_model.predict" in source for source in sources)
     assert any("torch.cuda.empty_cache" in source for source in sources)
+
+
+def test_yolo_home_export_selects_absolute_paths_in_the_current_kernel(
+    tmp_path: Path,
+) -> None:
+    """Run the documented export before selection without changing shared inputs."""
+    notebook = json.loads(
+        (REPO_ROOT / "notebooks/yolo_training_inference_workflow.ipynb").read_text()
+    )
+    home = tmp_path / "home"
+    home.mkdir()
+    shared_yaml = tmp_path / "shared.yaml"
+    shared_yaml.write_text("path: /read-only/shared\ntrain: train.txt\n")
+    shared_before = shared_yaml.read_bytes()
+    with ZipFile(home / "cvat-yolo-export.zip", "w") as archive:
+        archive.writestr("data.yaml", "train: train.txt\nval: val.txt\nnames: [vine]\n")
+        for split in ("train", "val"):
+            archive.writestr(f"{split}.txt", f"images/{split}/vine.jpg\n")
+            archive.writestr(f"images/{split}/vine.jpg", b"fixture image")
+    instructions = "".join(notebook["cells"][4]["source"])
+    preparation = re.findall(r"```python\n(.*?)\n```", instructions, re.DOTALL)
+    assert len(preparation) == 1
+    kernel: dict[str, Any] = {}
+    with (
+        patch.object(Path, "home", return_value=home),
+        patch.dict(
+            os.environ,
+            {"YOLO_DATASET_YAML": str(shared_yaml), "YOLO_RUNS_ROOT": str(home / "runs")},
+        ),
+    ):
+        exec("".join(notebook["cells"][1]["source"]), kernel)
+        assert kernel["DATASET_YAML"] == shared_yaml
+        exec(preparation[0], kernel)
+        exec("".join(notebook["cells"][5]["source"]), kernel)
+    root = home / "datasets/cvat-yolo-export"
+    assert kernel["DATASET_YAML"] == root / "data.yaml"
+    assert yaml.safe_load((root / "data.yaml").read_text())["path"] == str(root)
+    for split in ("train", "val"):
+        listed = Path((root / f"{split}.txt").read_text().strip())
+        assert listed.is_absolute() and listed == root / f"images/{split}/vine.jpg"
+        assert listed.read_bytes() == b"fixture image"
+    assert shared_yaml.read_bytes() == shared_before
 
 
 def test_yolo_reference_notebooks_are_cluster_local_and_dry_run_safe() -> None:

@@ -144,7 +144,7 @@ def main() -> int:
     parser.add_argument(
         "--report",
         type=Path,
-        default=Path("sensors/chirpstack/reconciliation/apogee-uv-runtime-audit.json"),
+        default=Path("tmp/tasks/sensors/chirpstack/evidence/apogee-uv-runtime-audit.json"),
     )
     args = parser.parse_args()
 

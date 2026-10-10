@@ -26,6 +26,16 @@ files to have the same UTC backup day. It checks the recorded SHA-256 of all thr
 reports success. The independent read-only Job checks every East ciphertext without West
 credentials.
 
+## Current recovery gates
+
+The October 10 qualification closes the independent key-copy requirement through the existing
+`.env` and namespace Secret convention. The same identity decrypts ChirpStack and alert-audit
+backups. Natural core and service-state runs and natural use of the corrected local retention
+policy also pass. Natural backup failure and recovery alerts pass SMTP acceptance. Remaining:
+aged regional pruning, original MQTT client continuity, and East application recovery during a
+West outage. See the
+[shared-key qualification](../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).
+
 ## September 29 manual proof
 
 The first manual capture produced these private encrypted files:
@@ -107,8 +117,11 @@ continuity remains unproven.
 The evidence and temporary probe manifests are under
 `/tmp/ihv-sections-1-2-20260929/core-backup/` on the recovery workstation. This directory is an
 evidence record, not durable backup storage. The private age identity is on the recovery
-workstation and Studio with restricted permissions. Add the independent 1Password copy before
-claiming machine-loss escrow is complete.
+workstation and Studio with restricted permissions. The independent namespace Secret copy
+passes October 10 core-dump decryption. Use the
+[key recovery procedure](chirpstack-archive-backup.md#recovery-key-copies) for the shared
+identity. 1Password is optional. Service-state restore and application failover remain separate
+checks.
 
 ## Recovery limits
 
@@ -128,8 +141,8 @@ private West S3 and the East-only claim. The natural run gate is closed.
 
 Local aged deletion is verified. Both maintained timestamp pruners are now deployed with
 private permissions and successful dry runs. At this checkpoint, the next natural use of those
-fixes, aged regional deletion, escrow, alert delivery, original client continuity, and
-application outage recovery remained open. See the
+fixes, aged regional deletion, the independent key copy, alert delivery, original client
+continuity, and application outage recovery remained open. See the
 [qualification record](../../tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md).
 
 ## October 10 natural retention qualification
@@ -140,7 +153,10 @@ including the October 3 Redis and two MQTT ciphertexts. Fresh absence checks mat
 path. The other 30 earlier files remain unchanged. All five current backup ciphertexts match
 receipt sizes and retain mode `0600`.
 
-West pruning ran with zero eligible versions. The natural retention gate is closed. Aged West
-and East deletion, escrow, alert delivery, original client continuity, and application outage
-recovery remain open. This check adds no independent regional ciphertext readback. See the
+West pruning ran with zero eligible versions. The natural retention gate is closed. Later
+October 10 checks close the independent key and alert gates through the existing `.env` and
+namespace Secret convention. See the
+[shared qualification](../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md). Aged
+West and East deletion, original client continuity, and application outage recovery remain
+open. This check adds no independent regional ciphertext readback. See the
 [retention record](../../tmp/tasks/storage/recovery/chirpstack-pruner-natural-qualified-2026-10-10.md).

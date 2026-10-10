@@ -17,7 +17,7 @@ from common.time_helpers import utc_now_iso
 
 
 DEFAULT_OUTPUT = Path(
-    "sensors/thingsboard/reconciliation/thingsboard-public-transport-audit.json"
+    "tmp/tasks/sensors/thingsboard/evidence/thingsboard-public-transport-audit.json"
 )
 PRODUCTION_POD_SELECTOR = "app=thingsboard-dind-auto"
 DOCKER_CONTAINER = "docker-dind"

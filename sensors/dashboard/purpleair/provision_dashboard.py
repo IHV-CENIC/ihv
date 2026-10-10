@@ -16,7 +16,7 @@ from common.json_helpers import emit_json_report
 
 DEFAULT_TEMPLATE = Path("sensors/dashboard/thingsboard/weather_station.json")
 DEFAULT_OUTPUT = Path("sensors/dashboard/thingsboard/purpleair.json")
-DEFAULT_RECONCILIATION = Path("sensors/purpleair/reconciliation/public_dashboard.json")
+DEFAULT_RECONCILIATION = Path("tmp/tasks/sensors/purpleair/evidence/public_dashboard.json")
 
 
 def main() -> int:

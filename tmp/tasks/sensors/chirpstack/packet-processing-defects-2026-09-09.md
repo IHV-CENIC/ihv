@@ -118,18 +118,16 @@ the archive now prevents that delay from silently settling a missing sensor deli
 
 ## Evidence and validation
 
-The
-[incident evidence](../../../../sensors/chirpstack/reconciliation/2026-09-09-packet-processing-defects.json)
-contains the captured quad bytes, regression output, exact profile change, packet-specific
-timeout, and ATMOS storage readback. The [RF report](sensor-rf-summary-2026-09-09.md) retains
-the historical loss findings and links to this recovery. The wider RF attribution remains open.
+The [incident evidence](evidence/2026-09-09-packet-processing-defects.json) contains the
+captured quad bytes, regression output, exact profile change, packet-specific timeout, and
+ATMOS storage readback. The [RF report](sensor-rf-summary-2026-09-09.md) retains the historical
+loss findings and links to this recovery. The wider RF attribution remains open.
 
-The
-[repair evidence](../../../../sensors/chirpstack/reconciliation/2026-09-09-packet-processing-repairs.json)
-records the retained log windows, all checked counters, running image IDs, profile readback,
-and live retry outcomes. The first live sample contains 24 successful ThingsBoard rechecks with
-no additional telemetry POST. At that snapshot, four deliveries were pending and none were
-blocked. Recent writes can remain pending until the next storage check.
+The [repair evidence](evidence/2026-09-09-packet-processing-repairs.json) records the retained
+log windows, all checked counters, running image IDs, profile readback, and live retry
+outcomes. The first live sample contains 24 successful ThingsBoard rechecks with no additional
+telemetry POST. At that snapshot, four deliveries were pending and none were blocked. Recent
+writes can remain pending until the next storage check.
 
 Validation passed: both Rust regressions, the full IHV aggregate, and the source-verification
 tests. The upstream build retains its existing dead-code warnings outside the patch.

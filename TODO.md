@@ -1,4 +1,6 @@
-<!-- working-on: Copy the remaining Dagster S3 report prefix to Central and East. -->
+<!-- working-on: Reconcile Map PostGIS extension definitions after verified recovery copies exist. -->
+<!-- working-on: Qualify reference PDF extraction coverage after the October 8 checkpoint recovery. -->
+<!-- working-on: Add independent regional copies of CVAT cloud files and qualify coordinated recovery. -->
 <!-- working-on: Qualify the staged Central full backup before resuming its daily schedule. -->
 <!-- working-on: Complete ChirpStack regional recovery proof. -->
 <!-- working-on: Prove Qdrant and MCP recovery routing through East and return to West. -->
@@ -65,14 +67,6 @@ investigations with evidence and reopening criteria. Keep retirement and inactiv
 resources in Cleanup and Recovery. Return an investigation to Priority Tasks if it identifies a
 current service blocker.
 
-- [x] Finish the isolated CVAT application restore frame and export checks when CVAT work
-      resumes. All 69 SQL table hashes, 26 backend files, and numeric ownership match. Restored
-      access and annotation parity pass for nine organization tasks. All 17 complete boundary
-      frames match their saved hashes and decode. A disposable annotation write and dataset
-      export pass. All four fixture resources are absent. Original controllers, routing, and
-      113 claims stay intact. See the
-      [completed restore record](tmp/tasks/storage/recovery/cvat-application-restore-2026-10-09.md).
-
 - [/] Add independent regional copies of CVAT cloud files and qualify coordinated recovery.
   East has verified private copies of all 217 exact versions totaling 755,365,180 bytes.
   Current dependencies match the saved database: nine tasks and 414 frames. A matching
@@ -81,8 +75,17 @@ current service blocker.
   parity, all 414 frame reads, a disposable annotation write, and dataset export. All four
   fixture resources are absent. CVAT controllers, routing, source versions, and all 113
   original claims match. Remaining: complete Central copy/readback after intermittent HTTP 302
-  self-redirects, and qualify recurring coordinated capture for later task changes. Preserve
-  source objects and production references. See the
+  self-redirects, and qualify recurring coordinated capture for later task changes. The bounded
+  Central read-retry correction passes 39 focused tests, the aggregate, and both reviews. One
+  bounded copy ends after 26 seconds with HTTP 302 on `PutObject`; no receipt qualifies. Keep
+  partial objects. The corrected publisher verifies existing content before another conditional
+  PUT and bounds uncertain-write recovery. All 55 focused tests and aggregate checks pass. Both
+  reviews pass. The single corrected copy stops after 130 seconds with PUT code 302. No receipt
+  qualifies. Independent readback does not run. Preserve partial versions and hold another
+  Central attempt until a concrete transfer or service change. See the
+  [write reconciliation](tmp/tasks/storage/recovery/cvat-central-write-reconciliation-2026-10-10.md)
+  and [Central continuation](tmp/tasks/storage/recovery/cvat-central-copy-2026-10-10.md).
+  Preserve source objects and production references. See the
   [cloud recovery record](tmp/tasks/storage/recovery/cvat-cloud-recovery-2026-10-09.md).
 
 <!-- working-on: Prepare West primary storage and independent database, object, and filesystem replicas. -->
@@ -151,41 +154,19 @@ current service blocker.
   East snapshot, fence the West writer before routing reads or index writes to East, and
   measure recovery. Reconcile writes or reseed West before returning traffic. Preserve both
   source claims and require an exclusive writer throughout the drill. See the
-  [Qdrant restore drill](storage/qdrant-east-snapshot-recovery.md). October 4 recovery restored
-  Qdrant and MCP on their original West claims under the user's assumption that the old
-  terminating processes were dead. The collection is green with 18,602 points; authenticated
-  public HTTP and native MCP search/fetch passed. A fresh East snapshot verified and its
-  recovered failure was archived and removed. A fresh exact-template ingestion Job passed with
-  744 unchanged PDFs and zero failures. Its original failure and two terminal Pods were
-  archived and removed. See the
-  [nightly Job recovery](k8s/monitoring/incidents/2026-10-04-nightly-job-recovery.md).
-  Production East routing and independent unreachable-writer fencing proof remain open. See the
-  [West recovery record](k8s/monitoring/incidents/2026-10-04-qdrant-mcp-recovery.md). October 9
-  durable East staging matches all 18,587 current West vectors and payloads. Normal replacement
-  without snapshot access matches metadata, 100 complete points, and a saved query. Its
-  complete scan exceeds the 90-second client limit. Retain the new 10 GiB East claim and
-  qualify bounded complete restart parity before production handoff. Both temporary East Pods
-  and the snapshot Job receive guarded cleanup. An October 10 normal restart reaches Ready. Its
-  first complete 256-point page exceeds a 20-second HTTP limit. No page or complete hash
-  qualifies. Normal guarded cleanup records container exit 137, so clean shutdown remains open.
-  Both new temporary Pods and the scanner Job are absent. All 52 claim identities and
-  specifications match. Preserve the claim and avoid another snapshot restore or node dive. See
-  the [bounded attempt](tmp/tasks/storage/qdrant-east-restart-parity-2026-10-10.md). See the
-  [staging record](tmp/tasks/storage/qdrant-east-durable-staging-2026-10-09.md).
-
-- [ ] Implement storage selection and application-level writer fencing within tenant
-      privileges. Keep recovery read-only if exclusive write ownership cannot be established.
-      Controlled Map production handoff through East and back to CNPG West passed, including
-      identity, parity, replicated writes, credentials, TLS, and regional monitoring. Native
-      remains scaled to zero with its original fenced PVC retained. Verifier cleanup passed.
-      Remaining: unreachable-writer fencing, extended primary/mirror outages, network
-      partitions, and reseeding. A successful controlled stop does not prove an unreachable
-      writer stopped. Verify application progress and measured recovery, then reconcile
-      replicas before return to West. Test certificate renewal. The canonical TLS health Job
-      now prefers West but can run from East or Pacific; both regional checks passed. The
-      suspended native reload check stays West-pinned. Preserve the original fenced claim. See
-      the [controlled cutover](tmp/tasks/storage/map-postgis-controlled-cutover.md) and
-      [Map replication](storage/map-postgis-regional-replication.md).
+  [Qdrant restore drill](storage/qdrant-east-snapshot-recovery.md). Durable East staging
+  verifies all 18,587 snapshot points. Full normal-restart parity remains open. The October 10
+  loopback scanner reads 12,096 points before its hard eight-minute deadline. No complete hash
+  or saved query qualifies. The temporary Pod and ConfigMap are absent. The cleanup watch fails
+  and replay expires, so actual process stop and clean shutdown remain unqualified. Preserve
+  the East claim and hold reuse until process-stop proof exists. Do not repeat the unchanged
+  scan or start a node investigation. All 52 original claims and source controllers remain
+  intact. Production routing, independent unreachable-writer fencing, later-write
+  reconciliation, and West return remain open. See the
+  [co-located result](tmp/tasks/storage/qdrant-east-loopback-parity-2026-10-10.md),
+  [prior bounded attempt](tmp/tasks/storage/qdrant-east-restart-parity-2026-10-10.md),
+  [staging record](tmp/tasks/storage/qdrant-east-durable-staging-2026-10-09.md), and
+  [West recovery record](k8s/monitoring/incidents/2026-10-04-qdrant-mcp-recovery.md).
 
 - [/] Prevent native Flux duplicate rows during bulk history writes. A restored copy reproduced
   an exact duplicate during cache-snapshot testing. Waiting for the affected cache to reach
@@ -199,10 +180,14 @@ current service blocker.
   backups pass independent full West and East ciphertext checks. Local aged-file deletions pass
   fresh absence checks. Both full-duration retention fixes are deployed with preserved private
   permissions and successful dry runs. The October 10 scheduled run used both fixes and removed
-  exactly five eligible local files. Remaining: independent recovery-key escrow, aged East/West
-  pruning, backup-alert delivery, original broker client continuity, and East recovery during a
-  West outage. The 1Password app is locked, and the prepared escrow item awaits specific
-  approval. See the
+  exactly five eligible local files. The October 10 independent recovery-key copy passes
+  namespace Secret readback and full retained core-dump decryption using the existing `.env`
+  convention. The same Secret decrypts all three retained regional alert-audit archives.
+  Natural backup failure and recovery alerts pass SMTP acceptance. No 1Password step is
+  required. Remaining: aged East/West pruning, original broker client continuity, and East
+  recovery during a West outage. See the
+  [shared qualification](tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md),
+  [key qualification](tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md),
   [October 9 qualification](tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md),
   [October 10 retention qualification](tmp/tasks/storage/recovery/chirpstack-pruner-natural-qualified-2026-10-10.md),
   [backup record](storage/recovery/chirpstack-archive-backup.md), and
@@ -216,7 +201,7 @@ current service blocker.
       both ThingsBoard and InfluxDB, then verify the writes in both stores. If the records
       cannot prove time and identity, retain candidate-only data and record that limit. Do not
       promote estimated times or issue `0x31` requests until replay is timestamp-safe. The
-      [SE01 candidate plan](sensors/chirpstack/reconciliation/se01-replay-plan-2026-09-30.json)
+      [SE01 candidate plan](tmp/tasks/sensors/chirpstack/evidence/se01-replay-plan-2026-09-30.json)
       contains 40 candidates; their stored records have `sample_time_proven=false`. Another
       1,240 entries remain held.
 
@@ -234,28 +219,23 @@ current service blocker.
   after other work. Both Jobs are now terminally failed. East exceeds its twelve-hour deadline.
   Central resume reports nine terminal errors, including multipart HTTP 403 signatures. Hold
   Central retries. The read-only batch preflight passes. Guarded East batches launch once with
-  exact downloaded comparison per slice. All initial full-set, destination-only, version, and
-  schedule gates remain open. See the
+  exact downloaded comparison per slice. The original East indexed Job completes all 71 batches
+  at 18:06:08 UTC. Independent receipts qualify the complete 70,221-name selection at its
+  downloaded-comparison checkpoints. The initial East copy gate closes. A standalone East-only
+  reader passes both reviews. Its bounded native preflight reaches the five-minute deadline.
+  Its last observed container state is `ContainerCreating`; no worker execution qualifies. No
+  full reader or retry starts. It uses complete version-pinned reads with West blocked before
+  HTTP. A corrected preflight uses the existing backup image and `python3`. Native exit zero
+  and independent proof readback qualify all selected-name metadata, ten older bodies, and one
+  current body. The full reader launches once under UID `3fd2be66-63fa-491a-8070-417ce505ba7b`
+  with a three-hour deadline and zero retries. Inspect that same Job after other work. Full
+  destination-only readback, report-version checks, Central completion, and a sustainable
+  update schedule remain open. See the
   [batch record](tmp/tasks/storage/regional-s3-report-batches-2026-10-10.md),
   [resume record](tmp/tasks/storage/regional-s3-report-resume-2026-10-10.md) and
-  [initial progress](tmp/tasks/storage/regional-s3-report-copy-2026-10-09.md).
-
-- [ ] Prove coordinated West-primary regional failover and return. Prioritize the core outcome:
-      healthy West services, independent authoritative data copies, continued writes during
-      mirror outages, verified catch-up or reseeding, and coordinated failover and return to
-      West. Defer additional instrumentation and unrelated cleanup until those recovery paths
-      work. The September 16 scope correction does not require more features. Follow
-      [regional storage policy](storage/regional-storage-policy.md). Inventory both namespaces:
-      PVCs, object endpoints, authoritative state, database dependencies, and node constraints.
-      Verify existing tenant permissions, quotas, and regional storage access. Use NRP/Nautilus
-      documentation and live labels for region mappings, not AWS names. Verify compute
-      placement, Ceph locations, and S3 endpoints separately. Design every replication and
-      recovery step to work without administrator action or new privileges. Use tenant-owned
-      transfer jobs, application controls, and database replication. Keep the broader Dagster
-      GraphQL and notification-audit checks from the Map outage open. The Scout fallback is
-      absent and canonical public reads pass. Reopen a bounded current Scout check if the
-      retained closed-connection error recurs. See the
-      [retirement verification](tmp/tasks/map/scout-fallback-retirement-2026-10-09.md).
+  [initial progress](tmp/tasks/storage/regional-s3-report-copy-2026-10-09.md). The single
+  complete older-version scan reaches its fixed deadline and remains unqualified. See the
+  [readback record](tmp/tasks/storage/regional-s3-report-readback-2026-10-10.md).
 
 - [/] Add independent regional copies for the active CVAT database. West source TLS and
   independent East/Pacific copies passed parity, authenticated access, read-only rejection, and
@@ -271,71 +251,56 @@ current service blocker.
       application and extension compatibility, upgrade recovery, and replica reseeding. Keeping
       the same major version for physical replication does not justify an old patch.
 
+### Notebook Tasks
+
+- [x] Add a sensor-data-analysis notebook with CSV inspection, decoding, comparisons, and chart
+      creation. Keep source CSV files unchanged. Include coverage, fault flags, probe
+      differences, raw excursions, temperature checks, thresholds, and saved charts. Complete
+      CSV execution and all 44 soil and matric curve comparisons pass. The focused suite passes
+      37 tests. See the
+      [analysis record](tmp/tasks/notebooks/sensor-data-analysis-2026-10-10.md).
+
 ### Maintenance Tasks
 
-- [x] Reconcile six Timescale StatefulSet identity replacements observed during the CVAT drill.
-      The bounded October 10 inventory records another generation with unchanged
-      specifications. Current production Pod references match. All 61 saved claims remain
-      intact, and retained fixtures stay at zero without Pods. Actor attribution stays unknown
-      and is closed by disposition with reopen criteria. Production recovery and fencing gates
-      remain open. Repository lint and both review axes pass. See the
-      [identity record](tmp/tasks/storage/recovery/timescale-controller-identities-2026-10-10.md).
+- [x] Move task evidence and generated investigation artifacts into `tmp/` across the
+      repository. Retain 206 records, preserve all 198 raw captures, and update readers, links,
+      report defaults, and retention policy. The full test wrapper and both reviews pass.
+      Aggregate lint stops on the separate sensor export progress record below. See the
+      [cleanup record](tmp/tasks/documentation-evidence-cleanup-2026-10-10/README.md).
 
-- [ ] Review shared exact-version identity and destination verification before extending the
-      CVAT cloud copy module. The review notes repeated version/readback/privacy checks and
-      separate identity fields. Keep serialized inventory compatibility and distinct error
-      context if a shared owner improves maintenance. See the
+- [x] Complete prose validation for the sensor export progress record. The current owner
+      revision scores 1.81 against the 2.5 limit. Preserve the notebook implementation and
+      deployment work. See the
+      [follow-up reconciliation](tmp/tasks/storage/recovery/backlog-followups-2026-10-10.md).
+
+- [x] Retire the optional shared RF report-locator refactor. Reopen only for a real coordinated
+      diagnostic path change. Keep executable tools with their owner and captured outputs under
+      `tmp/`. No locator code changes. See the
+      [follow-up reconciliation](tmp/tasks/storage/recovery/backlog-followups-2026-10-10.md).
+
+- [x] Review shared exact-version identity and destination verification before extending the
+      CVAT cloud copy module. Keep the existing full-read and privacy owners and schema 1
+      identity fields. All 15 focused contract tests and repository lint pass. Revisit for a
+      new consumer or a real policy change. Central migration and recurring capture remain
+      open. See the
+      [review decision](tmp/tasks/storage/recovery/cvat-cloud-copy-review-2026-10-10.md).
+
+- [x] Archive the recovered CVAT PostgreSQL TLS handshake investigation with cause unknown. Two
+      later natural health Jobs complete with original containers exiting zero. Preserve failed
+      Job `cvat-postgres-tls-health-29859780`, its trace, and the health schedule. Reopen for a
+      new natural TLS failure or current TLS availability alert. Capture endpoint, placement,
+      and handshake timing on recurrence before changing credentials or certificates. Scoped
+      checks and both reviews pass. Repository lint remains blocked by two active notebook
+      source files under their existing task. See the
+      [closeout record](tmp/tasks/k8s/monitoring/cvat-tls-investigation-closeout-2026-10-10.md)
+      and original
       [cloud recovery record](tmp/tasks/storage/recovery/cvat-cloud-recovery-2026-10-09.md).
 
-- [ ] Diagnose recurring CVAT PostgreSQL TLS health handshake timeouts. Preserve failed Job
-      `cvat-postgres-tls-health-29859780` and later successful natural runs. Capture endpoint,
-      runner placement, and TLS handshake timing on recurrence before changing credentials or
-      certificates. See the
-      [cloud recovery record](tmp/tasks/storage/recovery/cvat-cloud-recovery-2026-10-09.md).
-
-- [x] Organize task documents under tmp/tasks and promote durable project guidance.
-
-Recovered transient investigations are closed by disposition in the
-[October 9 closeout record](tmp/tasks/storage/recovery/backlog-closeout-2026-10-09.md). Their
-causes remain unknown. Reopen only for a current blocker, data-integrity failure, or useful
-failure capture. The latest Dagster fixture deadline task retains the shared repeatable-test
-work.
-
-- [ ] Diagnose the CVAT authentication-rule conditional response length error. Isolated
-      restores log `Response content shorter than Content-Length` in Django ASGI and Uvicorn.
-      The new East-only trace follows dataset-download HTTP 200 and precedes
-      authentication-rule HTTP 304 entries. Neither trace identifies the failing response.
-      Preserve both traces. Reproduce conditional GETs with the pinned backend image and
-      compare the response headers, middleware, and nginx path. Keep production settings intact
-      until regression evidence supports a repair. Task and export acceptance pass separately.
-      See the
-      [restore trace](tmp/tasks/storage/recovery/cvat-application-restore-2026-10-09.md#failures-and-remaining-gates).
-
-- [x] Restore the repository prose gate for the concurrent Cropmind documents. October 10
-      repository lint and direct checks pass. The meeting and methodology scores remain 3.67
-      and 3.82, equal to their committed baselines. Both pass the existing nonregression rule
-      and contain no em dashes. Preserve their unchanged sources and the CVAT pause. See the
-      [status record](tmp/tasks/dev/cropmind-prose-gate-closeout-2026-10-10.md).
-
-- [x] Review repeated same-day source-member fixtures in the direct-ODM transfer tests. A local
-      factory returns fresh nested records for three callers. Exact inputs, generated scripts,
-      shell doubles, assertions, and test discovery stay unchanged. All 30 focused tests, the
-      full lint, build and test gate, and both reviews pass. See the
-      [fixture record](tmp/tasks/dev/odm-source-fixtures-2026-10-10.md).
-
-- [x] Audit S3 writers that depend on conditional creation. The maintained inventory separates
-      conditional headers, content checks, stored versions, client flags, and writer ownership.
-      All 123 focused tests and repository lint pass. Source files and production objects
-      remain unchanged. See the
-      [audit record](tmp/tasks/storage/recovery/s3-conditional-write-audit-2026-10-10.md).
-
-- [x] Qualify Python 3.14 Kubernetes SDK certificate validation. Two bounded default reads
-      reject missing key identifiers: first AKI, then SKI. The captured leaf and CA lack both.
-      The existing CA-scoped adapter passes the same authenticated read with certificate and
-      hostname checks enabled. Wrong hostname and trust-store controls reject. Native `kubectl`
-      remains the guarded mutation transport. No SDK mutation or cluster certificate change
-      occurs. See the
-      [qualification record](tmp/tasks/k8s/sdk-tls-qualification-2026-10-10.md).
+- [x] Archive the CVAT response-length investigation after accepted isolated recovery checks.
+      Preserve both recurring traces with cause unknown. The complete export checks pass
+      despite the logged error. Reopen for associated request failures or current production
+      impact. Keep backend settings intact. See the
+      [investigation closeout](tmp/tasks/k8s/monitoring/cvat-investigations-closeout-2026-10-10.md).
 
 - [ ] Qualify direct-ODM recovery activation after the historical catalog reconciliation.
       Preserve the original 45-candidate approval and 142-file snapshot. Resolve the
@@ -357,15 +322,15 @@ work.
       memberships. See the
       [response failure record](k8s/monitoring/incidents/2026-10-07-notebook-hub-response.md).
 
-- [ ] Repair and publish the YOLO notebook's writable export instructions. Its **Locate a YOLO
-      Dataset** text still tells users to unpack into the read-only CVAT mount. Match the
-      [home export procedure](notebooks/README.md#prepare-a-yolo-export), including absolute
-      dataset and image-list paths and selection in the current kernel. Preserve prepared
-      shared exports as valid read-only inputs. Update
-      `notebooks/yolo_training_inference_workflow.ipynb`, synchronize the notebook ConfigMap,
-      build and publish the immutable YOLO image, update its Hub profile reference, and verify
-      the fresh image payload. Keep full authenticated startup and restart acceptance open
-      until CVAT backend recovery.
+- [x] Repair and publish the YOLO notebook's writable export instructions. The notebook now
+      uses the writable-home ZIP procedure with absolute dataset and image-list paths and
+      selection in the current kernel. Prepared shared exports remain valid read-only inputs.
+      The guarded ConfigMap sync, immutable image publication, and fresh native payload checks
+      pass. Hub revision 39 deploys only the YOLO image change and preserves all 52 claim
+      identities and specifications. The original fixture Job and Pod are absent after normal
+      guarded cleanup. Keep full authenticated startup and restart acceptance open until CVAT
+      backend recovery. See the
+      [publication record](tmp/tasks/notebooks/yolo-home-export-2026-10-10.md).
 
 - [ ] Investigate sensor count differences across query intervals. On September 16, the public
       endpoint returned 4,080,626 for a February 1 to March 1, 2026 Pacific count. Counts for
@@ -375,19 +340,14 @@ work.
       daily raw reads stay within their bounds and have no duplicate exported rows. Determine
       the cause before relying on monthly totals.
 
-- [ ] Prevent JupyterHub checkpoint permission failures across users and profile changes.
-      Sensor Data runs as UID 1000, but an existing home can contain a root-owned
-      `.ipynb_checkpoints` folder with mode 0755. Opening `sensor-data-export.ipynb` then fails
-      with `Unhandled error` when Jupyter creates its checkpoint. Add a shared startup repair
-      that preserves existing checkpoints without new privileges. Verify fresh homes, affected
-      existing homes, repeated launches, and profile changes. Deploy the fix and verify
-      notebook loading and checkpoint creation through Jupyter. The September 16 release adds
-      startup repair for an unwritable checkpoint directory, with preserved backups and
-      repeated-launch tests. The published image passed fresh-home, affected-home, and
-      repeated-launch checks. The restarted user session loads the current notebook and creates
-      checkpoints successfully. Follow up on unreadable checkpoint contents and writable
-      directories containing unwritable checkpoint files. These cases are outside the current
-      repair tests.
+- [x] Prevent JupyterHub checkpoint permission failures across users and profile changes. The
+      published startup repair covers unreadable contents and unwritable files inside writable
+      directories. It retains original bytes, modes, and inodes in timestamped backups without
+      new privileges. Native authenticated Jupyter load and checkpoint create/list pass.
+      Repeated launches and rollback pass. Hub revision 38 loads the new image. All 52 claims
+      and existing user-server identities and specifications match. The disposable fixture is
+      absent. All 4,904 main tests and 148 Dagster tests pass, with eight documented skips. See
+      the [closeout record](tmp/tasks/notebooks/checkpoint-access-2026-10-10.md).
 
 - [ ] Prevent recurrence of the InfluxDB idle-shard queue gauge defect. The current standby
       restart is recovery, not an engine patch. Verify an upstream fix or a tested patch that
@@ -398,47 +358,34 @@ work.
       worker. A guarded restart passed the natural watchdog. See the
       [recovery record](k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md).
 
-- [ ] Reconcile Map PostGIS extension definitions after verified recovery copies exist. The
+- [/] Reconcile Map PostGIS extension definitions after verified recovery copies exist. The
       running image has PostGIS 3.6.4 libraries, while the installed catalog definitions remain
       3.6.3. `postgis_full_version()` reports that core and topology definitions need an
       upgrade. Rehearse the extension update on a restored copy and verify map, Dagster, and
       archive consumers before changing production. Keep the replication bootstrap free of
       implicit extension upgrades.
 
-- [/] Share packet-permanent storage diagnostics through one standalone payload. Preserve the
-  common query, device filtering, output fields, and detailed renamed-device errors.
+- [x] Share packet-permanent storage diagnostics through one standalone payload. The common
+      query, exact device filter, output fields, and detailed renamed-device errors match
+      twenty-eight frozen original traces. Both selectors and the default run from stdin.
+      Existing integration refresh and snapshot-write requirements remain. The focused suite
+      passes 80 tests. The full aggregate and both reviews pass. See the
+      [consolidation record](tmp/tasks/sensors/packet-storage-payload-2026-10-10.md).
 
-- [ ] Make the collector-token maintenance helper resumable before reuse. Reconcile old/new
-      server and Secret states while keeping incomplete producers suspended. The September 10
-      cutover completed for both collectors; this is failure-recovery hardening for the helper
-      in `security/operations/credential_containment/rotate-collector-tokens.py`.
-
-- [x] Diagnose the combined credential inventory helper's remote timeouts before reuse. Close
-      the historical investigation by disposition with cause unknown. The combined helper
-      remains unqualified for reuse. Preserve partial inventory as incomplete and keep
-      collector recovery hardening open. See the
-      [closeout record](tmp/tasks/security/credential-inventory-closeout-2026-10-10.md) and
-      [script guidance](security/operations/credential_containment/README.md).
-
-- [x] Make the nightly payload installation test independent of live PyPI availability. Real
-      dependencies install into a fresh virtual environment from seven verified local wheels.
-      Both copied CLIs run through the installed interpreter. Changed wheel bytes fail before
-      installation. All 22 focused tests and the full lint, build, and test gate pass. The
-      production installer stays unchanged. See the
-      [validation record](tmp/tasks/storage/nightly-offline-install-2026-10-10.md).
-
-- [x] Resolve operational instance ConfigMap references from the active Deployment, with an
-      expected-name guard. Both consumers must agree before release work. Native read-only
-      checks accept West v2 and reject the old expected name. The focused tests, full lint,
-      build and test gate, and both review axes pass. See the
-      [selection record](tmp/tasks/storage/dagster-instance-selection-2026-10-10.md).
+- [x] Make the collector-token maintenance helper resumable before reuse. Reconcile all four
+      old/new server and Secret combinations while keeping incomplete producers suspended.
+      Preserve original schedule intent, guarded resource identities, and one verification Job
+      per plan. Local interruption and lost-reply tests pass. Repository lint and tests pass.
+      No live credential rotation runs. See the
+      [hardening record](tmp/tasks/security/collector-token-resume-2026-10-10.md).
 
 - [ ] Qualify alert-audit backup pruning when aged complete pairs exist. Keep 720 complete
       archive and receipt pairs per region. Preserve private permissions and object versions.
       The three scheduled writer-aware archives pass exact native restore. Both history queries
-      pass with unchanged deadlines. No aged pair is removed in this qualification. Keep key
-      escrow with the shared archive-key task, and production outage recovery with the
-      coordinated regional failover task. See the
+      pass with unchanged deadlines. No aged pair is removed in this qualification. A fresh
+      Secret readback decrypts all three retained regional archives. Keep production outage
+      recovery with the existing regional failover task. See the
+      [key qualification](tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md),
       [repair record](tmp/tasks/k8s/monitoring/alert-audit-history-repair-2026-10-10.md) and
       [fresh restore record](tmp/tasks/k8s/monitoring/alert-audit-fresh-restore-2026-10-10.md).
 
@@ -455,49 +402,25 @@ work.
       and database-backed readiness before deployment. Preserve the STAC read role and writer
       routing. The October 2 read recovery still uses upstream image version 6.3.1.
 
-- [ ] Diagnose repeated CVAT worker liveness timeouts. A direct annotation-worker probe passed
-      in 9.413 seconds against a ten-second limit. Check probe startup cost and current restart
-      rates before changing health limits.
+- [x] Close the historical CVAT worker liveness investigation. Current workers use a 60-second
+      limit, and a bounded annotation-worker probe passes in 8.703 seconds. Preserve existing
+      restart counts and unknown stop causes. Reopen for new probe timeouts or related restart
+      increases. See the
+      [investigation closeout](tmp/tasks/k8s/monitoring/cvat-investigations-closeout-2026-10-10.md).
 
-- [ ] Harden CVAT deployment checks for deleting legacy resources. Reject deletion before
+- [x] Harden CVAT deployment checks for deleting legacy resources. Reject deletion before
       selecting bootstrap or regional values. Document the resource inputs and return modes in
-      `yolo/cvat_postgres_deployment.py`. Review found these gaps after the West move.
-
-- [x] Diagnose the PurpleAir collector's October 5 21:20 Pacific failed attempt on
-      `k8s-chase-ci-02.calit2.optiputer.net`. Close the historical DNS investigation by
-      disposition, with cause unknown. Preserve the original failure and October 6 recurrence
-      evidence. October 10 natural collection reports a fresh 25-field sample accepted by both
-      sinks after ThingsBoard errors. Those sink failures are retained and do not prove DNS
-      recurrence. Collector settings, node exclusions, and normal admission rules stay
-      unchanged. Current node admission is unverified because direct node reads are denied.
-      Reopen for a current delivery blocker, data-integrity failure, or useful new DNS capture.
-      See the [closeout record](tmp/tasks/sensors/purpleair-dns-closeout-2026-10-10.md) and
-      [historical diagnosis](k8s/monitoring/incidents/2026-10-06-purpleair-dns-diagnosis.md).
+      `yolo/cvat_postgres_deployment.py`. Review found these gaps after the West move. All 34
+      focused tests and aggregate lint pass. Both review axes clear the guard. CVAT stays
+      paused. See the [guard record](tmp/tasks/yolo/cvat-deployment-guards-2026-10-10.md).
 
 ### Cleanup and Recovery
-
-- [x] Reconcile 63 links to retired files in CHANGELOG.md.bak. Keep the dated record intact.
-      Convert references to historical text or verified revision links, rather than restoring
-      retired code. The documentation move introduced no missing targets. See the
-      [documentation cleanup evidence](tmp/tasks/documentation-cleanup-2026-10-09.md).
-
-- [x] Let explicit prose rename mappings skip automatic rename inference. A 62-document move
-      caused several minutes of pairwise text comparisons before those mappings were used.
-      Preserve baseline scoring and verify ordinary unstaged rename discovery. The current
-      cleanup uses an isolated Git index with recorded renames.
 
 - [ ] Verify retirement of `thingsboard-native-postgres-3` after its node returns. The
       September 16 recovery preserved its Pod and both bound PVCs without cluster ownership.
       Keep its fence request and do not reuse its claims while its process state is unknown.
       Verify process stop, retained-object state, and continued native health before cleanup.
       Evidence: `/tmp/ihv-native-replica-retirement-20260916/`.
-
-- [x] Verify Central snapshot checks and metadata restores after maintenance. Actual reads, a
-      fresh snapshot, and isolated metadata startup pass on the existing Central claim.
-      Preserve all 192 historical snapshots outside normal retention. The three metadata
-      schedules resume after validation and review, with bounded delayed-start windows on the
-      frequent Jobs. Keep full-data parity and unavailable-writer fencing separate. See the
-      [qualification record](tmp/tasks/storage/influx-central-metadata-recovery-2026-10-10.md).
 
 - [/] Qualify the staged Central full backup before resuming its daily schedule. Preserve the
   existing full subtree. Job `influx-central-full-backup-20261010`, UID
@@ -510,26 +433,20 @@ work.
   `92ae6ddb-2573-4560-99b4-554f71dc054d`. Its restore container exits 1 because the full CLI
   inherits organization scope. A configuration correction passes syntax and server admission.
   Preserve the original attempt and wait for its terminal evidence before corrected execution.
-  Complete parity and verified evidence export remain open. The October 4 West valid-data
-  parity checks remain complete. See the
+  The corrected same-UID attempt reaches its fixed comparison deadline. All 37 completed
+  windows match, but complete parity remains open. All 78 raw evidence files pass recovered
+  hash and size checks. No replacement restore starts. Preserve historical full backups and
+  keep the daily schedule held. The October 4 West valid-data parity checks remain complete.
+  See the
   [qualification record](tmp/tasks/storage/influx-central-full-qualification-2026-10-10.md).
 
-- [x] Complete the remaining tenant checks from the September 14 Ceph incident. Close the
-      historical investigation by disposition. The OOM and Job creation gaps remain confirmed,
-      with cause unknown. Current daemon heartbeats, successful run reads, dead-man recovery,
-      and Central metadata checks provide separate application evidence. Keep full-backup
-      parity, retained Central Dagster history, and unavailable-writer isolation open. Preserve
-      claims and failed restart evidence. See the
-      [closeout record](tmp/tasks/k8s/monitoring/ceph-incident-closeout-2026-10-10.md).
-
-- [ ] Qualify the media-report queue's next successful S3 lock-prefix read. Fresh daemon
-      heartbeats retain `media_report_queue_sensor` read timeouts for
-      `IHV_UPLOAD/_coordination/media-inventory.lock.d/`. Preserve pending reports, source
-      objects, locks, and sensor cursors. Capture one successful sensor evaluation and its
-      queue result. If delivery remains blocked, select a concrete endpoint or transport
-      correction before retrying. Do not restart historical node or controller forensics. See
-      the
-      [current failure evidence](tmp/tasks/k8s/monitoring/ceph-incident-closeout-2026-10-10.md).
+- [x] Qualify the media-report queue's next successful S3 lock-prefix read. Eighteen natural
+      evaluations complete after the retained S3 timeouts. The latest reports zero admissions
+      after listing the lock prefix. Deployed source hashes match, and the original daemon Pod
+      identity is unchanged. No report, lock, cursor, source object, or service is changed by
+      this closeout. The timeout cause remains unknown. Reopen for current delivery or repeated
+      read failures. See the
+      [qualification record](tmp/tasks/k8s/monitoring/media-report-queue-read-2026-10-10.md).
 
 - [ ] Confirm that the old gateway process on `nautilus1.sox.net` has stopped, then remove Pod
       `thingsboard-native-gateway-55b4cbc68b-xdlvv`, stuck terminating since August 30. The
@@ -580,10 +497,17 @@ work.
   recovery. See the
   [paired checks](tmp/tasks/storage/west-compute-preference-2026-10-01.md#october-5-paired-file-recovery-checks).
 
-- [ ] Reconcile retained Central Dagster history against the recovered West and East copies.
-      Obtain an authoritative Central inventory when that storage is accessible. Identify any
-      historical outputs or logs absent from West, recover them without overwriting current
-      files, and verify counts and content before claiming full legacy completeness.
+- [/] Reconcile retained Central Dagster history against the recovered West and East copies.
+  The October 10 read-only reader mounts all three original claims. Its first attempt exits 1
+  on a nonregular entry. The corrected original Job fails at its fixed 750-second deadline with
+  zero retries. A verified partial prefix retains 8,239 Central metadata records. No complete
+  inventory, safe destination containment, or content parity qualifies. Preserve all current
+  files and claims. Defer further reads until a bounded complete method is ready. Do not
+  restart either reader or begin a node investigation from this result. Obtain complete Central
+  coverage, identify historical outputs or logs absent from current copies, recover them
+  without overwriting current files, and verify counts and content before claiming full legacy
+  completeness. See the
+  [inventory record](tmp/tasks/storage/central-dagster-history-2026-10-10.md).
 
 - [ ] Recover CVAT ClickHouse through tenant-owned controls. Its Pod has been stuck terminating
       since September 30 on an unavailable Humboldt node. Node-list access confirms its Ready
@@ -611,31 +535,16 @@ work.
       retained history expires. Target independent copies in other accessible regions. Exclude
       replication mechanisms that require administrator setup.
 
-- [ ] **SKIP FOR NOW** Recover the two missing March 25 M3M D videos before moving their source
-      folders.
-  - [ ] Obtain an owner-side Nextcloud deleted-files check or another original backup for
-        `DJI_202603251241_001` and `DJI_202603251254_002`. The current account cannot read the
-        shared-folder owner's trash.
-  - [ ] Verify complete video bytes and reconcile the second set's four-part upload before
-        clearing either integrity hold. Preserve the existing chunks and folders meanwhile. See
-        `MARCH25_VIDEO_RECOVERY_AUDIT.md`.
-
-- [x] Qualify the next natural East Dagster backup after the October 8 recovery. The October 9
-      UTC scheduler Job completed with 93,338 matching files and zero differences. Fresh
-      readback confirms the 16,275,523-byte receipt, its SHA-256, the matching success marker,
-      and no incoming receipt. The three CronJob alert evaluations are healthy and inactive.
-      The 18-hour deadline and full comparison remain unchanged. See the
-      [recovery record](k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md).
-
-- [ ] Review the East Dagster backup's scoped `k8s-chase-ci-07.calit2.optiputer.net` exclusion
-      by October 15. The node became NotReady and evicted the first recovery reader. A later
-      natural success on another node does not qualify this excluded node. Preserve the
-      exclusion until the original path passes.
-
-- [ ] Qualify reference PDF extraction coverage after the October 8 checkpoint recovery. All
-      744 entries and all 734 indexed document IDs passed readback. Ten PDFs produced no text
-      chunks, and one PDF logged a first-page font extraction error. Preserve the source PDFs.
-      Test a parser fallback or OCR on copies before reindexing affected inputs. Compare the
-      15-point count difference with a retained earlier snapshot. Verify the resulting chunks
-      and checkpoint. See the
-      [recovery record](k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md).
+- [/] Qualify reference PDF extraction coverage after the October 8 checkpoint recovery. All
+  744 entries and all 734 indexed document IDs passed readback. Ten PDFs produced no text
+  chunks, and one PDF logged a first-page font extraction error. Preserve the source PDFs. Test
+  a parser fallback or OCR on copies before reindexing affected inputs. Compare the 15-point
+  count difference with a retained earlier snapshot. Verify the resulting chunks and
+  checkpoint. See the
+  [recovery record](k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md). The
+  [copy qualification](tmp/tasks/mcp/reference-extraction-2026-10-10.md) recovers the font page
+  locally and tests OCR on all ten zero-chunk inputs. Reject noisy drawing OCR. Native image
+  acceptance, affected-input reindexing, and checkpoint readback remain open. The first build
+  reaches its fixed deadline without verified publication. Preserve that result and resume only
+  with a bounded native publication method. The retained earlier snapshot comparison reconciles
+  37 removed IDs and 22 added IDs.

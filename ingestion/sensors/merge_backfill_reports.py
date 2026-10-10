@@ -40,7 +40,7 @@ def main() -> int:
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("sensors/chirpstack/reconciliation/postgres-sensor-backfill.json"),
+        default=Path("tmp/tasks/sensors/chirpstack/evidence/postgres-sensor-backfill.json"),
     )
     args = parser.parse_args()
     repository: SensorRepository | None = None

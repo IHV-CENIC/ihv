@@ -59,3 +59,33 @@ controllers, routing, claims, and source versions afterward.
 The [October 9 record](../../tmp/tasks/storage/recovery/cvat-cloud-recovery-2026-10-09.md)
 records the qualified point and remaining gates. A copy receipt keeps
 `applicationRestoreQualified` false. Application evidence belongs to the separate drill record.
+
+## Bounded Central read retries
+
+Central read self-redirects can interrupt a complete copy. The CLI retries only an HTTP 302
+whose Location exactly matches the request URL on Central over HTTPS. It permits three attempts
+for bucket versioning, object HEAD, exact-version GET, and exact-version ACL reads. Delays are
+0.25 and 0.5 seconds. The retry disables SDK region discovery for that matched request. It does
+not send a request to the redirect target. Other regions, failures, and write operations keep
+their existing SDK policy.
+
+The copy must still verify every source and destination byte, version, private ACL, and
+anonymous denial. A retry does not qualify a copy. Preserve partial objects after failure.
+Resume only from the exact retained inventory or a newly coordinated recovery point.
+
+## Uncertain Central writes
+
+Publication uses private conditional PUT calls to names fixed by complete content hashes. After
+a Central PUT reports HTTP 302, the publisher reads current metadata for the destination. A
+retained version must pass complete byte, version, ACL, and anonymous-denial checks before
+acceptance. It does not infer a committed write from the failed response.
+
+If the name is absent, it can rewind the verified body and repeat the conditional PUT. The
+application permits at most three PUT calls and four metadata checks for that name. The
+existing SDK request budget still applies to each call. Retry delays are 0.25 and 0.5 seconds.
+Other failures stop. Different regions get no new application retry.
+
+Existing object and receipt versions require the same complete checks before reuse. The
+publisher checks the receipt only after every selected object passes. The ten-minute process
+deadline bounds the whole copy. This recovery policy preserves all objects, versions,
+production references, and schedules.

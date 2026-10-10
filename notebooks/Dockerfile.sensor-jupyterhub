@@ -6,17 +6,19 @@ USER ${NB_UID}
 RUN python -m pip install --no-cache-dir \
       "influxdb-client==1.50.0" \
       "pandas==3.0.5" \
-      "openpyxl==3.1.5"
+      "openpyxl==3.1.5" \
+      "polars==2.0.0"
 
 USER root
 
 COPY sensors /opt/ihv/sensors
 COPY common /opt/ihv/common
 COPY notebooks/sensor-notebooks/influx-sensor-export.ipynb /opt/ihv/notebooks/sensor-notebooks/influx-sensor-export.ipynb
+COPY notebooks/sensor-notebooks/sensor-data-analysis.ipynb /opt/ihv/notebooks/sensor-notebooks/sensor-data-analysis.ipynb
 COPY notebooks/start-sensor-notebook.sh /usr/local/bin/start-ihv-sensor-notebook
 RUN chmod 0755 /usr/local/bin/start-ihv-sensor-notebook && \
     PYTHONPATH=/opt/ihv python -c \
-      "import sensors.influxdb.sensor_export; import nbclient; import openpyxl"
+      "import sensors.influxdb.sensor_export; import sensors.influxdb.sensor_csv_analysis; import nbclient; import openpyxl"
 
 ENV NOTEBOOK_REPO_ROOT=/opt/ihv
 ENV IHV_SENSOR_EXPORT_DIR=/home/jovyan/sensor-exports

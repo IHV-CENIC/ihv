@@ -109,3 +109,12 @@ Evidence is in
 includes the immutable slice baseline, exact-version receipts, member and transfer hashes,
 Central redirect probes, API proofs, cleanup records, and production comparisons. Private
 database files, credentials, and frame files remain outside Git.
+
+## October 10 investigation disposition
+
+The
+[October 10 investigation closeout](../../k8s/monitoring/cvat-investigations-closeout-2026-10-10.md)
+archives further speculative reproduction after the accepted restore checks. It retains both
+traces and their unknown cause. Reopen for associated request failures or current production
+impact. This is investigation closure, not a backend repair or proof of conditional-response
+correctness.

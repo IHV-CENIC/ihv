@@ -1,0 +1,1448 @@
+{
+  "schema": 1,
+  "date": "2026-10-10",
+  "records": [
+    {
+      "originalPath": "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
+      "retainedPath": "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
+      "originalSha256": "753a216e17db16a3b0e9625108f4b3566ff11d1432c1588a1015ff1e049d7c42",
+      "retainedSha256": "753a216e17db16a3b0e9625108f4b3566ff11d1432c1588a1015ff1e049d7c42",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "k8s/monitoring/incidents/2026-10-04-influx-valid-parity.json",
+      "retainedPath": "tmp/tasks/k8s/monitoring/evidence/2026-10-04-influx-valid-parity.json",
+      "originalSha256": "d29695e7224470c39363bd222e227b4573bf503afbd17b6b556892c8a9860b68",
+      "retainedSha256": "d29695e7224470c39363bd222e227b4573bf503afbd17b6b556892c8a9860b68",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "k8s/monitoring/incidents/2026-10-05-admin-assistance.txt",
+      "retainedPath": "tmp/tasks/k8s/monitoring/evidence/2026-10-05-admin-assistance.txt",
+      "originalSha256": "88b93c18420d437ff089a0ac6ac3639e1af70fa52ced8e7aea219e4e2d67e41a",
+      "retainedSha256": "88b93c18420d437ff089a0ac6ac3639e1af70fa52ced8e7aea219e4e2d67e41a",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "k8s/monitoring/incidents/2026-10-05-node-review.json",
+      "retainedPath": "tmp/tasks/k8s/monitoring/evidence/2026-10-05-node-review.json",
+      "originalSha256": "54ecb491050f4cb3bcdab1c89252689a071faec1bdcb1853a0108126fc335ab6",
+      "retainedSha256": "54ecb491050f4cb3bcdab1c89252689a071faec1bdcb1853a0108126fc335ab6",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "k8s/monitoring/incidents/2026-10-05-purpleair-node-review.json",
+      "retainedPath": "tmp/tasks/k8s/monitoring/evidence/2026-10-05-purpleair-node-review.json",
+      "originalSha256": "b742b14e47c3979ab7de8453c5d6e1692c4107f2a42d3889144dbda0c1875aef",
+      "retainedSha256": "b742b14e47c3979ab7de8453c5d6e1692c4107f2a42d3889144dbda0c1875aef",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "k8s/monitoring/incidents/2026-10-05-shore-backup-review.json",
+      "retainedPath": "tmp/tasks/k8s/monitoring/evidence/2026-10-05-shore-backup-review.json",
+      "originalSha256": "690d23ae864d1b059d0a89883ad51adb8a6bba8fd4e81fa8c4b606aa7a5e9677",
+      "retainedSha256": "690d23ae864d1b059d0a89883ad51adb8a6bba8fd4e81fa8c4b606aa7a5e9677",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+      "retainedPath": "tmp/tasks/k8s/monitoring/evidence/2026-10-05-tenant-node-review.json",
+      "originalSha256": "2d7adcf0ff2fbd8e03702cb9c83cd6c426e5209072607eb6f48ef8335080be78",
+      "retainedSha256": "2d7adcf0ff2fbd8e03702cb9c83cd6c426e5209072607eb6f48ef8335080be78",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "k8s/monitoring/incidents/2026-10-06-flux-reader-release.json",
+      "retainedPath": "tmp/tasks/k8s/monitoring/evidence/2026-10-06-flux-reader-release.json",
+      "originalSha256": "aa1c61bc4a444c7a009118aea34ba84376d1fc0b5e1b616ea11c2a9d0905eb4e",
+      "retainedSha256": "aa1c61bc4a444c7a009118aea34ba84376d1fc0b5e1b616ea11c2a9d0905eb4e",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "k8s/monitoring/incidents/2026-10-06-purpleair-dns-diagnosis.json",
+      "retainedPath": "tmp/tasks/k8s/monitoring/evidence/2026-10-06-purpleair-dns-diagnosis.json",
+      "originalSha256": "4365a8e5106c6344783d45048e9427c79db37d23303a2720b4bc112c92c7d400",
+      "retainedSha256": "4365a8e5106c6344783d45048e9427c79db37d23303a2720b4bc112c92c7d400",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "k8s/monitoring/incidents/2026-10-06-purpleair-startup-failure.json",
+      "retainedPath": "tmp/tasks/k8s/monitoring/evidence/2026-10-06-purpleair-startup-failure.json",
+      "originalSha256": "df931499b27644ab07a21c7e119dad73f4e1706193c9a58e2e18136d23e09c02",
+      "retainedSha256": "df931499b27644ab07a21c7e119dad73f4e1706193c9a58e2e18136d23e09c02",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "security/reconciliation/local-runtime-audit.json",
+      "retainedPath": "tmp/tasks/security/evidence/local-runtime-audit.json",
+      "originalSha256": "d9749b307a5f6c9ee16443918f69735679787291419c2166db0f1d3c56170fe0",
+      "retainedSha256": "d9749b307a5f6c9ee16443918f69735679787291419c2166db0f1d3c56170fe0",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "security/reconciliation/public-write-access-audit.json",
+      "retainedPath": "tmp/tasks/security/evidence/public-write-access-audit.json",
+      "originalSha256": "e79e81840b41d5abf2db09363ea7e5e476694d66463c37ef177e7aae8062b725",
+      "retainedSha256": "e79e81840b41d5abf2db09363ea7e5e476694d66463c37ef177e7aae8062b725",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/2026-09-09-packet-processing-defects.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/2026-09-09-packet-processing-defects.json",
+      "originalSha256": "81f26f06b65addeddc258d6a015c165aa0001890707077028f907b9bbde4c76b",
+      "retainedSha256": "81f26f06b65addeddc258d6a015c165aa0001890707077028f907b9bbde4c76b",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/2026-09-09-packet-processing-repairs.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/2026-09-09-packet-processing-repairs.json",
+      "originalSha256": "1ebc6655bfadcc968180f0010762e2305744b2c20dd00d22d681c2c565d1fa60",
+      "retainedSha256": "1ebc6655bfadcc968180f0010762e2305744b2c20dd00d22d681c2c565d1fa60",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/2026-09-09-sensor-rf-attribution.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/2026-09-09-sensor-rf-attribution.json",
+      "originalSha256": "2d28a72377dc138b856a49416f40e7d21f920b83afa08606ea7d5be6e8e7192b",
+      "retainedSha256": "2d28a72377dc138b856a49416f40e7d21f920b83afa08606ea7d5be6e8e7192b",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/2026-09-09-sensor-rf-summary.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/2026-09-09-sensor-rf-summary.json",
+      "originalSha256": "1f54b2cfc3815dd04fd1d355d04d10ffde096c7e0d0c1c87bc268c8c3831b9ce",
+      "retainedSha256": "1f54b2cfc3815dd04fd1d355d04d10ffde096c7e0d0c1c87bc268c8c3831b9ce",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/apogee-uv-codec-rollout.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/apogee-uv-codec-rollout.json",
+      "originalSha256": "cbccd5c07bce04a2f1fd1ec69fa80338c99a7559afb36877b0dfea50576b208d",
+      "retainedSha256": "cbccd5c07bce04a2f1fd1ec69fa80338c99a7559afb36877b0dfea50576b208d",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/apogee-uv-runtime-audit.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/apogee-uv-runtime-audit.json",
+      "originalSha256": "67831203212245571346c8f67e853d0db784a88d8475a8a987c5d6a4aaef357f",
+      "retainedSha256": "67831203212245571346c8f67e853d0db784a88d8475a8a987c5d6a4aaef357f",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/atmos41-influx-auth-gap.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/atmos41-influx-auth-gap.json",
+      "originalSha256": "7363591e13e9761597892865d14f626c320ca4302dd280325abde11b13e105f9",
+      "retainedSha256": "7363591e13e9761597892865d14f626c320ca4302dd280325abde11b13e105f9",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/atmos41-influx-payload-backfill.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/atmos41-influx-payload-backfill.json",
+      "originalSha256": "d9f5c1a2e20dfb538481dc5b1ea35867a94ed5341dd28a3ed4d9f84c14fdcc07",
+      "retainedSha256": "d9f5c1a2e20dfb538481dc5b1ea35867a94ed5341dd28a3ed4d9f84c14fdcc07",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/chirpstack-upgrade.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/chirpstack-upgrade.json",
+      "originalSha256": "bf6304947a799a1b90a92c83589cb62907f03e5eeed7482d21743ead0da7b149",
+      "retainedSha256": "bf6304947a799a1b90a92c83589cb62907f03e5eeed7482d21743ead0da7b149",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/dragino-codec-originals-2026-09-30.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/dragino-codec-originals-2026-09-30.json",
+      "originalSha256": "7e15f61e5ca1d783edb324b0cc783e5ceafcce7b3cb00952af9c9b0cb8ab3860",
+      "retainedSha256": "7e15f61e5ca1d783edb324b0cc783e5ceafcce7b3cb00952af9c9b0cb8ab3860",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/dragino-codec-safety-before.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/dragino-codec-safety-before.json",
+      "originalSha256": "c543ff716e8e8eee34eb3943367574e4b7e47beb7dbcefc72601e62ce85fb607",
+      "retainedSha256": "c543ff716e8e8eee34eb3943367574e4b7e47beb7dbcefc72601e62ce85fb607",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/dragino-codec-safety-rollout.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/dragino-codec-safety-rollout.json",
+      "originalSha256": "2e3d8b391d43a850c0d7bcdb63908834c2d87706c41b8b77a778c7e3bef4b792",
+      "retainedSha256": "2e3d8b391d43a850c0d7bcdb63908834c2d87706c41b8b77a778c7e3bef4b792",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/dragino-codec-timestamp-apply-2026-09-30.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/dragino-codec-timestamp-apply-2026-09-30.json",
+      "originalSha256": "9be9fda36a6a612e6323cc0066e63cc64f1fe308917c111169531e4093f11f84",
+      "retainedSha256": "9be9fda36a6a612e6323cc0066e63cc64f1fe308917c111169531e4093f11f84",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/dragino-codec-timestamp-dryrun-2026-09-30.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/dragino-codec-timestamp-dryrun-2026-09-30.json",
+      "originalSha256": "192e706c5109f2abe6eba9d97cf2cf293d291bec2d816b8b8ff4f9cb9de24fad",
+      "retainedSha256": "192e706c5109f2abe6eba9d97cf2cf293d291bec2d816b8b8ff4f9cb9de24fad",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/dragino-codec-timestamp-readback-2026-09-30.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/dragino-codec-timestamp-readback-2026-09-30.json",
+      "originalSha256": "3aeaf3542e5984dee4bc4836e76ffa102215c753eaf1c3238608eebe9e0868cf",
+      "retainedSha256": "3aeaf3542e5984dee4bc4836e76ffa102215c753eaf1c3238608eebe9e0868cf",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/dragino-datalog-rollout.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/dragino-datalog-rollout.json",
+      "originalSha256": "b6bd086db7f0abb9a7b0b221d0ef455dfdda080ffe3cc7ee7931722e7f324ae5",
+      "retainedSha256": "b6bd086db7f0abb9a7b0b221d0ef455dfdda080ffe3cc7ee7931722e7f324ae5",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/dragino-numeric-influx-rebuild.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/dragino-numeric-influx-rebuild.json",
+      "originalSha256": "a041821e431e82e91fd7b530d3859ac39a27032e1854093632474d6e3f7b61f6",
+      "retainedSha256": "a041821e431e82e91fd7b530d3859ac39a27032e1854093632474d6e3f7b61f6",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/em300-di-audit.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/em300-di-audit.json",
+      "originalSha256": "d8690d9e40e34cbbf83b3b8e877c1c63946db2e6257bb13a141eccde30778b97",
+      "retainedSha256": "d8690d9e40e34cbbf83b3b8e877c1c63946db2e6257bb13a141eccde30778b97",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/em300-di-profile-before.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/em300-di-profile-before.json",
+      "originalSha256": "a07f158b597a47ebae14ff99c61ffc095c89f1fd7aae6b8c84430e9d367494c8",
+      "retainedSha256": "a07f158b597a47ebae14ff99c61ffc095c89f1fd7aae6b8c84430e9d367494c8",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/em300-di-profile-rollout.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/em300-di-profile-rollout.json",
+      "originalSha256": "6f3d1622eb73b0df85c898a93cb78f5fd7389e0bc1ff0d144df9fc7d54ec791f",
+      "retainedSha256": "6f3d1622eb73b0df85c898a93cb78f5fd7389e0bc1ff0d144df9fc7d54ec791f",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/em300-di-source-admin-verification.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/em300-di-source-admin-verification.json",
+      "originalSha256": "dbc736a16eb245b29acd3cc83ff0212e6d47c1f0f5b94ea671818f4d3cdb439c",
+      "retainedSha256": "dbc736a16eb245b29acd3cc83ff0212e6d47c1f0f5b94ea671818f4d3cdb439c",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/em500-co2-1-history-proof.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-1-history-proof.json",
+      "originalSha256": "d63fffe89610ffba6e11f79a7429dd4dad5baaf0e632573a7ba21aaf980e40c2",
+      "retainedSha256": "d63fffe89610ffba6e11f79a7429dd4dad5baaf0e632573a7ba21aaf980e40c2",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/em500-co2-dr2-extension-apply.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-extension-apply.json",
+      "originalSha256": "6176feff0d6d5c41b7fcc498c580ffc9d30ff4350bb2c57f8b1f119d0f79140d",
+      "retainedSha256": "6176feff0d6d5c41b7fcc498c580ffc9d30ff4350bb2c57f8b1f119d0f79140d",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/em500-co2-dr2-extension-rf-audit.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-extension-rf-audit.json",
+      "originalSha256": "611b14d40d7a40670d1f460c6ea27b02d8f43039e650c8f243f051a44adf459d",
+      "retainedSha256": "611b14d40d7a40670d1f460c6ea27b02d8f43039e650c8f243f051a44adf459d",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/em500-co2-dr2-extension-runtime.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-extension-runtime.json",
+      "originalSha256": "1c6f58d35de83da07e2022dae00192ae67f8a711ca87c7d11ce9f713dc9f9e16",
+      "retainedSha256": "1c6f58d35de83da07e2022dae00192ae67f8a711ca87c7d11ce9f713dc9f9e16",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/em500-co2-dr2-profile-reconciliation.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-profile-reconciliation.json",
+      "originalSha256": "1939dc2e700247e7b15b92b79caa4cf39669a6369d602982595e4699e7f711e6",
+      "retainedSha256": "1939dc2e700247e7b15b92b79caa4cf39669a6369d602982595e4699e7f711e6",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/em500-co2-history-integrity.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-history-integrity.json",
+      "originalSha256": "81787c5685fc1b04bb32d73a541e805742d4fb02f0256b9a8e96e613965ea048",
+      "retainedSha256": "81787c5685fc1b04bb32d73a541e805742d4fb02f0256b9a8e96e613965ea048",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/em500-co2-local-history-verification.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-local-history-verification.json",
+      "originalSha256": "768858eeb00bb81ac4e9db4ab0092e434b16a42aebcd4d1474ed4f9d7dfa1790",
+      "retainedSha256": "768858eeb00bb81ac4e9db4ab0092e434b16a42aebcd4d1474ed4f9d7dfa1790",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/em500-co2-rf-pilot-audit.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-rf-pilot-audit.json",
+      "originalSha256": "35605969da3a9d7c400d0312df36513e59e9996084ff6b47acf29ccbffe82182",
+      "retainedSha256": "35605969da3a9d7c400d0312df36513e59e9996084ff6b47acf29ccbffe82182",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/em500-co2-status-readback.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-status-readback.json",
+      "originalSha256": "21668a43a2be8c943e738da412ed27aa978db6d29de0b1db2fc70c42881d8b8d",
+      "retainedSha256": "21668a43a2be8c943e738da412ed27aa978db6d29de0b1db2fc70c42881d8b8d",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/em500-co2-toolbox-calibration.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-toolbox-calibration.json",
+      "originalSha256": "e69e114584cb49e4dd966b2881b6bb2f53fecab07b3d3ecd644511aece696fd1",
+      "retainedSha256": "e69e114584cb49e4dd966b2881b6bb2f53fecab07b3d3ecd644511aece696fd1",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/em500-pp-profile-before.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/em500-pp-profile-before.json",
+      "originalSha256": "11e56a4ec20de17d821f459e4bf753c3bff4e92fe3e47f6b40d851c0e794c7ee",
+      "retainedSha256": "11e56a4ec20de17d821f459e4bf753c3bff4e92fe3e47f6b40d851c0e794c7ee",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/em500-pp-profile-rollout.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/em500-pp-profile-rollout.json",
+      "originalSha256": "ad916765cf01b818785aa81ba9bcc849af3f5cdcab5d15b8be26e52758ddd4d2",
+      "retainedSha256": "ad916765cf01b818785aa81ba9bcc849af3f5cdcab5d15b8be26e52758ddd4d2",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/em500-pp-runtime-audit.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/em500-pp-runtime-audit.json",
+      "originalSha256": "202fb3d1cfebae35b6157441a9a70366643a89c1952217a188f426bdbf0771ba",
+      "retainedSha256": "202fb3d1cfebae35b6157441a9a70366643a89c1952217a188f426bdbf0771ba",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/influx-device-replica-replay.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/influx-device-replica-replay.json",
+      "originalSha256": "0350598b21f0c76776941b7187ccb53dcd44734cee988f0052811e51b03564b1",
+      "retainedSha256": "0350598b21f0c76776941b7187ccb53dcd44734cee988f0052811e51b03564b1",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/influx-standby-missing-frames-2026-08-03_17.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/influx-standby-missing-frames-2026-08-03_17.json",
+      "originalSha256": "2b9d9fdce94d1b9f0da3a99e56142c3e0a20b569a6f8dd96eba3ad7edf0c730a",
+      "retainedSha256": "2b9d9fdce94d1b9f0da3a99e56142c3e0a20b569a6f8dd96eba3ad7edf0c730a",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/influx-standby-primary-fcnt-2026-08-15_16.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/influx-standby-primary-fcnt-2026-08-15_16.json",
+      "originalSha256": "525f9c6e752f9dad3fd7289025002431b388234d370457d79ff021d9c359e594",
+      "retainedSha256": "525f9c6e752f9dad3fd7289025002431b388234d370457d79ff021d9c359e594",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/influx-standby-valid-repair-2026-09-29.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/influx-standby-valid-repair-2026-09-29.json",
+      "originalSha256": "9d52a0d3446e88726d5757c113287735978cbb9b7347acd7abd0876594230277",
+      "retainedSha256": "9d52a0d3446e88726d5757c113287735978cbb9b7347acd7abd0876594230277",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/influx-standby-valid-repair-plan-2026-08-15_16.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/influx-standby-valid-repair-plan-2026-08-15_16.json",
+      "originalSha256": "41073aa395ca9e219e62e1a0a430160768a6e65551501e0f90f91316af3cfbaa",
+      "retainedSha256": "41073aa395ca9e219e62e1a0a430160768a6e65551501e0f90f91316af3cfbaa",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/influxdb-live-recovery.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/influxdb-live-recovery.json",
+      "originalSha256": "fe15b4e143aa6b6efd89d66d683f982e06dfec393214482d9d656ad9ec166383",
+      "retainedSha256": "fe15b4e143aa6b6efd89d66d683f982e06dfec393214482d9d656ad9ec166383",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/influxdb-token-creation-attempt.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/influxdb-token-creation-attempt.json",
+      "originalSha256": "f17358f0791bdcca22bbfeda810083de5b7d2736e2bdd2e631d86954febb2c58",
+      "retainedSha256": "f17358f0791bdcca22bbfeda810083de5b7d2736e2bdd2e631d86954febb2c58",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/influxdb-token-recovery.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/influxdb-token-recovery.json",
+      "originalSha256": "fd51c7fd83ba3bcb69f267590c401702f20f1a33460f24e1da8a612b4931750c",
+      "retainedSha256": "fd51c7fd83ba3bcb69f267590c401702f20f1a33460f24e1da8a612b4931750c",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/local-archive-dragino-guard-rollout-2026-09-30.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/local-archive-dragino-guard-rollout-2026-09-30.json",
+      "originalSha256": "2d448830214b6a7dce069f5064d2e47a7f3c4731e93c16f79cb53c89c60110d7",
+      "retainedSha256": "2d448830214b6a7dce069f5064d2e47a7f3c4731e93c16f79cb53c89c60110d7",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/local-archive-rollout.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/local-archive-rollout.json",
+      "originalSha256": "25aa1c2ba2c002d33b24ca63680aac6f50ca8e7392f9d8452e70fc33405aa70e",
+      "retainedSha256": "25aa1c2ba2c002d33b24ca63680aac6f50ca8e7392f9d8452e70fc33405aa70e",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/local-archive-sink-parity.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/local-archive-sink-parity.json",
+      "originalSha256": "03f7359aaf1c24a16759ef92e376a319ae8fac448ddf23ec803d06f267a53379",
+      "retainedSha256": "03f7359aaf1c24a16759ef92e376a319ae8fac448ddf23ec803d06f267a53379",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/lorawan-fleet-rf-audit.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/lorawan-fleet-rf-audit.json",
+      "originalSha256": "f33154a976ec9ab5ea2c2c577563cd7a88974679fec016464ab36cc527e82203",
+      "retainedSha256": "f33154a976ec9ab5ea2c2c577563cd7a88974679fec016464ab36cc527e82203",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/milesight-fleet-history-proof.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/milesight-fleet-history-proof.json",
+      "originalSha256": "e13ff76d48222c5d9565f26edf15877293ac691ddedcd4c3c1fd0b153643fac1",
+      "retainedSha256": "e13ff76d48222c5d9565f26edf15877293ac691ddedcd4c3c1fd0b153643fac1",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/milesight-reliability-rollout.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/milesight-reliability-rollout.json",
+      "originalSha256": "739aaa7509606e86fb409e5733e230b832bb57834bb4cc76f51faf3d31387f37",
+      "retainedSha256": "739aaa7509606e86fb409e5733e230b832bb57834bb4cc76f51faf3d31387f37",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/postgres-sensor-backfill.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/postgres-sensor-backfill.json",
+      "originalSha256": "79b8078cc0e583c26aeef223fd1472beb849f3ec81c2103ec7fe3ee336e1209c",
+      "retainedSha256": "79b8078cc0e583c26aeef223fd1472beb849f3ec81c2103ec7fe3ee336e1209c",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/postgres-sensor-rollout.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/postgres-sensor-rollout.json",
+      "originalSha256": "7711f14b428960d17d0a8a804c079f9ab56af7ba53c08be4e59cd2c11184500b",
+      "retainedSha256": "7711f14b428960d17d0a8a804c079f9ab56af7ba53c08be4e59cd2c11184500b",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/se01-candidate-write-2026-09-30.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/se01-candidate-write-2026-09-30.json",
+      "originalSha256": "893ddf0b3c7172c7dab6169b96e97c488630f1436dae4e5055ea23bd94fc35b4",
+      "retainedSha256": "893ddf0b3c7172c7dab6169b96e97c488630f1436dae4e5055ea23bd94fc35b4",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/se01-fport3-archive-audit-2026-09-29.md",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/se01-fport3-archive-audit-2026-09-29.md",
+      "originalSha256": "2227a987b172bdf5eea54b0b5217c386fab9a9b97d6539680ce6cdd50d939d9b",
+      "retainedSha256": "c8a8f1954fa6dfef1e405b6c189b2813a92f5eb3dee3a20bed2034a55433c757",
+      "bytesPreserved": false
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/se01-fport3-canonical-sample-2026-09-29.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/se01-fport3-canonical-sample-2026-09-29.json",
+      "originalSha256": "c9ff587ae0375e7e6da11b17f95ef4b5489c52d025cf4b16d7ac9c585657b261",
+      "retainedSha256": "c9ff587ae0375e7e6da11b17f95ef4b5489c52d025cf4b16d7ac9c585657b261",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/se01-live-profile-retained-frame-readback-2026-09-30.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/se01-live-profile-retained-frame-readback-2026-09-30.json",
+      "originalSha256": "15400cc5a8e92b5cfcff46f6cb86b5f89cd8e13523819e4d4fd1a4550c28c834",
+      "retainedSha256": "15400cc5a8e92b5cfcff46f6cb86b5f89cd8e13523819e4d4fd1a4550c28c834",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/se01-replay-plan-2026-09-30.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/se01-replay-plan-2026-09-30.json",
+      "originalSha256": "624a402d4f5395b32da926b6136fa743f63c339691f99777b6d8a2f83ced4e6a",
+      "retainedSha256": "624a402d4f5395b32da926b6136fa743f63c339691f99777b6d8a2f83ced4e6a",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/sensor-delivery-audit.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/sensor-delivery-audit.json",
+      "originalSha256": "94f1615e07eaa06d2bb2f663f8753a697c4fc98a6fd38a27497d8500bf45187d",
+      "retainedSha256": "94f1615e07eaa06d2bb2f663f8753a697c4fc98a6fd38a27497d8500bf45187d",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/sensor-store-parity.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/sensor-store-parity.json",
+      "originalSha256": "20c7b0f0ceb432dbd6b93ac23536dcd3829046f602b841f2a8ebf378f791e11a",
+      "retainedSha256": "20c7b0f0ceb432dbd6b93ac23536dcd3829046f602b841f2a8ebf378f791e11a",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/sensor-store-payload-mismatch-classification.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/sensor-store-payload-mismatch-classification.json",
+      "originalSha256": "01d8afea2bc72049ab9359dbd956c40572828df9fea6cc2c75cec69d9e6f6d97",
+      "retainedSha256": "01d8afea2bc72049ab9359dbd956c40572828df9fea6cc2c75cec69d9e6f6d97",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/sensor-store-uv-a-postgres-repair-apply.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/sensor-store-uv-a-postgres-repair-apply.json",
+      "originalSha256": "e0a721065b9e5a07e7f1871235b9080a77858ffad6ce64008902720c2c252ea3",
+      "retainedSha256": "e0a721065b9e5a07e7f1871235b9080a77858ffad6ce64008902720c2c252ea3",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/sensor-store-uv-a-postgres-repair-plan.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/sensor-store-uv-a-postgres-repair-plan.json",
+      "originalSha256": "f5eff875efa9074a6eaf2691dc5c9ea1f52d6bcfa398d4f6394f03c947bc7fa4",
+      "retainedSha256": "f5eff875efa9074a6eaf2691dc5c9ea1f52d6bcfa398d4f6394f03c947bc7fa4",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/sensor-store-uv-a-postgres-repair-verification.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/sensor-store-uv-a-postgres-repair-verification.json",
+      "originalSha256": "73c48b57b78060ed996b107c75247206e2dadcd3a23195f5379fff3566cc16c0",
+      "retainedSha256": "73c48b57b78060ed996b107c75247206e2dadcd3a23195f5379fff3566cc16c0",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/chirpstack/reconciliation/thingsboard-fleet-influx-backfill.json",
+      "retainedPath": "tmp/tasks/sensors/chirpstack/evidence/thingsboard-fleet-influx-backfill.json",
+      "originalSha256": "0466178d747d071c70715aaa61ea00b2daf6314383d526289c9c51fab38a838c",
+      "retainedSha256": "0466178d747d071c70715aaa61ea00b2daf6314383d526289c9c51fab38a838c",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/documents/delta-pzlx1002.pdf",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/documents/delta-pzlx1002.pdf",
+      "originalSha256": "6353f2cce68e83646e1096453101f79008e548c2397dd3b305107ef38569756f",
+      "retainedSha256": "6353f2cce68e83646e1096453101f79008e548c2397dd3b305107ef38569756f",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/documents/dragino-gateway-comparison.pdf",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/documents/dragino-gateway-comparison.pdf",
+      "originalSha256": "87182d810bb9c12579e35fdb0b9959eb1134b273de84b67a9c0587b1a18fdc25",
+      "retainedSha256": "87182d810bb9c12579e35fdb0b9959eb1134b273de84b67a9c0587b1a18fdc25",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/documents/ec25-pinout.pdf",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/documents/ec25-pinout.pdf",
+      "originalSha256": "e7bb92af60ad8302f8d98dde91bb90ab3f2e1fb664e0b0cf78f61caa54789350",
+      "retainedSha256": "e7bb92af60ad8302f8d98dde91bb90ab3f2e1fb664e0b0cf78f61caa54789350",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/documents/ec25-pinout.txt",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/documents/ec25-pinout.txt",
+      "originalSha256": "2145dc66dd25f728da60540cc32ab1ec42152ee76ec733bd5335a232acbe06aa",
+      "retainedSha256": "2145dc66dd25f728da60540cc32ab1ec42152ee76ec733bd5335a232acbe06aa",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/documents/ec25-pins.png",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/documents/ec25-pins.png",
+      "originalSha256": "356baa854e399df575ac8607131f0c84e140977bc079b47e8c85bfbc68508106",
+      "retainedSha256": "356baa854e399df575ac8607131f0c84e140977bc079b47e8c85bfbc68508106",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/documents/liya-lrm001-915.pdf",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/documents/liya-lrm001-915.pdf",
+      "originalSha256": "84b6bd5b8096b7b21161682e1397e30bb5952d7f0a5158c738eaa62c9d5cd34b",
+      "retainedSha256": "84b6bd5b8096b7b21161682e1397e30bb5952d7f0a5158c738eaa62c9d5cd34b",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/documents/quectel-ec25-series.pdf",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/documents/quectel-ec25-series.pdf",
+      "originalSha256": "b3e20fd581b4c0492ec1f8d1b8047e69505a5d040492d1a69ef07e0798d2a932",
+      "retainedSha256": "b3e20fd581b4c0492ec1f8d1b8047e69505a5d040492d1a69ef07e0798d2a932",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/documents/quectel-eg95-series.pdf",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/documents/quectel-eg95-series.pdf",
+      "originalSha256": "777551d0a36e3b6ee9d912b026ab7c0a7c08a17d5dff8f3a7cdad5fd2f79d43c",
+      "retainedSha256": "777551d0a36e3b6ee9d912b026ab7c0a7c08a17d5dff8f3a7cdad5fd2f79d43c",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/documents/rak19713-schematic-1.png",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/documents/rak19713-schematic-1.png",
+      "originalSha256": "4edd87394f4956ab47fb88a20d8cfab7b2ccbd3f9c16430ec9444cd81e720544",
+      "retainedSha256": "4edd87394f4956ab47fb88a20d8cfab7b2ccbd3f9c16430ec9444cd81e720544",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/documents/rak19713-schematic-2.png",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/documents/rak19713-schematic-2.png",
+      "originalSha256": "86d55f7d5b973910fd9a2efe5f5d1e9cd351c4360c645f2a8dbe3bb01806be4c",
+      "retainedSha256": "86d55f7d5b973910fd9a2efe5f5d1e9cd351c4360c645f2a8dbe3bb01806be4c",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/documents/sdapo-poe.pdf",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/documents/sdapo-poe.pdf",
+      "originalSha256": "7663c517cdaf8efec25abb459b7ff1e4dfa2a4fee823088af07870967e1b0e86",
+      "retainedSha256": "7663c517cdaf8efec25abb459b7ff1e4dfa2a4fee823088af07870967e1b0e86",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/fcc/dlos8-test-report.pdf",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/fcc/dlos8-test-report.pdf",
+      "originalSha256": "9bccef71d2cec0d83d3430ef7bcb23acd31bcc03c1eb92f01ff994421eacf7ad",
+      "retainedSha256": "9bccef71d2cec0d83d3430ef7bcb23acd31bcc03c1eb92f01ff994421eacf7ad",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/board-jpeg/01.jpg",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/board-jpeg/01.jpg",
+      "originalSha256": "4858e6a9238056bfa7793eee084efaa1811bb912c2199089c2fa5f159ab11619",
+      "retainedSha256": "4858e6a9238056bfa7793eee084efaa1811bb912c2199089c2fa5f159ab11619",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/board-jpeg/02.jpg",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/board-jpeg/02.jpg",
+      "originalSha256": "1e9ac297a4654e5d9bd77a06371055610f3d507bacbb3cca8557d6342b44aa9a",
+      "retainedSha256": "1e9ac297a4654e5d9bd77a06371055610f3d507bacbb3cca8557d6342b44aa9a",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/board-jpeg/03.jpg",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/board-jpeg/03.jpg",
+      "originalSha256": "f202985fb04bf0439c95e4fbb4cd32022c55c9639c5e2b77f922ac0c43369417",
+      "retainedSha256": "f202985fb04bf0439c95e4fbb4cd32022c55c9639c5e2b77f922ac0c43369417",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/board-jpeg/04.jpg",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/board-jpeg/04.jpg",
+      "originalSha256": "64a06db4440e529425d3090ee55f9be67ecc1016af05e4206565a0e542bc66aa",
+      "retainedSha256": "64a06db4440e529425d3090ee55f9be67ecc1016af05e4206565a0e542bc66aa",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/board-jpeg/05.jpg",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/board-jpeg/05.jpg",
+      "originalSha256": "c25c56bff28b4b0362f5d03156fd7f175d21ce51ba97bc72a515fc14da13b13b",
+      "retainedSha256": "c25c56bff28b4b0362f5d03156fd7f175d21ce51ba97bc72a515fc14da13b13b",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/board-jpeg/06.jpg",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/board-jpeg/06.jpg",
+      "originalSha256": "7bc5878fbdc0c77233b70efc9955fd26213638b11348dcd7454188bec73532dd",
+      "retainedSha256": "7bc5878fbdc0c77233b70efc9955fd26213638b11348dcd7454188bec73532dd",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/board-jpeg/07.jpg",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/board-jpeg/07.jpg",
+      "originalSha256": "2f40a78f5c2a6902c9fa93571b8bb2d3a5a7dd2e18c8ab0288cfbda185d7f83f",
+      "retainedSha256": "2f40a78f5c2a6902c9fa93571b8bb2d3a5a7dd2e18c8ab0288cfbda185d7f83f",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/board-jpeg/08.jpg",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/board-jpeg/08.jpg",
+      "originalSha256": "c096b9a2bd2ae10772235a122ca13ebdd5543d94c7d65d15bdbcd9754a56c655",
+      "retainedSha256": "c096b9a2bd2ae10772235a122ca13ebdd5543d94c7d65d15bdbcd9754a56c655",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/board-jpeg/09.jpg",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/board-jpeg/09.jpg",
+      "originalSha256": "769ab75fbe257f97813de57e493d15283d223f9c400f0f385ecf7c2115c44a61",
+      "retainedSha256": "769ab75fbe257f97813de57e493d15283d223f9c400f0f385ecf7c2115c44a61",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/board-jpeg/10.jpg",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/board-jpeg/10.jpg",
+      "originalSha256": "58bf837684c0426a387ec2ec325255bc3cc297dddc06d8e6f6d546069bdaf1da",
+      "retainedSha256": "58bf837684c0426a387ec2ec325255bc3cc297dddc06d8e6f6d546069bdaf1da",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/board-jpeg/11.jpg",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/board-jpeg/11.jpg",
+      "originalSha256": "22f96998cf696bf559c5d9edbfdc3a9a805168a140b26a9b3981d7683b45adee",
+      "retainedSha256": "22f96998cf696bf559c5d9edbfdc3a9a805168a140b26a9b3981d7683b45adee",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/board-jpeg/12.jpg",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/board-jpeg/12.jpg",
+      "originalSha256": "8143d5c943ab624f433a2a3eb32ced0c329576e3e01055d41733df4eb433efcf",
+      "retainedSha256": "8143d5c943ab624f433a2a3eb32ced0c329576e3e01055d41733df4eb433efcf",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/board-jpeg/la66-land-pattern.png",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/board-jpeg/la66-land-pattern.png",
+      "originalSha256": "69bac00c915b92257d606c01cff4c73cd37d7bc04cba9f89d9c4aa3e4d666469",
+      "retainedSha256": "69bac00c915b92257d606c01cff4c73cd37d7bc04cba9f89d9c4aa3e4d666469",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/board-jpeg/vendor-antenna-bracket.png",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/board-jpeg/vendor-antenna-bracket.png",
+      "originalSha256": "9959128c8e01091c5eab0dec59633f1b145b80818ed54b23323b1e30c6480e28",
+      "retainedSha256": "9959128c8e01091c5eab0dec59633f1b145b80818ed54b23323b1e30c6480e28",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/board-jpeg/vendor-antenna-bracket2.png",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/board-jpeg/vendor-antenna-bracket2.png",
+      "originalSha256": "4bf4468d059e80fc102b2904a7da8add08c80dcc089f107f375a79abb02da010",
+      "retainedSha256": "4bf4468d059e80fc102b2904a7da8add08c80dcc089f107f375a79abb02da010",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/originals/0E014DFF-8051-46C9-AA61-36AFB3F87DBE.heic",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/originals/0E014DFF-8051-46C9-AA61-36AFB3F87DBE.heic",
+      "originalSha256": "5529727b55276482d4c78e6639bae429d017193fe16dca38092c0a45857637cb",
+      "retainedSha256": "5529727b55276482d4c78e6639bae429d017193fe16dca38092c0a45857637cb",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/originals/26C2AE33-B62A-4CDE-A1CB-7206E88980F1.heic",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/originals/26C2AE33-B62A-4CDE-A1CB-7206E88980F1.heic",
+      "originalSha256": "92b53bb9ba65fdb1b575b10824071a0224f3b5261723a208df6df43bc4da5572",
+      "retainedSha256": "92b53bb9ba65fdb1b575b10824071a0224f3b5261723a208df6df43bc4da5572",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/originals/526E5833-2798-45B0-98F2-FC957B1F0D6C.heic",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/originals/526E5833-2798-45B0-98F2-FC957B1F0D6C.heic",
+      "originalSha256": "20ab6bd39bef058dafff0c1eebb354b248fc89f250c9105c8130fe0b7b2ec308",
+      "retainedSha256": "20ab6bd39bef058dafff0c1eebb354b248fc89f250c9105c8130fe0b7b2ec308",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/originals/6A0DD27B-283B-4CD7-8D36-1DB914625161.heic",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/originals/6A0DD27B-283B-4CD7-8D36-1DB914625161.heic",
+      "originalSha256": "d7751f7cab6a926ce352755852b1dee77ca46969827df49390eebe541f3db9d6",
+      "retainedSha256": "d7751f7cab6a926ce352755852b1dee77ca46969827df49390eebe541f3db9d6",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/originals/8D150A1B-CE9C-435F-A2B3-289D5966F10B.heic",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/originals/8D150A1B-CE9C-435F-A2B3-289D5966F10B.heic",
+      "originalSha256": "21003289c49fa7e6a5d5ea9f4d0ab89514067ca9c1cfc4545e943f67587da51d",
+      "retainedSha256": "21003289c49fa7e6a5d5ea9f4d0ab89514067ca9c1cfc4545e943f67587da51d",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/originals/8F6E8775-2EDF-4B72-8B96-77F2970BF159.heic",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/originals/8F6E8775-2EDF-4B72-8B96-77F2970BF159.heic",
+      "originalSha256": "093ab0b0581895160178fb129a648ed3b75254cb3af24f874096c5c793c55711",
+      "retainedSha256": "093ab0b0581895160178fb129a648ed3b75254cb3af24f874096c5c793c55711",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/originals/AC2E1981-53F2-4BA0-BF30-BDC43FA62DB2.heic",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/originals/AC2E1981-53F2-4BA0-BF30-BDC43FA62DB2.heic",
+      "originalSha256": "d12c5565df20640c977aea14d8f236bbaba6576b446fd9a840fcfa18b71a9864",
+      "retainedSha256": "d12c5565df20640c977aea14d8f236bbaba6576b446fd9a840fcfa18b71a9864",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/originals/BF69617F-9D4D-4EEB-971A-4DD2BEAAD664.heic",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/originals/BF69617F-9D4D-4EEB-971A-4DD2BEAAD664.heic",
+      "originalSha256": "09a7745ca47874503f23699f69bb3056b964756042c1caf1f7b964e144824de6",
+      "retainedSha256": "09a7745ca47874503f23699f69bb3056b964756042c1caf1f7b964e144824de6",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/originals/C8EF43C7-C554-4AB5-A6BB-10204CE201DF.heic",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/originals/C8EF43C7-C554-4AB5-A6BB-10204CE201DF.heic",
+      "originalSha256": "5b7929b620bca65e5131cfa3d51f5624d30e3e7bd7e3f5d4947b0cfa868656a0",
+      "retainedSha256": "5b7929b620bca65e5131cfa3d51f5624d30e3e7bd7e3f5d4947b0cfa868656a0",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/originals/D5BB50FB-0E34-4C41-B155-756D0995E236.heic",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/originals/D5BB50FB-0E34-4C41-B155-756D0995E236.heic",
+      "originalSha256": "e3a75347c947496e7627f1260b378c7f507cdd358686436c147f81549f5fddba",
+      "retainedSha256": "e3a75347c947496e7627f1260b378c7f507cdd358686436c147f81549f5fddba",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/originals/E8F4F8CA-BF7E-44FE-BC02-F2572B747926.heic",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/originals/E8F4F8CA-BF7E-44FE-BC02-F2572B747926.heic",
+      "originalSha256": "91383ec91fdec0b1f786c99bbb65b528f9a42f5d561e35d47b54bf43826d803e",
+      "retainedSha256": "91383ec91fdec0b1f786c99bbb65b528f9a42f5d561e35d47b54bf43826d803e",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/originals/FC23295A-A76B-42D5-A64A-58D957A0117B.heic",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/originals/FC23295A-A76B-42D5-A64A-58D957A0117B.heic",
+      "originalSha256": "876e5666b0a5c7027d32a56acd8a92d2d751add50dfe9ebcbd46c9f06907a722",
+      "retainedSha256": "876e5666b0a5c7027d32a56acd8a92d2d751add50dfe9ebcbd46c9f06907a722",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/originals/FFD1A6DF-180C-434B-84F4-1AB4442339AC.heic",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/originals/FFD1A6DF-180C-434B-84F4-1AB4442339AC.heic",
+      "originalSha256": "13436d17b5f75f45ad1901bf87aa0e7edd1832c5a397f4d93e637ff54611ae60",
+      "retainedSha256": "13436d17b5f75f45ad1901bf87aa0e7edd1832c5a397f4d93e637ff54611ae60",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/photo-index.json",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/photo-index.json",
+      "originalSha256": "9991600d8f26aa11631d1ffaf0bf9621edb25e2077ea931a3f8d433ef7d170b0",
+      "retainedSha256": "9991600d8f26aa11631d1ffaf0bf9621edb25e2077ea931a3f8d433ef7d170b0",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/solar-kit.png",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/solar-kit.png",
+      "originalSha256": "340a18e5bf176e38e87e5bad04a025bd71d756c64f036b0dda735fdd06553d1d",
+      "retainedSha256": "340a18e5bf176e38e87e5bad04a025bd71d756c64f036b0dda735fdd06553d1d",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/photos/uart-header.png",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/photos/uart-header.png",
+      "originalSha256": "2400f8051829c53deace179bf34f6cc07d35b4b301e85a488af62be94e4c90f8",
+      "retainedSha256": "2400f8051829c53deace179bf34f6cc07d35b4b301e85a488af62be94e4c90f8",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/reference-pages/cellular-installation.html",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/reference-pages/cellular-installation.html",
+      "originalSha256": "d241ba0874c86495edc2527f662b9843442efd5d9e7634edb841495feada1193",
+      "retainedSha256": "d241ba0874c86495edc2527f662b9843442efd5d9e7634edb841495feada1193",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/reference-pages/dlos8n-manual.html",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/reference-pages/dlos8n-manual.html",
+      "originalSha256": "de4a992d4119d4cba29f65cdfbb7b27c78b8e5b332f2375c836714b84d4443a0",
+      "retainedSha256": "de4a992d4119d4cba29f65cdfbb7b27c78b8e5b332f2375c836714b84d4443a0",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/reference-pages/dlos8nr-manual.html",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/reference-pages/dlos8nr-manual.html",
+      "originalSha256": "b6adbbc4963ad70c6ea7482b9e7adef4cc3da18dace70aa38c9b74c37013b30c",
+      "retainedSha256": "b6adbbc4963ad70c6ea7482b9e7adef4cc3da18dace70aa38c9b74c37013b30c",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/reference-pages/fcc-dlos8-index.html",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/reference-pages/fcc-dlos8-index.html",
+      "originalSha256": "f7e9ebbc6d075270e99fb4ba55981e8daa4dc426c208c311d7167ee5e1afd313",
+      "retainedSha256": "f7e9ebbc6d075270e99fb4ba55981e8daa4dc426c208c311d7167ee5e1afd313",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/reference-pages/la66-usb-lbt.html",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/reference-pages/la66-usb-lbt.html",
+      "originalSha256": "fbdfb4f0d0b60ff637f3311b79dbacb0753f2f6054c4a9db232027bac1024cf0",
+      "retainedSha256": "fbdfb4f0d0b60ff637f3311b79dbacb0753f2f6054c4a9db232027bac1024cf0",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/reference-pages/mypi-lora.html",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/reference-pages/mypi-lora.html",
+      "originalSha256": "ddcd9877d135e939d2ee17db6a43079c91afb9336cbd0cce54e77930a70dfcea",
+      "retainedSha256": "ddcd9877d135e939d2ee17db6a43079c91afb9336cbd0cce54e77930a70dfcea",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/reference-pages/pg1302-manual.html",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/reference-pages/pg1302-manual.html",
+      "originalSha256": "607a7d675da1850589b7dcbeebd60972ba0fdabd7b5b34ec78dab32c89ad7b6e",
+      "retainedSha256": "607a7d675da1850589b7dcbeebd60972ba0fdabd7b5b34ec78dab32c89ad7b6e",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/reference-pages/rak19713-datasheet.html",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/reference-pages/rak19713-datasheet.html",
+      "originalSha256": "af6be6ccfaa4171cf3f57cb4d83dd0acd6906a681e4a6588292eb7c4901cbfee",
+      "retainedSha256": "af6be6ccfaa4171cf3f57cb4d83dd0acd6906a681e4a6588292eb7c4901cbfee",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/reference-pages/rak19713-firmware.html",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/reference-pages/rak19713-firmware.html",
+      "originalSha256": "eabfddb04c10f9bf3963b514165c60a22f983bdb9acc71711d14e636dad22f26",
+      "retainedSha256": "eabfddb04c10f9bf3963b514165c60a22f983bdb9acc71711d14e636dad22f26",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/reference-pages/rak19713-quickstart.html",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/reference-pages/rak19713-quickstart.html",
+      "originalSha256": "57ad9e765af388945485a7b743684bd24ac6dd14ba81a742ace60f06c63165ae",
+      "retainedSha256": "57ad9e765af388945485a7b743684bd24ac6dd14ba81a742ace60f06c63165ae",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/reference-pages/rokland-ec25.html",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/reference-pages/rokland-ec25.html",
+      "originalSha256": "55d74d188e0b519552c343f6d359805047bf9bb4bf9d0b68b7ec02df3631036e",
+      "retainedSha256": "55d74d188e0b519552c343f6d359805047bf9bb4bf9d0b68b7ec02df3631036e",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/reference-pages/rokland-rak8213-eg95.html",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/reference-pages/rokland-rak8213-eg95.html",
+      "originalSha256": "3a3edb74628dcf5bce5aada489d8e908c0cc850238e8e9b9820f44cba77603f8",
+      "retainedSha256": "3a3edb74628dcf5bce5aada489d8e908c0cc850238e8e9b9820f44cba77603f8",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/research/checksums.sha256",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/research/checksums.sha256",
+      "originalSha256": "782354797493d88e037df283d18ac56a8891c5648ce5cca0987e7bcb83d04e7f",
+      "retainedSha256": "782354797493d88e037df283d18ac56a8891c5648ce5cca0987e7bcb83d04e7f",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/research/component-follow-up.md",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/research/component-follow-up.md",
+      "originalSha256": "ab0c71616bff4ecc60e61c84bb2a0a2b905cbc9cf1bbccd5625a3088394a7172",
+      "retainedSha256": "ab0c71616bff4ecc60e61c84bb2a0a2b905cbc9cf1bbccd5625a3088394a7172",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/research/dlos8n-dlos8nr-hardware-research-2026-09-18.md",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/research/dlos8n-dlos8nr-hardware-research-2026-09-18.md",
+      "originalSha256": "10c53515d99cdb6d6f91a685b2d5157b1a79588b17dfb61bee7b906f850d11f1",
+      "retainedSha256": "10c53515d99cdb6d6f91a685b2d5157b1a79588b17dfb61bee7b906f850d11f1",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/research/download-manifest.json",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/research/download-manifest.json",
+      "originalSha256": "012cd6d5390b9685aca4efdc87ef5d395ed0010fc84c5041d40ff176acbfc47d",
+      "retainedSha256": "012cd6d5390b9685aca4efdc87ef5d395ed0010fc84c5041d40ff176acbfc47d",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/research/file-provenance.json",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/research/file-provenance.json",
+      "originalSha256": "1cdde888cb98cc2f9745d7029a278cb688adca940c3195e64b5e11adea9bcaf3",
+      "retainedSha256": "1cdde888cb98cc2f9745d7029a278cb688adca940c3195e64b5e11adea9bcaf3",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/research/firmware-config-collision/config-lowercase-full",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/research/firmware-config-collision/config-lowercase-full",
+      "originalSha256": "d61ca77b8c1aff1023a2dd0ec58d503f7dbb4fab17db66dab02b5fa860af7ce3",
+      "retainedSha256": "d61ca77b8c1aff1023a2dd0ec58d503f7dbb4fab17db66dab02b5fa860af7ce3",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/research/firmware-config-collision/config-uppercase-FULL",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/research/firmware-config-collision/config-uppercase-FULL",
+      "originalSha256": "3aca938d9a1b87b7a679b2be2382d5ae787e88318e50b63d43b5418ffd2cbd0f",
+      "retainedSha256": "3aca938d9a1b87b7a679b2be2382d5ae787e88318e50b63d43b5418ffd2cbd0f",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/research/power-budget.md",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/research/power-budget.md",
+      "originalSha256": "a8774f85e21166bbcb4defa4af0a82e44332a3ab215665a8f1d460356ed134ae",
+      "retainedSha256": "36d6b984a9694a8097f737fdf6bdef0ccd13362c5c4e49dc59ba0e5ee1130158",
+      "bytesPreserved": false
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/research/repository-manifest.json",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/evidence/research/repository-manifest.json",
+      "originalSha256": "34d9202f494142a333e8f723e6faa7aa725375d71fd3fd1e8c001abae70cae46",
+      "retainedSha256": "34d9202f494142a333e8f723e6faa7aa725375d71fd3fd1e8c001abae70cae46",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/research/wifi-directional-antenna.md",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/research/wifi-directional-antenna.md",
+      "originalSha256": "eb9f46a888aeb01d250c41a15469a654fd9c18741cca436ac6acd81c0df7c370",
+      "retainedSha256": "eb9f46a888aeb01d250c41a15469a654fd9c18741cca436ac6acd81c0df7c370",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/influxdb/operator-read-token-rollout.json",
+      "retainedPath": "tmp/tasks/sensors/influxdb/evidence/operator-read-token-rollout.json",
+      "originalSha256": "ec295546f78b8f178781d3da248738ceecd9b08ab1ec6de7e8db1a3194167bc0",
+      "retainedSha256": "ec295546f78b8f178781d3da248738ceecd9b08ab1ec6de7e8db1a3194167bc0",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/influxdb/runtime/recovery-provenance.json",
+      "retainedPath": "tmp/tasks/sensors/influxdb/runtime/evidence/recovery-provenance.json",
+      "originalSha256": "189e7e956b98a809ff1bef6a1918fb495b33c5b964605b02759d99b18425a0e2",
+      "retainedSha256": "189e7e956b98a809ff1bef6a1918fb495b33c5b964605b02759d99b18425a0e2",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/purpleair/reconciliation/atmos41_comparison.json",
+      "retainedPath": "tmp/tasks/sensors/purpleair/evidence/atmos41_comparison.json",
+      "originalSha256": "ed81fc5cf765e2d927080f08dfbab40fadf8c9c1ee4416f38cf9848145153447",
+      "retainedSha256": "ed81fc5cf765e2d927080f08dfbab40fadf8c9c1ee4416f38cf9848145153447",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/purpleair/reconciliation/historical_backfill.json",
+      "retainedPath": "tmp/tasks/sensors/purpleair/evidence/historical_backfill.json",
+      "originalSha256": "f30a7aa85b362dda1c4e0c106a7abf1b31b55467f5148eeddb773336171a1dd6",
+      "retainedSha256": "f30a7aa85b362dda1c4e0c106a7abf1b31b55467f5148eeddb773336171a1dd6",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/purpleair/reconciliation/public_dashboard.json",
+      "retainedPath": "tmp/tasks/sensors/purpleair/evidence/public_dashboard.json",
+      "originalSha256": "607184656a36c7ff91f04a24eea6e9ba0502306b39b8a78d6b7e2073f448068e",
+      "retainedSha256": "607184656a36c7ff91f04a24eea6e9ba0502306b39b8a78d6b7e2073f448068e",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/sensor-data-summary.txt",
+      "retainedPath": "tmp/tasks/sensors/evidence/sensor-data-summary.txt",
+      "originalSha256": "3fd0e8a00e9a503d859d9c2e2c79fe74d2ab9e1481a8634f2e0636cf0568a90c",
+      "retainedSha256": "3fd0e8a00e9a503d859d9c2e2c79fe74d2ab9e1481a8634f2e0636cf0568a90c",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/apogee-uv-historical-backfill.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/apogee-uv-historical-backfill.json",
+      "originalSha256": "c86f21188ff213d52738f6cecb5f0862a8b633aefdfb9cc9f51063a9ae6236af",
+      "retainedSha256": "c86f21188ff213d52738f6cecb5f0862a8b633aefdfb9cc9f51063a9ae6236af",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/atmos41_air_temperature_correction_apply.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/atmos41_air_temperature_correction_apply.json",
+      "originalSha256": "ab7417e209da0a2cd9593e4f1cef81363dd93fb8dde1dc41209063f637e51199",
+      "retainedSha256": "ab7417e209da0a2cd9593e4f1cef81363dd93fb8dde1dc41209063f637e51199",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/atmos41_air_temperature_disagreements.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/atmos41_air_temperature_disagreements.json",
+      "originalSha256": "d18bd2393286a05a511d03656e32e7eac89cff839f9ca06eacf37af12e59ced8",
+      "retainedSha256": "d18bd2393286a05a511d03656e32e7eac89cff839f9ca06eacf37af12e59ced8",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/atmos41_air_temperature_post_correction.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/atmos41_air_temperature_post_correction.json",
+      "originalSha256": "904c17a1bb64842923139f02d92258835fcb35c599882d94ce5700e1124bd11c",
+      "retainedSha256": "904c17a1bb64842923139f02d92258835fcb35c599882d94ce5700e1124bd11c",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/atmos41_historical_replay.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/atmos41_historical_replay.json",
+      "originalSha256": "b69518de300fce21d83ab4fafca45a27277eca193f77d90f32a1857e2e2fbd4c",
+      "retainedSha256": "b69518de300fce21d83ab4fafca45a27277eca193f77d90f32a1857e2e2fbd4c",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/block_gdd_2026_backfill.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/block_gdd_2026_backfill.json",
+      "originalSha256": "7ba0b6bb9b7f446e2ce5d3a693c68ff945dabdbc9eef4d3a680adb655c5cbc3d",
+      "retainedSha256": "7ba0b6bb9b7f446e2ce5d3a693c68ff945dabdbc9eef4d3a680adb655c5cbc3d",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/block_gdd_dashboard_import.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/block_gdd_dashboard_import.json",
+      "originalSha256": "87a6056a00a16e0297fca92a6565db5632ad10461518ee01385733e08f5c9681",
+      "retainedSha256": "87a6056a00a16e0297fca92a6565db5632ad10461518ee01385733e08f5c9681",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/block_gdd_dashboard_public.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/block_gdd_dashboard_public.json",
+      "originalSha256": "e5e54e820e7cf4d9ad4268031888ddaf623f7f46dce3f8ef9118f953a88a56b8",
+      "retainedSha256": "e5e54e820e7cf4d9ad4268031888ddaf623f7f46dce3f8ef9118f953a88a56b8",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/co2_by_block_compare.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/co2_by_block_compare.json",
+      "originalSha256": "5c4b325fbce1357413a6127fa73a66d1f8c4d5348db30aee6dc8544eb534c7b6",
+      "retainedSha256": "5c4b325fbce1357413a6127fa73a66d1f8c4d5348db30aee6dc8544eb534c7b6",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/co2_by_block_live.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/co2_by_block_live.json",
+      "originalSha256": "169fc3547bfc78b267fd1b52e81aa1a7722fcf0e851160a85b26058c1f2aa6e4",
+      "retainedSha256": "169fc3547bfc78b267fd1b52e81aa1a7722fcf0e851160a85b26058c1f2aa6e4",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/device_health_live.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/device_health_live.json",
+      "originalSha256": "932d4cd3706b39e2a9edb732d6c70e5696a69f8c033509648169e2291fa1e8b8",
+      "retainedSha256": "932d4cd3706b39e2a9edb732d6c70e5696a69f8c033509648169e2291fa1e8b8",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/gdd_dashboard_imports.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/gdd_dashboard_imports.json",
+      "originalSha256": "305b3f881fe94bb9dee59b0cc542a4eb3fae26be7804e19a136e1ee0db513d3a",
+      "retainedSha256": "305b3f881fe94bb9dee59b0cc542a4eb3fae26be7804e19a136e1ee0db513d3a",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/gdd_multi_year_widget.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/gdd_multi_year_widget.json",
+      "originalSha256": "830cb1c4dc4613319a8271075affe0cdc8762468bc42eec2fcf42ef2ad863b8a",
+      "retainedSha256": "830cb1c4dc4613319a8271075affe0cdc8762468bc42eec2fcf42ef2ad863b8a",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/gdd_year_selector_widget.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/gdd_year_selector_widget.json",
+      "originalSha256": "b93cf20f4c86765d4baa15323f1c71bcdc27ceac839a9d4e781faa65193640ce",
+      "retainedSha256": "b93cf20f4c86765d4baa15323f1c71bcdc27ceac839a9d4e781faa65193640ce",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/growing_degree_days_compare.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/growing_degree_days_compare.json",
+      "originalSha256": "0f451bdad04687f0a5403a4af8590276697597255f91ddf6c83e1c1f8fda1949",
+      "retainedSha256": "0f451bdad04687f0a5403a4af8590276697597255f91ddf6c83e1c1f8fda1949",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/growing_degree_days_import.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/growing_degree_days_import.json",
+      "originalSha256": "d28a8207920133d6133880b3f15c7bb3d7d2898f953d0f4611f7efd0126b73c9",
+      "retainedSha256": "d28a8207920133d6133880b3f15c7bb3d7d2898f953d0f4611f7efd0126b73c9",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/growing_degree_days_live.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/growing_degree_days_live.json",
+      "originalSha256": "b45ddbc99aa2f1f6b18a9c10d1cf961f1cb22532b6f429779cfd3b0b4e021df2",
+      "retainedSha256": "b45ddbc99aa2f1f6b18a9c10d1cf961f1cb22532b6f429779cfd3b0b4e021df2",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/hybrid_gdd_2025_backfill.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/hybrid_gdd_2025_backfill.json",
+      "originalSha256": "a21d340fe53c4418219b1c71ee0843d6111611cd96b0ba5d801158acbbfecb4f",
+      "retainedSha256": "a21d340fe53c4418219b1c71ee0843d6111611cd96b0ba5d801158acbbfecb4f",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/hybrid_gdd_2026_backfill.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/hybrid_gdd_2026_backfill.json",
+      "originalSha256": "ea5a599e9cc7f2285af2b1de07b7c708154996e7c090c593c62e0ec76f8330d0",
+      "retainedSha256": "ea5a599e9cc7f2285af2b1de07b7c708154996e7c090c593c62e0ec76f8330d0",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/imported_split_thingsboard_dashboards.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/imported_split_thingsboard_dashboards.json",
+      "originalSha256": "08513d831b93c2923dd08b9d14d25b511c821e91de1141cebaa83d03cdc3227a",
+      "retainedSha256": "08513d831b93c2923dd08b9d14d25b511c821e91de1141cebaa83d03cdc3227a",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/imported_thingsboard_dashboards.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/imported_thingsboard_dashboards.json",
+      "originalSha256": "c9c1cad9cace2ed97e71f3f733cb37341374fc6cbdcfc0b2445e3fe3442bfa5f",
+      "retainedSha256": "c9c1cad9cace2ed97e71f3f733cb37341374fc6cbdcfc0b2445e3fe3442bfa5f",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/kafka-topic-durability.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/kafka-topic-durability.json",
+      "originalSha256": "dd983a22f3987abbcd7548fdb2580ad99faf5b0459ba696b9515d88d33b15b75",
+      "retainedSha256": "dd983a22f3987abbcd7548fdb2580ad99faf5b0459ba696b9515d88d33b15b75",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/ksts_daily_summary_gap_backfill.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/ksts_daily_summary_gap_backfill.json",
+      "originalSha256": "4c3c93184478e1e2f78c7c346520e3ba94f51510f2455556a5e67d45782593b0",
+      "retainedSha256": "4c3c93184478e1e2f78c7c346520e3ba94f51510f2455556a5e67d45782593b0",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/ksts_historical_backfill.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/ksts_historical_backfill.json",
+      "originalSha256": "590be42f25dbd2cbf62ab2afb463d5464f985e2e298beb3a1920c8e87fd8441c",
+      "retainedSha256": "590be42f25dbd2cbf62ab2afb463d5464f985e2e298beb3a1920c8e87fd8441c",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/matric_sensors_by_block_compare.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/matric_sensors_by_block_compare.json",
+      "originalSha256": "fef3dbeb6ba8e7cd5e546a4d801852a32d0cd204a9fb205d1f078ec1068eb831",
+      "retainedSha256": "fef3dbeb6ba8e7cd5e546a4d801852a32d0cd204a9fb205d1f078ec1068eb831",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/matric_sensors_by_block_live.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/matric_sensors_by_block_live.json",
+      "originalSha256": "c73910f31b2909cfea8c8aa49db32c63514cc438a5fac640a6f82bcc1a530d45",
+      "retainedSha256": "c73910f31b2909cfea8c8aa49db32c63514cc438a5fac640a6f82bcc1a530d45",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/replaced_soil_sensors_by_block_slope_import.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/replaced_soil_sensors_by_block_slope_import.json",
+      "originalSha256": "1d07508f1f62ddda449ea27235e1c6ec0c44abaa71a5332ebe530444d878c73b",
+      "retainedSha256": "1d07508f1f62ddda449ea27235e1c6ec0c44abaa71a5332ebe530444d878c73b",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/rolling_rainfall_calculated_field_before.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/rolling_rainfall_calculated_field_before.json",
+      "originalSha256": "76a872f405805ae5b07f8036337f5ddf8fe978e3d839c8f77bef1e821a3b9719",
+      "retainedSha256": "76a872f405805ae5b07f8036337f5ddf8fe978e3d839c8f77bef1e821a3b9719",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/rolling_rainfall_calculated_field_live.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/rolling_rainfall_calculated_field_live.json",
+      "originalSha256": "a55ed48232f05a36ddf096bf37844d2adf99537f3334c84fd1cfd54487639dff",
+      "retainedSha256": "a55ed48232f05a36ddf096bf37844d2adf99537f3334c84fd1cfd54487639dff",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/rolling_rainfall_calculated_fields_10d_before.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/rolling_rainfall_calculated_fields_10d_before.json",
+      "originalSha256": "dd41282af2bfb52fcfc128edc75b5d715d64a92fa2e8ae798e8ceb6117f38f57",
+      "retainedSha256": "dd41282af2bfb52fcfc128edc75b5d715d64a92fa2e8ae798e8ceb6117f38f57",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/rolling_rainfall_calculated_fields_10d_live.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/rolling_rainfall_calculated_fields_10d_live.json",
+      "originalSha256": "c3ded4298bdfa2dbfe7865b6f3cfc827cec0e4e33c00e3261721e12fad77839b",
+      "retainedSha256": "c3ded4298bdfa2dbfe7865b6f3cfc827cec0e4e33c00e3261721e12fad77839b",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/rolling_rainfall_calculated_fields_10d_plan.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/rolling_rainfall_calculated_fields_10d_plan.json",
+      "originalSha256": "a1c30d614c5569c51332ea14c3aaebd4c6e7562d08e226d05998e6b64dbe54ac",
+      "retainedSha256": "a1c30d614c5569c51332ea14c3aaebd4c6e7562d08e226d05998e6b64dbe54ac",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/rolling_rainfall_calculated_fields_10d_verification.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/rolling_rainfall_calculated_fields_10d_verification.json",
+      "originalSha256": "89542fc0c369013356c058167efad2060a3ad45bb95c60b781b3e8aa6cefa164",
+      "retainedSha256": "89542fc0c369013356c058167efad2060a3ad45bb95c60b781b3e8aa6cefa164",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/rolling_rainfall_calculated_fields_7d_before.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/rolling_rainfall_calculated_fields_7d_before.json",
+      "originalSha256": "555242a63a14a227b62c94643f178774bd8ebb5c1018ad53522950626c89c30d",
+      "retainedSha256": "555242a63a14a227b62c94643f178774bd8ebb5c1018ad53522950626c89c30d",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/rolling_rainfall_calculated_fields_runtime_repair_before.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/rolling_rainfall_calculated_fields_runtime_repair_before.json",
+      "originalSha256": "a82053f3e20b79b55ae5be0f5b3cf0d95afc46c16030055f0d5d9df5a1f28f05",
+      "retainedSha256": "a82053f3e20b79b55ae5be0f5b3cf0d95afc46c16030055f0d5d9df5a1f28f05",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/soil_matric_co2_by_block_slope_live.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/soil_matric_co2_by_block_slope_live.json",
+      "originalSha256": "dc09d368f50c46869992407a245217f25ffde4c4d1f3e3bfd1c801ce3395ed97",
+      "retainedSha256": "dc09d368f50c46869992407a245217f25ffde4c4d1f3e3bfd1c801ce3395ed97",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/soil_sensors_by_block_live.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/soil_sensors_by_block_live.json",
+      "originalSha256": "a5b83cc1ecbce71ac8c7bef80ff6dcd391a3f534fa44cad27b173e13c8ee5608",
+      "retainedSha256": "a5b83cc1ecbce71ac8c7bef80ff6dcd391a3f534fa44cad27b173e13c8ee5608",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/soil_sensors_by_block_slope_compare.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/soil_sensors_by_block_slope_compare.json",
+      "originalSha256": "ddb7880f37a52c955b7a51d4f8afc7261d4b2c5b3e56197102a4720ca08a69ed",
+      "retainedSha256": "ddb7880f37a52c955b7a51d4f8afc7261d4b2c5b3e56197102a4720ca08a69ed",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/soil_sensors_by_block_slope_live.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/soil_sensors_by_block_slope_live.json",
+      "originalSha256": "dcce296fa47d530a875b926e0f791a4e80ef08b11c4c51d82672c99831ae857f",
+      "retainedSha256": "dcce296fa47d530a875b926e0f791a4e80ef08b11c4c51d82672c99831ae857f",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/thingsboard-production-cutover.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/thingsboard-production-cutover.json",
+      "originalSha256": "7de72b7127ff98c3a8f237249e548f8a983820e9278198930aafa33f72b6d8cb",
+      "retainedSha256": "7de72b7127ff98c3a8f237249e548f8a983820e9278198930aafa33f72b6d8cb",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/thingsboard-public-transport-audit.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/thingsboard-public-transport-audit.json",
+      "originalSha256": "fbfb24a7e0724097be983b19afd8b6ac27f92eaf644cd1531dd231ffe2fae17b",
+      "retainedSha256": "fbfb24a7e0724097be983b19afd8b6ac27f92eaf644cd1531dd231ffe2fae17b",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/thingsboard-upgrade-readiness.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/thingsboard-upgrade-readiness.json",
+      "originalSha256": "523e926b21d40559f972bc47aa42b3c4499dca56d0e327e4cbdb92b0dd863809",
+      "retainedSha256": "523e926b21d40559f972bc47aa42b3c4499dca56d0e327e4cbdb92b0dd863809",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/updated_soil_matric_co2_by_block_slope_import.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/updated_soil_matric_co2_by_block_slope_import.json",
+      "originalSha256": "d46997885525cccf809044af2661df9c13715a6417623239ef9431d926ef4ff0",
+      "retainedSha256": "d46997885525cccf809044af2661df9c13715a6417623239ef9431d926ef4ff0",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/updated_soil_sensors_by_block_import.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/updated_soil_sensors_by_block_import.json",
+      "originalSha256": "2697823f941cdc70f9ca23b951aa9ec2d91a1f9185adf51810a0aad4a021ace0",
+      "retainedSha256": "2697823f941cdc70f9ca23b951aa9ec2d91a1f9185adf51810a0aad4a021ace0",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/weather_station_compare.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/weather_station_compare.json",
+      "originalSha256": "51564415de5c28d8c1efcb21139dfe5978d69a39aa224a3e7403c06ff89996d6",
+      "retainedSha256": "51564415de5c28d8c1efcb21139dfe5978d69a39aa224a3e7403c06ff89996d6",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/weather_station_import.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/weather_station_import.json",
+      "originalSha256": "c6b32bce4dad97de826f65b297b09e80b789220bb039b6169d7cd2a7eb767604",
+      "retainedSha256": "c6b32bce4dad97de826f65b297b09e80b789220bb039b6169d7cd2a7eb767604",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/weather_station_live.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/weather_station_live.json",
+      "originalSha256": "fa83a1e86481c37c019befaa2e349a044763635e2da58dd7e367fbdcb75041df",
+      "retainedSha256": "fa83a1e86481c37c019befaa2e349a044763635e2da58dd7e367fbdcb75041df",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/weather_station_radiation_audit.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/weather_station_radiation_audit.json",
+      "originalSha256": "03ec6c8590d31086ae8e3c85cd4d7fdd161360f81c8812bae47f0acb58f636fd",
+      "retainedSha256": "03ec6c8590d31086ae8e3c85cd4d7fdd161360f81c8812bae47f0acb58f636fd",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/weather_station_rolling_rainfall_10d_import.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/weather_station_rolling_rainfall_10d_import.json",
+      "originalSha256": "c6b32bce4dad97de826f65b297b09e80b789220bb039b6169d7cd2a7eb767604",
+      "retainedSha256": "c6b32bce4dad97de826f65b297b09e80b789220bb039b6169d7cd2a7eb767604",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/reconciliation/weather_station_rolling_rainfall_import.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/weather_station_rolling_rainfall_import.json",
+      "originalSha256": "c6b32bce4dad97de826f65b297b09e80b789220bb039b6169d7cd2a7eb767604",
+      "retainedSha256": "c6b32bce4dad97de826f65b297b09e80b789220bb039b6169d7cd2a7eb767604",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "storage/checksum-audit-2026-09-27-evidence.json",
+      "retainedPath": "tmp/tasks/storage/evidence/checksum-audit-2026-09-27-evidence.json",
+      "originalSha256": "e42a3912b9ebc92438a269a09de024170fa324a6e823673df7b46e9fede7fe1c",
+      "retainedSha256": "e42a3912b9ebc92438a269a09de024170fa324a6e823673df7b46e9fede7fe1c",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "storage/recovery/chirpstack-archive-restore-2026-09-28.md",
+      "retainedPath": "tmp/tasks/storage/recovery/chirpstack-archive-restore-2026-09-28.md",
+      "originalSha256": "4722ad91adc0c6009fe32c424cc68679216f3dde992d9c11a0b8eb81c4dd685d",
+      "retainedSha256": "3e2fd79c2b5aab0d12eb30af693bd70d73813e7ea6cfc17526461751556ca1c7",
+      "bytesPreserved": false
+    },
+    {
+      "originalPath": "storage/recovery/cvat-worker-mounts-2026-10-08.md",
+      "retainedPath": "tmp/tasks/storage/recovery/cvat-worker-mounts-2026-10-08.md",
+      "originalSha256": "345b2d8ca4a47b8d0365e4baf6f0e5e85b34127e895f0da6fc1cee637d478a78",
+      "retainedSha256": "345b2d8ca4a47b8d0365e4baf6f0e5e85b34127e895f0da6fc1cee637d478a78",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "storage/recovery/task-status-verification-2026-10-09.json",
+      "retainedPath": "tmp/tasks/storage/recovery/evidence/task-status-verification-2026-10-09.json",
+      "originalSha256": "c0df32c0cc56c294b381b1652a884a1354992d4ee1ae9e3419d9f786f4e0f4cd",
+      "retainedSha256": "c0df32c0cc56c294b381b1652a884a1354992d4ee1ae9e3419d9f786f4e0f4cd",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "tests/Screenshot 2026-06-15 at 14.19.11.png",
+      "retainedPath": "tmp/tasks/tests/evidence/Screenshot 2026-06-15 at 14.19.11.png",
+      "originalSha256": "98022c8cddd1afa1265aa10ae47ab116b62c0cd036f211355c8ea4444a13423f",
+      "retainedSha256": "98022c8cddd1afa1265aa10ae47ab116b62c0cd036f211355c8ea4444a13423f",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "yolo/SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.json",
+      "retainedPath": "tmp/tasks/yolo/evidence/SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.json",
+      "originalSha256": "1940b62555a4625077551515baf65eb2178a6b33b858de6aefec35c1042aba5e",
+      "retainedSha256": "1940b62555a4625077551515baf65eb2178a6b33b858de6aefec35c1042aba5e",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/dragino-gateway/README.md",
+      "retainedPath": "tmp/tasks/sensors/dragino-gateway/collection-2026-09-18.md",
+      "originalSha256": "1b226d054f65309619bef269fc4eb59d5983ff48b0d6c9fe0f8691fd539e2890",
+      "retainedSha256": "bffe1a5530fda0e038dce563773d6650d6ac90777b519788257b821028251fee",
+      "bytesPreserved": false
+    },
+    {
+      "originalPath": "sensors/thingsboard/thingsboard_inventory.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/thingsboard_inventory.json",
+      "originalSha256": "b60b3d9fb3bd06abe9a8736d207952670f297b6cc54f7cf89f1ee5d71783785c",
+      "retainedSha256": "b60b3d9fb3bd06abe9a8736d207952670f297b6cc54f7cf89f1ee5d71783785c",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/thingsboard/thingsboard_variables.json",
+      "retainedPath": "tmp/tasks/sensors/thingsboard/evidence/thingsboard_variables.json",
+      "originalSha256": "c37827cdb7080cd53c43f7091aea01d9ecc40a5a0f2e2cb4cb6c177f1a1c0301",
+      "retainedSha256": "c37827cdb7080cd53c43f7091aea01d9ecc40a5a0f2e2cb4cb6c177f1a1c0301",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/influxdb/influxdb_inventory.json",
+      "retainedPath": "tmp/tasks/sensors/influxdb/evidence/influxdb_inventory.json",
+      "originalSha256": "fe85e5b8eb69f635d12d34f446dc04d088cbf6df50c8af6d8832d7a5ef9315ea",
+      "retainedSha256": "fe85e5b8eb69f635d12d34f446dc04d088cbf6df50c8af6d8832d7a5ef9315ea",
+      "bytesPreserved": true
+    },
+    {
+      "originalPath": "sensors/influxdb/influxdb_variables.json",
+      "retainedPath": "tmp/tasks/sensors/influxdb/evidence/influxdb_variables.json",
+      "originalSha256": "66a665316ce4a542d6ad540dc543fe3898eab3669e45b1e5b2eb73d2eb7cec5b",
+      "retainedSha256": "66a665316ce4a542d6ad540dc543fe3898eab3669e45b1e5b2eb73d2eb7cec5b",
+      "bytesPreserved": true
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: regional-s3-report-readback-east-20261010
+  namespace: ihv-cenic
+  labels:
+    ihv-dagster-report-readback: "20261010"
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 10800
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        ihv-dagster-report-readback: "20261010"
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: gitlab-registry-push
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        topology.kubernetes.io/region: us-east
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: readback
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e
+          command:
+            - python3
+            - /readback/report_readback.py
+          env:
+            - name: READBACK_MODE
+              value: full
+            - name: READBACK_OUTPUT
+              value: /scratch
+            - name: READBACK_POD_UID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.uid
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_SECRET_ACCESS_KEY
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+              ephemeral-storage: 512Mi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+              ephemeral-storage: 512Mi
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: scratch
+              mountPath: /scratch
+            - name: readback
+              mountPath: /readback
+              readOnly: true
+      volumes:
+        - name: scratch
+          emptyDir:
+            sizeLimit: 512Mi
+        - name: readback
+          configMap:
+            name: regional-s3-report-readback-20261010
+            defaultMode: 292

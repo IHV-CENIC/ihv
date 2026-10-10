@@ -8,9 +8,104 @@ from unittest.mock import MagicMock
 import pandas as pd
 import pytest
 from openpyxl import load_workbook
-from influxdb_client.client.flux_table import FluxRecord
+import csv
+import io
 
 from sensors.influxdb import sensor_export as export
+
+
+def native_csv(points):
+    """Supply database CSV annotations for distinct native tables."""
+    lines = []
+    for i, (kind, value, application, timestamp) in enumerate(points):
+        lines.extend(
+            [
+                [
+                    "#datatype",
+                    "string",
+                    "long",
+                    "dateTime:RFC3339",
+                    kind,
+                    "string",
+                    "string",
+                    "string",
+                    "string",
+                ],
+                ["#group", "false", "false", "false", "false", "true", "true", "true", "true"],
+                ["#default", "_result", "", "", "", "", "", "", ""],
+                [
+                    "",
+                    "result",
+                    "table",
+                    "_time",
+                    "_value",
+                    "_field",
+                    "_measurement",
+                    "device_name",
+                    "application_name",
+                ],
+                ["", "", str(i), timestamp, value, "value", "moisture", "one", application],
+            ]
+        )
+    return iter(lines)
+
+
+def test_native_export_retains_identity_types_and_nanoseconds(monkeypatch):
+    catalog = pd.DataFrame([{"device_name": "one", "sensor_type": "soil", "block": "Cc"}])
+    for column in export.METADATA_COLUMNS:
+        catalog[column] = None
+    monkeypatch.setattr(export, "sensor_catalog", lambda: catalog)
+    factory = MagicMock()
+    api = factory.return_value.__enter__.return_value.query_api.return_value
+    api.query_csv.return_value = native_csv(
+        [
+            ("double", "23.5", "SDI-12-LB", "2026-03-15T00:00:00.123456789Z"),
+            ("double", "23.5", "SDI-12-LS", "2026-03-15T00:00:00.123456789Z"),
+            ("long", "9007199254740993", "SDI-12-LS", "2026-03-15T00:01:00Z"),
+            ("string", "0.0 14.0\nraw response", "SDI-12-LS", "2026-03-15T00:02:00Z"),
+            ("boolean", "false", "SDI-12-LS", "2026-03-15T00:03:00Z"),
+        ]
+    )
+    monkeypatch.setattr(export, "InfluxDBClient", factory)
+    result = export.load_sensor_export(
+        export.ExportFilters("2026-03-15T00:00:00Z", "2026-03-15T01:00:00Z")
+    )
+    assert len(result) == 5
+    assert result.iloc[0].timestamp.isoformat() == "2026-03-15T00:00:00.123456789+00:00"
+    assert result.iloc[:2].source_tags_json.nunique() == 2
+    assert result.iloc[2].value == 9007199254740993
+    assert isinstance(result.iloc[2].value, int)
+    assert result.value_type.tolist() == ["double", "double", "long", "string", "boolean"]
+    assert result.iloc[3].value == "0.0 14.0\nraw response"
+    assert result.iloc[4].value is False
+    assert json.loads(result.iloc[0].source_tags_json) == {
+        "application_name": "SDI-12-LB",
+        "device_name": "one",
+    }
+
+
+def test_native_csv_rejects_error_tables_and_incomplete_records():
+    with pytest.raises(ValueError, match="error table"):
+        list(
+            export._native_records(iter([["", "error", "reference"], ["", "bad query", "x"]]))
+        )
+    lines = list(native_csv([("double", "1", "soil", "2026-03-15T00:00:00Z")]))
+    lines[-1].pop()
+    with pytest.raises(ValueError, match="incomplete record"):
+        list(export._native_records(iter(lines)))
+    with pytest.raises(ValueError, match="annotations"):
+        list(export._native_records(iter(lines[3:])))
+
+
+def test_native_csv_handles_quoted_tags_and_raw_strings():
+    lines = list(
+        native_csv([("string", "0.0 14.0\n=raw", 'soil,"two"', "2026-03-15T00:00:00Z")])
+    )
+    stream = io.StringIO()
+    csv.writer(stream).writerows(lines)
+    result = list(export._native_records(csv.reader(io.StringIO(stream.getvalue()))))
+    assert result[0]["value"] == "0.0 14.0\n=raw"
+    assert json.loads(result[0]["source_tags_json"])["application_name"] == 'soil,"two"'
 
 
 def test_public_export_combines_filters_without_private_credentials(monkeypatch):
@@ -29,17 +124,11 @@ def test_public_export_combines_filters_without_private_credentials(monkeypatch)
     monkeypatch.setenv("INFLUXDB_TOKEN", "private-token-must-not-be-used")
     factory = MagicMock()
     query_api = factory.return_value.__enter__.return_value.query_api.return_value
-    query_api.query_stream.return_value = [
-        FluxRecord(
-            0,
-            {
-                "_time": datetime(2026, 9, 8, 10, tzinfo=timezone.utc),
-                "device_name": "one",
-                "_measurement": "moisture",
-                "_value": 23.5,
-            },
-        )
-    ]
+    query_api.query_csv.return_value = native_csv(
+        [
+            ("double", "23.5", "SE01-LS", "2026-09-08T10:00:00Z"),
+        ]
+    )
     monkeypatch.setattr(export, "InfluxDBClient", factory)
     result = export.load_sensor_export(
         export.ExportFilters(
@@ -50,7 +139,9 @@ def test_public_export_combines_filters_without_private_credentials(monkeypatch)
             measurements=("moisture",),
         )
     )
-    query = query_api.query_stream.call_args.kwargs["query"]
+    query = query_api.query_csv.call_args.kwargs["query"]
+    assert "keep(columns" not in query
+    assert query_api.query_csv.call_args.kwargs["dialect"].date_time_format == "RFC3339Nano"
     assert 'r["device_name"] == "one"' in query
     assert 'r["_measurement"] == "moisture"' in query
     assert 'stop: time(v: "2026-09-09T00:00:00+00:00")' in query
@@ -68,6 +159,8 @@ def test_public_export_combines_filters_without_private_credentials(monkeypatch)
         "longitude": None,
         "label": None,
         "altitude_asl_m": None,
+        "value_type": "double",
+        "source_tags_json": '{"application_name":"SE01-LS","device_name":"one"}',
     }
 
 
@@ -122,6 +215,8 @@ def test_export_formats_preserve_values_and_existing_files(tmp_path: Path, suffi
                 -122.898458759,
                 "CO₂ Sensor - P",
                 40.171,
+                "double",
+                '{"device_name":"one"}',
             ],
             [
                 datetime(2026, 9, 8, tzinfo=timezone.utc),
@@ -135,6 +230,8 @@ def test_export_formats_preserve_values_and_existing_files(tmp_path: Path, suffi
                 None,
                 None,
                 None,
+                "string",
+                '{"device_name":"one"}',
             ],
         ],
         columns=export.COLUMNS,
@@ -233,7 +330,7 @@ def test_invalid_formats_write_nothing(tmp_path, formats):
 def test_metadata_filters_select_exact_device_with_inclusive_ranges(monkeypatch):
     factory = MagicMock()
     api = factory.return_value.__enter__.return_value.query_api.return_value
-    api.query_stream.return_value = []
+    api.query_csv.return_value = []
     monkeypatch.setattr(export, "InfluxDBClient", factory)
     export.load_sensor_export(
         export.ExportFilters(
@@ -246,9 +343,7 @@ def test_metadata_filters_select_exact_device_with_inclusive_ranges(monkeypatch)
             altitude_asl_m_range=(40.171, 40.171),
         )
     )
-    assert (
-        'r["device_name"] == "EM500-CO2-915M-1"' in api.query_stream.call_args.kwargs["query"]
-    )
+    assert 'r["device_name"] == "EM500-CO2-915M-1"' in api.query_csv.call_args.kwargs["query"]
 
 
 @pytest.mark.parametrize("bounds", [(2, 1), (float("nan"), 1), (0, float("inf")), (1,)])
@@ -364,7 +459,9 @@ def test_streaming_empty_and_formula_values(tmp_path, monkeypatch):
     empty = pd.DataFrame(columns=export.COLUMNS)
     monkeypatch.setattr(export, "iter_sensor_export", lambda _: iter([empty]))
     result = export.export_sensor_selection(
-        export.ExportFilters("a", "b"), tmp_path / "empty", ("csv", "json", "xlsx")
+        export.ExportFilters("2026-01-01T00:00Z", "2026-01-02T00:00Z"),
+        tmp_path / "empty",
+        ("csv", "json", "xlsx"),
     )
     assert result.observations == 0
     assert json.loads((tmp_path / "empty/sensor-data.json").read_text()) == []
@@ -374,8 +471,111 @@ def test_streaming_empty_and_formula_values(tmp_path, monkeypatch):
     ).reindex(columns=export.COLUMNS)
     monkeypatch.setattr(export, "iter_sensor_export", lambda _: iter([frame]))
     export.export_sensor_selection(
-        export.ExportFilters("a", "b"), tmp_path / "formula", ("xlsx",)
+        export.ExportFilters("2026-01-01T00:00Z", "2026-01-02T00:00Z"),
+        tmp_path / "formula",
+        ("xlsx",),
     )
     workbook = load_workbook(tmp_path / "formula/sensor-data.xlsx")
     assert workbook.active["F2"].data_type == "s"
     workbook.close()
+
+
+def test_export_progress_reports_estimate_then_publication(tmp_path, monkeypatch):
+    events = []
+    target = tmp_path / "progress"
+
+    def load(selection):
+        left = export.parse_aware_rfc3339_utc(selection.start)
+        count = {1: 10, 2: 0, 3: 5}[left.day]
+        return pd.DataFrame([dict(timestamp=left, value=i) for i in range(count)]).reindex(
+            columns=export.COLUMNS
+        )
+
+    def status(state):
+        events.append(state)
+        if state.phase == "complete":
+            assert (target / "sensor-data.csv").is_file()
+        else:
+            assert not list(target.iterdir())
+
+    monkeypatch.setattr(export, "_load_sensor_interval", load)
+    result = export.export_sensor_selection(
+        export.ExportFilters("2026-01-01T00:00Z", "2026-01-03T12:00Z"), target, status=status
+    )
+    assert result.observations == 15
+    assert [e.phase for e in events] == ["exporting"] * 4 + ["finalizing", "complete"]
+    assert [e.completed_batches for e in events] == [0, 1, 2, 3, 3, 3]
+    assert all(e.total_batches == 3 for e in events)
+    assert [e.estimated_observations for e in events] == [None, 25, 13, 15, 15, 15]
+    assert "continuing" in events[1].message()
+    assert "40.0% of date range" in events[1].message()
+    assert "~25 estimated total" in events[1].message()
+    assert "still running" in events[-2].message()
+    assert "Export complete" in events[-1].message()
+    assert "exact total" in events[-1].message()
+
+
+def test_progress_retry_pieces_do_not_finish_a_daily_batch_early(tmp_path, monkeypatch):
+    from influxdb_client.rest import ApiException
+    from datetime import timedelta
+
+    events = []
+    legacy = []
+
+    def load(selection):
+        left = export.parse_aware_rfc3339_utc(selection.start)
+        right = export.parse_aware_rfc3339_utc(selection.stop)
+        if right - left > timedelta(hours=6):
+            raise ApiException(status=504)
+        return pd.DataFrame([dict(timestamp=left, value=1)]).reindex(columns=export.COLUMNS)
+
+    monkeypatch.setattr(export, "_load_sensor_interval", load)
+    result = export.export_sensor_selection(
+        export.ExportFilters("2026-01-01T00:00Z", "2026-01-02T00:00Z"),
+        tmp_path / "split",
+        progress=lambda n, rows: legacy.append((n, rows)),
+        status=events.append,
+    )
+    assert result.observations == 4
+    exporting = [e for e in events if e.phase == "exporting"]
+    assert [e.completed_batches for e in exporting] == [0, 0, 0, 0, 1]
+    assert [e.covered_seconds / 3600 for e in exporting] == [0, 6, 12, 18, 24]
+    assert all(e.total_batches == 1 for e in events)
+    assert legacy == [(1, 1), (2, 2), (3, 3), (4, 4)]
+
+
+def test_cancelled_export_reports_failure_without_published_files(tmp_path, monkeypatch):
+    events = []
+
+    def load(selection):
+        left = export.parse_aware_rfc3339_utc(selection.start)
+        if left.day == 2:
+            raise KeyboardInterrupt()
+        return pd.DataFrame([dict(timestamp=left, value=1)]).reindex(columns=export.COLUMNS)
+
+    monkeypatch.setattr(export, "_load_sensor_interval", load)
+    with pytest.raises(KeyboardInterrupt):
+        export.export_sensor_selection(
+            export.ExportFilters("2026-01-01T00:00Z", "2026-01-03T00:00Z"),
+            tmp_path / "cancelled",
+            status=events.append,
+        )
+    assert events[-1].phase == "failed"
+    assert events[-1].completed_batches == 1
+    assert "cancelled or failed" in events[-1].message()
+    assert not list(tmp_path.iterdir())
+
+
+def test_empty_interval_does_not_predict_no_future_records(tmp_path, monkeypatch):
+    events = []
+    monkeypatch.setattr(
+        export, "_load_sensor_interval", lambda _: pd.DataFrame(columns=export.COLUMNS)
+    )
+    export.export_sensor_selection(
+        export.ExportFilters("2026-01-01T00:00Z", "2026-01-02T00:00Z"),
+        tmp_path / "empty-status",
+        status=events.append,
+    )
+    assert events[1].estimated_observations is None
+    assert "not yet estimated" in events[1].message()
+    assert events[-1].estimated_observations == 0

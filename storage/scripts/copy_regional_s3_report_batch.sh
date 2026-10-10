@@ -1,4 +1,5 @@
 #!/bin/ash
+# shellcheck shell=dash
 # Compare one exact slice of the retained report selection before publishing its receipt.
 set -eu
 umask 077

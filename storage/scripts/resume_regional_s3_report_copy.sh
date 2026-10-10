@@ -1,4 +1,5 @@
 #!/bin/ash
+# shellcheck shell=dash
 # Resume the retained selection through the original copy and comparison script.
 set -eu
 

@@ -19,7 +19,7 @@ from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 DEFAULT_INTERVAL_MS = 30 * 60 * 1000
-DEFAULT_OUTPUT = Path("sensors/purpleair/reconciliation/atmos41_comparison.json")
+DEFAULT_OUTPUT = Path("tmp/tasks/sensors/purpleair/evidence/atmos41_comparison.json")
 
 
 def main() -> int:

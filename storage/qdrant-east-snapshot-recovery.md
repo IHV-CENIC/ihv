@@ -104,3 +104,24 @@ fence, a durable restored claim, and a controlled Service handoff.
 The full snapshot includes aliases. Qdrant documents same-version or next-minor restore
 compatibility in its [snapshot guide](https://qdrant.tech/documentation/operations/snapshots/).
 Keep the restore image at the tested v1.19.0 until another version passes a restore drill.
+
+## Co-located restart verification
+
+Use a scanner in the same recovery Pod to remove a cross-region HTTP hop. Start the retained
+claim normally. Do not restore a snapshot over it. Give the scanner no claim, credential, or
+API-token mount. Keep its labels outside the production Service selector.
+
+Use loopback only. Disable HTTP proxies and redirect following. Bind the expected point count,
+complete canonical hashes, metadata, saved query, and target Pod UID. Require every point's
+vector and payload. Use fixed 64-point pages and a 480-second execution deadline. Bound startup
+within that same deadline. Require native exit zero and complete proof before acceptance.
+
+Use normal UID and resource-version guarded deletion after the scan. Allow 120 seconds for
+shutdown. Record the actual terminal result. Preserve the retained claim and source
+controllers. A failed scan or nonzero stop keeps its gate open. See the
+[co-located record](../tmp/tasks/storage/qdrant-east-loopback-parity-2026-10-10.md).
+
+Start the native namespace Pod watch with `resourceVersion=0`. Select only the owned Pod name.
+It must report the original Pod UID before deletion. Use the observed resource version for the
+guarded delete. Keep the watch connected until it reports termination and deletion.
+`kubectl get` does not accept `--resource-version`. An expired replay does not prove shutdown.

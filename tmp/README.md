@@ -18,9 +18,13 @@ At closeout, record the result and remaining work in the project TODO and change
 reusable guidance before closing the task. Retain evidence that those records cite. Delete a
 draft only after you preserve its useful content and no reference depends on it.
 
-Track task Markdown when it preserves cited evidence. Logs, captured files, and other scratch
-artifacts remain ignored. Existing incident history can stay in a dedicated project
-`incidents/` archive. Keep task documents out of the main project file listing.
+Track task Markdown when it preserves cited evidence. Keep reviewed reports, research captures,
+and task media in the task's `evidence/` directory. Git tracks these retained files. Formatters
+leave their bytes intact. Other logs, captured files, and scratch artifacts remain ignored.
+Keep immutable before-state captures in a task `baseline/` directory. Git and Prettier ignore
+those captured bytes. Maintained task Markdown remains checked. Existing incident history can
+stay in a dedicated project `incidents/` archive. Keep task documents out of the main project
+file listing.
 
 ## Code and artifacts
 
@@ -39,3 +43,8 @@ to its owner. Give reusable commands explicit inputs. Keep useful results here.
 
 Keep maintained manifests in the owner's `k8s/` directory. Keep captured manifests here as
 historical data. Store credentials in the ignored private credential directory.
+
+Keep maintained configuration, source datasets, test fixtures, and reference catalogs with
+their project owners. A dated filename alone does not make a file task evidence. New report
+commands must write task outputs here. If an image needs a retained report, copy it into the
+image's established data path during the build.

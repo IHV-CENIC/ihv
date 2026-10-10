@@ -251,7 +251,7 @@ elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor-reconciliation" ]]; then
         )
     done
     mkdir -p "${tmpdir}/context/sensors/chirpstack/reconciliation"
-    cp "${root}/sensors/chirpstack/reconciliation/sensor-store-parity.json" \
+    cp "${root}/tmp/tasks/sensors/chirpstack/evidence/sensor-store-parity.json" \
         "${tmpdir}/context/sensors/chirpstack/reconciliation/sensor-store-parity.json"
     # The private workstation copy is 0600. Normalize only the disposable build-context copy:
     # Kaniko's tar snapshotter otherwise preserves the host UID/mode despite COPY --chown.

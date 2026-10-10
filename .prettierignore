@@ -22,6 +22,10 @@ tmp/*
 !tmp/README.md
 !tmp/tasks/
 !tmp/tasks/**/*.md
+# Preserve captured reports, media, and vendor data byte for byte.
+tmp/tasks/**/evidence/
+# Immutable before-state captures are evidence, not maintained task documents.
+tmp/tasks/**/baseline/
 temp/
 .tmp/
 splat/_vendor/

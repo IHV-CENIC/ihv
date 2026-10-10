@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 
+import pytest
 import yaml
 
 
@@ -19,7 +20,9 @@ def test_sensor_image_payload_imports_without_the_checkout(tmp_path):
             sys.executable,
             "-c",
             "from sensors.influxdb.sensor_export import sensor_catalog; "
-            "assert not sensor_catalog().empty",
+            "assert not sensor_catalog().empty; "
+            "from sensors.influxdb import sensor_csv_analysis; "
+            "assert sensor_csv_analysis.CsvSelection().bounds()",
         ],
         cwd=tmp_path,
         env={**os.environ, "PYTHONPATH": str(tmp_path)},
@@ -85,3 +88,127 @@ def test_sensor_home_first_launch_seeds_current_notebook(tmp_path):
     assert release.read_bytes() == source.read_bytes()
     assert (home / "sensor-data-export.ipynb").read_bytes() == source.read_bytes()
     assert not list(home.glob(".sensor-notebook-*"))
+
+
+@pytest.mark.parametrize("inaccessible", ["file", "directory", "root", "readonly-file"])
+def test_sensor_home_preserves_inaccessible_originals_and_repairs_files(
+    tmp_path, capsys, inaccessible
+):
+    from sensors.influxdb.sensor_notebook_home import prepare_home
+
+    source = tmp_path / "source.ipynb"
+    source.write_text('{"cells": []}')
+    home = tmp_path / "home"
+    home.mkdir()
+    checkpoints = home / ".ipynb_checkpoints"
+    checkpoints.mkdir()
+    (checkpoints / "readable.ipynb").write_text("readable checkpoint")
+    directory = checkpoints / "nested"
+    directory.mkdir()
+    checkpoint = directory / "saved.ipynb"
+    checkpoint.write_text("original checkpoint")
+    restricted = (
+        checkpoint
+        if inaccessible in {"file", "readonly-file"}
+        else directory
+        if inaccessible == "directory"
+        else checkpoints
+    )
+    mode = 0o444 if inaccessible == "readonly-file" else 0o000
+    restricted.chmod(mode)
+    backup = None
+    try:
+        prepare_home(source, home)
+        backups = list(home.glob(".ipynb_checkpoints.backup-*"))
+        assert len(backups) == 1
+        backup = backups[0]
+        old_restricted = backup / restricted.relative_to(checkpoints)
+        assert old_restricted.stat().st_mode & 0o777 == mode
+        assert os.access(checkpoints, os.R_OK | os.W_OK | os.X_OK)
+        if inaccessible != "root":
+            assert (checkpoints / "readable.ipynb").read_text() == "readable checkpoint"
+        if inaccessible == "readonly-file":
+            assert (checkpoints / "nested/saved.ipynb").read_text() == "original checkpoint"
+            assert os.access(checkpoints / "nested/saved.ipynb", os.W_OK)
+        else:
+            assert not (checkpoints / "nested/saved.ipynb").exists()
+            assert "retained inaccessible originals" in capsys.readouterr().err
+        (checkpoints / "new.ipynb").write_text("new checkpoint")
+        prepare_home(source, home)
+        assert len(list(home.glob(".ipynb_checkpoints.backup-*"))) == 1
+        old_restricted.chmod(0o755 if old_restricted.is_dir() else 0o644)
+        assert (backup / "nested/saved.ipynb").read_text() == "original checkpoint"
+    finally:
+        if backup is not None:
+            target = backup / restricted.relative_to(checkpoints)
+            target.chmod(0o755 if target.is_dir() else 0o644)
+        elif restricted.exists():
+            restricted.chmod(0o755 if restricted.is_dir() else 0o644)
+
+
+def test_sensor_home_rolls_back_when_replacement_publication_fails(tmp_path, monkeypatch):
+    from sensors.influxdb.sensor_notebook_home import prepare_home
+
+    source = tmp_path / "source.ipynb"
+    source.write_text('{"cells": []}')
+    home = tmp_path / "home"
+    home.mkdir()
+    checkpoints = home / ".ipynb_checkpoints"
+    checkpoints.mkdir()
+    saved = checkpoints / "saved.ipynb"
+    saved.write_text("original checkpoint")
+    saved.chmod(0o444)
+    rename = Path.rename
+
+    def fail_replacement(path, target):
+        if path.name == "checkpoints":
+            raise OSError("publication failed")
+        return rename(path, target)
+
+    monkeypatch.setattr(Path, "rename", fail_replacement)
+    with pytest.raises(OSError, match="publication failed"):
+        prepare_home(source, home)
+    assert saved.read_text() == "original checkpoint"
+    assert saved.stat().st_mode & 0o777 == 0o444
+    assert not list(home.glob(".ipynb_checkpoints.backup-*"))
+    assert not list(home.glob(".checkpoint-repair-*"))
+
+
+def test_sensor_home_does_not_hide_checkpoint_io_failures(tmp_path, monkeypatch):
+    from sensors.influxdb.sensor_notebook_home import prepare_home
+
+    source = tmp_path / "source.ipynb"
+    source.write_text('{"cells": []}')
+    home = tmp_path / "home"
+    home.mkdir()
+    checkpoints = home / ".ipynb_checkpoints"
+    checkpoints.mkdir()
+    saved = checkpoints / "saved.ipynb"
+    saved.write_text("original checkpoint")
+    saved.chmod(0o444)
+
+    def fail_copy(*args, **kwargs):
+        raise OSError("checkpoint storage failed")
+
+    monkeypatch.setattr(shutil, "copyfile", fail_copy)
+    with pytest.raises(shutil.Error, match="checkpoint storage failed"):
+        prepare_home(source, home)
+    assert saved.read_text() == "original checkpoint"
+    assert saved.stat().st_mode & 0o777 == 0o444
+    assert not list(home.glob(".ipynb_checkpoints.backup-*"))
+    assert not list(home.glob(".checkpoint-repair-*"))
+
+
+def test_analysis_home_seed_preserves_existing_edits(tmp_path):
+    from sensors.influxdb.sensor_notebook_home import seed_analysis_notebook
+
+    source = tmp_path / "source.ipynb"
+    source.write_text('{"cells": []}')
+    home = tmp_path / "home"
+    home.mkdir()
+    destination = seed_analysis_notebook(source, home)
+    assert destination.read_bytes() == source.read_bytes()
+    destination.write_text("saved notes and selection")
+    seed_analysis_notebook(source, home)
+    assert destination.read_text() == "saved notes and selection"
+    assert not list(home.glob(".sensor-analysis-*"))

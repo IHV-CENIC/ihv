@@ -51,7 +51,7 @@ These smaller gaps do not establish RF problems. No analyzed active node had a c
 repeated counter. The RAK earthquake node has no matching current ThingsBoard inventory entry.
 The August audit recorded it as never joined.
 
-[Fresh counters, radio summaries, and gap boundaries](../../../../sensors/chirpstack/reconciliation/2026-09-09-sensor-rf-summary.json)
+[Fresh counters, radio summaries, and gap boundaries](evidence/2026-09-09-sensor-rf-summary.json)
 preserve the evidence.
 
 ## Attribution check
@@ -108,8 +108,8 @@ The gateway's retained hourly metrics cover only 48 hours of this window. Aggreg
 not identify individual missing packets. They are not used as proof that every gateway
 reception reached the archive.
 
-[Attribution evidence](../../../../sensors/chirpstack/reconciliation/2026-09-09-sensor-rf-attribution.json)
-retains counter identities, comparisons, capture hashes, and both exceptions.
+[Attribution evidence](evidence/2026-09-09-sensor-rf-attribution.json) retains counter
+identities, comparisons, capture hashes, and both exceptions.
 
 ## What we have done
 
@@ -129,8 +129,8 @@ benefit at that time. They do not establish the effect under September condition
 
 Sources:
 [radio trials and rollout history](../../../../sensors/CHIRPSTACK.md#em500-radio-reliability),
-[unit-5 trial](../../../../sensors/chirpstack/reconciliation/em500-co2-rf-pilot-audit.json),
-[unit-6/8 trial](../../../../sensors/chirpstack/reconciliation/em500-co2-dr2-extension-rf-audit.json),
+[unit-5 trial](evidence/em500-co2-rf-pilot-audit.json),
+[unit-6/8 trial](evidence/em500-co2-dr2-extension-rf-audit.json),
 [history verification](../../../../sensors/CHIRPSTACK.md#durable-local-archive-live).
 
 ## Additional steps without new hardware

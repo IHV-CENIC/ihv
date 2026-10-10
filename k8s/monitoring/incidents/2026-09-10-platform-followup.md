@@ -187,3 +187,11 @@ INFLUX_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin direnv exec . make 
 This passed formatting, lint, type checks, the build, 3,157 main tests, and 122 Dagster tests.
 The log is `tmp/platform-20260910/deeper/make-all.log`. The final incident edits also passed
 Markdown and prose checks. `git diff --check` passed.
+
+## October 10 worker investigation disposition
+
+The
+[October 10 investigation closeout](../../../tmp/tasks/k8s/monitoring/cvat-investigations-closeout-2026-10-10.md)
+supersedes the open probe-cost wording. Current workers use a 60-second limit, and a bounded
+annotation-worker probe passes. Preserve the historical trace and reopen for new probe timeouts
+or related restart increases. No limit changes in this closeout.

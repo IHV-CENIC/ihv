@@ -257,7 +257,9 @@ def test_live_collector_composes_direct_transport_contract(
 def test_checked_in_transport_audit_is_resolved_and_non_mutating() -> None:
     """Retain current live evidence as a credential-free cutover boundary."""
 
-    path = Path("sensors/thingsboard/reconciliation/thingsboard-public-transport-audit.json")
+    path = Path(
+        "tmp/tasks/sensors/thingsboard/evidence/thingsboard-public-transport-audit.json"
+    )
     report = json.loads(path.read_text(encoding="utf-8"))
     decision = report["resolved_contract"]
 

@@ -16,10 +16,10 @@ records. The recurring PurpleAir DNS task remains open.
 The CVAT backend migration and independent file backups are complete within their verified
 scope. The [backup record](../../../../storage/recovery/cvat-backend-backup.md) retains file,
 metadata, ownership, retention, natural-run, and restoration evidence. The
-[worker record](../../../../storage/recovery/cvat-worker-mounts-2026-10-08.md) retains live
-application canaries. A separate task preserves unfinished coordinated restore frame and export
-checks. The user's stopped CVAT drill is not restarted for this closeout. Production regional
-handoff, unreachable-writer fencing, and large report copies remain open.
+[worker record](cvat-worker-mounts-2026-10-08.md) retains live application canaries. A separate
+task preserves unfinished coordinated restore frame and export checks. The user's stopped CVAT
+drill is not restarted for this closeout. Production regional handoff, unreachable-writer
+fencing, and large report copies remain open.
 
 ## Bounded current inventory
 

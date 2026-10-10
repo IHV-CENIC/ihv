@@ -54,7 +54,7 @@ primary has the same SHA-256,
 index, while a direct loopback Flux query of the live process for that measurement and interval
 returns no records. The live TSI segment contains entries marked deleted as well as entries
 without that mark. The
-[August 11 numeric rebuild report](../../../sensors/chirpstack/reconciliation/dragino-numeric-influx-rebuild.json)
+[August 11 numeric rebuild report](../sensors/chirpstack/evidence/dragino-numeric-influx-rebuild.json)
 records accepted primary and standby deletes for the three restored-only Dragino measurements
 over a range that includes July. Its artifact then reloaded canonical history, but this drill
 did not compare its July contents with the restored values. The two test measurements have no
@@ -222,7 +222,7 @@ disposable Pod was deleted after evidence capture. Neither live database was cha
 
 This reproduces the **current primary query result**. It does not identify the copy with the
 correct history. The
-[August 11 numeric rebuild report](../../../sensors/chirpstack/reconciliation/dragino-numeric-influx-rebuild.json)
+[August 11 numeric rebuild report](../sensors/chirpstack/evidence/dragino-numeric-influx-rebuild.json)
 records 14,212,738 canonical lines loaded into the primary and replayed to the standby through
 August 11. Its history verification reported equal primary and standby counts. Therefore,
 deleting the standby's July and early-August rows now could discard valid recovered readings.
@@ -286,7 +286,7 @@ index and query behavior. Keep standby promotion blocked and reconcile those val
 guarded source artifact and post-write parity check.
 
 The
-[review artifact](../../../sensors/chirpstack/reconciliation/influx-standby-missing-frames-2026-08-03_17.json)
+[review artifact](../sensors/chirpstack/evidence/influx-standby-missing-frames-2026-08-03_17.json)
 lists the 18 ThingsBoard FPort 2 pairs, their timestamps, and 36 values. It records hashes for
 five source exports and the compared counts. Its SHA-256 is
 `2b9d9fdce94d1b9f0da3a99e56142c3e0a20b569a6f8dd96eba3ad7edf0c730a`. The artifact has
@@ -325,7 +325,7 @@ establish whether their values are physically absent there.
 The 18 primary frame-counter rows have original `application_name`, `dev_eui`, `device_name`,
 `dr`, and `frequency` tags. They do not have an `f_port` tag. A neighboring standby frame
 counter uses the same tag shape, while its soil sensor fields use `f_port=2`. The
-[read-only primary metadata artifact](../../../sensors/chirpstack/reconciliation/influx-standby-primary-fcnt-2026-08-15_16.json)
+[read-only primary metadata artifact](../sensors/chirpstack/evidence/influx-standby-primary-fcnt-2026-08-15_16.json)
 records the 18 exact nanosecond times and tags, with `apply: false`. Its SHA-256 is
 `525f9c6e752f9dad3fd7289025002431b388234d370457d79ff021d9c359e594` and its primary CSV source
 hash is `a0c22c65f663fb75c814c2b94b96fd8709b3160d5b8b729c0791717894901c3e`. Use these frame
@@ -346,7 +346,7 @@ devices in the August 15–17 window. None of the 18 missing device and counter 
 No selected primary timestamp had a standby row for the same device, even within one second.
 The 556 retained SE01 soil-temperature rows and 556 water rows used `f_port=2` and had no `dr`
 or `frequency` tags. The retained frame counters used `dr` and `frequency` but no `f_port`. A
-[review-only valid-point plan](../../../sensors/chirpstack/reconciliation/influx-standby-valid-repair-plan-2026-08-15_16.json)
+[review-only valid-point plan](../sensors/chirpstack/evidence/influx-standby-valid-repair-plan-2026-08-15_16.json)
 now combines the two source artifacts into 18 frame-counter points and 18 valid soil points
 with the original nanosecond frame times and the observed tag shapes. Its SHA-256 is
 `41073aa395ca9e219e62e1a0a430160768a6e65551501e0f90f91316af3cfbaa`. It excludes all DS18B20
@@ -507,7 +507,7 @@ the source and collision guards. The write used the standby Pod's loopback host,
 Its multiset gained exactly the 36 planned rows and lost none. A second physical export rose
 from 18,972 to 19,008 lines, with exactly those 36 new lines and no other difference. Both
 InfluxDB Pods remained Ready. The
-[execution receipt](../../../sensors/chirpstack/reconciliation/influx-standby-valid-repair-2026-09-29.json)
+[execution receipt](../sensors/chirpstack/evidence/influx-standby-valid-repair-2026-09-29.json)
 records hashes, backup identity, guards, and row counts. Local working evidence is under
 `/tmp/ihv-sections-1-2-20260929/standby-valid-write/`.
 

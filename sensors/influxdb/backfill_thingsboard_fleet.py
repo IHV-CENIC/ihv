@@ -92,7 +92,7 @@ def main() -> int:
         "--report",
         type=Path,
         default=Path(
-            "sensors/chirpstack/reconciliation/thingsboard-fleet-influx-backfill.json"
+            "tmp/tasks/sensors/chirpstack/evidence/thingsboard-fleet-influx-backfill.json"
         ),
     )
     args = parser.parse_args()

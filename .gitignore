@@ -116,3 +116,7 @@ tmp/*
 tmp/tasks/**
 !tmp/tasks/**/
 !tmp/tasks/**/*.md
+# Reviewed task evidence stays versioned with its record.
+!tmp/tasks/**/evidence/**
+# Immutable before-state captures are evidence, not maintained task documents.
+tmp/tasks/**/baseline/

@@ -55,4 +55,5 @@ Markdown, and prose checks. No runtime source changed, so no separate coverage r
 
 Private definitions, patch candidates, readbacks, and run logs are stored persistently at
 `/Users/josephording/Downloads/ihv-health-evidence/2026-10-05-laccd-avoid-20261005T171750Z/`.
-The [health report](2026-10-05-admin-assistance.txt) retains the infrastructure findings.
+The [health report](../../../tmp/tasks/k8s/monitoring/evidence/2026-10-05-admin-assistance.txt)
+retains the infrastructure findings.

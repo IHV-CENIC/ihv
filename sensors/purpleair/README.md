@@ -35,7 +35,8 @@ The provisioner is idempotent. Each run does four things:
 - create or update the exact dashboard title
 - publish the device and the dashboard separately
 - export the live result to `sensors/dashboard/thingsboard/purpleair.json`
-- record the anonymous route in `reconciliation/public_dashboard.json`
+- record the anonymous route in
+  [public_dashboard.json](../../tmp/tasks/sensors/purpleair/evidence/public_dashboard.json)
 
 Two modules split the dashboard definition:
 
@@ -60,8 +61,9 @@ holds the dashboard and both source devices.
 
 ### ATMOS 41 comparison
 
-Run the aligned comparison to refresh `reconciliation/atmos41_comparison.json` from the latest
-seven days of 30-minute ThingsBoard averages:
+Run the aligned comparison to refresh
+[atmos41_comparison.json](../../tmp/tasks/sensors/purpleair/evidence/atmos41_comparison.json)
+from the latest seven days of 30-minute ThingsBoard averages:
 
 ```bash
 ./.venv/bin/python -m sensors.purpleair.compare_atmos41
@@ -255,7 +257,8 @@ field-type normalization. The normal ten-minute collector then succeeded in both
 ThingsBoard and direct InfluxDB readback. Its Flux source and exact-value policy reuse the
 streaming JSON-dialect transport in `sensors.influxdb.query_transport` rather than owning a
 separate HTTP/CSV implementation. The completed report records exact parity for all 12,983
-historical observations in both sinks at `reconciliation/historical_backfill.json`.
+historical observations in both sinks at
+[historical_backfill.json](../../tmp/tasks/sensors/purpleair/evidence/historical_backfill.json).
 Verification needs a transient InfluxDB admin token in `INFLUXDB_ADMIN_TOKEN`. Do not write
 that token to disk or the report. It runs in the same Kubernetes execution boundary with the
 cluster-internal InfluxDB service.

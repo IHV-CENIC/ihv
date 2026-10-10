@@ -1,0 +1,2120 @@
+{
+  "originalSources": {
+    "shadow": {
+      "path": "shadow-verification.py",
+      "sha256": "c6ade156ec7d469a7cafc97b954bbbc7e84f664271ae4b3bfa04b7527cd9f6cf"
+    },
+    "renamed": {
+      "path": "renamed-debug.py",
+      "sha256": "56797dc97d67e4d81bb95360d9845a00da109f33ef15151d0893c41dee062f4b"
+    }
+  },
+  "traces": {
+    "shadow": {
+      "ok": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              0,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-0",
+              "1111111111111111",
+              null,
+              null,
+              null,
+              10,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "1111111111111111"],
+          ["configuration", "1111111111111111"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "1111111111111111",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": "synthetic-device-id"
+            }
+          ],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "a8404117585fd05d"],
+          ["configuration", "a8404117585fd05d"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "a8404117585fd05d",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": "synthetic-device-id"
+            }
+          ],
+          [
+            "replay",
+            [
+              2,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-2",
+              "A8404117585FD05D",
+              null,
+              null,
+              null,
+              12,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "A8404117585FD05D"],
+          ["configuration", "A8404117585FD05D"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "A8404117585FD05D",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": "synthetic-device-id"
+            }
+          ]
+        ],
+        "output": "[{\"dev_eui\": \"1111111111111111\", \"name\": \"device-0\", \"counter\": 10, \"stored\": true}, {\"dev_eui\": \"a8404117585fd05d\", \"name\": \"device-1\", \"counter\": 11, \"stored\": true}, {\"dev_eui\": \"A8404117585FD05D\", \"name\": \"device-2\", \"counter\": 12, \"stored\": true}]\n",
+        "failure": null
+      },
+      "empty": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"]
+        ],
+        "output": "[]\n",
+        "failure": null
+      },
+      "not_stored": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              0,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-0",
+              "1111111111111111",
+              null,
+              null,
+              null,
+              10,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "1111111111111111"],
+          ["configuration", "1111111111111111"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "1111111111111111",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": "synthetic-device-id"
+            }
+          ],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "a8404117585fd05d"],
+          ["configuration", "a8404117585fd05d"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "a8404117585fd05d",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": "synthetic-device-id"
+            }
+          ],
+          [
+            "replay",
+            [
+              2,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-2",
+              "A8404117585FD05D",
+              null,
+              null,
+              null,
+              12,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "A8404117585FD05D"],
+          ["configuration", "A8404117585FD05D"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "A8404117585FD05D",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": "synthetic-device-id"
+            }
+          ]
+        ],
+        "output": "[{\"dev_eui\": \"1111111111111111\", \"name\": \"device-0\", \"counter\": 10, \"stored\": false}, {\"dev_eui\": \"a8404117585fd05d\", \"name\": \"device-1\", \"counter\": 11, \"stored\": false}, {\"dev_eui\": \"A8404117585FD05D\", \"name\": \"device-2\", \"counter\": 12, \"stored\": false}]\n",
+        "failure": null
+      },
+      "storage_error": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              0,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-0",
+              "1111111111111111",
+              null,
+              null,
+              null,
+              10,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "1111111111111111"],
+          ["configuration", "1111111111111111"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "1111111111111111",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": "synthetic-device-id"
+            }
+          ],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "a8404117585fd05d"],
+          ["configuration", "a8404117585fd05d"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "a8404117585fd05d",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": "synthetic-device-id"
+            }
+          ],
+          [
+            "replay",
+            [
+              2,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-2",
+              "A8404117585FD05D",
+              null,
+              null,
+              null,
+              12,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "A8404117585FD05D"],
+          ["configuration", "A8404117585FD05D"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "A8404117585FD05D",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": "synthetic-device-id"
+            }
+          ]
+        ],
+        "output": "[{\"dev_eui\": \"1111111111111111\", \"name\": \"device-0\", \"error_type\": \"OSError\"}, {\"dev_eui\": \"a8404117585fd05d\", \"name\": \"device-1\", \"error_type\": \"OSError\"}, {\"dev_eui\": \"A8404117585FD05D\", \"name\": \"device-2\", \"error_type\": \"OSError\"}]\n",
+        "failure": null
+      },
+      "storage_error_details": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              0,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-0",
+              "1111111111111111",
+              null,
+              null,
+              null,
+              10,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "1111111111111111"],
+          ["configuration", "1111111111111111"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "1111111111111111",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": "synthetic-device-id"
+            }
+          ],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "a8404117585fd05d"],
+          ["configuration", "a8404117585fd05d"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "a8404117585fd05d",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": "synthetic-device-id"
+            }
+          ],
+          [
+            "replay",
+            [
+              2,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-2",
+              "A8404117585FD05D",
+              null,
+              null,
+              null,
+              12,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "A8404117585FD05D"],
+          ["configuration", "A8404117585FD05D"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "A8404117585FD05D",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": "synthetic-device-id"
+            }
+          ]
+        ],
+        "output": "[{\"dev_eui\": \"1111111111111111\", \"name\": \"device-0\", \"error_type\": \"OSError\"}, {\"dev_eui\": \"a8404117585fd05d\", \"name\": \"device-1\", \"error_type\": \"OSError\"}, {\"dev_eui\": \"A8404117585FD05D\", \"name\": \"device-2\", \"error_type\": \"OSError\"}]\n",
+        "failure": null
+      },
+      "missing_token": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              0,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-0",
+              "1111111111111111",
+              null,
+              null,
+              null,
+              10,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "1111111111111111"],
+          ["configuration", "1111111111111111"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "a8404117585fd05d"],
+          ["configuration", "a8404117585fd05d"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "replay",
+            [
+              2,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-2",
+              "A8404117585FD05D",
+              null,
+              null,
+              null,
+              12,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "A8404117585FD05D"],
+          ["configuration", "A8404117585FD05D"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"]
+        ],
+        "output": "[{\"dev_eui\": \"1111111111111111\", \"name\": \"device-0\", \"error_type\": \"KeyError\"}, {\"dev_eui\": \"a8404117585fd05d\", \"name\": \"device-1\", \"error_type\": \"KeyError\"}, {\"dev_eui\": \"A8404117585FD05D\", \"name\": \"device-2\", \"error_type\": \"KeyError\"}]\n",
+        "failure": null
+      },
+      "missing_device_id": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              0,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-0",
+              "1111111111111111",
+              null,
+              null,
+              null,
+              10,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "1111111111111111"],
+          ["configuration", "1111111111111111"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "1111111111111111",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": ""
+            }
+          ],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "a8404117585fd05d"],
+          ["configuration", "a8404117585fd05d"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "a8404117585fd05d",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": ""
+            }
+          ],
+          [
+            "replay",
+            [
+              2,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-2",
+              "A8404117585FD05D",
+              null,
+              null,
+              null,
+              12,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "A8404117585FD05D"],
+          ["configuration", "A8404117585FD05D"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "A8404117585FD05D",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": ""
+            }
+          ]
+        ],
+        "output": "[{\"dev_eui\": \"1111111111111111\", \"name\": \"device-0\", \"counter\": 10, \"stored\": true}, {\"dev_eui\": \"a8404117585fd05d\", \"name\": \"device-1\", \"counter\": 11, \"stored\": true}, {\"dev_eui\": \"A8404117585FD05D\", \"name\": \"device-2\", \"counter\": 12, \"stored\": true}]\n",
+        "failure": null
+      },
+      "missing_api_key": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              0,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-0",
+              "1111111111111111",
+              null,
+              null,
+              null,
+              10,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "1111111111111111"],
+          ["configuration", "1111111111111111"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "a8404117585fd05d"],
+          ["configuration", "a8404117585fd05d"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "replay",
+            [
+              2,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-2",
+              "A8404117585FD05D",
+              null,
+              null,
+              null,
+              12,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "A8404117585FD05D"],
+          ["configuration", "A8404117585FD05D"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"]
+        ],
+        "output": "[{\"dev_eui\": \"1111111111111111\", \"name\": \"device-0\", \"error_type\": \"KeyError\"}, {\"dev_eui\": \"a8404117585fd05d\", \"name\": \"device-1\", \"error_type\": \"KeyError\"}, {\"dev_eui\": \"A8404117585FD05D\", \"name\": \"device-2\", \"error_type\": \"KeyError\"}]\n",
+        "failure": null
+      },
+      "config_error": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              0,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-0",
+              "1111111111111111",
+              null,
+              null,
+              null,
+              10,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "1111111111111111"],
+          ["configuration", "1111111111111111"]
+        ],
+        "output": "",
+        "failure": ["ValueError", "configuration failed"]
+      },
+      "integration_error": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              0,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-0",
+              "1111111111111111",
+              null,
+              null,
+              null,
+              10,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "1111111111111111"],
+          ["configuration", "1111111111111111"],
+          ["integration", "thingsboard"]
+        ],
+        "output": "",
+        "failure": ["ValueError", "integration failed"]
+      },
+      "snapshot_error": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"]
+        ],
+        "output": "",
+        "failure": ["ValueError", "snapshot failed"]
+      },
+      "sql_error": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["cursor exit"],
+          ["connection exit"]
+        ],
+        "output": "",
+        "failure": ["RuntimeError", "query failed"]
+      },
+      "replay_error": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              0,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-0",
+              "1111111111111111",
+              null,
+              null,
+              null,
+              10,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ]
+        ],
+        "output": "",
+        "failure": ["ValueError", "replay failed"]
+      },
+      "sanitize_error": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              0,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-0",
+              "1111111111111111",
+              null,
+              null,
+              null,
+              10,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "1111111111111111"]
+        ],
+        "output": "",
+        "failure": ["ValueError", "sanitize failed"]
+      }
+    },
+    "renamed": {
+      "ok": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "a8404117585fd05d"],
+          ["configuration", "a8404117585fd05d"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "a8404117585fd05d",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": "synthetic-device-id"
+            }
+          ]
+        ],
+        "output": "[{\"dev_eui\": \"a8404117585fd05d\", \"name\": \"device-1\", \"counter\": 11, \"stored\": true}]\n",
+        "failure": null
+      },
+      "empty": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"]
+        ],
+        "output": "[]\n",
+        "failure": null
+      },
+      "not_stored": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "a8404117585fd05d"],
+          ["configuration", "a8404117585fd05d"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "a8404117585fd05d",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": "synthetic-device-id"
+            }
+          ]
+        ],
+        "output": "[{\"dev_eui\": \"a8404117585fd05d\", \"name\": \"device-1\", \"counter\": 11, \"stored\": false}]\n",
+        "failure": null
+      },
+      "storage_error": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "a8404117585fd05d"],
+          ["configuration", "a8404117585fd05d"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "a8404117585fd05d",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": "synthetic-device-id"
+            }
+          ]
+        ],
+        "output": "[{\"dev_eui\": \"a8404117585fd05d\", \"name\": \"device-1\", \"error_type\": \"OSError\", \"http_status\": null, \"configured_device_id\": \"synthetic-device-id\", \"error_url\": \"\"}]\n",
+        "failure": null
+      },
+      "storage_error_details": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "a8404117585fd05d"],
+          ["configuration", "a8404117585fd05d"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "a8404117585fd05d",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": "synthetic-device-id"
+            }
+          ]
+        ],
+        "output": "[{\"dev_eui\": \"a8404117585fd05d\", \"name\": \"device-1\", \"error_type\": \"OSError\", \"http_status\": 503, \"configured_device_id\": \"synthetic-device-id\", \"error_url\": \"https://synthetic.invalid/failure\"}]\n",
+        "failure": null
+      },
+      "missing_token": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "a8404117585fd05d"],
+          ["configuration", "a8404117585fd05d"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"]
+        ],
+        "output": "[{\"dev_eui\": \"a8404117585fd05d\", \"name\": \"device-1\", \"error_type\": \"KeyError\", \"http_status\": null, \"configured_device_id\": \"synthetic-device-id\", \"error_url\": \"\"}]\n",
+        "failure": null
+      },
+      "missing_device_id": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "a8404117585fd05d"],
+          ["configuration", "a8404117585fd05d"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"],
+          [
+            "is_stored",
+            "a8404117585fd05d",
+            {
+              "server": "https://synthetic.invalid",
+              "device_token": "synthetic-token",
+              "api_key": "synthetic-api-key",
+              "device_id": ""
+            }
+          ]
+        ],
+        "output": "[{\"dev_eui\": \"a8404117585fd05d\", \"name\": \"device-1\", \"counter\": 11, \"stored\": true}]\n",
+        "failure": null
+      },
+      "missing_api_key": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "a8404117585fd05d"],
+          ["configuration", "a8404117585fd05d"],
+          ["integration", "thingsboard"],
+          ["config_text", "server"]
+        ],
+        "output": "[{\"dev_eui\": \"a8404117585fd05d\", \"name\": \"device-1\", \"error_type\": \"KeyError\", \"http_status\": null, \"configured_device_id\": \"synthetic-device-id\", \"error_url\": \"\"}]\n",
+        "failure": null
+      },
+      "config_error": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "a8404117585fd05d"],
+          ["configuration", "a8404117585fd05d"]
+        ],
+        "output": "",
+        "failure": ["ValueError", "configuration failed"]
+      },
+      "integration_error": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "a8404117585fd05d"],
+          ["configuration", "a8404117585fd05d"],
+          ["integration", "thingsboard"]
+        ],
+        "output": "",
+        "failure": ["ValueError", "integration failed"]
+      },
+      "snapshot_error": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"]
+        ],
+        "output": "",
+        "failure": ["ValueError", "snapshot failed"]
+      },
+      "sql_error": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["cursor exit"],
+          ["connection exit"]
+        ],
+        "output": "",
+        "failure": ["RuntimeError", "query failed"]
+      },
+      "replay_error": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ]
+        ],
+        "output": "",
+        "failure": ["ValueError", "replay failed"]
+      },
+      "sanitize_error": {
+        "calls": [
+          ["connect", "synthetic-archive"],
+          ["cursor enter"],
+          ["execute", ["SET TRANSACTION READ ONLY"]],
+          [
+            "execute",
+            [
+              "SELECT e.deduplication_id,'thingsboard',1,e.time,e.tenant_id,e.tenant_name,e.application_id,e.application_name,e.device_profile_id,e.device_profile_name,e.device_name,e.dev_eui,e.tags,e.dev_addr,e.adr,e.dr,e.f_cnt,e.f_port,e.confirmed,e.data,e.object,e.rx_info,e.tx_info,a.event_time_ns,a.payload FROM event_up e JOIN ihv_archive.application_events a USING(deduplication_id) WHERE e.deduplication_id IN (SELECT DISTINCT ON (dev_eui) deduplication_id FROM event_up WHERE time < now()-interval '2 minutes' AND time > now()-interval '2 hours' ORDER BY dev_eui,time DESC)"
+            ]
+          ],
+          ["fetchall"],
+          ["cursor exit"],
+          ["connection exit"],
+          ["repository", ["synthetic-archive", "synthetic-core"]],
+          ["snapshot"],
+          [
+            "replay",
+            [
+              1,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "device-1",
+              "a8404117585fd05d",
+              null,
+              null,
+              null,
+              11,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            {
+              "attempt_id": 0,
+              "attempt_count": 1
+            }
+          ],
+          ["sanitize", "a8404117585fd05d"]
+        ],
+        "output": "",
+        "failure": ["ValueError", "sanitize failed"]
+      }
+    }
+  }
+}

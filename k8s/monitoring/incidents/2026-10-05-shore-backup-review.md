@@ -32,8 +32,9 @@ the earlier MountDevice timeout. It qualifies the remaining separate-day check a
 The c5930 image resolved with Always pull policy in 21 ms. Its separate-day startup and archive
 read passed, but this does not prove a fresh layer download or explain the September 10
 two-hour image-pull failure. Keep its exclusion until that original path is qualified. The
-[structured evidence](2026-10-05-shore-backup-review.json) preserves both former node records,
-probe specifications, node conditions, terminal states, events, and logs.
+[structured evidence](../../../tmp/tasks/k8s/monitoring/evidence/2026-10-05-shore-backup-review.json)
+preserves both former node records, probe specifications, node conditions, terminal states,
+events, and logs.
 
 ## Scoped deployment
 

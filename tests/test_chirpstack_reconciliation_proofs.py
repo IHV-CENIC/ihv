@@ -23,7 +23,7 @@ def test_live_history_proof_correlates_query_delivery_and_no_data_response() -> 
     """Protect the credential-free live proof against contradictory evidence drift."""
 
     proof = json.loads(
-        Path("sensors/chirpstack/reconciliation/em500-co2-1-history-proof.json").read_text(
+        Path("tmp/tasks/sensors/chirpstack/evidence/em500-co2-1-history-proof.json").read_text(
             encoding="utf-8"
         )
     )
@@ -52,9 +52,9 @@ def test_live_fleet_proof_bounds_and_correlates_every_no_data_range() -> None:
     """Protect all nine point-plus-range results against evidence drift."""
 
     proof = json.loads(
-        Path("sensors/chirpstack/reconciliation/milesight-fleet-history-proof.json").read_text(
-            encoding="utf-8"
-        )
+        Path(
+            "tmp/tasks/sensors/chirpstack/evidence/milesight-fleet-history-proof.json"
+        ).read_text(encoding="utf-8")
     )
 
     assert len(proof["point_queries"]) == 9
@@ -91,9 +91,9 @@ def test_live_reliability_rollout_proves_every_device_setting_response() -> None
     """Protect the nine-device setting and isolated pilot evidence against drift."""
 
     proof = json.loads(
-        Path("sensors/chirpstack/reconciliation/milesight-reliability-rollout.json").read_text(
-            encoding="utf-8"
-        )
+        Path(
+            "tmp/tasks/sensors/chirpstack/evidence/milesight-reliability-rollout.json"
+        ).read_text(encoding="utf-8")
     )
 
     assert proof["fleet"] == {"active_milesight_targets": 9}
@@ -124,7 +124,7 @@ def test_live_sensor_delivery_audit_separates_active_fleet_from_exceptions() -> 
     """Keep current sink claims bounded to devices that are actually active."""
 
     proof = json.loads(
-        Path("sensors/chirpstack/reconciliation/sensor-delivery-audit.json").read_text(
+        Path("tmp/tasks/sensors/chirpstack/evidence/sensor-delivery-audit.json").read_text(
             encoding="utf-8"
         )
     )
@@ -168,7 +168,7 @@ def test_chirpstack_upgrade_proof_has_no_old_account_runtime_dependency() -> Non
     """Retain version, owner, recovery, and health boundaries without credentials."""
 
     proof = json.loads(
-        Path("sensors/chirpstack/reconciliation/chirpstack-upgrade.json").read_text(
+        Path("tmp/tasks/sensors/chirpstack/evidence/chirpstack-upgrade.json").read_text(
             encoding="utf-8"
         )
     )
@@ -194,7 +194,7 @@ def test_payload_mismatch_classification_proof_is_complete_and_credential_free()
 
     proof = json.loads(
         Path(
-            "sensors/chirpstack/reconciliation/"
+            "tmp/tasks/sensors/chirpstack/evidence/"
             "sensor-store-payload-mismatch-classification.json"
         ).read_text(encoding="utf-8")
     )
@@ -240,7 +240,7 @@ def test_uv_a_postgres_repair_plan_is_exact_and_credential_free() -> None:
 
     proof = json.loads(
         Path(
-            "sensors/chirpstack/reconciliation/sensor-store-uv-a-postgres-repair-plan.json"
+            "tmp/tasks/sensors/chirpstack/evidence/sensor-store-uv-a-postgres-repair-plan.json"
         ).read_text(encoding="utf-8")
     )
 
@@ -261,7 +261,7 @@ def test_uv_a_postgres_repair_apply_converged_without_conflicts() -> None:
 
     proof = json.loads(
         Path(
-            "sensors/chirpstack/reconciliation/sensor-store-uv-a-postgres-repair-apply.json"
+            "tmp/tasks/sensors/chirpstack/evidence/sensor-store-uv-a-postgres-repair-apply.json"
         ).read_text(encoding="utf-8")
     )
 
@@ -293,7 +293,7 @@ def test_uv_a_postgres_repair_independent_verification_is_resolved() -> None:
 
     proof = json.loads(
         Path(
-            "sensors/chirpstack/reconciliation/"
+            "tmp/tasks/sensors/chirpstack/evidence/"
             "sensor-store-uv-a-postgres-repair-verification.json"
         ).read_text(encoding="utf-8")
     )

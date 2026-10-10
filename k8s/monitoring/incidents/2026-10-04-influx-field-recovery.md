@@ -175,8 +175,9 @@ production.
 A separate read-only Job compared recent data from `2026-10-05T02:00:00Z` through
 `2026-10-05T05:34:00Z`. The end is five minutes behind query startup to allow replication lag.
 All 13,847 valid field records matched across both buckets, with no missing or extra rows and
-no identity conflicts. The [parity receipt](2026-10-04-influx-valid-parity.json) retains
-per-window counts, quality exclusions, and hashes, plus the recent comparison and final
+no identity conflicts. The
+[parity receipt](../../../tmp/tasks/k8s/monitoring/evidence/2026-10-04-influx-valid-parity.json)
+retains per-window counts, quality exclusions, and hashes, plus the recent comparison and final
 controller checks. It contains no raw field values or tag payloads.
 
 The original primary claim retains initial field metadata at

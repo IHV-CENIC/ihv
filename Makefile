@@ -16,6 +16,7 @@ MARKDOWN_PATHS = '*.md' '*.md.bak'
 # Prose scoring compares changed files with this revision. CI should pass its merge base.
 PROSE_BASE ?= HEAD
 PROSE_MAX_SCORE ?= 2.5
+PROSE_ARGS ?=
 MARKDOWN_ARCHIVE_PATHS = '*.md.bak'
 JAVASCRIPT_PATHS = '*.js'
 DOCKERFILE_PATHS = ':(glob)**/Dockerfile*' \
@@ -141,7 +142,7 @@ mypy:
 
 prose:
 	$(PYTHON) dev/_vendor/asd_ste100/check-prose.py \
-		--base $(PROSE_BASE) --fail-over $(PROSE_MAX_SCORE) --forbid-em-dash
+		--base $(PROSE_BASE) --fail-over $(PROSE_MAX_SCORE) --forbid-em-dash $(PROSE_ARGS)
 
 build:
 	$(MAKE) --no-print-directory map-typecheck

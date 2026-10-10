@@ -13,7 +13,7 @@ from sensors.thingsboard.thingsboard_telemetry_window_reads import fetch_timeser
 root = Path("tmp/task-rf-sensors")
 snapshot = load_device_snapshot(THINGSBOARD_CREDENTIALS_PATH, page_size=100)
 old = json.loads(
-    Path("sensors/chirpstack/reconciliation/lorawan-fleet-rf-audit.json").read_text()
+    Path("tmp/tasks/sensors/chirpstack/evidence/lorawan-fleet-rf-audit.json").read_text()
 )
 inventory = {r["euid"].lower(): r for r in csv.DictReader(Path("GIS/IHV Sensors.csv").open())}
 end = datetime.now(timezone.utc)

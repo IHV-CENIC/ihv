@@ -134,7 +134,9 @@ def main() -> int:
     parser.add_argument(
         "--report",
         type=Path,
-        default=Path("sensors/chirpstack/reconciliation/atmos41-influx-payload-backfill.json"),
+        default=Path(
+            "tmp/tasks/sensors/chirpstack/evidence/atmos41-influx-payload-backfill.json"
+        ),
     )
     args = parser.parse_args()
 

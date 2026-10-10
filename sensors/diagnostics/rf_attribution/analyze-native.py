@@ -8,7 +8,7 @@ from chirpstack_api import gw
 
 root = Path("tmp/task-rf-attribution")
 report = json.loads(
-    Path("sensors/chirpstack/reconciliation/2026-09-09-sensor-rf-summary.json").read_text()
+    Path("tmp/tasks/sensors/chirpstack/evidence/2026-09-09-sensor-rf-summary.json").read_text()
 )
 tb = json.loads((root / "thingsboard-frames.json").read_text())
 native = list(csv.DictReader((root / "native.csv").open()))

@@ -189,13 +189,15 @@ passes. The October 9 verification completes the first natural daily-run gate. A
 application restore remains open. Evidence is in
 `../../../ihv-health-evidence/2026-10-08-cvat-periodic-backups-20261008T141109Z/`.
 
-The separate [worker mount cleanup](cvat-worker-mounts-2026-10-08.md) scopes source access to
-the server and import worker. Its guarded chart helper repair and pinned render pass. Seven
-bounded Deployment patches remove source mounts while preserving other settings. All seven new
-worker Pods are Ready. Fresh import, annotation, export, consensus, quality, and webhook checks
-pass. The aggregate passes 4,672 main tests and 148 Dagster tests with eight existing skips.
-Original controllers and claims are preserved. The Helm release record stays unchanged at
-revision 38. Use the maintained chart and values for the next normal deployment.
+The separate
+[worker mount cleanup](../../tmp/tasks/storage/recovery/cvat-worker-mounts-2026-10-08.md)
+scopes source access to the server and import worker. Its guarded chart helper repair and
+pinned render pass. Seven bounded Deployment patches remove source mounts while preserving
+other settings. All seven new worker Pods are Ready. Fresh import, annotation, export,
+consensus, quality, and webhook checks pass. The aggregate passes 4,672 main tests and 148
+Dagster tests with eight existing skips. Original controllers and claims are preserved. The
+Helm release record stays unchanged at revision 38. Use the maintained chart and values for the
+next normal deployment.
 
 ## October 9 partial application restore
 

@@ -15,7 +15,7 @@ identity=${IHV_CHIRPSTACK_SSH_IDENTITY:-/Users/josephording/.ssh/id_ed25519_ihv_
 bind_address=${IHV_CHIRPSTACK_SSH_BIND_ADDRESS:-}
 remote_bundle=/Users/ihv/chirpstack-docker/local-archive/repo
 remote_report=/Users/ihv/chirpstack-docker/local-archive/rollout.json
-local_report=${1:-dashboard/chirpstack/reconciliation/local-archive-rollout.json}
+local_report=${1:-tmp/tasks/sensors/chirpstack/evidence/local-archive-rollout.json}
 ssh_options=(
   -i "$identity"
   -o BatchMode=yes

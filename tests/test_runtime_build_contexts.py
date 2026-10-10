@@ -1,6 +1,7 @@
 """Exercise canonical image context staging without upload or cluster mutation."""
 
 import os
+from pathlib import Path
 import subprocess
 import sys
 import tarfile
@@ -116,6 +117,14 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
                 "./sensors/chirpstack/reconciliation/sensor-store-parity.json"
             )
             assert report.mode == 0o644
+            report_file = bundle.extractfile(report)
+            assert report_file is not None
+            assert (
+                report_file.read()
+                == Path(
+                    "tmp/tasks/sensors/chirpstack/evidence/sensor-store-parity.json"
+                ).read_bytes()
+            )
         if component == "sensor":
             assert "ingestion/sensors/main.py" in names
             assert "ingestion/sensors/sensors/main.py" not in names

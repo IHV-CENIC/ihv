@@ -35,7 +35,7 @@ from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 DEFAULT_CACHE_PATH = Path("tmp/purpleair-history-cache.json")
-DEFAULT_REPORT_PATH = Path("sensors/purpleair/reconciliation/historical_backfill.json")
+DEFAULT_REPORT_PATH = Path("tmp/tasks/sensors/purpleair/evidence/historical_backfill.json")
 DEFAULT_RUNTIME_ENV_PATH = Path("tmp/purpleair.env")
 DEFAULT_API_ENV_PATH = Path(".env")
 DEFAULT_THINGSBOARD_CONFIG = THINGSBOARD_CREDENTIALS_PATH

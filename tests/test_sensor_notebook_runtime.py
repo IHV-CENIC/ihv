@@ -197,7 +197,10 @@ def test_atmos_decoder_omits_error_codes_and_rejects_short_responses() -> None:
 def test_checked_in_sensor_notebooks_match_the_audited_generator() -> None:
     """Keep every clean notebook synchronized with its tested source definition."""
     notebook_dir = Path("notebooks/sensor-notebooks")
-    expected_names = {definition.filename for definition in DEFINITIONS} | {EXPORT_FILENAME}
+    expected_names = {definition.filename for definition in DEFINITIONS} | {
+        EXPORT_FILENAME,
+        "sensor-data-analysis.ipynb",
+    }
 
     assert {path.name for path in notebook_dir.glob("*.ipynb")} == expected_names
     for definition in DEFINITIONS:

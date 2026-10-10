@@ -89,7 +89,7 @@ Normal guarded deletion removed both completed probe Pods and Jobs after evidenc
 the parent West placement task in progress. Preserve the Pacific file pause and verify
 successful natural sorter and sync runs after file recovery. See the
 [placement record](../../../tmp/tasks/storage/west-compute-preference-2026-10-01.md) and
-[structured evidence](2026-10-05-purpleair-node-review.json).
+[structured evidence](../../../tmp/tasks/k8s/monitoring/evidence/2026-10-05-purpleair-node-review.json).
 
 Private inventories, logs, sink readback, patch candidates, and the immutable baseline are in
 `/tmp/ihv-purpleair-task-20261005T152252Z/`. No credential appears in the evidence record.

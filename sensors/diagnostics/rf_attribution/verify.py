@@ -4,10 +4,12 @@ from pathlib import Path
 
 root = Path("tmp/task-rf-attribution")
 p = json.loads(
-    Path("sensors/chirpstack/reconciliation/2026-09-09-sensor-rf-attribution.json").read_text()
+    Path(
+        "tmp/tasks/sensors/chirpstack/evidence/2026-09-09-sensor-rf-attribution.json"
+    ).read_text()
 )
 r = json.loads(
-    Path("sensors/chirpstack/reconciliation/2026-09-09-sensor-rf-summary.json").read_text()
+    Path("tmp/tasks/sensors/chirpstack/evidence/2026-09-09-sensor-rf-summary.json").read_text()
 )
 names = {d["name"] for d in r["devices"] if d["assessment"] == "likely RF loss"}
 assert len(names) == 12

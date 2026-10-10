@@ -37,7 +37,7 @@ def problems(rows, sources=SOURCES):
 def test_every_active_device_and_approved_field_is_retained():
     """Inactive devices are excluded by policy, never by current query discovery."""
     proof = json.loads(
-        Path("sensors/chirpstack/reconciliation/sensor-delivery-audit.json").read_text()
+        Path("tmp/tasks/sensors/chirpstack/evidence/sensor-delivery-audit.json").read_text()
     )
     expected = {d["dev_eui"] for d in proof["devices"] if d["classification"] == "active"}
     fields = active_fields()

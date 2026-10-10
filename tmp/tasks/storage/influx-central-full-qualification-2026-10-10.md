@@ -114,3 +114,23 @@ Private scratch: `/tmp/ihv-influx-central-full-20261010/`.
   "nextGate": "Same corrected Job actual terminal status, complete parity and verified export; preserve historical full subtree before guarded daily resumption"
 }
 ```
+
+## Corrected attempt terminal result
+
+The same corrected Job fails after the comparison reaches its 3,300-second deadline. All 37
+completed windows match, including the main bucket through June 8. The remaining captured
+prefix and other buckets are not qualified. This is a fixture deadline failure, not evidence of
+a node outage or data mismatch. No replacement restore is launched.
+
+The first evidence stream ends early. The host rejects its truncated tar despite remote exit
+zero. Preserve that partial artifact. A bounded recovery reads the missing files in 8 MiB
+chunks under the same Pod UID. Every one of the 78 raw files then passes native inventory hash
+and size checks. Every completed-window CSV receipt matches. The original Pod handoff is
+released only after private publication. Full comparison remains false.
+
+Verified raw files and export inventory:
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-10-influx-central-full-raw-v2-recovered-partial/files`.
+The parent export receipt records 827,143,730 bytes and `comparisonVerified: false`. Historical
+full preservation and guarded daily resumption remain open. Keep the daily schedule suspended.
+Retained windows can inform a bounded remaining-range plan. Do not repeat the completed
+full-history reads or diagnose infrastructure without a concrete current failure.

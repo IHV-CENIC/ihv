@@ -14,9 +14,28 @@ def deployment_mode(
 ) -> str:
     """Select bootstrap or regional values without downgrading or reviving a source.
 
+    Args:
+        source: Native source StatefulSet, or an empty mapping when absent.
+        certificate: Source TLS Certificate, or an empty mapping when absent.
+        claim: Native source data PVC, or an empty mapping when absent.
+        service: Native writer Service, or an empty mapping when absent.
+
+    Returns:
+        ``bootstrap`` for a fresh install or an intact legacy source without regional TLS.
+        ``regional`` for a ready source with its current TLS certificate and reloader.
+
     Raises:
-        RuntimeError: Existing TLS, storage, or writer routing is incomplete or changed.
+        RuntimeError: Any input is deleting, or TLS, storage, or writer routing is unsafe.
     """
+    for label, resource in (
+        ("source StatefulSet", source),
+        ("TLS Certificate", certificate),
+        ("data claim", claim),
+        ("writer Service", service),
+    ):
+        if resource.get("metadata", {}).get("deletionTimestamp"):
+            raise RuntimeError(f"The CVAT {label} is deleting. Reconcile before deployment.")
+
     containers = (
         source.get("spec", {}).get("template", {}).get("spec", {}).get("containers", [])
     )
@@ -56,10 +75,7 @@ def deployment_mode(
         raise RuntimeError(
             "The CVAT source reloader differs from the maintained configuration."
         )
-    if (
-        source.get("metadata", {}).get("deletionTimestamp")
-        or source.get("status", {}).get("readyReplicas") != 1
-    ):
+    if source.get("status", {}).get("readyReplicas") != 1:
         raise RuntimeError("The CVAT source must be ready before an ordinary upgrade.")
     generation = certificate.get("metadata", {}).get("generation")
     conditions = certificate.get("status", {}).get("conditions", [])

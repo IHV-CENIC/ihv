@@ -118,7 +118,9 @@ def test_local_runtime_audit_has_only_narrow_exceptions() -> None:
     """Retain credential-free proof that only the reviewed local runtime owners remain."""
 
     audit = json.loads(
-        (ROOT / "security/reconciliation/local-runtime-audit.json").read_text(encoding="utf-8")
+        (ROOT / "tmp/tasks/security/evidence/local-runtime-audit.json").read_text(
+            encoding="utf-8"
+        )
     )
     assert audit["credentials_in_report"] is False
     assert audit["installed_cleanup"]["remaining_ihv_map_port_forward_processes"] == 0

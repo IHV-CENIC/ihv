@@ -57,8 +57,52 @@ The public recipient is
 private identity is at `~/.config/ihv/archive-backup/identity.agekey` on both the recovery
 workstation and Mac Studio. On September 29, a restricted SSH transfer put the 189-byte
 identity on the Studio with mode 0600; SHA-256 matched the workstation original. The Studio
-directory has mode 0700. The user plans an independent 1Password copy; verify that copy before
-treating identity escrow as complete. Do not print the identity or upload it to S3.
+directory has mode 0700. The October 10 recovery-key copy uses the established ignored `.env`
+and runtime-only namespace Secret convention. 1Password is optional and is not a recovery gate.
+Do not print the identity or upload it to S3.
+
+## Current recovery gates
+
+The October 10 qualification closes the independent key-copy requirement through the existing
+`.env` and namespace Secret convention. The same identity decrypts ChirpStack and alert-audit
+backups. Natural core and service-state runs and natural use of the corrected local retention
+policy also pass. Natural backup failure and recovery alerts pass SMTP acceptance. Remaining:
+aged regional pruning, original MQTT client continuity, and East application recovery during a
+West outage. See the
+[shared-key qualification](../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).
+
+## Recovery-key copies
+
+The ignored repository-root `.env` stores the existing key as
+`CHIRPSTACK_BACKUP_AGE_SECRET_KEY`. Its mode is 0600. The immutable runtime-only Secret
+`ihv-cenic/chirpstack-backup-recovery-identity` stores the key as `identity.agekey`. No backup
+writer mounts this Secret. Writers retain the public recipient. Namespace operators can
+retrieve the key for recovery without either original machine's identity file.
+
+On October 10, a fresh Secret readback matched the existing public recipient and decrypted the
+complete retained core dump. The ciphertext matched its qualified byte length and SHA-256.
+`pg_restore --list` passed with 148 entries. The check removed the temporary key and decrypted
+dump. The
+[qualification record](../../tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md)
+closes the independent key-copy requirement. It does not qualify a full database restore or
+application failover.
+
+Retrieve the key into a private disposable directory for a restore:
+
+```bash
+umask 077
+recovery_dir="$(mktemp -d)"
+kubectl --request-timeout=20s -n ihv-cenic get secret \
+  chirpstack-backup-recovery-identity -o json | \
+  python3 -c 'import base64,json,sys; sys.stdout.buffer.write(base64.b64decode(json.load(sys.stdin)["data"]["identity.agekey"]))' \
+  > "$recovery_dir/identity.agekey"
+age --decrypt --identity "$recovery_dir/identity.agekey" \
+  --output "$recovery_dir/backup.dump" path/to/backup.dump.age
+```
+
+You must check each command's exit status before using the output. You must remove the
+recovered key and plaintext after the restore. You must preserve the existing public recipient
+and key when you maintain these copies. A key rotation needs a separate backup recovery plan.
 
 ## East regional copy
 
@@ -168,7 +212,7 @@ age -d -i ~/.config/ihv/archive-backup/identity.agekey backup.dump.age |
 Keep the restore isolated from production. Check row counts and compare source identity,
 timestamp, MQTT metadata, and raw-payload fingerprints at a shared snapshot boundary before
 using it for recovery. See the
-[September 28 restore evidence](chirpstack-archive-restore-2026-09-28.md).
+[September 28 restore evidence](../../tmp/tasks/storage/recovery/chirpstack-archive-restore-2026-09-28.md).
 
 The first stored copy passed an off-host restore and a full S3 byte readback. A manual
 LaunchAgent kickstart then completed a new encrypted dump on internal storage. It uploaded
@@ -185,8 +229,11 @@ failures on Patternlab, both archive deadman schedules gained a narrow hostname 
 Their first natural 08:33 UTC Jobs completed on another node; the backup deadman again read a
 healthy heartbeat. See the
 [Patternlab incident](../../k8s/monitoring/incidents/2026-09-28-patternlab-start-errors.md). An
-independent 1Password identity copy, alert delivery, and broker recovery remain open. The core
-PostgreSQL database now has a separate encrypted backup and East-origin restore; see the
+independent key copy, alert delivery, and broker recovery remained open at the September 29
+checkpoint. The October 10 checks close the key and alert gates through the existing `.env` and
+namespace Secret convention. See the
+[shared qualification](../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md). The
+core PostgreSQL database now has a separate encrypted backup and East-origin restore; see the
 [core backup record](chirpstack-core-backup.md). The East CephFS copy is separate from West S3.
 These checks do not establish full regional failover.
 
@@ -197,6 +244,6 @@ local checks confirm logged aged-file deletions and seven daily sets retained. T
 local and West pruners now match maintained full-duration timestamp cutoffs. Both live dry runs
 passed without deletion.
 
-The next natural pruner run, independent escrow, aged regional deletion, alert delivery,
-original client continuity, and West-outage recovery remain open. See the
+At the October 9 checkpoint, the next natural pruner run, independent key copy, aged regional
+deletion, alerts, original client continuity, and West-outage recovery remained open. See the
 [qualification record](../../tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md).

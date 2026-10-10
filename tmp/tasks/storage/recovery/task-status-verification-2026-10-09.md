@@ -2,8 +2,8 @@
 
 Fresh checks close completed verification gates and correct stale task records. They preserve
 active West cutovers, original claims, source data, deadlines, and existing node exclusions.
-The [sanitized receipt](../../../../storage/recovery/task-status-verification-2026-10-09.json)
-records resource identities, checksums, scheduler results, and monitoring results.
+The [sanitized receipt](evidence/task-status-verification-2026-10-09.json) records resource
+identities, checksums, scheduler results, and monitoring results.
 
 Private inventories, probe definitions, logs, and full H4 diagnostics are retained in
 `/Users/josephording/Downloads/ihv-health-evidence/task-status-review-20261009T184718Z/`. The

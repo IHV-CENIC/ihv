@@ -28,6 +28,7 @@ def test_generate_suite_preserves_serialized_documents(notebook_dir):
         for definition in generator.DEFINITIONS
     }
     expected[documents.EXPORT_FILENAME] = documents.render_export_notebook()
+    expected[generator.ANALYSIS_FILENAME] = documents.render_analysis_notebook()
     assert {path.name for path in notebook_dir.iterdir()} == set(expected)
     for filename, document in expected.items():
         assert (notebook_dir / filename).read_bytes() == (
@@ -73,7 +74,11 @@ def test_generator_command_uses_isolated_payload(tmp_path, entrypoint):
     """Generate the exact checked-in suite through either entrypoint outside the repo."""
     directory = tmp_path / "sensors/influxdb"
     directory.mkdir(parents=True)
-    for name in ("generate_sensor_notebooks.py", "sensor_notebook_documents.py"):
+    for name in (
+        "generate_sensor_notebooks.py",
+        "sensor_notebook_documents.py",
+        "sensor_csv_analysis_notebook.py",
+    ):
         (directory / name).write_bytes(Path("sensors/influxdb", name).read_bytes())
     command = (
         ["-m", "sensors.influxdb.generate_sensor_notebooks"]

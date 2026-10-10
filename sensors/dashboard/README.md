@@ -371,14 +371,17 @@ credentials.
   with seven charts for particulate A/B channels and raw, estimated, and ATMOS-referenced
   environmental readings
 
-- `sensors/purpleair/reconciliation/public_dashboard.json`: credential-free dashboard, device,
-  Public-customer, and anonymous-link reconciliation evidence
+- [public_dashboard.json](../../tmp/tasks/sensors/purpleair/evidence/public_dashboard.json):
+  credential-free dashboard, device, Public-customer, and anonymous-link reconciliation
+  evidence
 
-- `sensors/purpleair/reconciliation/atmos41_comparison.json`: credential-free aligned seven-day
-  temperature/humidity error, correlation, hourly-bias, and siting evidence
+- [atmos41_comparison.json](../../tmp/tasks/sensors/purpleair/evidence/atmos41_comparison.json):
+  credential-free aligned seven-day temperature/humidity error, correlation, hourly-bias, and
+  siting evidence
 
-- `sensors/purpleair/reconciliation/historical_backfill.json`: credential-free evidence for the
-  completed 12,983-point coarse-to-fine replay and exact dual-sink value parity
+- [historical_backfill.json](../../tmp/tasks/sensors/purpleair/evidence/historical_backfill.json):
+  credential-free evidence for the completed 12,983-point coarse-to-fine replay and exact
+  dual-sink value parity
 
 - `sensors/purpleair/k8s/purpleair-sync.yaml`: the bounded, non-root ten-minute PurpleAir
   collector CronJob deployed in `ihv-cenic`, with every direct package dependency including the
@@ -391,7 +394,7 @@ credentials.
   inventory/detail/mutation transport and the shared synchronization command lifecycle. It owns
   shared concurrent target-result collection, transactional Dragino decoder safety, and
   external-sink telemetry sentinel policy. It owns durable local receipt/replay ownership and
-  current runtime audits. See the [ChirpStack runbook](CHIRPSTACK.md)
+  current runtime audits. See the [ChirpStack runbook](../CHIRPSTACK.md)
 
 - `sensors/chirpstack/dragino_codec_safety.py` and `sync_dragino_codec_safety.py`: idempotent
   SDI-12 FPort/battery and Dragino external-probe codec transforms plus fixed-sample
@@ -417,86 +420,96 @@ credentials.
   alert orchestration. That watchdog adds an authenticated cluster heartbeat and an independent
   external dead-man alert.
 
-- `sensors/chirpstack/reconciliation/local-archive-rollout.json` and
-  `local-archive-sink-parity.json`: credential-free broker durability, exact frozen-boundary
-  parity, repair, cutover, and post-cutover live-delivery evidence
+- [local-archive-rollout.json](../../tmp/tasks/sensors/chirpstack/evidence/local-archive-rollout.json)
+  and `local-archive-sink-parity.json`: credential-free broker durability, exact
+  frozen-boundary parity, repair, cutover, and post-cutover live-delivery evidence
 
-- `sensors/chirpstack/reconciliation/dragino-codec-safety-before.json` and
-  `dragino-codec-safety-rollout.json`: credential-free complete-profile rollback state, exact
-  assignments, live-derived decoder samples, and verified four-profile safety hashes
+- [dragino-codec-safety-before.json](../../tmp/tasks/sensors/chirpstack/evidence/dragino-codec-safety-before.json)
+  and `dragino-codec-safety-rollout.json`: credential-free complete-profile rollback state,
+  exact assignments, live-derived decoder samples, and verified four-profile safety hashes
 
 - `sensors/chirpstack/sync_postgres_http_integration.py`: preflighted, rollback-safe JSON HTTP
   integration policy bound directly to the shared synchronization command and application
   transport, with exact post-apply reread and no token material in reports
 
-- `sensors/chirpstack/reconciliation/postgres-sensor-backfill.json` and
-  `postgres-sensor-rollout.json`: credential-free source/target history parity and immutable
-  deployment, integration, and live-write evidence for the Postgres sensor copy
+- [postgres-sensor-backfill.json](../../tmp/tasks/sensors/chirpstack/evidence/postgres-sensor-backfill.json)
+  and `postgres-sensor-rollout.json`: credential-free source/target history parity and
+  immutable deployment, integration, and live-write evidence for the Postgres sensor copy
 
-- `sensors/chirpstack/reconciliation/em500-co2-1-history-proof.json`: redacted gateway
-  transmission, confirmed device acknowledgement, ThingsBoard observation, and Milesight
-  no-data response evidence for the bounded EM500-CO2 storage probe
+- [em500-co2-1-history-proof.json](../../tmp/tasks/sensors/chirpstack/evidence/em500-co2-1-history-proof.json):
+  redacted gateway transmission, confirmed device acknowledgement, ThingsBoard observation, and
+  Milesight no-data response evidence for the bounded EM500-CO2 storage probe
 
-- `sensors/chirpstack/reconciliation/milesight-fleet-history-proof.json`: redacted,
-  queue-correlated proof that all eight EM500-CO2 devices and the active EM500-PP returned
-  no-data for both a known ThingsBoard point and its hard-limited 20-minute window
+- [milesight-fleet-history-proof.json](../../tmp/tasks/sensors/chirpstack/evidence/milesight-fleet-history-proof.json):
+  redacted, queue-correlated proof that all eight EM500-CO2 devices and the active EM500-PP
+  returned no-data for both a known ThingsBoard point and its hard-limited 20-minute window
 
-- `sensors/chirpstack/reconciliation/milesight-reliability-rollout.json`: redacted,
-  queue-correlated proof that all nine active EM500 devices accepted storage, retransmission,
-  and Rejoin Mode, plus the isolated unit-5 ADR profile assignment and effective DR2 readback
+- [milesight-reliability-rollout.json](../../tmp/tasks/sensors/chirpstack/evidence/milesight-reliability-rollout.json):
+  redacted, queue-correlated proof that all nine active EM500 devices accepted storage,
+  retransmission, and Rejoin Mode, plus the isolated unit-5 ADR profile assignment and
+  effective DR2 readback
 
-- `sensors/chirpstack/reconciliation/em500-co2-status-readback.json`: correlated status
-  exchanges proving that all eight deployed replies omit calibration configuration
+- [em500-co2-status-readback.json](../../tmp/tasks/sensors/chirpstack/evidence/em500-co2-status-readback.json):
+  correlated status exchanges proving that all eight deployed replies omit calibration
+  configuration
 
-- `sensors/chirpstack/reconciliation/em500-co2-toolbox-calibration.json`: hashed physical
-  ToolBox NFC evidence identifying all eight CO2 units and recording their common calibration
-  configuration without retaining credentials or claiming calibration-action history
+- [em500-co2-toolbox-calibration.json](../../tmp/tasks/sensors/chirpstack/evidence/em500-co2-toolbox-calibration.json):
+  hashed physical ToolBox NFC evidence identifying all eight CO2 units and recording their
+  common calibration configuration without retaining credentials or claiming calibration-action
+  history
 
-- `sensors/chirpstack/reconciliation/em500-co2-rf-pilot-audit.json`: reproducible matched and
-  available 24-hour frame-counter windows around the completed unit-5 DR2 pilot boundary
+- [em500-co2-rf-pilot-audit.json](../../tmp/tasks/sensors/chirpstack/evidence/em500-co2-rf-pilot-audit.json):
+  reproducible matched and available 24-hour frame-counter windows around the completed unit-5
+  DR2 pilot boundary
 
-- `sensors/chirpstack/reconciliation/em500-co2-dr2-profile-reconciliation.json` and
-  `em500-co2-dr2-extension-apply.json`: exact-readback evidence for synchronizing the isolated
-  profile with the current shared measurement contract and assigning it only to units 6 and 8
+- [em500-co2-dr2-profile-reconciliation.json](../../tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-profile-reconciliation.json)
+  and `em500-co2-dr2-extension-apply.json`: exact-readback evidence for synchronizing the
+  isolated profile with the current shared measurement contract and assigning it only to units
+  6 and 8
 
-- `sensors/chirpstack/reconciliation/em500-co2-dr2-extension-runtime.json` and
-  `em500-co2-dr2-extension-rf-audit.json`: correlated ChirpStack/ThingsBoard DR2 boundaries and
-  independent pre/post RF windows for the two extension devices
+- [em500-co2-dr2-extension-runtime.json](../../tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-extension-runtime.json)
+  and `em500-co2-dr2-extension-rf-audit.json`: correlated ChirpStack/ThingsBoard DR2 boundaries
+  and independent pre/post RF windows for the two extension devices
 
-- `sensors/chirpstack/reconciliation/em500-co2-history-integrity.json` and
-  `sensors/chirpstack/reconciliation/em500-co2-local-history-verification.json`: complete
-  ThingsBoard timestamp parity plus exact-value recent device-storage evidence for all eight
-  EM500-CO2 units
+- [em500-co2-history-integrity.json](../../tmp/tasks/sensors/chirpstack/evidence/em500-co2-history-integrity.json)
+  and
+  [em500-co2-local-history-verification.json](../../tmp/tasks/sensors/chirpstack/evidence/em500-co2-local-history-verification.json):
+  complete ThingsBoard timestamp parity plus exact-value recent device-storage evidence for all
+  eight EM500-CO2 units
 
-- `sensors/chirpstack/reconciliation/dragino-datalog-rollout.json`: credential-free,
-  queue-correlated proof of the supported Dragino datalog settings, confirmed-uplink behavior,
-  and the fleet restored 1,200-second interval
+- [dragino-datalog-rollout.json](../../tmp/tasks/sensors/chirpstack/evidence/dragino-datalog-rollout.json):
+  credential-free, queue-correlated proof of the supported Dragino datalog settings,
+  confirmed-uplink behavior, and the fleet restored 1,200-second interval
 
-- `sensors/chirpstack/reconciliation/sensor-delivery-audit.json`: credential-free correlation
-  of the latest ChirpStack and ThingsBoard timestamps, with explicit inactive-device
-  classification and the failed InfluxDB v2 authorization result
+- [sensor-delivery-audit.json](../../tmp/tasks/sensors/chirpstack/evidence/sensor-delivery-audit.json):
+  credential-free correlation of the latest ChirpStack and ThingsBoard timestamps, with
+  explicit inactive-device classification and the failed InfluxDB v2 authorization result
 
-- `sensors/chirpstack/reconciliation/influxdb-token-creation-attempt.json`: credential-free
-  proof that the current operator session received HTTP 401 before a replacement token or
-  ChirpStack mutation was created
+- [influxdb-token-creation-attempt.json](../../tmp/tasks/sensors/chirpstack/evidence/influxdb-token-creation-attempt.json):
+  credential-free proof that the current operator session received HTTP 401 before a
+  replacement token or ChirpStack mutation was created
 
-- `sensors/chirpstack/reconciliation/chirpstack-upgrade.json`: credential-free proof of the
-  4.13.0-to-4.19.0 upgrade, `ihv` runtime ownership, rollback backup, and post-upgrade health
+- [chirpstack-upgrade.json](../../tmp/tasks/sensors/chirpstack/evidence/chirpstack-upgrade.json):
+  credential-free proof of the 4.13.0-to-4.19.0 upgrade, `ihv` runtime ownership, rollback
+  backup, and post-upgrade health
 
-- `sensors/chirpstack/reconciliation/apogee-uv-codec-rollout.json`: credential-free profile
-  assignment, retained-payload decode, hash, and live codec-update evidence for the SU-221
+- [apogee-uv-codec-rollout.json](../../tmp/tasks/sensors/chirpstack/evidence/apogee-uv-codec-rollout.json):
+  credential-free profile assignment, retained-payload decode, hash, and live codec-update
+  evidence for the SU-221
 
-- `sensors/chirpstack/reconciliation/apogee-uv-runtime-audit.json`: credential-free latest
-  ChirpStack/ThingsBoard correlation and the separate InfluxDB token probe for the SU-221
+- [apogee-uv-runtime-audit.json](../../tmp/tasks/sensors/chirpstack/evidence/apogee-uv-runtime-audit.json):
+  credential-free latest ChirpStack/ThingsBoard correlation and the separate InfluxDB token
+  probe for the SU-221
 
-- `sensors/chirpstack/reconciliation/em300-di-profile-rollout.json` and
-  `em300-di-profile-before.json`: pinned Milesight decoder, 600-second interval, exact sample
-  and live readback evidence, plus the pre-apply rollback profile for the legacy EM300-DI
+- [em300-di-profile-rollout.json](../../tmp/tasks/sensors/chirpstack/evidence/em300-di-profile-rollout.json)
+  and `em300-di-profile-before.json`: pinned Milesight decoder, 600-second interval, exact
+  sample and live readback evidence, plus the pre-apply rollback profile for the legacy
+  EM300-DI
 
-- `sensors/chirpstack/reconciliation/em300-di-source-admin-verification.json`: authenticated
-  tenant/application lookup proving the canonical device is assigned to Iron Horse and the live
-  alternate application is absent from the current server. This is retained historical evidence
-  for an out-of-project device scheduled for future removal
+- [em300-di-source-admin-verification.json](../../tmp/tasks/sensors/chirpstack/evidence/em300-di-source-admin-verification.json):
+  authenticated tenant/application lookup proving the canonical device is assigned to Iron
+  Horse and the live alternate application is absent from the current server. This is retained
+  historical evidence for an out-of-project device scheduled for future removal
 
 - `sensors/chirpstack/milesight_profile_contracts.py`: typed device/profile identity, validator
   contracts shared by isolated Milesight commands
@@ -520,21 +533,21 @@ credentials.
 - `sensors/chirpstack/sync_em300_di_profile.py`: EM300-DI identity and retained-payload
   validator bound directly to the shared profile synchronization command
 
-- `sensors/chirpstack/reconciliation/em500-pp-profile-rollout.json` and
-  `em500-pp-profile-before.json`: exact isolated Iron Horse assignment, pinned Milesight
+- [em500-pp-profile-rollout.json](../../tmp/tasks/sensors/chirpstack/evidence/em500-pp-profile-rollout.json)
+  and `em500-pp-profile-before.json`: exact isolated Iron Horse assignment, pinned Milesight
   decoder, 600-second cadence, complete decode fixtures and readback evidence, plus the
   pre-apply rollback profile for EM500-PP
 
-- `sensors/chirpstack/reconciliation/em500-pp-runtime-audit.json`: credential-free first
-  post-update three-sink correlation, retained-payload legacy/current equivalence, and the
-  evidence-backed no-historical-redecode decision
+- [em500-pp-runtime-audit.json](../../tmp/tasks/sensors/chirpstack/evidence/em500-pp-runtime-audit.json):
+  credential-free first post-update three-sink correlation, retained-payload legacy/current
+  equivalence, and the evidence-backed no-historical-redecode decision
 
 - `sensors/chirpstack/sync_em500_pp_profile.py`: EM500-PP identity and retained-payload
   validator bound directly to the shared profile synchronization command
 
-- `sensors/thingsboard/reconciliation/apogee-uv-historical-backfill.json`: credential-free
-  150,210-row write result and complete zero-missing post-apply reread for retained SU-221 raw
-  telemetry
+- [apogee-uv-historical-backfill.json](../../tmp/tasks/sensors/thingsboard/evidence/apogee-uv-historical-backfill.json):
+  credential-free 150,210-row write result and complete zero-missing post-apply reread for
+  retained SU-221 raw telemetry
 
 - `sensors/thingsboard/apogee_uv_records.py`: pure SU-221 response decoding, duplicate and
   conflict policy, bounded invalid-row evidence, and timestamp-preserving missing-record plans
@@ -601,14 +614,14 @@ credentials.
   global time window, and preserves the user-owned layout. It binds that builder directly to
   the shared generated-dashboard command and source/output JSON I/O
 
-- `sensors/thingsboard/thingsboard_inventory.json`: the last redacted live auth/dashboard
-  inventory snapshot from the current ThingsBoard tenant
+- `tmp/tasks/sensors/thingsboard/evidence/thingsboard_inventory.json`: the last redacted live
+  auth/dashboard inventory snapshot from the current ThingsBoard tenant
 
-- `sensors/thingsboard/thingsboard_variables.json`: the last redacted live widget-key and alias
-  inventory snapshot from the current ThingsBoard tenant
+- `tmp/tasks/sensors/thingsboard/evidence/thingsboard_variables.json`: the last redacted live
+  widget-key and alias inventory snapshot from the current ThingsBoard tenant
 
-- `sensors/thingsboard/reconciliation/`: live-vs-import comparison snapshots plus import/update
-  baselines for the tracked ThingsBoard dashboard exports
+- `tmp/tasks/sensors/thingsboard/evidence/`: live-vs-import comparison snapshots plus
+  import/update baselines for the tracked ThingsBoard dashboard exports
 
 - `sensors/dashboard/thingsboard/thingsboard_dashboard_payloads.py`: pure create/update payload
   ownership for repository-controlled fields, shared strict title normalization with
@@ -692,17 +705,18 @@ credentials.
   rotation and canonical artifact/stdout JSON emission. The shared strict-text owner normalizes
   their decoded URL, organization, bucket, and authorization fields
 
-- `sensors/influxdb/operator-read-token-rollout.json`: credential-free authorization scope,
-  token-only local installation, fresh-query, negative-write, and superseded-token evidence
+- [operator-read-token-rollout.json](../../tmp/tasks/sensors/influxdb/evidence/operator-read-token-rollout.json):
+  credential-free authorization scope, token-only local installation, fresh-query,
+  negative-write, and superseded-token evidence
 
 - `sensors/influxdb/influxdb-oss-v2-api.yml`: the upstream InfluxDB OSS v2 API reference for
   bucket, query, auth, and dashboard endpoints
 
-- `sensors/influxdb/influxdb_inventory.json`: the last redacted live bucket/measurement
-  inventory snapshot from the current InfluxDB tenant
+- `tmp/tasks/sensors/influxdb/evidence/influxdb_inventory.json`: the last redacted live
+  bucket/measurement inventory snapshot from the current InfluxDB tenant
 
-- `sensors/influxdb/influxdb_variables.json`: the last redacted live measurement/tag-value
-  inventory snapshot from the current InfluxDB tenant
+- `tmp/tasks/sensors/influxdb/evidence/influxdb_variables.json`: the last redacted live
+  measurement/tag-value inventory snapshot from the current InfluxDB tenant
 
 - `sensors/influxdb/VARIABLES`: a live-backed inventory of measurement tag keys and variable
   values for the `ihv` bucket, useful for dashboard filters, aliases, and review work
@@ -1163,11 +1177,12 @@ unchanged. On 2026-08-11 it restored 52,430 canonical payload points: 10,486 row
 exact counts, timestamp sets, values, and tags. `device_uplink` remains intentionally absent
 because ThingsBoard did not retain its canonical per-packet frequency tag. The counter-only
 frame has no surviving payload measurement. See
-`sensors/chirpstack/reconciliation/atmos41-influx-auth-gap.json` and
-`sensors/chirpstack/reconciliation/atmos41-influx-payload-backfill.json`. The dependency-free
-`sensors.influxdb.atmos41_payload_plan` owns the exact source-window, timestamp-parity,
-line-rendering, exclusion, and report contracts. The ChirpStack command owns only live service
-discovery, guarded writes, report persistence, and CLI diagnostics.
+[atmos41-influx-auth-gap.json](../../tmp/tasks/sensors/chirpstack/evidence/atmos41-influx-auth-gap.json)
+and
+[atmos41-influx-payload-backfill.json](../../tmp/tasks/sensors/chirpstack/evidence/atmos41-influx-payload-backfill.json).
+The dependency-free `sensors.influxdb.atmos41_payload_plan` owns the exact source-window,
+timestamp-parity, line-rendering, exclusion, and report contracts. The ChirpStack command owns
+only live service discovery, guarded writes, report persistence, and CLI diagnostics.
 
 The public sensor notebook suite under `notebooks/sensor-notebooks/` uses the explicit
 `/public/api/v2/query` route and a checked-in bucket-read-only authorization. The normal
@@ -1191,7 +1206,7 @@ and 37, after the quarter-hour metadata snapshot has finished writing its `OK` m
 reconcile allows three fresh-pod retries so one transient Influx API error or node-local
 startup failure does not create a terminally failed run.
 
-The [InfluxDB runtime directory](influxdb/runtime/README.md) owns the recovered bridge,
+The [InfluxDB runtime directory](../influxdb/runtime/README.md) owns the recovered bridge,
 metadata snapshot, restore drill, standby reconciliation, and watchdog programs. Their
 manifests use immutable images with installed dependencies and no source ConfigMap mounts.
 
@@ -1216,9 +1231,9 @@ proxy is gone. A live 49-key payload audit found zero ThingsBoard/Influx type mi
 
 Three reports hold the evidence:
 
-- `sensors/chirpstack/reconciliation/dragino-numeric-influx-rebuild.json`
-- `sensors/chirpstack/reconciliation/thingsboard-fleet-influx-backfill.json`
-- `sensors/chirpstack/reconciliation/influx-device-replica-replay.json`
+- [dragino-numeric-influx-rebuild.json](../../tmp/tasks/sensors/chirpstack/evidence/dragino-numeric-influx-rebuild.json)
+- [thingsboard-fleet-influx-backfill.json](../../tmp/tasks/sensors/chirpstack/evidence/thingsboard-fleet-influx-backfill.json)
+- [influx-device-replica-replay.json](../../tmp/tasks/sensors/chirpstack/evidence/influx-device-replica-replay.json)
 
 Fleet recovery splits across direct owners:
 
@@ -1305,7 +1320,7 @@ payload. Runtime reports contain only canonical-value fingerprints, lengths, and
 multiplicities. The live owner imports that pure policy directly without re-exporting it, and
 reports contain neither source values nor credentials. The normalized live 2026-08-22 evidence
 omits even those samples and is retained at
-`sensors/chirpstack/reconciliation/sensor-store-payload-mismatch-classification.json`.
+[sensor-store-payload-mismatch-classification.json](../../tmp/tasks/sensors/chirpstack/evidence/sensor-store-payload-mismatch-classification.json).
 
 Apply `sensors/chirpstack/k8s/reconciliation-rbac.yaml`, then run the bounded
 `sync-thingsboard-postgres-secret.job.yaml` credential copy before submitting the Job. Build
@@ -1338,7 +1353,7 @@ An independent read-only classifier confirmed the UV-A mismatch resolved on immu
 digest `sha256:b1a40d97548c037bc2a206698d9d941202dbc3ec4d31228273a90cb40461a190`. The apply
 intentionally left three groups unchanged. Those are the 14 small SE01/SE0X scalar gaps, the 67
 existing value conflicts, and the 43 PostgreSQL-only nested objects.
-`sensors/chirpstack/reconciliation/sensor-store-uv-a-postgres-repair-*.json` retains the
+`tmp/tasks/sensors/chirpstack/evidence/sensor-store-uv-a-postgres-repair-*.json` retains the
 credential-free plan, apply, and verification evidence.
 
 The Dragino rebuild command keeps read-only and destructive responsibilities separate. Six
@@ -1382,24 +1397,26 @@ observed 600-second interval instead of 3,600 seconds.
 
 The repository keeps the existing synchronizer, audit, and credential-redacted reports as
 historical evidence until retirement. Do not schedule further profile or delivery work for this
-device. The reports live in `sensors/chirpstack/reconciliation/sensor-delivery-audit.json` and
-`sensors/chirpstack/reconciliation/em300-di-audit.json`.
+device. The reports live in
+[sensor-delivery-audit.json](../../tmp/tasks/sensors/chirpstack/evidence/sensor-delivery-audit.json)
+and [em300-di-audit.json](../../tmp/tasks/sensors/chirpstack/evidence/em300-di-audit.json).
 
 Authenticated global-admin readback found one ChirpStack tenant, resolved the canonical DevEUI
 only to Iron Horse, and returned `Object does not exist` for the live ThingsBoard application
 UUID. The device is not unassigned on the current server. A second ChirpStack route owns the
 active session. That proof is retained in
-`sensors/chirpstack/reconciliation/em300-di-source-admin-verification.json`.
+[em300-di-source-admin-verification.json](../../tmp/tasks/sensors/chirpstack/evidence/em300-di-source-admin-verification.json).
 
 The Apogee SU-221 audit targets `SDI-12-LS-US915-6` / `a8404117585fd05d`. Its isolated profile
 now preserves the raw SDI-12 response and emits `uv_a_irradiance_w_m2`. The sink keys are
 `data_uv_a_irradiance_w_m2` in ThingsBoard and `device_frmpayload_data_uv_a_irradiance_w_m2` in
 InfluxDB. The deployed codec correction is complete and retained in
-`reconciliation/apogee-uv-codec-rollout.json`. The direct `sensors.chirpstack.retained_uplinks`
-owner selects the retained ChirpStack uplink for this audit and the EM500 DR2 extension audit,
-while `sensors.chirpstack.apogee_uv_runtime_sources` reads the latest ThingsBoard keys and
-configured InfluxDB token-probe status. `sensors.chirpstack.audit_apogee_uv` owns pure
-cross-sink correlation, credential-free report assembly, and the CLI.
+`tmp/tasks/sensors/chirpstack/evidence/apogee-uv-codec-rollout.json`. The direct
+`sensors.chirpstack.retained_uplinks` owner selects the retained ChirpStack uplink for this
+audit and the EM500 DR2 extension audit, while `sensors.chirpstack.apogee_uv_runtime_sources`
+reads the latest ThingsBoard keys and configured InfluxDB token-probe status.
+`sensors.chirpstack.audit_apogee_uv` owns pure cross-sink correlation, credential-free report
+assembly, and the CLI.
 
 The missing-only `sensors.thingsboard.backfill_apogee_uv` command replayed all 150,210
 decodable raw rows that lacked the canonical key. It proved zero remained missing. ThingsBoard
@@ -1407,7 +1424,8 @@ has no earlier source. The current device appeared 47.834 seconds before its fir
 2026-05-28.
 
 The repaired integration has fresh exact-value/frame-counter correlations for EM500-CO2 unit 6,
-ATMOS 41, and Apogee UV in `sensors/chirpstack/reconciliation/influxdb-live-recovery.json`.
+ATMOS 41, and Apogee UV in
+[influxdb-live-recovery.json](../../tmp/tasks/sensors/chirpstack/evidence/influxdb-live-recovery.json).
 EM300-DI has the same verified non-secret integration contract, but active uplinks bypass that
 configured application. The route split is accepted for this out-of-project legacy device.
 Future work is removal of the device and its remaining integration and inventory entries, not
@@ -1476,9 +1494,10 @@ now maps all 25 telemetry identities to coordinate-bearing sensor references. EU
 ### ThingsBoard Probe Artifacts
 
 The last redacted live inventory reports are stored at
-`sensors/influxdb/influxdb_inventory.json` and `sensors/influxdb/influxdb_variables.json`. The
-human-readable variable inventory checked into this repo is `sensors/influxdb/VARIABLES`,
-refreshed by `sensors/influxdb/influxdb_variables.py`. That package command composes
+`tmp/tasks/sensors/influxdb/evidence/influxdb_inventory.json` and
+`tmp/tasks/sensors/influxdb/evidence/influxdb_variables.json`. The human-readable variable
+inventory checked into this repo is `sensors/influxdb/VARIABLES`, refreshed by
+`sensors/influxdb/influxdb_variables.py`. That package command composes
 `influxdb_variable_inventory` for live measurement/tag collection through one private Flux
 schema-query path and `influxdb_variable_markdown` for report rendering without forwarding
 either API. Its common JSON/Markdown output and handled-failure lifecycle is shared with the
@@ -1519,7 +1538,7 @@ behavioral verification. Their deployed FPort 3 codecs must still preserve embed
 before replay is safe. SDI-12 units 1-3 are below the documented datalog firmware minimum, and
 the SE0X guide has no datalog contract. The SenseCAP guide offline `0x7f` examples are
 S2107-specific. Its S2103 section and downlink list carry no storage control/readback contract.
-See [CHIRPSTACK.md](CHIRPSTACK.md) for the live fleet matrix, safe commands, and firmware
+See [CHIRPSTACK.md](../CHIRPSTACK.md) for the live fleet matrix, safe commands, and firmware
 results.
 
 On 2026-08-04, confirmed commands enabled Data Storage, Data Retransmission, and Rejoin Mode on
@@ -1554,7 +1573,8 @@ marginal, eight weak, and one inactive. The sole Kona gateway is online and rece
 all eight US915 uplink frequencies with no dead-channel or fleet-wide interference signature.
 Every assigned device profile has an ADR algorithm, but actual radio output power is not
 reported by LoRaWAN uplinks or ThingsBoard. Exact power verification still requires physical
-ToolBox or RF measurement. See `sensors/chirpstack/reconciliation/lorawan-fleet-rf-audit.json`.
+ToolBox or RF measurement. See
+[lorawan-fleet-rf-audit.json](../../tmp/tasks/sensors/chirpstack/evidence/lorawan-fleet-rf-audit.json).
 
 Do not synthesize missing telemetry from counter gaps. For an old observation, use either a
 timestamp-bearing stored device record or an operator export from ChirpStack PostgreSQL/Redis
@@ -1709,12 +1729,12 @@ official references are the
 and [Apogee SU-221 manual](https://www.apogeeinstruments.com/content/SU-221-SS.pdf).
 
 The 2026-08-18 live audit in
-`sensors/thingsboard/reconciliation/weather_station_radiation_audit.json` checked seven days of
-retained raw and canonical telemetry. All 498 ATMOS values and all 491 SU-221 values matched
-their raw SDI-12 responses exactly. Across 235 aligned daylight pairs, broadband solar had a
-467.2 W/m² median, UV-A had a 22.5661 W/m² median, UV-A was a median 5.02% of broadband, and
-the two series had a 0.967 Pearson correlation. Those results support the documented
-wavelength-band explanation and show no decoding or unit defect.
+[weather_station_radiation_audit.json](../../tmp/tasks/sensors/thingsboard/evidence/weather_station_radiation_audit.json)
+checked seven days of retained raw and canonical telemetry. All 498 ATMOS values and all 491
+SU-221 values matched their raw SDI-12 responses exactly. Across 235 aligned daylight pairs,
+broadband solar had a 467.2 W/m² median, UV-A had a 22.5661 W/m² median, UV-A was a median
+5.02% of broadband, and the two series had a 0.967 Pearson correlation. Those results support
+the documented wavelength-band explanation and show no decoding or unit defect.
 
 `Weather Station` is assigned to the ThingsBoard built-in `Public` customer. The Apogee device
 must retain that same public assignment or anonymous viewers can see the UV-A card but
@@ -1731,8 +1751,9 @@ packets. The 2026-07-29 run wrote 477,311 missing values without retries, and a 
 full-range reconciliation found zero remaining gaps across 608,530 decoded packets. February
 contains 77,630 timestamp- and value-matched points totaling 146.217 mm / 5.756575 in. The
 durable apply, verification, and February audit counts are recorded in
-`sensors/thingsboard/reconciliation/atmos41_historical_replay.json`. Periods with no retained
-raw packet remain absent. The replay does not invent zero-rainfall observations.
+[atmos41_historical_replay.json](../../tmp/tasks/sensors/thingsboard/evidence/atmos41_historical_replay.json).
+Periods with no retained raw packet remain absent. The replay does not invent zero-rainfall
+observations.
 
 The final missing-only replay also covered the existing `Solar`, `windSpeed`, `windDirection`,
 and `airTemperature` series. Their retired calculated fields stored values a few milliseconds
@@ -1754,14 +1775,14 @@ cross-packet value. No timestamp mapping remained ambiguous.
 
 The authorized `--apply` run overwrote only `airTemperature` at the 3,468 existing stored
 timestamps. Seven batches completed with zero retries or failures. The durable apply report at
-`sensors/thingsboard/reconciliation/atmos41_air_temperature_correction_apply.json` is bound to
-the applied source bytes and the semantically identical, Prettier-normalized tracked snapshot
-by separate SHA-256 values. It also contains an inverse record for every corrected row. A fresh
-full-history audit at
-`sensors/thingsboard/reconciliation/atmos41_air_temperature_post_correction.json` found zero
-remaining nearby-value disagreements. The completed audit and correction executables are
-retired. The pre-correction snapshot, applied report with inverse records, and post-correction
-verification remain tracked as durable historical evidence.
+[atmos41_air_temperature_correction_apply.json](../../tmp/tasks/sensors/thingsboard/evidence/atmos41_air_temperature_correction_apply.json)
+is bound to the applied source bytes and the semantically identical, Prettier-normalized
+tracked snapshot by separate SHA-256 values. It also contains an inverse record for every
+corrected row. A fresh full-history audit at
+[atmos41_air_temperature_post_correction.json](../../tmp/tasks/sensors/thingsboard/evidence/atmos41_air_temperature_post_correction.json)
+found zero remaining nearby-value disagreements. The completed audit and correction executables
+are retired. The pre-correction snapshot, applied report with inverse records, and
+post-correction verification remain tracked as durable historical evidence.
 
 The shared dashboard time window defaults to unaggregated telemetry so rain-gauge tips are not
 silently averaged into a fractional interval. The dedicated `Rainfall` widget plots the clean
@@ -1796,11 +1817,11 @@ approvals:
 python -m sensors.thingsboard.rolling_rainfall_calculated_field \
   --backfill-end-ts <frozen-source-latest-ts> \
   --backfill-window-days 7 \
-  --report sensors/thingsboard/reconciliation/rolling_rainfall_calculated_fields_10d_plan.json
+  --report tmp/tasks/sensors/thingsboard/evidence/rolling_rainfall_calculated_fields_10d_plan.json
 python -m sensors.thingsboard.rolling_rainfall_calculated_field \
   --apply \
-  --snapshot sensors/thingsboard/reconciliation/rolling_rainfall_calculated_fields_runtime_repair_before.json \
-  --report sensors/thingsboard/reconciliation/rolling_rainfall_calculated_fields_10d_live.json \
+  --snapshot tmp/tasks/sensors/thingsboard/evidence/rolling_rainfall_calculated_fields_runtime_repair_before.json \
+  --report tmp/tasks/sensors/thingsboard/evidence/rolling_rainfall_calculated_fields_10d_live.json \
   --backfill-end-ts <same-frozen-source-latest-ts> \
   --backfill-window-days 7 \
   --approved-backfill-plan-sha256 <reviewed-sha256> \
@@ -1912,7 +1933,7 @@ python -m sensors.thingsboard.backfill_ksts_historical \
   --start-year 2020 \
   --end-year 2026 \
   --apply \
-  --report sensors/thingsboard/reconciliation/ksts_historical_backfill.json
+  --report tmp/tasks/sensors/thingsboard/evidence/ksts_historical_backfill.json
 ```
 
 Materialize both 2026 GDD series with:
@@ -1920,7 +1941,7 @@ Materialize both 2026 GDD series with:
 ```bash
 python -m sensors.thingsboard.backfill_hybrid_gdd \
   --apply \
-  --report sensors/thingsboard/reconciliation/hybrid_gdd_2026_backfill.json
+  --report tmp/tasks/sensors/thingsboard/evidence/hybrid_gdd_2026_backfill.json
 ```
 
 ### Block Air and Soil Growing Degree Days Contract
@@ -1957,7 +1978,7 @@ Refresh or backfill the complete current season with:
 ```bash
 python -m sensors.thingsboard.backfill_block_gdd \
   --apply \
-  --report sensors/thingsboard/reconciliation/block_gdd_2026_backfill.json
+  --report tmp/tasks/sensors/thingsboard/evidence/block_gdd_2026_backfill.json
 ```
 
 Regenerate and import the block dashboard with:
@@ -2010,7 +2031,7 @@ python -m sensors.thingsboard.provision_weather_gov_reference \
 The command never checks the access token into the repository. It stores it in the
 `ihv-weather-gov-reference` Kubernetes Secret and applies the hourly package-module CronJob.
 The shared collector image contains the Python modules. See the
-[collector build instructions](purpleair/README.md#deploy-the-collector) before changing
+[collector build instructions](../purpleair/README.md#deploy-the-collector) before changing
 source. `thingsboard_reference_device` owns the shared ThingsBoard lifecycle and is consumed
 directly by both provisioning and historical backfills. `weather_gov_reference_device` owns
 only the KSTS profile and provenance attributes, while `weather_gov_sync_deployment` alone
@@ -2032,10 +2053,10 @@ Provision the two tenant-owned dashboard controls before importing the generated
 ```bash
 python -m sensors.dashboard.thingsboard.provision_gdd_year_selector \
   --apply \
-  --report sensors/thingsboard/reconciliation/gdd_year_selector_widget.json
+  --report tmp/tasks/sensors/thingsboard/evidence/gdd_year_selector_widget.json
 python -m sensors.dashboard.thingsboard.provision_gdd_multi_year_widget \
   --apply \
-  --report sensors/thingsboard/reconciliation/gdd_multi_year_widget.json
+  --report tmp/tasks/sensors/thingsboard/evidence/gdd_multi_year_widget.json
 ```
 
 Both package commands pass their domain-owned typed definitions through
@@ -2054,10 +2075,10 @@ GDD telemetry, then rerun the generator and tests.
 
 The completed ATMOS historical replay and shifted calculated-field reconciliation tools have
 been retired. Their durable result remains in
-`sensors/thingsboard/reconciliation/atmos41_historical_replay.json`. Current packets use only
-the deployed `atmos41_telemetry_normalizer.js` rule-chain transform. Shared authenticated
-timeseries reads, timestamped-record partitioning, and retrying writes remain available to
-current GDD, Apogee, and Milesight workflows through
+[atmos41_historical_replay.json](../../tmp/tasks/sensors/thingsboard/evidence/atmos41_historical_replay.json).
+Current packets use only the deployed `atmos41_telemetry_normalizer.js` rule-chain transform.
+Shared authenticated timeseries reads, timestamped-record partitioning, and retrying writes
+remain available to current GDD, Apogee, and Milesight workflows through
 `sensors/thingsboard/thingsboard_telemetry_window_reads.py`,
 `sensors/thingsboard/thingsboard_telemetry_batches.py`, and
 `sensors/thingsboard/thingsboard_telemetry_writes.py`.
@@ -2065,13 +2086,13 @@ current GDD, Apogee, and Milesight workflows through
 ### Probe Artifact
 
 The last redacted live ThingsBoard inventory reports are stored at
-`sensors/thingsboard/thingsboard_inventory.json` and
-`sensors/thingsboard/thingsboard_variables.json`. The human-readable dashboard variable
-inventory checked into this repo is `sensors/thingsboard/VARIABLES`, refreshed by
-`sensors/thingsboard/thingsboard_variables.py`.
+`tmp/tasks/sensors/thingsboard/evidence/thingsboard_inventory.json` and
+`tmp/tasks/sensors/thingsboard/evidence/thingsboard_variables.json`. The human-readable
+dashboard variable inventory checked into this repo is `sensors/thingsboard/VARIABLES`,
+refreshed by `sensors/thingsboard/thingsboard_variables.py`.
 
 The live-vs-import comparison snapshots and import/update baseline payloads for the tracked
-dashboard exports now live under `sensors/thingsboard/reconciliation/`.
+dashboard exports now live under `tmp/tasks/sensors/thingsboard/evidence/`.
 
 The remaining ThingsBoard comparison work is to export fresh live JSON and diff the full
 payloads against the checked-in snapshots.

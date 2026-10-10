@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 import json
@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 import pandas as pd
-from influxdb_client import InfluxDBClient
+from influxdb_client import Dialect, InfluxDBClient
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 
@@ -36,7 +36,79 @@ COLUMNS = [
     "measurement",
     "value",
     *METADATA_COLUMNS,
+    "value_type",
+    "source_tags_json",
 ]
+
+_FLUX_COLUMNS = {
+    "",
+    "result",
+    "table",
+    "_start",
+    "_stop",
+    "_time",
+    "_value",
+    "_field",
+    "_measurement",
+}
+
+
+def _native_records(rows: Iterator[list[str]]) -> Iterator[dict[str, object]]:
+    """Read native annotations, tags, types, and timestamps without dropping precision."""
+    header: list[str] | None = None
+    datatypes: list[str] = []
+    defaults: list[str] = []
+    for row in rows:
+        if not row:
+            continue
+        if row[0] == "#datatype":
+            datatypes = row
+            defaults = []
+            header = None
+            continue
+        if row[0] == "#default":
+            defaults = row
+            continue
+        if row[0] == "#group":
+            continue
+        if row[0] == "" and "error" in row and "reference" in row:
+            raise ValueError("The sensor query returned an error table.")
+        if header is None:
+            if not {"_time", "_value", "_field", "_measurement", "device_name"}.issubset(row):
+                raise ValueError("The sensor query has no native record header.")
+            if not len(row) == len(datatypes) == len(defaults):
+                raise ValueError("The sensor query has incomplete native annotations.")
+            header = row
+            continue
+        if len(row) != len(header):
+            raise ValueError("The sensor query has an incomplete record.")
+        resolved = dict(
+            zip(header, [value or defaults[i] for i, value in enumerate(row)], strict=True)
+        )
+        if resolved["_field"] != "value":
+            raise ValueError("The sensor query returned an unexpected field.")
+        value_type = datatypes[header.index("_value")]
+        raw = resolved["_value"]
+        value: object = raw
+        if value_type == "double":
+            value = float(raw) if raw else None
+        elif value_type in {"long", "unsignedLong"}:
+            value = int(raw) if raw else None
+        elif value_type == "boolean":
+            if raw not in {"true", "false", ""}:
+                raise ValueError("The sensor query returned an invalid boolean.")
+            value = None if not raw else raw == "true"
+        elif value_type != "string":
+            raise ValueError(f"Unsupported sensor value type: {value_type}")
+        tags = {key: value for key, value in resolved.items() if key not in _FLUX_COLUMNS}
+        yield {
+            "timestamp": pd.Timestamp(resolved["_time"]),
+            "device_name": resolved["device_name"],
+            "measurement": resolved["_measurement"],
+            "value": value,
+            "value_type": value_type,
+            "source_tags_json": json.dumps(tags, sort_keys=True, separators=(",", ":")),
+        }
 
 
 @dataclass(frozen=True)
@@ -128,22 +200,25 @@ def _load_sensor_interval(filters: ExportFilters) -> pd.DataFrame:
             )
             + ")"
         )
-    query.append('  |> keep(columns: ["_time", "device_name", "_measurement", "_value"])')
     with InfluxDBClient(
         url=DEFAULT_URL, token=PUBLIC_READ_TOKEN, org=DEFAULT_ORG, timeout=120_000
     ) as client:
-        records = [
-            {
-                "timestamp": record.get_time(),
-                "device_name": record.values["device_name"],
-                "measurement": record.get_measurement(),
-                "value": record.get_value(),
-            }
-            for record in client.query_api().query_stream(query="\n".join(query))
-        ]
+        records = list(
+            _native_records(
+                client.query_api().query_csv(
+                    query="\n".join(query),
+                    dialect=Dialect(
+                        annotations=["datatype", "group", "default"],
+                        date_time_format="RFC3339Nano",
+                    ),
+                )
+            )
+        )
     if not records:
         return pd.DataFrame(columns=COLUMNS)
     frame = pd.DataFrame.from_records(records)
+    # Mixed numeric series must not round integer values through float64.
+    frame["value"] = pd.Series([record["value"] for record in records], dtype=object)
     frame["timestamp"] = pd.to_datetime(frame["timestamp"], utc=True)
     frame = frame.merge(catalog, on="device_name", how="inner", validate="many_to_one")
     return frame[COLUMNS].sort_values(
@@ -226,7 +301,11 @@ def write_sensor_exports(
     ]
 
 
-def iter_sensor_export(filters: ExportFilters) -> Iterator[pd.DataFrame]:
+def iter_sensor_export(
+    filters: ExportFilters,
+    *,
+    on_interval_complete: Callable[[datetime, datetime], None] | None = None,
+) -> Iterator[pd.DataFrame]:
     """Read consecutive UTC days with no overlap; split timed-out days down to hours."""
     from influxdb_client.rest import ApiException
     from urllib3.exceptions import ReadTimeoutError
@@ -251,6 +330,8 @@ def iter_sensor_export(filters: ExportFilters) -> Iterator[pd.DataFrame]:
             yield from read_interval(middle, right)
         else:
             yield frame
+            if on_interval_complete:
+                on_interval_complete(left, right)
 
     while start < stop:
         end = min(start + timedelta(days=1), stop)
@@ -273,11 +354,69 @@ class SensorExportResult:
     preview: pd.DataFrame
 
 
+@dataclass(frozen=True)
+class SensorExportProgress:
+    """Export state with exact time coverage and a provisional row-count estimate."""
+
+    phase: str
+    completed_batches: int
+    total_batches: int
+    observations: int
+    covered_seconds: float
+    total_seconds: float
+
+    @property
+    def estimated_observations(self) -> int | None:
+        """Project the observed record rate over the selected time range."""
+        if self.phase in {"complete", "finalizing"}:
+            return self.observations
+        if not self.covered_seconds or not self.observations:
+            return None
+        return max(
+            self.observations,
+            math.ceil(self.observations * self.total_seconds / self.covered_seconds),
+        )
+
+    def message(self) -> str:
+        """Describe running, file publication, success, or failure explicitly."""
+        batches = f"{self.completed_batches}/{self.total_batches} batches"
+        if self.phase == "complete":
+            return (
+                f"Export complete: {batches}. "
+                f"{self.observations:,} observations (exact total)."
+            )
+        if self.phase == "failed":
+            return (
+                f"Export cancelled or failed: {batches}. "
+                f"{self.observations:,} observations read. "
+                "No completed export was published."
+            )
+        if self.phase == "finalizing":
+            return (
+                f"Finalizing files: {batches}. "
+                f"{self.observations:,} observations (exact total). "
+                "Export is still running. Files are not yet published."
+            )
+        percent = 100 * self.covered_seconds / self.total_seconds
+        estimate = self.estimated_observations
+        total = (
+            "total not yet estimated"
+            if estimate is None
+            else f"of ~{estimate:,} estimated total"
+        )
+        return (
+            f"Exporting: completed {batches} ({percent:.1f}% of date range). "
+            f"{self.observations:,} observations {total}. Export is continuing."
+        )
+
+
 def export_sensor_selection(
     filters: ExportFilters,
     output_dir: Path,
     formats: tuple[str, ...] = ("csv",),
     progress: Callable[[int, int], None] | None = None,
+    *,
+    status: Callable[[SensorExportProgress], None] | None = None,
 ) -> SensorExportResult:
     """Write a complete selection with bounded memory and publish only after success."""
     import csv
@@ -289,11 +428,44 @@ def export_sensor_selection(
         or len(set(formats)) != len(formats)
     ):
         raise ValueError('Choose each format once, such as ("csv",) or ("csv", "xlsx").')
+    start = parse_aware_rfc3339_utc(filters.start)
+    stop = parse_aware_rfc3339_utc(filters.stop)
+    if start >= stop:
+        raise ValueError("Export start must be before stop.")
+    total_seconds = (stop - start).total_seconds()
+    total_batches = math.ceil(total_seconds / timedelta(days=1).total_seconds())
+    covered_seconds = 0.0
+    completed_batches = 0
     # Reserve the output name before querying. On failure remove the empty reservation.
     output_dir.mkdir(parents=True, exist_ok=False)
     count = 0
     preview = pd.DataFrame(columns=COLUMNS)
+
+    def report(phase: str) -> None:
+        if status:
+            status(
+                SensorExportProgress(
+                    phase,
+                    completed_batches,
+                    total_batches,
+                    count,
+                    covered_seconds,
+                    total_seconds,
+                )
+            )
+
+    def interval_complete(left: datetime, right: datetime) -> None:
+        nonlocal covered_seconds, completed_batches
+        covered_seconds += (right - left).total_seconds()
+        completed_batches = (
+            total_batches
+            if covered_seconds >= total_seconds
+            else int(covered_seconds // timedelta(days=1).total_seconds())
+        )
+        report("exporting")
+
     try:
+        report("exporting")
         with tempfile.TemporaryDirectory(
             prefix=".sensor-export-", dir=output_dir.parent
         ) as tmp:
@@ -342,7 +514,12 @@ def export_sensor_selection(
                 if "xlsx" in formats:
                     start_excel()
                 try:
-                    for batch, frame in enumerate(iter_sensor_export(filters), 1):
+                    frames = (
+                        iter_sensor_export(filters, on_interval_complete=interval_complete)
+                        if status
+                        else iter_sensor_export(filters)
+                    )
+                    for batch, frame in enumerate(frames, 1):
                         if len(preview) < 20 and not frame.empty:
                             sample = frame.head(20 - len(preview))
                             preview = (
@@ -386,6 +563,9 @@ def export_sensor_selection(
                             count += 1
                         if progress:
                             progress(batch, count)
+                    completed_batches = total_batches
+                    covered_seconds = total_seconds
+                    report("finalizing")
                     if json_stream:
                         json_stream.write("]\n")
                 finally:
@@ -396,5 +576,8 @@ def export_sensor_selection(
             stage.replace(output_dir)
     except BaseException:
         output_dir.rmdir()
+        with suppress(Exception):
+            report("failed")
         raise
+    report("complete")
     return SensorExportResult(sorted(output_dir.iterdir()), count, preview)

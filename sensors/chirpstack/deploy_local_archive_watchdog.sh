@@ -48,7 +48,7 @@ if [[ -z "$qos_cutoff" ]]; then
 import json, sys
 value = json.load(open(sys.argv[1], encoding="utf-8"))
 print(value["post_deploy_verification"]["verified_at"])
-' sensors/chirpstack/reconciliation/local-archive-rollout.json)
+' tmp/tasks/sensors/chirpstack/evidence/local-archive-rollout.json)
 fi
 
 secret_json="$temporary_directory/smtp-secret.json"

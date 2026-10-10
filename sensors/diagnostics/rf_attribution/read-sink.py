@@ -4,7 +4,7 @@ from pathlib import Path
 from datetime import datetime
 
 report = json.loads(
-    Path("sensors/chirpstack/reconciliation/2026-09-09-sensor-rf-summary.json").read_text()
+    Path("tmp/tasks/sensors/chirpstack/evidence/2026-09-09-sensor-rf-summary.json").read_text()
 )
 a = int(datetime.fromisoformat(report["start"]).timestamp() * 1000000000)
 b = int(datetime.fromisoformat(report["end"]).timestamp() * 1000000000)

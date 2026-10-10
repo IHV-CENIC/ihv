@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 report = json.loads(
-    Path("sensors/chirpstack/reconciliation/2026-09-09-sensor-rf-summary.json").read_text()
+    Path("tmp/tasks/sensors/chirpstack/evidence/2026-09-09-sensor-rf-summary.json").read_text()
 )
 tb = json.loads(Path("tmp/task-rf-attribution/thingsboard-frames.json").read_text())
 out: dict[str, Any] = {

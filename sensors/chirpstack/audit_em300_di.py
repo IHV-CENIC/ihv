@@ -36,7 +36,7 @@ def main() -> int:
     parser.add_argument(
         "--report",
         type=Path,
-        default=Path("sensors/chirpstack/reconciliation/em300-di-audit.json"),
+        default=Path("tmp/tasks/sensors/chirpstack/evidence/em300-di-audit.json"),
     )
     args = parser.parse_args()
     recorded_at = utc_now_iso()

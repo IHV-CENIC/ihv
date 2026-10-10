@@ -11,18 +11,43 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import time
 from typing import Any
 import urllib.error
 import urllib.request
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit
 
-from storage.recovery.s3_version_copy import head_object
+from storage.recovery.s3_version_copy import error_code, head_object
 
 
 BUCKET = "ihv-cenic"
 PREFIX = "_backups/cvat_cloud/v1/"
 MAX_OBJECT_BYTES = 64 * 1024 * 1024
 MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024
+
+
+def _central_read_retry(response, attempts, operation, request_dict, **_kwargs):
+    """Retry an exact Central read self-redirect at most twice without following it."""
+    if response is None or response[0].status_code != 302:
+        return None
+    url = request_dict["url"]
+    target = urlsplit(url)
+    if (
+        operation.name in {"GetBucketVersioning", "HeadObject", "GetObject", "GetObjectAcl"}
+        and request_dict["method"] in {"GET", "HEAD"}
+        and target.scheme == "https"
+        and target.hostname == "s3-central.nrp-nautilus.io"
+        and target.port in {None, 443}
+        and target.username is None
+        and response[0].headers.get("location") == url
+    ):
+        # All SDK retry handlers run. Prevent the region redirector from changing
+        # this known same-URL retry or issuing an extra HeadBucket request.
+        request_dict.setdefault("context", {}).setdefault("s3_redirect", {})["redirected"] = (
+            True
+        )
+        return False if attempts >= 3 else 0.25 * attempts
+    return None
 
 
 def validate_inventory(rows: list[dict[str, Any]]) -> None:
@@ -97,6 +122,57 @@ def private_version(client: Any, key: str, version: str) -> None:
                 error.close()
 
 
+def _publish_private(client: Any, key: str, body: Any, size: int, checksum: str) -> str:
+    """Reuse verified content or reconcile at most three uncertain Central PUT calls."""
+    if key not in {
+        PREFIX + "objects/" + checksum,
+        PREFIX + "receipts/" + checksum + ".json",
+    } or not re.fullmatch(r"[0-9a-f]{64}", checksum):
+        raise ValueError("Cloud publication requires a content-addressed key")
+    last_error: Exception | None = None
+    for attempt in range(4):
+        present = head_object(client, BUCKET, key)
+        if present is not None:
+            version = present.get("VersionId")
+        else:
+            if attempt == 3:
+                if last_error is None:
+                    raise RuntimeError("Cloud publication exceeds its attempt bound")
+                raise last_error
+            if hasattr(body, "seek"):
+                body.seek(0)
+            try:
+                version = client.put_object(
+                    Bucket=BUCKET,
+                    Key=key,
+                    Body=body,
+                    ContentLength=size,
+                    ACL="private",
+                    IfNoneMatch="*",
+                ).get("VersionId")
+            except Exception as error:
+                if (
+                    client.meta.endpoint_url != "https://s3-central.nrp-nautilus.io"
+                    or getattr(error, "operation_name", None) != "PutObject"
+                    or error_code(error) != "302"
+                    or getattr(error, "response", {})
+                    .get("ResponseMetadata", {})
+                    .get("HTTPStatusCode")
+                    != 302
+                ):
+                    raise
+                last_error = error
+                if attempt < 2:
+                    time.sleep(0.25 * (attempt + 1))
+                continue
+        if not isinstance(version, str) or version in {"", "null"}:
+            raise ValueError("Cloud publication has no version identity")
+        read_verified(client, key, version, size, checksum)
+        private_version(client, key, version)
+        return version
+    raise RuntimeError("Cloud publication exceeds its attempt bound")
+
+
 def copy_inventory(
     source: Any, destination: Any, rows: list[dict[str, Any]], region: str
 ) -> dict[str, Any]:
@@ -120,24 +196,7 @@ def copy_inventory(
             read_verified(
                 source, row["key"], row["versionId"], row["bytes"], row["sha256"], staged
             )
-            present = head_object(destination, BUCKET, key)
-            if present is None:
-                staged.seek(0)
-                stored = destination.put_object(
-                    Bucket=BUCKET,
-                    Key=key,
-                    Body=staged,
-                    ContentLength=row["bytes"],
-                    ACL="private",
-                    IfNoneMatch="*",
-                )
-                version = stored.get("VersionId")
-            else:
-                version = present.get("VersionId")
-            if not version or version == "null":
-                raise ValueError("Cloud destination has no version identity")
-            read_verified(destination, key, version, row["bytes"], row["sha256"])
-            private_version(destination, key, version)
+            version = _publish_private(destination, key, staged, row["bytes"], row["sha256"])
         return {**row, "destinationKey": key, "destinationVersionId": version}
 
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -156,14 +215,7 @@ def copy_inventory(
     payload = json.dumps(receipt, sort_keys=True).encode()
     checksum = hashlib.sha256(payload).hexdigest()
     key = PREFIX + "receipts/" + checksum + ".json"
-    stored = destination.put_object(
-        Bucket=BUCKET, Key=key, Body=payload, ACL="private", IfNoneMatch="*"
-    )
-    version = stored.get("VersionId")
-    if not version or version == "null":
-        raise ValueError("Cloud receipt has no version identity")
-    read_verified(destination, key, version, len(payload), checksum)
-    private_version(destination, key, version)
+    version = _publish_private(destination, key, payload, len(payload), checksum)
     return {
         **receipt,
         "receiptKey": key,
@@ -202,6 +254,10 @@ def main() -> None:
             )
         ) as destination,
     ):
+        if args.region == "central":
+            destination.meta.events.register_first(
+                "needs-retry.s3", _central_read_retry, unique_id="cvat-central-read-302"
+            )
         receipt = copy_inventory(
             source, destination, json.loads(args.inventory.read_text()), args.region
         )

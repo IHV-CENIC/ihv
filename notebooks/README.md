@@ -114,14 +114,29 @@ The Sensor Data profile includes the public sensor export notebook, its shared m
 export dependencies. It uses a CPU image and copies `sensor-data-export.ipynb` into the user's
 persistent home on every launch. This file always contains the current release. Save custom
 notebook edits under another filename if you want to retain them across launches. Existing
-exports are preserved. Open the notebook in JupyterLab and run its cells. Startup repairs an
-unwritable checkpoint directory through a writable copy, retaining the original directory as a
-timestamped backup. CSV, JSON, and Excel files go into a new directory under
-`~/sensor-exports`. Sensor reads need no private credentials beyond the normal Hub sign-in. New
-JupyterHub homes request 20 GiB for large exports in all profiles. Existing home volumes retain
-their capacity until expanded. The September 16 rollout also requested 20 GiB for all three
-existing JupyterHub home volumes. Stopped servers complete filesystem expansion when they next
-start.
+exports are preserved. Open the notebook in JupyterLab and run its cells. Startup repairs
+checkpoint access through a writable copy, retaining the original directory as a timestamped
+backup. It also repairs unwritable files inside writable directories. Accessible checkpoints
+are copied. Inaccessible files and directories remain intact only in the original backup.
+Startup reports that backup path. It does not require elevated privileges. CSV, JSON, and Excel
+files go into a new directory under `~/sensor-exports`. Sensor reads need no private
+credentials beyond the normal Hub sign-in. New JupyterHub homes request 20 GiB for large
+exports in all profiles. Existing home volumes retain their capacity until expanded. The
+September 16 rollout also requested 20 GiB for all three existing JupyterHub home volumes.
+Stopped servers complete filesystem expansion when they next start.
+
+The export display reports completed/total daily batches and date-range coverage while work
+continues. Its observation total is a rolling estimate based on the time range already
+exported. `Finalizing files` remains a running state. `Export complete` confirms published
+files and an exact observation total. Timeout subdivisions do not change the planned daily
+batch total.
+
+New exports retain native value types in `value_type` and original series tags in
+`source_tags_json`. UTC timestamps retain nanosecond precision. The current fleet map still
+supplies block and location columns. Distinct source series remain separate, even when their
+visible values match. The October 4, 2026 database repair restored access to hidden historical
+readings. New queries include those readings. Saved exports must be generated again to include
+them.
 
 Build its image through the shared cluster builder:
 
@@ -252,8 +267,11 @@ kubectl -n ihv-cenic wait pod/yolo-jh-env-check \
 kubectl -n ihv-cenic logs pod/yolo-jh-env-check
 ```
 
-After the image build completes, stop and respawn an existing YOLO server. The new server shows
-`ihv-notebooks/` in its JupyterLab root. No JupyterHub Helm upgrade is required.
+After publication, update the YOLO digest in [config.yaml](config.yaml) and the
+environment-check Pod. Change only that image in current live Hub values, then apply those
+values before respawning a YOLO server. The new server shows `ihv-notebooks/` in its JupyterLab
+root. Full authenticated startup and restart acceptance remain open until CVAT backend
+recovery.
 
 Build and publish the SAM3 wrapper image with the matching checked-in Kaniko Job:
 

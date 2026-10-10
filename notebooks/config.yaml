@@ -330,7 +330,7 @@ singleuser:
       profile_group: IHV
       description: Export public sensor observations to CSV, JSON, and Excel.
       kubespawner_override:
-        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sensor-jupyterhub@sha256:de8772610237fe4179475913f9df0f36dc1cb63233fb4f987a42bcb4e60e47e0
+        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sensor-jupyterhub@sha256:426d27c90ded725fdc719e8346d5535229b2cdf1102bebea6a0cb664a8424757
         image_pull_policy: Always
         image_pull_secrets: ["gitlab-registry-push"]
         uid: 1000
@@ -373,7 +373,7 @@ singleuser:
               - key: nvidia.com/gpu.compute.minor
                 operator: Gt
                 values: ["4"]
-        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@sha256:5f3c644a20e584b4560314c62f0f718761b6888374c4fac71179a9fa1f1158d5
+        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@sha256:1aa168efa41b8eb8ab268c453ed90fe3652c59df32babfb4ab30f8e449f93ea0
         image_pull_policy: Always
         image_pull_secrets: ["gitlab-registry-push"]
         cpu_limit: 8

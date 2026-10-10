@@ -1,5 +1,45 @@
 # Public Sensor Notebooks
 
+## Analyze a sensor CSV
+
+Open `sensor-data-analysis.ipynb` in the Sensor Data JupyterHub profile or an IHV checkout. The
+Hub image includes the helpers and dependencies. In Hub, the configuration cell lists saved CSV
+files under `~/sensor-exports`. Set `CSV_PATH` to one of those paths and rerun the cell. No
+export is chosen silently. A filename or file size does not prove completeness. Locally,
+install `pandas`, `numpy`, `matplotlib`, and `polars>=2,<3` in the kernel. The local default
+source is `ihv-sensor-data-2026.csv` at the repository root.
+
+Run the cells in order. The notebook inventories every source channel and streams selected
+native records to a new Parquet file. It decodes soil, matric, air, and ATMOS weather channels.
+It retains raw values, native tags, duplicate counts, conflicting keys, and quality flags.
+Hourly and daily summaries keep missing periods. Each soil probe retains a separate series.
+
+The notebook includes block charts, coverage charts, paired probe comparisons, temperature
+interpretations, raw spike inspection, drying slopes, rainfall timing, and threshold counts.
+The default matric reference is -500 kPa. Threshold counts describe observed hours. They do not
+establish an irrigation trigger. Temperature estimates remain separate from complete values. Ca
+remains a separate block from Cc. The block charts omit Cc matric temperature.
+
+Each run saves derived tables and a provenance receipt under
+`~/ece514/sensor-data-analysis/<run-id>` in Hub or
+`~/Downloads/ece514/sensor-data-analysis/<run-id>` locally. PNG and SVG chart copies go under
+`charts/sensor-data-analysis/<run-id>` in the same output root. Existing files are retained.
+Source CSV files stay unchanged. The notebook performs no model fitting or database writes.
+
+Use `IHV_SENSOR_CSV` and `IHV_SENSOR_ANALYSIS_OUTPUT` for automated runs or different paths.
+The streaming scan and working files support the full export. Available disk space must cover
+the selected and decoded Parquet files. A short selection still requires a full CSV scan.
+
+`sensors.influxdb.sensor_csv_analysis` owns reads, data checks, comparisons, and plots.
+`sensors.influxdb.matric_response` owns the response framing and checksum parser.
+`sensor_csv_analysis_notebook` supplies the analysis cells to the shared document renderer. The
+suite generator also regenerates this notebook with clean execution state. This notebook is
+available in the checkout and Hub image. Hub startup seeds the analysis notebook only when it
+is absent, so saved analysis edits survive restarts. The export notebook still refreshes on
+every launch.
+
+## Explore public observations
+
 These notebooks explore the live `ihv` InfluxDB bucket with public, read-only access. They
 cover four EM500 CO2 devices and the block-I ATMOS 41. They also cover four SE01 soil devices,
 the first SE0X four-probe device, and two SenseCAP S2103 CO2 devices.
@@ -59,6 +99,6 @@ Excel permits 1,048,575 observations plus the header. Use CSV or JSON for larger
 
 The shared notebook generator also regenerates this export notebook and clears its outputs.
 
-`sensors.influxdb.sensor_notebook_documents` owns both document templates, stable cell IDs,
-kernel metadata, and cleared execution state. The generator owns audited definitions, output
+`sensors.influxdb.sensor_notebook_documents` owns document rendering, stable cell IDs, kernel
+metadata, and cleared execution state. The generator owns audited definitions, output
 filenames, ordered UTF-8 writes, and rejection of unexpected notebooks before any write.

@@ -13,8 +13,10 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or __package__:
     from . import sensor_notebook_documents as documents
+    from .sensor_csv_analysis_notebook import ANALYSIS_FILENAME
 else:
     import sensor_notebook_documents as documents
+    from sensor_csv_analysis_notebook import ANALYSIS_FILENAME
 
 
 NOTEBOOK_DIR = Path(__file__).resolve().parents[2] / "notebooks/sensor-notebooks"
@@ -124,7 +126,8 @@ def main() -> int:
     """
     NOTEBOOK_DIR.mkdir(parents=True, exist_ok=True)
     expected_names = {definition.filename for definition in DEFINITIONS} | {
-        documents.EXPORT_FILENAME
+        documents.EXPORT_FILENAME,
+        ANALYSIS_FILENAME,
     }
     existing_names = {path.name for path in NOTEBOOK_DIR.glob("*.ipynb")}
     unexpected = existing_names - expected_names
@@ -138,6 +141,10 @@ def main() -> int:
         destination.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8")
     (NOTEBOOK_DIR / documents.EXPORT_FILENAME).write_text(
         json.dumps(documents.render_export_notebook(), indent=1) + "\n", encoding="utf-8"
+    )
+    (NOTEBOOK_DIR / ANALYSIS_FILENAME).write_text(
+        json.dumps(documents.render_analysis_notebook(), indent=1) + "\n",
+        encoding="utf-8",
     )
     return 0
 

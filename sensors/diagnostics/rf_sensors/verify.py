@@ -4,9 +4,9 @@ import re
 from pathlib import Path
 from urllib.parse import unquote
 
-report = Path("sensors/chirpstack/sensor-rf-summary-2026-09-09.md")
+report = Path("tmp/tasks/sensors/chirpstack/sensor-rf-summary-2026-09-09.md")
 p = json.loads(
-    Path("sensors/chirpstack/reconciliation/2026-09-09-sensor-rf-summary.json").read_text()
+    Path("tmp/tasks/sensors/chirpstack/evidence/2026-09-09-sensor-rf-summary.json").read_text()
 )
 rows = list(csv.DictReader(Path("GIS/IHV Sensors.csv").open()))
 assert len(p["devices"]) == 25

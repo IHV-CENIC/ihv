@@ -10,6 +10,24 @@ the [document lifecycle](../README.md#task-documents).
 ## Documentation maintenance
 
 - [October 9 documentation cleanup](documentation-cleanup-2026-10-09.md)
+- [October 10 evidence cleanup](documentation-evidence-cleanup-2026-10-10/README.md)
+
+## Retained evidence
+
+Keep reviewed task data in the task's `evidence/` directory. These files retain their captured
+bytes. The
+[relocation manifest](documentation-evidence-cleanup-2026-10-10/evidence/relocations.json) maps
+original paths and hashes to current paths.
+
+- [Sensor reconciliation](sensors/chirpstack/evidence/)
+- [ThingsBoard rollout and dashboard checks](sensors/thingsboard/evidence/)
+- [PurpleAir checks](sensors/purpleair/evidence/)
+- [Gateway research collection](sensors/dragino-gateway/collection-2026-09-18.md)
+- [Security audits](security/evidence/)
+- [Monitoring incident evidence](k8s/monitoring/evidence/)
+- [Storage checksum audit](storage/evidence/checksum-audit-2026-09-27-evidence.json)
+- [Storage verification](storage/recovery/evidence/task-status-verification-2026-10-09.json)
+- [Vision acceptance](yolo/evidence/SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.json)
 
 ## Map
 

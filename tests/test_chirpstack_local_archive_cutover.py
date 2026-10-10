@@ -376,7 +376,7 @@ def test_live_rollout_report_retains_durability_and_verified_cutover_proof() -> 
 
     report = json.loads(
         (
-            REPO_ROOT / "sensors/chirpstack/reconciliation/local-archive-rollout.json"
+            REPO_ROOT / "tmp/tasks/sensors/chirpstack/evidence/local-archive-rollout.json"
         ).read_text()
     )
 
@@ -403,7 +403,7 @@ def test_live_sink_parity_report_proves_frozen_and_post_cutover_delivery() -> No
 
     report = json.loads(
         (
-            REPO_ROOT / "sensors/chirpstack/reconciliation/local-archive-sink-parity.json"
+            REPO_ROOT / "tmp/tasks/sensors/chirpstack/evidence/local-archive-sink-parity.json"
         ).read_text()
     )
 

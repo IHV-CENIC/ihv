@@ -68,7 +68,7 @@ The annotation JSON is identical before and after these calls. Its SHA-256 is
 `9e3570ea4fd86a75e07cfee61b5e9e288450f4a7417c79be1f0822fc3d3895a6`. The test removed the
 temporary canary Deployment and ConfigMap. It restored SAM3 to zero replicas and kept the
 frontend at one replica. The parked health check passes. See the
-[API results](../../../yolo/SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.json).
+[API results](evidence/SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.json).
 
 ## Native browser check
 

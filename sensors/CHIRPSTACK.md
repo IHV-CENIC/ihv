@@ -39,8 +39,8 @@ reboot test remains pending. `ihv` owns the migrated rollback bundle at
 `0600` on its files.
 
 The previous 4.13.0 image remains locally tagged for rollback. See
-`sensors/chirpstack/reconciliation/chirpstack-upgrade.json` for credential-free verification
-details.
+[chirpstack-upgrade.json](../tmp/tasks/sensors/chirpstack/evidence/chirpstack-upgrade.json) for
+credential-free verification details.
 
 The Postgres copy uses the authenticated JSON HTTP boundary because the existing `map-postgis`
 Service is intentionally ClusterIP-only. Exposing PostgreSQL to the Mac Studio would create a
@@ -122,8 +122,8 @@ Apply or audit the complete four-profile transaction from the repository root:
 .venv/bin/python -m sensors.chirpstack.sync_dragino_codec_safety
 .venv/bin/python -m sensors.chirpstack.sync_dragino_codec_safety \
   --apply \
-  --snapshot sensors/chirpstack/reconciliation/dragino-codec-safety-before.json \
-  --report sensors/chirpstack/reconciliation/dragino-codec-safety-rollout.json
+  --snapshot tmp/tasks/sensors/chirpstack/evidence/dragino-codec-safety-before.json \
+  --report tmp/tasks/sensors/chirpstack/evidence/dragino-codec-safety-rollout.json
 ```
 
 The synchronizer validates fixed live-derived samples before mutation. It requires the exact 14
@@ -196,9 +196,9 @@ settles delivery. The raw local archive always retains the original envelope.
 
 An isolated September 28 PostgreSQL restore matched all archived application and gateway
 payloads at its dump snapshot. See the
-[restore record](../storage/recovery/chirpstack-archive-restore-2026-09-28.md). A separate
-encrypted dump on the Studio external volume also passed off-host restore and full S3 byte
-readback. The daily backup wrapper and key-custody limits are in the
+[restore record](../tmp/tasks/storage/recovery/chirpstack-archive-restore-2026-09-28.md). A
+separate encrypted dump on the Studio external volume also passed off-host restore and full S3
+byte readback. The daily backup wrapper and key-custody limits are in the
 [backup runbook](../storage/recovery/chirpstack-archive-backup.md).
 
 Both brokers use disk persistence and named data volumes. The primary broker upgrades delivery
@@ -219,7 +219,8 @@ The installer creates an owner-only `.env.local-archive`, a timestamped rollback
 separate database and least-privilege core-database grants, and the Compose overlay. It stops
 the old publishers before subscribing the archive, then requires a new QoS-1 application event
 and gateway frame within 60 seconds. The installer copies a successful credential-free result
-to `sensors/chirpstack/reconciliation/local-archive-rollout.json`.
+to
+[local-archive-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/local-archive-rollout.json).
 
 `sensors.chirpstack.local_archive.installation_config` owns the installation path contract,
 environment rendering, and least-privilege PostgreSQL setup shared by the installer and
@@ -344,8 +345,8 @@ outage plus private-broker restart advanced them from 22 to 25, proving both the
 session and disk-backed queue. Native `event_up` ingestion was live, all 11 ThingsBoard,
 InfluxDB, and HTTP application integrations were present during archive-only validation, all 27
 sink configuration snapshots existed, and the replay ledger had zero delivery attempts.
-`sensors/chirpstack/reconciliation/local-archive-rollout.json` retains the credential-free
-deployment and durability evidence.
+[local-archive-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/local-archive-rollout.json)
+retains the credential-free deployment and durability evidence.
 
 The delivery-owner cutover is complete. Stopped ChirpStack at the exact
 `2026-08-21T06:04:45.742949Z` boundary. Compared all 335 archived application uplinks by
@@ -379,7 +380,8 @@ three sinks. All 25 active devices then produced post-cutover traffic.
 The final SenseCAP 30-minute slot reached all three delivery ledgers, and a stable 143-event
 boundary contained 429 delivered rows with none pending, blocked, or failed. Missing RSSI, SNR,
 or frequency metadata is now omitted instead of blocking an otherwise valid decoded payload.
-`sensors/chirpstack/reconciliation/local-archive-sink-parity.json` retains exact proof.
+[local-archive-sink-parity.json](../tmp/tasks/sensors/chirpstack/evidence/local-archive-sink-parity.json)
+retains exact proof.
 
 Rollback is an operator-controlled emergency path. Stop ChirpStack and the replay worker.
 Temporarily grant the archive role only the required DML on `public.application_integration`.
@@ -432,8 +434,9 @@ PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.sync_em500_pp_profile
 The synchronizer requires the profile to be assigned only to DevEUI `24e124126e471477` in the
 Iron Horse tenant and refuses to continue while its downlink queue is non-empty. The live apply
 and complete pre-apply rollback profile are retained in
-`sensors/chirpstack/reconciliation/em500-pp-profile-rollout.json` and
-`sensors/chirpstack/reconciliation/em500-pp-profile-before.json`.
+[em500-pp-profile-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/em500-pp-profile-rollout.json)
+and
+[em500-pp-profile-before.json](../tmp/tasks/sensors/chirpstack/evidence/em500-pp-profile-before.json).
 
 No historical rewrite is required. The legacy and current decoders produce identical battery
 and pressure values for all 14 raw payloads in the retained ChirpStack window. Neither
@@ -442,7 +445,8 @@ metadata/status fields from older events. Rewriting the existing measurement ser
 no information and could duplicate timestamps. The first post-update uplink, frame 4626,
 decoded pressure 224 at `2026-08-09T20:27:28.398482054Z`. ThingsBoard and InfluxDB retained the
 same frame and value within 87 ms. The credential-free evidence and explicit no-backfill
-decision are in `sensors/chirpstack/reconciliation/em500-pp-runtime-audit.json`.
+decision are in
+[em500-pp-runtime-audit.json](../tmp/tasks/sensors/chirpstack/evidence/em500-pp-runtime-audit.json).
 
 ## Legacy EM300-DI
 
@@ -452,13 +456,15 @@ for it. Its existing audit tooling and credential-redacted evidence remain avail
 explain the historical state until the device and its integration and inventory entries are
 removed.
 
-The retained result is in `sensors/chirpstack/reconciliation/em300-di-audit.json`. The audit
+The retained result is in
+[em300-di-audit.json](../tmp/tasks/sensors/chirpstack/evidence/em300-di-audit.json). The audit
 found a healthy server contract. The device was enabled and its US915 LoRaWAN 1.0.3 profile
 supported OTAA. Its keys existed. Its ThingsBoard token was unique across all 27 registered
 devices. Its queue was empty. Its application had the expected InfluxDB, MQTT, and ThingsBoard
 integrations. The historical profile apply and rollback state are in
-`sensors/chirpstack/reconciliation/em300-di-profile-rollout.json` and
-`sensors/chirpstack/reconciliation/em300-di-profile-before.json`.
+[em300-di-profile-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/em300-di-profile-rollout.json)
+and
+[em300-di-profile-before.json](../tmp/tasks/sensors/chirpstack/evidence/em300-di-profile-before.json).
 
 The field node is transmitting again. ThingsBoard retained a frame-counter reset and decoded
 frames 1-22 through `2026-08-09T17:14:51.873Z` at the expected ten-minute cadence. Frame 22
@@ -473,7 +479,8 @@ tenant, resolved the DevEUI only to the canonical application, and returned
 `Object does not exist` for legacy application `2f81b6fd-c77d-433b-b33f-27abbd28effc`. The live
 route therefore originated from a second ChirpStack server. The project accepts that unresolved
 split because the device is outside its scope. Future work is removal, not reconciliation. The
-`sensors/chirpstack/reconciliation/em300-di-source-admin-verification.json` retains evidence.
+[em300-di-source-admin-verification.json](../tmp/tasks/sensors/chirpstack/evidence/em300-di-source-admin-verification.json)
+retains evidence.
 
 ## Apogee SU-221 UV-A
 
@@ -492,7 +499,8 @@ emitted its attempted UV field. The corrected codec filters those control bytes,
 response omits the canonical field instead of inventing zero.
 
 The guarded codec rollout is complete. Its assignment, retained-payload decode, hashes, and
-live readback remain in `sensors/chirpstack/reconciliation/apogee-uv-codec-rollout.json`.
+live readback remain in
+[apogee-uv-codec-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/apogee-uv-codec-rollout.json).
 Correlate the newest ChirpStack object with ThingsBoard through the current runtime audit:
 
 ```bash
@@ -557,7 +565,8 @@ observation, an inclusive window containing no more than three ten-minute record
 range queue items have a matching gateway `txack`, `acknowledged=true`, and `fc6c02` response,
 and all nine queues are empty. This rules out a seconds-level timestamp mismatch for those
 probes, while retaining the older-outage and whole-buffer limits above. The redacted correlated
-`sensors/chirpstack/reconciliation/milesight-fleet-history-proof.json` retains evidence.
+[milesight-fleet-history-proof.json](../tmp/tasks/sensors/chirpstack/evidence/milesight-fleet-history-proof.json)
+retains evidence.
 
 On 2026-08-04, all nine active EM500 devices received confirmed enable commands for Data
 Storage and Data Retransmission and returned the exact device-side responses `fe6801` and
@@ -567,8 +576,8 @@ application response, and empty final queue. No fresh ChirpStack join event or f
 reset followed the Rejoin Mode reply, so this proves the device accepted the setting but does
 not claim that an immediate OTAA rejoin occurred. This protects future outages. It cannot
 retroactively create May/June records.
-`sensors/chirpstack/reconciliation/milesight-reliability-rollout.json` retains redacted
-evidence.
+[milesight-reliability-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/milesight-reliability-rollout.json)
+retains redacted evidence.
 
 A separate live status readback tested whether the deployed EM500-CO2 firmware exposes its
 current CO2 calibration configuration. All eight confirmed `ff28ff` requests have correlated
@@ -576,8 +585,9 @@ gateway transmissions, device acknowledgements, application responses, and empty
 but every response contains only current measurements. None contains the manual calibration or
 seven-day automatic background-calibration setting. Units 2 and 8 needed approximately 35 and
 21 minutes respectively to complete even this small confirmed exchange, which is additional
-weak-link evidence. `sensors/chirpstack/reconciliation/em500-co2-status-readback.json` retains
-the correlated negative readback.
+weak-link evidence.
+[em500-co2-status-readback.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-status-readback.json)
+retains the correlated negative readback.
 
 The physical follow-up is complete. Milesight ToolBox NFC screenshots captured on 2026-08-05
 identify all eight DevEUIs and show the same configuration on every unit: CO2 and barometric
@@ -587,7 +597,7 @@ factory calibration are action buttons, so the screenshots do not expose or impl
 either action ran previously. No physical or OTA calibration write was approved or applied, and
 no state was inferred from low measurements. The screenshot filenames, capture times, hashes,
 and reviewed configuration are retained in
-`sensors/chirpstack/reconciliation/em500-co2-toolbox-calibration.json`.
+[em500-co2-toolbox-calibration.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-toolbox-calibration.json).
 
 The retained ThingsBoard measurement audit found 181,113 EM500-CO2 observation timestamps
 across all eight devices. At every timestamp, CO2, pressure, temperature, and humidity have
@@ -598,8 +608,10 @@ recent `20ce` record with identical values for each unit. The embedded device cl
 approximately 20-24 seconds ahead of ThingsBoard arrival timestamps. These checks prove the
 integrity of data ThingsBoard retained and current post-enable device storage. They do not
 restore packets lost over RF, the known sitewide gaps, or records from before storage was
-enabled. `sensors/chirpstack/reconciliation/em500-co2-history-integrity.json` retains evidence
-and `sensors/chirpstack/reconciliation/em500-co2-local-history-verification.json`.
+enabled.
+[em500-co2-history-integrity.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-history-integrity.json)
+retains evidence and
+[em500-co2-local-history-verification.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-local-history-verification.json).
 
 The same future-outage protection was applied where Dragino documents it. SDI-12 units 4–6 and
 all four SE01 units received confirmed `SYNCMOD=1`, status activation, and `PNACKMD=1`
@@ -613,8 +625,9 @@ RF. Its next uplink arrived after two slots with `f_cnt` advancing by two, provi
 20-minute uplink rather than a 40-minute setting. Its timer is therefore verified behaviorally
 rather than by a positive device ACK. All 14 queues are empty and ThingsBoard received the
 correlated timer-boundary uplinks within 0.190 seconds of ChirpStack. No `0x31` history request
-was sent. `sensors/chirpstack/reconciliation/dragino-datalog-rollout.json` retains correlated
-evidence.
+was sent.
+[dragino-datalog-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/dragino-datalog-rollout.json)
+retains correlated evidence.
 
 On 2026-08-20 the reporting policy was deliberately revised: the ATMOS 41 node
 `SDI-12-LS-US915-3` now transmits every 30 seconds, while the four matric-potential SDI nodes,
@@ -655,8 +668,9 @@ correlated with ChirpStack's LinkADRReq acknowledgement. Use that timestamp as t
 a 147-uplink counter span at DR3 (17.01%) to 13 out of 149 at DR2 (8.72%). Across the full
 38.4-hour DR2 span it lost 20 of 235 (8.51%). Median RSSI stayed at -111 dBm while SNR moved
 from -1.2 to -2.0 dB, so the improvement comes from DR2 link budget rather than a better
-physical path. `sensors/chirpstack/reconciliation/em500-co2-rf-pilot-audit.json` retains the
-reproducible result.
+physical path.
+[em500-co2-rf-pilot-audit.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-rf-pilot-audit.json)
+retains the reproducible result.
 
 That completed gate authorized the weak-node extension. Before assigning another device, the
 guarded command transactionally synchronized the isolated profile with the current shared
@@ -776,10 +790,10 @@ PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight_reliability dr2-pi
   --target EM500-CO2-915M-6 --target EM500-CO2-915M-8
 PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.audit_em500_dr2_extension \
   --not-before 2026-08-05T18:39:49.404868Z \
-  --report sensors/chirpstack/reconciliation/em500-co2-dr2-extension-runtime.json
+  --report tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-extension-runtime.json
 PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.audit_em500_rf \
-  --extension-proof sensors/chirpstack/reconciliation/em500-co2-dr2-extension-runtime.json \
-  --output sensors/chirpstack/reconciliation/em500-co2-dr2-extension-rf-audit.json
+  --extension-proof tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-extension-runtime.json \
+  --output tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-extension-rf-audit.json
 ```
 
 All 11 applications use the InfluxDB v2 integration contract, whose write token is independent
@@ -827,8 +841,9 @@ in the pre-outage Influx series.
 The `device_uplink` fields were not fabricated because ThingsBoard did not retain their
 per-packet Influx `frequency` tag. Frame 70675 has no surviving payload measurement, and the
 periodic `device_status` rows are outside this packet-payload recovery scope. See
-`sensors/chirpstack/reconciliation/atmos41-influx-auth-gap.json` and
-`sensors/chirpstack/reconciliation/atmos41-influx-payload-backfill.json`.
+[atmos41-influx-auth-gap.json](../tmp/tasks/sensors/chirpstack/evidence/atmos41-influx-auth-gap.json)
+and
+[atmos41-influx-payload-backfill.json](../tmp/tasks/sensors/chirpstack/evidence/atmos41-influx-payload-backfill.json).
 
 ## InfluxDB Type and Replica Recovery
 
@@ -855,9 +870,10 @@ unchanged. The replay applies no synthetic sink delta. A current comparison of a
 emitted payload keys found zero ThingsBoard/Influx type mismatches. EM300-DI remains routed
 through an alternate source, so its two resumed packets at 18:54 and 19:04 UTC required the
 final bounded ThingsBoard reconciliation. Both Influx nodes now contain the 19:04 packet. See
-`sensors/chirpstack/reconciliation/dragino-numeric-influx-rebuild.json`,
-`sensors/chirpstack/reconciliation/thingsboard-fleet-influx-backfill.json`, and
-`sensors/chirpstack/reconciliation/influx-device-replica-replay.json`.
+[dragino-numeric-influx-rebuild.json](../tmp/tasks/sensors/chirpstack/evidence/dragino-numeric-influx-rebuild.json),
+[thingsboard-fleet-influx-backfill.json](../tmp/tasks/sensors/chirpstack/evidence/thingsboard-fleet-influx-backfill.json),
+and
+[influx-device-replica-replay.json](../tmp/tasks/sensors/chirpstack/evidence/influx-device-replica-replay.json).
 
 The production watchdog now limits ingest-freshness alarms to the canonical `ihv` bucket. The
 `ihv-lsn50` recovery bucket has been dormant since 2026-07-31 and is not a target of any
@@ -883,8 +899,8 @@ embedded times were 26 to 936 seconds later. Equal values do not prove event ide
 embedded time as provenance and admit a replay time only with independent source proof. Require
 event identity before skipping a matching value. Hold unmatched or ambiguous observations
 without applying a device-wide time correction. See the
-[SE01 archive audit](chirpstack/reconciliation/se01-fport3-archive-audit-2026-09-29.md). The
-deployed SE01 FPort 3 `DATALOG` divides conductivity by ten although the same raw field in
+[SE01 archive audit](../tmp/tasks/sensors/chirpstack/se01-fport3-archive-audit-2026-09-29.md).
+The deployed SE01 FPort 3 `DATALOG` divides conductivity by ten although the same raw field in
 FPort 2 stays unscaled. The pure replay decoder uses the FPort 2 scale for canonical
 `data_conduct_SOIL`. Live FPort 3 codec behavior and idempotent writes into both telemetry
 sinks must preserve embedded timestamps before a bulk request is safe. Future storage remains
@@ -904,10 +920,10 @@ requests before that proof.
 A bounded SE01 archive plan identifies 40 possible gap records and holds 1,240 others. Its
 clock check uses 387 accepted normal/history pairs and has a maximum held-out receive-time
 error of 1.167 seconds. This does not prove a missing observation's source time. The
-[candidate plan](chirpstack/reconciliation/se01-replay-plan-2026-09-30.json) records each
-source entry and estimate. `reconcile_dragino_se01_history.py` can store these entries in
-separate ThingsBoard and InfluxDB candidate series. It checks for nearby canonical data,
-rejects source conflicts, and reads back both stores. It does not write canonical soil
+[candidate plan](../tmp/tasks/sensors/chirpstack/evidence/se01-replay-plan-2026-09-30.json)
+records each source entry and estimate. `reconcile_dragino_se01_history.py` can store these
+entries in separate ThingsBoard and InfluxDB candidate series. It checks for nearby canonical
+data, rejects source conflicts, and reads back both stores. It does not write canonical soil
 measurements. The 40 candidate records were written and read back in both sinks. An idempotent
 rerun found no missing candidate record or conflict. Keep `0x31` disabled.
 
@@ -1084,47 +1100,51 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   admission, exact primary/standby measurement deletion, primary artifact writes, and repaired
   direct-replication replay. `rebuild_dragino_numeric_history.py` only parses and dispatches
   the three public modes.
-- `sensors/chirpstack/reconciliation/em500-co2-1-history-proof.json` preserves the redacted,
-  correlated original transmission and confirmed no-data repeat evidence.
-- `sensors/chirpstack/reconciliation/milesight-fleet-history-proof.json` preserves all nine
-  confirmed point and bounded-range no-data results.
-- `sensors/chirpstack/reconciliation/milesight-reliability-rollout.json` preserves all nine
-  correlated setting responses, the isolated unit-5 profile assignment, and effective DR2
+- [em500-co2-1-history-proof.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-1-history-proof.json)
+  preserves the redacted, correlated original transmission and confirmed no-data repeat
+  evidence.
+- [milesight-fleet-history-proof.json](../tmp/tasks/sensors/chirpstack/evidence/milesight-fleet-history-proof.json)
+  preserves all nine confirmed point and bounded-range no-data results.
+- [milesight-reliability-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/milesight-reliability-rollout.json)
+  preserves all nine correlated setting responses, the isolated unit-5 profile assignment, and
+  effective DR2 readback.
+- [em500-co2-status-readback.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-status-readback.json)
+  preserves all eight correlated status exchanges and the negative calibration-configuration
   readback.
-- `sensors/chirpstack/reconciliation/em500-co2-status-readback.json` preserves all eight
-  correlated status exchanges and the negative calibration-configuration readback.
-- `sensors/chirpstack/reconciliation/em500-co2-rf-pilot-audit.json` preserves the current
-  matched-window and available-span frame-counter comparison.
-- `sensors/chirpstack/reconciliation/em500-co2-dr2-profile-reconciliation.json`,
+- [em500-co2-rf-pilot-audit.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-rf-pilot-audit.json)
+  preserves the current matched-window and available-span frame-counter comparison.
+- [em500-co2-dr2-profile-reconciliation.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-profile-reconciliation.json),
   `em500-co2-dr2-extension-apply.json`, `em500-co2-dr2-extension-runtime.json`, and
   `em500-co2-dr2-extension-rf-audit.json` preserve the reconciled profile, exact assignments,
   correlated DR2 boundaries, and independent 24-hour extension windows.
-- `sensors/chirpstack/reconciliation/em500-co2-history-integrity.json` and
-  `sensors/chirpstack/reconciliation/em500-co2-local-history-verification.json` preserve the
-  retained ThingsBoard parity audit and recent exact-value device-storage proof.
-- `sensors/chirpstack/reconciliation/dragino-datalog-rollout.json` preserves the confirmed
-  Dragino setting evidence, status responses, `PNACKMD=1` behavior change, empty queues,
-  frame-counter-aware 1,200-second cadence, and ThingsBoard delivery boundary.
-- `sensors/chirpstack/reconciliation/postgres-sensor-backfill.json` and
-  `postgres-sensor-rollout.json` preserve the exact Influx/Postgres identity count, decoded-
-  payload boundary, overlap merge, all-application HTTP integration, immutable deployment, and
-  credential-free live verification.
-- `sensors/chirpstack/reconciliation/sensor-delivery-audit.json` correlates all 27 configured
-  devices with current ChirpStack and ThingsBoard timestamps (under one second apart for the 25
-  active devices) and records the InfluxDB v2 authorization failure without retaining
-  credentials.
-- `sensors/chirpstack/reconciliation/lorawan-fleet-rf-audit.json` preserves the current 72-hour
-  counter-loss, RSSI/SNR, DR, profile/ADR, gateway-frequency, power-observability, and
-  broad-interference assessment across all 27 registered devices.
-- `sensors/chirpstack/reconciliation/influxdb-token-creation-attempt.json` records the failed
-  least-privilege authorization attempt and proves that no token or application mutation
-  occurred.
-- `sensors/chirpstack/reconciliation/influxdb-token-recovery.json`,
+- [em500-co2-history-integrity.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-history-integrity.json)
+  and
+  [em500-co2-local-history-verification.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-local-history-verification.json)
+  preserve the retained ThingsBoard parity audit and recent exact-value device-storage proof.
+- [dragino-datalog-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/dragino-datalog-rollout.json)
+  preserves the confirmed Dragino setting evidence, status responses, `PNACKMD=1` behavior
+  change, empty queues, frame-counter-aware 1,200-second cadence, and ThingsBoard delivery
+  boundary.
+- [postgres-sensor-backfill.json](../tmp/tasks/sensors/chirpstack/evidence/postgres-sensor-backfill.json)
+  and `postgres-sensor-rollout.json` preserve the exact Influx/Postgres identity count,
+  decoded- payload boundary, overlap merge, all-application HTTP integration, immutable
+  deployment, and credential-free live verification.
+- [sensor-delivery-audit.json](../tmp/tasks/sensors/chirpstack/evidence/sensor-delivery-audit.json)
+  correlates all 27 configured devices with current ChirpStack and ThingsBoard timestamps
+  (under one second apart for the 25 active devices) and records the InfluxDB v2 authorization
+  failure without retaining credentials.
+- [lorawan-fleet-rf-audit.json](../tmp/tasks/sensors/chirpstack/evidence/lorawan-fleet-rf-audit.json)
+  preserves the current 72-hour counter-loss, RSSI/SNR, DR, profile/ADR, gateway-frequency,
+  power-observability, and broad-interference assessment across all 27 registered devices.
+- [influxdb-token-creation-attempt.json](../tmp/tasks/sensors/chirpstack/evidence/influxdb-token-creation-attempt.json)
+  records the failed least-privilege authorization attempt and proves that no token or
+  application mutation occurred.
+- [influxdb-token-recovery.json](../tmp/tasks/sensors/chirpstack/evidence/influxdb-token-recovery.json),
   `influxdb-live-recovery.json`, and `atmos41-influx-auth-gap.json` preserve the redacted
   write/read proof, all-application rotation, fresh cross-sink correlations, and bounded
   no-replay decision for the authentication gap.
-- `sensors/chirpstack/reconciliation/chirpstack-upgrade.json` preserves the credential-free
-  version, runtime-owner, backup, and post-upgrade health result.
+- [chirpstack-upgrade.json](../tmp/tasks/sensors/chirpstack/evidence/chirpstack-upgrade.json)
+  preserves the credential-free version, runtime-owner, backup, and post-upgrade health result.
 - `tests/test_chirpstack_history_recovery.py` protects query byte order, timestamp handling,
   decoding, raw-report authority, deduplication, and settings precedence.
 

@@ -153,7 +153,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--report",
         type=Path,
-        default=Path("sensors/chirpstack/reconciliation/postgres-sensor-backfill.json"),
+        default=Path("tmp/tasks/sensors/chirpstack/evidence/postgres-sensor-backfill.json"),
     )
     return parser.parse_args()
 

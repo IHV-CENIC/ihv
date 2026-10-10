@@ -2,6 +2,144 @@
 
 ## 2026-10-10
 
+- Support sensor CSV analysis in JupyterHub with packaged helpers and Polars. List saved
+  exports for explicit CSV selection and save Hub outputs under `~/ece514`.
+
+- Clarify dated ChirpStack backup status in all three guides. The existing `.env` and namespace
+  Secret close the recovery-key gate. See the
+  [shared check](tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).
+
+- Bound Qdrant restart verification through loopback. The scanner reads 12,096 points before
+  its eight-minute deadline. Preserve the claim and hold reuse because the shutdown watch
+  fails. Full parity and production handoff remain open. See the
+  [restart result](tmp/tasks/storage/qdrant-east-loopback-parity-2026-10-10.md).
+
+- Qualify the East report-reader replacement runtime through native preflight and independent
+  proof readback. Select its pinned backup image and interpreter for the full manifest. Keep
+  full body coverage and remaining migration gates open. See the
+  [readback record](tmp/tasks/storage/regional-s3-report-readback-2026-10-10.md).
+
+- Reconcile uncertain Central CVAT cloud writes through complete existing-version readback.
+  Bound conditional PUT calls, rewind verified bodies, and require full privacy checks before
+  object or receipt reuse. Preserve the saved recovery point and remaining capture gates. See
+  the
+  [write record](tmp/tasks/storage/recovery/cvat-central-write-reconciliation-2026-10-10.md).
+
+- Add bounded same-URL retries for Central CVAT cloud reads after retained self-redirects.
+  Preserve complete version, byte, and privacy checks. Keep recurring capture open. Retain the
+  separate East report preflight's terminal deadline result without a restart. See the
+  [Central continuation](tmp/tasks/storage/recovery/cvat-central-copy-2026-10-10.md).
+
+- Qualify the complete initial East report selection through all 71 original batch receipts.
+  Prepare a standalone full readback with West blocked, exact East version IDs, streaming
+  digests, and private proof publication. Keep Central and all remaining migration gates open.
+  See the [readback record](tmp/tasks/storage/regional-s3-report-readback-2026-10-10.md).
+
+- Close the completed sensor-export prose check and retire the optional RF report-locator
+  refactor until a real coordinated path change. Preserve notebook work and diagnostic
+  behavior. See the
+  [follow-up reconciliation](tmp/tasks/storage/recovery/backlog-followups-2026-10-10.md).
+
+- Show sensor export progress with completed/total daily batches, date-range coverage, and a
+  rolling observation estimate. Distinguish export, file finalization, success, and
+  cancellation. Explain batching settings above the export cell.
+
+- Move 206 task records and captured files into `tmp/tasks/`, including sensor reports, storage
+  evidence, security audits, incident data, and gateway research. Preserve raw bytes, update
+  references and local output defaults, and retain the sensor image's established report path.
+  Add an evidence retention rule and maintained gateway guidance.
+
+- Consolidate packet-permanent storage diagnostics into one standalone stdin payload. Preserve
+  exact SQL, filtering, lifecycle, output, and detailed renamed-device errors. Document
+  inherited integration snapshot writes. Qualify both selectors and the default against frozen
+  original traces and credential-free subprocess checks. See the
+  [consolidation record](tmp/tasks/sensors/packet-storage-payload-2026-10-10.md).
+
+- Archive two CVAT investigations with retained errors and clear reopening conditions. Verify
+  both complete restore exports and one current worker probe. Preserve production settings,
+  existing restart counts, and separate migration gates. See the
+  [closeout record](tmp/tasks/k8s/monitoring/cvat-investigations-closeout-2026-10-10.md).
+
+- Qualify parser and OCR output on all eleven affected PDF copies. Add a bounded Poppler
+  fallback for parser errors, preserve healthy page text, and reject noisy drawing OCR. Keep
+  native image acceptance, affected-input reindexing, and checkpoint verification open. The
+  earlier snapshot comparison reconciles the fifteen-point difference. Record the native build
+  deadline without another retry. See the
+  [extraction record](tmp/tasks/mcp/reference-extraction-2026-10-10.md).
+
+- Qualify the shared recovery key against all three retained regional alert-audit archives.
+  Verify natural backup failure and recovery SMTP acceptance from retained audit rows. Correct
+  stale pending-gate wording and preserve regional retention, client continuity, and outage
+  requirements. See the
+  [qualification record](tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).
+
+- Qualify sixty-five completed East report-copy batches through their original Pod identities,
+  retained selection, and exact downloaded-comparison receipts. The checkpoint covers 65,000
+  selected names. Preserve the active indexed Job and keep the full migration gates open. See
+  the
+  [batch checkpoint](tmp/tasks/storage/regional-s3-report-batches-2026-10-10.md#sixty-five-batch-checkpoint).
+
+- Reject deleting CVAT database resources before selecting bootstrap or regional deployment
+  values. Preserve existing writer and TLS checks, and document the resource inputs and return
+  modes. The deployment-script checks stop before Secret or Helm writes. See the
+  [guard record](tmp/tasks/yolo/cvat-deployment-guards-2026-10-10.md).
+
+- Qualify the ChirpStack recovery-key copy through the existing ignored `.env` and namespace
+  Secret convention. A fresh Secret readback decrypts the complete retained core dump. Remove
+  the 1Password dependency and preserve the existing key and all backup schedules. See the
+  [qualification record](tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md).
+
+- Update the Sensor Data export notebook to retain native value types, source series tags, and
+  nanosecond timestamps. Preserve distinct records and include recovered historical readings in
+  new exports. Existing saved exports remain intact.
+
+- Make collector-token rotation resumable from partial server and Secret updates. Preserve
+  schedule intent, guard resource identities, and reuse the verification Job. Qualify
+  interruption recovery with local tests without a live rotation. See the
+  [hardening record](tmp/tasks/security/collector-token-resume-2026-10-10.md).
+
+- Add a sensor CSV analysis notebook with streaming reads, retained raw records, decoding
+  flags, coverage checks, probe comparisons, and chart creation. Verify complete-data hourly
+  parity and preserve the source CSV. Save 14 figures as PNG and SVG under the ECE514 chart
+  directory. See the [analysis record](tmp/tasks/notebooks/sensor-data-analysis-2026-10-10.md).
+
+- Start bounded read-only reconciliation of retained Central Dagster history. Preserve all
+  source claims and current copies. Retain the nonregular-entry failure, corrected reader's
+  deadline failure, and verified 8,239-record metadata prefix. Full content recovery and safe
+  destination containment remain open. See the
+  [inventory record](tmp/tasks/storage/central-dagster-history-2026-10-10.md).
+
+- Archive the recovered CVAT TLS handshake investigation with cause unknown after two natural
+  checks pass. Preserve its failed Job, health schedule, and recurrence trigger. See the
+  [closeout record](tmp/tasks/k8s/monitoring/cvat-tls-investigation-closeout-2026-10-10.md).
+
+- Complete the optional CVAT cloud-copy shared-owner review. Keep existing exact-version read
+  and privacy owners and serialized identities. Revisit only for a concrete consumer or policy
+  change. See the
+  [review decision](tmp/tasks/storage/recovery/cvat-cloud-copy-review-2026-10-10.md).
+
+- Publish writable-home YOLO export instructions in the notebook. Preserve prepared shared
+  inputs and select absolute dataset and image-list paths in the current kernel. Fresh image
+  payload checks and the guarded Hub image deployment pass. Claim identities remain intact.
+  Normal fixture cleanup is verified. See the
+  [publication record](tmp/tasks/notebooks/yolo-home-export-2026-10-10.md).
+
+- Close the media-report queue read gate after 18 natural evaluations pass the S3 lock-prefix
+  read and report zero admissions. Retain both recent timeouts and their unknown cause. No
+  queue or service mutation is needed. See the
+  [qualification record](tmp/tasks/k8s/monitoring/media-report-queue-read-2026-10-10.md).
+
+- Retain the corrected Central full-restore deadline failure and all 78 verified raw evidence
+  files. All 37 completed comparison windows match. Complete parity remains open, and the daily
+  schedule stays suspended. No replacement restore starts. See the
+  [qualification record](tmp/tasks/storage/influx-central-full-qualification-2026-10-10.md).
+
+- Repair checkpoint files inside writable notebook directories and retain unreadable originals
+  in timestamped backups. Copy accessible checkpoints and preserve publication rollback. Image
+  publication, native authenticated notebook acceptance, and guarded Hub deployment pass.
+  Existing user servers and all 52 claims are unchanged. See the
+  [repair record](tmp/tasks/notebooks/checkpoint-access-2026-10-10.md).
+
 - Retire nine pending tracker rows by explicit disposition. Preserve original requirements,
   reopening triggers, unknown causes, and all unfinished migration gates. Eight rows cover
   historical or optional work. One duplicates the existing SAM3 review. See the
@@ -301,7 +439,7 @@
   initializer its caller's mounts and preserve its existing resources. Reject chart drift
   before writing templates. Deploy seven guarded worker patches and verify Ready Pods, fresh
   application canaries, source access, and preserved claims. See the
-  [worker mount record](storage/recovery/cvat-worker-mounts-2026-10-08.md).
+  [worker mount record](tmp/tasks/storage/recovery/cvat-worker-mounts-2026-10-08.md).
 
 - Verify CephFS WebDAV and Mac mount access with exact file hashes and disposable writes. Align
   the installed wrapper with the maintained source and correct its restart instructions.

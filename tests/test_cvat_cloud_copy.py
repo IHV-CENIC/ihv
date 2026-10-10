@@ -5,6 +5,9 @@ import hashlib
 from types import SimpleNamespace
 import urllib.error
 
+import boto3
+from botocore.awsrequest import AWSResponse
+from botocore.config import Config
 from botocore.exceptions import ClientError
 import pytest
 
@@ -18,6 +21,166 @@ ROW = {
     "bytes": len(CONTENT),
     "sha256": hashlib.sha256(CONTENT).hexdigest(),
 }
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"status": 403},
+        {"status": 500},
+        {"operation": "PutObject"},
+        {"operation": "DeleteObject"},
+        {"method": "PUT"},
+        {"url": "https://s3-east.nrp-nautilus.io/ihv-cenic?versioning"},
+        {"url": "https://s3-west.nrp-nautilus.io/ihv-cenic?versioning"},
+        {"url": "http://s3-central.nrp-nautilus.io/ihv-cenic?versioning"},
+        {"url": "https://s3-central.nrp-nautilus.io:444/ihv-cenic?versioning"},
+        {"url": "https://name@s3-central.nrp-nautilus.io/ihv-cenic?versioning"},
+        {"location": "https://other.example/ihv-cenic?versioning"},
+        {"location": "https://s3-central.nrp-nautilus.io/ihv-cenic/other"},
+        {"location": None},
+    ],
+)
+def test_central_retry_rejects_other_failures_and_targets(change):
+    """A retry must retain the exact secure Central read and its finite budget."""
+    url = "https://s3-central.nrp-nautilus.io/ihv-cenic?versioning"
+    values = {
+        "status": 302,
+        "attempt": 1,
+        "operation": "GetBucketVersioning",
+        "method": "GET",
+        "url": url,
+        "location": url,
+        **change,
+    }
+    assert (
+        cloud._central_read_retry(
+            (
+                SimpleNamespace(
+                    status_code=values["status"], headers={"location": values["location"]}
+                ),
+                {},
+            ),
+            values["attempt"],
+            SimpleNamespace(name=values["operation"]),
+            {"url": values["url"], "method": values["method"]},
+        )
+        is None
+    )
+
+
+def test_central_retry_ignores_transport_exceptions():
+    assert cloud._central_read_retry(None, 1, SimpleNamespace(), {}) is None
+
+
+@pytest.mark.parametrize("statuses", [[302, 302, 200], [302, 302, 302]])
+@pytest.mark.parametrize(
+    "operation", ["get_bucket_versioning", "head_object", "get_object", "get_object_acl"]
+)
+def test_actual_sdk_retries_same_central_read_then_stops(monkeypatch, statuses, operation):
+    """The installed SDK must retry the same URL twice, then succeed or fail."""
+    requests, delays = [], []
+    client = boto3.client(
+        "s3",
+        endpoint_url="https://s3-central.nrp-nautilus.io",
+        aws_access_key_id="synthetic",
+        aws_secret_access_key="synthetic",
+        config=Config(retries={"total_max_attempts": 1}, s3={"addressing_style": "path"}),
+    )
+    client.meta.events.register_first("needs-retry.s3", cloud._central_read_retry)
+
+    class Raw:
+        def __init__(self, data):
+            self.body = BytesIO(data)
+
+        def stream(self):
+            yield self.body.read()
+
+        def read(self, amount=None):
+            return self.body.read(amount)
+
+        def close(self):
+            self.body.close()
+
+    def send(request):
+        requests.append((request.method, request.url))
+        status = statuses[len(requests) - 1]
+        xml = (
+            b"<VersioningConfiguration>"
+            + b"<Status>Enabled</Status>"
+            + b"</VersioningConfiguration>"
+        )
+        data = b"" if status == 302 else xml
+        headers = {"content-length": str(len(data))}
+        if status == 302:
+            headers["location"] = request.url
+        return AWSResponse(request.url, status, headers, Raw(data))
+
+    monkeypatch.setattr(client._endpoint.http_session, "send", send)
+    monkeypatch.setattr("botocore.endpoint.time", SimpleNamespace(sleep=delays.append))
+    try:
+        arguments = {"Bucket": cloud.BUCKET}
+        if operation != "get_bucket_versioning":
+            arguments.update(
+                Key="_backups/cvat_cloud/v1/objects/hash", VersionId="retained-v1"
+            )
+        if statuses[-1] == 200:
+            result = getattr(client, operation)(**arguments)
+            assert result["ResponseMetadata"]["HTTPStatusCode"] == 200
+            if "Body" in result:
+                result["Body"].close()
+        else:
+            with pytest.raises(ClientError) as failure:
+                getattr(client, operation)(**arguments)
+            assert failure.value.response["Error"]["Code"] == "302"
+        assert len(requests) == 3 and len(set(requests)) == 1
+        assert requests[0][0] == ("HEAD" if operation == "head_object" else "GET")
+        assert requests[0][1].startswith("https://s3-central.nrp-nautilus.io/ihv-cenic")
+        if operation != "get_bucket_versioning":
+            assert "versionId=retained-v1" in requests[0][1]
+        assert delays == [0.25, 0.5]
+    finally:
+        client.close()
+
+
+@pytest.mark.parametrize("region", ["central", "east"])
+def test_cli_installs_redirect_retry_only_on_central_destination(
+    monkeypatch, tmp_path, region
+):
+    """The CLI must leave West and East policies unchanged."""
+    clients = []
+
+    class Client:
+        def __init__(self, endpoint):
+            self.registrations = []
+            self.meta = SimpleNamespace(
+                endpoint_url=endpoint,
+                events=SimpleNamespace(
+                    register_first=lambda *args, **kwargs: self.registrations.append(
+                        (args, kwargs)
+                    )
+                ),
+            )
+
+        def close(self):
+            pass
+
+    def create(_service, endpoint_url, config):
+        client = Client(endpoint_url)
+        clients.append(client)
+        return client
+
+    inventory, receipt = tmp_path / "inventory.json", tmp_path / "receipt.json"
+    inventory.write_text("[]")
+    monkeypatch.setattr(boto3, "client", create)
+    monkeypatch.setattr(cloud, "copy_inventory", lambda *args: {"objects": [], "bytes": 0})
+    monkeypatch.setattr("sys.argv", ["copy", str(inventory), region, str(receipt)])
+    cloud.main()
+    assert clients[0].registrations == []
+    expected = [
+        (("needs-retry.s3", cloud._central_read_retry), {"unique_id": "cvat-central-read-302"})
+    ]
+    assert clients[1].registrations == (expected if region == "central" else [])
 
 
 @pytest.fixture(autouse=True)
@@ -136,6 +299,192 @@ def test_existing_object_is_fully_read_without_object_upload():
         "Key": key,
         "VersionId": "retained",
     }
+
+
+class UncertainStore(Store):
+    """Consume a PUT body, optionally commit it, then lose its response."""
+
+    def __init__(self, *, commit=True, failures=1, code="302", operation="PutObject"):
+        super().__init__("s3-central.nrp-nautilus.io")
+        self.commit = commit
+        self.failures = failures
+        self.code = code
+        self.operation = operation
+        self.attempts = {}
+        self.bodies = []
+        self.heads = 0
+
+    def head_object(self, **request):
+        self.heads += 1
+        return super().head_object(**request)
+
+    def put_object(self, **request):
+        key, body = request["Key"], request["Body"]
+        self.puts.append(request)
+        data = body if isinstance(body, bytes) else body.read()
+        self.bodies.append(data)
+        self.attempts[key] = self.attempts.get(key, 0) + 1
+        if self.attempts[key] <= self.failures:
+            if self.commit:
+                self.objects[key, "committed-v1"] = data
+            raise ClientError(
+                {
+                    "Error": {"Code": self.code},
+                    "ResponseMetadata": {"HTTPStatusCode": int(self.code)},
+                },
+                self.operation,
+            )
+        self.objects[key, "returned-v1"] = data
+        return {"VersionId": "returned-v1"}
+
+
+def test_lost_object_and_receipt_responses_are_fully_reconciled(monkeypatch):
+    """A committed body needs full proof rather than a second PUT."""
+    delays = []
+    monkeypatch.setattr(cloud.time, "sleep", delays.append)
+    source, _ = stores()
+    destination = UncertainStore()
+    result = cloud.copy_inventory(source, destination, [ROW], "central")
+    assert len(destination.puts) == 2
+    assert result["objects"][0]["destinationVersionId"] == "committed-v1"
+    assert result["receiptVersionId"] == "committed-v1"
+    assert destination.bodies[0] == CONTENT
+    assert destination.reads[-1]["Key"] == result["receiptKey"]
+    assert all(request["VersionId"] == "committed-v1" for request in destination.reads)
+    assert source.puts == []
+    assert all(request["ACL"] == "private" for request in destination.puts)
+    assert all(request["IfNoneMatch"] == "*" for request in destination.puts)
+
+
+@pytest.mark.parametrize("streaming", [False, True])
+def test_uncertain_absent_object_retries_same_complete_body(monkeypatch, streaming):
+    """Every new PUT must rewind its verified body after a consumed failed request."""
+    delays = []
+    monkeypatch.setattr(cloud.time, "sleep", delays.append)
+    destination = UncertainStore(commit=False, failures=2)
+    key = cloud.PREFIX + "objects/" + ROW["sha256"]
+    body = BytesIO(CONTENT) if streaming else CONTENT
+    assert (
+        cloud._publish_private(destination, key, body, len(CONTENT), ROW["sha256"])
+        == "returned-v1"
+    )
+    assert destination.bodies == [CONTENT] * 3
+    assert destination.heads == 3
+    assert delays == [0.25, 0.5]
+    assert len(destination.reads) == 1
+
+
+def test_persistent_uncertain_absence_stops_after_three_put_calls(monkeypatch):
+    """The final HEAD may reconcile a commit, but it cannot start a fourth PUT."""
+    delays = []
+    monkeypatch.setattr(cloud.time, "sleep", delays.append)
+    source, _ = stores()
+    destination = UncertainStore(commit=False, failures=100)
+    with pytest.raises(ClientError) as failure:
+        cloud.copy_inventory(source, destination, [ROW], "central")
+    assert failure.value.operation_name == "PutObject"
+    assert destination.bodies == [CONTENT] * 3
+    assert destination.heads == 4
+    assert delays == [0.25, 0.5]
+    assert not any("/receipts/" in request["Key"] for request in destination.puts)
+
+
+def test_final_metadata_check_can_qualify_the_third_unconfirmed_put(monkeypatch):
+    """A final committed version needs full proof without a fourth write."""
+    monkeypatch.setattr(cloud.time, "sleep", lambda _: None)
+
+    class FinalCommitStore(UncertainStore):
+        def put_object(self, **request):
+            self.commit = self.attempts.get(request["Key"], 0) == 2
+            return super().put_object(**request)
+
+    destination = FinalCommitStore(failures=100)
+    key = cloud.PREFIX + "objects/" + ROW["sha256"]
+    version = cloud._publish_private(
+        destination, key, BytesIO(CONTENT), len(CONTENT), ROW["sha256"]
+    )
+    assert version == "committed-v1"
+    assert destination.bodies == [CONTENT] * 3
+    assert destination.heads == 4
+    assert destination.reads == [{"Bucket": cloud.BUCKET, "Key": key, "VersionId": version}]
+
+
+@pytest.mark.parametrize(
+    "code,operation", [("403", "PutObject"), ("500", "PutObject"), ("302", "HeadBucket")]
+)
+def test_other_write_failures_are_not_reconciled(monkeypatch, code, operation):
+    destination = UncertainStore(commit=False, code=code, operation=operation)
+    monkeypatch.setattr(
+        cloud.time, "sleep", lambda _: pytest.fail("Unexpected application retry")
+    )
+    key = cloud.PREFIX + "objects/" + ROW["sha256"]
+    with pytest.raises(ClientError):
+        cloud._publish_private(destination, key, CONTENT, len(CONTENT), ROW["sha256"])
+    assert len(destination.puts) == 1 and destination.heads == 1
+
+
+def test_uncertain_write_in_another_region_keeps_existing_failure(monkeypatch):
+    destination = UncertainStore(commit=False)
+    destination.meta.endpoint_url = "https://s3-east.nrp-nautilus.io"
+    monkeypatch.setattr(
+        cloud.time, "sleep", lambda _: pytest.fail("Unexpected application retry")
+    )
+    key = cloud.PREFIX + "objects/" + ROW["sha256"]
+    with pytest.raises(ClientError):
+        cloud._publish_private(destination, key, CONTENT, len(CONTENT), ROW["sha256"])
+    assert len(destination.puts) == 1 and destination.heads == 1
+
+
+@pytest.mark.parametrize(
+    "fault", ["corrupt", "public", "unversioned", "wrong-version", "anonymous"]
+)
+def test_uncertain_committed_object_still_requires_full_private_proof(monkeypatch, fault):
+    destination = UncertainStore()
+    monkeypatch.setattr(cloud.time, "sleep", lambda _: None)
+    if fault == "corrupt":
+        destination.corrupt = True
+    elif fault == "public":
+        destination.public = True
+    elif fault == "unversioned":
+        monkeypatch.setattr(
+            destination,
+            "head_object",
+            lambda **_: {"VersionId": "null"} if destination.puts else None,
+        )
+    elif fault == "wrong-version":
+        original = destination.get_object
+        monkeypatch.setattr(
+            destination,
+            "get_object",
+            lambda **args: {**original(**args), "VersionId": "wrong"},
+        )
+    else:
+        monkeypatch.setattr(cloud.urllib.request, "urlopen", lambda *args, **kwargs: BytesIO())
+    source, _ = stores()
+    with pytest.raises(ValueError):
+        cloud.copy_inventory(source, destination, [ROW], "central")
+    assert len(destination.puts) == 1
+    assert not any("/receipts/" in request["Key"] for request in destination.puts)
+
+
+def test_publication_rejects_non_content_addressed_key():
+    destination = UncertainStore()
+    with pytest.raises(ValueError, match="content-addressed"):
+        cloud._publish_private(
+            destination, "_cvat/production", CONTENT, len(CONTENT), ROW["sha256"]
+        )
+    assert destination.puts == [] and destination.heads == 0
+
+
+def test_existing_receipt_is_reused_only_after_every_object_is_verified():
+    source, destination = stores()
+    first = cloud.copy_inventory(source, destination, [ROW], "east")
+    destination.puts.clear()
+    destination.reads.clear()
+    second = cloud.copy_inventory(source, destination, [ROW], "east")
+    assert second == first and destination.puts == []
+    assert destination.reads[0]["Key"] == first["objects"][0]["destinationKey"]
+    assert destination.reads[-1]["Key"] == first["receiptKey"]
 
 
 @pytest.mark.parametrize(

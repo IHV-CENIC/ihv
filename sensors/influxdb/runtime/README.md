@@ -5,11 +5,13 @@
 [Anonymous readings API](../public_api/README.md).
 
 This directory owns five programs recovered from the live `nrp-thingsboard` namespace on
-2026-09-07. `recovery-provenance.json` records the original ConfigMap names and source hashes.
-The provenance hashes describe the recovered source before formatting and compatibility edits.
-The initial recovery added two list annotations. The watchdog accepts the existing cluster CA
-on Python 3.14 by disabling the new strict certificate flag. CA trust and hostname checks
-remain enabled. Later changes split regional checks and add restore cleanup.
+2026-09-07.
+[recovery-provenance.json](../../../tmp/tasks/sensors/influxdb/runtime/evidence/recovery-provenance.json)
+records the original ConfigMap names and source hashes. The provenance hashes describe the
+recovered source before formatting and compatibility edits. The initial recovery added two list
+annotations. The watchdog accepts the existing cluster CA on Python 3.14 by disabling the new
+strict certificate flag. CA trust and hostname checks remain enabled. Later changes split
+regional checks and add restore cleanup.
 
 `Dockerfile.python` contains the bridge, metadata snapshot, standby reconciliation, and
 watchdog programs. It uses the repository-approved Python base and pins the observed

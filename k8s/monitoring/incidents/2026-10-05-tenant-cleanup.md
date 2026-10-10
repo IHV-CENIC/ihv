@@ -49,7 +49,8 @@ reference. They did not send alerts or write monitor state.
 
 Twenty-one probes passed. Six reached the 180-second deadline because their target nodes lacked
 requested CPU or memory. One Dagster dependency probe timed out during image startup. The
-[per-node record](2026-10-05-tenant-node-review.json) preserves prior reasons and results.
+[per-node record](../../../tmp/tasks/k8s/monitoring/evidence/2026-10-05-tenant-node-review.json)
+preserves prior reasons and results.
 
 Retain all existing profile memberships. Startup, heartbeat reads, version reads, and a GraphQL
 query do not qualify full builds, active Dagster steps, storage recovery, or email delivery.

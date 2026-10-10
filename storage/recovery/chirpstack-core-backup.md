@@ -6,7 +6,10 @@ makes one consistent PostgreSQL custom-format dump of the live `chirpstack` data
 day. It encrypts the dump before it writes to local staging, then copies the ciphertext to
 private, versioned West S3. It compares the full S3 byte stream with the local SHA-256 and
 requires anonymous HTTP 403 before it records success. The recovery identity has restricted
-copies on the Studio and recovery workstation; an independent 1Password copy remains open.
+copies on the Studio and recovery workstation. An independent namespace Secret copy passes
+October 10 readback and full-dump decryption. The
+[key recovery procedure](chirpstack-archive-backup.md#recovery-key-copies) uses the existing
+`.env` and Secret convention.
 
 The wrapper keeps a local copy when S3 is unavailable and retries uploads on the next run. It
 does not copy the live PostgreSQL data directory.
@@ -15,6 +18,16 @@ The hourly [`East copy`](../k8s/chirpstack-archive-backup-east.yaml) also retain
 core dump on the `rook-cephfs-east` claim. It keeps older completed files if West removes an
 object. The 10 GiB free-space floor applies to the shared East claim. East applies a thirty-day
 cutoff after complete-set checks. Aged East deletion remains unqualified.
+
+## Current recovery gates
+
+The October 10 qualification closes the independent key-copy requirement through the existing
+`.env` and namespace Secret convention. The same identity decrypts ChirpStack and alert-audit
+backups. Natural core and service-state runs and natural use of the corrected local retention
+policy also pass. Natural backup failure and recovery alerts pass SMTP acceptance. Remaining:
+aged regional pruning, original MQTT client continuity, and East application recovery during a
+West outage. See the
+[shared-key qualification](../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).
 
 ## September 29 recovery check
 
@@ -34,11 +47,14 @@ They do not establish an exact live snapshot comparison for the two changing tab
 
 The LaunchAgent is loaded for its next natural daily run. The Mac watchdog now checks the core
 receipt in the shared backup heartbeat; its first live check and the next cluster deadman Job
-passed. A natural core run, failure notification delivery, and independent 1Password identity
-escrow remain open. The selected 7 / 30 / 90 day retention is deployed, but no aged production
-file has exercised its delete paths. The core PostgreSQL dump does not include Redis or
-Mosquitto volume state. Their separate encrypted captures and isolated loads are recorded in
-the [service-state runbook](chirpstack-service-state-backup.md). A complete ChirpStack service
+passed. At the September 29 checkpoint, the natural core run, failure alerts, and independent
+key copy remained open. The October 10 checks close the key and alert gates through the
+existing `.env` and namespace Secret convention. See the
+[key qualification](../../tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md).
+The selected 7 / 30 / 90 day retention is deployed, but no aged production file has exercised
+its delete paths. The core PostgreSQL dump does not include Redis or Mosquitto volume state.
+Their separate encrypted captures and isolated loads are recorded in the
+[service-state runbook](chirpstack-service-state-backup.md). A complete ChirpStack service
 failover still needs live client recovery checks.
 
 The updated hourly East copy Job copied the ciphertext to the independent CephFS claim. A
@@ -74,8 +90,8 @@ complete 4,241,503-byte ciphertext and SHA-256 from private West S3 and the East
 The natural core and service-state gates are closed. Local aged-file deletion is verified. The
 maintained full-duration timestamp pruners are deployed and pass live dry runs.
 
-At this checkpoint, independent escrow, the next natural pruner run, aged regional deletion,
-alert delivery, and application outage recovery remained open. See the
+At the October 9 checkpoint, the independent key copy, next natural pruner run, aged regional
+deletion, alert delivery, and application outage recovery remained open. See the
 [qualification record](../../tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md).
 
 ## October 10 natural retention qualification

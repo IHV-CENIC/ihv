@@ -8,7 +8,7 @@ from sensors.thingsboard.thingsboard_entities import entity_id_from_item
 from sensors.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 
 p = json.loads(
-    Path("sensors/chirpstack/reconciliation/2026-09-09-sensor-rf-summary.json").read_text()
+    Path("tmp/tasks/sensors/chirpstack/evidence/2026-09-09-sensor-rf-summary.json").read_text()
 )
 s = load_device_snapshot(THINGSBOARD_CREDENTIALS_PATH, page_size=100)
 start = int(datetime.fromisoformat(p["start"]).timestamp() * 1000)

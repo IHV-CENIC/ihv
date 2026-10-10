@@ -95,7 +95,7 @@ and Kubernetes snapshots. Never copy them into Git, logs, or chat. The command r
 disposable clone and internal Docker network at exit, including on failure.
 
 The following file documents the verified 2026-08-05 bundle:
-`reconciliation/thingsboard-upgrade-readiness.json`.
+[thingsboard-upgrade-readiness.json](../../tmp/tasks/sensors/thingsboard/evidence/thingsboard-upgrade-readiness.json).
 
 Before a later production cutover, create a fresh bundle and require these files to agree:
 
@@ -141,7 +141,8 @@ TLS/SSL and LwM2M signatures were absent from the preceding 720 hours of applica
 The native cutover therefore retains HTTP `8080/TCP`, edge `7070/TCP`, MQTT `1883/TCP`, and
 CoAP `5683/UDP`. It omits the unused MQTT TLS `8883/TCP`, CoAP DTLS `5684/UDP`, and LwM2M
 `5685-5688/UDP` bindings instead of routing them to incompatible native protocols. The
-credential-free evidence is in `reconciliation/thingsboard-public-transport-audit.json`.
+credential-free evidence is in
+[thingsboard-public-transport-audit.json](../../tmp/tasks/sensors/thingsboard/evidence/thingsboard-public-transport-audit.json).
 `public_transport_contract.py` owns procfs/PostgreSQL parsing, Service normalization, and the
 fail-closed decision. `audit_public_transport_contract.py` retains live
 Kubernetes/Docker/socket collection, report persistence, and CLI failure policy.
@@ -252,7 +253,7 @@ Apply only the current reviewed hash to a durable repository reconciliation repo
 make thingsboard-kafka-topic-durability \
   KAFKA_TOPIC_DURABILITY_ARGS='--apply \
     --approved-plan-sha256 REVIEWED_SHA256 \
-    --report sensors/thingsboard/reconciliation/kafka-topic-durability.json'
+    --report tmp/tasks/sensors/thingsboard/evidence/kafka-topic-durability.json'
 ```
 
 Before the first Kafka change, the tool writes the report with `status=applying`. The report

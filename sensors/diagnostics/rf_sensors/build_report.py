@@ -2,7 +2,7 @@ import csv
 import json
 from pathlib import Path
 
-base = Path("dashboard/chirpstack")
+base = Path("tmp/tasks/sensors/chirpstack")
 report = json.loads(Path("tmp/task-rf-sensors/current.json").read_text())
 inventory = list(csv.DictReader(Path("GIS/IHV Sensors.csv").open()))
 for d in report["devices"]:
@@ -23,7 +23,8 @@ for d in report["devices"]:
     )
 assert len(report["devices"]) == 25, len(report["devices"])
 assert len({d["dev_eui"] for d in report["devices"]}) == 25
-out = base / "reconciliation/2026-09-09-sensor-rf-summary.json"
+out = base / "evidence/2026-09-09-sensor-rf-summary.json"
+out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 likely = sorted(
     [d for d in report["devices"] if d["assessment"] == "likely RF loss"],
@@ -94,7 +95,7 @@ lines += [
     ),
     "",
     (
-        "[Fresh counters, radio summaries, and gap boundaries](reconciliation/2026-09-09-s"
+        "[Fresh counters, radio summaries, and gap boundaries](evidence/2026-09-09-s"
         "ensor-rf-summary.json) preserve the evidence."
     ),
     "",

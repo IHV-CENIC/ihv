@@ -1,5 +1,10 @@
 # ChirpStack natural backups and retention: October 9
 
+The October 10 [key qualification](chirpstack-key-convention-2026-10-10.md) supersedes the
+pending 1Password step below. The existing `.env` and namespace Secret convention closes the
+independent key-copy requirement. The original October 9 proposal remains as historical
+execution evidence.
+
 The natural core and service-state backup gates pass. Both Studio LaunchAgents report ten runs
 and last exit code zero. Their logs list daily captures at the configured local times. The
 latest core receipt completed at 08:10:12 UTC. The state receipt completed at 08:25:44 UTC.

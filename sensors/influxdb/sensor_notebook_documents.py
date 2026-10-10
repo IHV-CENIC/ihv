@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from hashlib import sha256
+from typing import TYPE_CHECKING
 
 
 @dataclass(frozen=True)
@@ -306,7 +307,21 @@ print("Run the export cell below to fetch and save this selection.")
 ## Save the exports
 
 Long date ranges are fetched in daily batches and written to disk as they arrive.
-The progress line shows completed batches and observations. Wait for the final file paths.
+The progress display says `Exporting` while work continues and shows completed/total batches.
+Its percentage measures the selected date range already exported, not a known fraction of rows.
+Batches count planned daily windows. Timeout retries can split a window into smaller queries.
+The planned total stays fixed, and a window completes only after all its pieces are written.
+The observation total is estimated from the record rate in the time range exported so far.
+The `~` marks an estimate. Gaps and changing reporting rates can make this estimate change.
+The estimate appears after the first nonempty interval. No separate full-range count is needed.
+`Finalizing files` means writing continues. Only `Export complete` confirms published files.
+Wait for the final file paths.
+
+Batching settings come from the selected `start` and `stop`, not `export_formats`.
+Each query covers at most 24 hours. The last batch can be shorter.
+Each query has a two-minute timeout. Timed-out windows split in half automatically.
+Windows of one hour or less are not split further. A remaining query failure stops the export.
+These limits are set by the shared exporter. `status` only controls the progress display.
 A failed export does not publish partial files. You can rerun the export cell to try again.
 The preview shows only the first 20 observations; all matching observations are exported.
 
@@ -316,8 +331,20 @@ Coordinates are latitude and longitude in decimal degrees.
 Altitude is in meters above sea level.
 These fields describe the current fleet map, not historical positions.
 Missing metadata stays empty.
+The export also includes `value_type` and `source_tags_json`.
+`value_type` is the database's native type, such as `double`, `long`, or `string`.
+`source_tags_json` retains the original series tags, \
+including the device and application names.
+These tags can distinguish source records that share a timestamp, measurement, and value.
+The export keeps those records separate. \
+It does not remove sensor sentinels or decode raw responses.
+UTC timestamps retain nanosecond precision when the database supplies it.
 Timestamp text retains its UTC offset in all formats. An empty result still
 exports column headers to CSV and Excel, and an empty list to JSON.
+
+Historical readings hidden by database field metadata became queryable \
+after the October 4, 2026 repair.
+New exports include the recovered readings. Saved exports do not refresh automatically.
 
 The Hub saves files under `~/sensor-exports`. A local checkout uses `tmp/sensor-exports`.
 Each run uses a new directory. Existing files are never replaced.
@@ -342,6 +369,8 @@ Smaller Excel exports use `sensor-data.xlsx`. CSV and JSON each remain a single 
             (
                 "code",
                 """
+from IPython.display import Markdown, display
+
 export_formats = ("csv",)  # Choose any combination of "csv", "json", and "xlsx".
 
 export_name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
@@ -350,15 +379,21 @@ output_root = Path(
 )
 output_dir = output_root / export_name
 result = None  # Clear a previous result before starting a new export.
+
+progress_display = display(Markdown("Starting export..."), display_id=True)
+
+
+def show_export_progress(state):
+    progress_display.update(Markdown(state.message()))
+
+
 result = export_sensor_selection(
     filters,
     output_dir,
     formats=export_formats,
-    progress=lambda batches, rows: print(
-        f"Completed {batches} batches: {rows:,} observations", end="\\r", flush=True
-    ),
+    status=show_export_progress,
 )
-print(f"\\nExported {result.observations:,} observations")
+print("Saved files (export complete):")
 display(result.preview)
 for destination in result.paths:
     print(destination)
@@ -435,3 +470,12 @@ display(measurement_types)
             ),
         ],
     )
+
+
+def render_analysis_notebook() -> dict[str, object]:
+    """Render the local CSV analysis workflow with stable IDs and clean outputs."""
+    if TYPE_CHECKING or __package__:
+        from .sensor_csv_analysis_notebook import ANALYSIS_FILENAME, analysis_cells
+    else:
+        from sensor_csv_analysis_notebook import ANALYSIS_FILENAME, analysis_cells
+    return _render_cells(ANALYSIS_FILENAME, analysis_cells())

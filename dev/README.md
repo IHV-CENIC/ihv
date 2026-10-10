@@ -27,6 +27,14 @@ Use `make prose` to score the prose that changed against `PROSE_BASE`, which def
 score must not get worse. The target also rejects an em dash, which this repository prohibits.
 `make lint` runs the target last, so a clean tree checks nothing and costs nothing.
 
+Pass checker options through `PROSE_ARGS`. Include every `--rename OLD=NEW` mapping when Git
+cannot identify the moved prose. This preserves its original score without changing staging.
+For example:
+
+```sh
+make prose PROSE_ARGS='--rename sensors/dragino-gateway/README.md=tmp/tasks/sensors/dragino-gateway/collection-2026-09-18.md'
+```
+
 The scoring code is vendored from the `asd-ste100` skill under `dev/_vendor/asd_ste100/`. See
 [its README](_vendor/asd_ste100/README.md) for the source, the license, and how to update it.
 Score a single draft directly with

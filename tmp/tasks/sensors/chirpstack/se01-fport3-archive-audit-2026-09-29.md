@@ -57,8 +57,8 @@ millisecond timestamp. The history timestamp was later by the amounts below.
 | SE01-LS-3 |           +90.220 s |           +936.246 s |              6 |
 | SE01-LS-4 |           +61.095 s |           +880.418 s |              6 |
 
-The [credential-free sample](se01-fport3-canonical-sample-2026-09-29.json) records each
-ThingsBoard timestamp and value, plus hashes of the source TSV files. The query used the
+The [credential-free sample](evidence/se01-fport3-canonical-sample-2026-09-29.json) records
+each ThingsBoard timestamp and value, plus hashes of the source TSV files. The query used the
 existing bounded ThingsBoard read helper and returned one row per key in each sample window.
 This confirms the normal frame's canonical timestamp for these eight samples. It does not
 establish a clock correction for the other history observations or prove their source time. An
@@ -95,11 +95,11 @@ until both sinks can reject duplicates and conflicts at an admitted time.
 ## September 30 archive-based candidate triage
 
 A new read-only export selected 47,454 SE01 FPort 2 and FPort 3 archive rows through October 1
-UTC. The export SHA-256 is in the [candidate plan](se01-replay-plan-2026-09-30.json). It holds
-1,280 decoded history entries. The planner matched single-entry history frames with identical
-six-byte normal values received within three seconds. It rejected inconsistent pairs and fit a
-separate clock trend for each device. Accepted anchor counts were 67, 69, 165, and 86 for
-SE01-LS-1 through -4. Five-fold held-out maximum errors were 1.111, 1.167, 1.107, and 0.876
+UTC. The export SHA-256 is in the [candidate plan](evidence/se01-replay-plan-2026-09-30.json).
+It holds 1,280 decoded history entries. The planner matched single-entry history frames with
+identical six-byte normal values received within three seconds. It rejected inconsistent pairs
+and fit a separate clock trend for each device. Accepted anchor counts were 67, 69, 165, and 86
+for SE01-LS-1 through -4. Five-fold held-out maximum errors were 1.111, 1.167, 1.107, and 0.876
 seconds. These are errors against matched normal receive times, not bounds on physical sample
 time.
 
@@ -123,15 +123,15 @@ before each write. It never writes canonical soil keys or measurements.
 The live candidate run wrote and read back all 40 records in ThingsBoard and InfluxDB. It
 reported zero canonical writes and zero conflicts. A second read-only run found zero missing
 candidate records in either sink. An independent InfluxDB count found 40 rows in the candidate
-measurement. The [write report](se01-candidate-write-2026-09-30.json) records those counts. The
-archive guard was then deployed with the replay worker enabled. Both archive workers were
-healthy after restart, and delivery counters advanced. A guarded update changed the three
-SDI/SE01 profiles; a later ChirpStack read found all profiles current and all downlink queues
-empty. No `0x31` request was sent. A natural post-update FPort 3 frame remains to be checked.
-The current live SE01 profile script also decoded eight retained real FPort 3 frames from all
-four devices, including four multi-entry frames. Its 18 timestamped history entries matched the
-pure decoder, and it emitted no top-level soil values. The
-[retained-frame readback](se01-live-profile-retained-frame-readback-2026-09-30.json) records
-the source event IDs and payload hashes. A check inside the running replay container confirmed
-that all three affected Dragino profiles withhold FPort 3 values from receive-time sink
-payloads.
+measurement. The [write report](evidence/se01-candidate-write-2026-09-30.json) records those
+counts. The archive guard was then deployed with the replay worker enabled. Both archive
+workers were healthy after restart, and delivery counters advanced. A guarded update changed
+the three SDI/SE01 profiles; a later ChirpStack read found all profiles current and all
+downlink queues empty. No `0x31` request was sent. A natural post-update FPort 3 frame remains
+to be checked. The current live SE01 profile script also decoded eight retained real FPort 3
+frames from all four devices, including four multi-entry frames. Its 18 timestamped history
+entries matched the pure decoder, and it emitted no top-level soil values. The
+[retained-frame readback](evidence/se01-live-profile-retained-frame-readback-2026-09-30.json)
+records the source event IDs and payload hashes. A check inside the running replay container
+confirmed that all three affected Dragino profiles withhold FPort 3 values from receive-time
+sink payloads.

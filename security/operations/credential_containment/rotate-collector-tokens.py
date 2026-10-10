@@ -1,116 +1,321 @@
-"""Rotate collector tokens with suspended schedules and guarded Secret updates."""
+"""Resume collector token rotation from fresh server and Secret states."""
 
 import base64
+import fcntl
+import hashlib
 import json
 import os
-import subprocess
-import urllib.request
-import urllib.error
 from pathlib import Path
+import subprocess
+import tempfile
+import urllib.error
+import urllib.request
 
-root = Path("tmp/task-credential-containment")
-plan = json.loads((root / "device-token-plan.secret.json").read_text())
-out = []
-headers = {"X-Authorization": "ApiKey " + plan["api_key"]}
+ROOT = Path("tmp/task-credential-containment")
+COLLECTORS = {
+    "ihv-weather-gov-reference": "ihv-weather-gov-observation-sync",
+    "ihv-purpleair-sync": "ihv-purpleair-sync",
+}
 
 
 def kubectl(args):
-    r = subprocess.run(
-        ["kubectl", "-n", "ihv-cenic", *args], capture_output=True, text=True, timeout=40
+    result = subprocess.run(
+        ["kubectl", "--request-timeout=30s", "-n", "ihv-cenic", *args],
+        capture_output=True,
+        text=True,
+        timeout=40,
     )
-    if r.returncode:
+    if result.returncode:
         raise RuntimeError("Kubernetes operation failed: " + args[0])
-    return r.stdout
+    return result.stdout
 
 
-def api(path, body=None, auth=True):
-    h = dict(headers) if auth else {}
+def api(plan, path, body=None):
+    headers = {"X-Authorization": "ApiKey " + plan["api_key"]}
     if body is not None:
-        h["Content-Type"] = "application/json"
+        headers["Content-Type"] = "application/json"
     request = urllib.request.Request(
         plan["origin"] + path,
-        headers=h,
+        headers=headers,
         data=json.dumps(body).encode() if body is not None else None,
     )
-    with urllib.request.urlopen(request, timeout=30) as r:
-        return json.load(r)
-
-
-def status(token):
     try:
-        request = urllib.request.Request(plan["origin"] + "/api/v1/" + token + "/attributes")
-        with urllib.request.urlopen(request, timeout=30) as r:
-            return r.status
-    except urllib.error.HTTPError as e:
-        return e.code
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.load(response)
+    except (OSError, ValueError):
+        raise RuntimeError("Device credential operation failed") from None
 
 
-for d in plan["devices"]:
-    refs = [x for x in d["references"] if x.get("kind") == "secrets"]
-    if not refs:
-        continue
-    assert len(refs) == 1
-    ref = refs[0]
-    secret = ref["name"]
-    cron = (
-        "ihv-weather-gov-observation-sync"
-        if secret == "ihv-weather-gov-reference"
-        else "ihv-purpleair-sync"
-    )
-    old = d["before"]["credentialsId"]
-    new = d["new_token"]
-    identifier = d["device_id"]
-    current = json.loads(kubectl(["get", "cronjob", cron, "-o", "json"]))
-    assert current["spec"].get("suspend", False) is False
-    kubectl(["patch", "cronjob", cron, "--type=merge", "-p", '{"spec":{"suspend":true}}'])
-    current = json.loads(kubectl(["get", "cronjob", cron, "-o", "json"]))
-    assert not current.get("status", {}).get("active"), (
-        "Active producer must finish before rotation"
-    )
-    sec = json.loads(kubectl(["get", "secret", secret, "-o", "json"]))
-    keys = [k for k, v in sec["data"].items() if base64.b64decode(v).decode() == old]
-    assert len(keys) == 1, "Secret token differs from frozen plan"
-    c = api("/api/device/" + identifier + "/credentials")
-    assert c["credentialsId"] == old
-    c["credentialsId"] = new
-    api("/api/device/credentials", c)
-    key = keys[0]
+def status(plan, token):
+    request = urllib.request.Request(plan["origin"] + "/api/v1/" + token + "/attributes")
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return response.status
+    except urllib.error.HTTPError as error:
+        return error.code
+    except OSError:
+        raise RuntimeError("Device authentication check failed") from None
+
+
+def write_private(path, value):
+    """Atomically replace a private journal or result without exposing token values."""
+    descriptor, filename = tempfile.mkstemp(prefix=".collector-", dir=path.parent)
+    try:
+        with os.fdopen(descriptor, "w") as output:
+            json.dump(value, output, indent=2)
+            output.write("\n")
+            output.flush()
+            os.fsync(output.fileno())
+        os.replace(filename, path)
+    finally:
+        if os.path.exists(filename):
+            os.unlink(filename)
+
+
+def patch_resource(kind, name, resource, path, value, root):
     patch = [
+        {"op": "test", "path": "/metadata/uid", "value": resource["metadata"]["uid"]},
         {
             "op": "test",
             "path": "/metadata/resourceVersion",
-            "value": sec["metadata"]["resourceVersion"],
+            "value": resource["metadata"]["resourceVersion"],
         },
-        {
-            "op": "replace",
-            "path": "/data/" + key,
-            "value": base64.b64encode(new.encode()).decode(),
-        },
+        {"op": "add", "path": path, "value": value},
     ]
-    p = root / (secret + "-patch.secret.json")
-    fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(patch, f)
-    kubectl(["patch", "secret", secret, "--type=json", "--patch-file", str(p)])
-    verify = json.loads(kubectl(["get", "secret", secret, "-o", "json"]))
-    assert base64.b64decode(verify["data"][key]).decode() == new
-    a = status(old)
-    b = status(new)
-    assert a == 401 and b == 200, "Device authentication check failed"
-    kubectl(["patch", "cronjob", cron, "--type=merge", "-p", '{"spec":{"suspend":false}}'])
-    job = cron.replace("ihv-", "") + "-credential-0910"
-    kubectl(["create", "job", job, "--from=cronjob/" + cron])
-    out.append(
-        {
-            "name": d["name"],
-            "secret": secret,
-            "cronjob": cron,
-            "old_token_status": a,
-            "new_token_status": b,
-            "schedule_restored": True,
-            "verification_job": job,
-        }
+    descriptor, filename = tempfile.mkstemp(prefix=".collector-patch-", dir=root)
+    try:
+        with os.fdopen(descriptor, "w") as output:
+            json.dump(patch, output)
+        kubectl(["patch", kind, name, "--type=json", "--patch-file", filename])
+    finally:
+        os.unlink(filename)
+
+
+def get_resource(kind, name):
+    return json.loads(kubectl(["get", kind, name, "-o", "json"]))
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def rotate_device(plan, device, secret, root, journal):
+    cron = COLLECTORS[secret]
+    old, new = device["before"]["credentialsId"], device["new_token"]
+    require(
+        isinstance(old, str) and isinstance(new, str) and old and new and old != new,
+        "Frozen token plan is invalid",
     )
-    (root / "collector-token-results.json").write_text(json.dumps(out, indent=2) + "\n")
-    print(json.dumps(out[-1]), flush=True)
-assert len(out) == 2
+    current = get_resource("cronjob", cron)
+    entry = journal["collectors"].get(secret)
+    if entry is None:
+        entry = {
+            "cronjobUID": current["metadata"]["uid"],
+            "restoreSuspended": current["spec"].get("suspend", False),
+        }
+        journal["collectors"][secret] = entry
+        # Persist schedule intent before the first mutation.
+        write_private(root / "collector-token-journal.json", journal)
+    require(
+        current["metadata"]["uid"] == entry["cronjobUID"], "Collector CronJob identity changed"
+    )
+    if not current["spec"].get("suspend", False):
+        patch_resource("cronjob", cron, current, "/spec/suspend", True, root)
+    current = get_resource("cronjob", cron)
+    require(
+        current["metadata"]["uid"] == entry["cronjobUID"]
+        and current["spec"].get("suspend") is True,
+        "Collector suspension did not verify",
+    )
+    require(
+        not current.get("status", {}).get("active"),
+        "Active producer must finish before rotation",
+    )
+    jobs = json.loads(kubectl(["get", "jobs", "-o", "json"]))["items"]
+    for job in jobs:
+        if any(
+            owner.get("uid") == entry["cronjobUID"]
+            for owner in job["metadata"].get("ownerReferences", [])
+        ):
+            require(
+                any(
+                    condition.get("type") in {"Complete", "Failed"}
+                    and condition.get("status") == "True"
+                    for condition in job.get("status", {}).get("conditions", [])
+                ),
+                "Owned producer Job must finish before rotation",
+            )
+    sec = get_resource("secret", secret)
+    keys = []
+    for key, value in sec["data"].items():
+        decoded = base64.b64decode(value, validate=True)
+        if decoded in {old.encode(), new.encode()}:
+            keys.append(key)
+    require(len(keys) == 1, "Secret token differs from frozen plan")
+    key = keys[0]
+    if "secretUID" not in entry:
+        entry.update({"secretUID": sec["metadata"]["uid"], "secretKey": key})
+        write_private(root / "collector-token-journal.json", journal)
+    require(
+        sec["metadata"]["uid"] == entry["secretUID"] and key == entry["secretKey"],
+        "Collector Secret identity changed",
+    )
+    credentials = api(plan, "/api/device/" + device["device_id"] + "/credentials")
+    require(
+        credentials.get("credentialsType") == "ACCESS_TOKEN"
+        and credentials.get("id") == device["before"].get("id")
+        and credentials.get("deviceId") == device["before"].get("deviceId")
+        and credentials.get("credentialsId") in {old, new},
+        "Server credentials differ from frozen plan",
+    )
+    if credentials["credentialsId"] == old:
+        credentials["credentialsId"] = new
+        api(plan, "/api/device/credentials", credentials)
+    # A timeout may have followed a successful server mutation. Always read back.
+    verify_server = api(plan, "/api/device/" + device["device_id"] + "/credentials")
+    require(
+        verify_server == {**credentials, "credentialsId": new},
+        "Server credential update did not verify",
+    )
+    if base64.b64decode(sec["data"][key]) != new.encode():
+        escaped = key.replace("~", "~0").replace("/", "~1")
+        patch_resource(
+            "secret",
+            secret,
+            sec,
+            "/data/" + escaped,
+            base64.b64encode(new.encode()).decode(),
+            root,
+        )
+    verify = get_resource("secret", secret)
+    require(
+        verify["metadata"]["uid"] == entry["secretUID"]
+        and base64.b64decode(verify["data"][key]) == new.encode(),
+        "Secret token update did not verify",
+    )
+    old_status, new_status = status(plan, old), status(plan, new)
+    require(old_status == 401 and new_status == 200, "Device authentication check failed")
+    # Create one deterministic verification Job while the schedule is still suspended.
+    job_name = cron.removeprefix("ihv-") + "-credential-" + journal["planSHA256"][:12]
+    raw = kubectl(["get", "job", job_name, "--ignore-not-found", "-o", "json"])
+    if raw.strip():
+        job = json.loads(raw)
+        require(
+            any(
+                owner.get("uid") == entry["cronjobUID"]
+                for owner in job["metadata"].get("ownerReferences", [])
+            ),
+            "Verification Job identity differs from rotation",
+        )
+        require(
+            "verificationJobUID" not in entry
+            or job["metadata"]["uid"] == entry["verificationJobUID"],
+            "Verification Job was replaced",
+        )
+    else:
+        require("verificationJobUID" not in entry, "Recorded verification Job is missing")
+        job = json.loads(
+            kubectl(["create", "job", job_name, "--from=cronjob/" + cron, "-o", "json"])
+        )
+    require(
+        any(
+            owner.get("uid") == entry["cronjobUID"]
+            for owner in job["metadata"].get("ownerReferences", [])
+        ),
+        "Verification Job identity differs from rotation",
+    )
+    entry["verificationJobUID"] = job["metadata"]["uid"]
+    write_private(root / "collector-token-journal.json", journal)
+    current = get_resource("cronjob", cron)
+    require(
+        current["metadata"]["uid"] == entry["cronjobUID"], "Collector CronJob identity changed"
+    )
+    if current["spec"].get("suspend", False) != entry["restoreSuspended"]:
+        patch_resource(
+            "cronjob", cron, current, "/spec/suspend", entry["restoreSuspended"], root
+        )
+    verify_cron = get_resource("cronjob", cron)
+    require(
+        verify_cron["metadata"]["uid"] == entry["cronjobUID"]
+        and verify_cron["spec"].get("suspend", False) == entry["restoreSuspended"],
+        "Collector schedule restore did not verify",
+    )
+    return {
+        "name": device["name"],
+        "secret": secret,
+        "cronjob": cron,
+        "old_token_status": old_status,
+        "new_token_status": new_status,
+        "schedule_restored": True,
+        "schedule_suspended": entry["restoreSuspended"],
+        "verification_job": job_name,
+    }
+
+
+def main(root=ROOT):
+    plan = json.loads((root / "device-token-plan.secret.json").read_text())
+    devices = []
+    for device in plan["devices"]:
+        refs = [ref for ref in device["references"] if ref.get("kind") == "secrets"]
+        if not refs:
+            continue
+        require(
+            len(refs) == 1
+            and refs[0]["name"] in COLLECTORS
+            and refs[0].get("namespace") == "ihv-cenic",
+            "Collector reference differs from supported plan",
+        )
+        before = device["before"]
+        require(
+            before.get("credentialsType") == "ACCESS_TOKEN"
+            and before.get("id", {}).get("id")
+            and before.get("deviceId", {}).get("id") == device["device_id"]
+            and isinstance(before.get("credentialsId"), str)
+            and isinstance(device.get("new_token"), str)
+            and before["credentialsId"]
+            and device["new_token"]
+            and before["credentialsId"] != device["new_token"],
+            "Frozen token plan is invalid",
+        )
+        devices.append((device, refs[0]["name"]))
+    require(
+        len(devices) == 2 and {secret for _, secret in devices} == set(COLLECTORS),
+        "Frozen plan must contain both supported collectors",
+    )
+    fingerprint = hashlib.sha256(
+        json.dumps({"origin": plan["origin"], "devices": devices}, sort_keys=True).encode()
+    ).hexdigest()
+    lock = os.open(
+        root / "collector-token-rotation.lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600
+    )
+    with os.fdopen(lock, "w") as lock_file:
+        os.fchmod(lock_file.fileno(), 0o600)
+        try:
+            fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError("Another collector rotation is running") from None
+        path = root / "collector-token-journal.json"
+        journal = (
+            json.loads(path.read_text())
+            if path.exists()
+            else {
+                "schema": 1,
+                "planSHA256": fingerprint,
+                "collectors": {},
+            }
+        )
+        require(
+            journal.get("schema") == 1 and journal.get("planSHA256") == fingerprint,
+            "Rotation journal differs from frozen plan",
+        )
+        results = []
+        for device, secret in devices:
+            result = rotate_device(plan, device, secret, root, journal)
+            results.append(result)
+            write_private(root / "collector-token-results.json", results)
+            print(json.dumps(result), flush=True)
+
+
+if __name__ == "__main__":
+    main()

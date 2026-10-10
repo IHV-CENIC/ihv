@@ -12,7 +12,7 @@ from common.time_helpers import utc_now_iso
 SCHEMA_VERSION = 1
 SOURCE_DESCRIPTION = "InfluxDB after verified ThingsBoard-to-Influx reconciliation"
 THINGSBOARD_RECONCILIATION_REPORT = (
-    "sensors/chirpstack/reconciliation/thingsboard-fleet-influx-backfill.json"
+    "tmp/tasks/sensors/chirpstack/evidence/thingsboard-fleet-influx-backfill.json"
 )
 
 

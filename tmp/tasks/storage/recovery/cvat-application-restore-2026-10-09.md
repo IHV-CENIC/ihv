@@ -84,3 +84,12 @@ Evidence is in
 directory contains the immutable record baseline, input and transfer hashes, cloud version
 inventory, API proofs, export ZIP, failed traces, cleanup journal, and preservation checks.
 Private database and archive files remain outside Git.
+
+## October 10 investigation disposition
+
+The
+[October 10 investigation closeout](../../k8s/monitoring/cvat-investigations-closeout-2026-10-10.md)
+archives further speculative reproduction after the accepted restore checks. It retains both
+traces and their unknown cause. Reopen for associated request failures or current production
+impact. This is investigation closure, not a backend repair or proof of conditional-response
+correctness.

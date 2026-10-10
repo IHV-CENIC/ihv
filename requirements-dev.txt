@@ -21,6 +21,7 @@ zstandard>=0.25.0,<1
 # Run and type-check the optional sensor notebook analytics dependencies.
 pandas>=3.0.5,<4
 pandas-stubs>=3.0.5.260730,<4
+polars>=2,<3
 matplotlib>=3.11.1,<4
 influxdb-client>=1.50.0,<2
 openpyxl>=3.1,<4
@@ -38,5 +39,6 @@ kubernetes>=35.0.0
 # Validate notebook execution and the pinned JupyterHub diagnostic runtime.
 jupyterhub==5.5.1
 nbclient>=0.11.0,<1
+ipykernel>=7,<8
 nbformat>=5.11.1,<6
 types-openpyxl>=3.1.5.20260827

@@ -7,7 +7,8 @@ operation remain untested.
 
 ## Actual photographed power kit
 
-Source: `photos/solar-kit.png`, copied from the photo supplied in this discussion.
+Source: [solar-kit.png](../../tmp/tasks/sensors/dragino-gateway/evidence/photos/solar-kit.png),
+copied from the photo supplied in this discussion.
 
 - Battery: 24,000 mAh / **88.8 Wh**.
 - Output: **12 V / 1.2 A** or 5 V / 2 A.

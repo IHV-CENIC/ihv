@@ -99,3 +99,105 @@ The existing Central restore continues under its original deadline.
 | Immutable batch ConfigMap | `e61ce969-825c-4dad-a0a7-e08793d7e882` |
 | Read-only batch preflight | `f6ae9c78-249a-4890-b566-2fe01c9063de` |
 | Indexed East copy         | `ca0053b4-aa58-4774-89fc-430ead0ccfb9` |
+
+## Completed batch checkpoint
+
+The retained Job checkpoint has eight controller-reported completions. The later Pod snapshot
+has nine completed workers, indices 0 through 8. Each belongs to the original indexed Job UID
+`ca0053b4-aa58-4774-89fc-430ead0ccfb9` and exits zero. Indices 9 and 10 are active in that
+snapshot. No later Job poll, copy restart, or resource mutation occurs in this qualification.
+
+An independent East read at 16:00 UTC verifies the parent list hash and all nine batch
+receipts. Each stored batch list exactly matches its 1,000-name parent slice. Each receipt
+binds the original Pod UID, parent identity, selected count, and batch hash. Every comparison
+record is a match. Its names cover the exact selected list without missing, extra, or duplicate
+entries. The immutable ConfigMap bytes match the original worker. Native Pods use its mount,
+pinned image, retained inputs, and Pod-UID receipt path.
+
+These receipts qualify 9,000 names at their downloaded-comparison checkpoints. They do not
+qualify later source changes, current destination bytes, fixed source versions, or an atomic
+snapshot. All 70,221 names, destination-only recovery, version retention, and the update
+schedule remain required for full migration completion. Preserve the original Job and its
+deadline.
+
+The first local read-role attempt stops with a client error before receipt qualification. The
+one corrected attempt uses the existing Job credential convention from the ignored `.env`. It
+reads 28 objects and 11,509,251 bytes in eight seconds. No credential or Secret changes. The
+client error cause remains unknown. No endpoint or node investigation follows.
+
+The retained-byte readback, Markdown, formatting, prose, and diff checks pass. Both Standards
+and Intent reviews find no blockers. This checkpoint needs no new code test or deployment.
+
+Private checkpoint evidence:
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-10-east-report-batch-checkpoint`.
+
+## Expanded batch checkpoint
+
+A later read-only checkpoint qualifies indices 0 through 40. The controller snapshot reports 41
+completions under the original Job UID. Two workers remain active in that snapshot. A fresh Pod
+read verifies each selected original worker's completion and exit zero. The immutable ConfigMap
+still matches its original UID and worker bytes.
+
+Independent East reads verify all forty-one receipts and the full parent list hash. Each stored
+batch list matches its exact 1,000-name parent slice. Every comparison record is a match. Names
+cover each selected list without missing, extra, or duplicate entries. Receipt fields match the
+original Pod UID, parent identity, batch index, region, selected count, and hash. The read
+checks 124 objects and 19,769,648 bytes in 22.517 seconds. It has a fixed one-minute outer
+deadline and no transport retries.
+
+This qualifies 41,000 names at their downloaded-comparison checkpoints, including the earlier
+9,000-name checkpoint. It adds 32,000 qualified names. The remaining 29,221 selected names and
+all full-migration gates remain open. No current source-byte parity, fixed source versions, or
+atomic snapshot is inferred. No copy restart, new worker, Secret change, or destination write
+occurs. Preserve the original Job and deadline. Do not poll it again in this qualification.
+
+Private evidence is retained at
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-10-east-report-checkpoint-41`.
+
+## Sixty-five-batch checkpoint
+
+A later read-only checkpoint qualifies indices 0 through 64 under the original Job UID. The
+controller reports 65 completions and two active workers. Each selected original Pod exits
+zero. The immutable ConfigMap retains its original UID and matches the complete original worker
+bytes.
+
+Independent East reads verify all sixty-five receipts and the full parent list hash. Each
+stored batch list matches its exact 1,000-name parent slice. Every comparison record is a match
+and covers the exact selected names. Receipt fields bind the original Pod UID, parent identity,
+index, region, selected count, and hash. The check reads 196 objects and 25,868,508 bytes in
+31.669 seconds. It has a fixed one-minute outer deadline and no transport retries. An initial
+local interpreter lacks boto3 and exits before a network read. The existing repository
+interpreter runs the qualification without a dependency install.
+
+This qualifies 65,000 names at their downloaded-comparison checkpoints. It adds 24,000
+qualified names to the earlier checkpoint. The remaining selection has 5,221 names. Current
+source-byte parity, fixed source versions, and an atomic snapshot remain unqualified.
+Destination-only recovery, version retention, and a sustainable update schedule remain
+full-migration gates. No copy restart, new worker, Secret change, or destination write occurs.
+Preserve the original Job and deadline. No further Job poll belongs to this checkpoint.
+
+Private evidence:
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-10-east-report-checkpoint-65`.
+
+The receipt guards, scoped document checks, and both independent review axes pass. Repository
+lint, build, and full tests pass with 5,011 main tests and 148 Dagster tests. Eight existing
+skips remain. This checkpoint adds no runtime source or live resource change.
+
+## Complete initial East selection
+
+The original Job completes indices 0 through 70 at 18:06:08 UTC. All 71 original workers exit
+zero. Independent East reads qualify every stored batch receipt. The final batch contains 221
+names. All other batches contain 1,000 names. Their exact disjoint slices cover the full
+retained 70,221-name selection. The original Job, ConfigMap, worker bytes, parent hash, and Pod
+receipt bindings remain verified.
+
+The qualification reads 214 objects and 27,182,807 bytes in 33.391 seconds. Its fixed
+one-minute outer deadline and no-retry policy remain. Every comparison record is a match and
+covers its exact selected names. This closes the initial East copy gate at those
+downloaded-comparison checkpoints. It does not qualify current West parity, fixed source
+versions, or an atomic snapshot. The separate full destination-only reader, report-version
+checks, and sustainable schedule remain required. Central remains held after its terminal
+failure. No copy restarts or new worker mutations occur.
+
+Private complete-selection evidence:
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-10-east-report-initial-complete`.
