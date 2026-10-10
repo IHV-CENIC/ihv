@@ -241,6 +241,57 @@ spec:
     - name: postgres
       port: 5432
       targetPort: 5432
+# Generated migration source. Keep this copy equal to map/scripts/pgstac_migrate.py.
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: map-pgstac-migration
+  namespace: ihv-cenic
+data:
+  migrate.py: |
+    """Migrate PgSTAC and drain maintenance through a fresh administrative connection."""
+
+    from __future__ import annotations
+
+    from importlib.metadata import version
+    import json
+
+
+    TARGET_VERSION = "0.10.0"
+
+
+    def main() -> None:
+        """Apply the pinned migration and reject incomplete post-commit maintenance."""
+        from pypgstac.db import PgstacDB
+        from pypgstac.migrate import Migrate
+
+        if version("pypgstac") != TARGET_VERSION:
+            raise RuntimeError("The installed pypgstac package does not match the target")
+
+        class FreshMaintenanceDB(PgstacDB):
+            """Keep queued procedures outside the migration connection's changed role."""
+
+            def run_queued(self) -> str:
+                with PgstacDB(dsn=self.dsn) as maintenance:
+                    return maintenance.run_queued()
+
+        with FreshMaintenanceDB() as database:
+            installed = Migrate(database).run_migration(TARGET_VERSION)
+            if installed != TARGET_VERSION:
+                raise RuntimeError("PgSTAC did not reach the target version")
+
+        # Migrate logs RuntimeError from maintenance after committing the schema.
+        # A fresh final check turns that incomplete state into a failing command.
+        with PgstacDB() as maintenance:
+            maintenance.run_queued()
+            if maintenance.version != TARGET_VERSION or maintenance.queue_length() != 0:
+                raise RuntimeError("PgSTAC post-commit maintenance is incomplete")
+        print(json.dumps({"pgstac": TARGET_VERSION, "queueLength": 0}))
+
+
+    if __name__ == "__main__":
+        main()
 ---
 apiVersion: batch/v1
 kind: Job
@@ -250,32 +301,59 @@ metadata:
   labels:
     app: map-pgstac-migrate
 spec:
-  backoffLimit: 3
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
   template:
     metadata:
       labels:
         app: map-pgstac-migrate
     spec:
-      restartPolicy: OnFailure
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      volumes:
+        - name: migration
+          configMap:
+            name: map-pgstac-migration
+        - name: db-ca
+          secret:
+            secretName: map-postgis-native-ca
+            items:
+              - key: tls.crt
+                path: tls.crt
       containers:
         - name: pgstac-migrate
           image: python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
           imagePullPolicy: IfNotPresent
+          volumeMounts:
+            - name: migration
+              mountPath: /migration
+              readOnly: true
+            - name: db-ca
+              mountPath: /tls-ca
+              readOnly: true
           envFrom:
             - secretRef:
                 name: map-postgis-credentials
           env:
             - name: PGHOST
-              value: map-postgis
+              value: map-postgis.ihv-cenic.svc
             - name: PGPORT
               value: "5432"
+            - name: PGSSLMODE
+              value: verify-full
+            - name: PGSSLROOTCERT
+              value: /tls-ca/tls.crt
+            - name: PGOPTIONS
+              value: "-c statement_timeout=120000 -c lock_timeout=2000"
+            - name: PGCONNECT_TIMEOUT
+              value: "5"
           command:
             - sh
             - -ceu
             - |
-              python -m pip install --no-cache-dir "pypgstac[psycopg]==0.9.12"
-              pypgstac pgready
-              pypgstac migrate
+              python -m pip install --timeout 30 --retries 0 --no-cache-dir "pypgstac[psycopg]==0.10.0"
+              timeout 180 pypgstac pgready
+              timeout 300 python /migration/migrate.py
               pypgstac version
           resources:
             requests:
@@ -307,7 +385,7 @@ spec:
         topology.kubernetes.io/region: us-east
       containers:
         - name: stac-api
-          image: ghcr.io/stac-utils/stac-fastapi-pgstac:6.3.1
+          image: ghcr.io/stac-utils/stac-fastapi-pgstac:7.1.0@sha256:8d546f480e46e6dff8d94ee697aabf306bb0870fba5c1cde33449fe3ffbbb9c1
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -338,7 +416,8 @@ spec:
               value: ihv-cenic
           command:
             - uvicorn
-            - stac_fastapi.pgstac.app:app
+            - stac_fastapi.pgstac.app:create_app
+            - --factory
             - --host
             - 0.0.0.0
             - --port

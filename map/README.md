@@ -2383,8 +2383,17 @@ The local scaffold in [docker-compose.yml](docker-compose.yml) is manual-only an
 
 - `postgis/postgis:18-3.6-alpine` with database and user `ihv-cenic`
 - `python:3.14.7-slim-trixie` as a one-shot migration service that installs
-  `pypgstac[psycopg]==0.9.12`
-- `ghcr.io/stac-utils/stac-fastapi-pgstac:6.3.1` on <http://localhost:8080>
+  `pypgstac[psycopg]==0.10.0`
+- `ghcr.io/stac-utils/stac-fastapi-pgstac:7.1.0` at the pinned digest on
+  <http://localhost:8080>
+
+Both recipes use [the shared migration script](scripts/pgstac_migrate.py). It drains queued
+maintenance through a fresh administrative connection after the schema transaction commits. A
+final version and empty-queue check makes incomplete maintenance fail. Kubernetes mounts an
+exact copy through `map-pgstac-migration`. Keep that ConfigMap source equal to the script. The
+migration Job has a ten-minute deadline and cannot restart or retry. Its connection uses
+verified TLS and the existing namespace owner credential. Retain a verified recovery copy
+before each production migration.
 
 The Compose ports are explicitly bound to `127.0.0.1`. This manual scaffold is intended for
 local development and does not publish PostGIS or STAC on non-local host interfaces.
@@ -2412,6 +2421,11 @@ the pgSTAC built-in `pgstac_read` role. The manifest stores PostGIS data on a `r
 PVC, runs the pgSTAC migration as a Job, and exposes stac-fastapi through the `map-stac-api`
 ClusterIP Service using the dedicated pgSTAC read credential.
 
+These scaffold commands are for new installs. Existing migration Job templates are immutable.
+Production upgrades require verified backup, guarded migration, and coordinated API acceptance.
+See the
+[October 10 upgrade record](../tmp/tasks/storage/map-stac-latest-qualification-2026-10-10.md).
+
 ```bash
 kubectl -n ihv-cenic apply -f map/k8s/postgis-readonly-roles.job.yaml
 kubectl -n ihv-cenic apply -f map/k8s/postgis-pgstac.yaml
@@ -2430,6 +2444,14 @@ from inside the cluster. A live `/search` POST with collection, bbox, datetime, 
 Job was rerun on August 17, 2026. `pgstac.get_version()` returned `0.9.12`, both database and
 API workloads were ready, and an in-cluster `/collections` request returned all seven retained
 collections after the migration.
+
+On October 10, the live stack upgrades to STAC backend 7.1.0, core API 7.0.0, and PgSTAC
+0.10.0. Full native pagination preserves all seven collections and 212 items. TLS, read-role,
+standby replay, and database-backed readiness controls pass. The complete schema backup retains
+owners and grants in encrypted, versioned private East storage. It uses the existing recovery
+identity. PostGIS libraries remain 3.6.4, with 3.6.3 catalog definitions pending a complete
+recovery copy. The PgSTAC change preserves the production `en_US.utf8` locale. See the
+[upgrade record](../tmp/tasks/storage/map-stac-latest-qualification-2026-10-10.md).
 
 Dagster sorted-media registration remains report-local by default. To deliberately write live
 catalog records, set the asset config `store_kind: live` or

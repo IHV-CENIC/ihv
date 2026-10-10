@@ -13,12 +13,16 @@ services:
       - ./data/postgis:/var/lib/postgresql
 
   pgstac-migrate:
+    volumes:
+      - ./scripts/pgstac_migrate.py:/migration/migrate.py:ro
     image: python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
     depends_on:
       - postgis
     environment:
       PGHOST: postgis
       PGPORT: "5432"
+      PGOPTIONS: "-c statement_timeout=120000 -c lock_timeout=2000"
+      PGCONNECT_TIMEOUT: "5"
       PGDATABASE: ihv-cenic
       PGUSER: ihv-cenic
       PGPASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before starting map compose}"
@@ -26,13 +30,13 @@ services:
       - sh
       - -ceu
       - |
-        python -m pip install --no-cache-dir "pypgstac[psycopg]==0.9.12"
-        pypgstac pgready
-        pypgstac migrate
+        python -m pip install --timeout 30 --retries 0 --no-cache-dir "pypgstac[psycopg]==0.10.0"
+        timeout 180 pypgstac pgready
+        timeout 300 python /migration/migrate.py
         pypgstac version
 
   stac-api:
-    image: ghcr.io/stac-utils/stac-fastapi-pgstac:6.3.1
+    image: ghcr.io/stac-utils/stac-fastapi-pgstac:7.1.0@sha256:8d546f480e46e6dff8d94ee697aabf306bb0870fba5c1cde33449fe3ffbbb9c1
     restart: "no"
     depends_on:
       - postgis
@@ -48,7 +52,8 @@ services:
       STAC_FASTAPI_LANDING_ID: ihv-cenic
     command:
       - uvicorn
-      - stac_fastapi.pgstac.app:app
+      - stac_fastapi.pgstac.app:create_app
+      - --factory
       - --host
       - 0.0.0.0
       - --port

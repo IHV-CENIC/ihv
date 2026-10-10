@@ -1,16 +1,20 @@
 """Serve ODM imagery with correct band descriptions and byte-valued float alpha."""
 
 from functools import cached_property
+from importlib import import_module
 from typing import Any
 import warnings
 
 import numpy as np
-from rasterio.enums import ColorInterp  # type: ignore[import-not-found]
 from rio_tiler.constants import WGS84_CRS  # type: ignore[import-not-found]
 from rio_tiler.errors import ExpressionMixingWarning  # type: ignore[import-not-found]
 from rio_tiler.expression import parse_expression  # type: ignore[import-not-found]
 from rio_tiler.io import Reader  # type: ignore[import-not-found]
 from titiler.application import main  # type: ignore[import-not-found]
+
+
+# Rasterio is an image dependency whose host typing metadata can vary.
+ColorInterp = import_module("rasterio.enums").ColorInterp
 
 
 class ByteAlphaReader(Reader):

@@ -1,4 +1,3 @@
-<!-- working-on: Update STAC and PgSTAC to the latest stable compatible versions. -->
 <!-- working-on: Reconcile Map PostGIS extension definitions after verified recovery copies exist. -->
 <!-- working-on: Qualify reference PDF extraction coverage after the October 8 checkpoint recovery. -->
 <!-- working-on: Add independent regional copies of CVAT cloud files and qualify coordinated recovery. -->
@@ -229,7 +228,9 @@ current service blocker.
   HTTP. A corrected preflight uses the existing backup image and `python3`. Native exit zero
   and independent proof readback qualify all selected-name metadata, ten older bodies, and one
   current body. The full reader launches once under UID `3fd2be66-63fa-491a-8070-417ce505ba7b`
-  with a three-hour deadline and zero retries. Inspect that same Job after other work. Full
+  with a three-hour deadline and zero retries. Its actual container exits 1 at 21:57:24 UTC
+  after a version-pinned read loses its connection. No full proof qualifies. Hold another scan
+  until completed reads can resume; keep the verified initial copy and preflight. Full
   destination-only readback, report-version checks, Central completion, and a sustainable
   update schedule remain open. See the
   [batch record](tmp/tasks/storage/regional-s3-report-batches-2026-10-10.md),
@@ -366,10 +367,12 @@ current service blocker.
   consumers before changing production. Keep the replication bootstrap free of implicit
   extension upgrades. October 10 confirms the mismatch in both the application and template
   databases. Both full-copy attempts reach their native deadlines without a verified backup.
-  The changed server-compressed tar copy launches once with a twenty-minute backup limit. Full
-  file and WAL verification must precede restored-copy startup and migration. No production
-  upgrade runs before recovery, explicit SQL migration, and consumer checks pass. See the
-  [rehearsal record](tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md).
+  The server-compressed copy also reaches its twenty-minute limit without a complete backup.
+  The colocated copy also reaches its ten-minute limit without a complete backup. All four
+  attempts are closed after actual termination and normal guarded cleanup. No further bulk
+  retry is queued. Full file and WAL verification must precede startup and migration. No
+  production upgrade runs before recovery, explicit SQL migration, and consumer checks pass.
+  See the [rehearsal record](tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md).
 
 - [x] Share packet-permanent storage diagnostics through one standalone payload. The common
       query, exact device filter, output fields, and detailed renamed-device errors match
@@ -404,19 +407,16 @@ current service blocker.
       tests pass. See the
       [review record](tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.md).
 
-- [/] Update STAC and PgSTAC to the latest stable compatible versions. Qualify STAC backend
-  7.1.0, core API 7.0.0, and PgSTAC 0.10.0 through a restored-copy migration, verified TLS,
-  standby search, complete pagination, and database-backed readiness before deployment.
-  Preserve the STAC read role, all consumer data, and writer routing. Native 7.1.0 reads all
-  212 items with exact production parity against the existing 0.9.12 standby. TLS and read-role
-  controls pass. The effective native database cut proves Ready/Unready/Ready with no restart.
-  A complete logical catalog restore reaches 0.10.0. All item and collection objects match
-  after migration. The CLI fails during post-commit queue maintenance. A fresh administrative
-  connection drains the queue. Local API database-failure behavior passes. Native 0.10.0 API
-  acceptance, source-collation parity, the migration wrapper, full PostGIS recovery, and
-  consumer checks remain open. Production is unchanged. See the
-  [qualification record](tmp/tasks/storage/map-stac-latest-qualification-2026-10-10.md) and
-  [catalog rehearsal](tmp/tasks/storage/map-pgstac-catalog-rehearsal-2026-10-10.md).
+- [x] Update STAC and PgSTAC to the latest stable compatible versions. Production now runs STAC
+      backend 7.1.0, core API 7.0.0, and PgSTAC 0.10.0. The complete encrypted schema backup
+      retains owners and grants with exact private version readback. The production transaction
+      rollback check passes against the actual locale and old PostGIS definitions. API
+      acceptance passes before and after the database commit. All seven collections and 212
+      items retain their complete digests. East and Pacific replay the upgrade. TLS, read-role,
+      search, boundary geometry, and bounded consumer samples pass. The shared migration recipe
+      passes its native zero-exit acceptance with an empty queue. PostGIS reconciliation
+      remains the separate held task above. See the
+      [qualification record](tmp/tasks/storage/map-stac-latest-qualification-2026-10-10.md).
 
 - [x] Close the historical CVAT worker liveness investigation. Current workers use a 60-second
       limit, and a bounded annotation-worker probe passes in 8.703 seconds. Preserve existing

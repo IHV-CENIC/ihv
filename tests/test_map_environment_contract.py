@@ -23,7 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 def test_pgstac_migration_pins_match_the_latest_stable_runtime() -> None:
     """Keep local and cluster migrations on one reviewed pypgstac release."""
 
-    expected_package = "pypgstac[psycopg]==0.9.12"
+    expected_package = "pypgstac[psycopg]==0.10.0"
     for relative_path in ("map/docker-compose.yml", "map/k8s/postgis-pgstac.yaml"):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert expected_package in source

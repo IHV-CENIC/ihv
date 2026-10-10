@@ -1,0 +1,113 @@
+"""Keep migration maintenance independent of the changed SQL role."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import sys
+from types import ModuleType
+
+import pytest
+import yaml
+
+from map.scripts import pgstac_migrate
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def install_migration_double(
+    monkeypatch: pytest.MonkeyPatch, *, blocked: bool = False
+) -> list[str]:
+    """Model the upstream migration's changed role and logged maintenance failure."""
+    roles: list[str] = []
+
+    class Database:
+        def __init__(self, dsn: str = "") -> None:
+            self.dsn = dsn
+            self.role = "admin"
+            self.version = "0.10.0"
+
+        def __enter__(self) -> Database:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            pass
+
+        def run_queued(self) -> str:
+            roles.append(self.role)
+            if self.role != "admin" or blocked:
+                raise RuntimeError("maintenance cannot run")
+            return "complete"
+
+        def queue_length(self) -> int:
+            return int(blocked)
+
+    class Migration:
+        def __init__(self, database: Database) -> None:
+            self.database = database
+
+        def run_migration(self, target: str) -> str:
+            self.database.role = "ingest"
+            try:
+                self.database.run_queued()
+            except RuntimeError:
+                # Upstream logs this error after the schema commit.
+                pass
+            return target
+
+    db_module = ModuleType("pypgstac.db")
+    db_module.PgstacDB = Database  # type: ignore[attr-defined]
+    migrate_module = ModuleType("pypgstac.migrate")
+    migrate_module.Migrate = Migration  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "pypgstac.db", db_module)
+    monkeypatch.setitem(sys.modules, "pypgstac.migrate", migrate_module)
+    monkeypatch.setattr(pgstac_migrate, "version", lambda _: "0.10.0")
+    return roles
+
+
+def test_queue_runs_as_administrator_after_migration_changes_role(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A changed migration role cannot leak into either queue-maintenance call."""
+    roles = install_migration_double(monkeypatch)
+    pgstac_migrate.main()
+    assert roles == ["admin", "admin"]
+    assert '"queueLength": 0' in capsys.readouterr().out
+
+
+def test_logged_postcommit_queue_failure_cannot_report_success(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The final independent check surfaces maintenance errors logged by Migrate."""
+    install_migration_double(monkeypatch, blocked=True)
+    with pytest.raises(RuntimeError, match="maintenance cannot run"):
+        pgstac_migrate.main()
+
+
+def test_migration_rejects_unreviewed_package_version(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reject a mismatched tool before database work begins."""
+    roles = install_migration_double(monkeypatch)
+    monkeypatch.setattr(pgstac_migrate, "version", lambda _: "0.9.12")
+    with pytest.raises(RuntimeError, match="installed pypgstac package"):
+        pgstac_migrate.main()
+    assert roles == []
+
+
+def test_native_and_compose_migrations_share_the_maintained_source() -> None:
+    """Require exact mounted source and bounded migration execution in both recipes."""
+    objects = list(yaml.safe_load_all((ROOT / "map/k8s/postgis-pgstac.yaml").read_text()))
+    configmap = next(item for item in objects if item and item["kind"] == "ConfigMap")
+    assert (
+        configmap["data"]["migrate.py"] == (ROOT / "map/scripts/pgstac_migrate.py").read_text()
+    )
+    job = next(item for item in objects if item and item["kind"] == "Job")
+    assert job["spec"]["backoffLimit"] == 0
+    assert job["spec"]["activeDeadlineSeconds"] == 600
+    pod = job["spec"]["template"]["spec"]
+    assert pod["restartPolicy"] == "Never"
+    assert pod["volumes"][0]["configMap"]["name"] == configmap["metadata"]["name"]
+    assert "timeout 300 python /migration/migrate.py" in pod["containers"][0]["command"][-1]
+    compose = yaml.safe_load((ROOT / "map/docker-compose.yml").read_text())
+    migration = compose["services"]["pgstac-migrate"]
+    assert "./scripts/pgstac_migrate.py:/migration/migrate.py:ro" in migration["volumes"]
+    assert "timeout 300 python /migration/migrate.py" in migration["command"][-1]

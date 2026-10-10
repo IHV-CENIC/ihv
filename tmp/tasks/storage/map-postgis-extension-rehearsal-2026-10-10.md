@@ -87,3 +87,36 @@ Source, native receipts, SQL, and client checks are under
 `/tmp/ihv-postgis-extension-20261010/`. Retained starting evidence is under
 `/Users/josephording/Downloads/ihv-health-evidence/2026-10-10-map-postgis-stac-upgrade-preflight/`.
 See the [STAC qualification](map-stac-latest-qualification-2026-10-10.md).
+
+## Compressed copy disposition and local transfer
+
+The compressed copy terminates with exit 143 at 22:26:37 UTC, exactly its twenty-minute backup
+limit. Its last progress is 47 percent. No complete backup, verification, or restored database
+qualifies. The exact native UID and resource version guard normal deletion; absence is
+verified. No migration or consumer script runs.
+
+One new method places a disposable copy beside the existing East source. It connects to the
+guarded source Pod address while preserving the verified TLS service hostname. Client gzip
+compression replaces server gzip; streamed WAL therefore uses `pg_wal.tar.gz`. Both the
+required-file list and gzip extraction reflect that format. The backup limit is ten minutes.
+This changes transfer locality and compression ownership without claiming a failure cause. The
+source Pod, claims, controller, credentials, writer routing, and SQL remain unchanged. Full
+file and WAL verification must still precede startup and upgrade rehearsal.
+
+The colocated Pod is created at 2026-10-10 22:32:24 UTC with UID
+`fa4ecd13-685d-4f89-8fed-0da9ebc94c80`. Both reviews and server admission pass after the
+WAL-format correction. Fresh source UID, address, system ID, recovery state, PgSTAC version,
+default tablespaces, and absence of active backups pass before creation. One native watch and
+log follower retain the original run. Creation does not qualify recovery.
+
+## Colocated copy disposition
+
+The colocated copy also terminates with exit 143 at 22:42:30 UTC, exactly its ten-minute backup
+limit. It reports no complete backup, verification, or restored-server startup. Actual
+termination of every native container precedes normal UID and resource-version guarded
+deletion. Absence is verified. No migration runs, and no further bulk-copy retry is queued.
+
+The PostGIS update remains held for a complete recovery copy. The separate PgSTAC schema backup
+and migration can advance independently. They do not qualify recovery of the full Map, Dagster,
+and archive database. No node or service failure cause is inferred from these bounded copy
+results.

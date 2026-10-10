@@ -119,9 +119,14 @@ preflight sample and all 14 older-version metadata entries. Do not retry the unc
 older scan. Full current-body coverage, complete older-version body coverage, Central, update
 scheduling, and whole migration remain open.
 
-The full Job remains active and Ready at the saved native checkpoint under its original UID.
-This state does not qualify body readback. Preserve the original full Job and inspect it after
-other work. The final documentation lint passes.
+The saved active checkpoint is historical. The original Pod terminates with exit 1 at 21:57:24
+UTC; the same Job records `BackoffLimitExceeded` at 21:57:31 UTC. The native log ends with
+`ConnectionClosedError` during an exact-version East report read. No complete current-body
+proof or completion receipt qualifies. The cause remains unknown. Preserve the initial verified
+copy and preflight proof. Hold another full scan until a resumable readback method can retain
+completed version-pinned reads. Do not extend the deadline, restart the Job, or investigate
+nodes for this transient failure. Actual termination evidence is retained with the original Job
+and immutable ConfigMap. Full destination readback and the parent migration remain open.
 
 Verified private runtime evidence is retained under
 `/Users/josephording/Downloads/ihv-health-evidence/2026-10-10-east-report-readback-runtime`. It
