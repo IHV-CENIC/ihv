@@ -2,15 +2,21 @@
 
 ## Current gate
 
-One native logical capture is running. It uses the complete shared `ihv-cenic` database, not
-only the PostGIS update scope. Backup qualification and complete restore remain open. Do not
-restart the capture after an observation timeout. Inspect the same Job and its native result.
+The native capture is terminal with exit one. Its complete directory dump finishes after 701.4
+seconds. Full row verification fails after 1,302.5 seconds with `QueryCanceled` and
+`canceling statement due to statement timeout`. The container terminates at
+`2026-10-11T06:56:06Z`. The Job reports `Failed` with `BackoffLimitExceeded`.
 
 Job `map-complete-logical-local-20261010` has UID `dacae950-3189-46fd-b376-487b49b6b6ad`. Pod
-`map-complete-logical-local-20261010-w7lcz` has UID `95ac3140-1c47-4f44-8030-cf4472b89def`. Its
-container is running on `exp-19-12.sdsc.optiputer.net`. The Job has a 55-minute deadline and
-zero retries. The capture controller has a 50-minute deadline. The directory dump has a
-20-minute deadline.
+`map-complete-logical-local-20261010-w7lcz` has UID `95ac3140-1c47-4f44-8030-cf4472b89def`.
+Zero retries prevent an unchanged repeat. Encryption, archive publication, and exact-version
+readback do not start. The completed dump remains unqualified Pod-local scratch. No complete
+retained backup or restore qualifies. The source connection closes through the failure path.
+
+Fresh host guards pass after failure. The original primary Pod UID and IP, both source PVC
+identities and specifications, and both database Services remain unchanged. Hold another
+capture until the full verification method changes. Do not extend the timeout or repeat this
+attempt unchanged.
 
 ## Complete capture scope
 
@@ -77,11 +83,38 @@ script SHA-256 is `af04cd313d56b8b5c78eb63e320b5ed2566d04286ac19681ef60d28178011
 admitted manifest SHA-256 is
 `9d42cbd6b2362bb60b10f1565a35ca97afb06b47dd90e8e0b5e49c6cbc94d348`.
 
+## Snapshot coverage correction
+
+The audit filter `nspname NOT LIKE 'pg_%'` also matches `pgstac`. The complete dump includes
+PgSTAC, but the initial source audit omits its metadata and fingerprints. A read-only
+supplement imports the same live snapshot, `00000003-00006FA8-1`, before the capture fails. It
+captures all 24 PgSTAC stored tables and 458 rows. The complete inventory has 107 stored
+tables. The supplement changes only owned scratch metadata. It makes no source writes.
+
+A future capture must use an exact system-schema prefix filter and cover all 107 tables. The
+base audit's 83 tables alone do not qualify complete parity. Supplement completion does not
+qualify the failed overall capture. A bounded streaming method with local ordering is a
+candidate for replacing the timed-out database sort. That method remains unimplemented.
+
+## Scratch cleanup and evidence
+
+Normal UID and resourceVersion guarded deletion removes the earlier failed CSI Job and its Pod,
+both completed preflight Pods, and the unused 40 GiB scratch claim. The claim UID is
+`4ac989c3-9c67-460e-8beb-d2568d17d75b`. Both CSI containers fail their first directory write,
+before any database connection. Absence checks confirm the deleted Job, its children, both
+preflights, and scratch claim. Source claims and the terminal local-capture Job stay separate.
+
+Private terminal evidence is retained at
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-10-map-complete-logical/terminal/`.
+It contains terminal native status, logs, source guards, supplement controls and receipt, and
+guarded cleanup responses. The earlier publication records launch controls only.
+
 ## Remaining acceptance
 
-First inspect the same Job's terminal result and exact-version retention proof. Verify the
-final host source guards. Then restore solely from the retained encrypted backup. Compare all
-stored tables, large objects, schemas, owners, grants, settings, and consumer data with the
-source capture. Qualify native Map, Dagster, authentication, and archived ChirpStack behavior.
-Keep the TODO open until these gates pass. Regional promotion and writer fencing retain their
-separate requirements.
+Qualify a changed bounded verification method before another capture. Preserve every consumer
+schema and the full 107-table inventory. Retain an encrypted complete backup with private,
+exact-version readback and final source identity guards. Restore solely from that retained
+backup. Compare all stored tables, large objects, schemas, owners, grants, settings, and
+consumer data with the source capture. Qualify native Map, Dagster, authentication, and
+archived ChirpStack behavior. Keep the TODO open until these gates pass. Regional promotion and
+writer fencing retain their separate requirements.

@@ -2,6 +2,12 @@
 
 ## 2026-10-10
 
+- Stop the complete Map capture after its row-verification query timeout. Record exit one and
+  unchanged source identities. Capture missing PgSTAC audit coverage from the same snapshot.
+  Remove unused scratch resources with identity guards. Hold another capture until verification
+  changes. No retained backup or complete restore qualifies. See the
+  [recovery record](tmp/tasks/storage/map-complete-logical-recovery-2026-10-10.md).
+
 - Start one bounded native logical capture of the complete shared Map database. Preserve all
   consumer scopes and existing credentials. Verify the native transport and local-scratch
   preflight. Keep complete backup retention, restore, parity, and consumer acceptance open. See

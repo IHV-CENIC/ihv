@@ -49,9 +49,11 @@ restore does not qualify this gate.
 
 The bounded
 [logical capture record](../tmp/tasks/storage/map-complete-logical-recovery-2026-10-10.md)
-tracks the native attempt and its remaining acceptance. It uses existing namespace Secrets and
-private versioned East storage. Complete backup retention and restore remain unqualified.
-Regional promotion and writer fencing remain separate.
+records the terminal native attempt and its remaining acceptance. The directory dump finishes,
+but row verification times out before encryption or East publication. No complete backup
+qualifies. Hold another capture until the verification method changes. Use existing namespace
+Secrets and include all 107 stored tables. Complete restore remains unqualified. Regional
+promotion and writer fencing remain separate.
 
 ## TLS prerequisites
 
