@@ -2,6 +2,11 @@
 
 ## 2026-10-11
 
+- Retain the complete Map backup with explicit state for all 42 sequences. Qualify native
+  sequence replay, full East ciphertext readback, and decryption. Keep isolated table and
+  application recovery open. See the
+  [record](tmp/tasks/storage/map-sequence-complete-recovery-2026-10-11.md).
+
 - Qualify complete Map source verification and retain the encrypted 107-table backup in East.
   Verify every retained artifact and complete restore catalog parity. Keep destination data and
   consumer checks open after identifying 16 missing sequence values. Remove all seven stopped

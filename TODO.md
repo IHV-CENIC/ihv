@@ -259,14 +259,16 @@ current service blocker.
         readers. Preserve the maintained fingerprint format and all duplicate rows.
   - [x] Retain the encrypted 107-table logical backup in East. Verify its exact private
         version, full ciphertext, decryption, and all 125 manifest artifacts.
-  - [ ] Finish isolated destination parity and consumer checks. Native replay and exact catalog
-        parity pass after qualified bootstrap and setting corrections. The third restore fails
-        at sequence verification: its dump contains 26 of 42 catalog sequence values.
-        Explicitly capture all sequence values, including the 16 missing Tiger entries, before
-        another replay. Full table parity, globals comparison, and application checks remain
-        unqualified. All seven temporary fixtures are absent. Production, all 56 claims, and
-        both source Services remain unchanged. See the
-        [bounded recovery record](tmp/tasks/storage/map-complete-parallel-recovery-2026-10-11.md).
+  - [x] Capture all 42 sequence values, including the 16 Tiger values omitted by the native
+        dump. Qualify explicit destination state replay and retain the new complete backup.
+  - [ ] Finish isolated destination parity and consumer checks. The changed capture passes all
+        107 table checks, all 42 explicit sequence reads, and private East retention. Its
+        original isolated restore is running. Full table parity, globals comparison,
+        application checks, and terminal evidence remain unqualified. Production, all 56
+        claims, and both source Services remain unchanged. See the
+        [sequence recovery record](tmp/tasks/storage/map-sequence-complete-recovery-2026-10-11.md)
+        and
+        [earlier recovery record](tmp/tasks/storage/map-complete-parallel-recovery-2026-10-11.md).
         Keep regional promotion and writer fencing in the existing regional failover task.
 
 ### Cleanup and Recovery
