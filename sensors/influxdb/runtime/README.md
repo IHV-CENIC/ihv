@@ -370,10 +370,12 @@ Only the scoped node exclusion changed. This proves a new backup and readback, n
 application-data recovery. See the
 [October 2 recovery record](../../../k8s/monitoring/incidents/2026-10-02-west-service-recovery.md).
 
-Central schedules were suspended during user-reported maintenance. October 10 checks qualify
-Central metadata storage, a fresh snapshot, and isolated metadata startup. The daily
-full-backup schedule stays suspended while a separate staged backup receives readback and
-full-data restore qualification. No administrator operation is required for this split.
+Central schedules were suspended during user-reported maintenance. October 10 qualification
+verifies a full restore and all 87 captured-prefix comparison windows. The daily full-backup
+schedule is resumed after verified evidence capture and historical preservation. Historical
+full backups remain outside retention at `historical-full-preserved-20261010` on the Central
+claim. Keep that directory intact. See the
+[full-backup qualification record](../../../tmp/tasks/storage/influx-central-full-qualification-2026-10-10.md).
 
 The full-backup split was deployed on September 14 with tenant permissions. The West test
 completed in about six minutes during Central maintenance. It published `2026-09-14T232151Z`:
@@ -772,7 +774,8 @@ The existing Central claim passes real application reads on its original pinned 
 snapshot, independent content check, and isolated metadata restore pass. The three metadata
 schedules resume after validation and review. Their claim, node pin, images, credentials,
 resources, schedules, retention, and alert thresholds stay unchanged. The full-backup schedule
-remains suspended.
+stayed suspended during these metadata checks. Its separate full-data qualification and
+resumption appear below.
 
 The snapshot has a 900-second delayed-start window. The check has a 1,800-second window. These
 cover one schedule interval each and bound missed-start counting after the long suspension.
@@ -788,9 +791,10 @@ Do not activate an old credential from a historical restore.
 The isolated metadata drill reports recovered object counts and startup. It does not establish
 complete metadata identity parity, time-series recovery, production outage behavior, or
 unavailable-writer fencing. The separate full-backup qualification uses
-`qualification-full-20261010/full` on the same Central claim. Its readback and full-data
-restore must pass before resuming the daily full-backup schedule. Existing full backups stay
-intact.
+`qualification-full-20261010/full` on the same Central claim. Its readback and complete
+captured-prefix comparison pass. Historical full backups remain intact outside daily retention,
+and the daily full-backup schedule is resumed. These results do not prove a future scheduled
+backup or regional promotion readiness.
 
 See the
 [qualification record](../../../tmp/tasks/storage/influx-central-metadata-recovery-2026-10-10.md)

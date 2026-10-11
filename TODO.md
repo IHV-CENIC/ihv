@@ -1,6 +1,5 @@
 <!-- working-on: Qualify reference PDF extraction coverage after the October 8 checkpoint recovery. -->
 <!-- working-on: Add independent regional copies of CVAT cloud files and qualify coordinated recovery. -->
-<!-- working-on: Qualify the staged Central full backup before resuming its daily schedule. -->
 <!-- working-on: Complete ChirpStack regional recovery proof. -->
 <!-- working-on: Prove Qdrant and MCP recovery routing through East and return to West. -->
 <!-- working-on: Add independent regional copies of CVAT cloud files and qualify coordinated recovery. -->
@@ -423,23 +422,14 @@ current service blocker.
       Original requirements and evidence remain in the
       [closeout record](tmp/tasks/storage/recovery/backlog-closeout-2026-10-10.md).
 
-- [/] Qualify the staged Central full backup before resuming its daily schedule. Preserve the
-  existing full subtree. Job `influx-central-full-backup-20261010`, UID
-  `6676ef1c-5416-42e2-8aed-3f346c010882`, writes only to `qualification-full-20261010/full` on
-  the existing Central claim. The Job completes at 11:24:52 UTC and retains 15 removed-shard
-  warnings. All warnings match empty manifest shard groups. Independent readback verifies all
-  92 files, including every referenced shard. Require full-data restore and query parity. Keep
-  the daily Central full-backup CronJob suspended. Metadata startup does not close this gate.
-  The isolated restore Job is launched with a one-hour deadline and zero retries. Its UID is
-  `92ae6ddb-2573-4560-99b4-554f71dc054d`. Its restore container exits 1 because the full CLI
-  inherits organization scope. A configuration correction passes syntax and server admission.
-  Preserve the original attempt and wait for its terminal evidence before corrected execution.
-  The corrected same-UID attempt reaches its fixed comparison deadline. All 37 completed
-  windows match, but complete parity remains open. All 78 raw evidence files pass recovered
-  hash and size checks. No replacement restore starts. Preserve historical full backups and
-  keep the daily schedule held. The October 4 West valid-data parity checks remain complete.
-  See the
-  [qualification record](tmp/tasks/storage/influx-central-full-qualification-2026-10-10.md).
+- [x] Qualify the staged Central full backup and resume its daily schedule. Native full restore
+      completes, and all 87 captured-prefix windows match across four buckets. Preserve all 102
+      new evidence files on the existing claim and verify all 174 CSV receipts on the host.
+      Preserve 1,214 historical files outside retention with complete inventory and inode
+      parity. Guarded readback confirms only the original Central CronJob's suspend flag
+      changes to false. The claim identity and specification remain unchanged. No future
+      scheduled outcome is claimed. See the
+      [qualification record](tmp/tasks/storage/influx-central-full-qualification-2026-10-10.md).
 
 - [x] Qualify the media-report queue's next successful S3 lock-prefix read. Eighteen natural
       evaluations complete after the retained S3 timeouts. The latest reports zero admissions

@@ -1,6 +1,13 @@
 # Central Influx full-backup qualification
 
-## Scope and current result
+## Current closeout result
+
+The native full restore and all 87 captured-prefix windows pass. Complete native and host proof
+is verified. All historical full backups are preserved outside retention. Guarded readback
+confirms that the Central daily schedule is resumed. The original claim identity and
+specification remain unchanged. Earlier attempts and partial evidence remain below.
+
+## Original attempt result
 
 The staged backup and independent readback remain successful under their original Job UIDs. The
 archive contains 92 files and all 89 referenced shards. Every gzip stream completes. All 15
@@ -134,3 +141,75 @@ The parent export receipt records 827,143,730 bytes and `comparisonVerified: fal
 full preservation and guarded daily resumption remain open. Keep the daily schedule suspended.
 Retained windows can inform a bounded remaining-range plan. Do not repeat the completed
 full-history reads or diagnose infrastructure without a concrete current failure.
+
+## Complete captured-prefix qualification
+
+The bounded continuation reuses the 37 verified comparison windows. It compares only the
+remaining 50 windows, across all four captured buckets. The full restore clears inherited
+organization and bucket scope for that command. Explicit fork workers correct the inline Python
+multiprocessing import failure before any new comparison starts.
+
+The second continuation matches all 87 windows, but its evidence transfer fails. Its handoff
+expires before verified host publication. Preserve that failed attempt and its partial files.
+It does not qualify the backup by itself. The final continuation publishes its complete proof
+on the existing Central claim before either container exits.
+
+The final Job is `influx-central-full-remaining-v3-20261010`. Its UID is
+`3558bb7e-6b57-484e-935c-895e8d5a8b7d`. Its Pod UID is `96d98520-07d8-4f31-a02c-b014b5c719c0`.
+Both restore and comparison containers exit zero. The Job completes within its one-hour
+deadline, with zero retries. All 87 captured-prefix windows match, with no missing rows, extra
+rows, or conflicting identities.
+
+Every comparison retains timestamps, measurements, fields, native value types, values, and all
+tags. The existing DS18B20 `327.6` sentinel exclusion remains the only exclusion. The 37 reused
+windows and their 74 compressed CSV receipts match the earlier verified proof. The other 50
+windows retain 100 new CSV files. New live writes beyond each captured boundary remain outside
+this snapshot comparison.
+
+The native publication contains 102 files: 100 CSV files, the complete report, and the
+historical inventory. Every file passes hash, length, and readback checks before atomic
+publication at `/snapshots/qualification-evidence-20261010-v3`. A separate read-only reader
+exposes only these known files on Pod loopback. The host export verifies all 102 files and all
+174 CSV receipts before private publication. Its hard deadline is ten minutes.
+
+Verified host proof:
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-10-influx-central-full-qualified`.
+The reader is released only after host publication and a fresh check of its Pod UID. The first
+reader cannot schedule because its fixture omits the existing reservation toleration. A guarded
+correction copies exactly the successful restore Job's placement setting. The corrected reader
+schedules on the same node and completes with exit zero. Admission warns about its memory
+limit/request ratio. The preservation fixture uses equal memory requests and limits before
+submission. Neither qualification nor evidence transfer changes the production database or
+staged backup.
+
+## Historical preservation and daily resumption
+
+A separate guarded Job preserves the original full-backup subtree outside daily retention. It
+verifies all 1,214 files and 3,130,667,856 bytes before an atomic rename with no replacement.
+The preserved path is `/snapshots/historical-full-preserved-20261010`. Before and after
+inventories match for every hash, length, mode, owner, and modification time. The directory
+inode remains the same. No historical backup is deleted.
+
+The inventory SHA-256 is `228d74fb2a6afde662b632cf7b3eada8b9a6308f7d722c25d5e229a6fa57d788`.
+Preservation requires native qualification, verified host proof, and no active claim writer.
+The original claim UID and specification remain unchanged. The preservation Job completes with
+exit zero before the daily schedule can resume.
+
+The first host terminal watch expires before Job completion. A final 60-second watch captures
+the same successful Job. No replacement preservation Job runs.
+
+The guarded update tests the daily CronJob UID, resource version, and suspended state. Only
+`spec.suspend` changes from true to false. Fresh readback confirms that exact change for UID
+`2be621dc-860a-414b-aa4f-49086911aeed`. The maintained manifest matches the live state. West
+backup scheduling remains unchanged. This closes staged full-backup qualification, historical
+preservation, and daily resumption.
+
+A future scheduled backup is not part of this completed snapshot comparison. No new natural
+backup outcome is claimed. Existing regional fencing and promotion tasks remain separate.
+
+## Closeout validation
+
+The maintained full-backup isolation and atomic publication tests pass. Repository lint and
+both review axes clear the owned manifest and records. Native evidence proves restore,
+comparison, publication, and preservation success. Readback proves daily resumption. The
+original failed attempts and all partial proof remain available for audit.

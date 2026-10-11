@@ -2,6 +2,12 @@
 
 ## 2026-10-10
 
+- Qualify the Central full backup against all 87 captured-prefix windows. Verify complete raw
+  evidence, preserve all 1,214 historical full-backup files outside retention, and resume the
+  original daily schedule with guarded readback. Keep claim identity, source, and retention
+  unchanged. See the
+  [qualification record](tmp/tasks/storage/influx-central-full-qualification-2026-10-10.md).
+
 - Record the bounded reference-extraction publication blocker. The corrected native publisher
   reaches its deadline, and the tag remains absent. Preserve prepared acceptance and recovery
   controls. No production index changes. See the

@@ -178,4 +178,4 @@ items:
                 kubernetes.io/hostname: nrp-c16.nysernet.org
       schedule: 47 3 * * *
       successfulJobsHistoryLimit: 3
-      suspend: true
+      suspend: false
