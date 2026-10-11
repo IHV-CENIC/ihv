@@ -89,3 +89,15 @@ def test_replica_alerts_detect_actual_failure_scenarios(tmp_path, scenario, aler
         ["promtool", "test", "rules", str(replay)], capture_output=True, text=True, timeout=30
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_replica_alerts_have_selector_and_notification_scope_labels():
+    """Rules carry labels required for cluster selection and IHV notification scope."""
+    doc = yaml.safe_load(Path("yolo/k8s/cvat-postgres-regional-alerts.yaml").read_text())
+    assert doc["metadata"]["labels"]["prometheus"] == "k8s"
+    assert doc["metadata"]["labels"]["role"] == "alert-rules"
+    assert all(
+        rule["labels"]["team"] == "ihv"
+        for group in doc["spec"]["groups"]
+        for rule in group["rules"]
+    )

@@ -5,6 +5,7 @@ metadata:
   namespace: ihv-cenic
   labels:
     prometheus: k8s
+    role: alert-rules
     app.kubernetes.io/part-of: ihv-observability
 spec:
   groups:
@@ -21,6 +22,7 @@ spec:
           for: 5m
           labels:
             severity: warning
+            team: ihv
             runbook: ihv-monitoring
           annotations:
             summary: CVAT replica cannot be checked
@@ -35,6 +37,7 @@ spec:
           for: 5m
           labels:
             severity: warning
+            team: ihv
             runbook: ihv-monitoring
           annotations:
             summary: CVAT replica lag exceeds five minutes
@@ -49,6 +52,7 @@ spec:
           for: 3m
           labels:
             severity: warning
+            team: ihv
             runbook: ihv-monitoring
           annotations:
             summary: CVAT replica has no WAL receiver
@@ -61,6 +65,7 @@ spec:
           for: 1m
           labels:
             severity: warning
+            team: ihv
             runbook: ihv-monitoring
           annotations:
             summary: CVAT standby unexpectedly became a writer
@@ -73,6 +78,7 @@ spec:
           for: 3m
           labels:
             severity: warning
+            team: ihv
             runbook: ihv-monitoring
           annotations:
             summary: CVAT replica metrics collection failed
@@ -99,3 +105,4 @@ spec:
           labels:
             runbook: ihv-monitoring
             severity: warning
+            team: ihv

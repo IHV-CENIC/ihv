@@ -281,10 +281,28 @@ PostgreSQL 15. It checks the database system identifier and writer state before 
 passwordless login with only `pg_monitor` membership. It rejects an existing role that does not
 match its ownership and privilege contract. Four isolated role tests passed on PostgreSQL 18,
 including both maintained role scripts. The PostgreSQL 15 catalog shape was checked live. The
-CVAT script has not been applied to the source yet.
+CVAT script was applied on October 10; see the deployed monitoring result below.
 
 The monitoring manifest exposes each regional exporter through a Service and ServiceMonitor.
 The alert rules cover unavailable replicas, lag, a stopped receiver, an unexpected writer,
 missing database metrics, and exporter errors. Seven Prometheus replay scenarios passed. These
-rules are prepared but not enabled. Verify actual metrics after the role reaches both replicas,
-then deploy and confirm Prometheus adoption. The source TLS monitor remains separate.
+rules were enabled on October 10 after both replicas exposed healthy metrics. Verify actual
+metrics after the role reaches both replicas, then deploy and confirm Prometheus adoption. The
+source TLS monitor remains separate.
+
+## Regional monitoring deployed: October 10
+
+The guarded SQL applies to the same West source system identifier `7657647166455345207`. The
+passwordless `cnpg_metrics_exporter` role has only the maintained `pg_monitor` contract. Both
+original replicas replay the role change. West remains writable; East and Pacific remain in
+recovery. All three original Pod identities match.
+
+Both metrics Services and the ServiceMonitor are deployed. Fresh Prometheus reads show two
+successful scrapes, zero exporter errors, active WAL receivers, zero lag, and WAL size metrics.
+The alert manifest now carries the required `role: alert-rules` selector and `team: ihv`
+notification label. All six expressions evaluate empty before activation. Prometheus then loads
+all six alerts with healthy, inactive evaluations. No production failure is injected.
+
+The [monitoring closeout](../tmp/tasks/storage/recovery/cvat-monitoring-closeout-2026-10-10.md)
+retains execution and validation evidence. Sustained outages, reseeding, unreachable-writer
+fencing, application routing, and coordinated failover remain separate recovery gates.

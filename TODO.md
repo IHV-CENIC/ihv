@@ -223,13 +223,15 @@ current service blocker.
   [readback record](tmp/tasks/storage/regional-s3-report-readback-2026-10-10.md).
 
 - [/] Add independent regional copies for the active CVAT database. West source TLS and
-  independent East/Pacific copies passed parity, authenticated access, read-only rejection, and
-  bounded-retention checks. Keep West as the sole writer and preserve source claims. Remaining:
-  deploy the restricted `cnpg_metrics_exporter` role on West, verify replicated metrics, then
-  enable and verify prepared alerts and recovery tests. Role tests and seven alert replay
-  scenarios passed. Deployment remains paused behind core sensor and Dagster recovery. The TLS
-  overlay targets the initialized source; fresh bootstrap with those rules fails before
-  password assignment. See [CVAT replication](storage/cvat-postgres-regional-replication.md).
+  independent East/Pacific copies pass initial parity, authenticated access, read-only
+  rejection, and bounded-retention checks. Replica monitoring is deployed. The restricted
+  passwordless role reaches both replicas. Prometheus scrapes both targets with zero exporter
+  errors, active receivers, and zero lag. All six regional alerts are loaded, healthy, and
+  inactive. Keep West as the sole writer and preserve source claims. Remaining: sustained
+  outage, reseed, and coordinated recovery tests. The TLS overlay targets the initialized
+  source; fresh bootstrap with those rules fails before password assignment. See
+  [CVAT replication](storage/cvat-postgres-regional-replication.md) and the
+  [monitoring closeout](tmp/tasks/storage/recovery/cvat-monitoring-closeout-2026-10-10.md).
 
 - [ ] Update CVAT PostgreSQL patch releases and assess a PostgreSQL 18 migration after sensor
       and Dagster stabilization. The existing source and physical replicas use 15.2. Test

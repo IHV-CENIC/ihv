@@ -2,6 +2,11 @@
 
 ## 2026-10-10
 
+- Deploy CVAT regional database monitoring. The restricted role reaches both replicas, and
+  Prometheus loads six healthy alerts. Add the required rule selector and email scope labels.
+  Recovery drills remain open. See the
+  [closeout](tmp/tasks/storage/recovery/cvat-monitoring-closeout-2026-10-10.md).
+
 - Reduce the active TODO backlog from 26 to 20 rows. Retire three inactive follow-ups and
   consolidate duplicate cleanup and recovery requirements. Preserve incomplete migrations,
   claims, fences, and all original requirements. See the
