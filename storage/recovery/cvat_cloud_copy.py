@@ -224,6 +224,88 @@ def copy_inventory(
     }
 
 
+def publish_bundle(
+    destination: Any, archive: Path, capture: dict[str, Any], receipt: dict[str, Any]
+) -> dict[str, Any]:
+    """Verify the cloud receipt before publishing its matching encrypted recovery bundle."""
+    if (
+        destination.meta.endpoint_url != "https://s3-east.nrp-nautilus.io"
+        or receipt.get("destinationEndpoint") != destination.meta.endpoint_url
+        or receipt.get("region") != "east"
+        or receipt.get("sourceEndpoint") != "https://s3-west.nrp-nautilus.io"
+        or receipt.get("bucket") != BUCKET
+        or receipt.get("applicationRestoreQualified") is not False
+        or capture.get("sourceUnchanged") is not True
+        or capture.get("applicationRestoreQualified") is not False
+    ):
+        raise ValueError("Unexpected coordinated recovery destination or qualification")
+    rows = receipt["objects"]
+    validate_inventory(rows)
+    if capture["cloudObjects"] != len(rows) or capture["cloudBytes"] != sum(
+        row["bytes"] for row in rows
+    ):
+        raise ValueError("Cloud receipt differs from the coordinated capture")
+    source_rows = [
+        {k: row[k] for k in ["key", "versionId", "bytes", "sha256"]} for row in rows
+    ]
+    inventory_hash = hashlib.sha256(
+        json.dumps(source_rows, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    if capture.get("cloudInventorySha256") != inventory_hash:
+        raise ValueError("Cloud versions differ from the coordinated capture")
+    payload = json.dumps(
+        {
+            k: v
+            for k, v in receipt.items()
+            if k not in {"receiptKey", "receiptVersionId", "receiptSha256"}
+        },
+        sort_keys=True,
+    ).encode()
+    checksum = hashlib.sha256(payload).hexdigest()
+    if receipt["receiptKey"] != PREFIX + "receipts/" + checksum + ".json":
+        raise ValueError("Unexpected cloud receipt content identity")
+    if receipt["receiptSha256"] != checksum:
+        raise ValueError("Cloud receipt hash differs")
+    read_verified(
+        destination, receipt["receiptKey"], receipt["receiptVersionId"], len(payload), checksum
+    )
+    private_version(destination, receipt["receiptKey"], receipt["receiptVersionId"])
+    size = archive.stat().st_size
+    if not 0 < size <= 260 * 1024 * 1024:
+        raise ValueError("Recovery bundle exceeds its byte limit")
+    with archive.open("rb") as body:
+        if body.read(22) != b"age-encryption.org/v1\n":
+            raise ValueError("Recovery bundle is not age ciphertext")
+        body.seek(0)
+        checksum = hashlib.file_digest(body, "sha256").hexdigest()
+        body.seek(0)
+        key = PREFIX + "objects/" + checksum
+        version = _publish_private(destination, key, body, size, checksum)
+    result = {
+        **capture,
+        "kind": "coordinated-cvat-recovery",
+        "region": "east",
+        "cloudReceiptKey": receipt["receiptKey"],
+        "cloudReceiptVersionId": receipt["receiptVersionId"],
+        "cloudReceiptSha256": receipt["receiptSha256"],
+        "bundleKey": key,
+        "bundleVersionId": version,
+        "bundleBytes": size,
+        "bundleSha256": checksum,
+        "retention": "preserve all exact versions; no pruning",
+    }
+    payload = json.dumps(result, sort_keys=True).encode()
+    checksum = hashlib.sha256(payload).hexdigest()
+    key = PREFIX + "receipts/" + checksum + ".json"
+    version = _publish_private(destination, key, payload, len(payload), checksum)
+    return {
+        **result,
+        "receiptKey": key,
+        "receiptVersionId": version,
+        "receiptSha256": checksum,
+    }
+
+
 def main() -> None:
     """Run the bounded copy using the workstation's existing S3 credentials."""
     import boto3

@@ -89,7 +89,15 @@ current service blocker.
   qualifies. Independent readback does not run. Preserve partial versions and hold another
   Central attempt until a concrete transfer or service change. See the
   [write reconciliation](tmp/tasks/storage/recovery/cvat-central-write-reconciliation-2026-10-10.md)
-  and [Central continuation](tmp/tasks/storage/recovery/cvat-central-copy-2026-10-10.md).
+  and [Central continuation](tmp/tasks/storage/recovery/cvat-central-copy-2026-10-10.md). A
+  recurring East capture now runs daily at 06:47 UTC. Its original native Job completes.
+  Independent readback verifies all 217 cloud versions and the encrypted matching bundle.
+  Disposable restore matches all 69 tables, roles, sequences, and 25 backend files. Guarded
+  readback proves schedule enablement. Shared monitoring is loaded and healthy. All 52 current
+  namespace claims and original CVAT controllers, Services, and schedules match. The fixture is
+  absent. The first natural run and application drill for this point remain open. Central
+  remains on hold. See the
+  [recurring capture](tmp/tasks/storage/recovery/cvat-recurring-capture-2026-10-11.md).
   Preserve source objects and production references. See the
   [cloud recovery record](tmp/tasks/storage/recovery/cvat-cloud-recovery-2026-10-09.md).
 

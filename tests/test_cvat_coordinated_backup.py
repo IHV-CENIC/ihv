@@ -1,0 +1,140 @@
+"""Reject mismatched database, backend, or cloud inputs before recovery publication."""
+
+from io import BytesIO
+from contextlib import nullcontext
+from pathlib import Path
+from types import SimpleNamespace
+import json
+
+import pytest
+import yaml
+
+from storage.recovery import cvat_coordinated_backup as backup
+
+
+@pytest.mark.parametrize(
+    "fault", ["LLEN", "rq:wip:", "rq:scheduled:", "rq:deferred:", "registry", "name"]
+)
+def test_idle_gate_rejects_pending_work_and_changed_queue_registry(monkeypatch, fault):
+    connection = SimpleNamespace(
+        settimeout=lambda seconds: None, makefile=lambda mode: nullcontext(object())
+    )
+    monkeypatch.setattr(
+        backup.socket, "create_connection", lambda *args, **kwargs: nullcontext(connection)
+    )
+    monkeypatch.setenv("CVAT_REDIS_INMEM_PASSWORD", "synthetic")
+
+    def command(stream, operation, *arguments):
+        if operation == "AUTH":
+            return "OK"
+        if operation == "SCARD":
+            return len(backup.QUEUE_NAMES) + int(fault == "registry")
+        if operation == "SISMEMBER":
+            return int(fault != "name")
+        return int(operation == fault or arguments[0].startswith(fault))
+
+    monkeypatch.setattr(backup, "_redis_command", command)
+    with pytest.raises(ValueError):
+        backup.require_idle()
+
+
+class Source:
+    def __init__(self, fault=None):
+        self.fault = fault
+
+    def head_object(self, **request):
+        return {"VersionId": "v1", "ContentLength": 3}
+
+    def get_object(self, **request):
+        return {
+            "VersionId": "wrong" if self.fault == "version" else "v1",
+            "Body": BytesIO(
+                b"ab" if self.fault == "short" else b"abcd" if self.fault == "long" else b"abc"
+            ),
+        }
+
+
+@pytest.mark.parametrize("fault", ["version", "short", "long"])
+def test_pin_versions_rejects_wrong_or_incomplete_bodies(fault):
+    with pytest.raises(ValueError):
+        backup.pin_versions(Source(fault), ["_cvat/frame.png"])
+
+
+def test_capture_detects_backend_write_and_revert(tmp_path):
+    """Equal bytes and restored modification times do not hide a changed inode."""
+    source = tmp_path / "source"
+    source.mkdir()
+    for name in backup.backend.ROOTS:
+        (source / name).mkdir()
+    file = source / "data/frame.png"
+    file.write_bytes(b"abc")
+    before = backup.backend_state(source)
+    replacement = file.with_suffix(".new")
+    replacement.write_bytes(b"abc")
+    replacement.replace(file)
+    import os
+
+    for row, _, _ in reversed(before):
+        os.utime(source / row["path"], ns=(row["mtime_ns"], row["mtime_ns"]))
+    assert backup.backend.inventory(source) == [row[0] for row in before]
+    assert backup.backend_state(source) != before
+
+
+@pytest.mark.parametrize("fault", ["database", "backend", "cloud"])
+def test_run_cannot_publish_after_a_capture_change(tmp_path, monkeypatch, fault):
+    """The actual orchestration stops before copy or completion-receipt publication."""
+    state = {"tables": [{"table": "engine_task", "sha256": "before"}]}
+    snapshots = iter(
+        [
+            (state, ["_cvat/a"], "1"),
+            (state, ["_cvat/a"], "2"),
+            ({"tables": []} if fault == "database" else state, ["_cvat/a"], "3"),
+        ]
+    )
+    monkeypatch.setattr(backup, "_snapshot", lambda connection: next(snapshots))
+    monkeypatch.setattr(backup, "require_idle", lambda: None)
+    monkeypatch.setattr(
+        backup.psycopg2,
+        "connect",
+        lambda **kw: SimpleNamespace(rollback=lambda: None, close=lambda: None),
+    )
+    versions = [{"key": "_cvat/a", "versionId": "v1", "bytes": 3, "sha256": "a" * 64}]
+    monkeypatch.setattr(backup, "pin_versions", lambda *args: versions)
+    file_states = iter([[1], [2] if fault == "backend" else [1]])
+    monkeypatch.setattr(backup, "backend_state", lambda *args: next(file_states))
+    monkeypatch.setattr(
+        backup.backend, "capture", lambda source, dest: dest.write_bytes(b"abc")
+    )
+    monkeypatch.setattr(
+        backup.subprocess,
+        "run",
+        lambda command, **kwargs: kwargs["stdout"].write(b"native dump"),
+    )
+    source = Source()
+    if fault == "cloud":
+        source.head_object = lambda **kw: {"VersionId": "v2", "ContentLength": 3}
+    monkeypatch.setattr(
+        backup.cloud,
+        "copy_inventory",
+        lambda *args: pytest.fail("Changed capture attempted publication"),
+    )
+    with pytest.raises(ValueError, match="changed"):
+        backup.run(tmp_path, source, object(), tmp_path)
+
+
+def test_manifest_keeps_source_readonly_and_credentials_projected():
+    root = Path(__file__).resolve().parents[1]
+    job = yaml.safe_load((root / "storage/k8s/cvat-coordinated-backup.yaml").read_text())
+    assert job["spec"]["suspend"]
+    template = job["spec"]["jobTemplate"]["spec"]
+    assert template["activeDeadlineSeconds"] == 1200 and template["backoffLimit"] == 0
+    pod = template["template"]["spec"]
+    assert not pod["automountServiceAccountToken"]
+    source = next(v for v in pod["volumes"] if v["name"] == "source")
+    assert source["persistentVolumeClaim"]["readOnly"]
+    ca = next(v for v in pod["volumes"] if v["name"] == "postgres-ca")
+    assert ca["secret"]["items"] == [{"key": "ca.crt", "path": "ca.crt"}]
+    env = {item["name"]: item for item in pod["containers"][0]["env"]}
+    assert env["PGSSLMODE"]["value"] == "verify-full"
+    assert env["PGPASSWORD"]["valueFrom"]["secretKeyRef"]["name"] == "cvat-postgres-secret"
+    assert "identity" not in json.dumps(pod).lower()

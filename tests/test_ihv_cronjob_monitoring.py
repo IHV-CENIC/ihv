@@ -20,6 +20,7 @@ EXPECTED_CRONJOBS = {
     "cvat-backend-backup-west",
     "cvat-backend-backup-central",
     "cvat-backend-backup-east",
+    "cvat-coordinated-backup-east",
     "cvat-postgres-tls-health",
     "dagster-webdav-restart",
     "direct-odm-state-backup-s3",
@@ -157,6 +158,7 @@ def test_east_archive_copy_has_independent_freshness_alert() -> None:
         "cvat-backend-backup-west",
         "cvat-backend-backup-central",
         "cvat-backend-backup-east",
+        "cvat-coordinated-backup-east",
     ),
 )
 def test_regional_s3_copy_alerts_cover_failure_staleness_and_deadline(cronjob: str) -> None:

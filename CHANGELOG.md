@@ -2,6 +2,12 @@
 
 ## 2026-10-11
 
+- Enable daily coordinated CVAT recovery capture through existing namespace Secrets. Verify all
+  217 East cloud versions and the encrypted matching bundle. Restore all 69 tables, complete
+  roles, sequences, and 25 backend files on disposable storage. Preserve source resources and
+  the Central retry hold. The first natural run and application drill remain open. See the
+  [record](tmp/tasks/storage/recovery/cvat-recurring-capture-2026-10-11.md).
+
 - Upgrade both production InfluxDB servers to the qualified `2.9.1-ihv.1` image after verified
   current encrypted recovery copies. Preserve existing namespace credentials and workload
   settings. Fresh ingestion, public reads, replication, zero queue gauges, and the natural

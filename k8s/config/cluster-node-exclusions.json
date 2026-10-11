@@ -919,6 +919,7 @@
     "k8s/monitoring/alert-audit-backup.yaml",
     "sensors/influxdb/runtime/influxdb-restore-drill.yaml",
     "storage/k8s/cvat-backend-backup.yaml",
-    "storage/k8s/dagster-artifacts-east.yaml"
+    "storage/k8s/dagster-artifacts-east.yaml",
+    "storage/k8s/cvat-coordinated-backup.yaml"
   ]
 }

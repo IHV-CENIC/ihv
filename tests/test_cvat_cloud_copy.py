@@ -274,6 +274,54 @@ def stores():
     return Store("west", {(ROW["key"], ROW["versionId"]): CONTENT}), Store("east")
 
 
+def bundle_inputs(tmp_path):
+    source, destination = stores()
+    source.meta.endpoint_url = "https://s3-west.nrp-nautilus.io"
+    destination.meta.endpoint_url = "https://s3-east.nrp-nautilus.io"
+    receipt = cloud.copy_inventory(source, destination, [ROW], "east")
+    import json
+
+    capture = {
+        "sourceUnchanged": True,
+        "applicationRestoreQualified": False,
+        "cloudObjects": 1,
+        "cloudBytes": len(CONTENT),
+        "cloudInventorySha256": hashlib.sha256(
+            json.dumps([ROW], sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest(),
+    }
+    archive = tmp_path / "bundle.age"
+    archive.write_bytes(b"age-encryption.org/v1\nsynthetic ciphertext")
+    return destination, archive, capture, receipt
+
+
+def test_bundle_receipt_follows_private_cloud_and_ciphertext_readback(tmp_path):
+    destination, archive, capture, receipt = bundle_inputs(tmp_path)
+    result = cloud.publish_bundle(destination, archive, capture, receipt)
+    assert result["kind"] == "coordinated-cvat-recovery"
+    assert not result["applicationRestoreQualified"]
+    assert result["cloudReceiptVersionId"] == receipt["receiptVersionId"]
+    assert result["bundleSha256"] == hashlib.sha256(archive.read_bytes()).hexdigest()
+    assert destination.puts[-1]["Key"] == result["receiptKey"]
+
+
+@pytest.mark.parametrize("fault", ["plaintext", "versions", "public", "receipt"])
+def test_bad_bundle_cannot_publish_a_completion_receipt(tmp_path, fault):
+    destination, archive, capture, receipt = bundle_inputs(tmp_path)
+    before = len(destination.puts)
+    if fault == "plaintext":
+        archive.write_bytes(b"plaintext database")
+    elif fault == "versions":
+        capture["cloudInventorySha256"] = "b" * 64
+    elif fault == "public":
+        destination.public = True
+    else:
+        receipt["receiptVersionId"] = "wrong"
+    with pytest.raises((ValueError, KeyError)):
+        cloud.publish_bundle(destination, archive, capture, receipt)
+    assert len(destination.puts) == before
+
+
 def test_complete_copy_keeps_source_version_and_private_receipt():
     source, destination = stores()
     receipt = cloud.copy_inventory(source, destination, [ROW], "east")

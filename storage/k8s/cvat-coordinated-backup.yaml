@@ -1,0 +1,193 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cvat-coordinated-backup-east
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: cvat-coordinated-backup-east
+    app.kubernetes.io/part-of: ihv-data-protection
+    ihv_backup_region: east
+spec:
+  schedule: 47 6 * * *
+  timeZone: Etc/UTC
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1200
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1200
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cvat-coordinated-backup-east
+            app.kubernetes.io/part-of: ihv-data-protection
+            ihv_backup_region: east
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/arch: amd64
+            topology.kubernetes.io/region: us-west
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: monitoring
+                          - k8s-chase-ci-05.calit2.optiputer.net
+                          - gpn-cisco1-nautilus.greatplains.net
+                          - gpn-cisco2-nautilus.greatplains.net
+                          - gpn-fiona-mizzou-7.rnet.missouri.edu
+                          - pas.pitt.net.internet2.edu
+                          - pas.hart2.net.internet2.edu
+                          - hcc-chase-shor-c4705.unl.edu
+                          - hcc-nrp-sec-c1109.unl.edu
+                          - hcc-nrp-shor-c5834.unl.edu
+                          - nautilus01.hsrn.nyu.edu
+                          - nautilus02.hsrn.nyu.edu
+                          - bak-hpc1.csub.edu
+                          - bak-hpc2.csub.edu
+                          - k8s-3090-01.clemson.edu
+                          - k8s-3090-01.usd.edu
+                          - ry-gpu-15.sdsc.optiputer.net
+                          - ry-gpu-16.sdsc.optiputer.net
+                          - nautilus-ext-gpu01.fullerton.edu
+                          - hcc-prp-c5038.unl.edu
+                          - hcc-chase-shor-c4709.unl.edu
+                          - starlightdtn108.scidmz.northwestern.edu
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: map-west-outage-recovery
+                          - cph-blade12.humboldt.edu
+                          - cph-blade16.humboldt.edu
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: BACKUP_REGION
+                  value: east
+                - name: AWS_EC2_METADATA_DISABLED
+                  value: "true"
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_SECRET_ACCESS_KEY
+                - name: PYTHONPATH
+                  value: /workspace
+                - name: PGHOST
+                  value: cvat-postgresql.ihv-cenic.svc
+                - name: PGDATABASE
+                  value: cvat
+                - name: PGUSER
+                  value: postgres
+                - name: PGSSLMODE
+                  value: verify-full
+                - name: PGSSLROOTCERT
+                  value: /postgres-ca/ca.crt
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: cvat-postgres-secret
+                      key: postgres-password
+                - name: CVAT_REDIS_INMEM_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: cvat-redis-secret
+                      key: password
+              resources:
+                requests:
+                  cpu: "1"
+                  memory: 2Gi
+                  ephemeral-storage: 1Gi
+                limits:
+                  cpu: "1"
+                  memory: 2Gi
+                  ephemeral-storage: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: scratch
+                  mountPath: /tmp
+                - name: recipient
+                  mountPath: /backup-recipient
+                  readOnly: true
+                - name: source
+                  mountPath: /source
+                  readOnly: true
+                - name: scripts
+                  mountPath: /workspace
+                  readOnly: true
+                - name: postgres-ca
+                  mountPath: /postgres-ca
+                  readOnly: true
+              command:
+                - timeout
+                - -s
+                - INT
+                - -k
+                - "15"
+                - "1100"
+                - python3
+                - -u
+                - -m
+                - storage.recovery.cvat_coordinated_backup
+          volumes:
+            - name: scratch
+              emptyDir:
+                sizeLimit: 1Gi
+            - name: recipient
+              configMap:
+                name: ihv-alert-audit-backup-recipient
+            - name: source
+              persistentVolumeClaim:
+                claimName: cvat-backend-data-west-v1
+                readOnly: true
+            - name: scripts
+              configMap:
+                name: cvat-coordinated-backup-code
+                items:
+                  - key: cvat_coordinated_backup.py
+                    path: storage/recovery/cvat_coordinated_backup.py
+                  - key: cvat_cloud_copy.py
+                    path: storage/recovery/cvat_cloud_copy.py
+                  - key: cvat_backend_backup.py
+                    path: storage/recovery/cvat_backend_backup.py
+                  - key: s3_version_copy.py
+                    path: storage/recovery/s3_version_copy.py
+                  - key: byte_samples.py
+                    path: storage/recovery/byte_samples.py
+                  - key: s3_object_metadata.py
+                    path: storage/s3_object_metadata.py
+                  - key: cvat_import_worker_autoscaler.py
+                    path: yolo/scripts/cvat_import_worker_autoscaler.py
+            - name: postgres-ca
+              secret:
+                secretName: cvat-postgres-source-server
+                items:
+                  - key: ca.crt
+                    path: ca.crt
