@@ -134,3 +134,59 @@ Private evidence is retained under
 `/Users/josephording/Downloads/ihv-health-evidence/2026-10-11-cvat-postgres-stable-upgrade/`.
 It includes source hashes, native identities and logs, failed attempts, exact input readback,
 validation results, reviews, and byte/SHA-256 inventories.
+
+## Application, TLS, and physical recovery qualification
+
+The first application fixture restores the same verified East recovery point on the immutable
+18.6 candidate. All 69 logical table hashes, sequences, roles, and 25 backend files match. All
+217 cloud bodies pass complete native hash and readback checks. Nine tasks match their metadata
+and annotations. All 414 original HTTP frame bodies match their exact version, length, and
+SHA-256. Each image fully decodes. Anonymous and invalid bearer requests are rejected.
+
+The fixture reaches its fixed 1,800-second deadline before the final write/export check.
+Kubernetes rejects an attempted deadline increase. This terminal outcome is retained as a
+failed fixture. It does not invalidate the published read checks or qualify a complete drill.
+All nine terminal container logs are retained. Normal deletion with UID and resource-version
+preconditions removes the Pod and policy. Independent reads confirm their absence.
+
+A second fixture restores the identical recovery archive on the same candidate image. It
+completes the remaining annotation write/readback and dataset export for disposable task 11.
+The ZIP passes its integrity check. Its XML contains the written rectangle. Its single image
+fully decodes and matches the exact original frame hash. Production receives no annotation
+write. The earlier complete frame checks and this write/export use the same recovery point and
+image.
+
+Native PostgreSQL accepts authenticated SQL with hostname and CA verification over TLS 1.3.
+Wrong hostname, authority, and password are rejected. Existing source HBA rules parse without
+errors. The current CVAT image also connects to PostgreSQL 18.6 over TLS 1.3.
+
+A fresh physical basebackup starts an 18.6 standby in the second fixture. After its replay
+barrier, complete source and standby states match all 69 tables, sequences, and catalog hashes.
+Complete role definitions match. Replication uses mutually authenticated, verified TLS. The
+standby rejects an actual INSERT. This same-Pod check does not qualify regional deployment. The
+standby and controlled primary stop normally before fixture deletion.
+
+The retained production claim has more than 19 GiB free. Its separate `data18` directory is
+absent. The native chart renders the candidate image and new PGDATA path. A source-only update
+passes server dry-run validation with the original claim template and writer selector intact.
+The existing TLS reloader remains unchanged. No production update is applied.
+
+Production cutover still requires a writer fence, a fresh durable recovery point, restoration
+into the separate 18.6 directory, application acceptance, and fresh regional physical replicas.
+The coordinated backup currently pins the old source system identifier. Update that guard to
+the verified new writer identity before the recurring capture resumes. Central cloud recovery
+and the first scheduled East capture remain open.
+
+The complete read evidence is private under
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-11-cvat-postgres-stable-upgrade/application-read-qualification/`.
+Its 103 files pass full byte readback. The inventory SHA-256 is
+`3029ad865a9ba2de3739cdd179be8396e73420c3b63845bafe9dac456f21fea6`. The plaintext recovery
+archive is removed after publication. Final fixture evidence follows.
+
+Final write/export, TLS, standby, shutdown, and cleanup receipts are private under
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-11-cvat-postgres-stable-upgrade/application-write-and-standby-qualification/`.
+Their 83 files pass full byte readback. The inventory SHA-256 is
+`f8dbe414a7deda31c980a75bf80e38c98c1f22fa5700368cd90ef6cbe9bcfffc`. Both fixture resources are
+absent. The original source remains PostgreSQL 15.2 with its unchanged system identifier and
+StatefulSet specification. All 52 claim identities and specifications match. Unrelated notebook
+work remains outside this slice.

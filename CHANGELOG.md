@@ -2,6 +2,11 @@
 
 ## 2026-10-11
 
+- Qualify CVAT PostgreSQL 18.6 application recovery and a fresh physical standby. Verify all
+  414 original frames, annotation write/export, complete replica parity, and verified TLS. The
+  guarded source update passes server validation. Production cutover remains open. See the
+  [upgrade record](tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md).
+
 - Prepare the CVAT PostgreSQL 18.6 and pgAudit 18.0 candidate from verified source archives.
   Correct native startup directory ownership after an isolated failure. Stop Job waits on
   verified terminal failure and reap owned observers. Production remains on 15.2 until full

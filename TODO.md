@@ -97,8 +97,9 @@ current service blocker.
   Disposable restore matches all 69 tables, roles, sequences, and 25 backend files. Guarded
   readback proves schedule enablement. Shared monitoring is loaded and healthy. All 52 current
   namespace claims and original CVAT controllers, Services, and schedules match. The fixture is
-  absent. The first natural run and application drill for this point remain open. Central
-  remains on hold. See the
+  absent. The latest point now passes all 414 original frame reads, metadata, and annotations
+  on PostgreSQL 18.6. A second fixture completes its annotation write and dataset export. The
+  first scheduled run remains open. Central remains on hold. See the
   [recurring capture](tmp/tasks/storage/recovery/cvat-recurring-capture-2026-10-11.md).
   Preserve source objects and production references. See the
   [cloud recovery record](tmp/tasks/storage/recovery/cvat-cloud-recovery-2026-10-09.md).
@@ -245,7 +246,11 @@ current service blocker.
 - [/] Update CVAT PostgreSQL patch releases and assess a PostgreSQL 18 migration after sensor
   and Dagster stabilization. The existing source and physical replicas use 15.2. Test
   application and extension compatibility, upgrade recovery, and replica reseeding. Keeping the
-  same major version for physical replication does not justify an old patch.
+  same major version for physical replication does not justify an old patch. The 18.6 candidate
+  passes full logical recovery, application reads, write/export, TLS, and a fresh physical
+  seed. The disposable standby matches all 69 tables, sequences, and roles, and rejects writes.
+  Production cutover and fresh regional replicas remain required. See the
+  [upgrade record](tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md).
 
 ### Notebook Tasks
 
