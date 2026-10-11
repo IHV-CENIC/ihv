@@ -64,3 +64,25 @@ pass. The native test does not qualify Flux duplicate-row prevention, token migr
 backup/restore, replication, the UI, or production service behavior.
 
 The upstream source and fixture helpers use the MIT license retained in `LICENSE`.
+
+## Complete native build
+
+`build_candidate.sh` builds the complete server in the pinned upstream Linux/amd64 CI image. It
+checks the source archive, engine patch, UI archive, and Swagger contract before compilation.
+It embeds the UI and Swagger assets with the upstream release build tags. The binary reports
+`2.9.1-ihv.1` and identifies the upstream source plus the patch commit.
+
+Run it with a new disposable work directory and the pinned patch. The native Job mounts both
+controls read-only. Its command has an 18-minute limit. The script verifies static linking,
+starts a disposable loopback server, and checks health, readiness, UI HTML, JavaScript, and
+Swagger bytes. It stops that server before creating the publication layer.
+
+The layer replaces only `/usr/local/bin/influxd`. Native publication appends it to the pinned
+official 2.9.1 image. The stock CLI, entrypoint, configuration, and base layers remain
+inherited. Require exact published-manifest and configuration readback before accepting the
+image. This build preflight does not replace restored-copy or production qualification.
+
+The qualified candidate digest is recorded in the linked candidate record. Fresh native checks
+verify the actual entrypoint, server and CLI binaries, readiness, UI HTML, index-referenced
+JavaScript, and Swagger. The stock CLI matches the published 2.8.0 artifact byte-for-byte but
+reports `dev`. Verify its recorded release hash and commit when checking that binary.

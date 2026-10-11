@@ -2,6 +2,12 @@
 
 ## 2026-10-11
 
+- Publish the complete native InfluxDB candidate with pinned UI and Swagger inputs. Verify
+  preserved base layers and runtime configuration, plus fresh entrypoint, CLI, real JavaScript,
+  and API checks. Correct the build probe's metadata-file selection. Restored-copy and
+  production qualification remain open. See the
+  [candidate record](tmp/tasks/sensors/influxdb/engine-candidate-2026-10-11.md).
+
 - Add a native InfluxDB 2.9.1 idle-queue regression and shutdown patch. Reproduce a completed
   compaction with a stale queue after the real shard-free path. The patched source clears it
   without changing TSM bytes or hiding single-file tombstone work. All 23 race tests pass on

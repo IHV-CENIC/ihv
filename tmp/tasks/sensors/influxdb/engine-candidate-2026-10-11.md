@@ -15,8 +15,9 @@ after re-enable.
 
 The local Darwin/arm64 race run passes **23 top-level tests** in **11.746 seconds**. It covers
 native compaction, the regression, concurrent stop/restart, and the upstream scheduler fix. The
-Linux/amd64 race run also passes all 23 tests in **10.547 seconds**. This is a tested source
-candidate. It does not qualify production prevention yet.
+Linux/amd64 race run also passes all 23 tests in **10.547 seconds**. The complete candidate
+image also passes fresh native entrypoint and UI checks. Production prevention remains
+unqualified until restored-copy and rollout gates pass.
 
 ## Source and compatibility
 
@@ -83,11 +84,77 @@ The first admission guard rejected Kubernetes' added ConfigMap `defaultMode` fie
 continued to create the authorized isolated job. Fresh identity and volume checks then verified
 its complete scope. The corrected invocation uses sequential checked calls.
 
+## Complete image qualification
+
+The maintained native build script pins the complete server inputs. It uses the upstream
+Linux/amd64 static release flags and embeds UI release `OSS-v2.9.0`. The UI archive hash is
+`9cb2df818f1f5badc23e051f51eef7e8b143540233947606eadad309f395bb0e`. Swagger comes from upstream
+OpenAPI commit `8b5f1bbb2cd388eb454dc9da19e3d2c4061cdf5f`. Its hash is
+`47f91c7d44de1ce56c02390fde14d13ca82060b3e74d018de8c1e4b86b27e264`. The official image recipe
+installs the server at `/usr/local/bin/influxd` and retains CLI 2.8.0.
+
+The base image is:
+
+```text
+index.docker.io/library/influxdb@sha256:2ebba15787d0567ff24b984e1dfdbae8e273b4522b3191ba1bf85b66a1484496
+```
+
+Job `influx-engine-image-20261011` has UID `0d9ac2a5-9091-4cbb-bf1d-1e6a70a98cf1`. Its Pod UID
+is `ef4efd2e-e4cf-452f-9e36-f06b88cff995`. Both compilation and publication exit zero, and the
+original Job reports `Complete`. Compilation takes 213 seconds. The Job has zero retries and a
+1,500-second deadline. Compilation has a 1,080-second limit. Publication and evidence handoff
+share a 330-second limit. Both commands have a 15-second kill grace.
+
+The immutable controls pin the source, build script, patch, and publication script. The
+compiler mounts no credentials. Only the publisher mounts the existing `gitlab-registry-push`
+Secret. Neither container mounts a production claim or service-account token. Equal resource
+requests and limits bound the disposable work directory. Native Crane publication uses the
+previously qualified overlay workflow and a new candidate tag. No production image changes.
+
+The published candidate is:
+
+```text
+gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-engine@sha256:dc16222980e28679c34fcf5f40ee18939bb884e96b392b1ae65817b5cc4b1051
+```
+
+Readback preserves every base layer and the complete runtime configuration. The added layer
+matches its native checksum. The static server binary hash is
+`7ab7bef3c4628aa73b1e7d3069a673440d4036bd649afc3c290be822cc274c50`. Native and host publication
+evidence passes hash, length, and independent readback checks.
+
+The initial JavaScript probe selects AppleDouble metadata from the upstream UI archive. That
+probe does not qualify JavaScript behavior. The maintained script now selects a real script
+referenced by the UI index. This check changes no compiled engine or asset bytes.
+
+The first fresh-image check stops at the stock CLI version assertion. The CLI reports `dev`,
+although the official image installs the upstream 2.8.0 package. The stable
+[CLI tag](https://github.com/influxdata/influx-cli/releases/tag/v2.8.0) resolves to its
+reported commit, `8cdf40161d7662e942582086853fca948fc1a842`. The exact published 2.8.0 binary
+hash is `ee515aa3d5b6c35331fd34e9df720c7f3fe568a8bc4208f18c4052c6cf1f7563`. The corrected check
+requires that artifact hash and commit instead of accepting the version label.
+
+The corrected fresh-image Job UID is `4d3e8ebc-99a8-402e-9d6c-bc8727180b53`. Its Pod UID is
+`284a59d4-ec67-4204-a77f-2bed714712ec`. It exits zero at `2026-10-11T09:35:27Z`, and the Job
+reports `Complete`. It verifies the exact server and CLI binaries, actual entrypoint startup,
+health, readiness, UI HTML, the index-referenced JavaScript, and Swagger. The real script has
+15,329 bytes and SHA-256 `cc27dc98e2541fc5c05ed1cffe740d5f5b25650de257bee3f90dee1e5e3218bd`.
+This Job mounts no production claim, credential, or service-account token. It retains only the
+existing registry pull-Secret reference.
+
+Both fresh-image Jobs have zero retries and five-minute deadlines. The first failed check and
+its terminal proof remain retained. The corrected check starts only after that failure becomes
+terminal. No image rebuild or infrastructure investigation follows the CLI metadata mismatch.
+
+The final native build script and repository checks retain the corrected real-script probe.
+Private controls, logs, terminal identities, and publication receipts are under
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-11-influx-engine-image/`.
+Restored-copy checks and production acceptance remain open.
+
 ## Remaining production gates
 
-Build the complete candidate image through the native Kubernetes image workflow. Preserve the
-upstream UI assets and runtime contract. The pinned source fetches UI release `OSS-v2.9.0` with
-its published checksum. A server binary without those assets does not qualify.
+The complete candidate image and fresh runtime checks pass. Preserve its pinned upstream UI
+assets and runtime contract. The pinned source fetches UI release `OSS-v2.9.0` with its
+published checksum. A server binary without those assets does not qualify.
 
 Qualify the complete image on an isolated restored copy. Verify token migration, existing
 namespace-secret access, full retained-data parity, backup/restore, and replication behavior.
