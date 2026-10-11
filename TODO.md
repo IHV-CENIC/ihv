@@ -254,24 +254,20 @@ current service blocker.
       memberships. See the
       [response failure record](k8s/monitoring/incidents/2026-10-07-notebook-hub-response.md).
 
-- [/] Qualify complete recovery of the shared Map PostgreSQL database. Restore all Map,
-  Dagster, authentication, and archived ChirpStack data from a retained complete backup. Verify
-  database files and WAL for a physical copy, or all schemas, owners, grants, and consumer data
-  for a complete logical restore. Use tenant permissions and a bounded backup method with a
-  concrete improvement over the four terminal full-copy attempts. The native directory dump
-  completes, but full row verification reaches its query deadline. The Job exits one before
-  encryption or publication. Hold another capture until its verification method changes.
-  Include all 107 stored tables, including 24 PgSTAC tables. Complete private retention and
-  full restore remain unqualified. See the
-  [logical recovery record](tmp/tasks/storage/map-complete-logical-recovery-2026-10-10.md). The
-  completed PostGIS patch has qualified affected-scope recovery only. A bounded streaming
-  verifier preserves the existing fingerprint format and includes PgSTAC. Its original native
-  probe logs 106 completed-table summaries, then fails at the unchanged ten-minute verifier
-  deadline. No full proof qualifies. The prepared capture stays unlaunched. Hold another
-  unchanged probe or capture until complete verification passes through a concrete method
-  change. The 17 focused tests and aggregate pass. See the
-  [streaming record](tmp/tasks/storage/map-complete-streaming-verification-2026-10-11.md). Keep
-  regional promotion and writer fencing in the existing regional failover task.
+- [/] Qualify complete recovery of the shared Map PostgreSQL database.
+  - [x] Verify all 107 stored tables, including 24 PgSTAC tables, through bounded snapshot
+        readers. Preserve the maintained fingerprint format and all duplicate rows.
+  - [x] Retain the encrypted 107-table logical backup in East. Verify its exact private
+        version, full ciphertext, decryption, and all 125 manifest artifacts.
+  - [ ] Finish isolated destination parity and consumer checks. Native replay and exact catalog
+        parity pass after qualified bootstrap and setting corrections. The third restore fails
+        at sequence verification: its dump contains 26 of 42 catalog sequence values.
+        Explicitly capture all sequence values, including the 16 missing Tiger entries, before
+        another replay. Full table parity, globals comparison, and application checks remain
+        unqualified. All seven temporary fixtures are absent. Production, all 56 claims, and
+        both source Services remain unchanged. See the
+        [bounded recovery record](tmp/tasks/storage/map-complete-parallel-recovery-2026-10-11.md).
+        Keep regional promotion and writer fencing in the existing regional failover task.
 
 ### Cleanup and Recovery
 

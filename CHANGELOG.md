@@ -2,6 +2,12 @@
 
 ## 2026-10-11
 
+- Qualify complete Map source verification and retain the encrypted 107-table backup in East.
+  Verify every retained artifact and complete restore catalog parity. Keep destination data and
+  consumer checks open after identifying 16 missing sequence values. Remove all seven stopped
+  fixtures while preserving production and all claims. See the
+  [recovery record](tmp/tasks/storage/map-complete-parallel-recovery-2026-10-11.md).
+
 - Complete the CVAT production upgrade to PostgreSQL 18.6 and pgAudit 18.0. Qualify fresh East
   and Pacific physical copies against all 69 tables, 64 sequences, roles, owners, and grants.
   Preserve all original claims and the stopped PostgreSQL 15 directories. Restore application
