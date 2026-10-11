@@ -2,6 +2,12 @@
 
 ## 2026-10-11
 
+- Read large East report objects through bounded, exact-version ranges. Discard interrupted
+  segments before retry and preserve complete-file hashes, deadlines, and checkpoint guards.
+  Qualify native samples and independent readback, remove the fixture, and start one changed
+  reader from 386 verified files. Keep full readback open. See the
+  [record](tmp/tasks/storage/regional-s3-report-range-readback-2026-10-11.md).
+
 - Complete shared Map logical recovery from the retained 107-table backup. The final native
   restore passes all data and application checks, exits zero in all four containers, and stops
   cleanly. Independent private evidence and source-preservation checks pass. Remove the final

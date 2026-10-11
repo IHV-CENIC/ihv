@@ -215,7 +215,15 @@ current service blocker.
   after reading 7,097,335,844 of 36,536,401,956 bytes from a large object. Its final checkpoint
   retains 386 complete rows and 12,046,227,095 bytes. Independent exact-version proof readback
   passes. Complete coverage remains open. Hold an unchanged full retry. Qualify bounded
-  exact-version range reads for large objects before the next worker. See the
+  exact-version range reads for large objects before the next worker. The changed method uses 8
+  MiB segments with at most three transport attempts per segment. Identity, permission, range,
+  and deadline failures stop the reader. Native first, middle, and tail samples pass repeated
+  and independent host reads. The completed fixture is absent. One changed full reader runs
+  under UID `88c6de02-2582-40e8-a719-29bc84fe8ea2` from the exact 386-row checkpoint.
+  Independent startup proof confirms the same frozen inventory and reviewed code. Keep complete
+  coverage open. Let this worker run under its original three-hour limit and inspect its
+  terminal result after other work. See the
+  [range record](tmp/tasks/storage/regional-s3-report-range-readback-2026-10-11.md),
   [resumable method](tmp/tasks/storage/regional-s3-report-resumable-readback-2026-10-11.md) and
   [readback record](tmp/tasks/storage/regional-s3-report-readback-2026-10-10.md).
 

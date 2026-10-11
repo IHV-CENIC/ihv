@@ -16,6 +16,14 @@ from urllib.parse import urlsplit
 
 import boto3
 from botocore.config import Config
+from botocore.exceptions import (
+    ConnectionClosedError,
+    ConnectTimeoutError,
+    EndpointConnectionError,
+    IncompleteReadError,
+    ReadTimeoutError,
+    ResponseStreamingError,
+)
 
 
 BUCKET = "ihv-cenic"
@@ -29,6 +37,8 @@ PARENT_SHA256 = "2f0470850f6b36a1ff16f6319b1a9b6e65488cd45eeda9daeb3eb4e96996b16
 PARENT_COUNT = 70221
 BLOCK_SIZE = 1024 * 1024
 CHECKPOINT_EVERY = 1000
+RANGE_BYTES = 8 * 1024 * 1024
+RANGE_ATTEMPTS = 3
 
 
 class ReadbackGuard(RuntimeError):
@@ -123,24 +133,91 @@ def inventory(client, names, check_deadline):
     return current, older
 
 
-def read_version(client, row, check_deadline, throttle=lambda _size: None):
-    """Stream one complete exact version, checking its identity, length, and available MD5."""
-    check_deadline()
-    response = client.get_object(
-        Bucket=BUCKET, Key=REPORT_PREFIX + row["name"], VersionId=row["versionId"]
-    )
-    with closing(response["Body"]) as body:
-        _demand(response.get("VersionId") == row["versionId"], "Returned version differs")
-        _demand(response["ContentLength"] == row["bytes"], "Returned size differs")
-        _demand(response["ETag"] == row["etag"], "Returned ETag differs")
-        sha, md5, size = hashlib.sha256(), hashlib.md5(), 0
-        for chunk in iter(lambda: body.read(BLOCK_SIZE), b""):
+def _read_range(client, row, start, end, check_deadline, throttle):
+    """Buffer one exact range, discarding interrupted attempts before hashing."""
+    _demand(0 <= start <= end < row["bytes"], "Range is outside the captured object")
+    length = end - start + 1
+    _demand(length <= RANGE_BYTES, "Range exceeds its memory bound")
+    for attempt in range(RANGE_ATTEMPTS):
+        check_deadline()
+        try:
+            response = client.get_object(
+                Bucket=BUCKET,
+                Key=REPORT_PREFIX + row["name"],
+                VersionId=row["versionId"],
+                IfMatch=row["etag"],
+                Range=f"bytes={start}-{end}",
+            )
+            with closing(response["Body"]) as body:
+                _demand(
+                    response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 206,
+                    "Range response status differs",
+                )
+                _demand(
+                    response.get("ContentRange") == f"bytes {start}-{end}/{row['bytes']}",
+                    "Returned range differs",
+                )
+                _demand(
+                    response.get("VersionId") == row["versionId"], "Returned version differs"
+                )
+                _demand(response["ETag"] == row["etag"], "Returned ETag differs")
+                _demand(response["ContentLength"] == length, "Returned range size differs")
+                data = bytearray()
+                for chunk in iter(lambda: body.read(BLOCK_SIZE), b""):
+                    check_deadline()
+                    _demand(len(data) + len(chunk) <= length, "Range body exceeds its bound")
+                    data.extend(chunk)
+                    throttle(len(chunk))
+                _demand(len(data) == length, "Range body is truncated")
+                check_deadline()
+                return data
+        except (
+            ConnectionClosedError,
+            ConnectTimeoutError,
+            EndpointConnectionError,
+            IncompleteReadError,
+            ReadTimeoutError,
+            ResponseStreamingError,
+        ):
             check_deadline()
-            size += len(chunk)
-            _demand(size <= row["bytes"], "Body exceeds its captured size")
-            sha.update(chunk)
-            md5.update(chunk)
-            throttle(len(chunk))
+            if attempt == RANGE_ATTEMPTS - 1:
+                raise
+
+
+def _version_chunks(client, row, check_deadline, throttle):
+    if row["bytes"] > RANGE_BYTES:
+        for start in range(0, row["bytes"], RANGE_BYTES):
+            yield _read_range(
+                client,
+                row,
+                start,
+                min(start + RANGE_BYTES, row["bytes"]) - 1,
+                check_deadline,
+                throttle,
+            )
+    else:
+        check_deadline()
+        response = client.get_object(
+            Bucket=BUCKET, Key=REPORT_PREFIX + row["name"], VersionId=row["versionId"]
+        )
+        with closing(response["Body"]) as body:
+            _demand(response.get("VersionId") == row["versionId"], "Returned version differs")
+            _demand(response["ContentLength"] == row["bytes"], "Returned size differs")
+            _demand(response["ETag"] == row["etag"], "Returned ETag differs")
+            for chunk in iter(lambda: body.read(BLOCK_SIZE), b""):
+                check_deadline()
+                throttle(len(chunk))
+                yield chunk
+
+
+def read_version(client, row, check_deadline, throttle=lambda _size: None):
+    """Hash a complete exact version, using bounded ranges for large objects."""
+    sha, md5, size = hashlib.sha256(), hashlib.md5(), 0
+    for chunk in _version_chunks(client, row, check_deadline, throttle):
+        size += len(chunk)
+        _demand(size <= row["bytes"], "Body exceeds its captured size")
+        sha.update(chunk)
+        md5.update(chunk)
     _demand(size == row["bytes"], "Body is truncated")
     if re.fullmatch(r'"[a-f0-9]{32}"', row["etag"]):
         _demand(md5.hexdigest() == row["etag"].strip('"'), "Single-part MD5 differs")

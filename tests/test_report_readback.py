@@ -8,6 +8,15 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from botocore.exceptions import (
+    ClientError,
+    ConnectionClosedError,
+    ConnectTimeoutError,
+    EndpointConnectionError,
+    IncompleteReadError,
+    ReadTimeoutError,
+    ResponseStreamingError,
+)
 
 from storage.recovery import report_readback as reader
 
@@ -112,6 +121,160 @@ def test_full_version_read_keeps_multipart_sha_without_inventing_etag_md5():
             "VersionId": "current",
         }
     ]
+
+
+def range_response(expected, payload, start, end):
+    return {
+        "VersionId": expected["versionId"],
+        "ETag": expected["etag"],
+        "ContentLength": end - start + 1,
+        "ContentRange": f"bytes {start}-{end}/{len(payload)}",
+        "ResponseMetadata": {"HTTPStatusCode": 206},
+        "Body": BytesIO(payload[start : end + 1]),
+    }
+
+
+@pytest.mark.parametrize("multipart", [False, True])
+def test_range_retry_discards_partial_bytes_and_preserves_ordered_whole_hash(
+    monkeypatch, multipart
+):
+    """A second-range interruption must not repeat prior ranges or double-hash bytes."""
+    monkeypatch.setattr(reader, "RANGE_BYTES", 4)
+    monkeypatch.setattr(reader, "BLOCK_SIZE", 2)
+    payload = b"0123456789a"
+    expected = row(payload=payload)
+    if multipart:
+        expected["etag"] = '"0123456789abcdef0123456789abcdef-2"'
+    calls, bodies, charged = [], [], []
+
+    class Interrupted(BytesIO):
+        def read(self, size):
+            if self.tell() == 2:
+                raise ResponseStreamingError(error="connection broke")
+            return super().read(size)
+
+    def get_object(**kwargs):
+        calls.append(kwargs)
+        start, end = map(int, kwargs["Range"].removeprefix("bytes=").split("-"))
+        response = range_response(expected, payload, start, end)
+        if len(calls) == 2:
+            response["Body"] = Interrupted(payload[start : end + 1])
+        bodies.append(response["Body"])
+        return response
+
+    result = reader.read_version(
+        SimpleNamespace(get_object=get_object), expected, lambda: None, charged.append
+    )
+    assert result == {
+        **expected,
+        "sha256": hashlib.sha256(payload).hexdigest(),
+        "md5": hashlib.md5(payload).hexdigest(),
+    }
+    assert [c["Range"] for c in calls] == ["bytes=0-3", "bytes=4-7", "bytes=4-7", "bytes=8-10"]
+    assert all(c["VersionId"] == "current" and c["IfMatch"] == expected["etag"] for c in calls)
+    assert sum(charged) == len(payload) + 2
+    assert all(body.closed for body in bodies)
+
+
+@pytest.mark.parametrize(
+    "change", ["status", "range", "version", "etag", "size", "truncated", "excess", "corrupt"]
+)
+def test_range_guards_fail_without_retry_or_complete_proof(monkeypatch, change):
+    """Identity and body mismatches must stay failures, including ignored Range headers."""
+    monkeypatch.setattr(reader, "RANGE_BYTES", 4)
+    payload = b"012345"
+    expected = row(payload=payload)
+    calls, bodies = [], []
+
+    def get_object(**kwargs):
+        calls.append(kwargs)
+        start, end = map(int, kwargs["Range"].removeprefix("bytes=").split("-"))
+        response = range_response(expected, payload, start, end)
+        if change == "status":
+            response["ResponseMetadata"]["HTTPStatusCode"] = 200
+        elif change == "range":
+            response["ContentRange"] = "bytes 1-4/6"
+        elif change == "version":
+            response["VersionId"] = "wrong"
+        elif change == "etag":
+            response["ETag"] = '"wrong"'
+        elif change == "size":
+            response["ContentLength"] += 1
+        elif change == "truncated":
+            response["Body"] = BytesIO(b"012")
+        elif change == "excess":
+            response["Body"] = BytesIO(b"01234")
+        else:
+            response["Body"] = BytesIO(b"x" * (end - start + 1))
+        bodies.append(response["Body"])
+        return response
+
+    with pytest.raises(reader.ReadbackGuard):
+        reader.read_version(SimpleNamespace(get_object=get_object), expected, lambda: None)
+    assert len(calls) == (2 if change == "corrupt" else 1)
+    assert all(body.closed for body in bodies)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        ResponseStreamingError(error="broken"),
+        IncompleteReadError(actual_bytes=2, expected_bytes=4),
+        ReadTimeoutError(endpoint_url="https://example.invalid", error="timeout"),
+        ConnectTimeoutError(endpoint_url="https://example.invalid"),
+        EndpointConnectionError(endpoint_url="https://example.invalid"),
+        ConnectionClosedError(endpoint_url="https://example.invalid"),
+    ],
+)
+def test_range_transport_retries_have_a_fixed_bound(monkeypatch, error):
+    """Transport faults cannot become an unbounded scan or advance the range."""
+    monkeypatch.setattr(reader, "RANGE_BYTES", 4)
+    calls = []
+
+    def get_object(**kwargs):
+        calls.append(kwargs)
+        raise error
+
+    with pytest.raises(type(error)):
+        reader.read_version(SimpleNamespace(get_object=get_object), row(), lambda: None)
+    assert len(calls) == reader.RANGE_ATTEMPTS == 3
+    assert all(c["Range"] == "bytes=0-3" for c in calls)
+
+
+@pytest.mark.parametrize("status", [403, 404, 412, 503])
+def test_range_service_errors_do_not_retry(monkeypatch, status):
+    """Authentication, missing versions, conditions and service errors need a new decision."""
+    monkeypatch.setattr(reader, "RANGE_BYTES", 4)
+    calls = []
+
+    def get_object(**kwargs):
+        calls.append(kwargs)
+        raise ClientError(
+            {"Error": {"Code": str(status)}, "ResponseMetadata": {"HTTPStatusCode": status}},
+            "GetObject",
+        )
+
+    with pytest.raises(ClientError):
+        reader.read_version(SimpleNamespace(get_object=get_object), row(), lambda: None)
+    assert len(calls) == 1
+
+
+def test_range_retry_respects_the_original_deadline(monkeypatch):
+    """A connection fault cannot extend a deadline or bypass a concurrent abort."""
+    monkeypatch.setattr(reader, "RANGE_BYTES", 4)
+    calls = []
+
+    def get_object(**kwargs):
+        calls.append(kwargs)
+        raise ResponseStreamingError(error="broken")
+
+    def deadline():
+        if calls:
+            raise reader.ReadbackGuard("Readback deadline reached")
+
+    with pytest.raises(reader.ReadbackGuard, match="deadline"):
+        reader.read_version(SimpleNamespace(get_object=get_object), row(), deadline)
+    assert len(calls) == 1
 
 
 def version(name, *, latest=True, version_id="current"):

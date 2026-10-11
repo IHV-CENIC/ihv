@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: regional-s3-report-resumable-east-20261011
+  name: regional-s3-report-ranges-east-20261011
   namespace: ihv-cenic
   labels:
     ihv-dagster-report-readback: "20261011"
@@ -81,5 +81,5 @@ spec:
             sizeLimit: 512Mi
         - name: readback
           configMap:
-            name: regional-s3-report-resumable-20261011
+            name: regional-s3-report-ranges-20261011
             defaultMode: 292
