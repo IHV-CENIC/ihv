@@ -9,8 +9,6 @@ import yaml
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-TARGET_DIGEST = "b8d940ca9376f85118260f5b6bd236b8a00b1749c3350c5578d4cde8e27f31f2"
-TARGET_IMAGE = f"influxdb:2.7.12@sha256:{TARGET_DIGEST}"
 
 
 def _container(relative_path: str) -> dict[str, Any]:
@@ -28,7 +26,6 @@ def test_influxdb_resource_patches_keep_stateful_headroom() -> None:
 
     assert primary == {
         "name": "influxdb2",
-        "image": TARGET_IMAGE,
         "env": [
             {
                 "name": "INFLUXD_STORAGE_MAX_CONCURRENT_COMPACTIONS",
@@ -51,7 +48,6 @@ def test_influxdb_resource_patches_keep_stateful_headroom() -> None:
     }
     assert standby == {
         "name": "influxdb2",
-        "image": TARGET_IMAGE,
         "env": [
             {
                 "name": "INFLUXD_STORAGE_MAX_CONCURRENT_COMPACTIONS",
@@ -143,5 +139,5 @@ def test_influxdb_resource_reconciler_updates_one_database_at_a_time() -> None:
     assert "influxdb-standby-reconcile-patch.yaml" in script
     assert "cronjob/influxdb-watchdog" in script
     assert "influxdb-watchdog-patch.yaml" in script
-    assert 'TARGET_VERSION="InfluxDB v2.7.12"' in script
-    assert 'influxd version | grep -F "${TARGET_VERSION}"' in script
+    assert "TARGET_VERSION" not in script
+    assert "influxd version" in script

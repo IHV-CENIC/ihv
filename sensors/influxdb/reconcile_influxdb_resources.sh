@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Purpose: Reconcile the standby-first InfluxDB 2.7.12 upgrade and its resource budgets.
+# Purpose: Reconcile standby-first InfluxDB resource budgets without changing engine images.
 # Usage: ./sensors/influxdb/reconcile_influxdb_resources.sh
 # Environment: NAMESPACE selects the target namespace and defaults to nrp-thingsboard.
 # Side effects: Patches the InfluxDB CronJobs and workloads in place. Neither persistent
 #   database is scaled to zero.
 # Notes: Backup, replica replay, metadata snapshots, restore drills, and watchdog work run in
-#   separate Kubernetes Jobs.
+#   separate Kubernetes Jobs. Engine upgrades require their own verified recovery and rollout.
 
 NAMESPACE="${NAMESPACE:-nrp-thingsboard}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TARGET_VERSION="InfluxDB v2.7.12"
 
 kubectl -n "${NAMESPACE}" patch cronjob/influxdb-metadata-snapshot \
   --type=strategic \
@@ -41,7 +40,7 @@ reconcile_statefulset() {
   kubectl -n "${NAMESPACE}" exec "statefulset/${name}" -- \
     influx ping --host http://127.0.0.1:8086
   kubectl -n "${NAMESPACE}" exec "statefulset/${name}" -- \
-    influxd version | grep -F "${TARGET_VERSION}"
+    influxd version
 }
 
 # Keep one database available while the other adopts its new resource budget.

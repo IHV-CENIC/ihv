@@ -2,6 +2,12 @@
 
 ## 2026-10-11
 
+- Upgrade both production InfluxDB servers to the qualified `2.9.1-ihv.1` image after verified
+  current encrypted recovery copies. Preserve existing namespace credentials and workload
+  settings. Fresh ingestion, public reads, replication, zero queue gauges, and the natural
+  watchdog pass. Separate engine image ownership from resource tuning to prevent a downgrade.
+  See the [production record](tmp/tasks/sensors/influxdb/production-upgrade-2026-10-11.md).
+
 - Qualify InfluxDB 2.9.1 backup tools with the existing namespace Secrets. Native checks
   preserve plaintext-token and hashed-token metadata access, reject an invalid token, and
   preserve source hashes. Fix driver temporary-file cleanup by scoping the server's temporary

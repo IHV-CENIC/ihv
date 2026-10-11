@@ -1,4 +1,3 @@
-<!-- working-on: Prevent recurrence of the InfluxDB idle-shard queue gauge defect. -->
 <!-- working-on: Add independent regional copies of CVAT cloud files and qualify coordinated recovery. -->
 <!-- working-on: Complete ChirpStack regional recovery proof. -->
 <!-- working-on: Prove Qdrant and MCP recovery routing through East and return to West. -->
@@ -336,26 +335,34 @@ current service blocker.
       absent. All 4,904 main tests and 148 Dagster tests pass, with eight documented skips. See
       the [closeout record](tmp/tasks/notebooks/checkpoint-access-2026-10-10.md).
 
-- [/] Prevent recurrence of the InfluxDB idle-shard queue gauge defect. The current standby
-  restart is recovery, not an engine patch. Verify an upstream fix or a tested patch that
-  clears queued metrics after compaction workers stop. Reproduce the compact-to-idle transition
-  before deployment. Keep existing alert thresholds and do not hide single-file shards:
-  tombstones can still require real compaction. The October 8 standby warning recurred for
-  shards 35 and 53. Both had one TSM file, no tombstones, and no active TSM worker. A guarded
-  restart passed the natural watchdog. See the
-  [recovery record](k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md). A native
-  2.9.1 engine test also reproduces the stale gauge after a completed compaction and real
-  shard-free stop. The five-line patch clears queued metrics after worker exit under the
-  existing lock. All 400 fixture values and TSM bytes remain unchanged. Single-file tombstone
-  work stays visible after re-enable. All 23 race tests pass on Darwin and Linux. The complete
-  candidate image passes native publication and fresh entrypoint, CLI, UI, and Swagger checks.
-  Both complete restored-copy comparisons pass all 87 windows and hashed-token recovery. A
-  separate native Job passes mixed-version replication and pristine physical rollback after
-  correcting the fixture queue size. The backup tools now pass plaintext and hashed-token
-  metadata restore, invalid-token rejection, and complete scratch cleanup. All four tool
-  CronJobs now use the qualified images. Guarded readback preserves every other setting.
-  Current production recovery remains open before engine rollout. Production stays on 2.7.12.
-  See the [candidate record](tmp/tasks/sensors/influxdb/engine-candidate-2026-10-11.md).
+- [x] Prevent recurrence of the InfluxDB idle-shard queue gauge defect. Both production servers
+      now run the qualified `2.9.1-ihv.1` image. The tested engine patch clears queued metrics
+      after compaction workers stop. Reproduce the compact-to-idle transition before
+      deployment. Keep existing alert thresholds and do not hide single-file shards: tombstones
+      can still require real compaction. The October 8 standby warning recurred for shards 35
+      and 53. Both had one TSM file, no tombstones, and no active TSM worker. A guarded restart
+      passed the natural watchdog. See the
+      [recovery record](k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md). A native
+      2.9.1 engine test also reproduces the stale gauge after a completed compaction and real
+      shard-free stop. The five-line patch clears queued metrics after worker exit under the
+      existing lock. All 400 fixture values and TSM bytes remain unchanged. Single-file
+      tombstone work stays visible after re-enable. All 23 race tests pass on Darwin and Linux.
+      The complete candidate image passes native publication and fresh entrypoint, CLI, UI, and
+      Swagger checks. Both complete restored-copy comparisons pass all 87 windows and
+      hashed-token recovery. A separate native Job passes mixed-version replication and
+      pristine physical rollback after correcting the fixture queue size. The backup tools now
+      pass plaintext and hashed-token metadata restore, invalid-token rejection, and complete
+      scratch cleanup. All four tool CronJobs now use the qualified images. Guarded readback
+      preserves every other setting. Both current physical copies pass decryption, every file
+      hash, metadata, stored-token responses, and query comparison against the stopped source.
+      Both encrypted host archives match their receipts. Standby acceptance passes before the
+      primary stops. Both upgraded servers pass exact binary checks, metadata, queries, UI,
+      public reads, and replication. The natural 12:37 UTC watchdog completes with eight checks
+      and all 105 active fields current. Both queue gauges are zero and both unchanged
+      compaction alerts are healthy and inactive. The separate native Flux duplicate-row task
+      remains open. See the
+      [production record](tmp/tasks/sensors/influxdb/production-upgrade-2026-10-11.md) and the
+      [candidate record](tmp/tasks/sensors/influxdb/engine-candidate-2026-10-11.md).
 
 - [x] Reconcile Map PostGIS extension definitions after verified recovery copies exist. Both
       `ihv-cenic` and `template_postgis` now have core, topology, and Tiger catalogs at 3.6.4.

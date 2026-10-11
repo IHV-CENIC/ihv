@@ -59,9 +59,9 @@ go test -race ./tsdb/engine/tsm1 \
   -count=1 -timeout=120s -v
 ```
 
-Production remains on its existing image until the complete candidate image and recovery gates
-pass. The native test does not qualify Flux duplicate-row prevention, token migrations,
-backup/restore, replication, the UI, or production service behavior.
+Production deployment requires the complete candidate image and current recovery gates. The
+native test does not qualify Flux duplicate-row prevention, token migrations, backup/restore,
+replication, the UI, or production service behavior.
 
 The upstream source and fixture helpers use the MIT license retained in `LICENSE`.
 
@@ -141,3 +141,36 @@ Upstream documents the default hashing change and downgrade limits in its
 [token guidance](https://docs.influxdata.com/influxdb/v2/admin/tokens/). A hashed database
 cannot be rolled back by changing only the image to 2.7.12. Keep the verified pre-upgrade copy
 intact.
+
+## Production upgrade and recovery
+
+The [engine patch](../k8s/engine-upgrade.patch.yaml) owns the pinned production image, existing
+registry pull reference, and graceful shutdown hook. Apply it only after a verified current
+recovery copy exists for the affected database. Upgrade the standby first. Keep the primary
+available until the standby passes authenticated and public-query acceptance.
+
+Resource reconciliation preserves the running engine image. It reports the actual server
+version and keeps the original standby-first order. It cannot silently downgrade a hashed
+database through the old resource patch.
+
+Retain a stopped physical copy before token hashing. Compare every source and copy file by size
+and SHA-256. Encrypt the complete archive and verify decryption restores the same files. Start
+a disposable copy with the pinned stock 2.7.12 server. Require unchanged metadata, token
+responses, and fixed-window query results. Stop that verification server with `SIGINT` and
+require exit zero.
+
+The recovery archive uses AES-256-CBC with PBKDF2 and 200,000 iterations. The immutable
+`nrp-thingsboard/influx-preupgrade-recovery-20261011` Secret retains the existing
+`admin-password` and `admin-token` values. Its `admin-password` key decrypts the archive. This
+retained Secret allows the current authentication Secret to rotate without invalidating the
+recovery copy. Keep its values out of logs and host artifacts. Export only encrypted archives
+and sanitized receipts. Verify ciphertext size and SHA-256 before releasing the native evidence
+handoff.
+
+Restore the pristine physical copy with stock 2.7.12 for rollback. Preserve the upgraded files
+separately and replay later writes from the healthy peer or retained ingestion archive. A plain
+image downgrade cannot restore hashed token access. Keep the recovery Secret and encrypted
+archives until the recovery retention decision releases them.
+
+The [production record](../../../tmp/tasks/sensors/influxdb/production-upgrade-2026-10-11.md)
+retains controller guards, recovery receipts, rollout identities, and live acceptance.

@@ -1,0 +1,15 @@
+spec:
+  template:
+    spec:
+      imagePullSecrets:
+        - name: gitlab-registry-pull
+      containers:
+        - name: influxdb2
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-engine@sha256:dc16222980e28679c34fcf5f40ee18939bb884e96b392b1ae65817b5cc4b1051
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - /bin/bash
+                  - -c
+                  - kill -INT 1; while kill -0 1 2>/dev/null; do sleep 1; done
