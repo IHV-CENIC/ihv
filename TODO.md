@@ -1,3 +1,4 @@
+<!-- working-on: Copy the remaining Dagster S3 report prefix to Central and East. -->
 <!-- working-on: Qualify complete recovery of the shared Map PostgreSQL database. -->
 <!-- working-on: Add independent regional copies of CVAT cloud files and qualify coordinated recovery. -->
 <!-- working-on: Complete ChirpStack regional recovery proof. -->
@@ -206,7 +207,14 @@ current service blocker.
   [batch record](tmp/tasks/storage/regional-s3-report-batches-2026-10-10.md),
   [resume record](tmp/tasks/storage/regional-s3-report-resume-2026-10-10.md) and
   [initial progress](tmp/tasks/storage/regional-s3-report-copy-2026-10-09.md). The single
-  complete older-version scan reaches its fixed deadline and remains unqualified. See the
+  complete older-version scan reaches its fixed deadline and remains unqualified. A changed
+  reader retains its complete captured inventory before body reads. Private exact-version
+  checkpoints retain completed reads and permit strict resume against that same inventory. The
+  interruption regression resumes only missing reads and preserves complete coverage checks.
+  Native checkpoint retention and cross-worker resume now pass two bounded East Jobs. Both
+  completed fixtures are absent. One full worker resumes the verified two-row checkpoint;
+  complete body and byte coverage remain open. See the
+  [resumable method](tmp/tasks/storage/regional-s3-report-resumable-readback-2026-10-11.md) and
   [readback record](tmp/tasks/storage/regional-s3-report-readback-2026-10-10.md).
 
 - [/] Add independent regional copies for the active CVAT database. West source TLS and

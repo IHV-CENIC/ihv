@@ -2,6 +2,11 @@
 
 ## 2026-10-11
 
+- Add private version-pinned checkpoints to East report readback. Retain the captured inventory
+  before body reads and resume only completed reads that pass exact proof checks. Preserve the
+  full selection, West transport block, deadlines, credentials, and migration gates. See the
+  [record](tmp/tasks/storage/regional-s3-report-resumable-readback-2026-10-11.md).
+
 - Retain the complete Map backup with explicit state for all 42 sequences. Qualify native
   sequence replay, full East ciphertext readback, and decryption. Keep isolated table and
   application recovery open. See the

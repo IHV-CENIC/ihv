@@ -1,10 +1,10 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: regional-s3-report-readback-east-20261010
+  name: regional-s3-report-resumable-east-20261011
   namespace: ihv-cenic
   labels:
-    ihv-dagster-report-readback: "20261010"
+    ihv-dagster-report-readback: "20261011"
     app.kubernetes.io/part-of: ihv-data-protection
 spec:
   backoffLimit: 0
@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       labels:
-        ihv-dagster-report-readback: "20261010"
+        ihv-dagster-report-readback: "20261011"
     spec:
       restartPolicy: Never
       automountServiceAccountToken: false
@@ -37,7 +37,7 @@ spec:
             - /readback/report_readback.py
           env:
             - name: READBACK_MODE
-              value: full
+              value: resumable
             - name: READBACK_OUTPUT
               value: /scratch
             - name: READBACK_POD_UID
@@ -81,5 +81,5 @@ spec:
             sizeLimit: 512Mi
         - name: readback
           configMap:
-            name: regional-s3-report-readback-20261010
+            name: regional-s3-report-resumable-20261011
             defaultMode: 292

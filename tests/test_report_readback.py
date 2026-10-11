@@ -367,7 +367,7 @@ def test_readback_job_preserves_credential_references_and_streaming_resource_bou
         "@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e"
     )
     env = {item["name"]: item for item in worker["env"]}
-    assert env["READBACK_MODE"]["value"] == "full"
+    assert env["READBACK_MODE"]["value"] == "resumable"
     for key in ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"]:
         assert env[key]["valueFrom"]["secretKeyRef"] == {"name": "s3-credentials", "key": key}
     assert env["READBACK_POD_UID"]["valueFrom"]["fieldRef"]["fieldPath"] == "metadata.uid"
@@ -405,3 +405,273 @@ def test_failure_stops_a_running_stream_before_executor_shutdown(monkeypatch, tm
             stopped.set,
         )
     assert stopped.is_set()
+
+
+class CheckpointStore:
+    """Keep immutable fake object versions while exercising the real checkpoint owner."""
+
+    def __init__(self):
+        self.objects = {}
+        self.calls = []
+        self.wrong_readback = False
+
+    def put_object(self, **request):
+        assert request["ACL"] == "private"
+        version_id = str(len(self.objects) + 1)
+        self.objects[(request["Key"], version_id)] = request["Body"]
+        return {"VersionId": version_id}
+
+    def get_object(self, **request):
+        self.calls.append(request)
+        data = self.objects[(request["Key"], request["VersionId"])]
+        return {
+            "VersionId": "wrong" if self.wrong_readback else request["VersionId"],
+            "ContentLength": len(data),
+            "Body": BytesIO(data),
+        }
+
+
+def checkpoint_fixture(tmp_path):
+    store = CheckpointStore()
+    names = [f"report-{i:02d}.json" for i in range(10)]
+    current = {name: row(name) for name in names}
+    older = {name: [row(name, version="older")] for name in names}
+    historical = [
+        {
+            **older[name][0],
+            "sha256": hashlib.sha256(b"sample").hexdigest(),
+            "md5": hashlib.md5(b"sample").hexdigest(),
+        }
+        for name in names
+    ]
+    session = reader.ReadbackCheckpoint(
+        store, store, "11111111-2222-3333-4444-555555555555", lambda: None
+    )
+    session.prepare({"current": current, "older": older, "historical": historical})
+    proof = tmp_path / "proof.jsonl"
+    proof.write_text(
+        json.dumps(
+            {
+                **current[names[0]],
+                "sha256": historical[0]["sha256"],
+                "md5": historical[0]["md5"],
+            }
+        )
+        + "\n"
+    )
+    token = session.save(proof, names)
+    return store, names, session, proof, token
+
+
+def test_checkpoint_resumes_only_exact_retained_completed_versions(tmp_path):
+    """Load exact immutable evidence and preserve the verified checkpoint token."""
+    store, names, session, _, token = checkpoint_fixture(tmp_path)
+    snapshots, completed = session.load(token, names)
+    assert len(snapshots["current"]) == 10 and len(completed) == 1
+    assert completed[0]["name"] == names[0]
+    assert all(request.get("VersionId") for request in store.calls)
+    assert session.save(tmp_path / "proof.jsonl", names) == token
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "hash",
+        "version",
+        "outside_prefix",
+        "oversize",
+        "selection",
+        "duplicate",
+        "wrong_object",
+        "wrong_digest",
+        "owner",
+        "completion",
+        "partial_line",
+    ],
+)
+def test_checkpoint_rejects_corrupt_resume_evidence_before_skipping(change, tmp_path):
+    """Reject corrupt resume evidence before trusting completed body reads."""
+    store, names, session, _, token = checkpoint_fixture(tmp_path)
+    ref = token["checkpointRef"]
+    state = json.loads(store.objects[(ref["key"], ref["versionId"])])
+    if change == "hash":
+        ref["sha256"] = "0" * 64
+    elif change == "version":
+        store.wrong_readback = True
+    elif change == "outside_prefix":
+        ref["key"] = "IHV_UPLOAD/source"
+    elif change == "oversize":
+        ref["bytes"] = reader.MAX_PROOF_BYTES + 1
+    else:
+        if change == "selection":
+            state["selectionSHA256"] = "0" * 64
+        elif change == "completion":
+            state["complete"] = True
+        else:
+            rows_ref = state["rowsRef"]
+            rows = [
+                json.loads(line)
+                for line in gzip.decompress(
+                    store.objects[(rows_ref["key"], rows_ref["versionId"])]
+                ).splitlines()
+            ]
+            if change == "duplicate":
+                rows.append(rows[0])
+                state["reportsRead"] = 2
+                state["bytesRead"] *= 2
+            elif change == "wrong_object":
+                rows[0]["versionId"] = "different"
+            elif change == "wrong_digest":
+                rows[0]["md5"] = "0" * 32
+            elif change == "owner":
+                rows_ref["key"] = rows_ref["key"].replace("11111111", "99999999")
+            raw = (
+                "\n".join(json.dumps(r) for r in rows)
+                + ("\n" if change != "partial_line" else "")
+            ).encode()
+            data = gzip.compress(raw)
+            store.objects[(rows_ref["key"], rows_ref["versionId"])] = data
+            rows_ref.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+        data = json.dumps(state).encode()
+        store.objects[(ref["key"], ref["versionId"])] = data
+        ref.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+    with pytest.raises(reader.ReadbackGuard):
+        session.load(token, names)
+
+
+def test_failed_checkpoint_publication_never_qualifies_a_resume_token(tmp_path):
+    """Keep failed exact-version publication outside qualified resume evidence."""
+    store, names, session, proof, _ = checkpoint_fixture(tmp_path)
+    store.wrong_readback = True
+    proof.write_text("")
+    with pytest.raises(reader.ReadbackGuard, match="identity"):
+        session.save(proof, names)
+    assert session.publication_failed
+
+
+def test_gzip_proof_inflation_has_an_independent_bound(monkeypatch):
+    """Reject inflated proof bytes beyond the independent memory bound."""
+    monkeypatch.setattr(reader, "MAX_INFLATED_BYTES", 8)
+    with pytest.raises(reader.ReadbackGuard, match="Inflated"):
+        reader.ReadbackCheckpoint._inflate(gzip.compress(b"x" * 9))
+
+
+@pytest.mark.parametrize("failure_stage", ["current", "historical"])
+def test_resumable_worker_retains_failure_progress_and_skips_only_verified_reads(
+    monkeypatch, tmp_path, capsys, failure_stage
+):
+    """Retain an interrupted worker and resume only its unverified exact versions."""
+    names = [f"report-{i:02d}.json" for i in range(14)]
+    retained = ("\n".join(names) + "\n").encode()
+    select = reader.selection
+    monkeypatch.setattr(
+        reader,
+        "selection",
+        lambda body: select(body, hashlib.sha256(retained).hexdigest(), len(names)),
+    )
+    monkeypatch.setenv("READBACK_MODE", "resumable")
+    monkeypatch.setenv("READBACK_POD_UID", "11111111-2222-3333-4444-555555555555")
+    monkeypatch.setenv("READBACK_OUTPUT", str(tmp_path / "first"))
+    monkeypatch.delenv("READBACK_RESUME", raising=False)
+    store, current_reads, older_reads, inventories = CheckpointStore(), [], [], []
+    failing = [True]
+
+    def make_client(region, transport, publication_keys=None):
+        class Client:
+            def close(self):
+                pass
+
+            def get_bucket_versioning(self, **_):
+                return {"Status": "Enabled"}
+
+            def list_object_versions(self, **_):
+                inventories.append(True)
+                return {
+                    "Versions": [
+                        v
+                        for name in names
+                        for v in [
+                            version(name),
+                            version(name, latest=False, version_id="older"),
+                        ]
+                    ],
+                    "IsTruncated": False,
+                }
+
+            def get_object(self, **request):
+                transport.gate(
+                    SimpleNamespace(url=f"https://s3-{region}.nrp-nautilus.io/ihv-cenic/key")
+                )
+                if request["Key"] == reader.PARENT_KEY:
+                    return {"Body": BytesIO(retained), "ContentLength": len(retained)}
+                if request["Key"].startswith(reader.CHECKPOINT_PREFIX):
+                    return store.get_object(**request)
+                name = request["Key"].removeprefix(reader.REPORT_PREFIX)
+                (current_reads if request["VersionId"] == "current" else older_reads).append(
+                    name
+                )
+                target = names[-1] if failure_stage == "current" else names[1]
+                target_version = "current" if failure_stage == "current" else "older"
+                if failing[0] and name == target and request["VersionId"] == target_version:
+                    raise ConnectionError("Interrupted exact-version stream")
+                return {
+                    "VersionId": request["VersionId"],
+                    "ETag": row()["etag"],
+                    "ContentLength": 6,
+                    "Body": BytesIO(b"sample"),
+                }
+
+            def put_object(self, **request):
+                assert request["Key"] in publication_keys
+                return store.put_object(**request)
+
+        return Client()
+
+    monkeypatch.setattr(reader, "make_client", make_client)
+    with pytest.raises(ConnectionError, match="Interrupted"):
+        reader.main()
+    events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    checkpoints = [
+        e["verifiedReadbackCheckpoint"] for e in events if "verifiedReadbackCheckpoint" in e
+    ]
+    last = checkpoints[-1]
+    assert last["complete"] is False
+    if failure_stage == "current":
+        assert 0 < last["reportsRead"] < len(names)
+    else:
+        assert last["reportsRead"] == 0
+        assert current_reads == []
+    ref = last["resumeToken"]["checkpointRef"]
+    state = json.loads(store.objects[(ref["key"], ref["versionId"])])
+    resumed_names = {
+        r["name"]
+        for r in map(
+            json.loads,
+            gzip.decompress(
+                store.objects[(state["rowsRef"]["key"], state["rowsRef"]["versionId"])]
+            ).splitlines(),
+        )
+    }
+    snapshot_ref = state["snapshotRef"]
+    frozen = json.loads(
+        gzip.decompress(store.objects[(snapshot_ref["key"], snapshot_ref["versionId"])])
+    )
+    prior_older = {r["name"] for r in frozen["historical"]}
+    if failure_stage == "historical":
+        assert len(prior_older) == 1
+        assert len(frozen["current"]) == len(names)
+    current_reads.clear()
+    older_reads.clear()
+    failing[0] = False
+    monkeypatch.setenv("READBACK_RESUME", json.dumps(last["resumeToken"]))
+    monkeypatch.setenv("READBACK_POD_UID", "99999999-2222-3333-4444-555555555555")
+    monkeypatch.setenv("READBACK_OUTPUT", str(tmp_path / "resumed"))
+    reader.main()
+    result = json.loads(capsys.readouterr().out.splitlines()[-1])
+    assert result["complete"] and result["reportsRead"] == len(names)
+    assert result["bytesRead"] == 6 * len(names)
+    assert set(current_reads) == set(names) - resumed_names
+    assert result["resumedReports"] == len(resumed_names)
+    assert len(inventories) == 1
+    assert set(older_reads) == set(reader._older_sample(frozen["older"])) - prior_older
+    assert result["blockedWestRequests"] == 1 and result["wholeMigrationComplete"] is False

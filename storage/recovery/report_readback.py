@@ -4,6 +4,7 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import closing
 from datetime import datetime, timezone
 import gzip
+from io import BytesIO
 import hashlib
 import json
 import os
@@ -27,6 +28,7 @@ PARENT_KEY = (
 PARENT_SHA256 = "2f0470850f6b36a1ff16f6319b1a9b6e65488cd45eeda9daeb3eb4e96996b166"
 PARENT_COUNT = 70221
 BLOCK_SIZE = 1024 * 1024
+CHECKPOINT_EVERY = 1000
 
 
 class ReadbackGuard(RuntimeError):
@@ -145,11 +147,25 @@ def read_version(client, row, check_deadline, throttle=lambda _size: None):
     return {**row, "sha256": sha.hexdigest(), "md5": md5.hexdigest()}
 
 
-def read_current_set(client, names, current, path, check_deadline, throttle, abort):
+def read_current_set(
+    client,
+    names,
+    current,
+    path,
+    check_deadline,
+    throttle,
+    abort,
+    *,
+    resumed=(),
+    checkpoint=lambda _path: None,
+):
     """Read four exact report versions at a time and record complete coverage."""
-    completed, total, inflight = set(), 0, {}
-    iterator = iter(names)
+    prior = _validated_completed(resumed, current)
+    completed, total, inflight = set(prior), sum(row["bytes"] for row in prior.values()), {}
+    iterator = iter(name for name in names if name not in completed)
     with path.open("w", encoding="utf-8") as output, ThreadPoolExecutor(max_workers=4) as pool:
+        for row in prior.values():
+            output.write(json.dumps(row, sort_keys=True) + "\n")
 
         def fill():
             for name in iterator:
@@ -171,7 +187,9 @@ def read_current_set(client, names, current, path, check_deadline, throttle, abo
                     completed.add(name)
                     total += result["bytes"]
                     output.write(json.dumps(result, sort_keys=True) + "\n")
-                    if len(completed) % 1000 == 0:
+                    if len(completed) % CHECKPOINT_EVERY == 0:
+                        output.flush()
+                        checkpoint(path)
                         print(
                             json.dumps({"reportsRead": len(completed), "bytes": total}),
                             flush=True,
@@ -226,11 +244,415 @@ def make_client(region, transport, *, publication_keys=None):
     return client
 
 
+CHECKPOINT_PREFIX = f"_backups/dagster-report-readback/v2/{PARENT_SHA256}/"
+MAX_PROOF_BYTES = 16 * 1024 * 1024
+MAX_INFLATED_BYTES = 64 * 1024 * 1024
+UID_PATTERN = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+
+
+def _validated_completed(rows, current):
+    completed = {}
+    for row in rows:
+        _demand(isinstance(row, dict), "Completed row is invalid")
+        name = row.get("name")
+        _demand(name in current and name not in completed, "Completed identity is invalid")
+        expected = current[name]
+        _demand(set(row) == set(expected) | {"sha256", "md5"}, "Completed fields differ")
+        _demand(all(row[k] == v for k, v in expected.items()), "Completed version differs")
+        _demand(
+            isinstance(row["sha256"], str) and re.fullmatch(r"[a-f0-9]{64}", row["sha256"]),
+            "Completed SHA-256 is invalid",
+        )
+        _demand(
+            isinstance(row["md5"], str) and re.fullmatch(r"[a-f0-9]{32}", row["md5"]),
+            "Completed MD5 is invalid",
+        )
+        if re.fullmatch(r'"[a-f0-9]{32}"', expected["etag"]):
+            _demand(row["md5"] == expected["etag"].strip('"'), "Completed MD5 differs")
+        completed[name] = row
+    return completed
+
+
+def _older_sample(older):
+    """Choose ten small natural versions from the frozen version inventory."""
+    eligible = sorted(
+        name
+        for name, rows in older.items()
+        if any(0 < row["bytes"] <= BLOCK_SIZE for row in rows)
+    )
+    _demand(len(eligible) >= 10, "Ten natural older reports are not available")
+    chosen = [eligible[round(i * (len(eligible) - 1) / 9)] for i in range(10)]
+    return {
+        name: next(row for row in older[name] if 0 < row["bytes"] <= BLOCK_SIZE)
+        for name in chosen
+    }
+
+
+class ReadbackCheckpoint:
+    """Retain and load exact-version proofs for one immutable captured inventory."""
+
+    filenames = {"captured-versions.json.gz", "read-proof.jsonl.gz", "checkpoint.json"}
+
+    def __init__(self, reader, publisher, uid, check_deadline):
+        _demand(re.fullmatch(UID_PATTERN, uid), "Invalid checkpoint Pod UID")
+        self.reader = reader
+        self.publisher = publisher
+        self.prefix = CHECKPOINT_PREFIX + uid + "/east/"
+        self.check_deadline = check_deadline
+        self.snapshot_ref = None
+        self.current = None
+        self.inventory_bytes = None
+        self.last_snapshot_ref = None
+        self.last_rows_ref = None
+        self.last_token = None
+        self.publication_failed = False
+
+    def _read(self, reference, filename):
+        _demand(isinstance(reference, dict), "Proof reference is invalid")
+        _demand(
+            set(reference) == {"key", "versionId", "bytes", "sha256"}, "Proof fields differ"
+        )
+        pattern = re.escape(CHECKPOINT_PREFIX) + UID_PATTERN + "/east/" + re.escape(filename)
+        _demand(
+            isinstance(reference["key"], str) and re.fullmatch(pattern, reference["key"]),
+            "Proof key differs",
+        )
+        _demand(
+            isinstance(reference["versionId"], str)
+            and reference["versionId"] not in {"", "null"},
+            "Proof version is invalid",
+        )
+        _demand(
+            type(reference["bytes"]) is int and 0 <= reference["bytes"] <= MAX_PROOF_BYTES,
+            "Proof size exceeds its bound",
+        )
+        _demand(
+            isinstance(reference["sha256"], str)
+            and re.fullmatch(r"[a-f0-9]{64}", reference["sha256"]),
+            "Proof SHA-256 is invalid",
+        )
+        self.check_deadline()
+        response = self.reader.get_object(
+            Bucket=BUCKET, Key=reference["key"], VersionId=reference["versionId"]
+        )
+        with closing(response["Body"]) as body:
+            data = body.read(reference["bytes"] + 1)
+        self.check_deadline()
+        _demand(
+            response.get("VersionId") == reference["versionId"]
+            and response["ContentLength"] == len(data) == reference["bytes"],
+            "Proof identity or length differs",
+        )
+        _demand(hashlib.sha256(data).hexdigest() == reference["sha256"], "Proof bytes differ")
+        return data
+
+    def _publish(self, filename, data):
+        self.check_deadline()
+        _demand(
+            filename in self.filenames and len(data) <= MAX_PROOF_BYTES,
+            "Publication exceeds its bound",
+        )
+        self.publication_failed = True
+        response = self.publisher.put_object(
+            Bucket=BUCKET, Key=self.prefix + filename, Body=data, ACL="private"
+        )
+        reference = {
+            "key": self.prefix + filename,
+            "versionId": response.get("VersionId"),
+            "bytes": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+        }
+        print(json.dumps({"unverifiedCheckpointObject": reference}), flush=True)
+        _demand(self._read(reference, filename) == data, "Checkpoint readback differs")
+        self.publication_failed = False
+        return reference
+
+    @staticmethod
+    def _inflate(data):
+        with gzip.GzipFile(fileobj=BytesIO(data)) as stream:
+            expanded = stream.read(MAX_INFLATED_BYTES + 1)
+        _demand(len(expanded) <= MAX_INFLATED_BYTES, "Inflated proof exceeds its bound")
+        return expanded
+
+    def prepare(self, snapshots):
+        inventory_bytes = json.dumps(
+            {key: snapshots[key] for key in ("current", "older")}, sort_keys=True
+        ).encode()
+        _demand(
+            self.inventory_bytes is None or self.inventory_bytes == inventory_bytes,
+            "Captured inventory changed",
+        )
+        self.inventory_bytes = inventory_bytes
+        self.current = snapshots["current"]
+        data = json.dumps(snapshots, sort_keys=True).encode()
+        _demand(len(data) <= MAX_INFLATED_BYTES, "Snapshot exceeds its bound")
+        self.snapshot_ref = self._publish(
+            "captured-versions.json.gz", gzip.compress(data, mtime=0)
+        )
+
+    def load(self, token, names):
+        _demand(
+            isinstance(token, dict) and set(token) == {"checkpointRef"},
+            "Resume token is invalid",
+        )
+        saved = json.loads(self._read(token["checkpointRef"], "checkpoint.json"))
+        _demand(
+            saved["selectionSHA256"] == PARENT_SHA256 and saved["capturedNames"] == len(names),
+            "Resume selection differs",
+        )
+        snapshots = json.loads(
+            self._inflate(self._read(saved["snapshotRef"], "captured-versions.json.gz"))
+        )
+        current, older = snapshots["current"], snapshots["older"]
+        _demand(
+            set(current) == set(names) and set(older) <= set(names),
+            "Resume inventory coverage differs",
+        )
+        for name, row in current.items():
+            _demand(
+                row["name"] == name
+                and isinstance(row["versionId"], str)
+                and row["versionId"] not in {"", "null"}
+                and type(row["bytes"]) is int
+                and row["bytes"] >= 0
+                and isinstance(row["etag"], str)
+                and isinstance(row["modified"], str),
+                "Resume current version is invalid",
+            )
+        historical = snapshots["historical"]
+        _demand(isinstance(historical, list), "Resume older sample is invalid")
+        verified_historical = _validated_completed(historical, _older_sample(older))
+        _demand(len(verified_historical) <= 10, "Resume older sample differs")
+        body = self._inflate(self._read(saved["rowsRef"], "read-proof.jsonl.gz"))
+        _demand(not body or body.endswith(b"\n"), "Resume rows are incomplete")
+        completed = _validated_completed(
+            [json.loads(line) for line in body.splitlines()], current
+        )
+        _demand(
+            len(completed) == saved["reportsRead"]
+            and sum(r["bytes"] for r in completed.values()) == saved["bytesRead"],
+            "Resume totals differ",
+        )
+        _demand(
+            type(saved["reportsRead"]) is int
+            and type(saved["bytesRead"]) is int
+            and type(saved["complete"]) is bool,
+            "Resume totals are invalid",
+        )
+        _demand(
+            saved["complete"] == (len(completed) == len(names)), "Resume completion differs"
+        )
+        _demand(
+            saved["rowsRef"]["key"].rsplit("/", 1)[0]
+            == token["checkpointRef"]["key"].rsplit("/", 1)[0],
+            "Resume owner differs",
+        )
+        _demand(
+            not completed or len(verified_historical) == 10,
+            "Current reads precede the complete older sample",
+        )
+        self.inventory_bytes = json.dumps(
+            {key: snapshots[key] for key in ("current", "older")}, sort_keys=True
+        ).encode()
+        self.snapshot_ref = saved["snapshotRef"]
+        self.current = current
+        return snapshots, list(completed.values())
+
+    def save(self, path, names):
+        _demand(self.snapshot_ref is not None, "Captured inventory is not retained")
+        raw = path.read_bytes()
+        _demand(
+            len(raw) <= MAX_INFLATED_BYTES and (not raw or raw.endswith(b"\n")),
+            "Checkpoint rows are incomplete",
+        )
+        data = gzip.compress(raw, mtime=0)
+        if (
+            self.last_rows_ref
+            and hashlib.sha256(data).hexdigest() == self.last_rows_ref["sha256"]
+            and self.snapshot_ref == self.last_snapshot_ref
+        ):
+            return self.last_token
+        _demand(
+            self.current is not None and set(self.current) == set(names),
+            "Checkpoint selection differs",
+        )
+        rows = list(
+            _validated_completed(
+                [json.loads(line) for line in raw.splitlines()], self.current
+            ).values()
+        )
+        state = {
+            "selectionSHA256": PARENT_SHA256,
+            "capturedNames": len(names),
+            "reportsRead": len(rows),
+            "bytesRead": sum(r["bytes"] for r in rows),
+            "complete": len(rows) == len(names),
+            "snapshotRef": self.snapshot_ref,
+            "rowsRef": self._publish("read-proof.jsonl.gz", data),
+        }
+        reference = self._publish(
+            "checkpoint.json", (json.dumps(state, sort_keys=True) + "\n").encode()
+        )
+        self.last_rows_ref = state["rowsRef"]
+        self.last_snapshot_ref = self.snapshot_ref
+        self.last_token = {"checkpointRef": reference}
+        print(
+            json.dumps(
+                {
+                    "verifiedReadbackCheckpoint": {
+                        "reportsRead": len(rows),
+                        "bytesRead": state["bytesRead"],
+                        "complete": state["complete"],
+                        "resumeToken": self.last_token,
+                    }
+                }
+            ),
+            flush=True,
+        )
+        return self.last_token
+
+
+def resumable_main():
+    """Resume frozen East versions and retain completed reads before a terminal failure."""
+    uid = os.environ["READBACK_POD_UID"]
+    output = Path(os.environ["READBACK_OUTPUT"])
+    output.mkdir(parents=True, exist_ok=True)
+    final_deadline = time.monotonic() + 10200
+    data_deadline = final_deadline - 120
+    stop = threading.Event()
+
+    def retention_deadline():
+        _demand(time.monotonic() < final_deadline, "Checkpoint retention deadline reached")
+
+    def check_deadline():
+        _demand(
+            not stop.is_set() and time.monotonic() < data_deadline, "Readback deadline reached"
+        )
+
+    bandwidth_lock, next_read = threading.Lock(), time.monotonic()
+
+    def throttle(size):
+        nonlocal next_read
+        with bandwidth_lock:
+            now = time.monotonic()
+            next_read = max(now, next_read) + size / (32 * 1024 * 1024)
+            delay = next_read - now
+        if stop.wait(delay):
+            raise ReadbackGuard("Readback stopped")
+
+    transport = RegionalTransport()
+    _demand(re.fullmatch(UID_PATTERN, uid), "Invalid Pod UID")
+    prefix = CHECKPOINT_PREFIX + uid + "/east/"
+    keys = {prefix + filename for filename in ReadbackCheckpoint.filenames}
+    with (
+        closing(make_client("east", transport)) as reader,
+        closing(make_client("east", transport, publication_keys=keys)) as publisher,
+    ):
+        with closing(make_client("west", transport)) as negative:
+            try:
+                negative.get_object(Bucket=BUCKET, Key=PARENT_KEY)
+            except ReadbackGuard:
+                pass
+            else:
+                raise ReadbackGuard("West negative control unexpectedly succeeded")
+        _demand(
+            transport.blocked == 1 and transport.allowed == 0, "West control is not blocked"
+        )
+        _demand(
+            reader.get_bucket_versioning(Bucket=BUCKET).get("Status") == "Enabled",
+            "Versioning is disabled",
+        )
+        response = reader.get_object(Bucket=BUCKET, Key=PARENT_KEY)
+        with closing(response["Body"]) as body:
+            retained = body.read(MAX_PROOF_BYTES + 1)
+        _demand(len(retained) == response["ContentLength"], "Retained list is incomplete")
+        names = selection(retained)
+        session = ReadbackCheckpoint(reader, publisher, uid, retention_deadline)
+        resume = os.environ.get("READBACK_RESUME", "")
+        if resume:
+            snapshots, prior = session.load(json.loads(resume), names)
+        else:
+            current, older = inventory(reader, names, check_deadline)
+            snapshots = {"current": current, "older": older, "historical": []}
+            prior = []
+            session.prepare(snapshots)
+        proof = output / "read-proof.jsonl"
+        proof.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in prior))
+        session.save(proof, names)
+        try:
+            completed_historical = _validated_completed(
+                snapshots["historical"], _older_sample(snapshots["older"])
+            )
+            for name, row in _older_sample(snapshots["older"]).items():
+                if name in completed_historical:
+                    continue
+                snapshots["historical"].append(
+                    read_version(reader, row, check_deadline, throttle)
+                )
+                session.prepare(snapshots)
+                session.save(proof, names)
+            total = read_current_set(
+                reader,
+                names,
+                snapshots["current"],
+                proof,
+                check_deadline,
+                throttle,
+                stop.set,
+                resumed=prior,
+                checkpoint=lambda path: session.save(path, names),
+            )
+        except BaseException:
+            if not session.publication_failed:
+                try:
+                    session.save(proof, names)
+                except BaseException as error:
+                    print(
+                        json.dumps(
+                            {
+                                "finalCheckpointFailed": type(error).__name__,
+                                "existingResumeToken": session.last_token,
+                            }
+                        ),
+                        flush=True,
+                    )
+            raise
+        _demand(
+            total == sum(r["bytes"] for r in snapshots["current"].values()),
+            "Complete byte total differs",
+        )
+        token = session.save(proof, names)
+        print(
+            json.dumps(
+                {
+                    "complete": True,
+                    "mode": "resumable",
+                    "reportsRead": len(names),
+                    "bytesRead": total,
+                    "capturedNames": len(names),
+                    "resumedReports": len(prior),
+                    "selectionSHA256": PARENT_SHA256,
+                    "olderVersionReads": snapshots["historical"],
+                    "naturalOlderNames": len(snapshots["older"]),
+                    "blockedWestRequests": transport.blocked,
+                    "proofReadbackPassed": True,
+                    "atomicSnapshot": False,
+                    "currentWestParity": False,
+                    "wholeMigrationComplete": False,
+                    "resumeToken": token,
+                }
+            ),
+            flush=True,
+        )
+
+
 def main():
     """Run preflight or complete readback, then read back only owned proof objects."""
     os.umask(0o077)
     mode = os.environ["READBACK_MODE"]
-    _demand(mode in {"preflight", "full"}, "Unknown readback mode")
+    _demand(mode in {"preflight", "full", "resumable"}, "Unknown readback mode")
+    if mode == "resumable":
+        return resumable_main()
     uid = os.environ["READBACK_POD_UID"]
     _demand(
         re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", uid), "Invalid Pod UID"
