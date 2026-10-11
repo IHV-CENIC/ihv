@@ -22,10 +22,16 @@ API checks confirmed their absence. Evidence is in `/tmp/ihv-map-postgis-cnpg-pr
 
 The image is
 `postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025319c18c70cf8e1bcebb742b9b7`.
-It provides PostgreSQL 18.6 and PostGIS 3.6.4 libraries. The source extension catalog still
-lists 3.6.3, and `postgis_full_version()` reports that its SQL definitions need an upgrade.
-Preserve that existing state during replication. Track the extension upgrade separately after
-recovery copies are verified. Do not silently run `ALTER EXTENSION UPDATE` during bootstrap.
+It provides PostgreSQL 18.6 and PostGIS 3.6.4 libraries. On October 10, a separate explicit
+migration updates core, topology, and Tiger SQL definitions to 3.6.4 in `ihv-cenic` and
+`template_postgis`. Full affected-scope restore, rollback, commit, and regional replay pass.
+All 80 source spatial and catalog tables retain their complete digests. Existing function
+owners and grants, schema and table permissions, database settings, and locale remain
+unchanged. Native STAC, spatial, Dagster, and archive reads pass. The encrypted backup uses the
+existing recovery identity and versioned private East storage. Complete shared-database
+recovery remains open. See the
+[upgrade record](../tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md). Do not
+silently run `ALTER EXTENSION UPDATE` during replication bootstrap.
 
 CNPG accepts compatible custom images with the required PostgreSQL binaries and locale
 settings, as described in its

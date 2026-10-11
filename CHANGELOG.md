@@ -2,9 +2,14 @@
 
 ## 2026-10-10
 
+- Reconcile PostGIS core, topology, and Tiger SQL definitions to 3.6.4 in the application and
+  template databases. Qualify encrypted affected-scope recovery, rollback, full spatial and
+  catalog parity, preserved permissions, regional replay, and native consumer reads. Close the
+  upgrade and keep complete shared-database recovery as a separate task.
+
 - Upgrade production to STAC 7.1.0 and PgSTAC 0.10.0 after verified schema backup, rollback,
   full catalog parity, TLS controls, and standby replay. Share the bounded migration recipe
-  across Compose and Kubernetes. Hold PostGIS reconciliation for complete recovery.
+  across Compose and Kubernetes. PostGIS reconciliation now passes its separate qualification.
 
 - Complete bounded SAM3 exclusion reviews. Verify exact CPU dirt parity, retain unavailable GPU
   qualification, and keep all exclusions with recorded October 17 review dates.

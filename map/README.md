@@ -2449,8 +2449,12 @@ On October 10, the live stack upgrades to STAC backend 7.1.0, core API 7.0.0, an
 0.10.0. Full native pagination preserves all seven collections and 212 items. TLS, read-role,
 standby replay, and database-backed readiness controls pass. The complete schema backup retains
 owners and grants in encrypted, versioned private East storage. It uses the existing recovery
-identity. PostGIS libraries remain 3.6.4, with 3.6.3 catalog definitions pending a complete
-recovery copy. The PgSTAC change preserves the production `en_US.utf8` locale. See the
+identity. PostGIS core, topology, and Tiger SQL definitions now match the 3.6.4 libraries in
+both the application and template databases. A complete affected-scope backup and restored
+old-definition rehearsal qualify that patch. Both standbys replay it, and native consumer
+checks pass. PostgreSQL 18.6 and the production `en_US.utf8` locale remain unchanged. Complete
+shared-database recovery remains a separate task. See the
+[PostGIS record](../tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md) and the
 [upgrade record](../tmp/tasks/storage/map-stac-latest-qualification-2026-10-10.md).
 
 Dagster sorted-media registration remains report-local by default. To deliberately write live

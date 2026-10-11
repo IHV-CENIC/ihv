@@ -1,4 +1,3 @@
-<!-- working-on: Reconcile Map PostGIS extension definitions after verified recovery copies exist. -->
 <!-- working-on: Qualify reference PDF extraction coverage after the October 8 checkpoint recovery. -->
 <!-- working-on: Add independent regional copies of CVAT cloud files and qualify coordinated recovery. -->
 <!-- working-on: Qualify the staged Central full backup before resuming its daily schedule. -->
@@ -360,20 +359,24 @@ current service blocker.
       worker. A guarded restart passed the natural watchdog. See the
       [recovery record](k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md).
 
-- [/] Reconcile Map PostGIS extension definitions after verified recovery copies exist. The
-  running image has PostGIS 3.6.4 libraries, while the installed catalog definitions remain
-  3.6.3. `postgis_full_version()` reports that core and topology definitions need an upgrade.
-  Rehearse the extension update on a restored copy and verify map, Dagster, and archive
-  consumers before changing production. Keep the replication bootstrap free of implicit
-  extension upgrades. October 10 confirms the mismatch in both the application and template
-  databases. Both full-copy attempts reach their native deadlines without a verified backup.
-  The server-compressed copy also reaches its twenty-minute limit without a complete backup.
-  The colocated copy also reaches its ten-minute limit without a complete backup. All four
-  attempts are closed after actual termination and normal guarded cleanup. No further bulk
-  retry is queued. Full file and WAL verification must precede startup and migration. No
-  production upgrade runs before recovery, explicit SQL migration, and consumer checks pass.
-  See the [rehearsal record](tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md).
+- [x] Reconcile Map PostGIS extension definitions after verified recovery copies exist. Both
+      `ihv-cenic` and `template_postgis` now have core, topology, and Tiger catalogs at 3.6.4.
+      PostgreSQL 18.6 and the `en_US.utf8` locale remain unchanged. The complete affected-scope
+      encrypted backup uses the existing recovery identity and passes exact private version
+      readback. The old-definition restore preserves all 80 spatial and catalog tables through
+      rollback and commit. Production preserves full table digests, existing function owners
+      and grants, schema and table permissions, and database settings. East and Pacific replay
+      both upgrades. Full STAC pagination, spatial queries, and bounded native Dagster and
+      archive readers pass. Replication bootstrap contains no implicit extension upgrade. See
+      the [upgrade record](tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md).
 
+- [ ] Qualify complete recovery of the shared Map PostgreSQL database. Restore all Map,
+      Dagster, authentication, and archived ChirpStack data from a retained complete backup.
+      Verify database files and WAL for a physical copy, or all schemas, owners, grants, and
+      consumer data for a complete logical restore. Use tenant permissions and a bounded backup
+      method with a concrete improvement over the four terminal full-copy attempts. No bulk
+      retry is queued. The completed PostGIS patch has qualified affected-scope recovery only.
+      Keep regional promotion and writer fencing in the existing regional failover task.
 - [x] Share packet-permanent storage diagnostics through one standalone payload. The common
       query, exact device filter, output fields, and detailed renamed-device errors match
       twenty-eight frozen original traces. Both selectors and the default run from stdin.
@@ -414,8 +417,8 @@ current service blocker.
       acceptance passes before and after the database commit. All seven collections and 212
       items retain their complete digests. East and Pacific replay the upgrade. TLS, read-role,
       search, boundary geometry, and bounded consumer samples pass. The shared migration recipe
-      passes its native zero-exit acceptance with an empty queue. PostGIS reconciliation
-      remains the separate held task above. See the
+      passes its native zero-exit acceptance with an empty queue. PostGIS reconciliation also
+      passes the separate qualification above. See the
       [qualification record](tmp/tasks/storage/map-stac-latest-qualification-2026-10-10.md).
 
 - [x] Close the historical CVAT worker liveness investigation. Current workers use a 60-second
