@@ -2,6 +2,10 @@
 
 ## 2026-10-11
 
+- Add comments and command explanations throughout the sensor analysis notebook. Update the
+  saved Hub copy while preserving its CSV choice and results. See the
+  [record](tmp/tasks/notebooks/sensor-analysis-explanations-2026-10-11.md).
+
 - Avoid an empty result-pipe wait after a Job completion observer exits. Preserve terminal
   status, diagnostics, and child cleanup. The seven focused waiter cases pass.
 

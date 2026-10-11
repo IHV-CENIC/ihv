@@ -189,15 +189,6 @@ current service blocker.
   [backup record](storage/recovery/chirpstack-archive-backup.md), and
   [application recovery check](tmp/tasks/storage/recovery/chirpstack-application-recovery-2026-09-29.md).
 
-- [x] Validate live Dragino history and resolve canonical replay for the seven configured
-      nodes. Four natural SE01 frames and one multi-entry frame pass current-codec readback.
-      All 40 candidate records match both stores, with their 18 source envelopes retained.
-      Embedded times remain unproven. Keep candidate-only data and canonical history replay
-      disabled. No SDI-12 FPort 3 frame exists in the captured archive. Reopen for its first
-      real frame or independent sample-time and identity proof. No `0x31` request or canonical
-      write runs. See the
-      [disposition](tmp/tasks/sensors/chirpstack/dragino-history-disposition-2026-10-11.md).
-
 - [/] Copy the remaining Dagster S3 report prefix to Central and East. The September 30 West
   inventory held 67,057 objects and 188,305,559,033 bytes. Verify tenant capacity and
   throughput, then use separate destination jobs. Check full initial copy parity,
@@ -276,54 +267,6 @@ current service blocker.
       memberships. See the
       [response failure record](k8s/monitoring/incidents/2026-10-07-notebook-hub-response.md).
 
-- [x] Archive the historical sensor count investigation after bounded revalidation. On October
-      11, the February monthly count, 28 daily counts, mapped count, and equivalent Pacific
-      bounds each total 6,193,912. The earlier discrepancy does not reproduce. Its historical
-      cause remains unproven. Keep daily export batches authoritative. Do not infer historical
-      correctness or a general monthly-count guarantee. Reopen only on a fresh mismatch with
-      identical bounds and filters. See the
-      [disposition](tmp/tasks/sensors/influxdb/count-interval-disposition-2026-10-11.md).
-
-- [x] Prevent recurrence of the InfluxDB idle-shard queue gauge defect. Both production servers
-      now run the qualified `2.9.1-ihv.1` image. The tested engine patch clears queued metrics
-      after compaction workers stop. Reproduce the compact-to-idle transition before
-      deployment. Keep existing alert thresholds and do not hide single-file shards: tombstones
-      can still require real compaction. The October 8 standby warning recurred for shards 35
-      and 53. Both had one TSM file, no tombstones, and no active TSM worker. A guarded restart
-      passed the natural watchdog. See the
-      [recovery record](k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md). A native
-      2.9.1 engine test also reproduces the stale gauge after a completed compaction and real
-      shard-free stop. The five-line patch clears queued metrics after worker exit under the
-      existing lock. All 400 fixture values and TSM bytes remain unchanged. Single-file
-      tombstone work stays visible after re-enable. All 23 race tests pass on Darwin and Linux.
-      The complete candidate image passes native publication and fresh entrypoint, CLI, UI, and
-      Swagger checks. Both complete restored-copy comparisons pass all 87 windows and
-      hashed-token recovery. A separate native Job passes mixed-version replication and
-      pristine physical rollback after correcting the fixture queue size. The backup tools now
-      pass plaintext and hashed-token metadata restore, invalid-token rejection, and complete
-      scratch cleanup. All four tool CronJobs now use the qualified images. Guarded readback
-      preserves every other setting. Both current physical copies pass decryption, every file
-      hash, metadata, stored-token responses, and query comparison against the stopped source.
-      Both encrypted host archives match their receipts. Standby acceptance passes before the
-      primary stops. Both upgraded servers pass exact binary checks, metadata, queries, UI,
-      public reads, and replication. The natural 12:37 UTC watchdog completes with eight checks
-      and all 105 active fields current. Both queue gauges are zero and both unchanged
-      compaction alerts are healthy and inactive. The separate native Flux duplicate-row task
-      remains open. See the
-      [production record](tmp/tasks/sensors/influxdb/production-upgrade-2026-10-11.md) and the
-      [candidate record](tmp/tasks/sensors/influxdb/engine-candidate-2026-10-11.md).
-
-- [x] Reconcile Map PostGIS extension definitions after verified recovery copies exist. Both
-      `ihv-cenic` and `template_postgis` now have core, topology, and Tiger catalogs at 3.6.4.
-      PostgreSQL 18.6 and the `en_US.utf8` locale remain unchanged. The complete affected-scope
-      encrypted backup uses the existing recovery identity and passes exact private version
-      readback. The old-definition restore preserves all 80 spatial and catalog tables through
-      rollback and commit. Production preserves full table digests, existing function owners
-      and grants, schema and table permissions, and database settings. East and Pacific replay
-      both upgrades. Full STAC pagination, spatial queries, and bounded native Dagster and
-      archive readers pass. Replication bootstrap contains no implicit extension upgrade. See
-      the [upgrade record](tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md).
-
 - [/] Qualify complete recovery of the shared Map PostgreSQL database. Restore all Map,
   Dagster, authentication, and archived ChirpStack data from a retained complete backup. Verify
   database files and WAL for a physical copy, or all schemas, owners, grants, and consumer data
@@ -342,17 +285,6 @@ current service blocker.
   change. The 17 focused tests and aggregate pass. See the
   [streaming record](tmp/tasks/storage/map-complete-streaming-verification-2026-10-11.md). Keep
   regional promotion and writer fencing in the existing regional failover task.
-
-- [x] Update STAC and PgSTAC to the latest stable compatible versions. Production now runs STAC
-      backend 7.1.0, core API 7.0.0, and PgSTAC 0.10.0. The complete encrypted schema backup
-      retains owners and grants with exact private version readback. The production transaction
-      rollback check passes against the actual locale and old PostGIS definitions. API
-      acceptance passes before and after the database commit. All seven collections and 212
-      items retain their complete digests. East and Pacific replay the upgrade. TLS, read-role,
-      search, boundary geometry, and bounded consumer samples pass. The shared migration recipe
-      passes its native zero-exit acceptance with an empty queue. PostGIS reconciliation also
-      passes the separate qualification above. See the
-      [qualification record](tmp/tasks/storage/map-stac-latest-qualification-2026-10-10.md).
 
 ### Cleanup and Recovery
 
@@ -374,15 +306,6 @@ current service blocker.
   isolation, and history reconciliation remain open. ThingsBoard Pod absence provides no
   process-stop proof. Do not retry the failed health-gated hibernation unchanged. See the
   [retirement record](tmp/tasks/storage/recovery/quarantined-controller-retirement-2026-10-11.md).
-
-- [x] Qualify the staged Central full backup and resume its daily schedule. Native full restore
-      completes, and all 87 captured-prefix windows match across four buckets. Preserve all 102
-      new evidence files on the existing claim and verify all 174 CSV receipts on the host.
-      Preserve 1,214 historical files outside retention with complete inventory and inode
-      parity. Guarded readback confirms only the original Central CronJob's suspend flag
-      changes to false. The claim identity and specification remain unchanged. No future
-      scheduled outcome is claimed. See the
-      [qualification record](tmp/tasks/storage/influx-central-full-qualification-2026-10-10.md).
 
 - [/] Reconcile recovered legacy Pacific files and verify mirror repair. October 9 fresh
   read-only mounts and directory reads pass for the original media, CVAT backend, ODM scratch,
@@ -406,12 +329,3 @@ current service blocker.
   [inventory record](tmp/tasks/storage/central-dagster-history-2026-10-10.md).
 
 ### Deferred Tasks
-
-- [x] Qualify reference PDF extraction coverage after the October 8 checkpoint recovery. The
-      native fallback image passes fresh acceptance and actual CUDA execution. Scoped
-      production indexing verifies all 55 points across six sources. All source PDFs, outside
-      point hashes, and 738 other checkpoint entries remain unchanged. The checkpoint retains
-      744 entries with zero errors. The original nightly writer resumes with the qualified
-      immutable image. Five OCR inputs use verified copy text once. Automatic OCR stays
-      disabled. Noisy drawings remain excluded, and chart numbers remain unqualified. See the
-      [qualification record](tmp/tasks/mcp/reference-extraction-2026-10-10.md).

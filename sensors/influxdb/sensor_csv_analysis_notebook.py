@@ -31,6 +31,7 @@ The workflow uses a streaming CSV scan, a filtered Parquet copy, and decoded wor
 records.
 Only previews and hourly aggregates enter Pandas. Full-file channel counts expose
 unexpected omissions.
+
 **Reading the code.** `#` starts a comment. Python ignores the rest of that line.
 `=` assigns a value, while `==` compares values. Indented lines belong to the preceding
 `if`, `for`, or `def` block. Parentheses let a command span several lines.
