@@ -2,6 +2,13 @@
 
 ## 2026-10-11
 
+- Add bounded streaming verification for complete Map recovery. Preserve the existing table
+  fingerprint contract and duplicate rows. Replace the database-side sort with local chunk
+  ordering and correct the audit filter to include PgSTAC. One bounded native probe logs 106
+  completed-table summaries before its unchanged verifier deadline. Keep the prepared capture
+  held. Full verification, complete retained backup, and restore remain open. See the
+  [record](tmp/tasks/storage/map-complete-streaming-verification-2026-10-11.md).
+
 - Enable daily coordinated CVAT recovery capture through existing namespace Secrets. Verify all
   217 East cloud versions and the encrypted matching bundle. Restore all 69 tables, complete
   roles, sequences, and 25 backend files on disposable storage. Preserve source resources and

@@ -655,3 +655,26 @@ read-only and preserved canonical routing. Self-promotion server dry-runs pass f
 Production promotion remains pending. See the
 [controlled cutover](../tmp/tasks/storage/map-postgis-controlled-cutover.md) for verification
 and recovery steps.
+
+## Complete logical recovery verification
+
+The [streaming verifier](recovery/postgres_table_fingerprint.py) fingerprints every row in a
+stored table. It keeps the existing `sortedRowMD5StreamSHA256` format and duplicate
+multiplicity. The caller supplies a read-only snapshot, verified connection, statement timeout,
+and private scratch directory. The query uses `ONLY` and has no database-side ordering.
+
+Local ordering uses eight-MiB chunks and at most one GiB of temporary row hashes per table. The
+merge opens at most 128 chunk files. A byte-limit, timeout, malformed stream, or query failure
+stops verification. Temporary files are removed on success and failure. The digest retains the
+earlier MD5 row format. It does not establish MD5 collision resistance.
+
+Include every stored user table. Exclude schemas matching the exact `^pg_` prefix and
+`information_schema`. Do not use `LIKE 'pg_%'`: its wildcard also excludes `pgstac`. The
+current shared database has 107 stored tables, including 24 PgSTAC tables. Source capture and
+restored comparison must use the same verifier and session formats.
+
+A streaming preflight does not qualify a backup. Full encrypted retention, exact private
+regional readback, complete restore, catalog and permission parity, and consumer checks remain
+required. Keep production routing, writer fencing, and regional promotion in their existing
+recovery task. See the
+[October 11 verification record](../tmp/tasks/storage/map-complete-streaming-verification-2026-10-11.md).

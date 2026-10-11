@@ -1,3 +1,4 @@
+<!-- working-on: Qualify complete recovery of the shared Map PostgreSQL database. -->
 <!-- working-on: Add independent regional copies of CVAT cloud files and qualify coordinated recovery. -->
 <!-- working-on: Complete ChirpStack regional recovery proof. -->
 <!-- working-on: Prove Qdrant and MCP recovery routing through East and return to West. -->
@@ -383,18 +384,24 @@ current service blocker.
       archive readers pass. Replication bootstrap contains no implicit extension upgrade. See
       the [upgrade record](tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md).
 
-- [ ] Qualify complete recovery of the shared Map PostgreSQL database. Restore all Map,
-      Dagster, authentication, and archived ChirpStack data from a retained complete backup.
-      Verify database files and WAL for a physical copy, or all schemas, owners, grants, and
-      consumer data for a complete logical restore. Use tenant permissions and a bounded backup
-      method with a concrete improvement over the four terminal full-copy attempts. The native
-      directory dump completes, but full row verification reaches its query deadline. The Job
-      exits one before encryption or publication. Hold another capture until its verification
-      method changes. Include all 107 stored tables, including 24 PgSTAC tables. Complete
-      private retention and full restore remain unqualified. See the
-      [logical recovery record](tmp/tasks/storage/map-complete-logical-recovery-2026-10-10.md).
-      The completed PostGIS patch has qualified affected-scope recovery only. Keep regional
-      promotion and writer fencing in the existing regional failover task.
+- [/] Qualify complete recovery of the shared Map PostgreSQL database. Restore all Map,
+  Dagster, authentication, and archived ChirpStack data from a retained complete backup. Verify
+  database files and WAL for a physical copy, or all schemas, owners, grants, and consumer data
+  for a complete logical restore. Use tenant permissions and a bounded backup method with a
+  concrete improvement over the four terminal full-copy attempts. The native directory dump
+  completes, but full row verification reaches its query deadline. The Job exits one before
+  encryption or publication. Hold another capture until its verification method changes.
+  Include all 107 stored tables, including 24 PgSTAC tables. Complete private retention and
+  full restore remain unqualified. See the
+  [logical recovery record](tmp/tasks/storage/map-complete-logical-recovery-2026-10-10.md). The
+  completed PostGIS patch has qualified affected-scope recovery only. A bounded streaming
+  verifier preserves the existing fingerprint format and includes PgSTAC. Its original native
+  probe logs 106 completed-table summaries, then fails at the unchanged ten-minute verifier
+  deadline. No full proof qualifies. The prepared capture stays unlaunched. Hold another
+  unchanged probe or capture until complete verification passes through a concrete method
+  change. The 17 focused tests and aggregate pass. See the
+  [streaming record](tmp/tasks/storage/map-complete-streaming-verification-2026-10-11.md). Keep
+  regional promotion and writer fencing in the existing regional failover task.
 
 - [x] Share packet-permanent storage diagnostics through one standalone payload. The common
       query, exact device filter, output fields, and detailed renamed-device errors match
