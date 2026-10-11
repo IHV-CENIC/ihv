@@ -1,3 +1,4 @@
+<!-- working-on: Update CVAT PostgreSQL patch releases and assess a PostgreSQL 18 migration after sensor and Dagster stabilization. -->
 <!-- working-on: Qualify complete recovery of the shared Map PostgreSQL database. -->
 <!-- working-on: Add independent regional copies of CVAT cloud files and qualify coordinated recovery. -->
 <!-- working-on: Complete ChirpStack regional recovery proof. -->
@@ -241,10 +242,10 @@ current service blocker.
   [CVAT replication](storage/cvat-postgres-regional-replication.md) and the
   [monitoring closeout](tmp/tasks/storage/recovery/cvat-monitoring-closeout-2026-10-10.md).
 
-- [ ] Update CVAT PostgreSQL patch releases and assess a PostgreSQL 18 migration after sensor
-      and Dagster stabilization. The existing source and physical replicas use 15.2. Test
-      application and extension compatibility, upgrade recovery, and replica reseeding. Keeping
-      the same major version for physical replication does not justify an old patch.
+- [/] Update CVAT PostgreSQL patch releases and assess a PostgreSQL 18 migration after sensor
+  and Dagster stabilization. The existing source and physical replicas use 15.2. Test
+  application and extension compatibility, upgrade recovery, and replica reseeding. Keeping the
+  same major version for physical replication does not justify an old patch.
 
 ### Notebook Tasks
 

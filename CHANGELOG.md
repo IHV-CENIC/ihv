@@ -2,6 +2,12 @@
 
 ## 2026-10-11
 
+- Prepare the CVAT PostgreSQL 18.6 and pgAudit 18.0 candidate from verified source archives.
+  Correct native startup directory ownership after an isolated failure. Stop Job waits on
+  verified terminal failure and reap owned observers. Production remains on 15.2 until full
+  recovery, application, TLS, and regional reseeding checks pass. See the
+  [upgrade record](tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md).
+
 - Retire the verified-stopped legacy Map replacement Pod through normal guarded deletion. Pause
   legacy reconciliation and preserve the controller, wildcard fence, quarantine, all 52 claims,
   and production routing. Retain the failed hibernation result. Original-host process stop and

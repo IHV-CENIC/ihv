@@ -36,8 +36,11 @@ outside this directory.
   `splat/scripts/scene_identity.sh` owner and prints pod/log triage output. It persists
   failed-wait and failed-inspection bundles through `persist_k8s_failure_logs.sh`.
 
-- `wait_job.sh`: shared Kubernetes Job wait helper reused by splat submit/build flows. Failed
-  waits now persist the same S3-backed triage bundles used by manual operators.
+- `wait_job.sh`: shared Kubernetes Job wait helper reused by splat submit/build flows. It
+  watches both terminal conditions within the caller's timeout. A verified `Failed` condition
+  ends the success wait. An observer error does not establish Job failure. The helper stops and
+  reaps its owned watchers before diagnostics. Failed waits retain the existing S3-backed
+  triage path.
 
 - `push_image_from_pod.sh`: relays a built `/workspace/image.tar` from a source pod into a push
   job, then uses `wait_job.sh` for its bounded completion and failure diagnostics. Set

@@ -32,7 +32,65 @@ failure_log_require_command kubectl || exit 2
 # Wait for completion (timeout can be overridden via WAIT_TIMEOUT, default 20m)
 wait_timeout="${WAIT_TIMEOUT:-20m}"
 
-if ! kubectl -n "${namespace}" wait --for=condition=complete --timeout="${wait_timeout}" "job/${job_name}" >/dev/null; then
+completion_wait_pid=""
+failure_watch_pid=""
+wait_directory=""
+stop_wait_child() {
+	local child_pid="$1" running_children
+	running_children=" $(jobs -pr | tr '\n' ' ') "
+	if [[ -n "${child_pid}" ]]; then
+		# Only signal a child that this shell still owns.
+		if [[ "${running_children}" == *" ${child_pid} "* ]]; then
+			kill -TERM "${child_pid}" 2>/dev/null || true
+		fi
+		wait "${child_pid}" 2>/dev/null || true
+	fi
+}
+cleanup_waiters() {
+	stop_wait_child "${completion_wait_pid}"
+	stop_wait_child "${failure_watch_pid}"
+	completion_wait_pid=""
+	failure_watch_pid=""
+	if [[ -n "${wait_directory}" ]]; then
+		exec 3>&-
+		rm -f "${wait_directory}/result"
+		rmdir "${wait_directory}"
+		wait_directory=""
+	fi
+}
+trap cleanup_waiters EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+wait_directory="$(mktemp -d "${TMPDIR:-/tmp}/ihv-job-wait.XXXXXXXX")"
+mkfifo "${wait_directory}/result"
+exec 3<>"${wait_directory}/result"
+
+# kubectl writes the literal only when its requested condition is true.
+# Both observers are direct children; cleanup never relies on a wrapper trap.
+kubectl -n "${namespace}" wait --for=condition=complete --timeout="${wait_timeout}" \
+	-o 'jsonpath={"complete:0\n"}' "job/${job_name}" >&3 2>/dev/null &
+completion_wait_pid=$!
+kubectl -n "${namespace}" wait --for=condition=failed --timeout="${wait_timeout}" \
+	-o 'jsonpath={"failed:0\n"}' "job/${job_name}" >&3 2>/dev/null &
+failure_watch_pid=$!
+
+wait_result=""
+while ! read -r -t 1 wait_result <&3; do
+	running_children=" $(jobs -pr | tr '\n' ' ') "
+	if [[ "${running_children}" != *" ${completion_wait_pid} "* ]]; then
+		# Drain a result written just as the completion observer exited.
+		read -r -t 1 wait_result <&3 || true
+		break
+	fi
+done
+wait_status=1
+if [[ "${wait_result}" == "complete:0" ]]; then
+	wait_status=0
+fi
+cleanup_waiters
+
+if [[ "${wait_status}" != "0" ]]; then
 	# On failure, surface both the Job describe output and recent logs so callers do not need a
 	# second manual inspection step to understand whether the Job failed, hung, or never scheduled.
 	echo "Job did not complete: ${job_name}" >&2

@@ -166,22 +166,23 @@ The relocation used a guarded template patch. A full Helm deployment was not run
 ClickHouse rollout wait and legacy-resource deletion checks remain tracked follow-ups.
 Independent regional copies and coordinated recovery remain required.
 
-## Replica image compatibility
+## Initial PostgreSQL 15.2 replica qualification
 
 The source uses Debian 11, PostgreSQL 15.2, `en_US.UTF-8`, and glibc collation version 2.31. It
 preloads `pgaudit`. Its image has the required PostgreSQL tools but no permanent account for
 UID 1001. Bitnami startup supplies user mapping, while CloudNativePG replaces that startup.
 
-The candidate replica image derives from the exact source digest. It adds a permanent
-`postgres` account with UID and GID 1001. It retains the source binaries, locale libraries, and
+The initial replica image derived from the exact source digest. It added a permanent `postgres`
+account with UID and GID 1001. It retained the source binaries, locale libraries, and
 extensions. The regional Cluster must use those numeric IDs. The isolated operator startup test
-passed. Physical replication remains unverified.
+passed. Later sections record the completed initial physical replication checks.
 
 The cluster build uses `FIELD_CAPTURE_COMPONENT=cvat-postgres` with
-`k8s/build_runtime_image_in_k8s.sh`. Use a tag starting with `15.2-` and pin the published
-digest in the replica manifest. See the
+`k8s/build_runtime_image_in_k8s.sh`. The current candidate recipe builds PostgreSQL 18.6. Use
+an `18.6-` tag and preserve the existing 15.2 production pins until migration checks pass. See
+the
 [CloudNativePG 1.29 image requirements](https://cloudnative-pg.io/docs/1.29/container_images/).
-No regional CVAT replica has been created yet.
+East and Pacific now have physical 15.2 replicas. A new major version requires reseeding.
 
 The cluster build published digest
 `sha256:6929ae35659e82c015176ce3683e7e9e8a2953cad33cebc8e009f880ded3f635`. The isolated
@@ -306,3 +307,26 @@ all six alerts with healthy, inactive evaluations. No production failure is inje
 The [monitoring closeout](../tmp/tasks/storage/recovery/cvat-monitoring-closeout-2026-10-10.md)
 retains execution and validation evidence. Sustained outages, reseeding, unreachable-writer
 fencing, application routing, and coordinated failover remain separate recovery gates.
+
+## Stable database upgrade qualification
+
+The source and both regional copies still use PostgreSQL 15.2. The current candidate targets
+[PostgreSQL 18.6](https://www.postgresql.org/docs/release/18.6/) with compatible
+[pgAudit 18.0](https://github.com/pgaudit/pgaudit/releases/tag/18.0). PostgreSQL 15.19 was an
+undeployed patch candidate. It is not a downgrade of Map's separate PostgreSQL 18.6 database.
+
+The recipe rebuilds PostgreSQL tools, contrib modules, and pgAudit from verified source
+archives. It keeps the source runtime base, glibc, and locale data. The build stage uses signed
+[Debian snapshots](https://snapshot.debian.org/) after Bullseye repository retirement. Snapshot
+freshness checks are disabled only for those fixed snapshots. Signature and package-hash checks
+remain enabled. Development packages stay outside the final image.
+
+The image keeps native Bitnami startup and a permanent UID/GID 1001 account. CNPG supplies its
+own command. Qualify native startup, audit loading, complete logical recovery, application
+behavior, TLS, and regional reseeding before changing production pins. Keep existing namespace
+credentials, retained claims, retention settings, and writer routing.
+
+Do not run the PostgreSQL 18 image on a PostgreSQL 15 data directory. Restore the complete
+logical backup into new storage. Preserve the old directory as a fenced rollback copy. Physical
+replicas require the same new major version and a fresh base backup. See the
+[upgrade record](../tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md).

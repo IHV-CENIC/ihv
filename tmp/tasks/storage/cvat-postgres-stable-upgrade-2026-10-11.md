@@ -1,0 +1,136 @@
+# CVAT stable PostgreSQL upgrade
+
+Date: October 11, 2026. Parent: update CVAT patch releases and assess PostgreSQL 18.
+
+## Source and target
+
+Fresh native reads confirm PostgreSQL 15.2, preloaded pgAudit, glibc 2.31, and `en_US.UTF-8`.
+The application database is 35,812,143 bytes. All 229 application indexes use B-tree. Only
+`plpgsql` is installed. No replication slot or invalid index appears in the check. The source
+system identifier remains `7657647166455345207`.
+
+The current target is [PostgreSQL 18.6](https://www.postgresql.org/docs/release/18.6/) with
+[pgAudit 18.0](https://github.com/pgaudit/pgaudit/releases/tag/18.0). The earlier 15.19 patch
+candidate was not deployed. Map remains on its separate PostgreSQL 18.6 database.
+
+The PostgreSQL source archive passes its published SHA-256:
+`555610c24d53e4316da5b7d3fc25c279d96856d5e0e23ee308c328c5fa881d9f`. The audit archive uses
+commit `f39f8dbb15dc5bd4cbe5f1e5abe0d930ed7593a8` and SHA-256
+`bbfc57be090c82b4efd8f8ed7f613e2d8537c38c35f25bb2d1c005d5747ef2e4`.
+
+The candidate rebuilds the PostgreSQL tools, contrib modules, and pgAudit. Its final stage
+retains the source runtime base and locale bytes. Native startup remains inherited. The fixed
+UID/GID 1001 account also supports CNPG. Source and replica image pins remain unchanged until
+qualification passes.
+
+## Bounded build failures
+
+The first native build fails because the retired Bullseye security repository returns 404 for
+required development packages. Preserve both original failed Pods and the terminal Job. The
+original Job UID is `1b3867ef-b531-4020-9beb-6d42c8bcb01f`.
+
+The changed build uses dated, signed Debian archive snapshots. Package installation passes.
+Configuration then fails because the recipe lacks `pkg-config`. Preserve that terminal Job, UID
+`b0d91cba-f2c7-4d62-ae50-845790ac07a1`, and its complete build log. Add the missing development
+package. Do not retry an unchanged recipe.
+
+The corrected 15.19 native build completed. Its local observer failed after the waiter file
+changed during execution. Retain both outcomes. Do not rebuild solely for that observer result.
+The 18.6 build used a fixed waiter file and completed with command exit zero. The native Job
+UID is `6f7961fc-3f41-44ba-a749-13f1a9e3a15a`. All native containers exited zero. Its published
+digest is `sha256:e0ac89a71678ee17470e5ff5bf1aa3073f9bb75d68e697836620807b67e6f015`. Retain its
+exact uploaded context and complete source hashes.
+
+Native 18.6 startup then failed on configuration permissions before any recovery transfer.
+Retain the actual PostgreSQL exit-one log and Pod UID `38716ffa-000c-41f2-822b-be9fd64b6f84`.
+Normal Job deletion uses UID and resource-version preconditions. No production claim was
+mounted.
+
+The corrected recipe replaces binary directories while preserving native configuration, log,
+and temporary directories. It assigns those directories to UID/GID 1001. Build checks run as
+that account and require all three directories to be writable. The next build fails that check.
+Its actual uploaded context lacks the intended ownership command because the edit did not match
+a continuation backslash. Preserve that failed Job, UID `7a32fa82-58db-4436-9dc5-6603bbdaa762`.
+Correct the source with an asserted match. Verify the ownership command in the actual uploaded
+context before another native build. The changed build has a 1,200-second deadline and zero
+retries. Its original native Job completes with every container exit zero. The corrected
+published image digest is
+`sha256:a5e79f8a455d7a0d3124a03fb50f7061a5e5e33bfa9352e0ad5c3f4399f2df92`. The actual uploaded
+context contains the ownership correction and matches the maintained recipe.
+
+The first failure-log upload selects an internal endpoint unavailable from this workstation.
+Preserve its complete local bundle. The changed build uses the existing public West endpoint
+and uploads its failure bundle successfully. Credentials remain unchanged. No endpoint outage
+investigation runs.
+
+## Terminal Job waiter
+
+The canonical waiter watches success only. A native failed Job therefore leaves its CLI waiting
+for the configured twenty minutes. Retain the actual terminal Job proof before stopping only
+that obsolete local success watcher.
+
+The correction watches success and failure concurrently within the existing timeout. A verified
+`Failed` condition cancels the success wait. An observer error does not establish Job failure.
+Both paths stop and reap owned watchers before diagnostics. Cleanup checks the active child
+list before sending a signal, because a completed observer PID can be reused during a long
+build. Failure persistence and successful log output retain their existing contracts.
+
+The regression fails against the old waiter at three seconds. The corrected focused suite
+passes failure, success, timeout, observer error, child cleanup, and S3 persistence checks.
+Against the actual failed build, the corrected waiter exits one in 2.25 seconds with a
+1,200-second wait configured.
+
+## Candidate recovery and remaining gates
+
+The corrected candidate starts through native Bitnami startup as UID 1001. It listens only on
+loopback and preloads pgAudit 18.0. The complete logical restore retains every dump command.
+All 69 logical table hashes, sequences, role definitions, and backend metadata match. The 25
+backend files retain their bytes, ownership, modes, and times. Audit DDL and write logs pass.
+The audit probe rolls back every added object. Source glibc and locale bytes match exactly.
+Stored and actual database collation versions are both 2.31.
+
+The original role-text comparison stops on one grant representation difference. PostgreSQL 18
+prints explicit inheritance and grantor options for the existing monitor grant. Fresh source
+and target catalog checks confirm the same grantor, admin, inheritance, and role-switch
+options. Compare every other complete role statement unchanged. Normalize only that single
+verified grant representation. Continue on the same Job without repeating database or backend
+restore.
+
+The current production CVAT image passes its PostgreSQL 18 migration-state check. It reads all
+10 database tasks, 415 image rows, and three cloud-storage rows. Its ORM write, readback, and
+rollback pass. These totals include the task outside the nine-task organization. This check
+does not qualify HTTP authentication, frame rendering, workers, or dataset exports.
+
+The native proof passes complete byte and SHA-256 readback on the host before release. The
+original restore Job UID is `e63387b5-f979-4d29-b888-3eefb935e7d2`. Its Pod UID is
+`48b4d010-fc3b-4cfc-b7b7-f257f4b94568`. The Job completes and all three containers exit zero.
+No production image pin has changed.
+
+All 217 exact East cloud versions pass fresh body checks and local readback. Their total is
+755,365,180 bytes. Their inventory matches the prior qualified application fixture exactly. No
+West read is used to stage them for the next HTTP drill.
+
+The existing exact encrypted coordinated recovery point passes fresh ciphertext byte and
+SHA-256 checks. The existing private age identity decrypts it. Plaintext stays in private
+scratch. Complete member, role, database, backend, and application checks remain required for
+each candidate. A successful image build alone does not qualify production recovery.
+
+Keep complete application compatibility, logical recovery, TLS, regional reseeding, and writer
+ownership gates. A major-version image cannot start on a PostgreSQL 15 data directory. Preserve
+the old directory as a fenced rollback copy. No production major-version migration is claimed.
+
+## Validation and evidence
+
+The focused waiter and CVAT build-context checks pass six tests. Earlier mixed focused checks
+pass 47 tests. The full repository gate passes 5,148 main tests and 148 Dagster tests. Eight
+skips follow repository policy. Hadolint and the final build-context test pass after the small
+ownership correction. The corrected immutable native image passes the complete restore and ORM
+checks. Independent reviews remain required before commit.
+
+The immutable before-state excludes unrelated notebook work and pre-existing closed-row
+removals. Keep the parent in progress. No new top-level task is added.
+
+Private evidence is retained under
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-11-cvat-postgres-stable-upgrade/`.
+It includes source hashes, native identities and logs, failed attempts, exact input readback,
+validation results, reviews, and byte/SHA-256 inventories.

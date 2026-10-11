@@ -1,15 +1,72 @@
-# Preserve the source PostgreSQL binaries, glibc collations, locales, and extensions.
+# Keep the source runtime and locale libraries while upgrading PostgreSQL and pgAudit.
+FROM public.ecr.aws/b8u7h5e8/postgresql@sha256:c45d1eb2034ec05f0578c8ae74ec2f84600940b257ebbdd2f5fd60bd93f1ab03 AS builder
+
+USER root
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+# Development packages stay in this stage. The final runtime retains the exact base libraries.
+# Signed snapshots preserve the build inputs after Bullseye repository retirement.
+# Expired snapshot freshness is disabled. Signature and package-hash checks remain enabled.
+# hadolint ignore=DL3008
+RUN rm -f /etc/apt/sources.list.d/* \
+    && printf '%s\n' \
+        'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/20260801T000000Z/ bullseye main' \
+        'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian-security/20260801T000000Z/ bullseye-security main' \
+        > /etc/apt/sources.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+        bison build-essential ca-certificates curl flex libedit-dev libicu-dev libldap2-dev \
+        liblz4-dev libreadline-dev libssl-dev libxml2-dev libxslt1-dev pkg-config uuid-dev zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /build
+RUN curl --fail --show-error --location --max-time 120 \
+        https://ftp.postgresql.org/pub/source/v18.6/postgresql-18.6.tar.bz2 -o postgres.tar.bz2 \
+    && echo '555610c24d53e4316da5b7d3fc25c279d96856d5e0e23ee308c328c5fa881d9f  postgres.tar.bz2' | sha256sum --check --strict \
+    && tar -xjf postgres.tar.bz2 \
+    && cd postgresql-18.6 \
+    && ./configure --prefix=/opt/bitnami/postgresql \
+        --with-libedit-preferred --with-openssl --with-libxml --with-libxslt \
+        --with-readline --with-icu --with-uuid=e2fs --with-ldap --with-lz4 \
+        CFLAGS='-O2' CXXFLAGS='-O2' \
+        LDFLAGS='-Wl,-rpath=/opt/bitnami/common/lib -Wl,-rpath=/opt/bitnami/postgresql/lib' \
+    && make -j4 \
+    && make install \
+    && make install DESTDIR=/built \
+    && make -C contrib -j4 \
+    && make -C contrib install DESTDIR=/built
+
+RUN curl --fail --show-error --location --max-time 120 \
+        https://codeload.github.com/pgaudit/pgaudit/tar.gz/f39f8dbb15dc5bd4cbe5f1e5abe0d930ed7593a8 -o pgaudit.tar.gz \
+    && echo 'bbfc57be090c82b4efd8f8ed7f613e2d8537c38c35f25bb2d1c005d5747ef2e4  pgaudit.tar.gz' | sha256sum --check --strict \
+    && tar -xzf pgaudit.tar.gz \
+    && cd pgaudit-f39f8dbb15dc5bd4cbe5f1e5abe0d930ed7593a8 \
+    && make USE_PGXS=1 PG_CONFIG=/opt/bitnami/postgresql/bin/pg_config \
+    && make install USE_PGXS=1 PG_CONFIG=/opt/bitnami/postgresql/bin/pg_config DESTDIR=/built
+
 FROM public.ecr.aws/b8u7h5e8/postgresql@sha256:c45d1eb2034ec05f0578c8ae74ec2f84600940b257ebbdd2f5fd60bd93f1ab03
 
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-# CloudNativePG replaces Bitnami startup, so peer authentication needs a fixed account.
+RUN rm -rf /opt/bitnami/postgresql/bin /opt/bitnami/postgresql/lib \
+    /opt/bitnami/postgresql/include /opt/bitnami/postgresql/share
+COPY --from=builder /built/opt/bitnami/postgresql/ /opt/bitnami/postgresql/
+# CNPG replaces Bitnami startup. Its peer authentication needs a permanent account.
 RUN groupadd --gid 1001 postgres \
     && useradd --uid 1001 --gid 1001 --no-create-home --home-dir /var/lib/postgresql postgres \
     && install -d -o 1001 -g 1001 /var/lib/postgresql \
-    && test "$(getent passwd 1001 | cut -d: -f1)" = postgres
+    && chown -R 1001:1001 /opt/bitnami/postgresql/conf \
+        /opt/bitnami/postgresql/logs /opt/bitnami/postgresql/tmp \
+    && test "$(getent passwd 1001 | cut -d: -f1)" = postgres \
+    && test "$(postgres --version)" = 'postgres (PostgreSQL) 18.6' \
+    && test -s /opt/bitnami/postgresql/lib/pgaudit.so
 
+LABEL org.opencontainers.image.version="18.6-ihv.1" \
+    org.ihv.postgresql.source-sha256="555610c24d53e4316da5b7d3fc25c279d96856d5e0e23ee308c328c5fa881d9f" \
+    org.ihv.pgaudit.version="18.0" \
+    org.ihv.pgaudit.commit="f39f8dbb15dc5bd4cbe5f1e5abe0d930ed7593a8"
+ENV APP_VERSION="18.6.0"
+# Preserve native Bitnami entrypoint and command. CNPG supplies its own command.
 USER 1001:1001
-WORKDIR /var/lib/postgresql
-ENTRYPOINT []
-CMD ["postgres"]
+RUN test -w /opt/bitnami/postgresql/conf \
+    && test -w /opt/bitnami/postgresql/logs \
+    && test -w /opt/bitnami/postgresql/tmp
