@@ -451,17 +451,24 @@ current service blocker.
 
 ### Cleanup and Recovery
 
-- [ ] Retire quarantined legacy database and gateway resources after their hosts return. For
-      `thingsboard-native-postgres-3`, verify process stop and retained-object state before
-      cleanup. Preserve its fence, Pod, and two bound PVCs. For gateway Pod
-      `thingsboard-native-gateway-55b4cbc68b-xdlvv` on `nautilus1.sox.net`, verify process stop
-      before normal deletion. Preserve storage. For `map-postgis-west-1` on
-      `cph-blade12.humboldt.edu`, prove shutdown or storage isolation before reuse. Preserve
-      its claims, wildcard stop request, and client quarantine. Reconcile history beyond the
-      retained replica checkpoint. Never route clients to its stale timeline. React to host
-      recovery or required claim reuse; do not poll unavailable hosts or use forced deletion.
-      Original requirements and evidence remain in the
-      [closeout record](tmp/tasks/storage/recovery/backlog-closeout-2026-10-10.md).
+- [/] Retire quarantined legacy database and gateway resources after their hosts return. For
+  `thingsboard-native-postgres-3`, verify process stop and retained-object state before
+  cleanup. Preserve its fence, Pod, and two bound PVCs. For gateway Pod
+  `thingsboard-native-gateway-55b4cbc68b-xdlvv` on `nautilus1.sox.net`, verify process stop
+  before normal deletion. Preserve storage. For `map-postgis-west-1` on
+  `cph-blade12.humboldt.edu`, prove shutdown or storage isolation before reuse. Preserve its
+  claims, wildcard stop request, and client quarantine. Reconcile history beyond the retained
+  replica checkpoint. Never route clients to its stale timeline. React to host recovery or
+  required claim reuse; do not poll unavailable hosts or use forced deletion. Original
+  requirements and evidence remain in the
+  [closeout record](tmp/tasks/storage/recovery/backlog-closeout-2026-10-10.md). October 11
+  retires the verified-stopped replacement Map Pod on Las Vegas through normal guarded
+  deletion. Pause legacy reconciliation while retaining the controller, wildcard fence,
+  quarantine, and both claims. All 52 claim identities and specifications remain unchanged.
+  This replacement is not the original Humboldt Pod. Original-host process stop, storage
+  isolation, and history reconciliation remain open. ThingsBoard Pod absence provides no
+  process-stop proof. Do not retry the failed health-gated hibernation unchanged. See the
+  [retirement record](tmp/tasks/storage/recovery/quarantined-controller-retirement-2026-10-11.md).
 
 - [x] Qualify the staged Central full backup and resume its daily schedule. Native full restore
       completes, and all 87 captured-prefix windows match across four buckets. Preserve all 102

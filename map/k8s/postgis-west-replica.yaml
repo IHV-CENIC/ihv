@@ -48,6 +48,8 @@ metadata:
   namespace: ihv-cenic
   annotations:
     cnpg.io/fencedInstances: '["*"]'
+    # Retired controller: preserve claims and the wildcard fence without recreating Pods.
+    cnpg.io/reconciliationLoop: disabled
   labels:
     app.kubernetes.io/name: map-postgis
     ihv-storage-region: west

@@ -2,6 +2,12 @@
 
 ## 2026-10-11
 
+- Retire the verified-stopped legacy Map replacement Pod through normal guarded deletion. Pause
+  legacy reconciliation and preserve the controller, wildcard fence, quarantine, all 52 claims,
+  and production routing. Retain the failed hibernation result. Original-host process stop and
+  history reconciliation remain open. See the
+  [retirement record](tmp/tasks/storage/recovery/quarantined-controller-retirement-2026-10-11.md).
+
 - Add bounded streaming verification for complete Map recovery. Preserve the existing table
   fingerprint contract and duplicate rows. Replace the database-side sort with local chunk
   ordering and correct the audit filter to include PgSTAC. One bounded native probe logs 106

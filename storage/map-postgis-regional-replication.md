@@ -678,3 +678,20 @@ regional readback, complete restore, catalog and permission parity, and consumer
 required. Keep production routing, writer fencing, and regional promotion in their existing
 recovery task. See the
 [October 11 verification record](../tmp/tasks/storage/map-complete-streaming-verification-2026-10-11.md).
+
+## Retired legacy West controller
+
+Keep the retired `map-postgis-west` controller and both original claims. Its maintained
+manifest keeps the wildcard fence and disables reconciliation. The canonical Service routes to
+the separate recovery cluster. Preserve the client quarantine.
+
+[CNPG 1.29](https://cloudnative-pg.io/docs/1.29/labels_annotations/#predefined-annotations)
+documents `cnpg.io/reconciliationLoop: disabled` as a pause of the operator's reconciliation
+loop. A fenced, unhealthy cluster can leave hibernation waiting for health. Do not release its
+fence to complete hibernation.
+
+Normal deletion of a verified-stopped replacement Pod does not prove original-host shutdown.
+Preserve the original Humboldt process-stop or storage-isolation requirement and unique
+history. Verify Pod UID and host before using process evidence. Keep claim reuse and
+reconciliation resume held until the existing history and isolation gates pass. See the
+[retirement record](../tmp/tasks/storage/recovery/quarantined-controller-retirement-2026-10-11.md).
