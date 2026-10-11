@@ -11,3 +11,14 @@ API needs no account or token and exposes only approved sensor fields.
 - [Runtime images and deployment](runtime/README.md)
 - [InfluxDB OSS v2 API reference](influxdb-oss-v2-api.yml)
 - [Sensor-store reconciliation](../dashboard/README.md#in-cluster-sensor-store-reconciliation)
+
+## Export count checks
+
+The exporter uses daily batches with an inclusive start and exclusive stop. Use those batches
+for export totals. Compare counts only with identical device filters and time bounds. A
+successful monthly check does not qualify every interval or prove an older export correct.
+
+The September 16 monthly-count discrepancy does not reproduce in the bounded February check on
+October 11. The historical cause remains unproven. The
+[disposition](../../tmp/tasks/sensors/influxdb/count-interval-disposition-2026-10-11.md)
+retains the original counts, current evidence, and reopening criteria.

@@ -318,13 +318,13 @@ current service blocker.
       backend recovery. See the
       [publication record](tmp/tasks/notebooks/yolo-home-export-2026-10-10.md).
 
-- [ ] Investigate sensor count differences across query intervals. On September 16, the public
-      endpoint returned 4,080,626 for a February 1 to March 1, 2026 Pacific count. Counts for
-      consecutive days over the same interval sum to 4,154,165. A count after mapping each
-      value to 1 gives the same lower monthly total. All 243 daily counts match the January 1
-      to September 1 export (28,932,289 rows), while monthly counts sum to 28,806,623. Sampled
-      daily raw reads stay within their bounds and have no duplicate exported rows. Determine
-      the cause before relying on monthly totals.
+- [x] Archive the historical sensor count investigation after bounded revalidation. On October
+      11, the February monthly count, 28 daily counts, mapped count, and equivalent Pacific
+      bounds each total 6,193,912. The earlier discrepancy does not reproduce. Its historical
+      cause remains unproven. Keep daily export batches authoritative. Do not infer historical
+      correctness or a general monthly-count guarantee. Reopen only on a fresh mismatch with
+      identical bounds and filters. See the
+      [disposition](tmp/tasks/sensors/influxdb/count-interval-disposition-2026-10-11.md).
 
 - [x] Prevent JupyterHub checkpoint permission failures across users and profile changes. The
       published startup repair covers unreadable contents and unwritable files inside writable

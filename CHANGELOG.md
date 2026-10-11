@@ -2,6 +2,12 @@
 
 ## 2026-10-11
 
+- Archive the historical sensor count investigation after 31 bounded read queries. February
+  monthly, daily, mapped, and equivalent Pacific counts agree at 6,193,912. Keep daily batches
+  authoritative and require a fresh mismatch before another investigation. The historical cause
+  remains unproven. See the
+  [disposition](tmp/tasks/sensors/influxdb/count-interval-disposition-2026-10-11.md).
+
 - Close reference PDF extraction after native overlay publication and CUDA acceptance. Verify
   55 production points across six sources. Preserve source PDFs, outside point hashes, and 738
   other checkpoint entries. Resume the guarded nightly writer with the qualified immutable
