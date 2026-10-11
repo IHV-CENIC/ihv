@@ -80,6 +80,7 @@ def test_replication_routes_and_server_certificates_share_trust():
 
 
 def test_source_and_physical_replicas_use_the_same_qualified_major():
+    """Require fresh PG18 storage and the same qualified source/physical-replica image."""
     source = documents("cvat-postgres-regional-source-values.yaml")[0]["postgresql"]
     image = source["image"]
     reference = f"{image['registry']}/{image['repository']}:{image['tag']}@{image['digest']}"
@@ -88,4 +89,7 @@ def test_source_and_physical_replicas_use_the_same_qualified_major():
     assert source["primary"]["podSecurityContext"]["fsGroupChangePolicy"] == "OnRootMismatch"
     for cluster in documents("cvat-postgres-regional-replicas.yaml"):
         assert cluster["spec"]["imageName"] == reference
-        assert cluster["metadata"]["name"] == "cvat-postgres18-" + cluster["metadata"]["labels"]["ihv-storage-region"]
+        assert (
+            cluster["metadata"]["name"]
+            == "cvat-postgres18-" + cluster["metadata"]["labels"]["ihv-storage-region"]
+        )

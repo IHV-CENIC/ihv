@@ -1,8 +1,8 @@
 # CVAT PostgreSQL regional replication
 
-This rollout is incomplete. The existing database on West storage still serves CVAT. Its TLS
-overlay and explicit West compute placement are applied. The maintained deployment selects the
-established TLS overlay. Independent regional copies remain required.
+Production CVAT now uses PostgreSQL 18.6. Fresh East and Pacific physical copies are verified
+against the active source. West remains the sole writer. Sustained outage, reseeding after WAL
+loss, and coordinated promotion tests remain open. The sections below retain rollout history.
 
 ## Source preparation
 
@@ -330,3 +330,33 @@ Do not run the PostgreSQL 18 image on a PostgreSQL 15 data directory. Restore th
 logical backup into new storage. Preserve the old directory as a fenced rollback copy. Physical
 replicas require the same new major version and a fresh base backup. See the
 [upgrade record](../tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md).
+
+## PostgreSQL 18 production cutover: October 11, 2026
+
+The active source runs `18.6-ihv.1` with pgAudit 18.0. Its system identifier is
+`7695472543473676305`. It uses `/bitnami/postgresql/data18` on the original source claim. The
+PostgreSQL 15 process stopped normally before activation. All 1,735 retained old-directory
+files match their original bytes, metadata, and inodes after startup. Existing namespace
+Secrets, application passwords, and the CA remain in use. After application writes resume,
+recovery must proceed on PostgreSQL 18; the retained PostgreSQL 15 directory is historical.
+
+The active clusters are `cvat-postgres18-east` and `cvat-postgres18-pacific`. They run on
+`service-02.nrp.mghpcc.org` and `fiona.its.hawaii.edu`. Complete native fingerprints match all
+69 tables, 64 sequences, catalog definitions, roles, owners, and grants. Both copies reach the
+source replay barrier, accept the existing password over verified TLS, and reject an actual
+INSERT. The source reports two mutually authenticated streaming receivers.
+
+The original PostgreSQL 15 clusters are hibernated, with their claims retained. All 52 original
+claim identities and specifications remain unchanged. Four new regional data and WAL claims are
+Bound. Existing metrics Services now select the new clusters. Fresh Prometheus reads show
+successful scrapes, zero exporter errors and lag, active receivers, and recovery mode in both
+regions. The ServiceMonitor and six alert rules remain unchanged.
+
+All original writer counts and five schedule flags are restored. The original daily capture now
+references an immutable seven-module ConfigMap with the new source identity. Sequence
+fingerprinting includes identity sequences through `pg_class`; the former discovery query
+returned none. Native before/after evidence verifies all 64 sequence values. Older immutable
+backup code remains available for retained recovery points. The first scheduled capture with
+this code still needs qualification. Central cloud copy verification also remains open.
+
+See the [upgrade record](../tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md).

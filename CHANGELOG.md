@@ -2,6 +2,13 @@
 
 ## 2026-10-11
 
+- Complete the CVAT production upgrade to PostgreSQL 18.6 and pgAudit 18.0. Qualify fresh East
+  and Pacific physical copies against all 69 tables, 64 sequences, roles, owners, and grants.
+  Preserve all original claims and the stopped PostgreSQL 15 directories. Restore application
+  workers and schedules. Update daily capture identity and include identity sequences in its
+  fingerprint. See the
+  [upgrade record](tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md).
+
 - Add comments and command explanations throughout the sensor analysis notebook. Update the
   saved Hub copy while preserving its CSV choice and results. See the
   [record](tmp/tasks/notebooks/sensor-analysis-explanations-2026-10-11.md).

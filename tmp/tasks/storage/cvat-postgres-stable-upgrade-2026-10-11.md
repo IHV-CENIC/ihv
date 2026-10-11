@@ -237,3 +237,82 @@ its completion observer exits. Check pipe readiness before draining that result.
 no-output replay falls from 2.136 seconds to 1.115 seconds with the same failure exit. All
 seven focused waiter cases pass, including cancellation and observer cleanup. The original
 aggregate failure remains recorded. Rerun the full gate after this correction.
+
+## Production upgrade complete: October 11, 2026
+
+The production source and fresh East/Pacific physical copies now run PostgreSQL 18.6 with
+pgAudit 18.0. The immutable image digest is
+`sha256:a5e79f8a455d7a0d3124a03fb50f7061a5e5e33bfa9352e0ad5c3f4399f2df92`. The new source
+system identifier is `7695472543473676305`. Existing namespace Secrets, passwords, and the CA
+are reused. No new escrow item is required.
+
+Fence all eight application writers and pause five schedules before final input parity. Verify
+the original PostgreSQL 15 process exits zero with its native shutdown message. Its control
+file confirms clean shutdown and the original system identifier. Activate the separate
+`/bitnami/postgresql/data18` directory on the same source claim and StatefulSet. All 1,735
+retained PostgreSQL 15 files match original hashes, metadata, and inodes after activation.
+Native PostgreSQL 18 checks verify 69 tables, schema, roles, ownership, grants, locale, TLS,
+and WAL retention. A real application-role INSERT/read/ROLLBACK succeeds over verified TLS. The
+first new-write boundary is retained. Continue recovery on PostgreSQL 18 after that point.
+
+Restore all original worker counts and five schedule flags. The original server remains on its
+West node. Authenticated public API reads match annotations and metadata for all nine tasks.
+One original frame per task passes full-byte hash and decode checks with workers restored. This
+production check covers nine frames. The earlier isolated application drill covers all 414
+original frames plus annotation write and export; do not conflate those scopes.
+
+Create `cvat-postgres18-east` and `cvat-postgres18-pacific` on independent regional storage.
+Complete native fingerprints match all 69 tables, all 64 sequences, catalog definitions, roles,
+owners, and grants. Both copies reach the replay barrier, accept existing application passwords
+over verified TLS, and reject an actual INSERT. The source reports both streaming receivers
+with client certificate authentication. Existing regional certificates retain their identities
+and old names while adding the new cluster names. Actual leaf SAN checks pass.
+
+Hibernate the two PostgreSQL 15 regional clusters and verify their Pods disappear normally.
+Retain their claims. All 52 original claim identities and specifications remain unchanged;
+exactly four new regional data/WAL claims are Bound. Existing metrics Services retain their
+identities and settings except cluster selectors. Fresh Prometheus scrapes reach both new Pods
+with zero exporter errors and lag, active receivers, and recovery mode. Existing monitoring and
+alerts remain in place. Sustained outage, WAL-loss reseeding, and coordinated promotion remain
+separate recovery gates.
+
+The backup collector previously omitted identity sequences: its discovery query returned zero
+on this database. Discover public sequences through `pg_class` instead. Native before/after
+proof now includes all 64 original values without changing data. Compare values independently
+of the name-versus-text collation order. Preserve the existing sequence record format and
+read-only behavior. All 40 focused migration, deployment, and backup tests pass.
+
+Pause only the original daily coordinated capture during code handoff. Publish and read back an
+immutable seven-module ConfigMap, update only its scripts-volume reference, and verify all live
+module bytes. The code guards the new production system identifier and includes identity
+sequences. Resume the original schedule and verify all 13 writer/schedule settings. Keep older
+immutable ConfigMaps for older recovery points. The next scheduled capture needs qualification;
+Central cloud verification remains held. Neither blocks this database upgrade.
+
+Bounded failed checks remain in evidence. The original read-only verifier held the source RWO
+claim on a different node and caused Multi-Attach. Remove that verifier normally; the same new
+source Pod then becomes Ready without another restart. A replacement verifier shares its node.
+Initial readiness deadlines and an early API 503 remain recorded. Metadata checks pass before
+worker restoration; nine production frame checks then pass. The first complete replica query
+exposed the missing identity sequences. Correct discovery and compare all 64 values. The first
+code handoff selected the wrong volume name; select the actual scripts reference and verify the
+guarded patch changes only that reference. No node or CSI administration is used.
+
+Both temporary verifier and ingress fence are removed through UID/resource-version guarded
+normal deletion, with independent absence checks. Production resources and retained claims
+remain intact. The upgrade task can close while the separate recovery tasks remain open.
+
+The first final aggregate stops on three type errors in the committed sensor cache code. Add
+type casts for the restored datetime index and saved path, plus a grouped-day annotation. These
+annotations preserve runtime behavior. The focused sensor suite and final aggregate check the
+bounded correction. Preserve the first aggregate failure.
+
+Production cutover evidence is private under
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-11-cvat-postgres-stable-upgrade/production-cutover-and-regional18/`.
+Its 167 files pass independent full-byte readback. The inventory SHA-256 is
+`b48f4ea99e5be456a06223a933d3cc714a44c1d87d5658f8b31243dc171e2496`. Publish final aggregate and
+review receipts separately after completion.
+
+The final repository aggregate exits zero. Full lint and build pass. It passes 5,129 main tests
+and 148 Dagster tests, with 38 retained skips. Both final review axes are clear. Publish the
+terminal gate, final file hashes, and review receipts as the closeout evidence addendum.

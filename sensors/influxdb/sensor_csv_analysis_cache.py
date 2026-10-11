@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 from pathlib import Path
+from typing import cast
 from uuid import uuid4
 import argparse
 import fcntl
@@ -73,7 +74,7 @@ def _frame_read(path: Path) -> pd.DataFrame:
     saved = json.loads(path.read_text())
     frame = pd.read_json(io.StringIO(json.dumps(saved["table"])), orient="table")
     if saved["index_unit"] is not None:
-        frame.index = frame.index.as_unit(saved["index_unit"])
+        frame.index = cast(pd.DatetimeIndex, frame.index).as_unit(saved["index_unit"])
     frame.columns.name = saved["columns_name"]
     return frame
 
@@ -242,7 +243,7 @@ class AnalysisCache:
         self._unchanged()
         if dataset.receipt.get("cache_directory") != str(self.directory):
             raise ValueError("Dataset belongs to a different source cache. Rerun cell 8.")
-        selected_path = Path(dataset.receipt["working_file"])
+        selected_path = Path(cast(str, dataset.receipt["working_file"]))
 
         def partition(directory):
             # A single partitioned sink can buffer all days until its writers
@@ -284,7 +285,7 @@ class AnalysisCache:
             [_stat(selected_path), _function_version(partition), PARTITION_BATCH_ROWS],
             partition,
         )
-        days = {}
+        days: dict[str, list[Path]] = {}
         for path in native_days.values():
             days.setdefault(path.parent.name, []).append(path)
         version = _key(

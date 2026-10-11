@@ -146,8 +146,9 @@ def database_state(cursor: Any) -> dict[str, Any]:
     if cursor.fetchone()[0]:
         raise ValueError("Unsupported CVAT large objects")
     cursor.execute(
-        "select sequence_schema,sequence_name from information_schema.sequences "
-        "where sequence_schema='public' order by sequence_name"
+        "select n.nspname,c.relname from pg_class c "
+        "join pg_namespace n on n.oid=c.relnamespace "
+        "where c.relkind='S' and n.nspname='public' order by c.relname"
     )
     sequences = []
     for schema, name in cursor.fetchall():
