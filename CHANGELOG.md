@@ -2,6 +2,12 @@
 
 ## 2026-10-11
 
+- Complete shared Map logical recovery from the retained 107-table backup. The final native
+  restore passes all data and application checks, exits zero in all four containers, and stops
+  cleanly. Independent private evidence and source-preservation checks pass. Remove the final
+  fixture and close its task. Hold the failed large-object report scan for bounded range reads.
+  See the [Map record](tmp/tasks/storage/map-sequence-complete-recovery-2026-10-11.md).
+
 - Verify all Map destination data and native application consumers from the complete backup.
   Retain independent private evidence and the failed STAC shutdown result. Qualify the guarded
   shutdown correction and remove three stopped fixtures. Keep final native completion open. See

@@ -1,5 +1,4 @@
 <!-- working-on: Copy the remaining Dagster S3 report prefix to Central and East. -->
-<!-- working-on: Qualify complete recovery of the shared Map PostgreSQL database. -->
 <!-- working-on: Add independent regional copies of CVAT cloud files and qualify coordinated recovery. -->
 <!-- working-on: Complete ChirpStack regional recovery proof. -->
 <!-- working-on: Prove Qdrant and MCP recovery routing through East and return to West. -->
@@ -212,8 +211,11 @@ current service blocker.
   checkpoints retain completed reads and permit strict resume against that same inventory. The
   interruption regression resumes only missing reads and preserves complete coverage checks.
   Native checkpoint retention and cross-worker resume now pass two bounded East Jobs. Both
-  completed fixtures are absent. One full worker resumes the verified two-row checkpoint;
-  complete body and byte coverage remain open. See the
+  completed fixtures are absent. The full worker stops on a response-stream connection break
+  after reading 7,097,335,844 of 36,536,401,956 bytes from a large object. Its final checkpoint
+  retains 386 complete rows and 12,046,227,095 bytes. Independent exact-version proof readback
+  passes. Complete coverage remains open. Hold an unchanged full retry. Qualify bounded
+  exact-version range reads for large objects before the next worker. See the
   [resumable method](tmp/tasks/storage/regional-s3-report-resumable-readback-2026-10-11.md) and
   [readback record](tmp/tasks/storage/regional-s3-report-readback-2026-10-10.md).
 
@@ -262,7 +264,7 @@ current service blocker.
       memberships. See the
       [response failure record](k8s/monitoring/incidents/2026-10-07-notebook-hub-response.md).
 
-- [/] Qualify complete recovery of the shared Map PostgreSQL database.
+- [x] Qualify complete recovery of the shared Map PostgreSQL database.
   - [x] Verify all 107 stored tables, including 24 PgSTAC tables, through bounded snapshot
         readers. Preserve the maintained fingerprint format and all duplicate rows.
   - [x] Retain the encrypted 107-table logical backup in East. Verify its exact private
@@ -273,16 +275,15 @@ current service blocker.
         sequence states, catalogs, roles, settings, large objects, and native Map, STAC,
         Dagster, authentication, and archived-data reads pass. All 126 backup artifacts and
         private terminal evidence pass independent exact-version readback and decryption.
-  - [/] Finish native terminal qualification. The fourth restore completes its data checks, but
-    its STAC wrapper exits 143 after graceful intentional shutdown. The bounded native test
-    proves the correction and rejects unexpected exits. The fifth original restore uses the
-    same backup and full gates. Native completion and clean shutdown remain open. The prior
-    three fixtures are absent. Production, all 56 claims, and both source Services remain
-    unchanged. See the
-    [sequence recovery record](tmp/tasks/storage/map-sequence-complete-recovery-2026-10-11.md)
-    and
-    [earlier recovery record](tmp/tasks/storage/map-complete-parallel-recovery-2026-10-11.md).
-    Keep regional promotion and writer fencing in the existing regional failover task.
+  - [x] Finish native terminal qualification. The corrected fifth restore completes with all
+        four containers at exit zero. Independent evidence readback and decryption, guarded
+        STAC shutdown, clean database stop, and source-preservation checks pass. All temporary
+        fixtures are absent. Production, all 56 claims, and both source Services remain
+        unchanged. See the
+        [sequence recovery record](tmp/tasks/storage/map-sequence-complete-recovery-2026-10-11.md)
+        and
+        [earlier recovery record](tmp/tasks/storage/map-complete-parallel-recovery-2026-10-11.md).
+        Keep regional promotion and writer fencing in the existing regional failover task.
 
 ### Cleanup and Recovery
 

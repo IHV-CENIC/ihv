@@ -94,3 +94,23 @@ directories use `0700`. Full East readback, Central transfer, complete older-ver
 and sustainable scheduling remain open. The
 [earlier record](regional-s3-report-readback-2026-10-10.md) retains the failed full reader and
 its original evidence.
+
+## Full-worker terminal result
+
+The original full worker fails on October 11 at `22:22:25 UTC`. Its container exits 1 and its
+native Job reaches `Failed`. A response-stream connection breaks after 7,097,335,844 bytes of a
+36,536,401,956-byte object. No full object or complete selection qualifies from those partial
+bytes. No node or service investigation follows this transient connection failure.
+
+The final checkpoint retains 386 complete rows and 12,046,227,095 bytes. It passes independent
+exact-version proof readback. This includes the original two-row seed and 384 new complete
+reads. The complete frozen inventory and ten historical sample proofs remain recoverable. The
+interrupted large object has no completed-row proof. The worker has zero retries and does not
+restart. The next changed reader must resume the final 386-row checkpoint.
+
+Hold an unchanged full reader. The next bounded correction must read large exact versions in
+short byte ranges, validate each returned range and identity, and commit bytes to the whole
+object digest only after a range completes. Keep complete object length, SHA-256, available
+full-content MD5, exact version, all 70,221 names, and total-byte coverage required. Retry only
+a bounded failed range within the existing application deadline. Preserve source objects,
+private checkpoints, credentials, West blocking, resource limits, and zero Job retries.

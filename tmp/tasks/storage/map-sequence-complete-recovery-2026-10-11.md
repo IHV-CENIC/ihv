@@ -1,8 +1,10 @@
 # Map recovery with complete sequence state
 
-The new encrypted backup passes complete East retention and exact-version readback. It contains
-all 107 stored tables and explicit values for all 42 catalog sequences. The previous backup
-remains retained. Complete isolated restore and application qualification remain open.
+Complete logical recovery is qualified for the retained Map snapshot. The encrypted backup
+contains all 107 stored tables and all 42 sequence states. Full private East readback and
+decryption pass. The final native restore passes every data and application check, exits zero
+in all four containers, and stops cleanly. All temporary fixtures are absent. Production,
+claims, and source Services remain unchanged. Regional failover keeps its separate task.
 
 ## Confirmed gap and correction
 
@@ -51,10 +53,10 @@ capture leaves no owned database session. Existing namespace Secrets supply cred
 ## Complete destination data and application checks
 
 The fourth restore uses the new exact backup version on an isolated PostgreSQL 18.6 database.
-It independently decrypts all 126 artifacts. All 107 table row counts and complete digests
-match, including the 24 PgSTAC tables. All 42 sequence values and flags match. Catalog owners,
-grants, settings, role passwords, and large objects match. The original application password,
-Map boundaries and vector tile, authentication join, archived ChirpStack data, native STAC
+It separately decrypts all 126 artifacts. All 107 table row counts and complete digests match,
+including the 24 PgSTAC tables. All 42 sequence values and flags match. Catalog owners, grants,
+settings, role passwords, and large objects match. The original application password, Map
+boundaries and vector tile, authentication join, archived ChirpStack data, native STAC
 collections and items, and native Dagster run and event stores pass.
 
 The private terminal evidence has 71,900 encrypted bytes and SHA-256
@@ -88,20 +90,20 @@ One native test uses the pinned STAC 7.1.0 image and its real Uvicorn launcher w
 ASGI fixture. It reproduces the old wrapper's exit 143 and verifies the corrected wrapper's
 exit zero after graceful shutdown. Negative controls reject child exit 17, premature exit zero,
 and a failed rehearsal. The original test Job completes with exit zero. Shell syntax and
-ShellCheck pass. Both review axes clear the change. Application data qualification comes from
-the full fourth restore, not the minimal launcher fixture.
+ShellCheck pass. Both review axes clear the change. Application data check comes from the full
+fourth restore, not the minimal launcher fixture.
 
 The fifth restore is `map-complete-restore5-20261011`, UID
 `ed32d6ee-5b31-493e-b300-0f136386a67f`. It uses the same retained backup, image versions,
 topology, resource budget, namespace Secrets, deadline, and zero retries. Only the shutdown
 wrapper, event serialization, and unique private evidence key change. Every data, application,
-and source-preservation gate remains required. Native completion with all four containers at
-exit zero, independently retained evidence, and clean shutdown remain open.
+and source-preservation gate remains required. The original fifth Job now completes with all
+four containers at exit zero. Independent evidence readback and clean shutdown pass.
 
 The completed capture, fourth restore, and shutdown-test Jobs, Pods, and ConfigMaps are absent.
 Normal deletion uses exact UID and resourceVersion preconditions. No claim is removed. The
-fifth original restore remains running. Regional promotion and writer fencing remain in their
-separate task. No unchanged retry follows a terminal failure.
+fifth original restore is also absent after its completed check. Regional promotion and writer
+fencing remain in their separate task. No unchanged retry follows a terminal failure.
 
 Private data and failure evidence has 24 files under:
 
@@ -124,3 +126,30 @@ All 20 files pass byte and hash readback. Files use mode `0600`; directories use
 inventory SHA-256 is `890e3aab4dc0af3ba7a4dae48fa02c2219e7e226f62ec90bfba1d77dafbdc943`. The
 [earlier recovery record](map-complete-parallel-recovery-2026-10-11.md) retains prior failed
 outcomes and completed table checks.
+
+## Final native completion
+
+The original fifth restore Job completes with all four containers at exit zero. It repeats
+every 107-table, 42-sequence, catalog, role, setting, large-object, and native application
+gate. Its database and STAC process stop cleanly. The STAC log contains the guarded stopped
+marker. The source remains Ready and writable with its original identity, all 56 claims, both
+Services, and zero owned source sessions.
+
+Its private terminal evidence has 71,909 encrypted bytes and SHA-256
+`f7545f92d1ec21e93d12138750bd2ffc36f9a0bce134c77b124d64b97fda08e8`. The East version is
+`sAemakpGy2DCgR.MWh-6wGVpaYhGxd-`. Host-independent full exact-version readback, private ACL,
+decryption, and all 12 evidence artifacts pass. The key is:
+
+```text
+_backups/map-complete-logical/v1/20261011/sequence-complete-1/restore5-evidence/restore-evidence.tar.gz.age
+```
+
+The full native result is retained in 23 private files. Its inventory SHA-256 is
+`30cb14aec55c1a564933e03a80f8468f04313d6bacaab7faa127de65f77032dc`. The final cleanup inventory
+is `2fb53ce471fac796737f063c27ba1c43bfb3fe2bdc61b6d7a638c5569e9f78dc`. The original fifth Job,
+Pod, and ConfigMap are absent after normal guarded deletion. Fresh source preservation checks
+pass after cleanup.
+
+Complete logical recovery is qualified for this retained snapshot. The parent task is complete.
+Regional promotion, writer fencing, production routing, and later-data reconciliation keep
+their separate task. Earlier failed Jobs retain their original outcomes.
