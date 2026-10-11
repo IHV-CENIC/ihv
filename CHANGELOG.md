@@ -2,6 +2,11 @@
 
 ## 2026-10-10
 
+- Reduce the active TODO backlog from 26 to 20 rows. Retire three inactive follow-ups and
+  consolidate duplicate cleanup and recovery requirements. Preserve incomplete migrations,
+  claims, fences, and all original requirements. See the
+  [closeout record](tmp/tasks/storage/recovery/backlog-closeout-2026-10-10.md).
+
 - Reconcile PostGIS core, topology, and Tiger SQL definitions to 3.6.4 in the application and
   template databases. Qualify encrypted affected-scope recovery, rollback, full spatial and
   catalog parity, preserved permissions, regional replay, and native consumer reads. Close the

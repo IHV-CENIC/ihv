@@ -21,6 +21,14 @@ Optional refactors and historical reviews retired on October 10 remain in the
 only under their recorded triggers. Unfinished migration, integrity, fencing, and excluded-node
 qualification gates remain active.
 
+The October 10 [closeout record](tmp/tasks/storage/recovery/backlog-closeout-2026-10-10.md)
+retires three inactive follow-ups and consolidates three duplicate rows. It adds no open row.
+Retired work reopens only for its stated event. For every regional recovery task, record
+recovery targets, lag alerts, change-history retention, free-space limits, and full-resync
+limits. Prove parity after extended outages and expired history. Use independent accessible
+regions and tenant permissions. Keep writer fencing and required copies open until their proof
+passes.
+
 - Upgrade SDI-12-LS-US915-1, -2, and -3 from firmware 1.2.0 to at least 1.3.0. Use the genuine
   Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool, upgrading one device at a time
   with configuration backup and rollback readiness.
@@ -87,45 +95,21 @@ current service blocker.
   Preserve source objects and production references. See the
   [cloud recovery record](tmp/tasks/storage/recovery/cvat-cloud-recovery-2026-10-09.md).
 
-<!-- working-on: Prepare West primary storage and independent database, object, and filesystem replicas. -->
+<!-- working-on: Finish Map and ThingsBoard native PostgreSQL production recovery. -->
 
-- [/] Prepare West primary storage and independent database, object, and filesystem replicas.
-  October 7 isolated fixtures pass eight replay acknowledgment cycles within ten seconds on
-  MGHPCC and Hawaii. Retained-history catch-up, expired-history reseeding, credential rotation,
-  controlled East promotion, and return to West pass. All eight fixture claims remained
-  unchanged through final nine-row parity. Earlier Korea and UAH paths failed the timing target
-  and remain unqualified. All temporary fixture resources are absent. All 110 original PVC
-  identities and specifications match. Final validation and both reviews passed. The final
-  aggregate passed 4,639 main tests and 148 Dagster tests, with eight existing skips.
-  Production promotion and application routing remain outside these fixture results. See the
-  [isolated record](tmp/tasks/storage/thingsboard-isolated-recovery-2026-10-07.md). See the
-  [remaining workload inventory](tmp/tasks/storage/regional-workload-inventory.md). Map and
-  ThingsBoard regional copies passed initial TLS, read-only parity, and short mirror-outage
-  checks. Verify copies before migrating PVC consumers. Preserve hardware constraints, node
-  exclusions, and placement outside West for regional mirrors. Finish Map extended-outage and
-  reseed tests with the writer-fencing task below. Retain the initial rehearsal
-  connection-failure trace and capture diagnostics if it recurs naturally. For ThingsBoard,
-  verify extended outages, expired-history reseeding, credential rotation, and controlled
-  promotion. Keep image, settings, and credential-reference parity tests. Synchronize
-  credentials before promotion. Use shared generation if more templates are added. Mitigate
-  confirmed South East synchronization stalls before another expiration drill. September 17
-  probes reproduced 109–156 second fsync stalls on fresh volumes on both Gatech nodes. The live
-  receiver also stalled in `WALSync`. The temporary hostname selector is removed. Storage-path
-  diagnosis is recorded. A disposable replica with `wal_init_zero=off` still had not flushed or
-  replayed the target after 123 seconds. It still waited in `WALSync`. Reject sparse
-  initialization as a sufficient mitigation. Qualify another storage path or replacement with
-  isolated replay and recovery tests. South East CephFS failed bootstrap. South East RBD also
-  exceeded the 60-second replay limit from MGHPCC compute. Neither alternative qualified. Keep
-  South East expiration drills paused and preserve its claims. Continue independent recovery
-  tests on healthy East and Pacific storage with an isolated writer. Do not generate production
-  WAL to retest these failed paths. Evidence: `/tmp/ihv-wal-cephfs-20260917/`. A verified
-  mitigation remains open. Evidence: `/tmp/ihv-wal-mitigation-20260917/`. Two guarded drills
-  stopped after four WAL switches; an alternate Gatech node also failed shared-position checks.
-  Cleanup and subsequent parity passed. No drill is running. Preserve both traces, both
-  production mirrors, and `thingsboard-postgres-east-expiry-drill`. Do not repeat WAL
-  generation on the same failing topology. Post-cleanup parity passed on all five remote
-  copies. The original claims remain intact. See
-  [Map replication](storage/map-postgis-regional-replication.md) and
+- [/] Finish Map and ThingsBoard native PostgreSQL production recovery. The October 7 isolated
+  fixtures pass replay, extended-outage catch-up, expired-history reseeding, credential
+  rotation, East promotion, and West return. Production promotion and application routing
+  remain unqualified. Prove exclusive writer fencing, current-data parity, bounded retention,
+  recovery through a healthy East or Pacific copy, and return before switching clients. Keep
+  TimescaleDB extension recovery in the separate TimescaleDB task. Keep CVAT, object-copy,
+  legacy-history, and complete Map database restore gates in their own tasks. Preserve
+  SouthEast claims and `thingsboard-postgres-east-expiry-drill`. Its stalled storage paths
+  remain unqualified. Do not generate production WAL to repeat those failures. Reopen that path
+  only for a concrete storage change or required use. Preserve hardware constraints, node
+  exclusions, and independent regional placement. See the
+  [isolated proof](tmp/tasks/storage/thingsboard-isolated-recovery-2026-10-07.md),
+  [Map replication](storage/map-postgis-regional-replication.md), and
   [ThingsBoard replication](storage/thingsboard-regional-postgres.md).
 
 - [ ] Prove production TimescaleDB promotion, reseeding, and return. West, East, and Pacific
@@ -391,16 +375,6 @@ current service blocker.
       No live credential rotation runs. See the
       [hardening record](tmp/tasks/security/collector-token-resume-2026-10-10.md).
 
-- [ ] Qualify alert-audit backup pruning when aged complete pairs exist. Keep 720 complete
-      archive and receipt pairs per region. Preserve private permissions and object versions.
-      The three scheduled writer-aware archives pass exact native restore. Both history queries
-      pass with unchanged deadlines. No aged pair is removed in this qualification. A fresh
-      Secret readback decrypts all three retained regional archives. Keep production outage
-      recovery with the existing regional failover task. See the
-      [key qualification](tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md),
-      [repair record](tmp/tasks/k8s/monitoring/alert-audit-history-repair-2026-10-10.md) and
-      [fresh restore record](tmp/tasks/k8s/monitoring/alert-audit-fresh-restore-2026-10-10.md).
-
 - [x] Review the three overdue SAM3 exclusion records with bounded original-workload checks.
       Both original CPU dirt Jobs complete with exact output parity. All three A10 pilot Jobs
       reach their fixed deadlines without GPU admission. Keep all exclusions. The recorded
@@ -435,11 +409,17 @@ current service blocker.
 
 ### Cleanup and Recovery
 
-- [ ] Verify retirement of `thingsboard-native-postgres-3` after its node returns. The
-      September 16 recovery preserved its Pod and both bound PVCs without cluster ownership.
-      Keep its fence request and do not reuse its claims while its process state is unknown.
-      Verify process stop, retained-object state, and continued native health before cleanup.
-      Evidence: `/tmp/ihv-native-replica-retirement-20260916/`.
+- [ ] Retire quarantined legacy database and gateway resources after their hosts return. For
+      `thingsboard-native-postgres-3`, verify process stop and retained-object state before
+      cleanup. Preserve its fence, Pod, and two bound PVCs. For gateway Pod
+      `thingsboard-native-gateway-55b4cbc68b-xdlvv` on `nautilus1.sox.net`, verify process stop
+      before normal deletion. Preserve storage. For `map-postgis-west-1` on
+      `cph-blade12.humboldt.edu`, prove shutdown or storage isolation before reuse. Preserve
+      its claims, wildcard stop request, and client quarantine. Reconcile history beyond the
+      retained replica checkpoint. Never route clients to its stale timeline. React to host
+      recovery or required claim reuse; do not poll unavailable hosts or use forced deletion.
+      Original requirements and evidence remain in the
+      [closeout record](tmp/tasks/storage/recovery/backlog-closeout-2026-10-10.md).
 
 - [/] Qualify the staged Central full backup before resuming its daily schedule. Preserve the
   existing full subtree. Job `influx-central-full-backup-20261010`, UID
@@ -466,17 +446,6 @@ current service blocker.
       this closeout. The timeout cause remains unknown. Reopen for current delivery or repeated
       read failures. See the
       [qualification record](tmp/tasks/k8s/monitoring/media-report-queue-read-2026-10-10.md).
-
-- [ ] Confirm that the old gateway process on `nautilus1.sox.net` has stopped, then remove Pod
-      `thingsboard-native-gateway-55b4cbc68b-xdlvv`, stuck terminating since August 30. The
-      namespace cleanup removed 29 obsolete objects and preserved storage. See the
-      [cleanup audit](k8s/monitoring/incidents/2026-09-10-namespace-cleanup.md).
-
-- [ ] Resolve the original unavailable Map writer as a separate recovery task. Confirm shutdown
-      or storage isolation for `map-postgis-west-1` on `cph-blade12.humboldt.edu`. Preserve its
-      claims, wildcard stop request, and client quarantine. Reconcile any history beyond the
-      retained replica checkpoint before reusing its storage. Never route clients to its stale
-      timeline after replacement writes.
 
 - [/] Reconcile recovered legacy Pacific files and verify mirror repair. October 9 fresh
   read-only mounts and directory reads pass for the original media, CVAT backend, ODM scratch,
@@ -528,31 +497,7 @@ current service blocker.
   completeness. See the
   [inventory record](tmp/tasks/storage/central-dagster-history-2026-10-10.md).
 
-- [ ] Recover CVAT ClickHouse through tenant-owned controls. Its Pod has been stuck terminating
-      since September 30 on an unavailable Humboldt node. Node-list access confirms its Ready
-      condition is Unknown. Its cached Pod Ready field does not establish current health.
-      Verify exclusive storage ownership before any replacement. Preserve existing data and use
-      no administrator prerequisite. The live backend has analytics disabled and no ClickHouse
-      database alias. Its server API and read-only task query passed. ClickHouse is not a
-      current annotation-service blocker. Resolve the retained Helm dependency before
-      reactivation. Preserve historical data. See
-      [CVAT preflight](tmp/tasks/storage/regional-workload-inventory.md#cvat-dependency-preflight).
-
 ### Deferred Tasks
-
-- [ ] Qualify newer Kubernetes API certificate parsers before adopting them. The October 10
-      captured CA has serial zero, and cryptography 50.0.0 warns that a future parser will
-      reject it. Preserve the captured leaf and CA fingerprints. Keep verification enabled and
-      use the qualified native or CA-scoped read transport. Verify the selected parser against
-      the actual chain before changing a client. This does not block tenant recovery or require
-      CA replacement. See the
-      [SDK qualification](tmp/tasks/k8s/sdk-tls-qualification-2026-10-10.md).
-
-- [ ] Set regional recovery targets, lag alerts, and resync limits after failover proof. Define
-      change-history retention, free-space limits, and full-resync procedures so a stale
-      replica cannot fill primary storage. Verify parity after an extended outage and after
-      retained history expires. Target independent copies in other accessible regions. Exclude
-      replication mechanisms that require administrator setup.
 
 - [/] Qualify reference PDF extraction coverage after the October 8 checkpoint recovery. All
   744 entries and all 734 indexed document IDs passed readback. Ten PDFs produced no text
