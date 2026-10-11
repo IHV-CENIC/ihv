@@ -18,7 +18,7 @@ COPY notebooks/sensor-notebooks/sensor-data-analysis.ipynb /opt/ihv/notebooks/se
 COPY notebooks/start-sensor-notebook.sh /usr/local/bin/start-ihv-sensor-notebook
 RUN chmod 0755 /usr/local/bin/start-ihv-sensor-notebook && \
     PYTHONPATH=/opt/ihv python -c \
-      "import sensors.influxdb.sensor_export; import sensors.influxdb.sensor_csv_analysis; import nbclient; import openpyxl"
+      "import sensors.influxdb.sensor_export; import sensors.influxdb.sensor_csv_analysis_cache; import nbclient; import openpyxl"
 
 ENV NOTEBOOK_REPO_ROOT=/opt/ihv
 ENV IHV_SENSOR_EXPORT_DIR=/home/jovyan/sensor-exports

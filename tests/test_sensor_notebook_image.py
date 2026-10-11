@@ -22,7 +22,9 @@ def test_sensor_image_payload_imports_without_the_checkout(tmp_path):
             "from sensors.influxdb.sensor_export import sensor_catalog; "
             "assert not sensor_catalog().empty; "
             "from sensors.influxdb import sensor_csv_analysis; "
-            "assert sensor_csv_analysis.CsvSelection().bounds()",
+            "assert sensor_csv_analysis.CsvSelection().bounds(); "
+            "from sensors.influxdb.sensor_csv_analysis_cache import AnalysisCache; "
+            "assert AnalysisCache.prepare",
         ],
         cwd=tmp_path,
         env={**os.environ, "PYTHONPATH": str(tmp_path)},

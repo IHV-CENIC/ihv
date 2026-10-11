@@ -254,54 +254,7 @@ current service blocker.
 
 ### Notebook Tasks
 
-- [x] Add a sensor-data-analysis notebook with CSV inspection, decoding, comparisons, and chart
-      creation. Keep source CSV files unchanged. Include coverage, fault flags, probe
-      differences, raw excursions, temperature checks, thresholds, and saved charts. Complete
-      CSV execution and all 44 soil and matric curve comparisons pass. The focused suite passes
-      37 tests. See the
-      [analysis record](tmp/tasks/notebooks/sensor-data-analysis-2026-10-10.md).
-
 ### Maintenance Tasks
-
-- [x] Move task evidence and generated investigation artifacts into `tmp/` across the
-      repository. Retain 206 records, preserve all 198 raw captures, and update readers, links,
-      report defaults, and retention policy. The full test wrapper and both reviews pass.
-      Aggregate lint stops on the separate sensor export progress record below. See the
-      [cleanup record](tmp/tasks/documentation-evidence-cleanup-2026-10-10/README.md).
-
-- [x] Complete prose validation for the sensor export progress record. The current owner
-      revision scores 1.81 against the 2.5 limit. Preserve the notebook implementation and
-      deployment work. See the
-      [follow-up reconciliation](tmp/tasks/storage/recovery/backlog-followups-2026-10-10.md).
-
-- [x] Retire the optional shared RF report-locator refactor. Reopen only for a real coordinated
-      diagnostic path change. Keep executable tools with their owner and captured outputs under
-      `tmp/`. No locator code changes. See the
-      [follow-up reconciliation](tmp/tasks/storage/recovery/backlog-followups-2026-10-10.md).
-
-- [x] Review shared exact-version identity and destination verification before extending the
-      CVAT cloud copy module. Keep the existing full-read and privacy owners and schema 1
-      identity fields. All 15 focused contract tests and repository lint pass. Revisit for a
-      new consumer or a real policy change. Central migration and recurring capture remain
-      open. See the
-      [review decision](tmp/tasks/storage/recovery/cvat-cloud-copy-review-2026-10-10.md).
-
-- [x] Archive the recovered CVAT PostgreSQL TLS handshake investigation with cause unknown. Two
-      later natural health Jobs complete with original containers exiting zero. Preserve failed
-      Job `cvat-postgres-tls-health-29859780`, its trace, and the health schedule. Reopen for a
-      new natural TLS failure or current TLS availability alert. Capture endpoint, placement,
-      and handshake timing on recurrence before changing credentials or certificates. Scoped
-      checks and both reviews pass. Repository lint remains blocked by two active notebook
-      source files under their existing task. See the
-      [closeout record](tmp/tasks/k8s/monitoring/cvat-tls-investigation-closeout-2026-10-10.md)
-      and original
-      [cloud recovery record](tmp/tasks/storage/recovery/cvat-cloud-recovery-2026-10-09.md).
-
-- [x] Archive the CVAT response-length investigation after accepted isolated recovery checks.
-      Preserve both recurring traces with cause unknown. The complete export checks pass
-      despite the logged error. Reopen for associated request failures or current production
-      impact. Keep backend settings intact. See the
-      [investigation closeout](tmp/tasks/k8s/monitoring/cvat-investigations-closeout-2026-10-10.md).
 
 - [ ] Qualify direct-ODM recovery activation after the historical catalog reconciliation.
       Preserve the original 45-candidate approval and 142-file snapshot. Resolve the
@@ -323,16 +276,6 @@ current service blocker.
       memberships. See the
       [response failure record](k8s/monitoring/incidents/2026-10-07-notebook-hub-response.md).
 
-- [x] Repair and publish the YOLO notebook's writable export instructions. The notebook now
-      uses the writable-home ZIP procedure with absolute dataset and image-list paths and
-      selection in the current kernel. Prepared shared exports remain valid read-only inputs.
-      The guarded ConfigMap sync, immutable image publication, and fresh native payload checks
-      pass. Hub revision 39 deploys only the YOLO image change and preserves all 52 claim
-      identities and specifications. The original fixture Job and Pod are absent after normal
-      guarded cleanup. Keep full authenticated startup and restart acceptance open until CVAT
-      backend recovery. See the
-      [publication record](tmp/tasks/notebooks/yolo-home-export-2026-10-10.md).
-
 - [x] Archive the historical sensor count investigation after bounded revalidation. On October
       11, the February monthly count, 28 daily counts, mapped count, and equivalent Pacific
       bounds each total 6,193,912. The earlier discrepancy does not reproduce. Its historical
@@ -340,15 +283,6 @@ current service blocker.
       correctness or a general monthly-count guarantee. Reopen only on a fresh mismatch with
       identical bounds and filters. See the
       [disposition](tmp/tasks/sensors/influxdb/count-interval-disposition-2026-10-11.md).
-
-- [x] Prevent JupyterHub checkpoint permission failures across users and profile changes. The
-      published startup repair covers unreadable contents and unwritable files inside writable
-      directories. It retains original bytes, modes, and inodes in timestamped backups without
-      new privileges. Native authenticated Jupyter load and checkpoint create/list pass.
-      Repeated launches and rollback pass. Hub revision 38 loads the new image. All 52 claims
-      and existing user-server identities and specifications match. The disposable fixture is
-      absent. All 4,904 main tests and 148 Dagster tests pass, with eight documented skips. See
-      the [closeout record](tmp/tasks/notebooks/checkpoint-access-2026-10-10.md).
 
 - [x] Prevent recurrence of the InfluxDB idle-shard queue gauge defect. Both production servers
       now run the qualified `2.9.1-ihv.1` image. The tested engine patch clears queued metrics
@@ -409,29 +343,6 @@ current service blocker.
   [streaming record](tmp/tasks/storage/map-complete-streaming-verification-2026-10-11.md). Keep
   regional promotion and writer fencing in the existing regional failover task.
 
-- [x] Share packet-permanent storage diagnostics through one standalone payload. The common
-      query, exact device filter, output fields, and detailed renamed-device errors match
-      twenty-eight frozen original traces. Both selectors and the default run from stdin.
-      Existing integration refresh and snapshot-write requirements remain. The focused suite
-      passes 80 tests. The full aggregate and both reviews pass. See the
-      [consolidation record](tmp/tasks/sensors/packet-storage-payload-2026-10-10.md).
-
-- [x] Make the collector-token maintenance helper resumable before reuse. Reconcile all four
-      old/new server and Secret combinations while keeping incomplete producers suspended.
-      Preserve original schedule intent, guarded resource identities, and one verification Job
-      per plan. Local interruption and lost-reply tests pass. Repository lint and tests pass.
-      No live credential rotation runs. See the
-      [hardening record](tmp/tasks/security/collector-token-resume-2026-10-10.md).
-
-- [x] Review the three overdue SAM3 exclusion records with bounded original-workload checks.
-      Both original CPU dirt Jobs complete with exact output parity. All three A10 pilot Jobs
-      reach their fixed deadlines without GPU admission. Keep all exclusions. The recorded
-      workload reviews support an October 17 follow-up date. No broad node investigation or
-      unchanged retry runs. Weekly input, terminal cleanup, scoped checks, and both reviews
-      pass. The aggregate stops on one type-check timeout. Its single retry and the remaining
-      tests pass. See the
-      [review record](tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.md).
-
 - [x] Update STAC and PgSTAC to the latest stable compatible versions. Production now runs STAC
       backend 7.1.0, core API 7.0.0, and PgSTAC 0.10.0. The complete encrypted schema backup
       retains owners and grants with exact private version readback. The production transaction
@@ -442,18 +353,6 @@ current service blocker.
       passes its native zero-exit acceptance with an empty queue. PostGIS reconciliation also
       passes the separate qualification above. See the
       [qualification record](tmp/tasks/storage/map-stac-latest-qualification-2026-10-10.md).
-
-- [x] Close the historical CVAT worker liveness investigation. Current workers use a 60-second
-      limit, and a bounded annotation-worker probe passes in 8.703 seconds. Preserve existing
-      restart counts and unknown stop causes. Reopen for new probe timeouts or related restart
-      increases. See the
-      [investigation closeout](tmp/tasks/k8s/monitoring/cvat-investigations-closeout-2026-10-10.md).
-
-- [x] Harden CVAT deployment checks for deleting legacy resources. Reject deletion before
-      selecting bootstrap or regional values. Document the resource inputs and return modes in
-      `yolo/cvat_postgres_deployment.py`. Review found these gaps after the West move. All 34
-      focused tests and aggregate lint pass. Both review axes clear the guard. CVAT stays
-      paused. See the [guard record](tmp/tasks/yolo/cvat-deployment-guards-2026-10-10.md).
 
 ### Cleanup and Recovery
 
@@ -485,14 +384,6 @@ current service blocker.
       scheduled outcome is claimed. See the
       [qualification record](tmp/tasks/storage/influx-central-full-qualification-2026-10-10.md).
 
-- [x] Qualify the media-report queue's next successful S3 lock-prefix read. Eighteen natural
-      evaluations complete after the retained S3 timeouts. The latest reports zero admissions
-      after listing the lock prefix. Deployed source hashes match, and the original daemon Pod
-      identity is unchanged. No report, lock, cursor, source object, or service is changed by
-      this closeout. The timeout cause remains unknown. Reopen for current delivery or repeated
-      read failures. See the
-      [qualification record](tmp/tasks/k8s/monitoring/media-report-queue-read-2026-10-10.md).
-
 - [/] Reconcile recovered legacy Pacific files and verify mirror repair. October 9 fresh
   read-only mounts and directory reads pass for the original media, CVAT backend, ODM scratch,
   and legacy Dagster claims. The reader runs as UID/GID 1000 on West compute. All 25 original
@@ -501,35 +392,6 @@ current service blocker.
   and SHA-256. Source inventories, mirror repair, and safe consumer resume decisions remain
   open. Keep the active West cutovers and original claims. See the
   [October 9 verification](tmp/tasks/storage/recovery/task-status-verification-2026-10-09.md).
-
-  Earlier failures remain historical evidence. Diagnose mount timeouts, existing-operation
-  errors, and stalled directory reads without forced detach or claim replacement. The user
-  paused Pacific file consumers on October 4. Preserve their claims and saved resume settings.
-  A fresh read-only Pod on the WebDAV node mounted the claim but stalled in `iterate_dir` with
-  kernel disk-wait state. The existing WebDAV directory read also stalled. A Pacific read-only
-  Job failed its mount at a three-minute deadline. A fresh East read also failed its mount. A
-  new Pacific claim failed provisioning. An independent East ODM archive passed file checks,
-  while catalog reconciliation remains blocked. Qualify complete directory reads and a fresh
-  health Job before resuming file consumers. Keep old claims intact until the verified West
-  cutover. Healthy Pacific storage is not a prerequisite for restoring primary shared media
-  from authoritative S3 onto West. See the
-  [October 2 incident](k8s/monitoring/incidents/2026-10-02-pacific-cephfs-read.md). The October
-  4 triage confirms the same mount failure across four CVAT workers and the new WebDAV replica.
-  The utilities worker also cannot mount its keys claim. Preserve the file data while
-  qualifying a usable path. All Pacific file Deployments are now at zero, with sync, sorting,
-  health, backup, and import-autoscaler schedules suspended. Healthy block-only database
-  replicas are exempt. The October 4 record listed seven terminating file Pod objects. None was
-  present at the new probe checkpoint. This does not independently fence unreachable old
-  processes. See the
-  [winddown record](k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md).
-
-  October 5 fresh read-only Jobs on Haosu and Fullerton both failed at 180 seconds. Their
-  events report mount timeouts and an existing CSI operation for the original shared claim.
-  Matching West-candidate controls passed directory and 64 KiB sample reads as UID 1000. Both
-  sample hashes match an independent S3 range read. Preserve the failed source Jobs and
-  investigate the earlier failure causes separately from the verified October 9 access
-  recovery. See the
-  [paired checks](tmp/tasks/storage/west-compute-preference-2026-10-01.md#october-5-paired-file-recovery-checks).
 
 - [/] Reconcile retained Central Dagster history against the recovered West and East copies.
   The October 10 read-only reader mounts all three original claims. Its first attempt exits 1

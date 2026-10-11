@@ -18,6 +18,35 @@ native records to a new Parquet file. It decodes soil, matric, air, and ATMOS we
 It retains raw values, native tags, duplicate counts, conflicting keys, and quality flags.
 Hourly and daily summaries keep missing periods. Each soil probe retains a separate series.
 
+After a kernel restart, saved output remains visible but Python variables are lost. Before
+decoding in cell 10, run cells 2, 4, 6, and 8 in the current kernel. Select cell 10 and use
+**Run > Run All Above Cells**, wait for the inventory completion message, then run cell 10.
+This restores Python variables and reconnects to preparation or reuses completed disk caches.
+
+Preparation caches persist under `OUTPUT_ROOT/sensor-analysis-cache` (by default
+`~/ece514/sensor-analysis-cache` in Hub). The first preparation reads the CSV once into native
+Parquet. Inventory and selections then use that file. Decoding saves one checkpoint per UTC
+day. Partitioning reads at most 100,000 selected rows at a time and closes each output
+fragment. Decoding combines all fragments for a day, keeping exact-time duplicate keys,
+aliases, and fault flags together. Hourly and daily tables are cached too. New kernels and new
+chart runs reuse completed stages; changing chart blocks or the matric reference does not
+repeat preparation. Changing the CSV, selection, or relevant code selects or builds the
+matching stages.
+
+Cell 8 uses a detached worker by default (`BACKGROUND_PREPROCESS=True`). A notebook interrupt
+or kernel restart stops the wait, but the worker continues while the Hub server runs. Rerun
+cells 2, 4, 6, and 8 to reconnect. If the Hub server stops, the worker stops; rerunning resumes
+from completed stages. The log shows completed decode batches and ongoing activity during long
+stages. Only a successful stage writes its completion receipt. Partial or changed output files
+are rebuilt into fresh attempt directories. Existing CSVs and working files remain intact.
+
+`HASH_SOURCE=False` avoids an additional full-file read. Set it to `True` for a SHA-256
+receipt; the hash is cached after the first successful calculation. Normal reuse checks source
+path, size, modification/change times, inode, settings, code versions, and output-file
+metadata. Those checks cannot detect source edits that preserve every checked attribute.
+Completed receipts validate preparation, not export completeness or physical sensor accuracy.
+Older working files without these receipts are retained but are not automatically reused.
+
 The notebook includes block charts, coverage charts, paired probe comparisons, temperature
 interpretations, raw spike inspection, drying slopes, rainfall timing, and threshold counts.
 The default matric reference is -500 kPa. Threshold counts describe observed hours. They do not
@@ -32,9 +61,13 @@ Source CSV files stay unchanged. The notebook performs no model fitting or datab
 
 Use `IHV_SENSOR_CSV` and `IHV_SENSOR_ANALYSIS_OUTPUT` for automated runs or different paths.
 The streaming scan and working files support the full export. Available disk space must cover
-the selected and decoded Parquet files. A short selection still requires a full CSV scan.
+native, selected, and decoded Parquet files. Only the first conversion of a source identity
+requires a full CSV scan; new filters read cached native Parquet.
 
 `sensors.influxdb.sensor_csv_analysis` owns reads, data checks, comparisons, and plots.
+`sensors.influxdb.sensor_csv_analysis_cache` owns disk receipts, resumable preparation, and the
+detached worker. A user runtime installed under `~/.ihv-analysis-runtime` takes priority over
+the image payload so saved notebook updates can run without a server restart.
 `sensors.influxdb.matric_response` owns the response framing and checksum parser.
 `sensor_csv_analysis_notebook` supplies the analysis cells to the shared document renderer. The
 suite generator also regenerates this notebook with clean execution state. This notebook is

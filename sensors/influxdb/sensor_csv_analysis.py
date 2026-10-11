@@ -114,17 +114,8 @@ def to_pandas(frame: pl.LazyFrame, *, limit: int | None = 200) -> pd.DataFrame:
     return pd.DataFrame(data.to_dict(as_series=False))
 
 
-def read_sensor_csv(path: Path, selection: CsvSelection, *, working_path: Path) -> CsvDataset:
-    """Inventory the full CSV and stream a filtered copy to a new working file.
-
-    Existing files are never replaced. Native values and tags remain in the copy.
-    The read requires two scans. No database connection or credentials are used.
-    """
-    path = path.expanduser().resolve()
-    start, stop = selection.bounds()
-    before = path.stat()
-    if working_path.exists() or working_path.resolve() == path:
-        raise FileExistsError("Choose a new working file. Existing files cannot be replaced.")
+def scan_sensor_csv(path: Path) -> pl.LazyFrame:
+    """Normalize native CSV rows lazily, retaining raw values and timestamp text."""
     raw = pl.scan_csv(path, infer_schema_length=0)
     columns = raw.collect_schema().names()
     if not set(REQUIRED).issubset(columns):
@@ -139,7 +130,12 @@ def read_sensor_csv(path: Path, selection: CsvSelection, *, working_path: Path) 
         .str.to_datetime(time_zone="UTC", time_unit="ns", strict=False)
         .alias("time")
     )
-    inventory = to_pandas(
+    return raw
+
+
+def inventory_sensor_rows(raw: pl.LazyFrame) -> pd.DataFrame:
+    """Count every native source channel before applying analysis filters."""
+    return to_pandas(
         raw.group_by("device_name", "measurement", "block", "slope")
         .agg(
             pl.len().alias("rows"),
@@ -150,6 +146,11 @@ def read_sensor_csv(path: Path, selection: CsvSelection, *, working_path: Path) 
         .sort("device_name", "measurement"),
         limit=None,
     )
+
+
+def select_sensor_rows(raw: pl.LazyFrame, selection: CsvSelection) -> pl.LazyFrame:
+    """Apply date and channel contracts identically to CSV and Parquet inputs."""
+    start, stop = selection.bounds()
     mask = (pl.col("time") >= start.to_pydatetime()) & (pl.col("time") < stop.to_pydatetime())
     for column, values in (
         ("block", selection.blocks),
@@ -169,8 +170,26 @@ def read_sensor_csv(path: Path, selection: CsvSelection, *, working_path: Path) 
         )
         supported |= (pl.col("device_name") == ATMOS41_DEVICE) & (pl.col("measurement") == RAW)
         mask &= supported
+    return raw.filter(mask)
+
+
+def read_sensor_csv(path: Path, selection: CsvSelection, *, working_path: Path) -> CsvDataset:
+    """Inventory the full CSV and stream a filtered copy to a new working file.
+
+    Existing files are never replaced. Native values and tags remain in the copy.
+    The read requires two scans. No database connection or credentials are used.
+    """
+    path = path.expanduser().resolve()
+    start, stop = selection.bounds()
+    before = path.stat()
+    if working_path.exists() or working_path.resolve() == path:
+        raise FileExistsError("Choose a new working file. Existing files cannot be replaced.")
+    raw = scan_sensor_csv(path)
+    inventory = inventory_sensor_rows(raw)
     working_path.parent.mkdir(parents=True, exist_ok=True)
-    raw.filter(mask).sink_parquet(working_path, compression="zstd", engine="streaming")
+    select_sensor_rows(raw, selection).sink_parquet(
+        working_path, compression="zstd", engine="streaming"
+    )
     after = path.stat()
     if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
         raise RuntimeError(

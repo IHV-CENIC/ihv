@@ -190,3 +190,50 @@ Their 83 files pass full byte readback. The inventory SHA-256 is
 absent. The original source remains PostgreSQL 15.2 with its unchanged system identifier and
 StatefulSet specification. All 52 claim identities and specifications match. Unrelated notebook
 work remains outside this slice.
+
+## Fresh production-directory preparation
+
+A bounded writer fence captures a fresh coordinated East recovery point. Independent reads
+verify the exact private encrypted bundle and both receipts. Decryption verifies all seven
+archive members. Original writer counts and five schedules are then restored on the unchanged
+15.2 source.
+
+The restarted server moves from San Diego to Korea. Its live API responds in 1.714 seconds, but
+the unchanged one-second readiness check fails. A guarded server-only update requires West
+placement through the pinned chart's existing affinity setting. The replacement becomes ready.
+The public HTTPS API returns 200. Worker settings, images, credentials, routing, and resources
+remain unchanged.
+
+The separate `data18` directory now contains the complete fresh recovery point. Preparation
+pins UID/GID 1001 and omits recursive volume ownership changes. All 69 logical tables,
+sequences, complete normalized roles, object owners, grants, and 25 backend files match. Locale
+and audit rollback checks pass. PostgreSQL 18.6 stops normally with exit zero and a verified
+shutdown log. Normal guarded deletion removes the preparation Pod and its policy. All 52 claim
+identities and specifications remain unchanged. Production still uses 15.2.
+
+The first ownership check stops on one database ACL representation difference. The source
+stores explicit default grants, while the restored database stores a null ACL. PostgreSQL's
+[ACL documentation](https://www.postgresql.org/docs/18/functions-info.html#FUNCTIONS-INFO-ACL-TABLE)
+defines null as the default access privileges. Expand only that database default through
+`acldefault` and compare every resulting grant. The corrected check passes on the same restored
+database without changing grants or repeating restoration. Preserve the original failed check.
+
+A subsequent source read still matches the prepared point's complete table, sequence, schema,
+role, ownership, and grant state. This observation does not cover future writes. Before
+activation, fence writers and verify current database, backend, and cloud parity again. Keep
+production cutover, application acceptance, regional reseeding, and the new backup identity
+guard open. Central copy verification and the first scheduled capture also remain open.
+
+The final preparation evidence contains 46 files with complete byte readback. It is private
+under
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-11-cvat-postgres-stable-upgrade/production-directory-preparation/`.
+Its inventory SHA-256 is `5d8d304d98e0eca87a4cad3baed37a0d4ce0a3138ba58ce60c7c5b1a81df789f`.
+The owned host plaintext archive is removed after publication. Both final preparation reviews
+and both placement reviews pass.
+
+The first repository aggregate stops on the waiter's three-second timeout case after 4,982
+passing tests. A bounded replay finds an extra one-second read of an empty result pipe after
+its completion observer exits. Check pipe readiness before draining that result. The same
+no-output replay falls from 2.136 seconds to 1.115 seconds with the same failure exit. All
+seven focused waiter cases pass, including cancellation and observer cleanup. The original
+aggregate failure remains recorded. Rerun the full gate after this correction.

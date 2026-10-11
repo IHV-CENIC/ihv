@@ -80,7 +80,9 @@ while ! read -r -t 1 wait_result <&3; do
 	running_children=" $(jobs -pr | tr '\n' ' ') "
 	if [[ "${running_children}" != *" ${completion_wait_pid} "* ]]; then
 		# Drain a result written just as the completion observer exited.
-		read -r -t 1 wait_result <&3 || true
+		if read -r -t 0 <&3; then
+			read -r -t 1 wait_result <&3 || true
+		fi
 		break
 	fi
 done

@@ -2,6 +2,20 @@
 
 ## 2026-10-11
 
+- Avoid an empty result-pipe wait after a Job completion observer exits. Preserve terminal
+  status, diagnostics, and child cleanup. The seven focused waiter cases pass.
+
+- Restore the fresh CVAT recovery point into a separate PostgreSQL 18.6 production directory.
+  Verify complete data, roles, grants, backend files, locale, and clean shutdown. Restore West
+  server placement after a restart causes readiness timeouts. Production remains on 15.2 until
+  guarded cutover and regional reseeding. See the
+  [upgrade record](tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md).
+
+- Cache sensor CSV preparation on disk and resume completed stages after kernel or server
+  restarts. Read each CSV once, partition selected rows in bounded batches, and retain daily
+  decode checkpoints and summary tables. Update the saved analysis notebook and its shared
+  runtime. See the [record](tmp/tasks/notebooks/sensor-analysis-cache-2026-10-11.md).
+
 - Qualify CVAT PostgreSQL 18.6 application recovery and a fresh physical standby. Verify all
   414 original frames, annotation write/export, complete replica parity, and verified TLS. The
   guarded source update passes server validation. Production cutover remains open. See the
