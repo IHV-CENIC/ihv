@@ -99,14 +99,18 @@ current service blocker.
 - [/] Finish Map and ThingsBoard native PostgreSQL production recovery. The October 7 isolated
   fixtures pass replay, extended-outage catch-up, expired-history reseeding, credential
   rotation, East promotion, and West return. Production promotion and application routing
-  remain unqualified. Prove exclusive writer fencing, current-data parity, bounded retention,
-  recovery through a healthy East or Pacific copy, and return before switching clients. Keep
-  TimescaleDB extension recovery in the separate TimescaleDB task. Keep CVAT, object-copy,
-  legacy-history, and complete Map database restore gates in their own tasks. Preserve
-  SouthEast claims and `thingsboard-postgres-east-expiry-drill`. Its stalled storage paths
-  remain unqualified. Do not generate production WAL to repeat those failures. Reopen that path
-  only for a concrete storage change or required use. Preserve hardware constraints, node
-  exclusions, and independent regional placement. See the
+  remain unqualified. Five retained SE01 metadata deliveries to ThingsBoard remain pending with
+  zero attempts. Verify delivery progress before qualifying ThingsBoard production recovery.
+  The [history check](tmp/tasks/sensors/chirpstack/dragino-history-disposition-2026-10-11.md)
+  proves candidate retention and renderer guards, not complete ingestion health. Prove
+  exclusive writer fencing, current-data parity, bounded retention, recovery through a healthy
+  East or Pacific copy, and return before switching clients. Keep TimescaleDB extension
+  recovery in the separate TimescaleDB task. Keep CVAT, object-copy, legacy-history, and
+  complete Map database restore gates in their own tasks. Preserve SouthEast claims and
+  `thingsboard-postgres-east-expiry-drill`. Its stalled storage paths remain unqualified. Do
+  not generate production WAL to repeat those failures. Reopen that path only for a concrete
+  storage change or required use. Preserve hardware constraints, node exclusions, and
+  independent regional placement. See the
   [isolated proof](tmp/tasks/storage/thingsboard-isolated-recovery-2026-10-07.md),
   [Map replication](storage/map-postgis-regional-replication.md), and
   [ThingsBoard replication](storage/thingsboard-regional-postgres.md).
@@ -175,17 +179,14 @@ current service blocker.
   [backup record](storage/recovery/chirpstack-archive-backup.md), and
   [application recovery check](tmp/tasks/storage/recovery/chirpstack-application-recovery-2026-09-29.md).
 
-- [ ] Validate live Dragino history and resolve canonical replay for the seven configured
-      nodes. Read back a naturally received SE01 FPort 3 frame after the codec rollout and a
-      real SDI-12 FPort 3 frame when one is available. Use retained source records to test
-      sample time and event identity for each proposed canonical observation. If independent
-      proof exists, extend duplicate- and conflict-aware reconciliation to canonical values in
-      both ThingsBoard and InfluxDB, then verify the writes in both stores. If the records
-      cannot prove time and identity, retain candidate-only data and record that limit. Do not
-      promote estimated times or issue `0x31` requests until replay is timestamp-safe. The
-      [SE01 candidate plan](tmp/tasks/sensors/chirpstack/evidence/se01-replay-plan-2026-09-30.json)
-      contains 40 candidates; their stored records have `sample_time_proven=false`. Another
-      1,240 entries remain held.
+- [x] Validate live Dragino history and resolve canonical replay for the seven configured
+      nodes. Four natural SE01 frames and one multi-entry frame pass current-codec readback.
+      All 40 candidate records match both stores, with their 18 source envelopes retained.
+      Embedded times remain unproven. Keep candidate-only data and canonical history replay
+      disabled. No SDI-12 FPort 3 frame exists in the captured archive. Reopen for its first
+      real frame or independent sample-time and identity proof. No `0x31` request or canonical
+      write runs. See the
+      [disposition](tmp/tasks/sensors/chirpstack/dragino-history-disposition-2026-10-11.md).
 
 - [/] Copy the remaining Dagster S3 report prefix to Central and East. The September 30 West
   inventory held 67,057 objects and 188,305,559,033 bytes. Verify tenant capacity and

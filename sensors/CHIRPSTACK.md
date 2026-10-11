@@ -900,7 +900,7 @@ embedded time as provenance and admit a replay time only with independent source
 event identity before skipping a matching value. Hold unmatched or ambiguous observations
 without applying a device-wide time correction. See the
 [SE01 archive audit](../tmp/tasks/sensors/chirpstack/se01-fport3-archive-audit-2026-09-29.md).
-The deployed SE01 FPort 3 `DATALOG` divides conductivity by ten although the same raw field in
+The prior SE01 FPort 3 `DATALOG` divides conductivity by ten although the same raw field in
 FPort 2 stays unscaled. The pure replay decoder uses the FPort 2 scale for canonical
 `data_conduct_SOIL`. Live FPort 3 codec behavior and idempotent writes into both telemetry
 sinks must preserve embedded timestamps before a bulk request is safe. Future storage remains
@@ -913,9 +913,11 @@ history from receive-time ThingsBoard and InfluxDB payloads. Retained SE01 frame
 constructed SDI history wrappers pass local decoder checks. The archive guard and three
 affected profile codecs were deployed on September 30 local time. Both archive workers are
 healthy, and ChirpStack readback found each profile current with empty downlink queues. A
-natural post-rollout FPort 3 frame still needs readback. The history observations still need
-independent source-time and event-identity proof before canonical replay. Do not send `0x31`
-requests before that proof.
+natural post-rollout check now passes five retained SE01 frames, including a multi-entry frame,
+against the unchanged live codec. Both running archive renderers withhold history values from
+receive-time sensor payloads. No real SDI-12 FPort 3 frame is retained. The history
+observations still need independent sample-time and event-identity proof before canonical
+replay. Do not send `0x31` requests before that proof.
 
 A bounded SE01 archive plan identifies 40 possible gap records and holds 1,240 others. Its
 clock check uses 387 accepted normal/history pairs and has a maximum held-out receive-time
@@ -925,7 +927,16 @@ records each source entry and estimate. `reconcile_dragino_se01_history.py` can 
 entries in separate ThingsBoard and InfluxDB candidate series. It checks for nearby canonical
 data, rejects source conflicts, and reads back both stores. It does not write canonical soil
 measurements. The 40 candidate records were written and read back in both sinks. An idempotent
-rerun found no missing candidate record or conflict. Keep `0x31` disabled.
+rerun found no missing candidate record or conflict. The October 11 readback confirms all 40
+records and their 18 original source envelopes remain retained. Both stores preserve
+`sample_time_proven=false`. Keep `0x31` disabled.
+
+Reopen natural SDI validation when its first real FPort 3 frame is retained. Reopen canonical
+replay when independent sample-time and event-identity proof changes. Repeat the bounded check
+after a codec, firmware, or replay-owner change. A clock estimate and matching values do not
+qualify a canonical observation. See the
+[bounded disposition](../tmp/tasks/sensors/chirpstack/dragino-history-disposition-2026-10-11.md).
+This check does not qualify complete telemetry delivery or regional recovery.
 
 The shared ThingsBoard history planner compares an existing numeric value at each key and
 timestamp before it skips that value. It rejects a conflict or a malformed stored value. This

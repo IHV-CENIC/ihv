@@ -1,0 +1,364 @@
+{
+  "candidate_retention": {
+    "canonical_writes": 0,
+    "expected_candidates": 40,
+    "influxdb": {
+      "all_sample_time_proven_false": true,
+      "every_field_equal": true,
+      "qualified": true,
+      "records": 40
+    },
+    "sink_writes": false,
+    "source_writes": false,
+    "thingsboard": {
+      "all_sample_time_proven_false": true,
+      "every_field_equal": true,
+      "qualified": true,
+      "records": 40
+    }
+  },
+  "candidate_source_retention": {
+    "candidates": 40,
+    "every_candidate_entry_sha256_verified": true,
+    "every_device_port_and_arrival_verified": true,
+    "every_envelope_sha256_verified": true,
+    "source_envelopes": 18,
+    "source_writes": false
+  },
+  "canonical_replay_qualified": false,
+  "commands_sent": 0,
+  "devices": [
+    {
+      "dev_eui": "a840415a365f1055",
+      "name": "SDI-12-LS-US915-4",
+      "profile": "SDI-12-LS"
+    },
+    {
+      "dev_eui": "a840412d525f1056",
+      "name": "SDI-12-LS-US915-5",
+      "profile": "SDI-12-LS"
+    },
+    {
+      "dev_eui": "a8404117585fd05d",
+      "name": "SDI-12-LS-US915-6",
+      "profile": "SDI-12-LS-Apogee"
+    },
+    {
+      "dev_eui": "a8404169155dcab2",
+      "name": "SE01-LS-1",
+      "profile": "SE01-LS"
+    },
+    {
+      "dev_eui": "a84041d4915dcaab",
+      "name": "SE01-LS-2",
+      "profile": "SE01-LS"
+    },
+    {
+      "dev_eui": "a8404101e35dd92b",
+      "name": "SE01-LS-3",
+      "profile": "SE01-LS"
+    },
+    {
+      "dev_eui": "a840412f365dd933",
+      "name": "SE01-LS-4",
+      "profile": "SE01-LS"
+    }
+  ],
+  "focused_tests": {
+    "count": 46,
+    "exit_code": 0
+  },
+  "history_counts": [
+    {
+      "device": "SE01-LS-1",
+      "first": "2026-08-21 06:15:47.629215+00",
+      "frames": 339,
+      "latest": "2026-10-11 02:00:10.757385+00"
+    },
+    {
+      "device": "SE01-LS-2",
+      "first": "2026-08-21 06:10:30.476061+00",
+      "frames": 300,
+      "latest": "2026-10-11 05:29:24.701409+00"
+    },
+    {
+      "device": "SE01-LS-3",
+      "first": "2026-08-21 05:24:34.775495+00",
+      "frames": 628,
+      "latest": "2026-10-11 07:00:49.416815+00"
+    },
+    {
+      "device": "SE01-LS-4",
+      "first": "2026-08-21 06:10:34.015449+00",
+      "frames": 215,
+      "latest": "2026-10-11 02:32:43.819146+00"
+    }
+  ],
+  "identity_coverage": {
+    "coverage_manifest_sha256": "5a70ce4e6df2cf636a3b40eec5b6d9131cf3f2dd866781203745c162685304c5",
+    "native_integration_by_dev_eui": [
+      {
+        "dev_eui": "a8404101e35dd92b",
+        "device_name": "SE01-LS-3",
+        "frames": 628
+      },
+      {
+        "dev_eui": "a840412f365dd933",
+        "device_name": "SE01-LS-4",
+        "frames": 215
+      },
+      {
+        "dev_eui": "a8404169155dcab2",
+        "device_name": "SE01-LS-1",
+        "frames": 339
+      },
+      {
+        "dev_eui": "a84041d4915dcaab",
+        "device_name": "SE01-LS-2",
+        "frames": 300
+      }
+    ],
+    "raw_archive_by_dev_eui": [
+      {
+        "dev_eui": "a8404101e35dd92b",
+        "device_name": "SE01-LS-3",
+        "frames": 628
+      },
+      {
+        "dev_eui": "a840412f365dd933",
+        "device_name": "SE01-LS-4",
+        "frames": 215
+      },
+      {
+        "dev_eui": "a8404169155dcab2",
+        "device_name": "SE01-LS-1",
+        "frames": 339
+      },
+      {
+        "dev_eui": "a84041d4915dcaab",
+        "device_name": "SE01-LS-2",
+        "frames": 300
+      }
+    ],
+    "sdi_frames_in_both_tables": 0
+  },
+  "native_guard_matches_maintained_source": true,
+  "native_rendering": [
+    {
+      "influx_measurements": [
+        "device_uplink"
+      ],
+      "sensor_values_withheld": true,
+      "source_event_id": "24d31e9d-e547-4f44-a291-b3e8aeb34122",
+      "thingsboard_keys": [
+        "dr",
+        "f_cnt",
+        "f_port",
+        "rssi",
+        "snr"
+      ]
+    },
+    {
+      "influx_measurements": [
+        "device_uplink"
+      ],
+      "sensor_values_withheld": true,
+      "source_event_id": "0ccde172-2db8-4a8a-9203-5cb7dd15713f",
+      "thingsboard_keys": [
+        "dr",
+        "f_cnt",
+        "f_port",
+        "rssi",
+        "snr"
+      ]
+    },
+    {
+      "influx_measurements": [
+        "device_uplink"
+      ],
+      "sensor_values_withheld": true,
+      "source_event_id": "cc74cd10-754f-47ad-8841-7b9d6dda3702",
+      "thingsboard_keys": [
+        "dr",
+        "f_cnt",
+        "f_port",
+        "rssi",
+        "snr"
+      ]
+    },
+    {
+      "influx_measurements": [
+        "device_uplink"
+      ],
+      "sensor_values_withheld": true,
+      "source_event_id": "c6d1ed9e-8ae7-4270-aea7-4cb5d9f09003",
+      "thingsboard_keys": [
+        "dr",
+        "f_cnt",
+        "f_port",
+        "rssi",
+        "snr"
+      ]
+    },
+    {
+      "influx_measurements": [
+        "device_uplink"
+      ],
+      "sensor_values_withheld": true,
+      "source_event_id": "83cc0cf4-c196-424e-8a0c-67c9f813fc64",
+      "thingsboard_keys": [
+        "dr",
+        "f_cnt",
+        "f_port",
+        "rssi",
+        "snr"
+      ]
+    }
+  ],
+  "natural_frame_readback": [
+    {
+      "archived_natural_decoded_object_matches": true,
+      "current_codec_matches_pure_decoder": true,
+      "device": "SE01-LS-1",
+      "embedded_minus_arrival_ms": [
+        961243
+      ],
+      "entries": 1,
+      "envelope_sha256": "c06c6405164c76f094ac277db302a6cc28a42717217aa3fcae8d86da2d3f21ce",
+      "payload_sha256": "be4a87d7416a2cd80aa03053f2456fdd599b31db65b6cb4f684069eefa890a35",
+      "source_arrival": "2026-10-11 02:00:10.757385+00",
+      "source_event_id": "24d31e9d-e547-4f44-a291-b3e8aeb34122",
+      "top_level_sensor_values_absent": true
+    },
+    {
+      "archived_natural_decoded_object_matches": true,
+      "current_codec_matches_pure_decoder": true,
+      "device": "SE01-LS-2",
+      "embedded_minus_arrival_ms": [
+        999299
+      ],
+      "entries": 1,
+      "envelope_sha256": "6b50cacdecd1ba2738bdbe65223ae5eafd526e38b2443cc9470e7f216ec9109f",
+      "payload_sha256": "54c0b2e9819a46b2f5b169195d468d469b935522d533f5fcaef4ae2a89237576",
+      "source_arrival": "2026-10-11 05:29:24.701409+00",
+      "source_event_id": "0ccde172-2db8-4a8a-9203-5cb7dd15713f",
+      "top_level_sensor_values_absent": true
+    },
+    {
+      "archived_natural_decoded_object_matches": true,
+      "current_codec_matches_pure_decoder": true,
+      "device": "SE01-LS-3",
+      "embedded_minus_arrival_ms": [
+        1211584
+      ],
+      "entries": 1,
+      "envelope_sha256": "c6793a33b1cf94c2a074e77bd3d95636596f377bede27d2338aeaba45c95a1e5",
+      "payload_sha256": "b6ae743e3cd722e26000369e7c27754ce666c090ab90bd699b0f54a604e7a74a",
+      "source_arrival": "2026-10-11 07:00:49.416815+00",
+      "source_event_id": "cc74cd10-754f-47ad-8841-7b9d6dda3702",
+      "top_level_sensor_values_absent": true
+    },
+    {
+      "archived_natural_decoded_object_matches": true,
+      "current_codec_matches_pure_decoder": true,
+      "device": "SE01-LS-4",
+      "embedded_minus_arrival_ms": [
+        1139181
+      ],
+      "entries": 1,
+      "envelope_sha256": "fb5b62981e03258b24a81011e3e31a0540ffc2230a4b7d1e58b4ef32a3b1937b",
+      "payload_sha256": "0b1bbb860f20bbf7bd1431764345e5b00db6ce250f1a5284509eaf42142f8315",
+      "source_arrival": "2026-10-11 02:32:43.819146+00",
+      "source_event_id": "c6d1ed9e-8ae7-4270-aea7-4cb5d9f09003",
+      "top_level_sensor_values_absent": true
+    },
+    {
+      "archived_natural_decoded_object_matches": true,
+      "current_codec_matches_pure_decoder": true,
+      "device": "SE01-LS-1",
+      "embedded_minus_arrival_ms": [
+        659594,
+        959594
+      ],
+      "entries": 2,
+      "envelope_sha256": "8c2b08d65c8f7def939b32a0ebee07a123c0dfcfdf881879b1ddf59bb5dc2416",
+      "payload_sha256": "d281a725c31d5a9c8a7737b60b86367b02264be003a3bfb9ad0f064824376d9f",
+      "source_arrival": "2026-10-10 23:55:12.406662+00",
+      "source_event_id": "83cc0cf4-c196-424e-8a0c-67c9f813fc64",
+      "top_level_sensor_values_absent": true
+    }
+  ],
+  "natural_sdi_history_frames": 0,
+  "natural_sdi_qualification": false,
+  "observed_at": "2026-10-11 07:09:13.380581+00",
+  "private_evidence": "/Users/josephording/Downloads/ihv-health-evidence/2026-10-11-dragino-history",
+  "private_publication_manifest_sha256": "4b01728737c1a5d76e5a9cb33f5435c96e26f9e809db14b2b979abb733a3e06a",
+  "profile_sha256": {
+    "SDI-12-LS": "f7b2785001930f07f871a6f83199238986d7dc4ccf4ad55b40d2b7c30e2caaa0",
+    "SDI-12-LS-Apogee": "247c1452f15090c011bc99efc394db6d2ce58382810c1b4e7fbaa2a0f9fe2a93",
+    "SE01-LS": "5320a32a30cbdec91fb58eb8218b5bbdc101ab5d1462d3e5bec1a7e825849a16"
+  },
+  "profiles_unchanged_after_check": true,
+  "reopen_when": [
+    "first real SDI-12 FPort 3 frame becomes available",
+    "independent sample-time and event-identity proof changes",
+    "codec, firmware, or replay-owner upgrade changes these contracts"
+  ],
+  "sample_thingsboard_pending_deliveries": [
+    {
+      "attempt_count": 0,
+      "deduplication_id": "0ccde172-2db8-4a8a-9203-5cb7dd15713f",
+      "last_attempt_at": null,
+      "last_error": null,
+      "last_http_status": null,
+      "next_attempt_at": "2026-10-11 05:29:24.704601+00",
+      "sink": "thingsboard",
+      "status": "pending"
+    },
+    {
+      "attempt_count": 0,
+      "deduplication_id": "24d31e9d-e547-4f44-a291-b3e8aeb34122",
+      "last_attempt_at": null,
+      "last_error": null,
+      "last_http_status": null,
+      "next_attempt_at": "2026-10-11 02:00:10.763906+00",
+      "sink": "thingsboard",
+      "status": "pending"
+    },
+    {
+      "attempt_count": 0,
+      "deduplication_id": "83cc0cf4-c196-424e-8a0c-67c9f813fc64",
+      "last_attempt_at": null,
+      "last_error": null,
+      "last_http_status": null,
+      "next_attempt_at": "2026-10-10 23:55:12.413147+00",
+      "sink": "thingsboard",
+      "status": "pending"
+    },
+    {
+      "attempt_count": 0,
+      "deduplication_id": "c6d1ed9e-8ae7-4270-aea7-4cb5d9f09003",
+      "last_attempt_at": null,
+      "last_error": null,
+      "last_http_status": null,
+      "next_attempt_at": "2026-10-11 02:32:43.822263+00",
+      "sink": "thingsboard",
+      "status": "pending"
+    },
+    {
+      "attempt_count": 0,
+      "deduplication_id": "cc74cd10-754f-47ad-8841-7b9d6dda3702",
+      "last_attempt_at": null,
+      "last_error": null,
+      "last_http_status": null,
+      "next_attempt_at": "2026-10-11 07:00:49.423365+00",
+      "sink": "thingsboard",
+      "status": "pending"
+    }
+  ],
+  "schema_version": 1,
+  "scope": "natural SE01 readback and fail-closed candidate-only disposition for seven configured devices",
+  "sink_writes": false,
+  "source_writes": false,
+  "total_se01_history_frames": 1482
+}

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-10-11
+
+- Close the bounded Dragino history check with a candidate-only disposition. Verify five
+  natural SE01 frames, unchanged codecs, native renderer guards, and all 40 retained candidates
+  in both stores. Preserve SDI and canonical-replay reopening conditions. Record pending
+  ThingsBoard metadata deliveries in the existing production-recovery task. See the
+  [disposition](tmp/tasks/sensors/chirpstack/dragino-history-disposition-2026-10-11.md).
+
 ## 2026-10-10
 
 - Stop the complete Map capture after its row-verification query timeout. Record exit one and
