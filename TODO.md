@@ -351,9 +351,11 @@ current service blocker.
   candidate image passes native publication and fresh entrypoint, CLI, UI, and Swagger checks.
   Both complete restored-copy comparisons pass all 87 windows and hashed-token recovery. A
   separate native Job passes mixed-version replication and pristine physical rollback after
-  correcting the fixture queue size. Current production recovery, backup-tool updates, and
-  guarded production rollout remain open. Production stays on 2.7.12. See the
-  [candidate record](tmp/tasks/sensors/influxdb/engine-candidate-2026-10-11.md).
+  correcting the fixture queue size. The backup tools now pass plaintext and hashed-token
+  metadata restore, invalid-token rejection, and complete scratch cleanup. All four tool
+  CronJobs now use the qualified images. Guarded readback preserves every other setting.
+  Current production recovery remains open before engine rollout. Production stays on 2.7.12.
+  See the [candidate record](tmp/tasks/sensors/influxdb/engine-candidate-2026-10-11.md).
 
 - [x] Reconcile Map PostGIS extension definitions after verified recovery copies exist. Both
       `ihv-cenic` and `template_postgis` now have core, topology, and Tiger catalogs at 3.6.4.

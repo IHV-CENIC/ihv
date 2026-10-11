@@ -116,7 +116,10 @@ def test_restore_drill_uses_selected_pool_and_cleans_scratch(tmp_path, valid):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     for name, script in {
-        "influxd": '#!/bin/sh\necho "msg=Listening"\nexec sleep 60\n',
+        "influxd": (
+            '#!/bin/sh\nmktemp -d "$TMPDIR/gosnowflake-cgo.XXXXXX" >/dev/null\n'
+            'echo "msg=Listening"\nexec sleep 60\n'
+        ),
         "influx": '#!/bin/sh\nprintf "ID\\nfirst\\nsecond\\n"\n',
     }.items():
         path = bin_dir / name

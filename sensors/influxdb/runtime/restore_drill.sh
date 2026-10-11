@@ -47,11 +47,12 @@ for POOL in "${POOLS[@]}"; do
   note "bolt $(wc -c < "$WORK/influxd.bolt") bytes, $NZ non-zero"
   [ "$NZ" -gt 1024 ] || { bad "$POOL: bolt is effectively zeroed"; continue; }
 
+  TMPDIR="$WORK" \
   INFLUXD_BOLT_PATH="$WORK/influxd.bolt" \
   INFLUXD_SQLITE_PATH="$WORK/influxd.sqlite" \
   INFLUXD_ENGINE_PATH="$WORK/engine" \
-  INFLUXD_HTTP_BIND_ADDRESS=:8099 \
-  influxd > "$WORK/influxd.log" 2>&1 &
+  INFLUXD_HTTP_BIND_ADDRESS=127.0.0.1:8099 \
+  influxd --no-tasks --reporting-disabled > "$WORK/influxd.log" 2>&1 &
   PID=$!
 
   UP=0

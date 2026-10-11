@@ -16,8 +16,8 @@ regional checks and add restore cleanup.
 `Dockerfile.python` contains the bridge, metadata snapshot, standby reconciliation, and
 watchdog programs. It uses the repository-approved Python base and pins the observed
 application dependencies. `Dockerfile.restore` contains the restore drill and pins InfluxDB
-2.7.12 to match the database workloads. `image-sources.list` supplies the shared cluster
-builder with the required files.
+2.9.1 for hashed-token metadata compatibility. Its CLI retains the qualified 2.8.0 binary.
+`image-sources.list` supplies the shared cluster builder with the required files.
 
 ## Build
 
@@ -70,6 +70,26 @@ The explicit patch removes the old bridge mount even when another field manager 
 the bridge logs and stored watermark after rollout. Verify successful Jobs for the other
 programs. Remove each old source ConfigMap only after all active Pods have stopped using it.
 For rollback, restore the saved source ConfigMaps before applying the saved workload manifests.
+
+## Backup tool compatibility
+
+The full-backup manifests use the pinned official 2.9.1 image and CLI 2.8.0. The restore-drill
+image inherits the same base. Keep the original operator token in the existing namespace
+Secret. This token authenticates after default token hashing. A hashed-token full restore must
+use CLI `--operator-token` with that original token. The engine
+[rehearsal guide](../engine/README.md#restored-copy-rehearsal) describes the complete restore
+checks.
+
+The weekly drill restores metadata into temporary local files. Its server binds to Pod loopback
+and disables scheduled tasks and usage reporting. The server uses the owned work directory for
+temporary files, including driver caches. The drill checks metadata access with the existing
+operator token. It preserves the selected snapshot files and removes its scratch files after
+each pool. It does not restore time-series shards or qualify full data recovery.
+
+Both restore-drill manifests use `gitlab-registry-pull`. This namespace Secret reuses the
+existing registry credential. Preserve its reference when updating the immutable image digest.
+The [tool upgrade record](../../../tmp/tasks/sensors/influxdb/backup-tools-2026-10-11.md)
+retains native acceptance and guarded deployment evidence.
 
 ## Bridge connections and targets
 

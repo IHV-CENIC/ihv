@@ -2,6 +2,13 @@
 
 ## 2026-10-11
 
+- Qualify InfluxDB 2.9.1 backup tools with the existing namespace Secrets. Native checks
+  preserve plaintext-token and hashed-token metadata access, reject an invalid token, and
+  preserve source hashes. Fix driver temporary-file cleanup by scoping the server's temporary
+  directory. Activate all four CronJobs through guarded image and pull-Secret patches. Exact
+  readback preserves every other setting. Production database images stay unchanged. See the
+  [tool upgrade record](tmp/tasks/sensors/influxdb/backup-tools-2026-10-11.md).
+
 - Qualify the InfluxDB candidate against a complete captured copy. Both 87-window comparisons
   pass before and after hashed-token backup restore. A focused native Job passes mixed-version
   replication and pristine physical rollback. Preserve the failed bulk Job and its successful

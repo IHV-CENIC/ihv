@@ -14,6 +14,8 @@ spec:
       template:
         metadata: {}
         spec:
+          imagePullSecrets:
+            - name: gitlab-registry-pull
           containers:
             - command:
                 - bash
@@ -28,7 +30,7 @@ spec:
                       name: nrp-thingsboard-influxdb-influxdb2-auth
                 - name: SNAP_POOLS
                   value: /snapshots
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-restore@sha256:f16755c5d3234da235e727aff8286d4d64fa5e628628b320614265d10e1d8952
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-restore@sha256:32a27e1d26f96a54aa7fb863a38ebbefadc45fb62ebbeb818e88e1def9c4b56d
               imagePullPolicy: IfNotPresent
               name: drill
               resources:
