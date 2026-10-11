@@ -2,6 +2,11 @@
 
 ## 2026-10-10
 
+- Record the bounded reference-extraction publication blocker. The corrected native publisher
+  reaches its deadline, and the tag remains absent. Preserve prepared acceptance and recovery
+  controls. No production index changes. See the
+  [record](tmp/tasks/mcp/reference-extraction-2026-10-10.md).
+
 - Deploy CVAT regional database monitoring. The restricted role reaches both replicas, and
   Prometheus loads six healthy alerts. Add the required rule selector and email scope labels.
   Recovery drills remain open. See the

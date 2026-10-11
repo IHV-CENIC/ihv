@@ -502,15 +502,12 @@ current service blocker.
 ### Deferred Tasks
 
 - [/] Qualify reference PDF extraction coverage after the October 8 checkpoint recovery. All
-  744 entries and all 734 indexed document IDs passed readback. Ten PDFs produced no text
-  chunks, and one PDF logged a first-page font extraction error. Preserve the source PDFs. Test
-  a parser fallback or OCR on copies before reindexing affected inputs. Compare the 15-point
-  count difference with a retained earlier snapshot. Verify the resulting chunks and
-  checkpoint. See the
-  [recovery record](k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md). The
-  [copy qualification](tmp/tasks/mcp/reference-extraction-2026-10-10.md) recovers the font page
-  locally and tests OCR on all ten zero-chunk inputs. Reject noisy drawing OCR. Native image
-  acceptance, affected-input reindexing, and checkpoint readback remain open. The first build
-  reaches its fixed deadline without verified publication. Preserve that result and resume only
-  with a bounded native publication method. The retained earlier snapshot comparison reconciles
-  37 removed IDs and 22 added IDs.
+  744 entries and all 734 indexed document IDs passed readback. Copy trials recover the font
+  page and qualify five OCR search inputs. Reject noisy drawings and keep chart numbers
+  unqualified. The earlier snapshot comparison reconciles 37 removed IDs and 22 added IDs.
+  Native publication remains blocked. The corrected direct publisher reaches its fifteen-minute
+  deadline while pushing. Registry readback returns 404 for its tag. No production PDFs,
+  points, checkpoint, or CronJob change. Prepared acceptance covers six sources and 55 points,
+  but it remains unsubmitted. Keep source PDFs and the existing chunk policy. Finish native
+  publication, affected-input indexing, and checkpoint readback before closure. See the
+  [qualification record](tmp/tasks/mcp/reference-extraction-2026-10-10.md).

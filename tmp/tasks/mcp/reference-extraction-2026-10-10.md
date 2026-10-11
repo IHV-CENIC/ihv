@@ -117,3 +117,33 @@ The private evidence directory is
 verified source copies, rendered pages, OCR output and confidence data, candidate chunks,
 native Job specifications, source receipts, and validation output. Credentials and `.env` are
 excluded.
+
+## Bounded closeout attempts
+
+The archive builder repeats under a new Job UID with zero retries. It reaches its
+fifteen-minute deadline. Direct native publication then stops at its permission check. The
+existing namespace credential has pull and push grants. The slim builder lacks the credential
+path setting. The corrected attempt sets `DOCKER_CONFIG` to the mounted file directory.
+
+Job `build-mcp-reference-direct-v2-20261010` has UID `f6f7c859-faea-4b98-bc4e-3f94511121ca`. It
+installs Poppler and copies the extractor. Its last retained log shows image pushing. The Job
+fails at its fixed deadline at 05:07:22 UTC on October 11. Registry readback returns 404 for
+tag `20261010-reference-direct-closeout`. Image publication remains unverified. Stop build
+retries here.
+
+The prepared acceptance covers the font repair and five readable OCR inputs. All OCR text
+hashes match the earlier source-copy receipts. The native chunk owners must match all 55
+candidate IDs and texts before production. Automatic OCR stays disabled. Noisy drawings stay
+excluded. Chart numbers remain unqualified.
+
+The prepared production control requires an exact six-file input tree. It checks that candidate
+IDs cannot overwrite unrelated points. It requires a verified recovery export before mutation.
+It preserves other point hashes and 738 checkpoint entries. It rolls back selected points and
+the checkpoint on failure, including result-export failure. These controls remain unsubmitted.
+No production source, point, checkpoint, or CronJob changes during these attempts.
+
+Both reviews clear the prepared worker and recovery exporter. Python compilation passes. Native
+image acceptance and production readback remain open. The private attempt archive passes byte
+and hash readback for 19 files. It includes terminal Job records, registry readback, and
+prepared controls:
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-10-reference-closeout-attempts`.
