@@ -1,8 +1,9 @@
 # Reference PDF extraction qualification
 
-The local parser now recovers the malformed first page with Poppler. It preserves healthy page
-text and source PDFs. Production image qualification, affected-input reindexing, and checkpoint
-readback remain open. Automatic OCR remains disabled.
+The native fallback image and scoped production replacement are qualified. Six selected sources
+have 55 verified points. Source PDFs, outside points, and 738 other checkpoint entries remain
+unchanged. The checkpoint retains 744 entries with zero errors. The nightly writer uses the
+qualified immutable image. Automatic OCR remains disabled. Earlier attempts remain below.
 
 ## Source copies and parser coverage
 
@@ -147,3 +148,57 @@ image acceptance and production readback remain open. The private attempt archiv
 and hash readback for 19 files. It includes terminal Job records, registry readback, and
 prepared controls:
 `/Users/josephording/Downloads/ihv-health-evidence/2026-10-10-reference-closeout-attempts`.
+
+## Completed native closeout: October 11
+
+A changed native method publishes only the Poppler and extractor overlay. The exact qualified
+base remains intact. The builder retains all nineteen base layers and the complete runtime
+configuration. The 11,896,446-byte overlay records 43 installed or updated packages and 1,288
+verified files. These files include package records, trigger results, and the extractor.
+Registry readback verifies the added layer and immutable manifest digest. Native publication
+completes with zero retries. The original Job and Pod identities match.
+
+The publisher uses the existing namespace registry Secret. It follows the official
+[crane append contract](https://github.com/google/go-containerregistry/blob/main/cmd/crane/doc/crane_append.md).
+Every layer, package receipt, and registry proof passes private hash and byte-length readback
+before the native evidence handoff releases. No base layer is rebuilt or uploaded again.
+
+Fresh acceptance starts the immutable image and checks every overlay file. The six selected
+sources produce all 55 expected IDs, payloads, and texts. Every embedding has 768 finite values
+and a nonzero norm. Source hashes and the production checkpoint remain unchanged. The
+acceptance Job exits zero and removes its disposable collection.
+
+The production control fences the original nightly CronJob with UID, resource-version, and
+complete-spec guards. No existing nightly Job is active. Source claim identities and
+specifications match. The native worker uses the scheduled CUDA setting and verifies actual
+CUDA execution before mutation. Its validated embedder supplies the production indexer.
+
+Before mutation, the host exports the original checkpoint, six selected old points, outside
+point hashes, and source receipts. Every file passes hash and byte-length readback before
+private publication. Fresh source, checkpoint, selected-point, and outside-point checks follow
+that handoff. Accepted IDs cannot overwrite outside points. Any replacement or result-export
+failure invokes selected-point and checkpoint rollback.
+
+The production replacement verifies all 55 points across six sources. It replaces six earlier
+font-document points and adds the five qualified OCR inputs. All outside point hashes and 738
+other checkpoint entries match. The atomic checkpoint contains 744 entries with zero errors.
+All source hashes match. The original native Job completes with exit zero. The result passes
+private export and readback before the worker releases.
+
+The font input has six child chunks and four parent chunks. The five OCR inputs supply the
+other 45 points. Their verified copy text is a one-off recovery input. Automatic OCR remains
+disabled. Noisy drawings stay excluded. Chart numbers remain unqualified. Unchanged source
+hashes and checkpoint entries let normal incremental runs retain this scoped result.
+
+The final guarded update changes only the nightly image and suspend flag. Fresh readback
+confirms the original CronJob UID and resumed state. Both source claim identities and
+specifications remain unchanged. No other workload image, source PDF, chunk policy, or schedule
+changes. This closes the reference-extraction task.
+
+Nine focused tests pass. The isolated repository build and full test gates pass with 5,067 main
+tests, 148 Dagster tests, and 38 documented skips. Full lint and both final review axes are
+recorded with the frozen closeout patch.
+
+Native and host proof remains under
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-11-reference-delta/` and
+`/Users/josephording/Downloads/ihv-health-evidence/2026-10-11-reference-production/`.

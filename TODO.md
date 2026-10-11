@@ -1,4 +1,3 @@
-<!-- working-on: Qualify reference PDF extraction coverage after the October 8 checkpoint recovery. -->
 <!-- working-on: Add independent regional copies of CVAT cloud files and qualify coordinated recovery. -->
 <!-- working-on: Complete ChirpStack regional recovery proof. -->
 <!-- working-on: Prove Qdrant and MCP recovery routing through East and return to West. -->
@@ -498,13 +497,11 @@ current service blocker.
 
 ### Deferred Tasks
 
-- [/] Qualify reference PDF extraction coverage after the October 8 checkpoint recovery. All
-  744 entries and all 734 indexed document IDs passed readback. Copy trials recover the font
-  page and qualify five OCR search inputs. Reject noisy drawings and keep chart numbers
-  unqualified. The earlier snapshot comparison reconciles 37 removed IDs and 22 added IDs.
-  Native publication remains blocked. The corrected direct publisher reaches its fifteen-minute
-  deadline while pushing. Registry readback returns 404 for its tag. No production PDFs,
-  points, checkpoint, or CronJob change. Prepared acceptance covers six sources and 55 points,
-  but it remains unsubmitted. Keep source PDFs and the existing chunk policy. Finish native
-  publication, affected-input indexing, and checkpoint readback before closure. See the
-  [qualification record](tmp/tasks/mcp/reference-extraction-2026-10-10.md).
+- [x] Qualify reference PDF extraction coverage after the October 8 checkpoint recovery. The
+      native fallback image passes fresh acceptance and actual CUDA execution. Scoped
+      production indexing verifies all 55 points across six sources. All source PDFs, outside
+      point hashes, and 738 other checkpoint entries remain unchanged. The checkpoint retains
+      744 entries with zero errors. The original nightly writer resumes with the qualified
+      immutable image. Five OCR inputs use verified copy text once. Automatic OCR stays
+      disabled. Noisy drawings remain excluded, and chart numbers remain unqualified. See the
+      [qualification record](tmp/tasks/mcp/reference-extraction-2026-10-10.md).

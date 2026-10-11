@@ -2,6 +2,12 @@
 
 ## 2026-10-11
 
+- Close reference PDF extraction after native overlay publication and CUDA acceptance. Verify
+  55 production points across six sources. Preserve source PDFs, outside point hashes, and 738
+  other checkpoint entries. Resume the guarded nightly writer with the qualified immutable
+  image. Automatic OCR remains disabled. See the
+  [qualification record](tmp/tasks/mcp/reference-extraction-2026-10-10.md).
+
 - Close the bounded Dragino history check with a candidate-only disposition. Verify five
   natural SE01 frames, unchanged codecs, native renderer guards, and all 40 retained candidates
   in both stores. Preserve SDI and canonical-replay reopening conditions. Record pending
