@@ -39,6 +39,20 @@ settings, as described in its
 bootstrap proves image compatibility only. Physical bootstrap and initial replica checks have
 since passed, as described below.
 
+## Complete logical recovery
+
+A complete shared-database logical backup must preserve Map, Dagster, authentication, and
+archived ChirpStack data. Retain roles, owners, grants, settings, and large objects. Preserve
+unfiltered extension-table rows in addition to the normal dump. Compare full source table
+fingerprints from the exported snapshot with the restored data. An affected-scope PostGIS
+restore does not qualify this gate.
+
+The bounded
+[logical capture record](../tmp/tasks/storage/map-complete-logical-recovery-2026-10-10.md)
+tracks the native attempt and its remaining acceptance. It uses existing namespace Secrets and
+private versioned East storage. Complete backup retention and restore remain unqualified.
+Regional promotion and writer fencing remain separate.
+
 ## TLS prerequisites
 
 [Certificate resources](../map/k8s/postgis-regional-certificates.yaml) define a private CA, a

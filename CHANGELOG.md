@@ -2,6 +2,11 @@
 
 ## 2026-10-10
 
+- Start one bounded native logical capture of the complete shared Map database. Preserve all
+  consumer scopes and existing credentials. Verify the native transport and local-scratch
+  preflight. Keep complete backup retention, restore, parity, and consumer acceptance open. See
+  the [recovery record](tmp/tasks/storage/map-complete-logical-recovery-2026-10-10.md).
+
 - Qualify the Central full backup against all 87 captured-prefix windows. Verify complete raw
   evidence, preserve all 1,214 historical full-backup files outside retention, and resume the
   original daily schedule with guarded readback. Keep claim identity, source, and retention

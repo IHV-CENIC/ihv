@@ -1,3 +1,4 @@
+<!-- working-on: Qualify complete recovery of the shared Map PostgreSQL database. -->
 <!-- working-on: Qualify reference PDF extraction coverage after the October 8 checkpoint recovery. -->
 <!-- working-on: Add independent regional copies of CVAT cloud files and qualify coordinated recovery. -->
 <!-- working-on: Complete ChirpStack regional recovery proof. -->
@@ -355,13 +356,17 @@ current service blocker.
       archive readers pass. Replication bootstrap contains no implicit extension upgrade. See
       the [upgrade record](tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md).
 
-- [ ] Qualify complete recovery of the shared Map PostgreSQL database. Restore all Map,
-      Dagster, authentication, and archived ChirpStack data from a retained complete backup.
-      Verify database files and WAL for a physical copy, or all schemas, owners, grants, and
-      consumer data for a complete logical restore. Use tenant permissions and a bounded backup
-      method with a concrete improvement over the four terminal full-copy attempts. No bulk
-      retry is queued. The completed PostGIS patch has qualified affected-scope recovery only.
-      Keep regional promotion and writer fencing in the existing regional failover task.
+- [/] Qualify complete recovery of the shared Map PostgreSQL database. Restore all Map,
+  Dagster, authentication, and archived ChirpStack data from a retained complete backup. Verify
+  database files and WAL for a physical copy, or all schemas, owners, grants, and consumer data
+  for a complete logical restore. Use tenant permissions and a bounded backup method with a
+  concrete improvement over the four terminal full-copy attempts. One bounded native logical
+  capture is running with a 55-minute Job deadline and zero retries. Complete private retention
+  and full restore remain unqualified. See the
+  [logical recovery record](tmp/tasks/storage/map-complete-logical-recovery-2026-10-10.md). The
+  completed PostGIS patch has qualified affected-scope recovery only. Keep regional promotion
+  and writer fencing in the existing regional failover task.
+
 - [x] Share packet-permanent storage diagnostics through one standalone payload. The common
       query, exact device filter, output fields, and detailed renamed-device errors match
       twenty-eight frozen original traces. Both selectors and the default run from stdin.
