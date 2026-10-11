@@ -48,19 +48,71 @@ The source remains Ready and writable on PostgreSQL 18.6, PostGIS 3.6.4, and PgS
 system identity, all 56 namespace claims, and both source Services remain unchanged. The
 capture leaves no owned database session. Existing namespace Secrets supply credentials.
 
-## Remaining qualification
+## Complete destination data and application checks
 
-The original isolated restore Job is `map-complete-restore4-20261011`, UID
-`6b598433-d14e-4978-b446-96ead6a8e539`. It uses the new exact backup version, PostgreSQL 18.6,
-temporary storage, no claim or Service, zero retries, and the original bounded deadline. Its
-topology matches the reviewed earlier restore. Its source bytes match the method review. Server
-admission passes without warnings. Launch is not recovery proof.
+The fourth restore uses the new exact backup version on an isolated PostgreSQL 18.6 database.
+It independently decrypts all 126 artifacts. All 107 table row counts and complete digests
+match, including the 24 PgSTAC tables. All 42 sequence values and flags match. Catalog owners,
+grants, settings, role passwords, and large objects match. The original application password,
+Map boundaries and vector tile, authentication join, archived ChirpStack data, native STAC
+collections and items, and native Dagster run and event stores pass.
 
-The restore must verify every retained artifact, all 42 sequence values and flags, all 107
-table digests, catalogs, roles, settings, large objects, and real Map, STAC, and Dagster reads.
-Private terminal evidence, native completion, clean backend stop, and source-preservation
-checks must also pass. Regional promotion and writer fencing remain in their separate task. No
-unchanged capture or restore retry is authorized by this record.
+The private terminal evidence has 71,900 encrypted bytes and SHA-256
+`1bee7b1339d3f365671648eeb2939a06dceff6a5d0ccebef60f6c42d615444a4`. Its East version is
+`oiEjjiWBwUYvVlFuDCQAunES9YISTrd`. Host-independent exact-version readback, private ACL,
+decryption, and every one of its 12 evidence artifacts pass. The evidence key is:
+
+```text
+_backups/map-complete-logical/v1/20261011/sequence-complete-1/restore4-evidence/restore-evidence.tar.gz.age
+```
+
+The restore, Dagster client, and database containers exit zero. The database stops cleanly. The
+STAC application logs graceful shutdown, then its wrapper exits 143 after the intentional
+SIGTERM. The original native Job fails. Preserve that failure; do not call it native terminal
+success. Production, all 56 claims, and both source Services remain unchanged. No owned source
+session remains.
+
+Two concurrent complete JSON events share one log line. A strict JSON stream decoder recovers
+all 115 complete records, including every table result. It changes no log bytes or data proof.
+The new event writer serializes concurrent records. Its actual function passes a 400-record
+concurrency check.
+
+## Bounded shutdown correction
+
+The corrected wrapper requires a completed rehearsal and a live API process before its
+intentional stop. Only that normal-stop branch accepts exit 0 or 143. Unexpected child status,
+premature exit, failed rehearsal, and external signals remain failures. Cleanup preserves the
+failure result.
+
+One native test uses the pinned STAC 7.1.0 image and its real Uvicorn launcher with a minimal
+ASGI fixture. It reproduces the old wrapper's exit 143 and verifies the corrected wrapper's
+exit zero after graceful shutdown. Negative controls reject child exit 17, premature exit zero,
+and a failed rehearsal. The original test Job completes with exit zero. Shell syntax and
+ShellCheck pass. Both review axes clear the change. Application data qualification comes from
+the full fourth restore, not the minimal launcher fixture.
+
+The fifth restore is `map-complete-restore5-20261011`, UID
+`ed32d6ee-5b31-493e-b300-0f136386a67f`. It uses the same retained backup, image versions,
+topology, resource budget, namespace Secrets, deadline, and zero retries. Only the shutdown
+wrapper, event serialization, and unique private evidence key change. Every data, application,
+and source-preservation gate remains required. Native completion with all four containers at
+exit zero, independently retained evidence, and clean shutdown remain open.
+
+The completed capture, fourth restore, and shutdown-test Jobs, Pods, and ConfigMaps are absent.
+Normal deletion uses exact UID and resourceVersion preconditions. No claim is removed. The
+fifth original restore remains running. Regional promotion and writer fencing remain in their
+separate task. No unchanged retry follows a terminal failure.
+
+Private data and failure evidence has 24 files under:
+
+```text
+/Users/josephording/Downloads/ihv-health-evidence/2026-10-11-map-sequence-complete-recovery/restore4-data-and-terminal/
+```
+
+Its inventory SHA-256 is `7de935243cfecadd52e98ed9f7d9311379691f968de760c560065348cd7a1ffb`.
+The shutdown-method inventory is
+`03abc9b69eca22fcb3a84acdd3a505d6b09b2dc6721b4d663a3e2d9c5901cd0e`. The settled-fixture
+inventory is `f7858fce39b17830133489d8781e2ed7bc5382dfc33474732f0d9e1e8235109c`.
 
 Private capture evidence is retained under:
 

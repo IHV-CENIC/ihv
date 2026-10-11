@@ -269,15 +269,20 @@ current service blocker.
         version, full ciphertext, decryption, and all 125 manifest artifacts.
   - [x] Capture all 42 sequence values, including the 16 Tiger values omitted by the native
         dump. Qualify explicit destination state replay and retain the new complete backup.
-  - [ ] Finish isolated destination parity and consumer checks. The changed capture passes all
-        107 table checks, all 42 explicit sequence reads, and private East retention. Its
-        original isolated restore is running. Full table parity, globals comparison,
-        application checks, and terminal evidence remain unqualified. Production, all 56
-        claims, and both source Services remain unchanged. See the
-        [sequence recovery record](tmp/tasks/storage/map-sequence-complete-recovery-2026-10-11.md)
-        and
-        [earlier recovery record](tmp/tasks/storage/map-complete-parallel-recovery-2026-10-11.md).
-        Keep regional promotion and writer fencing in the existing regional failover task.
+  - [x] Verify isolated destination parity and consumer checks. All 107 table digests, all 42
+        sequence states, catalogs, roles, settings, large objects, and native Map, STAC,
+        Dagster, authentication, and archived-data reads pass. All 126 backup artifacts and
+        private terminal evidence pass independent exact-version readback and decryption.
+  - [/] Finish native terminal qualification. The fourth restore completes its data checks, but
+    its STAC wrapper exits 143 after graceful intentional shutdown. The bounded native test
+    proves the correction and rejects unexpected exits. The fifth original restore uses the
+    same backup and full gates. Native completion and clean shutdown remain open. The prior
+    three fixtures are absent. Production, all 56 claims, and both source Services remain
+    unchanged. See the
+    [sequence recovery record](tmp/tasks/storage/map-sequence-complete-recovery-2026-10-11.md)
+    and
+    [earlier recovery record](tmp/tasks/storage/map-complete-parallel-recovery-2026-10-11.md).
+    Keep regional promotion and writer fencing in the existing regional failover task.
 
 ### Cleanup and Recovery
 

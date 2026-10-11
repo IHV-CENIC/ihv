@@ -2,6 +2,11 @@
 
 ## 2026-10-11
 
+- Verify all Map destination data and native application consumers from the complete backup.
+  Retain independent private evidence and the failed STAC shutdown result. Qualify the guarded
+  shutdown correction and remove three stopped fixtures. Keep final native completion open. See
+  the [record](tmp/tasks/storage/map-sequence-complete-recovery-2026-10-11.md).
+
 - Add private version-pinned checkpoints to East report readback. Retain the captured inventory
   before body reads and resume only completed reads that pass exact proof checks. Preserve the
   full selection, West transport block, deadlines, credentials, and migration gates. See the
