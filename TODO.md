@@ -1,3 +1,4 @@
+<!-- working-on: Prevent recurrence of the InfluxDB idle-shard queue gauge defect. -->
 <!-- working-on: Add independent regional copies of CVAT cloud files and qualify coordinated recovery. -->
 <!-- working-on: Complete ChirpStack regional recovery proof. -->
 <!-- working-on: Prove Qdrant and MCP recovery routing through East and return to West. -->
@@ -335,14 +336,20 @@ current service blocker.
       absent. All 4,904 main tests and 148 Dagster tests pass, with eight documented skips. See
       the [closeout record](tmp/tasks/notebooks/checkpoint-access-2026-10-10.md).
 
-- [ ] Prevent recurrence of the InfluxDB idle-shard queue gauge defect. The current standby
-      restart is recovery, not an engine patch. Verify an upstream fix or a tested patch that
-      clears queued metrics after compaction workers stop. Reproduce the compact-to-idle
-      transition before deployment. Keep existing alert thresholds and do not hide single-file
-      shards: tombstones can still require real compaction. The October 8 standby warning
-      recurred for shards 35 and 53. Both had one TSM file, no tombstones, and no active TSM
-      worker. A guarded restart passed the natural watchdog. See the
-      [recovery record](k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md).
+- [/] Prevent recurrence of the InfluxDB idle-shard queue gauge defect. The current standby
+  restart is recovery, not an engine patch. Verify an upstream fix or a tested patch that
+  clears queued metrics after compaction workers stop. Reproduce the compact-to-idle transition
+  before deployment. Keep existing alert thresholds and do not hide single-file shards:
+  tombstones can still require real compaction. The October 8 standby warning recurred for
+  shards 35 and 53. Both had one TSM file, no tombstones, and no active TSM worker. A guarded
+  restart passed the natural watchdog. See the
+  [recovery record](k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md). A native
+  2.9.1 engine test also reproduces the stale gauge after a completed compaction and real
+  shard-free stop. The five-line patch clears queued metrics after worker exit under the
+  existing lock. All 400 fixture values and TSM bytes remain unchanged. Single-file tombstone
+  work stays visible after re-enable. All 23 race tests pass on Darwin and Linux. The complete
+  candidate image, restored-copy compatibility, and guarded production rollout remain open. See
+  the [candidate record](tmp/tasks/sensors/influxdb/engine-candidate-2026-10-11.md).
 
 - [x] Reconcile Map PostGIS extension definitions after verified recovery copies exist. Both
       `ihv-cenic` and `template_postgis` now have core, topology, and Tiger catalogs at 3.6.4.

@@ -2,6 +2,12 @@
 
 ## 2026-10-11
 
+- Add a native InfluxDB 2.9.1 idle-queue regression and shutdown patch. Reproduce a completed
+  compaction with a stale queue after the real shard-free path. The patched source clears it
+  without changing TSM bytes or hiding single-file tombstone work. All 23 race tests pass on
+  Darwin and Linux. Complete image and production qualification remain open. See the
+  [candidate record](tmp/tasks/sensors/influxdb/engine-candidate-2026-10-11.md).
+
 - Archive the historical sensor count investigation after 31 bounded read queries. February
   monthly, daily, mapped, and equivalent Pacific counts agree at 6,193,912. Keep daily batches
   authoritative and require a fresh mismatch before another investigation. The historical cause

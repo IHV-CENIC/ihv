@@ -1,0 +1,8 @@
+--- a/tsdb/engine/tsm1/engine.go
++++ b/tsdb/engine/tsm1/engine.go
+@@ -453,0 +454,5 @@
++		// No planner remains to refresh queued metrics. Clear the last plan before
++		// allowing another caller to restart the workers.
++		for _, level := range []string{level1, level2, level3, levelFull, levelOpt} {
++			e.Stats.Queued.With(prometheus.Labels{levelKey: level}).Set(0)
++		}
