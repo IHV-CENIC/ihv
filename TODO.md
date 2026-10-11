@@ -349,8 +349,10 @@ current service blocker.
   existing lock. All 400 fixture values and TSM bytes remain unchanged. Single-file tombstone
   work stays visible after re-enable. All 23 race tests pass on Darwin and Linux. The complete
   candidate image passes native publication and fresh entrypoint, CLI, UI, and Swagger checks.
-  Restored-copy compatibility and guarded production rollout remain open. No production image
-  changes. See the
+  Both complete restored-copy comparisons pass all 87 windows and hashed-token recovery. A
+  separate native Job passes mixed-version replication and pristine physical rollback after
+  correcting the fixture queue size. Current production recovery, backup-tool updates, and
+  guarded production rollout remain open. Production stays on 2.7.12. See the
   [candidate record](tmp/tasks/sensors/influxdb/engine-candidate-2026-10-11.md).
 
 - [x] Reconcile Map PostGIS extension definitions after verified recovery copies exist. Both

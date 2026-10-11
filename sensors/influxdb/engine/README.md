@@ -86,3 +86,58 @@ The qualified candidate digest is recorded in the linked candidate record. Fresh
 verify the actual entrypoint, server and CLI binaries, readiness, UI HTML, index-referenced
 JavaScript, and Swagger. The stock CLI matches the published 2.8.0 artifact byte-for-byte but
 reports `dev`. Verify its recorded release hash and commit when checking that binary.
+
+## Restored-copy rehearsal
+
+`rehearse.py` checks an upgrade against a fixed, previously qualified full backup. Run it in a
+native Linux/amd64 Job. Mount the backup read-only and use a new disposable work directory.
+Disable service-account token mounting. Deny external Pod ingress and egress. The database and
+evidence servers listen only on Pod loopback. The fixture creates no Service.
+
+Supply the existing operator token through a namespace Secret reference. Keep token values out
+of controls, logs, and host artifacts. The registry pull reference uses the existing registry
+credential. It does not create a new credential or require a password manager.
+
+The command accepts the backup directory, its complete file hashes, and a fixed comparison
+reference from the prior qualified report. It also accepts pinned server and CLI paths. The
+native controls retain their exact hashes. Run the command with these explicit inputs:
+
+```sh
+python rehearse.py --work /work/rehearsal \
+  --backup /snapshots/full/CAPTURE --backup-hashes /controls/backup.sha256 \
+  --expected /controls/expected.json \
+  --stock-influxd /work/bin/influxd-stock \
+  --candidate-influxd /work/bin/influxd-candidate --influx-cli /work/bin/influx
+```
+
+The reference JSON contains `bucketBounds` and `windows`. Each window has `bucket`, `start`,
+`stop`, and `expected`. The expected fields are `sortedRowSHA256`, `validRows`, and
+`excludedSentinels`. Derive these fields from the prior qualified restored-copy results. Supply
+`INFLUX_ORG` and `INFLUX_TOKEN` through the existing configuration and Secret convention.
+
+The fixed comparison windows cover every captured bucket prefix. The comparison preserves
+timestamps, native value types, values, and all tags. It rejects duplicate identities. Only the
+existing DS18B20 `327.6` exclusion applies. Compare its excluded-row count too, and preserve
+the raw backup.
+
+The fixture restores with the stock server and restarts it before inspecting runtime queues. It
+preserves an exact stopped physical copy before candidate startup. Candidate startup uses
+default token hashing. Require the same token responses and persisted permissions after
+migration. A denied token in the stock baseline must remain denied. Do not report every active
+authorization as usable merely because its stored status is `active`.
+
+The hashed-token backup restore uses CLI `--operator-token` with the existing operator token.
+Require complete window comparisons after both candidate startup and backup restore. The
+fixture then tests replication in both directions between the stock and candidate servers.
+Finally, it starts the untouched physical copy with the stock server and verifies its metadata
+and token responses. Stop each server with `SIGINT` and require a zero exit before reuse.
+
+Verify every exported artifact's size and hash before releasing the evidence handoff. Require
+the original Job's terminal success. These checks qualify the captured copy. Production still
+needs a current recovery copy, guarded rollout, live consumers, and natural watchdog
+acceptance.
+
+Upstream documents the default hashing change and downgrade limits in its
+[token guidance](https://docs.influxdata.com/influxdb/v2/admin/tokens/). A hashed database
+cannot be rolled back by changing only the image to 2.7.12. Keep the verified pre-upgrade copy
+intact.

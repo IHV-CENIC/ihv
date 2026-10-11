@@ -150,16 +150,88 @@ Private controls, logs, terminal identities, and publication receipts are under
 `/Users/josephording/Downloads/ihv-health-evidence/2026-10-11-influx-engine-image/`.
 Restored-copy checks and production acceptance remain open.
 
+## Captured-copy qualification
+
+The candidate passes the required captured-copy checks through two native runs. The bulk run
+completes both full comparisons. A focused run completes the remaining replication and rollback
+checks. The bulk run remains recorded as failed. No production upgrade occurs in either run.
+
+The fixed source is the October 10 complete Central backup. Its 92 files total 238,056,300
+bytes. Both runs mount that claim read-only. The focused run verifies all source hashes before
+and after its checks. Each run uses local disposable database copies, loopback servers, no
+service-account token, and a policy that denies external Pod traffic.
+
+The candidate and stock binaries retain their qualified image digests. The existing operator
+token enters through the namespace Secret reference. The registry pull Secret reuses the
+existing registry credential through an in-memory namespace copy. No new credential or password
+manager is required. Credential bodies and database authentication records stay out of host
+artifacts.
+
+Bulk Job `influx-engine-rehearsal-v4-20261011` has UID `2aaca0c6-d407-41a4-a8c4-68a0514ce21f`.
+Its Pod UID is `fe521295-51ac-49ff-ba28-af9f78a5a5b3`. Candidate startup uses default token
+hashing. Persisted metadata identities and permissions remain equal. Two of six stored active
+tokens authenticate on stock 2.7.12. Four already receive HTTP 401. Every response remains
+unchanged after migration and hashed-token full backup restore. The API no longer exposes the
+original plaintext tokens.
+
+Both full comparisons pass all 87 captured-prefix windows across four buckets. Each comparison
+preserves 56,020,590 valid native field records, including exact timestamps, field types,
+values, and all tags. Each also matches 2,007,359 excluded DS18B20 sentinel records. The raw
+backup preserves those excluded records. Both sets of canonical hashes match the fixed prior
+reference. Duplicate identities fail qualification. A separate candidate query confirms all
+four captured latest-time bounds. No second latest-time probe result is claimed.
+
+The hashed-token restore uses CLI 2.8.0 and the existing operator token. Each full restore
+reopens the server before inspecting replication queues. The bulk run then fails with HTTP 400
+because its replication fixture requests a 16 MiB queue. Upstream requires at least 33,554,430
+bytes. The maintained fixture now requests 32 MiB. This request failure does not invalidate the
+two completed comparisons, but the original Job still reports `Failed` with exit one.
+
+Focused Job `influx-engine-compatibility-20261011` has UID
+`7f1e31a2-09f3-4405-9b56-94e7af344923`. Its Pod UID is `3001c86b-0d74-4701-9590-615ca7ae4734`.
+It starts after the bulk Job becomes terminal. It repeats the same full restore, token
+migration, hashed backup restore, and metadata checks. It omits only the two completed bulk
+comparisons and labels that scope in its result.
+
+Real replication passes from 2.9 to 2.7 and from 2.7 to 2.9. Each direction preserves four
+native fields: integer, float, boolean, and string. Exact source and receiver row hashes agree.
+Both stream response codes are 204. The pristine physical copy retains 1,871 files and
+644,593,544 bytes before rollback startup. Its complete file hashes remain unchanged. Stock
+2.7.12 reopens that copy and preserves the original metadata and all six token responses. Every
+server stops with `SIGINT` and exit zero. The focused Job exits zero and reports `Complete`.
+
+The earlier three attempts expose direct harness errors: missing organization scope, unopened
+queues after full restore, and an incorrect assumption that every active token authenticates.
+Each corrected attempt starts only after the prior attempt becomes terminal. Their failed
+results remain retained. No infrastructure diagnosis follows these fixture errors.
+
+The final harness also closes expected HTTP-error response resources. A strict native probe
+checks the final function against real authorized and denied responses. Source receipts isolate
+that cleanup from the bulk-run body. The focused controls retain the final maintained body,
+except for the two explicit comparison omissions and scope label. The queue-size correction
+changes no comparison, backup, token, or rollback body.
+
+Private evidence is retained at:
+
+- `/Users/josephording/Downloads/ihv-health-evidence/2026-10-11-influx-rehearsal-v4/`
+- `/Users/josephording/Downloads/ihv-health-evidence/2026-10-11-influx-compatibility/`
+
+The bulk export verifies 186 files and 1,161,603,299 bytes. The focused export verifies 11
+files and 1,087,799 bytes. Every file passes host size and SHA-256 readback before handoff
+release. Both complete comparison reports retain matching raw CSV receipts. The failed bulk Job
+and successful focused Job keep separate identities and terminal receipts. This combined
+evidence qualifies the captured copy. It does not provide a current production recovery copy.
+
 ## Remaining production gates
 
 The complete candidate image and fresh runtime checks pass. Preserve its pinned upstream UI
 assets and runtime contract. The pinned source fetches UI release `OSS-v2.9.0` with its
 published checksum. A server binary without those assets does not qualify.
 
-Qualify the complete image on an isolated restored copy. Verify token migration, existing
-namespace-secret access, full retained-data parity, backup/restore, and replication behavior.
-Retain an exact recovery path before any guarded production rollout. Require fresh workload,
-ingestion, public-query, replication, and natural watchdog acceptance after the rollout.
+The captured-copy checks above pass. Retain a verified current production recovery copy before
+any guarded production rollout. Update backup and restore-drill images for hashed-token
+support. Require fresh workload, ingestion, public-query, replication, and natural watchdog
+acceptance after the rollout.
 
 The separate Flux duplicate-row reproduction remains unqualified. Do not claim that this
 queue-metric patch prevents query duplicates. Preserve its cache-settlement mitigation and
@@ -181,3 +253,10 @@ helper corrected that dependency. Initial fixture checks also needed the upstrea
 limiter and ordinary tombstone planning. A forced full plan rejects a single generation. The
 final regression uses the real shard-free path and natural single-file tombstone plan. Those
 fixture corrections do not change the recorded source patch.
+
+The captured-copy harness adds ten focused tests for native row identity, malformed CSV, backup
+input guards, token response preservation, organization scope, and credential-safe CLI errors.
+All ten pass. Final `make all` passes 5,077 general tests and 148 Dagster tests. The 38 general
+skips retain their documented exemptions. Formatting, lint, type, and build checks also pass.
+The final aggregate completes in 262 seconds after the queue-size correction. Prose checks pass
+for every changed record and guide.

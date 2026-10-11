@@ -2,6 +2,12 @@
 
 ## 2026-10-11
 
+- Qualify the InfluxDB candidate against a complete captured copy. Both 87-window comparisons
+  pass before and after hashed-token backup restore. A focused native Job passes mixed-version
+  replication and pristine physical rollback. Preserve the failed bulk Job and its successful
+  comparison evidence. Current production recovery and rollout remain open. See the
+  [candidate record](tmp/tasks/sensors/influxdb/engine-candidate-2026-10-11.md).
+
 - Publish the complete native InfluxDB candidate with pinned UI and Swagger inputs. Verify
   preserved base layers and runtime configuration, plus fresh entrypoint, CLI, real JavaScript,
   and API checks. Correct the build probe's metadata-file selection. Restored-copy and
