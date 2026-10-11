@@ -16,19 +16,6 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ## Notes
 
-Optional refactors and historical reviews retired on October 10 remain in the
-[backlog reset record](tmp/tasks/storage/recovery/backlog-reset-2026-10-10.md). Reopen them
-only under their recorded triggers. Unfinished migration, integrity, fencing, and excluded-node
-qualification gates remain active.
-
-The October 10 [closeout record](tmp/tasks/storage/recovery/backlog-closeout-2026-10-10.md)
-retires three inactive follow-ups and consolidates three duplicate rows. It adds no open row.
-Retired work reopens only for its stated event. For every regional recovery task, record
-recovery targets, lag alerts, change-history retention, free-space limits, and full-resync
-limits. Prove parity after extended outages and expired history. Use independent accessible
-regions and tenant permissions. Keep writer fencing and required copies open until their proof
-passes.
-
 - Upgrade SDI-12-LS-US915-1, -2, and -3 from firmware 1.2.0 to at least 1.3.0. Use the genuine
   Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool, upgrading one device at a time
   with configuration backup and rollback readiness.

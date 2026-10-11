@@ -25,7 +25,7 @@ from yolo.scripts.cvat_import_worker_autoscaler import _redis_command
 
 
 MAX_DATABASE_BYTES = 128 * 1024 * 1024
-SOURCE_SYSTEM_ID = "7657647166455345207"
+SOURCE_SYSTEM_ID = "7695472543473676305"
 QUEUE_NAMES = (
     "import",
     "export",

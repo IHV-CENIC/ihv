@@ -1,16 +1,19 @@
-# Candidate overlay for the existing CVAT PostgreSQL source.
-# Apply only after certificates, role bootstrap, and an isolated startup test pass.
+# PostgreSQL 18 overlay for the initialized CVAT source.
+# Activate only after writer fencing and fresh recovery parity pass.
 postgresql:
   image:
-    registry: public.ecr.aws
-    repository: b8u7h5e8/postgresql
-    tag: 15.2.0-debian-11-r0
-    digest: sha256:c45d1eb2034ec05f0578c8ae74ec2f84600940b257ebbdd2f5fd60bd93f1ab03
+    registry: gitlab-registry.nrp-nautilus.io
+    repository: ihv-cenic1/ihv/ihv-cvat-postgres
+    tag: 18.6-ihv.1
+    digest: sha256:a5e79f8a455d7a0d3124a03fb50f7061a5e5e33bfa9352e0ad5c3f4399f2df92
+  postgresqlDataDir: /bitnami/postgresql/data18
   # Use explicit PostgreSQL TLS settings. The image's TLS CA option would force
   # client certificates on existing application connections.
   tls:
     enabled: false
   primary:
+    podSecurityContext:
+      fsGroupChangePolicy: OnRootMismatch
     service:
       extraPorts:
         - name: tls-health

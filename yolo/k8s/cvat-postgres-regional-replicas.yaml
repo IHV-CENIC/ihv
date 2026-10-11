@@ -2,14 +2,14 @@
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
-  name: cvat-postgres-east
+  name: cvat-postgres18-east
   namespace: ihv-cenic
   labels:
     app.kubernetes.io/name: cvat-postgres
     ihv-storage-region: east
 spec:
   instances: 1
-  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-cvat-postgres:15.2-ihv-20260915-user@sha256:6929ae35659e82c015176ce3683e7e9e8a2953cad33cebc8e009f880ded3f635
+  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-cvat-postgres:18.6-ihv.1@sha256:a5e79f8a455d7a0d3124a03fb50f7061a5e5e33bfa9352e0ad5c3f4399f2df92
   postgresUID: 1001
   postgresGID: 1001
   enablePDB: true
@@ -98,7 +98,7 @@ spec:
         user: streaming_replica
         sslmode: verify-full
         connect_timeout: "5"
-        application_name: cvat-postgres-east
+        application_name: cvat-postgres18-east
       sslKey:
         name: cvat-postgres-replication
         key: tls.key
@@ -108,13 +108,13 @@ spec:
       sslRootCert:
         name: cvat-postgres-ca
         key: tls.crt
-    - name: cvat-postgres-east
+    - name: cvat-postgres18-east
       connectionParameters:
-        host: cvat-postgres-east-rw.ihv-cenic.svc
+        host: cvat-postgres18-east-rw.ihv-cenic.svc
         user: streaming_replica
         sslmode: verify-full
         connect_timeout: "5"
-        application_name: cvat-postgres-east
+        application_name: cvat-postgres18-east
       sslKey:
         name: cvat-postgres-replication
         key: tls.key
@@ -124,13 +124,13 @@ spec:
       sslRootCert:
         name: cvat-postgres-ca
         key: tls.crt
-    - name: cvat-postgres-pacific
+    - name: cvat-postgres18-pacific
       connectionParameters:
-        host: cvat-postgres-pacific-rw.ihv-cenic.svc
+        host: cvat-postgres18-pacific-rw.ihv-cenic.svc
         user: streaming_replica
         sslmode: verify-full
         connect_timeout: "5"
-        application_name: cvat-postgres-east
+        application_name: cvat-postgres18-east
       sslKey:
         name: cvat-postgres-replication
         key: tls.key
@@ -144,14 +144,14 @@ spec:
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
-  name: cvat-postgres-pacific
+  name: cvat-postgres18-pacific
   namespace: ihv-cenic
   labels:
     app.kubernetes.io/name: cvat-postgres
     ihv-storage-region: pacific
 spec:
   instances: 1
-  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-cvat-postgres:15.2-ihv-20260915-user@sha256:6929ae35659e82c015176ce3683e7e9e8a2953cad33cebc8e009f880ded3f635
+  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-cvat-postgres:18.6-ihv.1@sha256:a5e79f8a455d7a0d3124a03fb50f7061a5e5e33bfa9352e0ad5c3f4399f2df92
   postgresUID: 1001
   postgresGID: 1001
   enablePDB: true
@@ -239,7 +239,7 @@ spec:
         user: streaming_replica
         sslmode: verify-full
         connect_timeout: "5"
-        application_name: cvat-postgres-pacific
+        application_name: cvat-postgres18-pacific
       sslKey:
         name: cvat-postgres-replication
         key: tls.key
@@ -249,13 +249,13 @@ spec:
       sslRootCert:
         name: cvat-postgres-ca
         key: tls.crt
-    - name: cvat-postgres-east
+    - name: cvat-postgres18-east
       connectionParameters:
-        host: cvat-postgres-east-rw.ihv-cenic.svc
+        host: cvat-postgres18-east-rw.ihv-cenic.svc
         user: streaming_replica
         sslmode: verify-full
         connect_timeout: "5"
-        application_name: cvat-postgres-pacific
+        application_name: cvat-postgres18-pacific
       sslKey:
         name: cvat-postgres-replication
         key: tls.key
@@ -265,13 +265,13 @@ spec:
       sslRootCert:
         name: cvat-postgres-ca
         key: tls.crt
-    - name: cvat-postgres-pacific
+    - name: cvat-postgres18-pacific
       connectionParameters:
-        host: cvat-postgres-pacific-rw.ihv-cenic.svc
+        host: cvat-postgres18-pacific-rw.ihv-cenic.svc
         user: streaming_replica
         sslmode: verify-full
         connect_timeout: "5"
-        application_name: cvat-postgres-pacific
+        application_name: cvat-postgres18-pacific
       sslKey:
         name: cvat-postgres-replication
         key: tls.key

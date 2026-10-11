@@ -28,6 +28,18 @@ spec:
     - cvat-postgres-east-ro.ihv-cenic
     - cvat-postgres-east-ro.ihv-cenic.svc
     - cvat-postgres-east-ro.ihv-cenic.svc.cluster.local
+    - cvat-postgres18-east-rw
+    - cvat-postgres18-east-rw.ihv-cenic
+    - cvat-postgres18-east-rw.ihv-cenic.svc
+    - cvat-postgres18-east-rw.ihv-cenic.svc.cluster.local
+    - cvat-postgres18-east-r
+    - cvat-postgres18-east-r.ihv-cenic
+    - cvat-postgres18-east-r.ihv-cenic.svc
+    - cvat-postgres18-east-r.ihv-cenic.svc.cluster.local
+    - cvat-postgres18-east-ro
+    - cvat-postgres18-east-ro.ihv-cenic
+    - cvat-postgres18-east-ro.ihv-cenic.svc
+    - cvat-postgres18-east-ro.ihv-cenic.svc.cluster.local
   privateKey:
     algorithm: ECDSA
     size: 256
@@ -69,6 +81,18 @@ spec:
     - cvat-postgres-pacific-ro.ihv-cenic
     - cvat-postgres-pacific-ro.ihv-cenic.svc
     - cvat-postgres-pacific-ro.ihv-cenic.svc.cluster.local
+    - cvat-postgres18-pacific-rw
+    - cvat-postgres18-pacific-rw.ihv-cenic
+    - cvat-postgres18-pacific-rw.ihv-cenic.svc
+    - cvat-postgres18-pacific-rw.ihv-cenic.svc.cluster.local
+    - cvat-postgres18-pacific-r
+    - cvat-postgres18-pacific-r.ihv-cenic
+    - cvat-postgres18-pacific-r.ihv-cenic.svc
+    - cvat-postgres18-pacific-r.ihv-cenic.svc.cluster.local
+    - cvat-postgres18-pacific-ro
+    - cvat-postgres18-pacific-ro.ihv-cenic
+    - cvat-postgres18-pacific-ro.ihv-cenic.svc
+    - cvat-postgres18-pacific-ro.ihv-cenic.svc.cluster.local
   privateKey:
     algorithm: ECDSA
     size: 256

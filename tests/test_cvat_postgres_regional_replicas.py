@@ -45,7 +45,7 @@ def test_regions_keep_source_as_only_writer_with_independent_storage():
         assert parameters["max_slot_wal_keep_size"] == "1GB"
         assert spec["postgresUID"] == spec["postgresGID"] == 1001
         assert spec["imageName"].endswith(
-            "@sha256:6929ae35659e82c015176ce3683e7e9e8a2953cad33cebc8e009f880ded3f635"
+            "@sha256:a5e79f8a455d7a0d3124a03fb50f7061a5e5e33bfa9352e0ad5c3f4399f2df92"
         )
     assert seen == {"east", "pacific"}
 
@@ -65,8 +65,8 @@ def test_replication_routes_and_server_certificates_share_trust():
         assert cert["secretTemplate"]["labels"]["cnpg.io/reload"] == "true"
         assert {s["name"] for s in spec["externalClusters"]} == {
             "cvat-postgresql",
-            "cvat-postgres-east",
-            "cvat-postgres-pacific",
+            "cvat-postgres18-east",
+            "cvat-postgres18-pacific",
         }
         for source in spec["externalClusters"]:
             connection = source["connectionParameters"]
@@ -77,3 +77,15 @@ def test_replication_routes_and_server_certificates_share_trust():
             assert source["sslRootCert"] == {"name": "cvat-postgres-ca", "key": "tls.crt"}
             assert source["sslCert"] == {"name": "cvat-postgres-replication", "key": "tls.crt"}
             assert source["sslKey"] == {"name": "cvat-postgres-replication", "key": "tls.key"}
+
+
+def test_source_and_physical_replicas_use_the_same_qualified_major():
+    source = documents("cvat-postgres-regional-source-values.yaml")[0]["postgresql"]
+    image = source["image"]
+    reference = f"{image['registry']}/{image['repository']}:{image['tag']}@{image['digest']}"
+    assert image["tag"] == "18.6-ihv.1"
+    assert source["postgresqlDataDir"] == "/bitnami/postgresql/data18"
+    assert source["primary"]["podSecurityContext"]["fsGroupChangePolicy"] == "OnRootMismatch"
+    for cluster in documents("cvat-postgres-regional-replicas.yaml"):
+        assert cluster["spec"]["imageName"] == reference
+        assert cluster["metadata"]["name"] == "cvat-postgres18-" + cluster["metadata"]["labels"]["ihv-storage-region"]
