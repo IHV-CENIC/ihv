@@ -1,3 +1,5 @@
+# Sensor analysis notebook excerpt
+
 ## 13. Manipulate tables for different questions
 
 `observations` is a lazy table in long form: one decoded channel per logical record. `hourly`

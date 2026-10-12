@@ -1,3 +1,5 @@
+# Sensor analysis notebook excerpt
+
 ## 12. Clean data without losing the evidence
 
 The workflow above already creates analytical values under explicit rules. The source CSV stays

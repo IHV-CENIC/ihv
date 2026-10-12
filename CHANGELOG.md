@@ -2,6 +2,9 @@
 
 ## 2026-10-11
 
+- Format retained sensor notebook task documents and add headings to standalone excerpts.
+  Preserve all notebook code, saved outputs, prose, and Python example syntax trees.
+
 - Remove the unrelated Mantras worker investigation from the IHV backlog. Clarify that the
   ChirpStack build ran on Joseph's Mac and retain the observed worker exit as historical
   evidence.
