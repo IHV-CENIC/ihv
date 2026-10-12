@@ -76,7 +76,14 @@ def test_central_retry_ignores_transport_exceptions():
 
 @pytest.mark.parametrize("statuses", [[302, 302, 200], [302, 302, 302]])
 @pytest.mark.parametrize(
-    "operation", ["get_bucket_versioning", "head_object", "get_object", "get_object_acl"]
+    "operation",
+    [
+        "get_bucket_versioning",
+        "head_object",
+        "get_object",
+        "get_object_acl",
+        "list_object_versions",
+    ],
 )
 def test_actual_sdk_retries_same_central_read_then_stops(monkeypatch, statuses, operation):
     """The installed SDK must retry the same URL twice, then succeed or fail."""
@@ -111,6 +118,8 @@ def test_actual_sdk_retries_same_central_read_then_stops(monkeypatch, statuses, 
             + b"<Status>Enabled</Status>"
             + b"</VersioningConfiguration>"
         )
+        if operation == "list_object_versions":
+            xml = b"<ListVersionsResult><IsTruncated>false</IsTruncated></ListVersionsResult>"
         data = b"" if status == 302 else xml
         headers = {"content-length": str(len(data))}
         if status == 302:
@@ -121,7 +130,11 @@ def test_actual_sdk_retries_same_central_read_then_stops(monkeypatch, statuses, 
     monkeypatch.setattr("botocore.endpoint.time", SimpleNamespace(sleep=delays.append))
     try:
         arguments = {"Bucket": cloud.BUCKET}
-        if operation != "get_bucket_versioning":
+        if operation == "list_object_versions":
+            arguments.update(
+                Prefix="reports/", KeyMarker="last key", VersionIdMarker="last-version"
+            )
+        elif operation != "get_bucket_versioning":
             arguments.update(
                 Key="_backups/cvat_cloud/v1/objects/hash", VersionId="retained-v1"
             )
@@ -137,7 +150,12 @@ def test_actual_sdk_retries_same_central_read_then_stops(monkeypatch, statuses, 
         assert len(requests) == 3 and len(set(requests)) == 1
         assert requests[0][0] == ("HEAD" if operation == "head_object" else "GET")
         assert requests[0][1].startswith("https://s3-central.nrp-nautilus.io/ihv-cenic")
-        if operation != "get_bucket_versioning":
+        if operation == "list_object_versions":
+            assert "key-marker=last%20key" in requests[0][1]
+            assert "version-id-marker=last-version" in requests[0][1]
+            if statuses[-1] == 200:
+                assert result["IsTruncated"] is False
+        elif operation != "get_bucket_versioning":
             assert "versionId=retained-v1" in requests[0][1]
         assert delays == [0.25, 0.5]
     finally:

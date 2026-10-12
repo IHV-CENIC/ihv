@@ -33,7 +33,14 @@ def _central_read_retry(response, attempts, operation, request_dict, **_kwargs):
     url = request_dict["url"]
     target = urlsplit(url)
     if (
-        operation.name in {"GetBucketVersioning", "HeadObject", "GetObject", "GetObjectAcl"}
+        operation.name
+        in {
+            "GetBucketVersioning",
+            "HeadObject",
+            "GetObject",
+            "GetObjectAcl",
+            "ListObjectVersions",
+        }
         and request_dict["method"] in {"GET", "HEAD"}
         and target.scheme == "https"
         and target.hostname == "s3-central.nrp-nautilus.io"

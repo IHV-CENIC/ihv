@@ -1,4 +1,3 @@
-<!-- working-on: Copy the remaining Dagster S3 report prefix to Central and East. -->
 <!-- working-on: Add independent regional copies of CVAT cloud files and qualify coordinated recovery. -->
 <!-- working-on: Complete ChirpStack regional recovery proof. -->
 <!-- working-on: Prove Qdrant and MCP recovery routing through East and return to West. -->
@@ -13,6 +12,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 \*\*\*\*DON'T BE LAZY!\*\*
 
 ## Notes
+
+- Old Dagster report mirroring is outside the recovery scope at the user's request. Do not
+  resume backfill, full historical report scans, or report mirror scheduling. Preserve existing
+  objects, versions, files, and claims. Active database and service-state recovery remain in
+  scope. See the
+  [retirement record](tmp/tasks/storage/dagster-report-mirroring-retired-2026-10-11.md).
 
 - Upgrade SDI-12-LS-US915-1, -2, and -3 from firmware 1.2.0 to at least 1.3.0. Use the genuine
   Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool, upgrading one device at a time
@@ -76,7 +81,7 @@ current service blocker.
   existing TimescaleDB recovery work. Preserve all source and destination versions, original
   controllers, routes, and schedules. Earlier Central HTTP 302 failures and partial copies
   remain recorded. The auxiliary 45-byte probe has an uncertain DELETE and remains preserved if
-  present. The separate report multipart transfer remains held. See
+  present. Old Dagster report mirroring is retired. See
   [Central coordinated recovery](tmp/tasks/storage/recovery/cvat-central-coordinated-recovery-2026-10-11.md),
   [Central cloud qualification](tmp/tasks/storage/recovery/cvat-central-qualified-copy-2026-10-11.md),
   [recurring capture](tmp/tasks/storage/recovery/cvat-recurring-capture-2026-10-11.md), and
@@ -171,19 +176,6 @@ current service blocker.
   [key qualification](tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md), and
   [retention qualification](tmp/tasks/storage/recovery/chirpstack-pruner-natural-qualified-2026-10-10.md).
 
-- [/] Copy the remaining Dagster S3 report prefix to Central and East. East now qualifies
-  complete destination-only readback of all 70,221 frozen current versions and 194,249,053,121
-  bytes. All 14 captured older versions also pass complete body reads and hashes. Independent
-  proof readback verifies every row, version, hash, and retained seed. Both readers exit zero
-  without a restart. Their Jobs, Pods, and unused ConfigMaps are absent after normal guarded
-  cleanup. All 56 original namespace claims match. The original deadline failure remains
-  recorded. Remaining: Central completion after its retained multipart HTTP 403 failures,
-  current West parity, and a sustainable update schedule. No further East frozen-body scan is
-  needed. Preserve report versions, credentials, production routes, and schedules. See the
-  [East completion](tmp/tasks/storage/regional-s3-report-east-complete-readback-2026-10-11.md),
-  [continuation record](tmp/tasks/storage/regional-s3-report-remaining-readback-2026-10-11.md),
-  and [initial East copy](tmp/tasks/storage/regional-s3-report-batches-2026-10-10.md).
-
 - [/] Add independent regional copies for the active CVAT database. West source TLS and
   independent East/Pacific PostgreSQL 18.6 copies pass complete parity, authenticated access,
   read-only rejection, and bounded-retention checks. Replica monitoring is deployed. The
@@ -256,9 +248,9 @@ current service blocker.
   inventory, safe destination containment, or content parity qualifies. Preserve all current
   files and claims. Defer further reads until a bounded complete method is ready. Do not
   restart either reader or begin a node investigation from this result. Obtain complete Central
-  coverage, identify historical outputs or logs absent from current copies, recover them
-  without overwriting current files, and verify counts and content before claiming full legacy
-  completeness. See the
+  coverage only for required Dagster service state. Historical report outputs and logs do not
+  require independent mirrors. Preserve existing files while qualifying required state
+  recovery. See the
   [inventory record](tmp/tasks/storage/central-dagster-history-2026-10-10.md).
 
 ### Deferred Tasks

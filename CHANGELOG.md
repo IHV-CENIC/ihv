@@ -2,6 +2,11 @@
 
 ## 2026-10-11
 
+- Retire old Dagster report mirroring at the user's request. Stop the active copy job and
+  preserve existing objects, versions, and claims. Retain the tested bounded Central version
+  listing repair. See the
+  [record](tmp/tasks/storage/dagster-report-mirroring-retired-2026-10-11.md).
+
 - Complete East report readback for all 70,221 frozen versions, 194.25 GB, and all 14 captured
   older versions. Verify the complete retained proof, preserve all source claims, and remove
   both completed readers. Keep Central completion and update scheduling open.
