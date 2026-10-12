@@ -18,8 +18,8 @@ both DevStatus tests pass. The patched build passes all four tests and produces
 `chirpstack 4.19.2` with the unchanged full-LTO profile.
 
 The Studio's 8 GiB Docker VM fails both release build attempts from resource exhaustion. Two
-Cargo jobs alone do not solve the final link failure. An isolated 12 GiB builder completes in
-510.6 seconds under the fixed build limit. The resulting image is
+Cargo jobs alone do not solve the final link failure. An isolated 12 GiB builder on Joseph's
+Mac completes in 510.6 seconds under the fixed build limit. The resulting image is
 `sha256:f874a3de9723efac50093d67572a8512bfca8a033930d4495528277f18dcfd66`. Its 47,223,050-byte
 transfer archive passes a complete SHA-256 check before import. The tag is
 `ihv/chirpstack:4.19.2-ihv.1`.
@@ -52,7 +52,8 @@ owned network is absent. Plaintext dump and cloned private configs are removed. 
 production source services retain their image IDs and start times. The isolated local builder
 is also removed. The local Mantras preservation gate fails: its worker exits 1 at 02:40:41 UTC.
 Docker reports no OOM kill. The other three local services retain their running state and start
-times. This slice does not establish the worker exit cause.
+times. This slice does not establish the worker exit cause. This observation is outside the IHV
+task scope. It is not an IHV recovery gate or follow-up.
 
 ## Remaining work
 

@@ -171,12 +171,6 @@ current service blocker.
   [key qualification](tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md), and
   [retention qualification](tmp/tasks/storage/recovery/chirpstack-pruner-natural-qualified-2026-10-10.md).
 
-- [ ] Confirm the local Mantras worker exit after the isolated ChirpStack build. Container
-      `955648b0f21e` exits 1 at October 12 02:40:41 UTC with no Docker OOM kill. Its start time
-      and identity remain unchanged. Three other Mantras services still run. Keep this check
-      bounded and coordinate with active Mantras work before restarting it. See the
-      [build record](tmp/tasks/storage/recovery/chirpstack-mqtt-persistence-2026-10-11.md).
-
 - [/] Copy the remaining Dagster S3 report prefix to Central and East. Initial East copy parity
   is qualified for the frozen 70,221 objects and 194,249,053,121 bytes. Central remains held
   after terminal multipart HTTP 403 failures. The changed East range reader retains

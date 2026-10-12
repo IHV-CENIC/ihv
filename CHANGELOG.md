@@ -2,6 +2,10 @@
 
 ## 2026-10-11
 
+- Remove the unrelated Mantras worker investigation from the IHV backlog. Clarify that the
+  ChirpStack build ran on Joseph's Mac and retain the observed worker exit as historical
+  evidence.
+
 - Replace the expired ThingsBoard archive verifier and resume replay. Close five retained
   metadata deliveries with exact stored values and audited settlement; preserve all source
   frames.
