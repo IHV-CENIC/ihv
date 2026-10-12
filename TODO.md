@@ -62,20 +62,23 @@ current service blocker.
 
 - [/] Add independent regional copies of CVAT cloud files and qualify coordinated recovery.
   East has verified private copies of all 217 exact versions totaling 755,365,180 bytes.
+  Central now qualifies the same complete selection through independent destination-only
+  exact-version readback, private ACLs, and anonymous denial. Its cloud-copy gate closes.
   Current dependencies match the saved database: nine tasks and 414 frames. A matching
   encrypted database/backend bundle and receipt pass full East readback and decryption.
   Destination-only restore passes all 69 table hashes, 26 backend files, task and annotation
   parity, all 414 frame reads, a disposable annotation write, and dataset export. All four
   fixture resources are absent. CVAT controllers, routing, source versions, and all 113
-  original claims match. Remaining: complete Central copy/readback after intermittent HTTP 302
-  self-redirects, and qualify recurring coordinated capture for later task changes. The bounded
-  Central read-retry correction passes 39 focused tests, the aggregate, and both reviews. One
-  bounded copy ends after 26 seconds with HTTP 302 on `PutObject`; no receipt qualifies. Keep
-  partial objects. The corrected publisher verifies existing content before another conditional
-  PUT and bounds uncertain-write recovery. All 55 focused tests and aggregate checks pass. Both
-  reviews pass. The single corrected copy stops after 130 seconds with PUT code 302. No receipt
-  qualifies. Independent readback does not run. Preserve partial versions and hold another
-  Central attempt until a concrete transfer or service change. See the
+  original claims match. Remaining: Central coordinated application recovery and the first
+  natural recurring capture for later task changes. Earlier Central copies faced intermittent
+  HTTP 302 self-redirects. The bounded Central read-retry correction passes 39 focused tests,
+  the aggregate, and both reviews. One bounded copy ends after 26 seconds with HTTP 302 on
+  `PutObject`; no receipt qualifies. Keep partial objects. The corrected publisher verifies
+  existing content before another conditional PUT and bounds uncertain-write recovery. All 55
+  focused tests and aggregate checks pass. Both reviews pass. The single corrected copy stops
+  after 130 seconds with PUT code 302. No receipt qualifies. Independent readback does not run.
+  Preserve partial versions and hold another Central attempt until a concrete transfer or
+  service change. See the
   [write reconciliation](tmp/tasks/storage/recovery/cvat-central-write-reconciliation-2026-10-10.md)
   and [Central continuation](tmp/tasks/storage/recovery/cvat-central-copy-2026-10-10.md). A
   recurring East capture now runs daily at 06:47 UTC. Its original native Job completes.
@@ -85,8 +88,13 @@ current service blocker.
   namespace claims and original CVAT controllers, Services, and schedules match. The fixture is
   absent. The latest point now passes all 414 original frame reads, metadata, and annotations
   on PostgreSQL 18.6. A second fixture completes its annotation write and dataset export. The
-  first scheduled run remains open. Central remains on hold. See the
-  [recurring capture](tmp/tasks/storage/recovery/cvat-recurring-capture-2026-10-11.md).
+  first scheduled run remains open. A fresh Central conditional write and complete private
+  readback permit one ten-minute copy continuation. It completes all 217 versions. A separate
+  five-minute reader verifies every body and blocks West before HTTP. The Central cloud gate
+  closes. A 45-byte private availability-probe version has an uncertain DELETE response and
+  remains preserved if present. Central coordinated application restore remains open. See the
+  [Central qualification](tmp/tasks/storage/recovery/cvat-central-qualified-copy-2026-10-11.md)
+  and [recurring capture](tmp/tasks/storage/recovery/cvat-recurring-capture-2026-10-11.md).
   Preserve source objects and production references. See the
   [cloud recovery record](tmp/tasks/storage/recovery/cvat-cloud-recovery-2026-10-09.md).
 
@@ -166,8 +174,14 @@ current service blocker.
   namespace Secret readback and full retained core-dump decryption using the existing `.env`
   convention. The same Secret decrypts all three retained regional alert-audit archives.
   Natural backup failure and recovery alerts pass SMTP acceptance. No 1Password step is
-  required. Remaining: aged East/West pruning, original broker client continuity, and East
-  recovery during a West outage. See the
+  required. Fresh East state now recovers five fixed MQTT sessions, including both gateways,
+  both archive clients, and the primary bridge. A corrected MQTT 5 probe finds no saved
+  `ihv-chirpstack` session. Native expiry controls pass. Qualify an explicit MQTT 5
+  session-expiry correction while preserving the current protocol and DevStatus repair. Do not
+  repeat the unchanged session scan or begin a node investigation. Both brokers stop cleanly
+  and all temporary fixtures are absent. Remaining: aged East/West pruning, complete original
+  client traffic, and East recovery during a West outage. See the
+  [session record](tmp/tasks/storage/recovery/chirpstack-session-recovery-2026-10-11.md),
   [shared qualification](tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md),
   [key qualification](tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md),
   [October 9 qualification](tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md),

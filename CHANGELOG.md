@@ -2,6 +2,16 @@
 
 ## 2026-10-11
 
+- Complete the Central CVAT cloud copy and independent destination-only readback for all 217
+  exact versions and 755,365,180 bytes. Close the cloud-copy gate while keeping coordinated
+  application recovery and the first natural capture open. See the
+  [record](tmp/tasks/storage/recovery/cvat-central-qualified-copy-2026-10-11.md).
+
+- Recover five original MQTT sessions from fresh East ChirpStack backups. Retain the missing
+  MQTT 5 session result and qualify expiry controls. Stop both brokers cleanly and remove all
+  fixtures. Preserve production and keep complete client traffic and outage recovery open. See
+  the [record](tmp/tasks/storage/recovery/chirpstack-session-recovery-2026-10-11.md).
+
 - Read large East report objects through bounded, exact-version ranges. Discard interrupted
   segments before retry and preserve complete-file hashes, deadlines, and checkpoint guards.
   Qualify native samples and independent readback, remove the fixture, and start one changed
