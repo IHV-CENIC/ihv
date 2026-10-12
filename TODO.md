@@ -67,6 +67,19 @@ investigations with evidence and reopening criteria. Keep retirement and inactiv
 resources in Cleanup and Recovery. Return an investigation to Priority Tasks if it identifies a
 current service blocker.
 
+- [ ] Restore InfluxDB primary health after recurring health-probe restarts. The October 12
+      retry baseline already has 244 primary restarts. Its final comparison has 246 and the
+      primary is not Ready. The standby stays Ready with one restart. Native events show
+      `/health` readiness and liveness timeouts, then kubelet-triggered restarts. The previous
+      log opens the store and HTTP listener before shutdown, with no captured panic. Compare
+      bounded loopback health with a healthy standby control. Use a tenant-owned repair and
+      verify fresh ingestion, replication, public reads, and watchdog health before closeout.
+      Preserve data, credentials, existing probes, and recovery archives. Do not weaken probes,
+      downgrade hashed data, repeat unchanged mount attempts, or start a broad node diagnosis.
+      Require verified writer shutdown before moving or reusing the original claim. Keep
+      duplicate-row prevention separate. See the
+      [bounded evidence](tmp/tasks/sensors/influxdb/flux-reproduction-retry-2026-10-12.md#production-health-exception).
+
 - [/] Prove Qdrant and MCP recovery routing through East and return to West. Restore a verified
   East snapshot, fence the West writer before routing reads or index writes to East, and
   measure recovery. Reconcile writes or reseed West before returning traffic. Preserve both
@@ -89,14 +102,16 @@ current service blocker.
   an exact duplicate during cache-snapshot testing. Waiting for the affected cache to reach
   zero restored exact full-week parity. Production historical and recent parity passed.
   Preserve the operational mitigation and captured row, annotations, native snapshot log,
-  metrics, and settled export. The October 12 attempt cannot read the saved reproduction: both
-  Job admission checks and the standalone Pod admission check time out before creation. No
-  reader resource remains. The deployed 2.9.1 candidate is not qualified against this bug.
-  Resume only when isolated runtime admission works or another authorized native runtime is
-  available. Do not repeat the unchanged admission requests or diagnose transient nodes.
-  Qualify duplicate prevention against the saved bulk-replay workload before claiming a fix.
-  See the
-  [bounded attempt](tmp/tasks/sensors/influxdb/flux-reproduction-admission-2026-10-12.md) and
+  metrics, and settled export. The first October 12 attempt fails admission. The user-requested
+  retry passes authentication and Pod admission. The first read-only reader hits a West backup
+  mount timeout. A changed-node reader reaches its three-minute deadline without starting. Both
+  readers, controls, and their NetworkPolicy are absent after normal guarded cleanup.
+  Production specifications and original claims remain unchanged. Primary health recovery is
+  recorded separately. The deployed 2.9.1 candidate is still unqualified against this bug.
+  Resume with readable saved evidence or a verified alternate copy. Do not repeat unchanged
+  mounts or investigate transient nodes. Qualify duplicate prevention against the saved
+  bulk-replay workload before claiming a fix. See the
+  [retry result](tmp/tasks/sensors/influxdb/flux-reproduction-retry-2026-10-12.md) and
   [recovery record](k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md).
 
 ### Notebook Tasks

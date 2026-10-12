@@ -2,6 +2,14 @@
 
 ## 2026-10-12
 
+- Retry the isolated Flux duplicate-row qualification after authentication recovers. Pod
+  admission passes. A backup mount timeout and a changed-node reader deadline prevent
+  execution. Remove both readers, controls, and their isolated NetworkPolicy normally. Preserve
+  production specifications, original claims, and the cache-drain mitigation. Record the
+  pre-existing primary health-probe restart cycle as a bounded recovery task. Duplicate-row
+  prevention remains open. See the
+  [retry](tmp/tasks/sensors/influxdb/flux-reproduction-retry-2026-10-12.md).
+
 - Bound the Flux duplicate-row qualification attempt. Job and Pod admission time out before
   reader creation, so no engine prevention result qualifies. Verify reader-resource absence,
   preserved production controllers and Pods, unchanged Services, and all original claims. Keep
