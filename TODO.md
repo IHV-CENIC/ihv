@@ -2,7 +2,6 @@
 <!-- working-on: Add independent regional copies of CVAT cloud files and qualify coordinated recovery. -->
 <!-- working-on: Complete ChirpStack regional recovery proof. -->
 <!-- working-on: Prove Qdrant and MCP recovery routing through East and return to West. -->
-<!-- working-on: Add independent regional copies of CVAT cloud files and qualify coordinated recovery. -->
 
 # IHV - TODO Tasklist
 
@@ -61,42 +60,28 @@ resources in Cleanup and Recovery. Return an investigation to Priority Tasks if 
 current service blocker.
 
 - [/] Add independent regional copies of CVAT cloud files and qualify coordinated recovery.
-  East has verified private copies of all 217 exact versions totaling 755,365,180 bytes.
-  Central now qualifies the same complete selection through independent destination-only
-  exact-version readback, private ACLs, and anonymous denial. Its cloud-copy gate closes.
-  Current dependencies match the saved database: nine tasks and 414 frames. A matching
-  encrypted database/backend bundle and receipt pass full East readback and decryption.
-  Destination-only restore passes all 69 table hashes, 26 backend files, task and annotation
-  parity, all 414 frame reads, a disposable annotation write, and dataset export. All four
-  fixture resources are absent. CVAT controllers, routing, source versions, and all 113
-  original claims match. Remaining: Central coordinated application recovery and the first
-  natural recurring capture for later task changes. Earlier Central copies faced intermittent
-  HTTP 302 self-redirects. The bounded Central read-retry correction passes 39 focused tests,
-  the aggregate, and both reviews. One bounded copy ends after 26 seconds with HTTP 302 on
-  `PutObject`; no receipt qualifies. Keep partial objects. The corrected publisher verifies
-  existing content before another conditional PUT and bounds uncertain-write recovery. All 55
-  focused tests and aggregate checks pass. Both reviews pass. The single corrected copy stops
-  after 130 seconds with PUT code 302. No receipt qualifies. Independent readback does not run.
-  Preserve partial versions and hold another Central attempt until a concrete transfer or
-  service change. See the
-  [write reconciliation](tmp/tasks/storage/recovery/cvat-central-write-reconciliation-2026-10-10.md)
-  and [Central continuation](tmp/tasks/storage/recovery/cvat-central-copy-2026-10-10.md). A
-  recurring East capture now runs daily at 06:47 UTC. Its original native Job completes.
-  Independent readback verifies all 217 cloud versions and the encrypted matching bundle.
-  Disposable restore matches all 69 tables, roles, sequences, and 25 backend files. Guarded
-  readback proves schedule enablement. Shared monitoring is loaded and healthy. All 52 current
-  namespace claims and original CVAT controllers, Services, and schedules match. The fixture is
-  absent. The latest point now passes all 414 original frame reads, metadata, and annotations
-  on PostgreSQL 18.6. A second fixture completes its annotation write and dataset export. The
-  first scheduled run remains open. A fresh Central conditional write and complete private
-  readback permit one ten-minute copy continuation. It completes all 217 versions. A separate
-  five-minute reader verifies every body and blocks West before HTTP. The Central cloud gate
-  closes. A 45-byte private availability-probe version has an uncertain DELETE response and
-  remains preserved if present. Central coordinated application restore remains open. See the
-  [Central qualification](tmp/tasks/storage/recovery/cvat-central-qualified-copy-2026-10-11.md)
-  and [recurring capture](tmp/tasks/storage/recovery/cvat-recurring-capture-2026-10-11.md).
-  Preserve source objects and production references. See the
-  [cloud recovery record](tmp/tasks/storage/recovery/cvat-cloud-recovery-2026-10-09.md).
+  East and Central now qualify private copies of all 217 exact cloud versions, totaling
+  755,365,180 bytes. Complete independent destination readback verifies every version, body,
+  private ACL, and anonymous denial. The matching encrypted database/backend bundle and both
+  receipts pass Central-only readback, decryption, and every member hash. Its retained point
+  covers nine tasks and 414 frames. Central's native PostgreSQL 18.6 restore matches all 69
+  tables, roles, sequences, and 25 backend files with ownership, modes, timestamps, and hashes.
+  Central now passes all nine tasks, 414 original frame reads and decodes, annotations,
+  metadata, authentication controls, a disposable annotation write, and dataset export. East
+  already passes its corresponding application checks on PostgreSQL 18.6. Remaining: the first
+  natural daily East capture for later task changes, scheduled at 06:47 UTC. Both fixture
+  resources are absent after normal guarded cleanup. All 117 original claims and every CVAT
+  namespace resource match. Six ThingsBoard StatefulSet UIDs change with identical specs during
+  the observation window. Their claims remain unchanged. Keep that observation with the
+  existing TimescaleDB recovery work. Preserve all source and destination versions, original
+  controllers, routes, and schedules. Earlier Central HTTP 302 failures and partial copies
+  remain recorded. The auxiliary 45-byte probe has an uncertain DELETE and remains preserved if
+  present. The separate report multipart transfer remains held. See
+  [Central coordinated recovery](tmp/tasks/storage/recovery/cvat-central-coordinated-recovery-2026-10-11.md),
+  [Central cloud qualification](tmp/tasks/storage/recovery/cvat-central-qualified-copy-2026-10-11.md),
+  [recurring capture](tmp/tasks/storage/recovery/cvat-recurring-capture-2026-10-11.md), and
+  [write reconciliation](tmp/tasks/storage/recovery/cvat-central-write-reconciliation-2026-10-10.md).
+  Production promotion and exclusive writer fencing remain in their separate task.
 
 <!-- working-on: Finish Map and ThingsBoard native PostgreSQL production recovery. -->
 

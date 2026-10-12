@@ -2,6 +2,7 @@
 
 from io import BytesIO
 import hashlib
+import json
 from types import SimpleNamespace
 import urllib.error
 
@@ -274,11 +275,11 @@ def stores():
     return Store("west", {(ROW["key"], ROW["versionId"]): CONTENT}), Store("east")
 
 
-def bundle_inputs(tmp_path):
+def bundle_inputs(tmp_path, region="east"):
     source, destination = stores()
     source.meta.endpoint_url = "https://s3-west.nrp-nautilus.io"
-    destination.meta.endpoint_url = "https://s3-east.nrp-nautilus.io"
-    receipt = cloud.copy_inventory(source, destination, [ROW], "east")
+    destination.meta.endpoint_url = f"https://s3-{region}.nrp-nautilus.io"
+    receipt = cloud.copy_inventory(source, destination, [ROW], region)
     import json
 
     capture = {
@@ -295,19 +296,62 @@ def bundle_inputs(tmp_path):
     return destination, archive, capture, receipt
 
 
-def test_bundle_receipt_follows_private_cloud_and_ciphertext_readback(tmp_path):
-    destination, archive, capture, receipt = bundle_inputs(tmp_path)
+@pytest.mark.parametrize("region", ["east", "central"])
+def test_bundle_receipt_follows_private_cloud_and_ciphertext_readback(tmp_path, region):
+    destination, archive, capture, receipt = bundle_inputs(tmp_path, region)
     result = cloud.publish_bundle(destination, archive, capture, receipt)
     assert result["kind"] == "coordinated-cvat-recovery"
+    assert result["region"] == region
     assert not result["applicationRestoreQualified"]
     assert result["cloudReceiptVersionId"] == receipt["receiptVersionId"]
     assert result["bundleSha256"] == hashlib.sha256(archive.read_bytes()).hexdigest()
     assert destination.puts[-1]["Key"] == result["receiptKey"]
 
 
-@pytest.mark.parametrize("fault", ["plaintext", "versions", "public", "receipt"])
-def test_bad_bundle_cannot_publish_a_completion_receipt(tmp_path, fault):
+@pytest.mark.parametrize(
+    ("region", "endpoint_region"),
+    [
+        ("east", "central"),
+        ("central", "east"),
+        ("east", "west"),
+        ("central", "west"),
+        ("west", "west"),
+        ("pacific", "pacific"),
+    ],
+)
+def test_bundle_rejects_valid_receipt_with_unqualified_region_pair(
+    tmp_path, region, endpoint_region
+):
     destination, archive, capture, receipt = bundle_inputs(tmp_path)
+    destination.meta.endpoint_url = f"https://s3-{endpoint_region}.nrp-nautilus.io"
+    payload = {
+        k: v
+        for k, v in receipt.items()
+        if k not in {"receiptKey", "receiptVersionId", "receiptSha256"}
+    }
+    payload.update(region=region, destinationEndpoint=destination.meta.endpoint_url)
+    body = json.dumps(payload, sort_keys=True).encode()
+    checksum = hashlib.sha256(body).hexdigest()
+    key = cloud.PREFIX + "receipts/" + checksum + ".json"
+    receipt = {
+        **payload,
+        "receiptKey": key,
+        "receiptVersionId": "dest-v1",
+        "receiptSha256": checksum,
+    }
+    destination.objects[key, "dest-v1"] = body
+    before = len(destination.puts)
+    with pytest.raises(ValueError, match="Unexpected coordinated recovery"):
+        cloud.publish_bundle(destination, archive, capture, receipt)
+    assert len(destination.puts) == before
+
+
+@pytest.mark.parametrize("region", ["east", "central"])
+@pytest.mark.parametrize(
+    "fault", ["plaintext", "versions", "public", "receipt", "region", "endpoint"]
+)
+def test_bad_bundle_cannot_publish_a_completion_receipt(tmp_path, fault, region):
+    destination, archive, capture, receipt = bundle_inputs(tmp_path, region)
     before = len(destination.puts)
     if fault == "plaintext":
         archive.write_bytes(b"plaintext database")
@@ -315,8 +359,12 @@ def test_bad_bundle_cannot_publish_a_completion_receipt(tmp_path, fault):
         capture["cloudInventorySha256"] = "b" * 64
     elif fault == "public":
         destination.public = True
-    else:
+    elif fault == "receipt":
         receipt["receiptVersionId"] = "wrong"
+    elif fault == "region":
+        receipt["region"] = "west"
+    else:
+        destination.meta.endpoint_url = "https://s3-west.nrp-nautilus.io"
     with pytest.raises((ValueError, KeyError)):
         cloud.publish_bundle(destination, archive, capture, receipt)
     assert len(destination.puts) == before

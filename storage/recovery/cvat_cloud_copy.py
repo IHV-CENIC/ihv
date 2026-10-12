@@ -228,10 +228,11 @@ def publish_bundle(
     destination: Any, archive: Path, capture: dict[str, Any], receipt: dict[str, Any]
 ) -> dict[str, Any]:
     """Verify the cloud receipt before publishing its matching encrypted recovery bundle."""
+    region = receipt.get("region")
     if (
-        destination.meta.endpoint_url != "https://s3-east.nrp-nautilus.io"
+        region not in {"east", "central"}
+        or destination.meta.endpoint_url != f"https://s3-{region}.nrp-nautilus.io"
         or receipt.get("destinationEndpoint") != destination.meta.endpoint_url
-        or receipt.get("region") != "east"
         or receipt.get("sourceEndpoint") != "https://s3-west.nrp-nautilus.io"
         or receipt.get("bucket") != BUCKET
         or receipt.get("applicationRestoreQualified") is not False
@@ -284,7 +285,7 @@ def publish_bundle(
     result = {
         **capture,
         "kind": "coordinated-cvat-recovery",
-        "region": "east",
+        "region": region,
         "cloudReceiptKey": receipt["receiptKey"],
         "cloudReceiptVersionId": receipt["receiptVersionId"],
         "cloudReceiptSha256": receipt["receiptSha256"],

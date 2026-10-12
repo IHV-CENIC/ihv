@@ -2,6 +2,11 @@
 
 ## 2026-10-11
 
+- Complete Central coordinated CVAT recovery for the retained nine-task point. Private bundle
+  and cloud readback, PostgreSQL 18.6 replay, all 414 frames, annotations, a disposable write,
+  and dataset export pass. Extend the existing guarded publisher to Central. Keep the first
+  natural East capture and production promotion open.
+
 - Complete the Central CVAT cloud copy and independent destination-only readback for all 217
   exact versions and 755,365,180 bytes. Close the cloud-copy gate while keeping coordinated
   application recovery and the first natural capture open. See the

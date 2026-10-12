@@ -159,20 +159,24 @@ starting CVAT. Restore the backend with the existing verifier and numeric owners
 cloud receipt for destination-only frame and export checks. A completion receipt leaves
 `applicationRestoreQualified` false until a separate application drill passes.
 
-The qualified capture uses PostgreSQL 18.6 export tools with a PostgreSQL 15.2 source. Use
-PostgreSQL 18 restore and `psql` tools for this custom format. A PostgreSQL 15 target rejects
-the new `transaction_timeout` session setting. The complete `--create` SQL output includes that
-setting twice, before the first schema object.
+Production now uses PostgreSQL 18.6. The retained earlier capture used PostgreSQL 18.6 export
+tools with the former PostgreSQL 15.2 source. Restore either capture onto PostgreSQL 18.6.
+Render the complete dump with `pg_restore --create --file=complete.sql database.dump`. Execute
+every statement with PostgreSQL 18 `psql` and `ON_ERROR_STOP=1`. Preserve all session, owner,
+and grant statements. Remove no compatibility header commands. Verify complete table, sequence,
+role, and backend parity before starting CVAT.
 
-For that same-major target, render the complete dump with
-`pg_restore --create --file=complete.sql database.dump`. Check the two exact
-`SET transaction_timeout = 0;` commands within the first 64 header lines. Both commands must
-precede the first schema object. Remove only those two commands. Stop for a different header.
-Execute every remaining statement with PostgreSQL 18 `psql` and `ON_ERROR_STOP=1`. Preserve all
-owner and grant statements. Verify complete table, sequence, role, and backend parity before
-starting CVAT. The qualified restore removes no data or schema statement and suppresses no
-restore error.
+The coordinated bundle publisher accepts East and Central. The selected region must match both
+the client endpoint and the verified cloud receipt. The complete source cloud inventory must
+match the capture before publication. It preserves ciphertext bytes and publishes a private
+completion receipt only after full readback. Application qualification stays false. The
+recurring capture schedule continues to publish to East.
 
-Central's retained transfer failure stays on hold. The recurring East schedule does not claim
-Central completion or production regional promotion. See the
+Central's complete cloud-copy and coordinated application recovery gates now pass for the
+retained nine-task point. The first natural East capture remains open. Production regional
+promotion stays in its separate task. See the
+[Central copy qualification](../../tmp/tasks/storage/recovery/cvat-central-qualified-copy-2026-10-11.md)
+and
+[Central coordinated recovery](../../tmp/tasks/storage/recovery/cvat-central-coordinated-recovery-2026-10-11.md).
+See the
 [October 11 record](../../tmp/tasks/storage/recovery/cvat-recurring-capture-2026-10-11.md).
