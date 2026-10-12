@@ -1,5 +1,3 @@
-<!-- working-on: Prove Qdrant and MCP recovery routing through East and return to West. -->
-
 # IHV - TODO Tasklist
 
 Keep reusable development tools in `dev/`. Keep task documents, logs, and historical data in
@@ -10,17 +8,6 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 \*\*\*\*DON'T BE LAZY!\*\*
 
 ## Notes
-
-- Outage drills and waiting for natural proof are not required for recovery-task closeout under
-  the user's October 12 direction. Do not create replacement tasks solely for those
-  observations. Preserve actual data, credentials, and operational recovery controls. See the
-  [acceptance record](tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md).
-
-- Old Dagster report mirroring is outside the recovery scope at the user's request. Do not
-  resume backfill, full historical report scans, or report mirror scheduling. Preserve existing
-  objects, versions, files, and claims. Active database and service-state recovery remain in
-  scope. See the
-  [retirement record](tmp/tasks/storage/dagster-report-mirroring-retired-2026-10-11.md).
 
 - Upgrade SDI-12-LS-US915-1, -2, and -3 from firmware 1.2.0 to at least 1.3.0. Use the genuine
   Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool, upgrading one device at a time
@@ -79,24 +66,6 @@ current service blocker.
       Require verified writer shutdown before moving or reusing the original claim. Keep
       duplicate-row prevention separate. See the
       [bounded evidence](tmp/tasks/sensors/influxdb/flux-reproduction-retry-2026-10-12.md#production-health-exception).
-
-- [/] Prove Qdrant and MCP recovery routing through East and return to West. Restore a verified
-  East snapshot, fence the West writer before routing reads or index writes to East, and
-  measure recovery. Reconcile writes or reseed West before returning traffic. Preserve both
-  source claims and require an exclusive writer throughout the drill. See the
-  [Qdrant restore drill](storage/qdrant-east-snapshot-recovery.md). Durable East staging
-  verifies all 18,587 snapshot points. Full normal-restart parity remains open. The October 10
-  loopback scanner reads 12,096 points before its hard eight-minute deadline. No complete hash
-  or saved query qualifies. The temporary Pod and ConfigMap are absent. The cleanup watch fails
-  and replay expires, so actual process stop and clean shutdown remain unqualified. Preserve
-  the East claim and hold reuse until process-stop proof exists. Do not repeat the unchanged
-  scan or start a node investigation. All 52 original claims and source controllers remain
-  intact. Production routing, independent unreachable-writer fencing, later-write
-  reconciliation, and West return remain open. See the
-  [co-located result](tmp/tasks/storage/qdrant-east-loopback-parity-2026-10-10.md),
-  [prior bounded attempt](tmp/tasks/storage/qdrant-east-restart-parity-2026-10-10.md),
-  [staging record](tmp/tasks/storage/qdrant-east-durable-staging-2026-10-09.md), and
-  [West recovery record](k8s/monitoring/incidents/2026-10-04-qdrant-mcp-recovery.md).
 
 - [/] Prevent native Flux duplicate rows during bulk history writes. A restored copy reproduced
   an exact duplicate during cache-snapshot testing. Waiting for the affected cache to reach
