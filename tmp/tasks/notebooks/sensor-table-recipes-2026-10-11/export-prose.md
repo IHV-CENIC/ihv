@@ -1,17 +1,16 @@
 ## Inspect and clean a working copy
 
-The exporter preserves raw values, native types, original tags, and source timestamps.
-It does not correct units, remove sensor fault codes, or collapse repeated records.
-Use the analysis notebook for the shared sensor decoding and quality policy.
-A cleaning operation changes a derived table, not the saved raw export.
+The exporter preserves raw values, native types, original tags, and source timestamps. It does
+not correct units, remove sensor fault codes, or collapse repeated records. Use the analysis
+notebook for the shared sensor decoding and quality policy. A cleaning operation changes a
+derived table, not the saved raw export.
 
-The examples below are optional. Copy a fenced block into a new code cell when needed.
-The preview examples require a completed export and its `result` in the current kernel.
-They operate on at most the first 20 exported observations.
-Preview counts cannot establish whole-export coverage or total missingness.
-An empty selection or a preview without the chosen measurement can produce an empty table.
-After a kernel restart, use the analysis notebook to open a saved export rather than
-rerunning a large export merely to recover its preview.
+The examples below are optional. Copy a fenced block into a new code cell when needed. The
+preview examples require a completed export and its `result` in the current kernel. They
+operate on at most the first 20 exported observations. Preview counts cannot establish
+whole-export coverage or total missingness. An empty selection or a preview without the chosen
+measurement can produce an empty table. After a kernel restart, use the analysis notebook to
+open a saved export rather than rerunning a large export merely to recover its preview.
 
 ### Inspect types, timestamps, and missing values
 
@@ -28,14 +27,13 @@ display(preview_table.isna().sum())
 display(preview_table.head())
 ```
 
-`.dtypes` reports each column's current type. `.isna().sum()` counts missing cells.
-The native `value` column may mix numbers and strings because measurements differ.
-`value_type` records the source database type, which is distinct from the Pandas dtype.
-An empty string is not automatically a missing value in an in-memory table.
-`errors="coerce"` makes invalid timestamp text missing in the new `time` column.
-It does not delete rows or overwrite `timestamp`.
-UTC parsing preserves instants. Converting them to local time later changes their display,
-not when the observation occurred.
+`.dtypes` reports each column's current type. `.isna().sum()` counts missing cells. The native
+`value` column may mix numbers and strings because measurements differ. `value_type` records
+the source database type, which is distinct from the Pandas dtype. An empty string is not
+automatically a missing value in an in-memory table. `errors="coerce"` makes invalid timestamp
+text missing in the new `time` column. It does not delete rows or overwrite `timestamp`. UTC
+parsing preserves instants. Converting them to local time later changes their display, not when
+the observation occurred.
 
 ### Parse one known numeric measurement and retain conversion failures
 
@@ -60,11 +58,11 @@ display(co2_candidates)
 
 `.eq(...)` produces a row mask. `.loc[mask, columns]` selects rows and columns together.
 `pd.to_numeric(...)` converts numeric text and makes conversion failures missing.
-`value_parsed` means conversion succeeded. It does not check finiteness, units, fault codes,
-or physical accuracy. Apply the shared decoder before treating values as accepted readings.
-Do not convert the entire mixed `value` column blindly. A response such as `0.0 14.0`
-is a multi-field record, not a malformed single number.
-A zero reading is not automatically missing. A large reading needs a sensor-specific check.
+`value_parsed` means conversion succeeded. It does not check finiteness, units, fault codes, or
+physical accuracy. Apply the shared decoder before treating values as accepted readings. Do not
+convert the entire mixed `value` column blindly. A response such as `0.0 14.0` is a multi-field
+record, not a malformed single number. A zero reading is not automatically missing. A large
+reading needs a sensor-specific check.
 
 ### Inspect repeated keys before deciding what is a duplicate
 
@@ -81,29 +79,25 @@ display(same_key_rows)
 display(preview_table.loc[preview_table.duplicated(keep=False)])
 ```
 
-`keep=False` marks every row participating in a repeated key, including the first.
-Rows can share a device, timestamp, and measurement but have different tags or values.
-Shared timestamps across different devices are normal.
-Do not call `drop_duplicates("timestamp")` on sensor data.
-Choose the record-identity rule first and retain conflicts for review.
-The analysis decoder handles known aliases and native tag copies under its explicit key policy.
+`keep=False` marks every row participating in a repeated key, including the first. Rows can
+share a device, timestamp, and measurement but have different tags or values. Shared timestamps
+across different devices are normal. Do not call `drop_duplicates("timestamp")` on sensor data.
+Choose the record-identity rule first and retain conflicts for review. The analysis decoder
+handles known aliases and native tag copies under its explicit key policy.
 
 Missing block labels or coordinates affect location filters, not whether a raw value was
-reported.
-Replace missing labels with display text only in a presentation copy.
-Do not invent coordinates, fill missing measurements with zero, or adjust probes to force
-agreement.
-Save any cleaned dataset under a new name with its cleaning rules and exclusion counts.
-For the full 11 GB export, use the analysis notebook's lazy Parquet queries and disk cache.
-Avoid loading the entire CSV into Pandas for these examples.
+reported. Replace missing labels with display text only in a presentation copy. Do not invent
+coordinates, fill missing measurements with zero, or adjust probes to force agreement. Save any
+cleaned dataset under a new name with its cleaning rules and exclusion counts. For the full 11
+GB export, use the analysis notebook's lazy Parquet queries and disk cache. Avoid loading the
+entire CSV into Pandas for these examples.
 
 ## Manipulate the catalog and preview tables
 
-A DataFrame is a table with labelled rows and columns.
-The catalog describes current devices. The preview contains a small sample of reported
-observations.
-The examples below follow the cleaning examples above and create separate views.
-They do not change `filters`, publish another export, or modify the saved files.
+A DataFrame is a table with labelled rows and columns. The catalog describes current devices.
+The preview contains a small sample of reported observations. The examples below follow the
+cleaning examples above and create separate views. They do not change `filters`, publish
+another export, or modify the saved files.
 
 ### Filter, select, rename, and sort catalog columns
 
@@ -124,12 +118,11 @@ catalog_view = catalog_view.sort_values(
 display(catalog_view)
 ```
 
-`.isin(...)` accepts either listed block. Combine row masks with `&` for AND or `|` for OR.
-Put each comparison in parentheses before combining masks.
-`.rename(columns={old: new})` changes a column label.
-`.fillna(...)` supplies display text only for the copied label column here.
-`.sort_values(...)` orders rows by the listed columns.
-`.reset_index(drop=True)` replaces the old row labels with a sequential counter.
+`.isin(...)` accepts either listed block. Combine row masks with `&` for AND or `|` for OR. Put
+each comparison in parentheses before combining masks. `.rename(columns={old: new})` changes a
+column label. `.fillna(...)` supplies display text only for the copied label column here.
+`.sort_values(...)` orders rows by the listed columns. `.reset_index(drop=True)` replaces the
+old row labels with a sequential counter.
 
 ### Group counts and summarize a selected numeric view
 
@@ -150,12 +143,11 @@ co2_summary = co2_candidates.groupby("device_name", dropna=False).agg(
 display(co2_summary)
 ```
 
-`.groupby(...)` collects rows with the same labels.
-Named `.agg(...)` arguments pair an input column with an operation and name the output.
-`nunique` counts distinct devices. `count` counts nonmissing numeric cells.
-`dropna=False` keeps groups with missing labels.
-The exported preview is the first 20 rows, not a random sample of the selected time range.
-Its medians and device counts cannot stand in for full-range statistics.
+`.groupby(...)` collects rows with the same labels. Named `.agg(...)` arguments pair an input
+column with an operation and name the output. `nunique` counts distinct devices. `count` counts
+nonmissing numeric cells. `dropna=False` keeps groups with missing labels. The exported preview
+is the first 20 rows, not a random sample of the selected time range. Its medians and device
+counts cannot stand in for full-range statistics.
 
 ### Add derived columns without losing the raw values
 
@@ -171,10 +163,10 @@ co2_derived["difference_from_preview_median"] = (
 display(co2_derived)
 ```
 
-`.transform(...)` returns one value per input row, aligned to the original index.
-It lets a group statistic sit beside each observation.
-The difference describes this preview. It is not a calibration offset or a correction.
-`value`, native tags, and the parsed numeric column remain available for comparison.
+`.transform(...)` returns one value per input row, aligned to the original index. It lets a
+group statistic sit beside each observation. The difference describes this preview. It is not a
+calibration offset or a correction. `value`, native tags, and the parsed numeric column remain
+available for comparison.
 
 ### Pivot observations into columns and melt them back into rows
 
@@ -193,11 +185,10 @@ else:
     display(co2_long.head(20))
 ```
 
-`.pivot(...)` makes timestamps the rows and devices the columns.
-`.melt(...)` reverses the layout into one time/device/value row per cell.
-It also includes missing cells introduced by the wide layout.
-Use the decoded analysis tables for full-series comparisons and temporal aggregation.
-Keep measurement names and units separate when reshaping several different channels.
-For metadata joins, use `.merge(..., on="device_name", how="left", validate="many_to_one")`
-with a device catalog that has one row per device. Validation prevents accidental row
-multiplication.
+`.pivot(...)` makes timestamps the rows and devices the columns. `.melt(...)` reverses the
+layout into one time/device/value row per cell. It also includes missing cells introduced by
+the wide layout. Use the decoded analysis tables for full-series comparisons and temporal
+aggregation. Keep measurement names and units separate when reshaping several different
+channels. For metadata joins, use
+`.merge(..., on="device_name", how="left", validate="many_to_one")` with a device catalog that
+has one row per device. Validation prevents accidental row multiplication.

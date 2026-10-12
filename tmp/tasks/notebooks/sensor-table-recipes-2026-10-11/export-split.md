@@ -1,11 +1,11 @@
 ## Split matric potential and temperature into separate columns
 
-The matric response stores two measurements in one text value. The first is matric
-potential in kPa; the second is the temperature field. Split them into two named columns
-so a temperature value never becomes part of the matric value.
+The matric response stores two measurements in one text value. The first is matric potential in
+kPa; the second is the temperature field. Split them into two named columns so a temperature
+value never becomes part of the matric value.
 
-These examples are optional. Copy each fenced block into a new code cell.
-They create working tables and do not change the source CSV.
+These examples are optional. Copy each fenced block into a new code cell. They create working
+tables and do not change the source CSV.
 
 ### Split ordinary two-field strings with Pandas
 
@@ -26,18 +26,17 @@ split_example["temperature_field"] = pd.to_numeric(fields[1], errors="coerce")
 display(split_example)
 ```
 
-For `"-510.6 26"`, the result is `matric_kpa=-510.6` and `temperature_field=26`.
-`[0]` selects the first split column and `[1]` selects the second.
-`n=1` permits one split, and `expand=True` returns a table instead of a list in each cell.
-The original response column remains beside the separated values.
-`temperature_field` is the reported numeric field, not a unit conversion.
+For `"-510.6 26"`, the result is `matric_kpa=-510.6` and `temperature_field=26`. `[0]` selects
+the first split column and `[1]` selects the second. `n=1` permits one split, and `expand=True`
+returns a table instead of a list in each cell. The original response column remains beside the
+separated values. `temperature_field` is the reported numeric field, not a unit conversion.
 This direct string split is for ordinary pairs; use the parser below for framed responses.
 
 ### Separate fields from export preview records
 
-After an export completes, use its small preview. The preview can contain no matric
-responses if other measurements occupy its first rows. Use the analysis notebook's
-cached-record example to inspect any chosen matric logger across the saved CSV.
+After an export completes, use its small preview. The preview can contain no matric responses
+if other measurements occupy its first rows. Use the analysis notebook's cached-record example
+to inspect any chosen matric logger across the saved CSV.
 
 ```python
 # Work on the bounded preview, not the whole CSV.
@@ -78,7 +77,7 @@ display(matric_only.head(20))
 
 `.map(...)` applies a function to each response. The parser returns a reading with separate
 fields, or `None` if it cannot parse the response. The `lambda` expressions select each field.
-`.loc[:, columns]` keeps all rows and only the listed columns.
-`dropna(subset=["matric_kpa"])` checks matric alone; it does not require a temperature.
-The separated values are parsed source fields. For the notebook's accepted, deduplicated
-hourly matric series, use the existing analysis table rather than aggregating this preview.
+`.loc[:, columns]` keeps all rows and only the listed columns. `dropna(subset=["matric_kpa"])`
+checks matric alone; it does not require a temperature. The separated values are parsed source
+fields. For the notebook's accepted, deduplicated hourly matric series, use the existing
+analysis table rather than aggregating this preview.

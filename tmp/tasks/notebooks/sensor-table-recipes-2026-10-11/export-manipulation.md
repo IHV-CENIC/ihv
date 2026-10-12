@@ -1,9 +1,9 @@
 ## Manipulate the catalog and preview tables
 
-A DataFrame is a table with labelled rows and columns.
-The catalog describes current devices. The preview contains a small sample of reported observations.
-The examples below follow the cleaning examples above and create separate views.
-They do not change `filters`, publish another export, or modify the saved files.
+A DataFrame is a table with labelled rows and columns. The catalog describes current devices.
+The preview contains a small sample of reported observations. The examples below follow the
+cleaning examples above and create separate views. They do not change `filters`, publish
+another export, or modify the saved files.
 
 ### Filter, select, rename, and sort catalog columns
 
@@ -24,12 +24,11 @@ catalog_view = catalog_view.sort_values(
 display(catalog_view)
 ```
 
-`.isin(...)` accepts either listed block. Combine row masks with `&` for AND or `|` for OR.
-Put each comparison in parentheses before combining masks.
-`.rename(columns={old: new})` changes a column label.
-`.fillna(...)` supplies display text only for the copied label column here.
-`.sort_values(...)` orders rows by the listed columns.
-`.reset_index(drop=True)` replaces the old row labels with a sequential counter.
+`.isin(...)` accepts either listed block. Combine row masks with `&` for AND or `|` for OR. Put
+each comparison in parentheses before combining masks. `.rename(columns={old: new})` changes a
+column label. `.fillna(...)` supplies display text only for the copied label column here.
+`.sort_values(...)` orders rows by the listed columns. `.reset_index(drop=True)` replaces the
+old row labels with a sequential counter.
 
 ### Group counts and summarize a selected numeric view
 
@@ -50,12 +49,11 @@ co2_summary = co2_candidates.groupby("device_name", dropna=False).agg(
 display(co2_summary)
 ```
 
-`.groupby(...)` collects rows with the same labels.
-Named `.agg(...)` arguments pair an input column with an operation and name the output.
-`nunique` counts distinct devices. `count` counts nonmissing numeric cells.
-`dropna=False` keeps groups with missing labels.
-The exported preview is the first 20 rows, not a random sample of the selected time range.
-Its medians and device counts cannot stand in for full-range statistics.
+`.groupby(...)` collects rows with the same labels. Named `.agg(...)` arguments pair an input
+column with an operation and name the output. `nunique` counts distinct devices. `count` counts
+nonmissing numeric cells. `dropna=False` keeps groups with missing labels. The exported preview
+is the first 20 rows, not a random sample of the selected time range. Its medians and device
+counts cannot stand in for full-range statistics.
 
 ### Add derived columns without losing the raw values
 
@@ -71,10 +69,10 @@ co2_derived["difference_from_preview_median"] = (
 display(co2_derived)
 ```
 
-`.transform(...)` returns one value per input row, aligned to the original index.
-It lets a group statistic sit beside each observation.
-The difference describes this preview. It is not a calibration offset or a correction.
-`value`, native tags, and the parsed numeric column remain available for comparison.
+`.transform(...)` returns one value per input row, aligned to the original index. It lets a
+group statistic sit beside each observation. The difference describes this preview. It is not a
+calibration offset or a correction. `value`, native tags, and the parsed numeric column remain
+available for comparison.
 
 ### Pivot observations into columns and melt them back into rows
 
@@ -93,10 +91,10 @@ else:
     display(co2_long.head(20))
 ```
 
-`.pivot(...)` makes timestamps the rows and devices the columns.
-`.melt(...)` reverses the layout into one time/device/value row per cell.
-It also includes missing cells introduced by the wide layout.
-Use the decoded analysis tables for full-series comparisons and temporal aggregation.
-Keep measurement names and units separate when reshaping several different channels.
-For metadata joins, use `.merge(..., on="device_name", how="left", validate="many_to_one")`
-with a device catalog that has one row per device. Validation prevents accidental row multiplication.
+`.pivot(...)` makes timestamps the rows and devices the columns. `.melt(...)` reverses the
+layout into one time/device/value row per cell. It also includes missing cells introduced by
+the wide layout. Use the decoded analysis tables for full-series comparisons and temporal
+aggregation. Keep measurement names and units separate when reshaping several different
+channels. For metadata joins, use
+`.merge(..., on="device_name", how="left", validate="many_to_one")` with a device catalog that
+has one row per device. Validation prevents accidental row multiplication.

@@ -1,11 +1,11 @@
 ## 14. Split matric potential and temperature into separate columns
 
-The matric response stores two measurements in one text value. The first is matric
-potential in kPa; the second is the temperature field. Split them into two named columns
-so a temperature value never becomes part of the matric value.
+The matric response stores two measurements in one text value. The first is matric potential in
+kPa; the second is the temperature field. Split them into two named columns so a temperature
+value never becomes part of the matric value.
 
-These examples are optional. Copy each fenced block into a new code cell.
-They create working tables and do not change the source CSV.
+These examples are optional. Copy each fenced block into a new code cell. They create working
+tables and do not change the source CSV.
 
 ### Split ordinary two-field strings with Pandas
 
@@ -26,18 +26,17 @@ split_example["temperature_field"] = pd.to_numeric(fields[1], errors="coerce")
 display(split_example)
 ```
 
-For `"-510.6 26"`, the result is `matric_kpa=-510.6` and `temperature_field=26`.
-`[0]` selects the first split column and `[1]` selects the second.
-`n=1` permits one split, and `expand=True` returns a table instead of a list in each cell.
-The original response column remains beside the separated values.
-`temperature_field` is the reported numeric field, not a unit conversion.
+For `"-510.6 26"`, the result is `matric_kpa=-510.6` and `temperature_field=26`. `[0]` selects
+the first split column and `[1]` selects the second. `n=1` permits one split, and `expand=True`
+returns a table instead of a list in each cell. The original response column remains beside the
+separated values. `temperature_field` is the reported numeric field, not a unit conversion.
 This direct string split is for ordinary pairs; use the parser below for framed responses.
 
 ### Separate fields from real cached records
 
-Run the imports, configuration, and cached inventory section first in this kernel.
-This reads at most 20 response rows from the selected native Parquet, without rescanning CSV.
-Change `device` to the matric logger you want.
+Run the imports, configuration, and cached inventory section first in this kernel. This reads
+at most 20 response rows from the selected native Parquet, without rescanning CSV. Change
+`device` to the matric logger you want.
 
 ```python
 # Pick one logger; SDI-12-LS-US915-5 is F upslope.
@@ -53,8 +52,8 @@ response_preview = analysis.to_pandas(
 
 `pl.col(...)` names a column in a lazy query. `&` combines the device and measurement
 conditions. `.is_in(...)` accepts either response alias, and `.select(...)` chooses columns.
-`limit=20` bounds the Pandas preview. Native aliases can produce repeated observations in
-this preview; the prepared analysis tables already handle those aliases.
+`limit=20` bounds the Pandas preview. Native aliases can produce repeated observations in this
+preview; the prepared analysis tables already handle those aliases.
 
 ```python
 from sensors.influxdb.matric_response import decode_response
@@ -79,16 +78,15 @@ display(matric_only.head(20))
 
 `.map(...)` applies a function to each response. The parser returns a reading with separate
 fields, or `None` if it cannot parse the response. The `lambda` expressions select each field.
-`.loc[:, columns]` keeps all rows and only the listed columns.
-`dropna(subset=["matric_kpa"])` checks matric alone; it does not require a temperature.
-The separated values are parsed source fields. For the notebook's accepted, deduplicated
-hourly matric series, use the existing analysis table rather than aggregating this preview.
-
+`.loc[:, columns]` keeps all rows and only the listed columns. `dropna(subset=["matric_kpa"])`
+checks matric alone; it does not require a temperature. The separated values are parsed source
+fields. For the notebook's accepted, deduplicated hourly matric series, use the existing
+analysis table rather than aggregating this preview.
 
 ### Select separate columns from the prepared hourly table
 
-Run the aggregation section first. The response has already been split and decoded there.
-Use the matric channel directly, keeping the second field in its own column if needed.
+Run the aggregation section first. The response has already been split and decoded there. Use
+the matric channel directly, keeping the second field in its own column if needed.
 
 ```python
 # Inspect logger locations to choose the device, rather than guessing from its number.
@@ -109,9 +107,8 @@ matric_hourly = separate_hourly.loc[:, ["matric_kpa"]].dropna(subset=["matric_kp
 display(matric_hourly.tail(20))
 ```
 
-`device + "::channel"` constructs the existing series name.
-`.rename(columns={old: new})` supplies shorter headings on the new table.
-The time index stays attached, so both columns remain aligned by hour.
-The raw second field receives no unit conversion. The matric column keeps the existing
-accepted-value policy. To select daily matric values, use `daily` in place of `hourly`
-and select only `device + "::matric_potential_kpa"`.
+`device + "::channel"` constructs the existing series name. `.rename(columns={old: new})`
+supplies shorter headings on the new table. The time index stays attached, so both columns
+remain aligned by hour. The raw second field receives no unit conversion. The matric column
+keeps the existing accepted-value policy. To select daily matric values, use `daily` in place
+of `hourly` and select only `device + "::matric_potential_kpa"`.
