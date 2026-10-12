@@ -14,6 +14,22 @@ verifies that a single-file tombstone still produces visible planned work after 
 pristine release retains a queued value of `1` after `Shard.Free()`. The patched source exports
 `0` after the same stop.
 
+## Flux duplicate-row qualification
+
+The queue-gauge patch does not qualify duplicate-row prevention during historical bulk replay.
+The earlier restored-copy capture retains an exact native duplicate during a cache snapshot.
+Waiting for cache drain restores exact parity and remains the verified mitigation. Reuse that
+saved workload against the deployed 2.9.1 candidate before claiming prevention. The October 12
+attempt ends at reader admission: two Job checks and one standalone Pod check time out before
+creation. No reproduction runs and no production change occurs. See the
+[bounded result](../../../tmp/tasks/sensors/influxdb/flux-reproduction-admission-2026-10-12.md).
+
+Keep the existing prevention task open. Resume after isolated runtime admission works or
+another authorized native runtime becomes available. Do not repeat unchanged admission requests
+or investigate transient nodes. A passing settled query alone does not prove prevention during
+cache snapshots. Preserve the native duplicate, annotations, snapshot log, cache metrics,
+settled export, and source-qualified replay input.
+
 ## Source identity
 
 The upstream commit is `d4fa1941fd4adb29a556e774de426dfbab72f346`, tagged `v2.9.1`. The source

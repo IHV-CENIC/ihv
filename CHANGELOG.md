@@ -2,6 +2,12 @@
 
 ## 2026-10-12
 
+- Bound the Flux duplicate-row qualification attempt. Job and Pod admission time out before
+  reader creation, so no engine prevention result qualifies. Verify reader-resource absence,
+  preserved production controllers and Pods, unchanged Services, and all original claims. Keep
+  the cache-drain mitigation and existing prevention task. See the
+  [attempt](tmp/tasks/sensors/influxdb/flux-reproduction-admission-2026-10-12.md).
+
 - Close Map/ThingsBoard and TimescaleDB regional recovery under the revised acceptance scope.
   Correct stale Map backup guidance using the qualified 107-table, 42-sequence restore. Close
   the GPU05 notebook investigation by disposition and retain its scoped exclusion. Preserve

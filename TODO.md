@@ -89,8 +89,14 @@ current service blocker.
   an exact duplicate during cache-snapshot testing. Waiting for the affected cache to reach
   zero restored exact full-week parity. Production historical and recent parity passed.
   Preserve the operational mitigation and captured row, annotations, native snapshot log,
-  metrics, and settled export. Qualify an engine fix on the isolated reproduction before
-  changing production. See the
+  metrics, and settled export. The October 12 attempt cannot read the saved reproduction: both
+  Job admission checks and the standalone Pod admission check time out before creation. No
+  reader resource remains. The deployed 2.9.1 candidate is not qualified against this bug.
+  Resume only when isolated runtime admission works or another authorized native runtime is
+  available. Do not repeat the unchanged admission requests or diagnose transient nodes.
+  Qualify duplicate prevention against the saved bulk-replay workload before claiming a fix.
+  See the
+  [bounded attempt](tmp/tasks/sensors/influxdb/flux-reproduction-admission-2026-10-12.md) and
   [recovery record](k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md).
 
 ### Notebook Tasks
