@@ -2,6 +2,10 @@
 
 ## 2026-10-11
 
+- Replace the expired ThingsBoard archive verifier and resume replay. Close five retained
+  metadata deliveries with exact stored values and audited settlement; preserve all source
+  frames.
+
 - Deploy ChirpStack 4.19.2 with the DevStatus and persistent MQTT session repairs. Verify fresh
   stored uplinks and preserve all nine other Compose containers.
 

@@ -88,8 +88,11 @@ current service blocker.
 - [/] Finish Map and ThingsBoard native PostgreSQL production recovery. The October 7 isolated
   fixtures pass replay, extended-outage catch-up, expired-history reseeding, credential
   rotation, East promotion, and West return. Production promotion and application routing
-  remain unqualified. Five retained SE01 metadata deliveries to ThingsBoard remain pending with
-  zero attempts. Verify delivery progress before qualifying ThingsBoard production recovery.
+  remain unqualified. The five retained SE01 metadata deliveries now pass exact source-value
+  readback and audited settlement. The expired verifier key is replaced through the owner-only
+  archive environment. Replay resumes successful deliveries. Nine other Compose containers
+  remain intact. The wider backlog and complete ingestion health remain separate gates. See
+  [delivery closeout](tmp/tasks/sensors/chirpstack/thingsboard-verifier-deliveries-2026-10-11.md).
   The [history check](tmp/tasks/sensors/chirpstack/dragino-history-disposition-2026-10-11.md)
   proves candidate retention and renderer guards, not complete ingestion health. Prove
   exclusive writer fencing, current-data parity, bounded retention, recovery through a healthy

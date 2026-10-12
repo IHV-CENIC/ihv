@@ -71,6 +71,26 @@ aged regional pruning, original MQTT client continuity, and East application rec
 West outage. See the
 [shared-key qualification](../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).
 
+## Replay verification credential
+
+The archive replay worker reads `ARCHIVE_THINGSBOARD_API_KEY` from the Studio's owner-only
+`.env.local-archive`. The current service key has no expiry and keeps its existing tenant-admin
+owner. It is not a restricted read-only credential. The maintained
+[key creator](../../sensors/diagnostics/packet_permanent/create-verification-key.py) uses the
+same service-key convention.
+
+The September replacement expired on October 10 and caused HTTP 401 during stored-value
+verification. The October 11 replacement restores authenticated reads and successful replay.
+Both the exposed key and the expired key are disabled. Device tokens and other environment
+values remain unchanged. Do not restore disabled or expired verifier keys from old bundles. Use
+the existing credential path to replace the key. Restart only replay. Verify the actual source
+values. Preserve raw capture and all delivery attempts during replacement.
+
+The
+[delivery closeout](../../tmp/tasks/sensors/chirpstack/thingsboard-verifier-deliveries-2026-10-11.md)
+qualifies five exact metadata deliveries. It does not qualify the full replay backlog, complete
+ingestion health, or regional promotion.
+
 ## Recovery-key copies
 
 The ignored repository-root `.env` stores the existing key as
