@@ -73,9 +73,13 @@ PostgreSQL 18 or a later compatible version. See the
 The October 10 qualification closes the independent key-copy requirement through the existing
 `.env` and namespace Secret convention. The same identity decrypts ChirpStack and alert-audit
 backups. Natural core and service-state runs and natural use of the corrected local retention
-policy also pass. Natural backup failure and recovery alerts pass SMTP acceptance. Remaining:
-aged regional pruning, original MQTT client continuity, and East application recovery during a
-West outage. See the
+policy also pass. Natural backup failure and recovery alerts pass SMTP acceptance. The regional
+recovery task closes under the user's October 12 acceptance scope. West-outage drills, complete
+original-client continuity proof, and natural aged East/West pruning proof are not required.
+These omitted checks are not reported as passed. Existing captures, retention, alerts, recovery
+keys, and verification procedures remain in use. See the
+[acceptance closeout](../../tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md)
+and
 [shared-key qualification](../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).
 
 ## Replay verification credential

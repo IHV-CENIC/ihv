@@ -1,4 +1,3 @@
-<!-- working-on: Complete ChirpStack regional recovery proof. -->
 <!-- working-on: Prove Qdrant and MCP recovery routing through East and return to West. -->
 
 # IHV - TODO Tasklist
@@ -11,6 +10,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 \*\*\*\*DON'T BE LAZY!\*\*
 
 ## Notes
+
+- Outage drills and waiting for natural proof are not required for recovery-task closeout under
+  the user's October 12 direction. Do not create replacement tasks solely for those
+  observations. Preserve actual data, credentials, and operational recovery controls. See the
+  [acceptance record](tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md).
 
 - Old Dagster report mirroring is outside the recovery scope at the user's request. Do not
   resume backfill, full historical report scans, or report mirror scheduling. Preserve existing
@@ -133,39 +137,6 @@ current service blocker.
   metrics, and settled export. Qualify an engine fix on the isolated reproduction before
   changing production. See the
   [recovery record](k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md).
-
-- [/] Complete ChirpStack regional recovery proof. Natural encrypted core and service-state
-  backups pass independent West/East checks. Retention fixes, namespace Secret recovery-key
-  readback, and backup alerts are qualified. East broker state restores five fixed sessions.
-  The qualified 4.19.2 candidate repairs the missing MQTT 5 integration session while retaining
-  the DevStatus fix. Its actual session survives broker restart. A PostgreSQL 18.6 fixture
-  retains all 25 core table hashes. All owned fixtures are absent. Production now uses
-  ChirpStack 4.19.2 with both repairs. Native startup, UI access, and seven fresh stored
-  uplinks pass. Production now also uses PostgreSQL 18.6. All 40 frozen table proofs, roles,
-  passwords, and sequence states match before writer release. Fresh native traffic stores 22
-  application events and 35 gateway frames with matching raw hashes. Archive and replay are
-  healthy. All three writer IDs resume, six other service start times match, and the old
-  PostgreSQL 14 volume remains intact. Encrypted cutover backups pass off-host readback and
-  decryption. Remaining: qualify complete original-client traffic and East recovery during a
-  West outage, and observe natural aged East/West pruning. Do not repeat unchanged session
-  scans or investigate transient nodes. See the
-  [database upgrade](tmp/tasks/storage/recovery/chirpstack-postgres18-upgrade-2026-10-11.md),
-  [deployment](tmp/tasks/storage/recovery/chirpstack-4192-deployment-2026-10-11.md),
-  [candidate qualification](tmp/tasks/storage/recovery/chirpstack-mqtt-persistence-2026-10-11.md),
-  [session recovery](tmp/tasks/storage/recovery/chirpstack-session-recovery-2026-10-11.md),
-  [key qualification](tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md), and
-  [retention qualification](tmp/tasks/storage/recovery/chirpstack-pruner-natural-qualified-2026-10-10.md).
-
-- [/] Add independent regional copies for the active CVAT database. West source TLS and
-  independent East/Pacific PostgreSQL 18.6 copies pass complete parity, authenticated access,
-  read-only rejection, and bounded-retention checks. Replica monitoring is deployed. The
-  restricted passwordless role reaches both replicas. Prometheus scrapes both targets with zero
-  exporter errors, active receivers, and zero lag. All six regional alerts are loaded, healthy,
-  and inactive. Keep West as the sole writer and preserve source claims. Remaining: sustained
-  outage, reseed, and coordinated recovery tests. The TLS overlay targets the initialized
-  source; fresh bootstrap with those rules fails before password assignment. See
-  [CVAT replication](storage/cvat-postgres-regional-replication.md) and the
-  [monitoring closeout](tmp/tasks/storage/recovery/cvat-monitoring-closeout-2026-10-10.md).
 
 ### Notebook Tasks
 

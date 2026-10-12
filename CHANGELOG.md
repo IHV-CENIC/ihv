@@ -2,6 +2,12 @@
 
 ## 2026-10-12
 
+- Close CVAT database regional copies and ChirpStack regional recovery under the user's revised
+  acceptance scope. Retain qualified replication, restore, upgrade, backup, and monitoring
+  evidence. Remove drill, continuity, and natural aged-pruning proof requirements without
+  claiming those omitted checks passed. See the
+  [closeout](tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md).
+
 - Close CVAT cloud-copy and coordinated recovery qualification. Verify the first natural East
   capture, all 217 exact cloud bodies, both private receipts, and the complete encrypted
   bundle. Preserve the qualified East/Central application proof and keep production failover

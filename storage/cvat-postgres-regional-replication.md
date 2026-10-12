@@ -1,8 +1,13 @@
 # CVAT PostgreSQL regional replication
 
-Production CVAT now uses PostgreSQL 18.6. Fresh East and Pacific physical copies are verified
-against the active source. West remains the sole writer. Sustained outage, reseeding after WAL
-loss, and coordinated promotion tests remain open. The sections below retain rollout history.
+Production CVAT uses PostgreSQL 18.6. Qualified East and Pacific copies retain complete source
+parity, authenticated TLS, read-only behavior, bounded retention, and monitoring. West remains
+the sole writer. The regional-copy task is complete under the user's October 12 acceptance
+scope. Outage, reseed, and recovery drills are omitted requirements, not passed tests. No
+replacement drill or observation task is required. A real promotion must preserve exclusive
+writer ownership and verify recovered data before routing clients. See the
+[closeout](../tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md). The
+sections below retain rollout history.
 
 ## Source preparation
 
