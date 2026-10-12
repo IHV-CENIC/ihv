@@ -1,4 +1,3 @@
-<!-- working-on: Add independent regional copies of CVAT cloud files and qualify coordinated recovery. -->
 <!-- working-on: Complete ChirpStack regional recovery proof. -->
 <!-- working-on: Prove Qdrant and MCP recovery routing through East and return to West. -->
 
@@ -63,30 +62,6 @@ failures with current service impact in Maintenance Tasks. Archive recovered tra
 investigations with evidence and reopening criteria. Keep retirement and inactive legacy
 resources in Cleanup and Recovery. Return an investigation to Priority Tasks if it identifies a
 current service blocker.
-
-- [/] Add independent regional copies of CVAT cloud files and qualify coordinated recovery.
-  East and Central now qualify private copies of all 217 exact cloud versions, totaling
-  755,365,180 bytes. Complete independent destination readback verifies every version, body,
-  private ACL, and anonymous denial. The matching encrypted database/backend bundle and both
-  receipts pass Central-only readback, decryption, and every member hash. Its retained point
-  covers nine tasks and 414 frames. Central's native PostgreSQL 18.6 restore matches all 69
-  tables, roles, sequences, and 25 backend files with ownership, modes, timestamps, and hashes.
-  Central now passes all nine tasks, 414 original frame reads and decodes, annotations,
-  metadata, authentication controls, a disposable annotation write, and dataset export. East
-  already passes its corresponding application checks on PostgreSQL 18.6. Remaining: the first
-  natural daily East capture for later task changes, scheduled at 06:47 UTC. Both fixture
-  resources are absent after normal guarded cleanup. All 117 original claims and every CVAT
-  namespace resource match. Six ThingsBoard StatefulSet UIDs change with identical specs during
-  the observation window. Their claims remain unchanged. Keep that observation with the
-  existing TimescaleDB recovery work. Preserve all source and destination versions, original
-  controllers, routes, and schedules. Earlier Central HTTP 302 failures and partial copies
-  remain recorded. The auxiliary 45-byte probe has an uncertain DELETE and remains preserved if
-  present. Old Dagster report mirroring is retired. See
-  [Central coordinated recovery](tmp/tasks/storage/recovery/cvat-central-coordinated-recovery-2026-10-11.md),
-  [Central cloud qualification](tmp/tasks/storage/recovery/cvat-central-qualified-copy-2026-10-11.md),
-  [recurring capture](tmp/tasks/storage/recovery/cvat-recurring-capture-2026-10-11.md), and
-  [write reconciliation](tmp/tasks/storage/recovery/cvat-central-write-reconciliation-2026-10-10.md).
-  Production promotion and exclusive writer fencing remain in their separate task.
 
 <!-- working-on: Finish Map and ThingsBoard native PostgreSQL production recovery. -->
 

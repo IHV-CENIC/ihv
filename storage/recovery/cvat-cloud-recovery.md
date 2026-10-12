@@ -172,9 +172,12 @@ match the capture before publication. It preserves ciphertext bytes and publishe
 completion receipt only after full readback. Application qualification stays false. The
 recurring capture schedule continues to publish to East.
 
-Central's complete cloud-copy and coordinated application recovery gates now pass for the
-retained nine-task point. The first natural East capture remains open. Production regional
-promotion stays in its separate task. See the
+East and Central qualify complete cloud-copy and coordinated application recovery for the
+retained nine-task point. The first natural East capture completes on October 12 at 06:54 UTC.
+Independent exact-version readback, privacy, bundle decryption, and every member hash pass.
+This closes the copy and coordinated recovery qualification task. Production regional promotion
+and exclusive writer fencing stay in their separate task. See the
+[natural capture closeout](../../tmp/tasks/storage/recovery/cvat-natural-capture-closeout-2026-10-12.md),
 [Central copy qualification](../../tmp/tasks/storage/recovery/cvat-central-qualified-copy-2026-10-11.md)
 and
 [Central coordinated recovery](../../tmp/tasks/storage/recovery/cvat-central-coordinated-recovery-2026-10-11.md).

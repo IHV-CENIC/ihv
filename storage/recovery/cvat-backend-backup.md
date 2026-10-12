@@ -105,8 +105,10 @@ database, then verify task references, frame reads, keys, and annotation/export 
 
 See the
 [October 9 natural-run verification](../../tmp/tasks/storage/recovery/task-status-verification-2026-10-09.md)
-for the completed first daily Jobs and fresh exact-version regional readbacks. Coordinated
-application restore remains open.
+for the completed first daily Jobs and fresh exact-version regional readbacks. East and Central
+coordinated application restore now qualify the retained nine-task point. The first natural
+East coordinated capture also passes. See the
+[October 12 closeout](../../tmp/tasks/storage/recovery/cvat-natural-capture-closeout-2026-10-12.md).
 
 Three manual Jobs from the exact CronJob templates completed on October 8. Each captured 26
 files totaling 23,662,308 bytes. All three inventories matched SHA-256
@@ -185,9 +187,10 @@ match that qualified fixture.
 The three daily schedules are enabled with the reviewed immutable code and qualified regional
 runtime checks. Activation preserves their identities and changes only suspension. A fresh
 check preserves all original claims and IHV controllers. The final post-recovery aggregate gate
-passes. The October 9 verification completes the first natural daily-run gate. A coordinated
-application restore remains open. Evidence is in
-`../../../ihv-health-evidence/2026-10-08-cvat-periodic-backups-20261008T141109Z/`.
+passes. The October 9 verification completes the first natural daily-run gate. Later East and
+Central application drills and the first natural coordinated capture close the recovery-copy
+qualification. Production promotion remains separate. Evidence for the original checkpoint is
+in `../../../ihv-health-evidence/2026-10-08-cvat-periodic-backups-20261008T141109Z/`.
 
 The separate
 [worker mount cleanup](../../tmp/tasks/storage/recovery/cvat-worker-mounts-2026-10-08.md)

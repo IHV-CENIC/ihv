@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-10-12
+
+- Close CVAT cloud-copy and coordinated recovery qualification. Verify the first natural East
+  capture, all 217 exact cloud bodies, both private receipts, and the complete encrypted
+  bundle. Preserve the qualified East/Central application proof and keep production failover
+  separate. See the
+  [record](tmp/tasks/storage/recovery/cvat-natural-capture-closeout-2026-10-12.md).
+
 ## 2026-10-11
 
 - Upgrade ChirpStack production PostgreSQL from 14.18 to 18.6. Preserve all 40 tables, roles,
