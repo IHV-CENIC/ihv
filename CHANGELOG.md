@@ -2,6 +2,11 @@
 
 ## 2026-10-11
 
+- Upgrade ChirpStack production PostgreSQL from 14.18 to 18.6. Preserve all 40 tables, roles,
+  passwords, sequences, the old volume, and six other running services. Verify fresh stored
+  traffic and encrypted off-host cutover backups. See the
+  [record](tmp/tasks/storage/recovery/chirpstack-postgres18-upgrade-2026-10-11.md).
+
 - Retire old Dagster report mirroring at the user's request. Stop the active copy job and
   preserve existing objects, versions, and claims. Retain the tested bounded Central version
   listing repair. See the

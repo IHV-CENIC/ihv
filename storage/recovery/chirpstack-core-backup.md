@@ -21,6 +21,13 @@ cutoff after complete-set checks. Aged East deletion remains unqualified.
 
 ## Current recovery gates
 
+Production now uses PostgreSQL 18.6. The October 11 cutover preserves all 25 core and 15
+archive tables, roles, passwords, permissions, and sequence states. Fresh native traffic and
+encrypted off-host cutover backups pass. The old PostgreSQL 14 volume remains intact. New
+scheduled dumps use the PostgreSQL 18 tools in the running container. Recovery must use
+PostgreSQL 18 or a later compatible version. See the
+[upgrade record](../../tmp/tasks/storage/recovery/chirpstack-postgres18-upgrade-2026-10-11.md).
+
 The October 10 qualification closes the independent key-copy requirement through the existing
 `.env` and namespace Secret convention. The same identity decrypts ChirpStack and alert-audit
 backups. Natural core and service-state runs and natural use of the corrected local retention

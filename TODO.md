@@ -166,10 +166,15 @@ current service blocker.
   the DevStatus fix. Its actual session survives broker restart. A PostgreSQL 18.6 fixture
   retains all 25 core table hashes. All owned fixtures are absent. Production now uses
   ChirpStack 4.19.2 with both repairs. Native startup, UI access, and seven fresh stored
-  uplinks pass. Nine other Compose containers remain intact. PostgreSQL still uses 14.
-  Remaining: qualify complete original-client traffic and East recovery during a West outage,
-  observe natural aged East/West pruning, and plan the production database cutover. Do not
-  repeat unchanged session scans or investigate transient nodes. See the
+  uplinks pass. Production now also uses PostgreSQL 18.6. All 40 frozen table proofs, roles,
+  passwords, and sequence states match before writer release. Fresh native traffic stores 22
+  application events and 35 gateway frames with matching raw hashes. Archive and replay are
+  healthy. All three writer IDs resume, six other service start times match, and the old
+  PostgreSQL 14 volume remains intact. Encrypted cutover backups pass off-host readback and
+  decryption. Remaining: qualify complete original-client traffic and East recovery during a
+  West outage, and observe natural aged East/West pruning. Do not repeat unchanged session
+  scans or investigate transient nodes. See the
+  [database upgrade](tmp/tasks/storage/recovery/chirpstack-postgres18-upgrade-2026-10-11.md),
   [deployment](tmp/tasks/storage/recovery/chirpstack-4192-deployment-2026-10-11.md),
   [candidate qualification](tmp/tasks/storage/recovery/chirpstack-mqtt-persistence-2026-10-11.md),
   [session recovery](tmp/tasks/storage/recovery/chirpstack-session-recovery-2026-10-11.md),
