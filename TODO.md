@@ -156,10 +156,13 @@ current service blocker.
   readback, and backup alerts are qualified. East broker state restores five fixed sessions.
   The qualified 4.19.2 candidate repairs the missing MQTT 5 integration session while retaining
   the DevStatus fix. Its actual session survives broker restart. A PostgreSQL 18.6 fixture
-  retains all 25 core table hashes. All owned fixtures are absent. Production still uses 4.19.0
-  and PostgreSQL 14. Remaining: deploy the candidate, qualify complete original-client traffic
-  and East recovery during a West outage, and observe natural aged East/West pruning. Do not
+  retains all 25 core table hashes. All owned fixtures are absent. Production now uses
+  ChirpStack 4.19.2 with both repairs. Native startup, UI access, and seven fresh stored
+  uplinks pass. Nine other Compose containers remain intact. PostgreSQL still uses 14.
+  Remaining: qualify complete original-client traffic and East recovery during a West outage,
+  observe natural aged East/West pruning, and plan the production database cutover. Do not
   repeat unchanged session scans or investigate transient nodes. See the
+  [deployment](tmp/tasks/storage/recovery/chirpstack-4192-deployment-2026-10-11.md),
   [candidate qualification](tmp/tasks/storage/recovery/chirpstack-mqtt-persistence-2026-10-11.md),
   [session recovery](tmp/tasks/storage/recovery/chirpstack-session-recovery-2026-10-11.md),
   [key qualification](tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md), and

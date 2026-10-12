@@ -2,6 +2,9 @@
 
 ## 2026-10-11
 
+- Deploy ChirpStack 4.19.2 with the DevStatus and persistent MQTT session repairs. Verify fresh
+  stored uplinks and preserve all nine other Compose containers.
+
 - Build ChirpStack 4.19.2 with tested MQTT 5 session expiry and the retained DevStatus repair.
   Verify 158.20 GB of East report bodies and start one bounded continuation from that
   checkpoint.

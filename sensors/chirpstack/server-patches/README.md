@@ -1,8 +1,8 @@
 # ChirpStack server repairs
 
-The candidate uses ChirpStack 4.19.2 with the DevStatus and MQTT session repairs. The live
-server still uses `ihv/chirpstack:4.19.0-devstatus-1`. Candidate qualification alone does not
-deploy the image or complete regional recovery.
+The live server uses `ihv/chirpstack:4.19.2-ihv.1` with the DevStatus and MQTT session repairs.
+Deployment checks pass, including seven fresh stored uplinks. Complete regional recovery
+remains open.
 
 The DevStatus patch decodes the signed six-bit margin after masking its two reserved bits.
 ChirpStack checks the original frame MIC before decoding MAC commands. The raw gateway archive
@@ -48,6 +48,8 @@ upgrade requires fresh source state and a controlled cutover. Full original-clie
 regional outage recovery remain separate gates.
 
 See the
+[deployment record](../../../tmp/tasks/storage/recovery/chirpstack-4192-deployment-2026-10-11.md),
+the
 [MQTT qualification record](../../../tmp/tasks/storage/recovery/chirpstack-mqtt-persistence-2026-10-11.md)
 and the
 [DevStatus incident](../../../tmp/tasks/sensors/chirpstack/packet-processing-defects-2026-09-09.md).
