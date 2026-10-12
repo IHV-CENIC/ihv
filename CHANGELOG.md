@@ -2,6 +2,10 @@
 
 ## 2026-10-11
 
+- Build ChirpStack 4.19.2 with tested MQTT 5 session expiry and the retained DevStatus repair.
+  Verify 158.20 GB of East report bodies and start one bounded continuation from that
+  checkpoint.
+
 - Complete Central coordinated CVAT recovery for the retained nine-task point. Private bundle
   and cloud readback, PostgreSQL 18.6 replay, all 414 frames, annotations, a disposable write,
   and dataset export pass. Extend the existing guarded publisher to Central. Keep the first

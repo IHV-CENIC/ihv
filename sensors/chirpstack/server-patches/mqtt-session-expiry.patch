@@ -1,0 +1,21 @@
+diff --git a/chirpstack/src/integration/mqtt.rs b/chirpstack/src/integration/mqtt.rs
+index 2115b8b..05c963e 100644
+--- a/chirpstack/src/integration/mqtt.rs
++++ b/chirpstack/src/integration/mqtt.rs
+@@ -91,6 +91,8 @@ impl<'a> Integration<'a> {
+         let mut mqtt_opts =
+             MqttOptions::parse_url(format!("{}?client_id={}", conf.server, client_id))?;
+         mqtt_opts.set_clean_start(conf.clean_session);
++        // MQTT 5 defaults to zero expiry even when Clean Start is false.
++        mqtt_opts.set_session_expiry_interval(Some(if conf.clean_session { 0 } else { u32::MAX }));
+         mqtt_opts.set_keep_alive(conf.keep_alive_interval);
+         if !conf.username.is_empty() || !conf.password.is_empty() {
+             mqtt_opts.set_credentials(&conf.username, &conf.password);
+@@ -727,3 +729,7 @@ pub mod test {
+         assert_eq!(vec![1, 2, 3], queue_items[0].data);
+     }
+ }
++
++#[cfg(test)]
++#[path = "ihv_mqtt_sessions.rs"]
++mod ihv_mqtt_sessions;

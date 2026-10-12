@@ -151,80 +151,41 @@ current service blocker.
   changing production. See the
   [recovery record](k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md).
 
-- [/] Complete ChirpStack regional recovery proof. October 9 natural core and service-state
-  backups pass independent full West and East ciphertext checks. Local aged-file deletions pass
-  fresh absence checks. Both full-duration retention fixes are deployed with preserved private
-  permissions and successful dry runs. The October 10 scheduled run used both fixes and removed
-  exactly five eligible local files. The October 10 independent recovery-key copy passes
-  namespace Secret readback and full retained core-dump decryption using the existing `.env`
-  convention. The same Secret decrypts all three retained regional alert-audit archives.
-  Natural backup failure and recovery alerts pass SMTP acceptance. No 1Password step is
-  required. Fresh East state now recovers five fixed MQTT sessions, including both gateways,
-  both archive clients, and the primary bridge. A corrected MQTT 5 probe finds no saved
-  `ihv-chirpstack` session. Native expiry controls pass. Qualify an explicit MQTT 5
-  session-expiry correction while preserving the current protocol and DevStatus repair. Do not
-  repeat the unchanged session scan or begin a node investigation. Both brokers stop cleanly
-  and all temporary fixtures are absent. Remaining: aged East/West pruning, complete original
-  client traffic, and East recovery during a West outage. See the
-  [session record](tmp/tasks/storage/recovery/chirpstack-session-recovery-2026-10-11.md),
-  [shared qualification](tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md),
-  [key qualification](tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md),
-  [October 9 qualification](tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md),
-  [October 10 retention qualification](tmp/tasks/storage/recovery/chirpstack-pruner-natural-qualified-2026-10-10.md),
-  [backup record](storage/recovery/chirpstack-archive-backup.md), and
-  [application recovery check](tmp/tasks/storage/recovery/chirpstack-application-recovery-2026-09-29.md).
+- [/] Complete ChirpStack regional recovery proof. Natural encrypted core and service-state
+  backups pass independent West/East checks. Retention fixes, namespace Secret recovery-key
+  readback, and backup alerts are qualified. East broker state restores five fixed sessions.
+  The qualified 4.19.2 candidate repairs the missing MQTT 5 integration session while retaining
+  the DevStatus fix. Its actual session survives broker restart. A PostgreSQL 18.6 fixture
+  retains all 25 core table hashes. All owned fixtures are absent. Production still uses 4.19.0
+  and PostgreSQL 14. Remaining: deploy the candidate, qualify complete original-client traffic
+  and East recovery during a West outage, and observe natural aged East/West pruning. Do not
+  repeat unchanged session scans or investigate transient nodes. See the
+  [candidate qualification](tmp/tasks/storage/recovery/chirpstack-mqtt-persistence-2026-10-11.md),
+  [session recovery](tmp/tasks/storage/recovery/chirpstack-session-recovery-2026-10-11.md),
+  [key qualification](tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md), and
+  [retention qualification](tmp/tasks/storage/recovery/chirpstack-pruner-natural-qualified-2026-10-10.md).
 
-- [/] Copy the remaining Dagster S3 report prefix to Central and East. The September 30 West
-  inventory held 67,057 objects and 188,305,559,033 bytes. Verify tenant capacity and
-  throughput, then use separate destination jobs. Check full initial copy parity,
-  destination-only reads, version retention, and a sustainable update schedule. Keep the
-  existing West and regional copies intact during the rollout. October 9 launched separate
-  bounded copy Jobs for 70,221 objects and 194,249,053,121 bytes. The October 10 09:51 UTC
-  checkpoint finds Central terminally failed after 252 errors. East remains active under its
-  original UID. A retained-selection preflight passes. The bounded Central resume starts at
-  10:31:44 UTC under Job UID `fda75739-d620-4048-9378-d2e8dafc3633`. Its Pod runs with the
-  original-script and saved-input guards verified. Keep the failed Central resources, East's
-  original Job, existing destination data, and all full comparison gates. Inspect each same Job
-  after other work. Both Jobs are now terminally failed. East exceeds its twelve-hour deadline.
-  Central resume reports nine terminal errors, including multipart HTTP 403 signatures. Hold
-  Central retries. The read-only batch preflight passes. Guarded East batches launch once with
-  exact downloaded comparison per slice. The original East indexed Job completes all 71 batches
-  at 18:06:08 UTC. Independent receipts qualify the complete 70,221-name selection at its
-  downloaded-comparison checkpoints. The initial East copy gate closes. A standalone East-only
-  reader passes both reviews. Its bounded native preflight reaches the five-minute deadline.
-  Its last observed container state is `ContainerCreating`; no worker execution qualifies. No
-  full reader or retry starts. It uses complete version-pinned reads with West blocked before
-  HTTP. A corrected preflight uses the existing backup image and `python3`. Native exit zero
-  and independent proof readback qualify all selected-name metadata, ten older bodies, and one
-  current body. The full reader launches once under UID `3fd2be66-63fa-491a-8070-417ce505ba7b`
-  with a three-hour deadline and zero retries. Its actual container exits 1 at 21:57:24 UTC
-  after a version-pinned read loses its connection. No full proof qualifies. Hold another scan
-  until completed reads can resume; keep the verified initial copy and preflight. Full
-  destination-only readback, report-version checks, Central completion, and a sustainable
-  update schedule remain open. See the
-  [batch record](tmp/tasks/storage/regional-s3-report-batches-2026-10-10.md),
-  [resume record](tmp/tasks/storage/regional-s3-report-resume-2026-10-10.md) and
-  [initial progress](tmp/tasks/storage/regional-s3-report-copy-2026-10-09.md). The single
-  complete older-version scan reaches its fixed deadline and remains unqualified. A changed
-  reader retains its complete captured inventory before body reads. Private exact-version
-  checkpoints retain completed reads and permit strict resume against that same inventory. The
-  interruption regression resumes only missing reads and preserves complete coverage checks.
-  Native checkpoint retention and cross-worker resume now pass two bounded East Jobs. Both
-  completed fixtures are absent. The full worker stops on a response-stream connection break
-  after reading 7,097,335,844 of 36,536,401,956 bytes from a large object. Its final checkpoint
-  retains 386 complete rows and 12,046,227,095 bytes. Independent exact-version proof readback
-  passes. Complete coverage remains open. Hold an unchanged full retry. Qualify bounded
-  exact-version range reads for large objects before the next worker. The changed method uses 8
-  MiB segments with at most three transport attempts per segment. Identity, permission, range,
-  and deadline failures stop the reader. Native first, middle, and tail samples pass repeated
-  and independent host reads. The completed fixture is absent. One changed full reader runs
-  under UID `88c6de02-2582-40e8-a719-29bc84fe8ea2` from the exact 386-row checkpoint.
-  Independent startup proof confirms the same frozen inventory and reviewed code. Keep complete
-  coverage open. Let this worker run under its original three-hour limit and inspect its
-  terminal result after other work. See the
-  [range record](tmp/tasks/storage/regional-s3-report-range-readback-2026-10-11.md),
-  [resumable method](tmp/tasks/storage/regional-s3-report-resumable-readback-2026-10-11.md) and
-  [readback record](tmp/tasks/storage/regional-s3-report-readback-2026-10-10.md).
+- [ ] Confirm the local Mantras worker exit after the isolated ChirpStack build. Container
+      `955648b0f21e` exits 1 at October 12 02:40:41 UTC with no Docker OOM kill. Its start time
+      and identity remain unchanged. Three other Mantras services still run. Keep this check
+      bounded and coordinate with active Mantras work before restarting it. See the
+      [build record](tmp/tasks/storage/recovery/chirpstack-mqtt-persistence-2026-10-11.md).
+
+- [/] Copy the remaining Dagster S3 report prefix to Central and East. Initial East copy parity
+  is qualified for the frozen 70,221 objects and 194,249,053,121 bytes. Central remains held
+  after terminal multipart HTTP 403 failures. The changed East range reader retains
+  exact-version checkpoints and stops after bounded transport attempts. Its original container
+  exits 1 at 02:01:47 UTC on October 12 after the fixed deadline. Independent checkpoint
+  readback verifies 22,113 reports and 158,202,072,527 bytes. One continuation skips those
+  bodies and targets 48,108 reports and 36,046,980,594 bytes. Job UID
+  `76d602ce-7f3b-483d-b80a-eace502002b3` has a verified native start and independently loaded
+  seed. Its fixed three-hour limit and zero retries remain intact. Inspect this same Job after
+  other work. Do not retry because observation times out. Remaining: complete destination-only
+  body coverage, all retained report-version reads, Central completion, and a sustainable
+  update schedule. See the
+  [continuation record](tmp/tasks/storage/regional-s3-report-remaining-readback-2026-10-11.md),
+  [range reader](tmp/tasks/storage/regional-s3-report-range-readback-2026-10-11.md), and
+  [initial East copy](tmp/tasks/storage/regional-s3-report-batches-2026-10-10.md).
 
 - [/] Add independent regional copies for the active CVAT database. West source TLS and
   independent East/Pacific PostgreSQL 18.6 copies pass complete parity, authenticated access,
