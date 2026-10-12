@@ -13,9 +13,11 @@ tables and do not change the source CSV.
 import pandas as pd
 
 # A small example works without reading the CSV or running preparation.
-response_example = pd.DataFrame({
-    "response": ["-9.9 16.6", "-10.7 17.", "-510.6 26", "0.0 14.0"],
-})
+response_example = pd.DataFrame(
+    {
+        "response": ["-9.9 16.6", "-10.7 17.", "-510.6 26", "0.0 14.0"],
+    }
+)
 # Split once on whitespace. expand=True produces two table columns.
 fields = response_example["response"].str.split(n=1, expand=True)
 fields = fields.reindex(columns=[0, 1])  # Keep two columns even for a one-field input.

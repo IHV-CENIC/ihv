@@ -20,7 +20,10 @@ import pandas as pd
 # Work on a copy. Retain the original timestamp and value columns for comparison.
 preview_table = result.preview.copy()
 preview_table["time"] = pd.to_datetime(
-    preview_table["timestamp"], format="ISO8601", utc=True, errors="coerce",
+    preview_table["timestamp"],
+    format="ISO8601",
+    utc=True,
+    errors="coerce",
 )
 display(preview_table.dtypes)
 display(preview_table.isna().sum())
@@ -41,8 +44,7 @@ the observation occurred.
 # Restrict conversion to CO2 readings. Raw matric responses contain more than one field.
 co2_table = preview_table.loc[
     preview_table["measurement"].eq("device_frmpayload_data_co2"),
-    ["time", "device_name", "block", "measurement", "value",
-     "value_type", "source_tags_json"],
+    ["time", "device_name", "block", "measurement", "value", "value_type", "source_tags_json"],
 ].copy()
 co2_table["co2_numeric"] = pd.to_numeric(co2_table["value"], errors="coerce")
 co2_table["time_valid"] = co2_table["time"].notna()
@@ -50,9 +52,7 @@ co2_table["value_parsed"] = co2_table["co2_numeric"].notna()
 display(co2_table)
 
 # This creates candidates for numeric analysis while keeping the audit table intact.
-co2_candidates = co2_table.loc[
-    co2_table["time_valid"] & co2_table["value_parsed"],
-].copy()
+co2_candidates = co2_table.loc[co2_table["time_valid"] & co2_table["value_parsed"],].copy()
 display(co2_candidates)
 ```
 
@@ -70,7 +70,8 @@ reading needs a sensor-specific check.
 # Highlight repeated logical-key candidates without removing any source records.
 same_key_rows = preview_table.loc[
     preview_table.duplicated(
-        subset=["device_name", "measurement", "time"], keep=False,
+        subset=["device_name", "measurement", "time"],
+        keep=False,
     ),
 ]
 display(same_key_rows)
@@ -129,7 +130,8 @@ old row labels with a sequential counter.
 ```python
 # Catalog counts describe devices, not observations or reporting frequency.
 counts_by_block = catalog.groupby(
-    ["block", "sensor_type"], dropna=False,
+    ["block", "sensor_type"],
+    dropna=False,
 ).agg(devices=("device_name", "nunique"))
 display(counts_by_block.sort_values("devices", ascending=False))
 
@@ -176,11 +178,19 @@ if co2_candidates.duplicated(subset=["time", "device_name"]).any():
     print("Inspect repeated time/device keys before pivoting this raw preview.")
 else:
     co2_wide = co2_candidates.pivot(
-        index="time", columns="device_name", values="co2_numeric",
+        index="time",
+        columns="device_name",
+        values="co2_numeric",
     ).sort_index()
     display(co2_wide)
-    co2_long = co2_wide.rename_axis("time").reset_index().melt(
-        id_vars="time", var_name="device_name", value_name="co2_numeric",
+    co2_long = (
+        co2_wide.rename_axis("time")
+        .reset_index()
+        .melt(
+            id_vars="time",
+            var_name="device_name",
+            value_name="co2_numeric",
+        )
     )
     display(co2_long.head(20))
 ```

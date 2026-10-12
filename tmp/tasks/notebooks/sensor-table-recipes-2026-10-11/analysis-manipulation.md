@@ -11,8 +11,7 @@ examples below build on each other and keep the original tables unchanged.
 ```python
 # Keep moisture series in P or Cc, using metadata rather than column-name guesses.
 series_columns = metadata.index[
-    metadata["block"].isin(["P", "Cc"])
-    & metadata["channel"].str.startswith("soil_water")
+    metadata["block"].isin(["P", "Cc"]) & metadata["channel"].str.startswith("soil_water")
 ].tolist()
 
 # Pandas label slices include both endpoints. These dates use the table's local timezone.
@@ -34,14 +33,22 @@ analysis.
 
 ```python
 # Turn the time index into a column, then unpivot each sensor column into rows.
-long_table = table.rename_axis("time").reset_index().melt(
-    id_vars="time", var_name="series", value_name="value",
+long_table = (
+    table.rename_axis("time")
+    .reset_index()
+    .melt(
+        id_vars="time",
+        var_name="series",
+        value_name="value",
+    )
 )
 
 # Each series should match one metadata row. The join checks that expectation.
 long_table = long_table.merge(
     metadata.rename_axis("series").reset_index(),
-    on="series", how="left", validate="many_to_one",
+    on="series",
+    how="left",
+    validate="many_to_one",
 )
 display(long_table.head(20))
 ```
@@ -56,7 +63,8 @@ an error if duplicate metadata keys would multiply rows.
 ```python
 # Keep channels and units separate when summarizing sensor-day values.
 block_summary = long_table.groupby(
-    ["block", "channel", "unit"], dropna=False,
+    ["block", "channel", "unit"],
+    dropna=False,
 )["value"].agg(observed="count", median="median", lowest="min", highest="max")
 display(block_summary)
 

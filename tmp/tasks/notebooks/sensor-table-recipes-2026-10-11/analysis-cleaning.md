@@ -40,11 +40,19 @@ cache. Use section 5 first if you want to save the optional chart in the next se
 ```python
 # Build a lazy view of soil-water channels in two blocks. No full table is collected.
 soil_slice = observations.filter(
-    pl.col("block").is_in(["P", "Cc"])
-    & pl.col("channel").str.starts_with("soil_water")
+    pl.col("block").is_in(["P", "Cc"]) & pl.col("channel").str.starts_with("soil_water")
 ).select(
-    "time", "device_name", "block", "slope", "channel", "unit",
-    "value", "number", "accepted_value", "quality", "checksum_status",
+    "time",
+    "device_name",
+    "block",
+    "slope",
+    "channel",
+    "unit",
+    "value",
+    "number",
+    "accepted_value",
+    "quality",
+    "checksum_status",
 )
 display(analysis.to_pandas(soil_slice, limit=20))
 
@@ -72,11 +80,13 @@ be large if you group on high-cardinality fields such as exact timestamps.
 
 ```python
 # Counts cover the configured hourly grid, separately for each sensor series.
-missing_summary = pd.DataFrame({
-    "observed_hours": hourly.count(),
-    "missing_hours": hourly.isna().sum(),
-    "missing_fraction": hourly.isna().mean(),
-})
+missing_summary = pd.DataFrame(
+    {
+        "observed_hours": hourly.count(),
+        "missing_hours": hourly.isna().sum(),
+        "missing_fraction": hourly.isna().mean(),
+    }
+)
 display(missing_summary.sort_values("missing_fraction", ascending=False).head(20))
 
 # Example stricter rule: require 20 observed hours rather than the default 18.

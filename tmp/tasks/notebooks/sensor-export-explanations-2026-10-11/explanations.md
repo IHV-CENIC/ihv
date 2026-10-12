@@ -78,10 +78,10 @@ Values within one filter combine with OR. Different filters combine with AND. Fo
 these settings select CO2 observations from EM500 devices in either P or Cc:
 
 ```python
-sensor_types=("EM500-CO2-915M",),
-blocks=("P", "Cc"),
-device_names=(),
-measurements=("device_frmpayload_data_co2",),
+sensor_types = (("EM500-CO2-915M",),)
+blocks = (("P", "Cc"),)
+device_names = ((),)
+measurements = (("device_frmpayload_data_co2",),)
 ```
 
 Copy those settings into `ExportFilters(...)`, keeping the `start` and `stop` arguments. To
@@ -90,7 +90,7 @@ device-selection filters. Otherwise, that device must match all selected metadat
 select CO2 and temperature together, use:
 
 ```python
-measurements=("device_frmpayload_data_co2", "device_frmpayload_data_temperature"),
+measurements = (("device_frmpayload_data_co2", "device_frmpayload_data_temperature"),)
 ```
 
 Measurement names depend on the sensor family. The catalog lists devices, types, and blocks,

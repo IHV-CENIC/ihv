@@ -35,7 +35,8 @@ old row labels with a sequential counter.
 ```python
 # Catalog counts describe devices, not observations or reporting frequency.
 counts_by_block = catalog.groupby(
-    ["block", "sensor_type"], dropna=False,
+    ["block", "sensor_type"],
+    dropna=False,
 ).agg(devices=("device_name", "nunique"))
 display(counts_by_block.sort_values("devices", ascending=False))
 
@@ -82,11 +83,19 @@ if co2_candidates.duplicated(subset=["time", "device_name"]).any():
     print("Inspect repeated time/device keys before pivoting this raw preview.")
 else:
     co2_wide = co2_candidates.pivot(
-        index="time", columns="device_name", values="co2_numeric",
+        index="time",
+        columns="device_name",
+        values="co2_numeric",
     ).sort_index()
     display(co2_wide)
-    co2_long = co2_wide.rename_axis("time").reset_index().melt(
-        id_vars="time", var_name="device_name", value_name="co2_numeric",
+    co2_long = (
+        co2_wide.rename_axis("time")
+        .reset_index()
+        .melt(
+            id_vars="time",
+            var_name="device_name",
+            value_name="co2_numeric",
+        )
     )
     display(co2_long.head(20))
 ```

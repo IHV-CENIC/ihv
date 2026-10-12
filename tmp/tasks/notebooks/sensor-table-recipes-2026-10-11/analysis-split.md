@@ -13,9 +13,11 @@ tables and do not change the source CSV.
 import pandas as pd
 
 # A small example works without reading the CSV or running preparation.
-response_example = pd.DataFrame({
-    "response": ["-9.9 16.6", "-10.7 17.", "-510.6 26", "0.0 14.0"],
-})
+response_example = pd.DataFrame(
+    {
+        "response": ["-9.9 16.6", "-10.7 17.", "-510.6 26", "0.0 14.0"],
+    }
+)
 # Split once on whitespace. expand=True produces two table columns.
 fields = response_example["response"].str.split(n=1, expand=True)
 fields = fields.reindex(columns=[0, 1])  # Keep two columns even for a one-field input.
@@ -93,13 +95,22 @@ the matric channel directly, keeping the second field in its own column if neede
 display(metadata.loc[metadata.channel.eq("matric_potential_kpa")])
 
 device = "SDI-12-LS-US915-5"
-separate_hourly = hourly.loc[:, [
-    device + "::matric_potential_kpa",
-    device + "::temperature_second_field_raw",
-]].rename(columns={
-    device + "::matric_potential_kpa": "matric_kpa",
-    device + "::temperature_second_field_raw": "temperature_field",
-}).copy()
+separate_hourly = (
+    hourly.loc[
+        :,
+        [
+            device + "::matric_potential_kpa",
+            device + "::temperature_second_field_raw",
+        ],
+    ]
+    .rename(
+        columns={
+            device + "::matric_potential_kpa": "matric_kpa",
+            device + "::temperature_second_field_raw": "temperature_field",
+        }
+    )
+    .copy()
+)
 display(separate_hourly.head(20))
 
 # Keep only matric for downstream comparisons. Temperature availability has no effect.

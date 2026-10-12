@@ -18,8 +18,8 @@
   checkpoint.
 
 - Add matric/temperature column-splitting examples to both sensor notebooks and saved Hub
-  copies. Show separate numeric fields and matric-only selection from cached hourly tables.
-  See the [record](tmp/tasks/notebooks/sensor-table-recipes-2026-10-11.md).
+  copies. Show separate numeric fields and matric-only selection from cached hourly tables. See
+  the [record](tmp/tasks/notebooks/sensor-table-recipes-2026-10-11.md).
 
 - Complete Central coordinated CVAT recovery for the retained nine-task point. Private bundle
   and cloud readback, PostgreSQL 18.6 replay, all 414 frames, annotations, a disposable write,
@@ -63,9 +63,9 @@
   application recovery open. See the
   [record](tmp/tasks/storage/map-sequence-complete-recovery-2026-10-11.md).
 
-- Add optional data-cleaning and table-manipulation tutorials to both sensor notebooks.
-  Explain quality checks, missing values, repeated keys, filters, grouping, joins, reshaping,
-  and derived outputs. Update both saved Hub copies. See the
+- Add optional data-cleaning and table-manipulation tutorials to both sensor notebooks. Explain
+  quality checks, missing values, repeated keys, filters, grouping, joins, reshaping, and
+  derived outputs. Update both saved Hub copies. See the
   [record](tmp/tasks/notebooks/sensor-table-recipes-2026-10-11.md).
 
 - Qualify complete Map source verification and retain the encrypted 107-table backup in East.

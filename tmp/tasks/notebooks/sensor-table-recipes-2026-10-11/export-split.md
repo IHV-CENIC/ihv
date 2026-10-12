@@ -13,9 +13,11 @@ tables and do not change the source CSV.
 import pandas as pd
 
 # A small example works without reading the CSV or running preparation.
-response_example = pd.DataFrame({
-    "response": ["-9.9 16.6", "-10.7 17.", "-510.6 26", "0.0 14.0"],
-})
+response_example = pd.DataFrame(
+    {
+        "response": ["-9.9 16.6", "-10.7 17.", "-510.6 26", "0.0 14.0"],
+    }
+)
 # Split once on whitespace. expand=True produces two table columns.
 fields = response_example["response"].str.split(n=1, expand=True)
 fields = fields.reindex(columns=[0, 1])  # Keep two columns even for a one-field input.
@@ -43,9 +45,12 @@ to inspect any chosen matric logger across the saved CSV.
 preview_for_split = result.preview.copy()
 response_preview = preview_for_split.loc[
     preview_for_split["device_name"].astype("string").str.startswith("SDI-12-", na=False)
-    & preview_for_split["measurement"].isin([
-        "device_frmpayload_data_data_sum", "device_frmpayload_data_datas_sum",
-    ]),
+    & preview_for_split["measurement"].isin(
+        [
+            "device_frmpayload_data_data_sum",
+            "device_frmpayload_data_datas_sum",
+        ]
+    ),
     ["timestamp", "device_name", "measurement", "value"],
 ].copy()
 ```
