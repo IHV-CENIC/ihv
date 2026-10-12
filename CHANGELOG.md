@@ -17,6 +17,10 @@
   Verify 158.20 GB of East report bodies and start one bounded continuation from that
   checkpoint.
 
+- Add matric/temperature column-splitting examples to both sensor notebooks and saved Hub
+  copies. Show separate numeric fields and matric-only selection from cached hourly tables.
+  See the [record](tmp/tasks/notebooks/sensor-table-recipes-2026-10-11.md).
+
 - Complete Central coordinated CVAT recovery for the retained nine-task point. Private bundle
   and cloud readback, PostgreSQL 18.6 replay, all 414 frames, annotations, a disposable write,
   and dataset export pass. Extend the existing guarded publisher to Central. Keep the first
@@ -59,6 +63,11 @@
   application recovery open. See the
   [record](tmp/tasks/storage/map-sequence-complete-recovery-2026-10-11.md).
 
+- Add optional data-cleaning and table-manipulation tutorials to both sensor notebooks.
+  Explain quality checks, missing values, repeated keys, filters, grouping, joins, reshaping,
+  and derived outputs. Update both saved Hub copies. See the
+  [record](tmp/tasks/notebooks/sensor-table-recipes-2026-10-11.md).
+
 - Qualify complete Map source verification and retain the encrypted 107-table backup in East.
   Verify every retained artifact and complete restore catalog parity. Keep destination data and
   consumer checks open after identifying 16 missing sequence values. Remove all seven stopped
@@ -71,6 +80,14 @@
   workers and schedules. Update daily capture identity and include identity sequences in its
   fingerprint. See the
   [upgrade record](tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md).
+
+- Add tool overviews to the sensor analysis and export notebooks. Explain library roles, data
+  flow, memory use, and file formats. Update both Hub copies while preserving code and saved
+  state. See the [record](tmp/tasks/notebooks/sensor-notebook-tools-2026-10-11.md).
+
+- Add code comments and command explanations throughout the sensor export notebook. Clarify
+  progress, output files, and the seven-day discovery limit. Preserve the saved Hub settings
+  and outputs. See the [record](tmp/tasks/notebooks/sensor-export-explanations-2026-10-11.md).
 
 - Add comments and command explanations throughout the sensor analysis notebook. Update the
   saved Hub copy while preserving its CSV choice and results. See the

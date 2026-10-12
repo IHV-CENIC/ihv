@@ -198,16 +198,6 @@ current service blocker.
   [CVAT replication](storage/cvat-postgres-regional-replication.md) and the
   [monitoring closeout](tmp/tasks/storage/recovery/cvat-monitoring-closeout-2026-10-10.md).
 
-- [x] Update CVAT PostgreSQL patch releases and assess a PostgreSQL 18 migration after sensor
-      and Dagster stabilization. Production now runs PostgreSQL 18.6 with pgAudit 18.0. Fresh
-      East and Pacific physical copies match all 69 tables, 64 sequences, roles, owners, and
-      grants. Production application reads, password access, verified TLS, and standby write
-      rejection pass. All 52 original claims remain unchanged. Daily capture uses the new
-      source identity and includes identity sequences. The retained PostgreSQL 15 directory and
-      hibernated copies remain preserved. Sustained outage and coordinated promotion belong to
-      the separate recovery tasks. See the
-      [upgrade record](tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md).
-
 ### Notebook Tasks
 
 ### Maintenance Tasks
@@ -231,27 +221,6 @@ current service blocker.
       notebook restart before removing this profile exclusion. Preserve all existing registry
       memberships. See the
       [response failure record](k8s/monitoring/incidents/2026-10-07-notebook-hub-response.md).
-
-- [x] Qualify complete recovery of the shared Map PostgreSQL database.
-  - [x] Verify all 107 stored tables, including 24 PgSTAC tables, through bounded snapshot
-        readers. Preserve the maintained fingerprint format and all duplicate rows.
-  - [x] Retain the encrypted 107-table logical backup in East. Verify its exact private
-        version, full ciphertext, decryption, and all 125 manifest artifacts.
-  - [x] Capture all 42 sequence values, including the 16 Tiger values omitted by the native
-        dump. Qualify explicit destination state replay and retain the new complete backup.
-  - [x] Verify isolated destination parity and consumer checks. All 107 table digests, all 42
-        sequence states, catalogs, roles, settings, large objects, and native Map, STAC,
-        Dagster, authentication, and archived-data reads pass. All 126 backup artifacts and
-        private terminal evidence pass independent exact-version readback and decryption.
-  - [x] Finish native terminal qualification. The corrected fifth restore completes with all
-        four containers at exit zero. Independent evidence readback and decryption, guarded
-        STAC shutdown, clean database stop, and source-preservation checks pass. All temporary
-        fixtures are absent. Production, all 56 claims, and both source Services remain
-        unchanged. See the
-        [sequence recovery record](tmp/tasks/storage/map-sequence-complete-recovery-2026-10-11.md)
-        and
-        [earlier recovery record](tmp/tasks/storage/map-complete-parallel-recovery-2026-10-11.md).
-        Keep regional promotion and writer fencing in the existing regional failover task.
 
 ### Cleanup and Recovery
 
