@@ -2,6 +2,12 @@
 
 ## 2026-10-12
 
+- Close Map/ThingsBoard and TimescaleDB regional recovery under the revised acceptance scope.
+  Correct stale Map backup guidance using the qualified 107-table, 42-sequence restore. Close
+  the GPU05 notebook investigation by disposition and retain its scoped exclusion. Preserve
+  actual promotion and node-reuse checks without new drills or outage diagnosis. See the
+  [closeout](tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md).
+
 - Close CVAT database regional copies and ChirpStack regional recovery under the user's revised
   acceptance scope. Retain qualified replication, restore, upgrade, backup, and monitoring
   evidence. Remove drill, continuity, and natural aged-pruning proof requirements without

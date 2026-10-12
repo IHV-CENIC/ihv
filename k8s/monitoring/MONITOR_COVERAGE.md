@@ -199,8 +199,12 @@ per region, and volume statistics. The deployed `timescaledb-alerts.yaml` has te
 inactive evaluations. The rules cover missing targets or metrics, role mismatch, competing
 writers, stopped streaming, paused replay, replay byte lag, timeline mismatch, and missing or
 low volume space. Thirty focused PromQL checks previously passed. Notification delivery and an
-actual regional outage remain untested. Defer added SQL monitoring until core recovery passes.
-See the
+actual regional outage remain untested. The user's October 12 acceptance closes the regional
+recovery task without those exercises. Existing monitoring stays active. Manual TLS, slot, and
+replay checks remain required for actual recovery. No new drill or notification test is
+required for closeout. See the
+[acceptance record](../../tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md)
+and the
 [verification record](../../tmp/tasks/storage/recovery/task-status-verification-2026-10-09.md).
 
 See the

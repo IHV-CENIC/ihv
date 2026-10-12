@@ -67,51 +67,6 @@ investigations with evidence and reopening criteria. Keep retirement and inactiv
 resources in Cleanup and Recovery. Return an investigation to Priority Tasks if it identifies a
 current service blocker.
 
-<!-- working-on: Finish Map and ThingsBoard native PostgreSQL production recovery. -->
-
-- [/] Finish Map and ThingsBoard native PostgreSQL production recovery. The October 7 isolated
-  fixtures pass replay, extended-outage catch-up, expired-history reseeding, credential
-  rotation, East promotion, and West return. Production promotion and application routing
-  remain unqualified. The five retained SE01 metadata deliveries now pass exact source-value
-  readback and audited settlement. The expired verifier key is replaced through the owner-only
-  archive environment. Replay resumes successful deliveries. Nine other Compose containers
-  remain intact. The wider backlog and complete ingestion health remain separate gates. See
-  [delivery closeout](tmp/tasks/sensors/chirpstack/thingsboard-verifier-deliveries-2026-10-11.md).
-  The [history check](tmp/tasks/sensors/chirpstack/dragino-history-disposition-2026-10-11.md)
-  proves candidate retention and renderer guards, not complete ingestion health. Prove
-  exclusive writer fencing, current-data parity, bounded retention, recovery through a healthy
-  East or Pacific copy, and return before switching clients. Keep TimescaleDB extension
-  recovery in the separate TimescaleDB task. Keep CVAT, object-copy, legacy-history, and
-  complete Map database restore gates in their own tasks. Preserve SouthEast claims and
-  `thingsboard-postgres-east-expiry-drill`. Its stalled storage paths remain unqualified. Do
-  not generate production WAL to repeat those failures. Reopen that path only for a concrete
-  storage change or required use. Preserve hardware constraints, node exclusions, and
-  independent regional placement. See the
-  [isolated proof](tmp/tasks/storage/thingsboard-isolated-recovery-2026-10-07.md),
-  [Map replication](storage/map-postgis-regional-replication.md), and
-  [ThingsBoard replication](storage/thingsboard-regional-postgres.md).
-
-- [ ] Prove production TimescaleDB promotion, reseeding, and return. West, East, and Pacific
-      copies passed TLS, read-only replica checks, replay, and sampled parity. The Pacific
-      replica's Patroni metrics endpoint is healthy. The Pacific metrics Service is deployed.
-      Prometheus has fresh target, role, streaming, and volume series. The three-region alert
-      candidate passed 30 PromQL checks. All ten expressions evaluated empty before the rule
-      was created. Prometheus loaded all ten alerts and evaluated them as healthy and inactive.
-      Notification delivery and a real regional outage remain open. Short East link-outage
-      recovery and an isolated expired-WAL reseed passed. Remaining: extended outages,
-      production reseeding, coordinated promotion, and return to West. Verify compatible
-      binaries, independent storage, authenticated TLS, parity, and catch-up. Preserve West
-      writes, database identities, claims, and bounded source retention. Production uses 128
-      MiB retained WAL and a 4 GiB slot bound. The completed disposable test used 16 MiB and 64
-      MiB respectively. Do not apply those fixture settings to production. Evidence:
-      `/tmp/ihv-timescale-recovery-20260916/` and `/tmp/ihv-timescale-pacific-20260916/`. An
-      isolated September 30 fixture passed West-to-East promotion, continued East writes during
-      a three-minute West mirror outage, catch-up on the same West claim, and return through a
-      fresh West claim. It caught a promoted-standby password mismatch and verified its repair
-      through TLS Services. See the
-      [handoff drill](tmp/tasks/storage/timescaledb-handoff-drill-2026-09-30.md). Production
-      promotion, application routing, and unreachable-writer fencing remain open.
-
 - [/] Prove Qdrant and MCP recovery routing through East and return to West. Restore a verified
   East snapshot, fence the West writer before routing reads or index writes to East, and
   measure recovery. Reconcile writes or reseed West before returning traffic. Preserve both
@@ -152,15 +107,6 @@ current service blocker.
       ownership before any activation. Do not reactivate the historical approval or infer H4
       completion from its public object. See the
       [reconciliation record](tmp/tasks/storage/recovery/odm-catalog-reconciliation-2026-10-07.md).
-
-- [ ] Qualify normal-size notebook Hub responses on `nautilus-it-gpu05.fullerton.edu` before
-      October 12. YOLO and SAM3 now have a scoped registry exclusion. Default authenticated
-      responses time out twice, while the same 1,698-byte response passes twice with TCP
-      MSS 536. Small health and 404-byte responses pass. Compare the same authenticated request
-      with a healthy control and inspect the network path. Require a fresh authenticated
-      notebook restart before removing this profile exclusion. Preserve all existing registry
-      memberships. See the
-      [response failure record](k8s/monitoring/incidents/2026-10-07-notebook-hub-response.md).
 
 ### Cleanup and Recovery
 

@@ -427,6 +427,29 @@ storage outage. Their West equivalents remain enabled and have successful runs. 
 Central schedules until storage recovery is verified. Existing Central claims and completed
 evidence remain intact. Suspension is not proof of Central recovery.
 
+## TimescaleDB regional recovery acceptance
+
+The regional recovery task closes under the user's October 12 acceptance scope. West, East, and
+Pacific copies qualify authenticated TLS, read-only rejection, replay, sampled parity, and
+bounded source retention. Three-region monitoring and all ten alert evaluations qualify.
+Isolated expired-history reseeding and regional handoff also pass. Production outage, reseed,
+promotion, return, and routing drills are omitted requirements, not passed tests. Notification
+delivery remains untested. No new notification test or drill is required for this acceptance.
+See the
+[closeout](../../../tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md)
+and the [isolated handoff](../../../tmp/tasks/storage/timescaledb-handoff-drill-2026-09-30.md).
+
+Keep West as the production writer. Before a real promotion, verify shutdown or storage
+isolation of the old writer. Keep the recovery copy read-only.
+
+Establish exclusive writer ownership before promotion. Verify current data, compatible
+binaries, extension state, credentials, TLS, replay, and retention before routing clients.
+Reconcile later writes or reseed onto a new claim before returning traffic. Preserve all source
+claims and existing monitoring.
+
+Production retains 128 MiB WAL and a 4 GiB slot bound. The smaller fixture settings remain
+fixture-only. The dated implementation sections below retain their original results and limits.
+
 ## TimescaleDB regional TLS preparation
 
 `timescaledb-certificates.yaml` prepares a namespace-owned CA and a server certificate for the
@@ -650,9 +673,9 @@ alerts as healthy and inactive. Notification delivery and an actual regional out
 untested.
 
 Patroni does not expose source-slot invalidation, per-slot retained bytes, or the receiver TLS
-policy in these metrics. Defer added SQL monitoring until core recovery works. Keep explicit
-TLS, slot, and replay checks in each recovery procedure. Never treat these alerts as proof that
-promotion or reseeding is safe.
+policy in these metrics. Keep explicit TLS, slot, and replay checks in each actual recovery
+procedure. Added SQL monitoring is outside this acceptance. Never treat these alerts as proof
+that promotion or reseeding is safe.
 
 ### Short East replication-link interruption
 

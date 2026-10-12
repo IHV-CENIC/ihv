@@ -1,5 +1,13 @@
 # Notebook Hub response failure, October 7, 2026
 
+The user closes this investigation by disposition on October 12. The existing YOLO and SAM3
+profile exclusion stays in place. No further network diagnosis or periodic retry is required
+for task closeout. The response fault remains unproved as repaired. Reopen only for required
+node reuse or new workload impact. Before removing the exclusion, verify normal-size
+authenticated Hub responses and a fresh notebook restart on this node. See the
+[closeout](../../../tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md).
+The October 7 observations below retain their original outcomes.
+
 The SAM3 restart on `nautilus-it-gpu05.fullerton.edu` passes CUDA, package checks, West
 read-only mounts, and home persistence. The authenticated single-user API returns HTTP 500
 after its 20-second Hub API timeout. The same check fails twice. The Hub logs the matching
@@ -23,10 +31,12 @@ and SAM3 notebook profiles. Existing workload exclusions retain their scope. Bot
 branches keep West placement and the image's compute-capability requirement. No global node
 exclusion, reduced resource request, or application TCP workaround is added.
 
-Review by October 12. Qualify normal-size authenticated Hub responses and a fresh notebook
-restart on the original node before removing this new profile exclusion. Compare the same
-request with a healthy control. Keep the exclusion if small health requests pass but the
-authenticated response still fails. Physical network repair remains outside tenant control.
+The October 12 disposition closes the active review task while retaining the scoped exclusion.
+Before removing the exclusion for required node reuse, verify normal-size authenticated Hub
+responses and a fresh notebook restart. Compare the same request with a healthy control. Keep
+the exclusion if small health requests pass but the authenticated response still fails.
+Existing registry memberships and operational node-review controls remain unchanged. Physical
+network repair remains outside tenant control.
 
 Private evidence is in `tmp/west-file-acceptance-20261007/`, including the two single-user API
 failures, Hub and server logs, Service and direct-Pod controls, both MSS comparisons,

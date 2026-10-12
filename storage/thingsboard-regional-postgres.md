@@ -1,13 +1,21 @@
 # ThingsBoard regional PostgreSQL replicas
 
-Current hold: keep SouthEast expiration drills paused. Preserve its production claims and
-`thingsboard-postgres-east-expiry-drill`. Do not generate production WAL to retest the failed
-paths. The October 7 work uses separate fixture databases. The dated sections below retain
-historical attempts. See the
-[current isolated record](../tmp/tasks/storage/thingsboard-isolated-recovery-2026-10-07.md).
+The Map/ThingsBoard regional recovery task closes under the user's October 12 acceptance scope.
+Regional replication and the October 7 isolated recovery results qualify. Production promotion,
+outage, and application routing drills are omitted requirements, not passed tests. No
+replacement drill or natural-proof task is required. See the
+[acceptance closeout](../tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md).
 
-Deployed and initial replication verified on September 14, 2026. A short mirror-outage drill
-passed. Full failover tests remain pending.
+A real promotion must verify exclusive writer ownership, current data, credentials, replay, and
+bounded retention before routing clients. Keep a copy read-only. Verify old-writer shutdown or
+storage isolation before promotion. Keep SouthEast expiration drills paused. Preserve its
+production claims and `thingsboard-postgres-east-expiry-drill`. Do not generate production WAL
+to retest the failed paths.
+
+This closeout does not claim a repaired SouthEast path. Use qualified healthy copies for
+recovery. Reopen the held path only for a concrete storage change or required use. The dated
+sections below retain historical attempts. See the
+[isolated record](../tmp/tasks/storage/thingsboard-isolated-recovery-2026-10-07.md).
 
 The existing `thingsboard-native-postgres` cluster remains the primary. Its three instances
 select Nautilus `us-west` compute and keep their existing West RBD volumes. Local synchronous

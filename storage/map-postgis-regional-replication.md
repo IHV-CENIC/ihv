@@ -8,9 +8,17 @@ shutdown remains unknown. Native `map-postgis` remains scaled to zero with its f
 See the [cutover record](../tmp/tasks/storage/map-postgis-controlled-cutover.md) and
 [extension rehearsal](../tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md).
 
+The Map/ThingsBoard regional recovery task closes under the user's October 12 acceptance scope.
+Qualified regional copies and isolated recovery remain the accepted result. Production
+promotion and routing drills are omitted, not passed. A real promotion must verify exclusive
+writer ownership, current data, credentials, replay, and retention before changing client
+routes. If the old writer's stop or storage isolation is unknown, keep the recovery copy
+read-only. Preserve the separate legacy quarantine and history requirements. See the
+[acceptance closeout](../tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md).
+
 This database also contains Dagster state and archived ChirpStack records. Preserve every
-schema and database in physical copies. The sections below are a chronological implementation
-record; their deployment states describe those earlier stages.
+schema and database in physical copies. The dated sections below retain implementation history.
+Their deployment states describe those earlier stages.
 
 ## Image compatibility
 
@@ -28,8 +36,8 @@ migration updates core, topology, and Tiger SQL definitions to 3.6.4 in `ihv-cen
 All 80 source spatial and catalog tables retain their complete digests. Existing function
 owners and grants, schema and table permissions, database settings, and locale remain
 unchanged. Native STAC, spatial, Dagster, and archive reads pass. The encrypted backup uses the
-existing recovery identity and versioned private East storage. Complete shared-database
-recovery remains open. See the
+existing recovery identity and versioned private East storage. The later complete logical
+recovery also qualifies, as described below. See the
 [upgrade record](../tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md). Do not
 silently run `ALTER EXTENSION UPDATE` during replication bootstrap.
 
@@ -47,13 +55,19 @@ unfiltered extension-table rows in addition to the normal dump. Compare full sou
 fingerprints from the exported snapshot with the restored data. An affected-scope PostGIS
 restore does not qualify this gate.
 
-The bounded
-[logical capture record](../tmp/tasks/storage/map-complete-logical-recovery-2026-10-10.md)
-records the terminal native attempt and its remaining acceptance. The directory dump finishes,
-but row verification times out before encryption or East publication. No complete backup
-qualifies. Hold another capture until the verification method changes. Use existing namespace
-Secrets and include all 107 stored tables. Complete restore remains unqualified. Regional
-promotion and writer fencing remain separate.
+The October 11
+[complete recovery record](../tmp/tasks/storage/map-sequence-complete-recovery-2026-10-11.md)
+qualifies the retained encrypted backup and final native restore. Full private East readback
+and decryption pass. All 107 stored tables, including 24 PgSTAC tables, retain their full
+counts and digests. All 42 sequence states, catalogs, owners, grants, settings, role passwords,
+and large objects match. Native Map, STAC, authentication, Dagster, and archived ChirpStack
+checks pass. All four restore containers exit zero and stop cleanly. Temporary fixtures are
+absent. This qualifies the retained snapshot, not all later writes.
+
+The [earlier capture](../tmp/tasks/storage/map-complete-logical-recovery-2026-10-10.md) keeps
+its timeout outcome. No unchanged retry is required. Existing namespace Secrets and the
+recovery identity remain in use. A real promotion still requires current-data and exclusive
+writer checks before routing clients.
 
 ## TLS prerequisites
 
