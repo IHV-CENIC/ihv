@@ -2,6 +2,10 @@
 
 ## 2026-10-11
 
+- Complete East report readback for all 70,221 frozen versions, 194.25 GB, and all 14 captured
+  older versions. Verify the complete retained proof, preserve all source claims, and remove
+  both completed readers. Keep Central completion and update scheduling open.
+
 - Format retained sensor notebook task documents and add headings to standalone excerpts.
   Preserve all notebook code, saved outputs, prose, and Python example syntax trees.
 

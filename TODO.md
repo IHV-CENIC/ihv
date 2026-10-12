@@ -171,21 +171,18 @@ current service blocker.
   [key qualification](tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md), and
   [retention qualification](tmp/tasks/storage/recovery/chirpstack-pruner-natural-qualified-2026-10-10.md).
 
-- [/] Copy the remaining Dagster S3 report prefix to Central and East. Initial East copy parity
-  is qualified for the frozen 70,221 objects and 194,249,053,121 bytes. Central remains held
-  after terminal multipart HTTP 403 failures. The changed East range reader retains
-  exact-version checkpoints and stops after bounded transport attempts. Its original container
-  exits 1 at 02:01:47 UTC on October 12 after the fixed deadline. Independent checkpoint
-  readback verifies 22,113 reports and 158,202,072,527 bytes. One continuation skips those
-  bodies and targets 48,108 reports and 36,046,980,594 bytes. Job UID
-  `76d602ce-7f3b-483d-b80a-eace502002b3` has a verified native start and independently loaded
-  seed. Its fixed three-hour limit and zero retries remain intact. Inspect this same Job after
-  other work. Do not retry because observation times out. Remaining: complete destination-only
-  body coverage, all retained report-version reads, Central completion, and a sustainable
-  update schedule. See the
+- [/] Copy the remaining Dagster S3 report prefix to Central and East. East now qualifies
+  complete destination-only readback of all 70,221 frozen current versions and 194,249,053,121
+  bytes. All 14 captured older versions also pass complete body reads and hashes. Independent
+  proof readback verifies every row, version, hash, and retained seed. Both readers exit zero
+  without a restart. Their Jobs, Pods, and unused ConfigMaps are absent after normal guarded
+  cleanup. All 56 original namespace claims match. The original deadline failure remains
+  recorded. Remaining: Central completion after its retained multipart HTTP 403 failures,
+  current West parity, and a sustainable update schedule. No further East frozen-body scan is
+  needed. Preserve report versions, credentials, production routes, and schedules. See the
+  [East completion](tmp/tasks/storage/regional-s3-report-east-complete-readback-2026-10-11.md),
   [continuation record](tmp/tasks/storage/regional-s3-report-remaining-readback-2026-10-11.md),
-  [range reader](tmp/tasks/storage/regional-s3-report-range-readback-2026-10-11.md), and
-  [initial East copy](tmp/tasks/storage/regional-s3-report-batches-2026-10-10.md).
+  and [initial East copy](tmp/tasks/storage/regional-s3-report-batches-2026-10-10.md).
 
 - [/] Add independent regional copies for the active CVAT database. West source TLS and
   independent East/Pacific PostgreSQL 18.6 copies pass complete parity, authenticated access,
