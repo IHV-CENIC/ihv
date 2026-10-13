@@ -237,7 +237,7 @@ def test_range_transport_retries_have_a_fixed_bound(monkeypatch, error):
 
     with pytest.raises(type(error)):
         reader.read_version(SimpleNamespace(get_object=get_object), row(), lambda: None)
-    assert len(calls) == reader.RANGE_ATTEMPTS == 3
+    assert len(calls) == reader.BODY_READ_ATTEMPTS == 3
     assert all(c["Range"] == "bytes=0-3" for c in calls)
 
 
@@ -838,3 +838,87 @@ def test_resumable_worker_retains_failure_progress_and_skips_only_verified_reads
     assert len(inventories) == 1
     assert set(older_reads) == set(reader._older_sample(frozen["older"])) - prior_older
     assert result["blockedWestRequests"] == 1 and result["wholeMigrationComplete"] is False
+
+
+def test_small_reports_use_bounded_parallel_reads(tmp_path):
+    """Keep sixteen slow requests in flight while retaining all complete body proofs."""
+    import threading
+
+    names = [f"small-{i}.json" for i in range(32)]
+    current = {name: row(name) for name in names}
+    barrier = threading.Barrier(16, timeout=2)
+    lock = threading.Lock()
+    active = peak = 0
+
+    def get_object(**kwargs):
+        nonlocal active, peak
+        name = kwargs["Key"].removeprefix(reader.REPORT_PREFIX)
+        assert kwargs["VersionId"] == current[name]["versionId"]
+        with lock:
+            active += 1
+            peak = max(peak, active)
+        try:
+            barrier.wait()
+            return {
+                "VersionId": "current",
+                "ContentLength": 6,
+                "ETag": current[name]["etag"],
+                "Body": BytesIO(b"sample"),
+            }
+        finally:
+            with lock:
+                active -= 1
+
+    proof = tmp_path / "proof.jsonl"
+    total = reader.read_current_set(
+        SimpleNamespace(get_object=get_object),
+        names,
+        current,
+        proof,
+        lambda: None,
+        lambda _size: None,
+        lambda: None,
+    )
+    retained = [json.loads(line) for line in proof.read_text().splitlines()]
+    assert total == 32 * 6 and peak == 16
+    assert {r["name"] for r in retained} == set(names)
+    assert all(r["sha256"] == hashlib.sha256(b"sample").hexdigest() for r in retained)
+
+
+@pytest.mark.parametrize("fault", ["request", "partial-body"])
+def test_small_transport_fault_retries_without_hashing_partial_bytes(fault):
+    """A short exact version uses bounded retries and discards an interrupted prefix."""
+    calls = []
+
+    class BrokenBody(BytesIO):
+        def read(self, size=-1):
+            if self.tell():
+                raise ReadTimeoutError(endpoint_url="https://example.invalid", error="timeout")
+            return super().read(3)
+
+    def get_object(**kwargs):
+        calls.append(kwargs)
+        if len(calls) == 1 and fault == "request":
+            raise ReadTimeoutError(endpoint_url="https://example.invalid", error="timeout")
+        return {
+            "VersionId": "current",
+            "ContentLength": 6,
+            "ETag": row()["etag"],
+            "Body": BrokenBody(b"sample") if len(calls) == 1 else BytesIO(b"sample"),
+        }
+
+    result = reader.read_version(SimpleNamespace(get_object=get_object), row(), lambda: None)
+    assert len(calls) == 2
+    assert result["bytes"] == 6 and result["sha256"] == hashlib.sha256(b"sample").hexdigest()
+
+
+def test_small_transport_fault_has_a_fixed_retry_bound():
+    calls = []
+
+    def get_object(**kwargs):
+        calls.append(kwargs)
+        raise ReadTimeoutError(endpoint_url="https://example.invalid", error="timeout")
+
+    with pytest.raises(ReadTimeoutError):
+        reader.read_version(SimpleNamespace(get_object=get_object), row(), lambda: None)
+    assert len(calls) == 3

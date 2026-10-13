@@ -445,3 +445,11 @@ three hours, or its success metric is missing. Check source access and regional 
 readback. Keep prior versions while resolving a failure. Native restore qualification and
 activation evidence belong in the
 [recovery record](incidents/2026-10-03-alert-audit-recovery.md).
+
+## Retained OOM reasons
+
+The OOM alert uses the native termination timestamp to enforce its 15-minute window. A retained
+last-termination reason alone does not show a recent kill. Pair each reason with its timestamp
+before taking the historical maximum. A later ordinary exit cannot refresh an old OOM, and a
+recent OOM stays visible until its own window expires. The rule retains its namespace, workload
+scope, severity, and time window. A recent kill still triggers the alert.

@@ -196,3 +196,97 @@ def test_kubernetes_annotation_store_rejects_non_cronjob_identity(monkeypatch) -
             resource_type="pod",
             resource_name="ephemeral-pod",
         )
+
+
+def test_large_state_roundtrips_within_the_shared_annotation_budget() -> None:
+    """Keep full alert history when the CronJob also carries deployment annotations."""
+    state = {
+        "version": 1,
+        "resources": {
+            f"alert-{index}": {
+                "status": "failing" if index % 2 else "ok",
+                "last_reason": f"alert {index}: " + "retained native diagnostic " * 50,
+                "last_seen_at": "2026-10-12T22:00:00Z",
+            }
+            for index in range(260)
+        },
+        "prometheus_alert_recovery_candidates": {"pending": "unchanged"},
+    }
+    annotations = {"kubectl.kubernetes.io/last-applied-configuration": "x" * 5400}
+
+    class BudgetClient:
+        def request(self, _path, *, method, payload=None, **_kwargs):
+            if method == "PATCH":
+                proposed = {**annotations, **payload["metadata"]["annotations"]}
+                size = sum(len(k.encode()) + len(v.encode()) for k, v in proposed.items())
+                if size > 262144:
+                    raise k8s_service_account.KubernetesApiError(
+                        method, _path, 422, "metadata.annotations: Too long"
+                    )
+                annotations.update(proposed)
+            return {"metadata": {"annotations": dict(annotations)}}
+
+    store = kubernetes_state.KubernetesAnnotationStateStore(
+        client=BudgetClient(), namespace="nrp-thingsboard", resource_name="email"
+    )
+    store.write(state)
+    assert store.load() == state
+    assert annotations["kubectl.kubernetes.io/last-applied-configuration"] == "x" * 5400
+    assert len(annotations[kubernetes_state.ANNOTATION_KEY].encode()) < 32768
+
+
+@pytest.mark.parametrize("encoded", ["zlib-base64:invalid!", "zlib-base64:eA=="])
+def test_annotation_store_rejects_corrupt_compressed_state(monkeypatch, capsys, encoded):
+    """Reject damaged encodings without accepting a partial alert document."""
+    store = kubernetes_state.KubernetesAnnotationStateStore(
+        client=None, namespace="nrp-thingsboard", resource_name="email"
+    )
+    monkeypatch.setattr(
+        kubernetes_state.KubernetesAnnotationStateStore,
+        "_request",
+        lambda *_args, **_kwargs: {
+            "metadata": {"annotations": {kubernetes_state.ANNOTATION_KEY: encoded}}
+        },
+    )
+    assert store.load() == {"version": 1, "resources": {}}
+    assert "invalid JSON or encoding" in capsys.readouterr().err
+
+
+def test_annotation_store_rejects_state_beyond_reader_limit():
+    """Fail before writing a document the bounded reader cannot recover."""
+    store = kubernetes_state.KubernetesAnnotationStateStore(
+        client=None, namespace="nrp-thingsboard", resource_name="email"
+    )
+    with pytest.raises(ValueError, match="uncompressed size"):
+        store.write({"resources": {"large": "x" * kubernetes_state.MAX_STATE_BYTES}})
+
+
+@pytest.mark.parametrize("damage", ["trailing", "decoded_limit", "invalid_utf8"])
+def test_compressed_reader_rejects_incomplete_or_out_of_budget_documents(
+    monkeypatch, capsys, damage
+):
+    """Keep damaged envelopes from becoming accepted or partially decoded state."""
+    import base64
+    import zlib
+
+    payload = json.dumps({"resources": {"large": "x" * 128}}).encode()
+    if damage == "invalid_utf8":
+        payload = b"\xff"
+    packed = zlib.compress(payload)
+    if damage == "trailing":
+        packed += b"extra"
+    elif damage == "decoded_limit":
+        monkeypatch.setattr(kubernetes_state, "MAX_STATE_BYTES", 64)
+    encoded = kubernetes_state.COMPRESSED_STATE_PREFIX + base64.b64encode(packed).decode()
+    store = kubernetes_state.KubernetesAnnotationStateStore(
+        client=None, namespace="nrp-thingsboard", resource_name="email"
+    )
+    monkeypatch.setattr(
+        kubernetes_state.KubernetesAnnotationStateStore,
+        "_request",
+        lambda *_args, **_kwargs: {
+            "metadata": {"annotations": {kubernetes_state.ANNOTATION_KEY: encoded}}
+        },
+    )
+    assert store.load() == {"version": 1, "resources": {}}
+    assert "invalid JSON or encoding" in capsys.readouterr().err

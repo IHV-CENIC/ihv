@@ -67,3 +67,16 @@ CPU dirt segment matches its healthy control. The A10 Jobs cannot obtain GPU adm
 their native deadlines. The review sets October 17 as the next date, with cause unknown. See
 the [workload review](../../tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.md). The
 updated mounted inputs and exact deadline report pass. The weekly schedule remains unchanged.
+
+The October 12 review retains all 48 due exclusions after bounded native controls. Twenty-nine
+controls pass. Eighteen reach their deadline, and one sandbox never starts its container. These
+results do not qualify the original full workload paths. Each retained record includes its
+prior reason and the new evidence. The next review is October 19. The mounted checker passes
+with zero due records. See the
+[review](../../tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json).
+
+A later October 12 CVAT autoscaler timeout is followed by node self-remediation and
+out-of-service quarantine. Add `k8s-haosu-18.sdsc.optiputer.net` only to the autoscaler
+profile. Subsequent natural runs pass elsewhere. Preserve its other memberships. Ready=True
+alone does not qualify the quarantined node. See the
+[scoped record](../../tmp/tasks/k8s/monitoring/evidence/2026-10-12-cvat-autoscaler-node-quarantine.json).

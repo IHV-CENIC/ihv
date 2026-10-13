@@ -49,7 +49,7 @@ spec:
             - /app/bridge.py
           env:
             - name: INFLUXDB_URL
-              value: http://nrp-thingsboard-influxdb-influxdb2:80
+              value: http://influxdb-proxy:80
             - name: INFLUXDB_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -80,7 +80,7 @@ spec:
               value: "1000"
             - name: MAX_WINDOWS_PER_CYCLE
               value: "40"
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:854f3fd570e479363d1eb9102e857650b0269ab755e4a64f26517ce1a95c94d4
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:9d85d958429d6b6a1578083505828d86bbf19d2b379e45d767168b81f781aa60
           imagePullPolicy: IfNotPresent
           name: bridge
           resources:

@@ -53,6 +53,14 @@ outside this directory.
 - `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec. Run it as
   `PYTHONPATH=mcp/src python3 -m k8s.retry_k8s_job` from the repo root.
 
+### Alert state storage
+
+The Kubernetes annotation backend reads existing JSON state. It stores states larger than 32
+KiB as lossless zlib data with a base64 prefix. Small states retain their JSON format. The
+reader limits decoded state to 4 MiB. Other annotations remain intact. The email runtime uses
+this format to keep its complete transition history within the annotation budget. Use a
+compatible reader for rollback. Do not downgrade the reader while compressed state remains.
+
 ### Job wrappers
 
 `wrap_k8s_job_with_logging.sh`, `run_with_python_failure_logging.py`, and

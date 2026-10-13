@@ -2,6 +2,28 @@
 
 ## 2026-10-12
 
+- Correct the sensor CSV worker-survival test to wait for actual child launch. Hold the real
+  worker until its notebook caller exits, then verify native completion and cache readback.
+  Keep production worker code unchanged.
+
+- Clear stale failed-Job and unused disruption-budget alerts. Correct OOM event timing and
+  review due node exclusions. Complete frozen East readback, repair delayed ChirpStack storage
+  checks, and mitigate CVAT autoscaler placement on a quarantined host. Keep API CPU requests
+  equal to their limits at 2 CPU. Preserve data, cache, exclusion memberships, and alert
+  thresholds. See the [record](tmp/tasks/k8s/alert-reconciliation-2026-10-12.md).
+
+- Recover regional Map copies onto the current database history with retained original claims.
+  Restore verified Influx and Central S3 backups, repair the Mac watchdog data-path check, and
+  preserve complete email state through compressed annotation storage. Keep credentials,
+  thresholds, existing data, and active disruption budgets intact. See the
+  [record](tmp/tasks/k8s/four-service-recovery-2026-10-12.md).
+
+- Resume primary InfluxDB through independent writer-lock verification. Reconcile the bridge's
+  standby-first read route and bound weekly reverse counts into complete six-hour queries.
+  Publish and deploy the corrected runtime image. Restore reverse reconciliation and preserve
+  credentials, probes, original claims, and recovery archives. See the
+  [record](tmp/tasks/sensors/influxdb/primary-health-2026-10-12.md).
+
 - Retry the isolated Flux duplicate-row qualification after authentication recovers. Pod
   admission passes. A backup mount timeout and a changed-node reader deadline prevent
   execution. Remove both readers, controls, and their isolated NetworkPolicy normally. Preserve

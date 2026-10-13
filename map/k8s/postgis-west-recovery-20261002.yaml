@@ -185,6 +185,38 @@ spec:
       sslRootCert:
         name: map-postgis-native-ca
         key: tls.crt
+    - name: map-postgis-east-recovery-20261012
+      connectionParameters:
+        host: map-postgis-east-rw.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: map-postgis-west-recovery-20261002
+      sslKey:
+        name: map-postgis-native-replication
+        key: tls.key
+      sslCert:
+        name: map-postgis-native-replication
+        key: tls.crt
+      sslRootCert:
+        name: map-postgis-native-ca
+        key: tls.crt
+    - name: map-postgis-pacific-recovery-20261012
+      connectionParameters:
+        host: map-postgis-pacific-rw.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: map-postgis-west-recovery-20261002
+      sslKey:
+        name: map-postgis-native-replication
+        key: tls.key
+      sslCert:
+        name: map-postgis-native-replication
+        key: tls.crt
+      sslRootCert:
+        name: map-postgis-native-ca
+        key: tls.crt
     - name: map-postgis-west
       connectionParameters:
         host: map-postgis-west-rw.ihv-cenic.svc

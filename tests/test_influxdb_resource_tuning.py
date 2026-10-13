@@ -40,10 +40,10 @@ def test_influxdb_resource_patches_keep_stateful_headroom() -> None:
         "resources": {
             "requests": {
                 "cpu": "1",
-                "memory": "2Gi",
+                "memory": "3500Mi",
                 "ephemeral-storage": "0",
             },
-            "limits": {"cpu": "1", "memory": "2400Mi", "ephemeral-storage": "10Gi"},
+            "limits": {"cpu": "1", "memory": "4Gi", "ephemeral-storage": "10Gi"},
         },
     }
     assert standby == {

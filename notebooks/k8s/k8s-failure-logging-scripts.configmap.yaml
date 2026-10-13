@@ -2981,10 +2981,12 @@ data:
     from __future__ import annotations
 
     from dataclasses import dataclass
+    import base64
     import json
     import os
     from pathlib import Path
     import sys
+    import zlib
     from typing import Any
 
     from k8s.k8s_failure_alert_state import empty_state
@@ -2996,6 +2998,9 @@ data:
 
 
     ANNOTATION_KEY = "ihv-cenic.org/failure-alert-state"
+    COMPRESSED_STATE_PREFIX = "zlib-base64:"
+    STATE_COMPRESSION_THRESHOLD = 32768
+    MAX_STATE_BYTES = 4 * 1024 * 1024
     KUBERNETES_ANNOTATION_BACKEND = "kubernetes-annotation"
     SERVICE_ACCOUNT_DIRECTORY = Path("/var/run/secrets/kubernetes.io/serviceaccount")
 
@@ -3119,10 +3124,20 @@ data:
             if not raw_state:
                 return empty_state()
             try:
+                if raw_state.startswith(COMPRESSED_STATE_PREFIX):
+                    packed = base64.b64decode(
+                        raw_state[len(COMPRESSED_STATE_PREFIX) :], validate=True
+                    )
+                    decoder = zlib.decompressobj()
+                    unpacked = decoder.decompress(packed, MAX_STATE_BYTES + 1)
+                    if len(unpacked) > MAX_STATE_BYTES or not decoder.eof or decoder.unused_data:
+                        raise ValueError("Compressed alert state is invalid or exceeds its limit")
+                    raw_state = unpacked.decode("utf-8")
                 state = json.loads(raw_state)
-            except json.JSONDecodeError as exc:
+            except (ValueError, zlib.error) as exc:
                 print(
-                    f"WARNING: Kubernetes alert state annotation was invalid JSON: {exc}",
+                    "WARNING: Kubernetes alert state annotation was invalid JSON or encoding: "
+                    f"{exc}",
                     file=sys.stderr,
                 )
                 return empty_state()
@@ -3142,19 +3157,17 @@ data:
                 state: Complete failure-alert state document.
             """
 
+            raw_state = json.dumps(state, separators=(",", ":"), sort_keys=True)
+            raw_bytes = raw_state.encode("utf-8")
+            if len(raw_bytes) > MAX_STATE_BYTES:
+                raise ValueError("Alert state exceeds the supported uncompressed size")
+            if len(raw_bytes) > STATE_COMPRESSION_THRESHOLD:
+                raw_state = COMPRESSED_STATE_PREFIX + base64.b64encode(
+                    zlib.compress(raw_bytes)
+                ).decode("ascii")
             self._request(
                 "PATCH",
-                payload={
-                    "metadata": {
-                        "annotations": {
-                            ANNOTATION_KEY: json.dumps(
-                                state,
-                                separators=(",", ":"),
-                                sort_keys=True,
-                            )
-                        }
-                    }
-                },
+                payload={"metadata": {"annotations": {ANNOTATION_KEY: raw_state}}},
             )
 
 

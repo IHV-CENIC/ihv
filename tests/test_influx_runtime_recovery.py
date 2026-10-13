@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 from types import SimpleNamespace
@@ -292,7 +293,7 @@ def test_watchdog_reports_database_failure(watchdog, monkeypatch):
     assert "database unavailable" in watchdog.problems[0]
 
 
-def test_bridge_and_watchdog_use_primary_and_matching_database_settings():
+def test_bridge_proxy_writes_and_watchdog_keep_primary_and_matching_database_settings():
     import yaml
 
     root = Path(bridge.__file__).parent
@@ -308,11 +309,16 @@ def test_bridge_and_watchdog_use_primary_and_matching_database_settings():
             0
         ]["env"]
     }
+    assert bridge_env["INFLUXDB_URL"]["value"] == "http://influxdb-proxy:80"
     assert (
-        bridge_env["INFLUXDB_URL"]["value"]
-        == watchdog_env["PRIMARY_HOST"]["value"]
-        == "http://nrp-thingsboard-influxdb-influxdb2:80"
+        watchdog_env["PRIMARY_HOST"]["value"] == "http://nrp-thingsboard-influxdb-influxdb2:80"
     )
+    proxy = yaml.safe_load((root.parent / "influx-read-proxy.configmap.yaml").read_text())
+    write_route = re.search(
+        r"location\s*=\s*/api/v2/write\s*\{([^}]+)\}", proxy["data"]["nginx.conf"]
+    )
+    assert write_route
+    assert "proxy_pass http://nrp-thingsboard-influxdb-influxdb2:80;" in write_route.group(1)
     for key in ("POSTGRES_HOST", "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD"):
         assert bridge_env[key] == watchdog_env[key]
 

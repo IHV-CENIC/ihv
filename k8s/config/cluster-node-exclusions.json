@@ -123,7 +123,8 @@
       "nautilus-ext-gpu01.fullerton.edu",
       "hcc-prp-c5038.unl.edu",
       "hcc-chase-shor-c4709.unl.edu",
-      "k8s-haosu-15.sdsc.optiputer.net"
+      "k8s-haosu-15.sdsc.optiputer.net",
+      "k8s-haosu-18.sdsc.optiputer.net"
     ],
     "postgres-backup": ["hcc-nrp-shor-c5930.unl.edu"],
     "purpleair": [
@@ -144,7 +145,7 @@
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
-      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -153,13 +154,14 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
-        "k8s/monitoring/incidents/2026-10-05-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "bak-hpc2.csub.edu": {
-      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -173,26 +175,28 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
-        "k8s/monitoring/incidents/2026-10-05-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "dtn-sp.testbeds.rnp.br": {
-      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
-        "k8s/monitoring/incidents/2026-10-05-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "gpn-cisco1-nautilus.greatplains.net": {
-      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -203,13 +207,14 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "gpn-cisco2-nautilus.greatplains.net": {
-      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -220,13 +225,14 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "gpn-fiona-mizzou-7.rnet.missouri.edu": {
-      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -237,26 +243,28 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "gpu-17.nrp.mghpcc.org": {
-      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe reached its 180-second deadline without startup; scheduler events report insufficient CPU. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "hcc-chase-shor-c4705.unl.edu": {
-      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -267,13 +275,14 @@
         "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
-        "k8s/monitoring/incidents/2026-10-05-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "hcc-nrp-sec-c1109.unl.edu": {
-      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -283,13 +292,14 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "hcc-nrp-shor-c5834.unl.edu": {
-      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -298,26 +308,28 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "hpc-nrp-g1.nmsu.edu": {
-      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe reached its 180-second deadline without startup; scheduler events report insufficient CPU and memory. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "k8s-3090-01.clemson.edu": {
-      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=Unknown. The monitoring-heartbeat probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -326,13 +338,14 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "k8s-3090-01.usd.edu": {
-      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -343,26 +356,28 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
-        "k8s/monitoring/incidents/2026-10-05-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "k8s-a100-01.suncorridor.org": {
-      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "k8s-chase-ci-02.calit2.optiputer.net": {
-      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The build-startup probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
@@ -371,13 +386,14 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
-        "k8s/monitoring/incidents/2026-10-05-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "k8s-chase-ci-05.calit2.optiputer.net": {
-      "reason": "Retain after October 5 review. Ready=Unknown. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=Unknown. The dagster-dependency probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -388,13 +404,14 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
-        "k8s/monitoring/incidents/2026-10-05-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "k8s-haosu-17.sdsc.optiputer.net": {
-      "reason": "Retain after October 5 review. Ready=Unknown. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=Unknown. The build-startup probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
@@ -403,13 +420,14 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
-        "k8s/monitoring/incidents/2026-10-05-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "k8s-haosu-18.sdsc.optiputer.net": {
-      "reason": "Retain after October 5 bounded review. The bounded build-startup probe reached its 180-second deadline without startup; scheduler events report insufficient memory. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain existing build exclusions. Add a scoped CVAT autoscaler exclusion after its five-minute deadline failure. The node then enters self-remediation and out-of-service quarantine. Ready=True does not qualify this host. Preserve the prior bounded review and require a fresh workload control after quarantine clears.",
       "evidence": [
         "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
@@ -418,13 +436,15 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-cvat-autoscaler-node-quarantine.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "k8s-haosu-23.sdsc.optiputer.net": {
-      "reason": "Retain after October 5 bounded review. The bounded build-startup probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The build-startup probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
@@ -433,26 +453,28 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "msu-nrp.aglt2.org": {
-      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "nautilus-ext-gpu01.fullerton.edu": {
-      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
@@ -461,13 +483,14 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-17-west-node-interruption.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
-        "k8s/monitoring/incidents/2026-10-05-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "nautilus-it-gpu05.fullerton.edu": {
-      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits. October 7 notebook authentication fails twice on the path to the current Hub. The same 1698-byte authenticated response passes twice with MSS 536 while default connections time out. Exclude this node only from YOLO and SAM3 notebook profiles pending normal-size response and restart qualification. The physical network cause remains unresolved.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
@@ -475,26 +498,28 @@
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
-        "k8s/monitoring/incidents/2026-10-07-notebook-hub-response.md"
+        "k8s/monitoring/incidents/2026-10-07-notebook-hub-response.md",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-07",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "nautilus-it-gpu06.fullerton.edu": {
-      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe reached its 180-second deadline without startup; scheduler events report insufficient CPU. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "nautilus01.hsrn.nyu.edu": {
-      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -504,13 +529,14 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "nautilus02.hsrn.nyu.edu": {
-      "reason": "Retain after October 5 review. Ready=Unknown. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=Unknown. The monitoring-heartbeat probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -519,26 +545,28 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
-        "k8s/monitoring/incidents/2026-10-05-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "nrp-c11.nysernet.org": {
-      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "nrp-c17.nysernet.org": {
-      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
@@ -546,13 +574,14 @@
         "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "pas.hart2.net.internet2.edu": {
-      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -567,26 +596,28 @@
         "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "pas.loui.net.internet2.edu": {
-      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe reached its 180-second deadline without startup; scheduler events report insufficient CPU. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "pas.pitt.net.internet2.edu": {
-      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -596,26 +627,28 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "ren-gp-argo-01.madren.org": {
-      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe reached its 180-second deadline without startup; scheduler events report insufficient CPU. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "ry-gpu-15.sdsc.optiputer.net": {
-      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -627,13 +660,14 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "ry-gpu-16.sdsc.optiputer.net": {
-      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -644,13 +678,14 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "ucsd-nrp.cern.ch": {
-      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The build-startup probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
         "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
@@ -658,39 +693,42 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
-        "k8s/monitoring/incidents/2026-10-05-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "hcc-nrp-shor-c5930.unl.edu": {
-      "reason": "Retain after October 5 review: a fresh normally scheduled Pod started the pinned PostgreSQL image, mounted the backup claim read-only, and verified the latest 539,933,430-byte natural backup checksum and archive list. This separate-day startup did not reproduce the September 10 pull failure. The Always pull resolved in 21 ms and does not prove a fresh layer download or its cause. Keep this backup exclusion until the original image-pull path is qualified. Review by October 12.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-alert-causes.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-shore-backup-review.md",
-        "k8s/monitoring/incidents/2026-10-05-shore-backup-review.json"
+        "k8s/monitoring/incidents/2026-10-05-shore-backup-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "tusk-ps.sox.net": {
-      "reason": "Retain after October 5 bounded review. The bounded dagster-dependency probe reached its 180-second deadline during image startup; termination was still pending at review. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=absent. The dagster-dependency probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-alert-causes.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "hcc-prp-c5038.unl.edu": {
-      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
@@ -698,13 +736,14 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "hcc-chase-shor-c4709.unl.edu": {
-      "reason": "Retain after October 5 review. Ready=Unknown. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=Unknown. The dagster-dependency probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
@@ -712,13 +751,14 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
-        "k8s/monitoring/incidents/2026-10-05-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "starlightdtn108.scidmz.northwestern.edu": {
-      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
@@ -726,47 +766,51 @@
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "k8s-haosu-15.sdsc.optiputer.net": {
-      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-12-alert-investigation.md",
         "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
-        "k8s/monitoring/incidents/2026-10-05-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "gp-engine.usd.edu": {
-      "reason": "Retain after October 5 bounded review. The bounded postgis-startup probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The postgis-startup probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "map/k8s/postgis-pgstac.yaml",
         "storage/map-postgis-regional-replication.md",
         "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "gpu-01.csusb.edu": {
-      "reason": "Retain after October 5 review. Ready=True. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "sensors/influxdb/runtime/influxdb-snapshot-check-west.yaml",
         "sensors/influxdb/runtime/influxdb-metadata-snapshot.yaml",
         "k8s/monitoring/incidents/2026-09-29-influx-snapshot-mount.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
-        "k8s/monitoring/incidents/2026-10-05-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "hcc-nrp-shor-c5809.unl.edu": {
       "reason": "Retain after October 10 bounded review. The original A10 pilot constraints do not admit the target. The current GPU product label is absent. The zero-retry Job reaches its 480-second deadline without GPU inference. The healthy GPU control also cannot schedule. The original failure cause remains unknown. Review again on October 17.",
@@ -799,16 +843,17 @@
       "review_due": "2026-10-17"
     },
     "nrp-01.laccd.edu": {
-      "reason": "Exclude only alert email and both archive deadman schedules after October 5 runtime failures. The node reports Ready, but 09:02 Pacific sandbox creation and 09:35 sandbox cleanup returned RPC EOF. The 09:35 email init container also ended with exit 255 and Unknown before the email process started. Later schedules succeeded elsewhere. Keep this mitigation until node-side diagnosis and separate-day workload startup qualify these paths.",
+      "reason": "Retain after October 12 bounded review. Ready=Unknown. The monitoring-heartbeat probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/incidents/2026-10-05-admin-assistance.txt",
-        "k8s/monitoring/incidents/2026-10-05-laccd-monitoring-placement.md"
+        "k8s/monitoring/incidents/2026-10-05-laccd-monitoring-placement.md",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "patternlab.calit2.optiputer.net": {
-      "reason": "Retain after October 5 bounded review. The bounded monitoring-heartbeat probe completed with exit zero. The node reports Ready=True. This read-only probe does not qualify all original workload, storage, active-run, build-publication, or alert-delivery paths. Existing profile membership remains unchanged. The linked review preserves prior evidence and limits.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-28-patternlab-start-errors.md",
         "mcp/k8s/reference-ingest-cronjob.yaml",
@@ -816,53 +861,58 @@
         "k8s/monitoring/chirpstack-archive-backup-deadman.yaml",
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "bw6600-01.ts.fresnostate.edu": {
-      "reason": "Retain the West Influx snapshot and full-backup exclusions. The October 4 maintained metadata restore rerun also failed attachment because this node lacks rook-system.cephfs.csi.ceph.com. Exclude this node from the West restore drill and verify a fresh execution elsewhere; preserve West placement and the original backup claim.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "sensors/influxdb/runtime/influxdb-metadata-snapshot.yaml",
         "sensors/influxdb/runtime/influxdb-snapshot-check-west.yaml",
         "k8s/monitoring/incidents/2026-10-02-west-service-recovery.md",
         "sensors/influxdb/full-backup.yaml",
-        "k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md"
+        "k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-04",
-      "review_due": "2026-10-11"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "cph-blade12.humboldt.edu": {
-      "reason": "Retain after October 5 review. Ready=Unknown. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The postgis-startup probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md",
         "map/k8s/postgis-west-recovery-20261002.yaml",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
-        "k8s/monitoring/incidents/2026-10-05-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "cph-blade16.humboldt.edu": {
-      "reason": "Retain after October 5 review. Ready=Unknown. Normal scheduling left the read-only probe Pending with FailedScheduling and no node assignment. Current taints or unavailable node health block qualification. Recheck the original workload paths after the blockers clear. The October 5 record preserves earlier reasons and evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The postgis-startup probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md",
         "map/k8s/postgis-west-recovery-20261002.yaml",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
-        "k8s/monitoring/incidents/2026-10-05-node-review.json"
+        "k8s/monitoring/incidents/2026-10-05-node-review.json",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "nrp-fiona-001.sdmz.amnh.org": {
-      "reason": "Retain for East alert-audit backups after October 5 review. Verified-TLS SQL connections timed out on the original East node through both the Service and direct database Pod address. The same read-only SQL probe and a full encrypted backup passed on an East control node. TCP connects alone passed on both nodes. This establishes node-specific failure evidence, not its network root cause.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The audit-connect probe does not qualify startup or its read-only control. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
       "evidence": [
         "k8s/monitoring/alert-audit-backup.yaml",
-        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md"
+        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
       ],
-      "last_reviewed": "2026-10-05",
-      "review_due": "2026-10-12"
+      "last_reviewed": "2026-10-12",
+      "review_due": "2026-10-19"
     },
     "k8s-chase-ci-07.calit2.optiputer.net": {
       "reason": "October 8 East Dagster verification lost its Pod after NodeNotReady and TaintManagerEviction. The concurrent Map replica join also required a replacement Pod. Exclude only this backup path pending normal-path qualification.",
@@ -901,6 +951,7 @@
     "map/k8s/postgis-pgstac.yaml",
     "map/k8s/postgis-tls-health.yaml",
     "map/k8s/postgis-regional-replicas.yaml",
+    "map/k8s/postgis-regional-recovery-20261012.yaml",
     "map/k8s/postgis-west-replica.yaml",
     "yolo/k8s/cvat-postgres-tls-health.yaml",
     "yolo/k8s/cvat-postgres-regional-replicas.yaml",

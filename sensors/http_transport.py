@@ -37,7 +37,7 @@ def open_http_response(
     *,
     method: Literal["GET", "POST"],
     headers: Mapping[str, str],
-    timeout_seconds: int,
+    timeout_seconds: float,
     payload: bytes | None = None,
 ) -> Iterator[Any]:
     """Open one bounded HTTP response stream through the canonical request executor.
@@ -70,7 +70,7 @@ def get_json(
     url: str,
     *,
     headers: Mapping[str, str],
-    timeout_seconds: int,
+    timeout_seconds: float,
     allow_empty: bool = False,
 ) -> Any:
     """Fetch and decode one JSON document.
@@ -168,7 +168,7 @@ def _get_bytes(
     url: str,
     *,
     headers: Mapping[str, str],
-    timeout_seconds: int,
+    timeout_seconds: float,
 ) -> bytes:
     """Execute one GET and return its complete response body.
 

@@ -18,8 +18,8 @@ def test_metrics_discovery_follows_both_clusters():
     services = [d for d in documents if d["kind"] == "Service"]
     monitor = next(d for d in documents if d["kind"] == "ServiceMonitor")
     assert {s["spec"]["selector"]["cnpg.io/cluster"] for s in services} == {
-        "map-postgis-east",
-        "map-postgis-pacific",
+        "map-postgis-east-recovery-20261012",
+        "map-postgis-pacific-recovery-20261012",
     }
     for service in services:
         assert service["metadata"]["namespace"] == "ihv-cenic"

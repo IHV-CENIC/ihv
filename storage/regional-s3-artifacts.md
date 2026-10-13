@@ -300,11 +300,11 @@ Create an immutable ConfigMap from the complete reader. Use a distinct preflight
 blocked West control, complete selected-name coverage, and proof readback. Check the original
 indexed copy's UID and all 71 batch receipts before the full reader starts.
 
-The full reader pins returned East version IDs for all 70,221 selected names. Four streams read
-complete bodies with a shared 32 MiB/s limit. Every result records a SHA-256 digest, byte
-length, ETag, and version ID. Ten natural older versions also receive full reads. The complete
-older-version inventory remains with the proof. A failure stops the reader. Its three-hour
-deadline and zero retries remain fixed.
+The full reader pins returned East version IDs for all 70,221 selected names. Sixteen bounded
+streams read complete bodies with the same shared 32 MiB/s limit. Every result records a
+SHA-256 digest, byte length, ETag, and version ID. Ten natural older versions also receive full
+reads. The complete older-version inventory remains with the proof. A failure stops the reader.
+Its three-hour deadline and zero retries remain fixed.
 
 The reader rejects West before HTTP transmission. It also rejects other hosts and non-HTTPS
 requests. Read operations cannot write reports. A separate publisher can write only its three

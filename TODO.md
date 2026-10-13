@@ -54,7 +54,22 @@ investigations with evidence and reopening criteria. Keep retirement and inactiv
 resources in Cleanup and Recovery. Return an investigation to Priority Tasks if it identifies a
 current service blocker.
 
-- [ ] Restore InfluxDB primary health after recurring health-probe restarts. The October 12
+- [x] Clear stale cluster alerts and address failures and resource warnings. Archive recovered
+      failures before guarded cleanup. Verify node-review decisions, the failed East S3 report,
+      retained disruption budgets, OOM alert timing, and resource-use warnings. Preserve
+      original claims, recovery archives, exclusions, alert thresholds, and useful database
+      cache. Completed October 12. See the
+      [repair record](tmp/tasks/k8s/alert-reconciliation-2026-10-12.md).
+
+- [x] Restore Map East/Pacific replication, Influx and Central S3 backups, Mac ChirpStack
+      archive and backup reports, and alert-email processing. Preserve database histories,
+      source data, retained archives, credentials, probes, alert thresholds, and tenant-only
+      privileges. Verify fresh writes and regional replay, complete backups and independent
+      readbacks, current Mac reports, and scheduled alert-email success before closeout.
+      Completed October 12. See
+      [native verification](tmp/tasks/k8s/four-service-recovery-2026-10-12.md).
+
+- [x] Restore InfluxDB primary health after recurring health-probe restarts. The October 12
       retry baseline already has 244 primary restarts. Its final comparison has 246 and the
       primary is not Ready. The standby stays Ready with one restart. Native events show
       `/health` readiness and liveness timeouts, then kubelet-triggered restarts. The previous
@@ -66,6 +81,15 @@ current service blocker.
       Require verified writer shutdown before moving or reusing the original claim. Keep
       duplicate-row prevention separate. See the
       [bounded evidence](tmp/tasks/sensors/influxdb/flux-reproduction-retry-2026-10-12.md#production-health-exception).
+      October 12 independent read-only Bolt locking verifies writer ownership before resume. A
+      memory increase and proxy routing alone do not fix the weekly reverse scan. The corrected
+      bridge counts every hour through six-hour native queries. Its published image passes full
+      live history coverage and four independent native hourly controls. Reverse reconciliation
+      resumes. More than 30 minutes and 22 reverse cycles pass without new restarts. The
+      scheduled watchdog passes all eight checks, with all 105 active fields current.
+      Replication has zero pending bytes and public reads are fresh. The full repository gate
+      and both reviews pass. See the
+      [recovery record](tmp/tasks/sensors/influxdb/primary-health-2026-10-12.md).
 
 - [/] Prevent native Flux duplicate rows during bulk history writes. A restored copy reproduced
   an exact duplicate during cache-snapshot testing. Waiting for the affected cache to reach
@@ -87,6 +111,33 @@ current service blocker.
 
 ### Maintenance Tasks
 
+- [ ] Review the scoped CVAT autoscaler exclusion after node quarantine clears. Preserve
+      `k8s-haosu-18.sdsc.optiputer.net` in this profile until normal client and workload
+      controls qualify it. The October 12 run times out before the node enters self-remediation
+      and out-of-service quarantine. Do not bypass taints or infer recovery from Ready=True.
+      Retain deadline, active-import, credential, and resource guards. Keep unrelated build
+      exclusions. Review by October 19. See the
+      [investigation](tmp/tasks/k8s/alert-reconciliation-2026-10-12.md).
+
+- [x] Reconcile the failed `ihv-cluster-node-review` schedule within tenant scope. Preserve
+      existing exclusions and the captured October 12 failed Job. This is separate from the
+      four service repairs. October 12 bounded controls review all 48 due records. Retain every
+      exclusion and qualify the unchanged native checker with zero due records. See the
+      [alert record](tmp/tasks/k8s/alert-reconciliation-2026-10-12.md).
+
+- [ ] Support public S3 diagnostics when `wait_job.sh` runs outside the cluster. Its bounded
+      build observer cannot upload through the cluster-only endpoint. Preserve its local bundle
+      and reconcile the original native Job after an observer timeout. Do not repeat
+      preparation.
+
+- [ ] Audit late-reading coverage in the InfluxDB to TimescaleDB mirror. The October 12 health
+      recovery qualifies native counts with independent native queries. Its SQL comparison
+      excludes unknown device IDs and uses a different mirror checkpoint, so it does not prove
+      historical parity. Account for those differences and delayed writes before deciding
+      whether a separate historical mirror repair is needed. Preserve both count tables and
+      source data. See the
+      [health recovery record](tmp/tasks/sensors/influxdb/primary-health-2026-10-12.md).
+
 - [ ] Qualify direct-ODM recovery activation after the historical catalog reconciliation.
       Preserve the original 45-candidate approval and 142-file snapshot. Resolve the
       [H4 validity and completion hold](tmp/tasks/map/DEC16_H4_COG_RECONCILIATION.md) through
@@ -99,6 +150,13 @@ current service blocker.
       [reconciliation record](tmp/tasks/storage/recovery/odm-catalog-reconciliation-2026-10-07.md).
 
 ### Cleanup and Recovery
+
+- [ ] Reconcile the retained Map timeline-5 histories before retiring their original claims.
+      Preserve `map-postgis-east-1`, `map-postgis-east-1-wal`, `map-postgis-pacific-1`, and
+      `map-postgis-pacific-1-wal`. Their Pods are stopped and absent. Their old Clusters remain
+      fenced and paused. Keep all four claims detached and retain the current timeline-6
+      copies. Audit any history beyond the new primary fork before claim reuse or deletion. See
+      the [four-service record](tmp/tasks/k8s/four-service-recovery-2026-10-12.md).
 
 - [/] Retire quarantined legacy database and gateway resources after their hosts return. For
   `thingsboard-native-postgres-3`, verify process stop and retained-object state before

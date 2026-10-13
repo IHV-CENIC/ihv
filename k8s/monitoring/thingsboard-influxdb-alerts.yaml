@@ -137,8 +137,11 @@ spec:
               of its memory limit for two minutes. Investigate before an OOM kill.
         - alert: IHVWorkloadOOMKilled
           expr: >-
-            max_over_time(kube_pod_container_status_last_terminated_reason{namespace="nrp-thingsboard", reason="OOMKilled", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"}[15m]) == 1
+            max_over_time(((kube_pod_container_status_last_terminated_reason{namespace="nrp-thingsboard", reason="OOMKilled", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"} == 1) * ignoring (reason) kube_pod_container_status_last_terminated_timestamp{namespace="nrp-thingsboard"})[15m:30s]) >= (time() - 900)
+            and
+            max_over_time(((kube_pod_container_status_last_terminated_reason{namespace="nrp-thingsboard", reason="OOMKilled", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"} == 1) * ignoring (reason) kube_pod_container_status_last_terminated_timestamp{namespace="nrp-thingsboard"})[15m:30s]) <= time()
           labels:
+            reason: OOMKilled
             namespace: nrp-thingsboard
             runbook: ihv-monitoring
             severity: critical

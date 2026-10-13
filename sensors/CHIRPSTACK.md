@@ -1174,3 +1174,16 @@ Vendor references:
 - [Dragino common downlink commands](https://wiki.dragino.com/docs/LoRaWAN-General-Configuration/at-commands-downlink/)
 - [SenseCAP S210X guide](https://files.seeedstudio.com/products/SenseCAP/S210X/SenseCAP%20S210X%20LoRaWAN%20Sensor%20User%20Guide.pdf)
 - [SenseCAP S210X decoder](https://github.com/Seeed-Solution/SenseCAP-Decoder/blob/main/S210X/TTN/SenseCAP_S210X_TTN_Decoder.js)
+
+### ThingsBoard storage visibility
+
+Archive replay verifies device identity and every source value at its original timestamp. After
+ThingsBoard accepts telemetry, replay allows up to two seconds for storage visibility. Each
+storage read uses the remaining wait as its timeout. Identity checks keep their existing
+bounds. The wait does not repeat the telemetry POST. Missing values still fail delivery and
+retain the original event for retry. Packet-counter and exact-text checks remain unchanged.
+
+A successful delayed check writes a small log record with its poll count and elapsed time. The
+record contains no credential, device identity, or source payload. Existing verified events
+retain the read-only path. See the
+[October 12 recovery](../tmp/tasks/k8s/alert-reconciliation-2026-10-12.md).

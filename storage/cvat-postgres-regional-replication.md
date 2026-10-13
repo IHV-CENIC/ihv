@@ -365,3 +365,9 @@ backup code remains available for retained recovery points. The first scheduled 
 this code still needs qualification. Central cloud copy verification also remains open.
 
 See the [upgrade record](../tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md).
+
+## Retained cluster disruption budgets
+
+The old `cvat-postgres-east` and `cvat-postgres-pacific` Clusters remain in hibernation. Their
+unused disruption budgets are disabled after native review. Their original claims remain
+intact. The active PostgreSQL 18 Clusters keep their enabled disruption budgets.

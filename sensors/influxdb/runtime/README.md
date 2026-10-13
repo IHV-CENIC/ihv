@@ -252,6 +252,29 @@ CronJob's concurrency slot. Live Prometheus rules evaluate without errors. Both 
 as did 40 focused tests, 3,706 main tests, and 126 Dagster tests. Evidence is under
 `/tmp/ihv-influx-split/`. No runtime image or database configuration changed.
 
+## Database health and reverse count budgets
+
+The primary resource patch requests 3,500 MiB and permits 4 GiB of memory. CPU stays at one.
+The query and compaction budgets stay unchanged. A memory increase alone does not prevent the
+October 12 failure. The bridge must use `http://influxdb-proxy:80` for standby-first reads. The
+proxy still sends writes to the primary. The bridge manifest and resource patch retain that
+route.
+
+`hourly_counts_influx` covers the complete reverse-history range through six-hour queries. It
+captures one end time and adds counts across partial-hour boundaries. A failed query raises
+before reverse repair can use an incomplete count map. The weekly reconciliation range,
+attempts, and point budgets stay unchanged. The bounded query removes the weekly scan's memory
+fault without increasing the standby query limit or changing health probes.
+
+Keep the primary controller stopped during writer ownership verification. Use a read-only
+shared Bolt lock to verify database writer ownership. Run the verifier on the original node. A
+live standby control must reject the same lock.
+
+The pinned launcher closes engine services before releasing Bolt's writer lock. This permits
+guarded resume when the final Pod exit event is unavailable. Remove the verifier before writer
+resume. Preserve the claim and recovery archives. See the
+[recovery record](../../../tmp/tasks/sensors/influxdb/primary-health-2026-10-12.md).
+
 ## Independent watchdog and restore checks
 
 The service watchdog has no backup PVC mounts. `WATCHDOG_MODE=service` checks database health,

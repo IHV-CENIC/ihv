@@ -129,6 +129,7 @@ def _deliver_thingsboard(
         device_token=token,
         api_key=api_key,
         device_id=integrations.variables.get("ThingsBoardDeviceId", ""),
+        wait_seconds=2,
     ):
         raise RuntimeError("ThingsBoard accepted telemetry but source values are not stored")
     return telemetry.status

@@ -38,7 +38,8 @@ PARENT_COUNT = 70221
 BLOCK_SIZE = 1024 * 1024
 CHECKPOINT_EVERY = 1000
 RANGE_BYTES = 8 * 1024 * 1024
-RANGE_ATTEMPTS = 3
+BODY_READ_ATTEMPTS = 3
+READ_WORKERS = 16
 
 
 class ReadbackGuard(RuntimeError):
@@ -133,42 +134,45 @@ def inventory(client, names, check_deadline):
     return current, older
 
 
-def _read_range(client, row, start, end, check_deadline, throttle):
-    """Buffer one exact range, discarding interrupted attempts before hashing."""
-    _demand(0 <= start <= end < row["bytes"], "Range is outside the captured object")
-    length = end - start + 1
-    _demand(length <= RANGE_BYTES, "Range exceeds its memory bound")
-    for attempt in range(RANGE_ATTEMPTS):
+def _read_body(client, row, check_deadline, throttle, *, byte_range=None):
+    """Buffer one bounded exact body before hashing, with fixed transport retries."""
+    request = {
+        "Bucket": BUCKET,
+        "Key": REPORT_PREFIX + row["name"],
+        "VersionId": row["versionId"],
+    }
+    length = row["bytes"]
+    if byte_range is not None:
+        start, end = byte_range
+        length = end - start + 1
+        request.update(IfMatch=row["etag"], Range=f"bytes={start}-{end}")
+    _demand(0 <= length <= RANGE_BYTES, "Body request exceeds its bound")
+    for attempt in range(BODY_READ_ATTEMPTS):
         check_deadline()
         try:
-            response = client.get_object(
-                Bucket=BUCKET,
-                Key=REPORT_PREFIX + row["name"],
-                VersionId=row["versionId"],
-                IfMatch=row["etag"],
-                Range=f"bytes={start}-{end}",
-            )
+            response = client.get_object(**request)
             with closing(response["Body"]) as body:
-                _demand(
-                    response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 206,
-                    "Range response status differs",
-                )
-                _demand(
-                    response.get("ContentRange") == f"bytes {start}-{end}/{row['bytes']}",
-                    "Returned range differs",
-                )
+                if byte_range is not None:
+                    _demand(
+                        response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 206,
+                        "Range response status differs",
+                    )
+                    _demand(
+                        response.get("ContentRange") == f"bytes {start}-{end}/{row['bytes']}",
+                        "Returned range differs",
+                    )
                 _demand(
                     response.get("VersionId") == row["versionId"], "Returned version differs"
                 )
                 _demand(response["ETag"] == row["etag"], "Returned ETag differs")
-                _demand(response["ContentLength"] == length, "Returned range size differs")
+                _demand(response["ContentLength"] == length, "Returned body size differs")
                 data = bytearray()
                 for chunk in iter(lambda: body.read(BLOCK_SIZE), b""):
                     check_deadline()
-                    _demand(len(data) + len(chunk) <= length, "Range body exceeds its bound")
+                    _demand(len(data) + len(chunk) <= length, "Body exceeds its bound")
                     data.extend(chunk)
                     throttle(len(chunk))
-                _demand(len(data) == length, "Range body is truncated")
+                _demand(len(data) == length, "Body is truncated")
                 check_deadline()
                 return data
         except (
@@ -180,34 +184,22 @@ def _read_range(client, row, start, end, check_deadline, throttle):
             ResponseStreamingError,
         ):
             check_deadline()
-            if attempt == RANGE_ATTEMPTS - 1:
+            if attempt == BODY_READ_ATTEMPTS - 1:
                 raise
 
 
 def _version_chunks(client, row, check_deadline, throttle):
     if row["bytes"] > RANGE_BYTES:
         for start in range(0, row["bytes"], RANGE_BYTES):
-            yield _read_range(
+            yield _read_body(
                 client,
                 row,
-                start,
-                min(start + RANGE_BYTES, row["bytes"]) - 1,
                 check_deadline,
                 throttle,
+                byte_range=(start, min(start + RANGE_BYTES, row["bytes"]) - 1),
             )
     else:
-        check_deadline()
-        response = client.get_object(
-            Bucket=BUCKET, Key=REPORT_PREFIX + row["name"], VersionId=row["versionId"]
-        )
-        with closing(response["Body"]) as body:
-            _demand(response.get("VersionId") == row["versionId"], "Returned version differs")
-            _demand(response["ContentLength"] == row["bytes"], "Returned size differs")
-            _demand(response["ETag"] == row["etag"], "Returned ETag differs")
-            for chunk in iter(lambda: body.read(BLOCK_SIZE), b""):
-                check_deadline()
-                throttle(len(chunk))
-                yield chunk
+        yield _read_body(client, row, check_deadline, throttle)
 
 
 def read_version(client, row, check_deadline, throttle=lambda _size: None):
@@ -236,11 +228,14 @@ def read_current_set(
     resumed=(),
     checkpoint=lambda _path: None,
 ):
-    """Read four exact report versions at a time and record complete coverage."""
+    """Read sixteen exact report versions at a time and record complete coverage."""
     prior = _validated_completed(resumed, current)
     completed, total, inflight = set(prior), sum(row["bytes"] for row in prior.values()), {}
     iterator = iter(name for name in names if name not in completed)
-    with path.open("w", encoding="utf-8") as output, ThreadPoolExecutor(max_workers=4) as pool:
+    with (
+        path.open("w", encoding="utf-8") as output,
+        ThreadPoolExecutor(max_workers=READ_WORKERS) as pool,
+    ):
         for row in prior.values():
             output.write(json.dumps(row, sort_keys=True) + "\n")
 
@@ -249,7 +244,7 @@ def read_current_set(
                 inflight[
                     pool.submit(read_version, client, current[name], check_deadline, throttle)
                 ] = name
-                if len(inflight) == 4:
+                if len(inflight) == READ_WORKERS:
                     break
 
         fill()
@@ -294,7 +289,7 @@ def make_client(region, transport, *, publication_keys=None):
             read_timeout=30,
             retries={"total_max_attempts": 1},
             s3={"addressing_style": "path"},
-            max_pool_connections=4,
+            max_pool_connections=READ_WORKERS,
         ),
     )
 

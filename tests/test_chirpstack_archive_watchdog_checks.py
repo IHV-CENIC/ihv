@@ -6,6 +6,7 @@ from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
+import subprocess
 
 import pytest
 
@@ -80,6 +81,41 @@ def test_disk_check_covers_host_broker_and_postgres_storage(
         "mosquitto-archive": 40,
         "postgres": 40,
     }
+
+
+@pytest.mark.parametrize("data_directory", ["data", "18/docker"])
+def test_postgres_disk_check_uses_the_active_container_data_directory(
+    tmp_path: Path, data_directory: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Measure the real PGDATA filesystem across PostgreSQL image layouts."""
+    active = tmp_path / data_directory
+    active.mkdir(parents=True)
+    DiskUsage = namedtuple("DiskUsage", "total used free")
+    monkeypatch.setattr(
+        watchdog_checks.shutil, "disk_usage", lambda _path: DiskUsage(100, 40, 60)
+    )
+    output = (
+        "Filesystem 1024-blocks Used Available Capacity Mounted on\nvol 100 40 60 40% /data"
+    )
+
+    class ContainerRunner(StaticRunner):
+        def run(self, command):
+            if "postgres" in command:
+                index = command.index("postgres")
+                result = subprocess.run(
+                    command[index + 1 :],
+                    env={"PGDATA": str(active)},
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                return result.stdout
+            return super().run(command)
+
+    check = watchdog_checks._disk_check(watchdog_config(tmp_path), ContainerRunner(output))
+    percent = check.details["percentages"]["postgres"]
+    assert 0 <= percent <= 100
+    assert check.ok == (percent < 85)
 
 
 def test_nextcloud_temp_audit_is_cached_and_alerts_on_aged_chunks(

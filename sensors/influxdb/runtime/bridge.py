@@ -184,23 +184,28 @@ def sync_forward(client, target: bridge_store.BucketTarget):
 
 
 def hourly_counts_influx(client, target: bridge_store.BucketTarget, since):
-    """Count retained Influx fields per hour within this target's query window."""
+    """Count all retained hours with bounded native queries and complete coverage."""
     org, bucket = target
-    q = f"""
-    from(bucket: {json.dumps(bucket)})
-      |> range(start: {utc_second_stamp(since)})
-      |> filter(fn: (r) => r["_measurement"] != "")
-      |> aggregateWindow(every: 1h, fn: count, createEmpty: false, timeSrc: "_start")
-      |> group(columns: ["_time"])
-      |> sum()
-    """
     out: dict[datetime, int] = {}
-    for table in client.query_api().query(q, org=org):
-        for rec in table.records:
-            t = rec.values.get("_time")
-            if t:
-                h = t.replace(minute=0, second=0, microsecond=0)
-                out[h] = out.get(h, 0) + int(rec.get_value() or 0)
+    end = datetime.now(timezone.utc)
+    start = since
+    while start < end:
+        stop = min(start + timedelta(hours=6), end)
+        q = f"""
+        from(bucket: {json.dumps(bucket)})
+          |> range(start: {utc_second_stamp(start)}, stop: {utc_second_stamp(stop)})
+          |> filter(fn: (r) => r["_measurement"] != "")
+          |> aggregateWindow(every: 1h, fn: count, createEmpty: false, timeSrc: "_start")
+          |> group(columns: ["_time"])
+          |> sum()
+        """
+        for table in client.query_api().query(q, org=org):
+            for rec in table.records:
+                t = rec.values.get("_time")
+                if t:
+                    h = t.replace(minute=0, second=0, microsecond=0)
+                    out[h] = out.get(h, 0) + int(rec.get_value() or 0)
+        start = stop
     return out
 
 

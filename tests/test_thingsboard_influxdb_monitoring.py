@@ -253,3 +253,95 @@ def test_timescaledb_memory_warning_with_real_prometheus(tmp_path: Path) -> None
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_oom_alert_expires_by_termination_time(tmp_path: Path) -> None:
+    """A retained OOM reason expires while a recent kill still triggers the alert."""
+    import shutil
+    import subprocess
+
+    promtool = shutil.which("promtool")
+    assert promtool is not None
+    rule = _rules()["IHVWorkloadOOMKilled"]
+    rules_path = tmp_path / "rules.yaml"
+    rules_path.write_text(yaml.safe_dump({"groups": [{"name": "oom", "rules": [rule]}]}))
+    labels = (
+        'namespace="nrp-thingsboard",pod="nrp-thingsboard-influxdb-influxdb2-0",'
+        'container="influxdb2",uid="current"'
+    )
+    reason = f'kube_pod_container_status_last_terminated_reason{{{labels},reason="OOMKilled"}}'
+    timestamp = f"kube_pod_container_status_last_terminated_timestamp{{{labels}}}"
+    tests = []
+    for name, reason_values, timestamp_values, eval_time, fires in [
+        ("recent", "1+0x600", "17101+0x600", "5h", True),
+        ("expired", "1+0x600", "17099+0x600", "5h", False),
+        ("old reason remains visible", "1+0x600", "3600+0x600", "5h", False),
+        ("different termination", "0+0x600", "17970+0x600", "5h", False),
+        (
+            "old OOM followed by ordinary exit",
+            "1+0x598 0+0x20",
+            "3600+0x598 17970+0x20",
+            "5h",
+            False,
+        ),
+        (
+            "recent OOM followed by ordinary exit",
+            "1+0x598 0+0x20",
+            "17400+0x598 17970+0x20",
+            "5h",
+            True,
+        ),
+        (
+            "recent OOM expires after ordinary exit",
+            "1+0x598 0+0x20",
+            "17400+0x598 17970+0x20",
+            "5h6m",
+            False,
+        ),
+    ]:
+        expected = []
+        if fires:
+            expected = [
+                {
+                    "exp_labels": {
+                        "namespace": "nrp-thingsboard",
+                        "pod": "nrp-thingsboard-influxdb-influxdb2-0",
+                        "container": "influxdb2",
+                        "uid": "current",
+                        "reason": "OOMKilled",
+                        "runbook": "ihv-monitoring",
+                        "severity": "critical",
+                        "team": "ihv",
+                    },
+                    "exp_annotations": {
+                        "summary": "IHV workload was OOM-killed",
+                        "description": (
+                            "nrp-thingsboard-influxdb-influxdb2-0/influxdb2 "
+                            "reported OOMKilled during the last 15 minutes."
+                        ),
+                    },
+                }
+            ]
+        tests.append(
+            {
+                "name": name,
+                "interval": "30s",
+                "input_series": [
+                    {"series": reason, "values": reason_values},
+                    {"series": timestamp, "values": timestamp_values},
+                ],
+                "alert_rule_test": [
+                    {
+                        "eval_time": eval_time,
+                        "alertname": "IHVWorkloadOOMKilled",
+                        "exp_alerts": expected,
+                    }
+                ],
+            }
+        )
+    replay = tmp_path / "replay.yaml"
+    replay.write_text(yaml.safe_dump({"rule_files": [str(rules_path)], "tests": tests}))
+    result = subprocess.run(
+        [promtool, "test", "rules", str(replay)], capture_output=True, text=True, timeout=30
+    )
+    assert result.returncode == 0, result.stdout + result.stderr

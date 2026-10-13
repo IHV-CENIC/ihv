@@ -8,7 +8,9 @@ Leading-zero decimal text requires an exact prefixed companion as well as the or
 from __future__ import annotations
 
 from functools import lru_cache
+import json
 import math
+import time
 from typing import Any
 from urllib.parse import urlencode
 
@@ -22,7 +24,13 @@ from sensors.chirpstack.local_archive.payloads import (
 
 
 def is_stored(
-    item: ReplayItem, *, server: str, device_token: str, api_key: str, device_id: str = ""
+    item: ReplayItem,
+    *,
+    server: str,
+    device_token: str,
+    api_key: str,
+    device_id: str = "",
+    wait_seconds: float = 0,
 ) -> bool:
     """Check every expected source value at the original millisecond timestamp.
 
@@ -32,6 +40,7 @@ def is_stored(
         device_token: Device credential used for delivery and identity validation.
         api_key: Tenant API key used only for storage reads.
         device_id: Optional stable identity for a renamed ThingsBoard device.
+        wait_seconds: Storage visibility wait after identity checks, up to two seconds.
 
     Returns:
         Whether all source values match. Derived rule-chain fields are outside this check.
@@ -40,6 +49,8 @@ def is_stored(
         ValueError: If credentials or device identity cannot be verified.
     """
 
+    if not math.isfinite(wait_seconds) or not 0 <= wait_seconds <= 2:
+        raise ValueError("ThingsBoard storage wait must be within 0 to 2 seconds")
     if not api_key:
         raise ValueError("ARCHIVE_THINGSBOARD_API_KEY is required for storage verification")
     device_id = _device_id(server, item.device_name, device_token, api_key, device_id)
@@ -55,18 +66,50 @@ def is_stored(
             "limit": 3,
         }
     )
-    rows = _read(
-        server, f"/api/plugins/telemetry/DEVICE/{device_id}/values/timeseries?{query}", api_key
-    )
-    if not isinstance(rows, dict):
-        raise ValueError("ThingsBoard storage response is not an object")
-    for row in rows.get("f_cnt", []):
-        if row.get("ts") == timestamp and not _same_value(row.get("value"), item.f_cnt):
-            raise ValueError("ThingsBoard source timestamp has a different packet counter")
-    return all(
-        _source_value_is_stored(rows.get(key, []), key, value, timestamp, expected)
-        for key, value in expected.items()
-    )
+    started = time.monotonic()
+    deadline = started + wait_seconds if wait_seconds else None
+    polls = 0
+    while True:
+        remaining = deadline - time.monotonic() if deadline is not None else 10.0
+        if remaining <= 0:
+            return False
+        rows = _read(
+            server,
+            f"/api/plugins/telemetry/DEVICE/{device_id}/values/timeseries?{query}",
+            api_key,
+            timeout_seconds=min(10.0, remaining),
+        )
+        polls += 1
+        if not isinstance(rows, dict):
+            raise ValueError("ThingsBoard storage response is not an object")
+        for row in rows.get("f_cnt", []):
+            if row.get("ts") == timestamp and not _same_value(row.get("value"), item.f_cnt):
+                raise ValueError("ThingsBoard source timestamp has a different packet counter")
+        if all(
+            _source_value_is_stored(rows.get(key, []), key, value, timestamp, expected)
+            for key, value in expected.items()
+        ):
+            if polls > 1:
+                print(
+                    json.dumps(
+                        {
+                            "thingsboardStorageVisibility": {
+                                "initialReadMissing": True,
+                                "polls": polls,
+                                "verified": True,
+                                "elapsedSeconds": round(time.monotonic() - started, 3),
+                            }
+                        }
+                    ),
+                    flush=True,
+                )
+            return True
+        if deadline is None:
+            return False
+        pause = min(0.2, max(0.0, deadline - time.monotonic()))
+        if pause <= 0:
+            return False
+        time.sleep(pause)
 
 
 def _source_value_is_stored(
@@ -112,13 +155,13 @@ def _named_device_id(server: str, name: str, api_key: str) -> str:
     return str(device["id"]["id"])
 
 
-def _read(server: str, path: str, api_key: str) -> Any:
+def _read(server: str, path: str, api_key: str, *, timeout_seconds: float = 10) -> Any:
     """Read tenant data without placing the API key in the URL."""
 
     return http_transport.get_json(
         server.rstrip("/") + path,
         headers={"X-Authorization": f"ApiKey {api_key}"},
-        timeout_seconds=10,
+        timeout_seconds=timeout_seconds,
     )
 
 

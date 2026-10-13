@@ -386,11 +386,31 @@ def test_cache_unfinished_conversion_is_not_reused_and_hash_is_optional(
 def test_preparation_worker_survives_its_notebook_process(sensor_csv, tmp_path):
     """Terminate the waiting caller, then observe the real detached worker finish."""
     root = tmp_path / "cache"
+    reservation = tmp_path / "reservation"
+    allow_spawn = tmp_path / "allow_spawn"
+    started = tmp_path / "started"
+    release = tmp_path / "release"
+    gate = tmp_path / "gated_worker.py"
+    gate.write_text(
+        "import os, sys, time\n"
+        "from pathlib import Path\n"
+        f"Path({str(started)!r}).touch()\n"
+        f"while not Path({str(release)!r}).exists(): time.sleep(0.01)\n"
+        "os.execv(sys.executable, [sys.executable, *sys.argv[1:]])\n"
+    )
     script = tmp_path / "waiting_notebook.py"
     script.write_text(
         "from pathlib import Path\n"
+        "import sys, time\n"
+        "from sensors.influxdb import sensor_csv_analysis_cache as module\n"
         "from sensors.influxdb.sensor_csv_analysis_cache import AnalysisCache\n"
         "from sensors.influxdb.sensor_csv_analysis import CsvSelection\n"
+        "real_popen = module.subprocess.Popen\n"
+        "def gated_popen(argv, **kwargs):\n"
+        f"    Path({str(reservation)!r}).touch()\n"
+        f"    while not Path({str(allow_spawn)!r}).exists(): time.sleep(0.01)\n"
+        f"    return real_popen([sys.executable, {str(gate)!r}, *argv[1:]], **kwargs)\n"
+        "module.subprocess.Popen = gated_popen\n"
         f"cache = AnalysisCache(Path({str(sensor_csv)!r}), Path({str(root)!r}))\n"
         "cache.prepare(CsvSelection())\n"
     )
@@ -401,25 +421,38 @@ def test_preparation_worker_survives_its_notebook_process(sensor_csv, tmp_path):
             stderr=log,
             env={**os.environ, "PYTHONPATH": str(Path.cwd())},
         )
-        state = None
-        try:
-            deadline = time.monotonic() + 20
-            while time.monotonic() < deadline:
-                states = list(root.glob("*/worker.json"))
-                if states:
-                    state = json.loads(states[0].read_text())
-                    break
+
+        def wait_for(path):
+            # This checks process handoff, not a computation latency SLA. Each
+            # interpreter-start or completion phase gets its own bounded wait.
+            deadline = time.monotonic() + 60
+            while not path.exists() and time.monotonic() < deadline:
                 time.sleep(0.05)
-            assert state is not None
+            assert path.exists(), log.name
+
+        try:
+            wait_for(reservation)
+            states = list(root.glob("*/worker.json"))
+            assert len(states) == 1
+            state = json.loads(states[0].read_text())
+            result = Path(state["result"])
+            # The reservation is published before Popen. It cannot prove launch.
+            assert not started.exists()
+            assert not result.exists()
+            allow_spawn.touch()
+            wait_for(started)
             assert caller.poll() is None
             caller.terminate()
             caller.wait(timeout=5)
-            result = Path(state["result"])
-            while not result.exists() and time.monotonic() < deadline:
-                time.sleep(0.05)
-            assert result.exists(), Path(state["log"]).read_text()
+            # Hold the real child until its caller is gone, then execute the
+            # unchanged worker command with its original session and lock FD.
+            assert not result.exists()
+            release.touch()
+            wait_for(result)
             assert json.loads(result.read_text())["status"] == "complete"
         finally:
+            allow_spawn.touch()
+            release.touch()
             if caller.poll() is None:
                 caller.kill()
                 caller.wait(timeout=5)

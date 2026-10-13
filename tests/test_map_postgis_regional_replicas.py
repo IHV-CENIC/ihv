@@ -68,3 +68,45 @@ def test_peer_sources_use_verified_regional_endpoints_without_changing_writer():
             assert "slotName" not in peer
             for field in ("sslKey", "sslCert", "sslRootCert"):
                 assert peer[field] == sources["map-postgis"][field]
+
+
+def test_recovery_copies_preserve_identity_and_move_stable_aliases():
+    """Keep original storage separate while preserving TLS, budgets, and regional discovery."""
+    legacy = list(
+        yaml.safe_load_all(Path("map/k8s/postgis-regional-replicas.yaml").read_text())
+    )
+    active = list(
+        yaml.safe_load_all(Path("map/k8s/postgis-regional-recovery-20261012.yaml").read_text())
+    )
+    assert len(legacy) == len(active) == 2
+    active_names = {c["metadata"]["name"] for c in active}
+    for old, new in zip(legacy, active):
+        old_name = old["metadata"]["name"]
+        assert new["metadata"]["name"] == old_name + "-recovery-20261012"
+        assert old["metadata"]["annotations"]["cnpg.io/reconciliationLoop"] == "disabled"
+        assert old["metadata"]["annotations"]["cnpg.io/fencedInstances"] == (
+            '["' + old_name + '-1"]'
+        )
+        assert old["spec"]["enablePDB"] is False
+        assert new["spec"]["enablePDB"] is True
+        for key in (
+            "imageName",
+            "certificates",
+            "bootstrap",
+            "replica",
+            "resources",
+            "storage",
+            "walStorage",
+            "postgresql",
+            "affinity",
+        ):
+            assert new["spec"][key] == old["spec"][key], key
+        peers = {p["name"]: p for p in new["spec"]["externalClusters"]}
+        assert active_names <= peers.keys()
+        assert all(
+            p["connectionParameters"]["application_name"] == old_name for p in peers.values()
+        )
+        aliases = new["spec"]["managed"]["services"]["additional"]
+        assert {
+            (s["selectorType"], s["serviceTemplate"]["metadata"]["name"]) for s in aliases
+        } == {(role, old_name + "-" + role) for role in ("rw", "r", "ro")}

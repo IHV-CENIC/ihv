@@ -32,7 +32,7 @@ from common.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 DISK_PATHS = {
     "mosquitto": "/mosquitto/data",
     "mosquitto-archive": "/mosquitto/data",
-    "postgres": "/var/lib/postgresql/data",
+    "postgres": "PGDATA",
 }
 _UPLOAD_BISYNC_PROCESS_PATTERN = "/run-ihv-upload-bisync.sh"
 
@@ -165,9 +165,11 @@ def _disk_check(
                     "exec",
                     "-T",
                     service,
-                    "df",
-                    "-Pk",
-                    path,
+                    *(
+                        ("sh", "-c", 'df -Pk "${PGDATA:?PGDATA is required}"')
+                        if service == "postgres"
+                        else ("df", "-Pk", path)
+                    ),
                 )
             )
         )

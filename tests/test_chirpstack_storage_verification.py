@@ -297,3 +297,74 @@ def test_post_cutover_snapshot_keeps_current_variables_without_direct_integratio
             {},
         )
     }
+
+
+def test_replay_waits_for_delayed_storage_without_reposting(monkeypatch):
+    """An accepted source event can become visible after the first storage read."""
+    item = replace(replay_item(), sink="thingsboard")
+    integrations = DeviceIntegrations(
+        variables={"ThingsBoardAccessToken": "device-token"},
+        configurations={"thingsboard": {"server": "https://tb.example"}},
+    )
+    thingsboard_verification._named_device_id.cache_clear()
+    record = thingsboard_telemetry(item)[0]
+    posts = []
+    reads = []
+
+    def read(url, **kwargs):
+        if "/api/tenant/devices?" in url:
+            return {"id": {"id": "device-id"}}
+        if "/credentials" in url:
+            return {"credentialsType": "ACCESS_TOKEN", "credentialsId": "device-token"}
+        reads.append(url)
+        if len(reads) < 3:
+            return {}
+        return {
+            key: [{"ts": record["ts"], "value": value}]
+            for key, value in record["values"].items()
+        }
+
+    def post(url, **kwargs):
+        posts.append((url, json.loads(kwargs["payload"])))
+        return HttpResponse(200, b"")
+
+    monkeypatch.setattr(delivery_sinks.http_transport, "get_json", read)
+    monkeypatch.setattr(delivery_sinks.http_transport, "post_bytes", post)
+    status = delivery_sinks.deliver(
+        item,
+        integrations,
+        postgres_http_path_suffix="/chirpstack-integration",
+        thingsboard_api_key="read-key",
+    )
+    assert status == 200 and len(posts) == 2 and len(reads) == 3
+    assert posts[-1][1] == thingsboard_telemetry(item)
+    assert (
+        delivery_sinks.deliver(
+            item,
+            integrations,
+            postgres_http_path_suffix="/chirpstack-integration",
+            thingsboard_api_key="read-key",
+        )
+        is None
+    )
+    assert len(posts) == 2
+
+
+@pytest.mark.parametrize("wait_seconds", [-1, 2.1, float("inf"), float("nan")])
+def test_storage_wait_rejects_unbounded_budget_before_http(monkeypatch, wait_seconds):
+    """The optional storage wait cannot bypass its bound or start a request."""
+
+    def unexpected_request(*args, **kwargs):
+        raise AssertionError("Invalid wait started HTTP")
+
+    monkeypatch.setattr(
+        thingsboard_verification.http_transport, "get_json", unexpected_request
+    )
+    with pytest.raises(ValueError, match="storage wait"):
+        thingsboard_verification.is_stored(
+            replace(replay_item(), sink="thingsboard"),
+            server="https://tb.example",
+            device_token="device-token",
+            api_key="read-key",
+            wait_seconds=wait_seconds,
+        )
