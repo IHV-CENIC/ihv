@@ -54,43 +54,6 @@ investigations with evidence and reopening criteria. Keep retirement and inactiv
 resources in Cleanup and Recovery. Return an investigation to Priority Tasks if it identifies a
 current service blocker.
 
-- [x] Clear stale cluster alerts and address failures and resource warnings. Archive recovered
-      failures before guarded cleanup. Verify node-review decisions, the failed East S3 report,
-      retained disruption budgets, OOM alert timing, and resource-use warnings. Preserve
-      original claims, recovery archives, exclusions, alert thresholds, and useful database
-      cache. Completed October 12. See the
-      [repair record](tmp/tasks/k8s/alert-reconciliation-2026-10-12.md).
-
-- [x] Restore Map East/Pacific replication, Influx and Central S3 backups, Mac ChirpStack
-      archive and backup reports, and alert-email processing. Preserve database histories,
-      source data, retained archives, credentials, probes, alert thresholds, and tenant-only
-      privileges. Verify fresh writes and regional replay, complete backups and independent
-      readbacks, current Mac reports, and scheduled alert-email success before closeout.
-      Completed October 12. See
-      [native verification](tmp/tasks/k8s/four-service-recovery-2026-10-12.md).
-
-- [x] Restore InfluxDB primary health after recurring health-probe restarts. The October 12
-      retry baseline already has 244 primary restarts. Its final comparison has 246 and the
-      primary is not Ready. The standby stays Ready with one restart. Native events show
-      `/health` readiness and liveness timeouts, then kubelet-triggered restarts. The previous
-      log opens the store and HTTP listener before shutdown, with no captured panic. Compare
-      bounded loopback health with a healthy standby control. Use a tenant-owned repair and
-      verify fresh ingestion, replication, public reads, and watchdog health before closeout.
-      Preserve data, credentials, existing probes, and recovery archives. Do not weaken probes,
-      downgrade hashed data, repeat unchanged mount attempts, or start a broad node diagnosis.
-      Require verified writer shutdown before moving or reusing the original claim. Keep
-      duplicate-row prevention separate. See the
-      [bounded evidence](tmp/tasks/sensors/influxdb/flux-reproduction-retry-2026-10-12.md#production-health-exception).
-      October 12 independent read-only Bolt locking verifies writer ownership before resume. A
-      memory increase and proxy routing alone do not fix the weekly reverse scan. The corrected
-      bridge counts every hour through six-hour native queries. Its published image passes full
-      live history coverage and four independent native hourly controls. Reverse reconciliation
-      resumes. More than 30 minutes and 22 reverse cycles pass without new restarts. The
-      scheduled watchdog passes all eight checks, with all 105 active fields current.
-      Replication has zero pending bytes and public reads are fresh. The full repository gate
-      and both reviews pass. See the
-      [recovery record](tmp/tasks/sensors/influxdb/primary-health-2026-10-12.md).
-
 - [/] Prevent native Flux duplicate rows during bulk history writes. A restored copy reproduced
   an exact duplicate during cache-snapshot testing. Waiting for the affected cache to reach
   zero restored exact full-week parity. Production historical and recent parity passed.
@@ -118,12 +81,6 @@ current service blocker.
       Retain deadline, active-import, credential, and resource guards. Keep unrelated build
       exclusions. Review by October 19. See the
       [investigation](tmp/tasks/k8s/alert-reconciliation-2026-10-12.md).
-
-- [x] Reconcile the failed `ihv-cluster-node-review` schedule within tenant scope. Preserve
-      existing exclusions and the captured October 12 failed Job. This is separate from the
-      four service repairs. October 12 bounded controls review all 48 due records. Retain every
-      exclusion and qualify the unchanged native checker with zero due records. See the
-      [alert record](tmp/tasks/k8s/alert-reconciliation-2026-10-12.md).
 
 - [ ] Support public S3 diagnostics when `wait_job.sh` runs outside the cluster. Its bounded
       build observer cannot upload through the cluster-only endpoint. Preserve its local bundle
