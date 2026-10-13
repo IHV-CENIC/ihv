@@ -70,8 +70,8 @@ def test_coder_deploy_uses_the_stable_release_and_native_first_user_api() -> Non
     assert not (REPO_ROOT / "coder/k8s/bootstrap-admin.job.yaml").exists()
 
 
-def test_coder_stop_removes_only_the_warning_triggering_deployment() -> None:
-    """Keep database owners and persistent storage outside the stop operation."""
+def test_coder_stop_keeps_database_owners_and_storage() -> None:
+    """Retain database owners and persistent storage while stopping their processes."""
 
     source = CODER_STOP.read_text(encoding="utf-8")
 
@@ -79,6 +79,46 @@ def test_coder_stop_removes_only_the_warning_triggering_deployment() -> None:
     assert "get statefulset coder-postgres" in source
     assert "delete statefulset" not in source
     assert "delete pvc" not in source
+
+
+def test_coder_stop_converges_operator_state_and_preserves_claims(tmp_path: Path) -> None:
+    """Stop through the database owner and wait for its Pods without deleting storage."""
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    log = tmp_path / "kubectl.log"
+    write_executable(
+        fake_bin / "kubectl",
+        "#!/bin/bash\n"
+        'printf \'%s\\n\' "$*" >> "$KUBECTL_LOG"\n'
+        'if [[ "$*" == *"get deployment coder"* ]]; then exit 1; fi\n'
+        'if [[ "$*" == *"get pvc"* ]]; then\n'
+        '  printf \'%s\\n\' \'{"items":[{"metadata":{"name":"pgdata",'
+        '"uid":"original"},"spec":{"volumeName":"original-pv"}}]}\'\n'
+        "fi\n",
+    )
+    env = os.environ.copy()
+    env.update(
+        {"PATH": f"{fake_bin}:{env['PATH']}", "KUBECTL_LOG": str(log), "NAMESPACE": "demo-ns"}
+    )
+    proc = run_shell(f"bash '{CODER_STOP}'", env)
+
+    assert proc.returncode == 0, proc.stderr
+    calls = read_lines(log)
+    assert any(
+        'patch postgresql coder-postgres --type=merge -p {"spec":{"numberOfInstances":0}}'
+        in call
+        for call in calls
+    )
+    assert any(
+        "wait --for=jsonpath={.spec.replicas}=0 statefulset/coder-postgres" in call
+        for call in calls
+    )
+    assert any(
+        "wait --for=delete pod -l cluster-name=coder-postgres" in call for call in calls
+    )
+    assert sum("get pvc" in call for call in calls) == 2
+    assert all("delete pvc" not in call and "delete postgresql" not in call for call in calls)
 
 
 def test_coder_runtime_reads_exact_keys_and_atomically_writes_mode_600(

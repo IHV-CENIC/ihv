@@ -147,6 +147,11 @@ data:
         default upgrade;
         '' close;
       }
+      # The SPA history fallback needs Accept; headerless probes omit it.
+      map $http_accept $tb_ui_accept {
+        default $http_accept;
+        '' '*/*';
+      }
       upstream tb_core {
         server thingsboard-native-core:8080;
       }
@@ -183,6 +188,7 @@ data:
         }
         location / {
           proxy_pass http://tb_web_ui;
+          proxy_set_header Accept $tb_ui_accept;
           proxy_set_header Host $host;
           proxy_set_header X-Forwarded-Proto $scheme;
           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

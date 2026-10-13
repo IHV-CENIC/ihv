@@ -4,6 +4,13 @@
 [Public dashboards](../../../../ACCESS.md#thingsboard-public-dashboards). Sign in with a
 project account for tenant access.
 
+## Public dashboard routes
+
+The web UI uses an SPA history fallback for `/dashboard/<id>` links. That fallback requires an
+`Accept` header. The gateway supplies `*/*` when a UI request omits this header. It keeps
+explicit headers intact and forwards API requests without this default. Missing JavaScript
+files still return 404. Public dashboard IDs and anonymous permissions remain unchanged.
+
 ## Supporting services
 
 | Service     | Role in this deployment                                                             |

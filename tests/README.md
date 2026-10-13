@@ -389,6 +389,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_alert_delivery_audit_query.py`                      | audit sources, read-only SQL, deadlines, and JSON Lines        |
 | `test_chirpstack_archive_deadman.py`                      | external heartbeat, SMTP state, and least privilege            |
 | `test_ihv_cronjob_monitoring.py`                          | CronJob, deadline, freshness, and CephFS rule coverage         |
+| `test_dagster_artifacts_east_copy.py`                     | East report race, version retention, and publication guards    |
 | `test_external_cluster_monitor.py`                        | Mac-side Prometheus and Alertmanager failure-domain checks     |
 | `test_script_environment.py`                              | raw, normalized, and exact environment parsing ownership       |
 | `test_check_k8s_resource_ratio.py`                        | manifest policy owner and package command boundary             |

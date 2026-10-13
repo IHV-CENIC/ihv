@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-10-13
+
+- Repair headerless public dashboard routing and update HTTPS access links. Stop Coder and its
+  PostgreSQL processes while retaining all original claims. Recover the verified 96,984-file
+  East Dagster receipt, preserve the mismatched report version, and clear both backup alerts.
+  Reconcile report changes before daily destination verification. See the
+  [record](tmp/tasks/k8s/stack-repair-2026-10-13/README.md).
+
+- Retain the scoped CVAT autoscaler exclusion after fresh readback confirms both quarantine
+  taints. Keep the October 19 review date and existing workload guards. Normal client and
+  workload qualification remain blocked. See the
+  [review](tmp/tasks/k8s/cvat-node-review-2026-10-13.md).
+
+- Qualify the deployed InfluxDB candidate against the recovered Flux bulk-replay workload. Two
+  original-engine controls reproduce the exact duplicate. The candidate passes 20,724 identity
+  queries, ten cache snapshots, and full-week parity. Preserve production and all original
+  claims. Remove the native fixtures normally. See the
+  [record](tmp/tasks/sensors/influxdb/flux-qualification-2026-10-13.md).
+
 ## 2026-10-12
 
 - Correct the sensor CSV worker-survival test to wait for actual child launch. Hold the real

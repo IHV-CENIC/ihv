@@ -130,6 +130,13 @@ spec:
                     echo "Dagster source changed during the copy; retry later." >&2
                     exit 1
                   }
+                  # A selected report can change during the long first copy. Reconcile
+                  # it against the captured receipt before checking destination bytes.
+                  # Keep both superseded versions in separate directories.
+                  rclone copy "${source_root}" "${backup_root}/current" \
+                    --checksum --backup-dir "${backup_root}/versions/${run_id}-receipt-reconcile" \
+                    --files-from "${file_list}" \
+                    --transfers 2 --checkers 4 --bwlimit 20M --stats 60s
                   rclone md5sum "${backup_root}/current" \
                     --files-from "${file_list}" -C "${receipt_tmp}" \
                     --download --checkers 16 --stats 60s

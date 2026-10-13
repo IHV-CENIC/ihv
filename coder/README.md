@@ -1,9 +1,15 @@
 # Coder on NRP
 
 **[Coder endpoint](https://ihv-cenic-coder.nrp-nautilus.io/)** ·
-[Deployment and access](#deploy-and-verify). The endpoint returned HTTP 503 on October 9, 2026.
-The application Deployment is absent, while PostgreSQL remains running. Use the deployment
-guide before starting Coder.
+[Deployment and access](#deploy-and-verify). Coder is intentionally off. The absent application
+Deployment and HTTP 503 are expected and must not trigger application availability alerts.
+PostgreSQL is also stopped. Its claims and configuration remain available for a future start.
+Start Coder only when requested.
+
+The October 13 health check found no firing Coder application alert. Stack health reports must
+classify this endpoint as intentionally off and exclude the stopped database from
+running-service checks. Use `make coder-verify` after deployment, not as an availability gate
+while Coder is off.
 
 The IHV Coder control plane uses the `ihv-cenic-coder` NRP namespace and endpoint
 <https://ihv-cenic-coder.nrp-nautilus.io>. The base deployment uses path-based application
@@ -28,7 +34,7 @@ zero. The Nautilus cleanup monitor warns based on the object age even with no re
 make coder-stop
 ```
 
-This leaves the PostgreSQL cluster and its bound persistent volumes intact. Run
+This scales the PostgreSQL owner to zero and preserves its bound persistent volumes. Run
 `make coder-deploy` to recreate the Coder Deployment later.
 
 The deployment is idempotent. It performs these operations in order:
@@ -85,7 +91,7 @@ the live control plane.
 - `scripts/coder_runtime.sh` owns shared command and ignored-environment-file mechanics.
 - `scripts/coder_deploy_readiness.sh` owns bounded admission and readiness checks.
 - `scripts/deploy.sh` reconciles the complete deployment and secrets.
-- `scripts/stop.sh` removes only the warning-triggering Coder Deployment.
+- `scripts/stop.sh` removes the Coder Deployment and stops PostgreSQL through its operator.
 - `scripts/verify.sh` proves health and owner authentication through the public endpoint.
 
 When changing the Coder version, update `CHART_VERSION` in `scripts/deploy.sh`, render the Helm

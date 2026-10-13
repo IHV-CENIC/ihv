@@ -16,26 +16,26 @@ pristine release retains a queued value of `1` after `Shard.Free()`. The patched
 
 ## Flux duplicate-row qualification
 
-The queue-gauge patch does not qualify duplicate-row prevention during historical bulk replay.
-The earlier restored-copy capture retains an exact native duplicate during a cache snapshot.
-Waiting for cache drain restores exact parity and remains the verified mitigation. Reuse that
-saved workload against the deployed 2.9.1 candidate before claiming prevention.
+The deployed 2.9.1 candidate passes the saved historical bulk-replay workload. Two isolated
+2.7.12 controls reproduce the exact captured duplicate identity after replay. The confirmation
+control returns that point once before replay and twice after it.
 
-The first October 12 attempt ends at server-side reader validation. The user-requested retry
-passes authentication and Pod admission. Its first reader cannot mount the retained West
-backup. A changed-node reader fails at its three-minute deadline before its container starts.
-Normal guarded cleanup removes both readers, controls, and the fixture NetworkPolicy. No
-reproduction runs and no production change is requested. The primary has a pre-existing
-health-probe restart cycle, recorded separately for recovery. No primary-health pass is
-claimed. See the
-[retry result](../../../tmp/tasks/sensors/influxdb/flux-reproduction-retry-2026-10-12.md) and
-[earlier attempt](../../../tmp/tasks/sensors/influxdb/flux-reproduction-admission-2026-10-12.md).
+The candidate passes ten replay cycles with four concurrent readers. All 20,724 exact-identity
+queries return one record with the expected native type and value. Forty query intervals cross
+ten native cache snapshot starts. Final full-week parity matches all 1,904,409 valid records,
+9,730 excluded sentinels, and the saved source hash. Both engines stop cleanly.
 
-Keep the existing prevention task open. Resume with readable saved evidence or a verified
-alternate copy. Do not repeat unchanged mount attempts or investigate transient nodes. A
-passing settled query alone does not prove prevention during cache snapshots. Preserve the
-native duplicate, annotations, snapshot log, cache metrics, settled export, and
-source-qualified replay input.
+This qualifies the deployed candidate against the retained defect. It does not identify the
+internal engine cause or attribute prevention to the separate queue-gauge patch. Keep the
+cache-drain check for operational acceptance. Preserve the original duplicate capture, native
+logs, complete saved export, replay inputs, and failing controls. See the
+[qualification](../../../tmp/tasks/sensors/influxdb/flux-qualification-2026-10-13.md).
+
+The October 12 attempts fail before reading the workload. The October 13 recovery uses a
+placement qualified by a fresh native backup. The complete local evidence copy passes all
+retained checksums. No further evidence-recovery mount is needed for this workload. Earlier
+admission and mount limits remain in the
+[retry record](../../../tmp/tasks/sensors/influxdb/flux-reproduction-retry-2026-10-12.md).
 
 ## Source identity
 

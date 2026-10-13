@@ -109,16 +109,15 @@ See [Map Web Application](map/WEBAPP.md) for controls and supported layers.
 
 ## ThingsBoard public dashboards
 
-These dashboards are configured for anonymous viewing. On October 9, 2026, all three direct
-links returned HTTP 404 through both ThingsBoard origins. Anonymous dashboard access needs
-route repair. The [ThingsBoard entry page](https://tb.nrp-nautilus.io/) still loads for tenant
-sign-in.
+These dashboards support anonymous viewing through the HTTPS links below. The October 13 check
+verified public routing and rendered charts. Headerless HTTP clients also receive the UI page.
+The gateway supplies `Accept: */*` only when a UI request omits the header.
 
-- [PurpleAir](http://thingsboard.nrp-nautilus.io:8080/dashboard/09f51bc0-8f75-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f)
+- [PurpleAir](https://tb.nrp-nautilus.io/dashboard/09f51bc0-8f75-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f)
   shows local air-quality measurements.
-- [Block Growing Degree Days](http://thingsboard.nrp-nautilus.io:8080/dashboard/491eb6e0-90eb-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f)
+- [Block Growing Degree Days](https://tb.nrp-nautilus.io/dashboard/491eb6e0-90eb-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f)
   compares growing degree days and vineyard sensor sources by block.
-- [Growing Degree Days](http://thingsboard.nrp-nautilus.io:8080/dashboard/7268efb0-8b6a-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f)
+- [Growing Degree Days](https://tb.nrp-nautilus.io/dashboard/7268efb0-8b6a-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f)
   compares vineyard and weather-station history by year.
 
 ThingsBoard public links provide read-only charts. See

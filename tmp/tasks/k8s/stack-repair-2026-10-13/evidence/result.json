@@ -1,0 +1,238 @@
+{
+  "checkedAt": "2026-10-13T17:42:07.728659+00:00",
+  "dashboards": {
+    "routes": [
+      {
+        "path": "/dashboard/09f51bc0-8f75-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f",
+        "accept": null,
+        "status": 200,
+        "bytes": 3776,
+        "type": "text/html; charset=utf-8"
+      },
+      {
+        "path": "/dashboard/09f51bc0-8f75-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f",
+        "accept": "*/*",
+        "status": 200,
+        "bytes": 3776,
+        "type": "text/html; charset=utf-8"
+      },
+      {
+        "path": "/dashboard/09f51bc0-8f75-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f",
+        "accept": "text/html",
+        "status": 200,
+        "bytes": 3776,
+        "type": "text/html; charset=utf-8"
+      },
+      {
+        "path": "/dashboard/09f51bc0-8f75-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f",
+        "accept": "application/json",
+        "status": 404,
+        "bytes": 185,
+        "type": "text/html; charset=utf-8"
+      },
+      {
+        "path": "/dashboard/491eb6e0-90eb-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f",
+        "accept": null,
+        "status": 200,
+        "bytes": 3776,
+        "type": "text/html; charset=utf-8"
+      },
+      {
+        "path": "/dashboard/491eb6e0-90eb-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f",
+        "accept": "*/*",
+        "status": 200,
+        "bytes": 3776,
+        "type": "text/html; charset=utf-8"
+      },
+      {
+        "path": "/dashboard/491eb6e0-90eb-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f",
+        "accept": "text/html",
+        "status": 200,
+        "bytes": 3776,
+        "type": "text/html; charset=utf-8"
+      },
+      {
+        "path": "/dashboard/491eb6e0-90eb-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f",
+        "accept": "application/json",
+        "status": 404,
+        "bytes": 185,
+        "type": "text/html; charset=utf-8"
+      },
+      {
+        "path": "/dashboard/7268efb0-8b6a-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f",
+        "accept": null,
+        "status": 200,
+        "bytes": 3776,
+        "type": "text/html; charset=utf-8"
+      },
+      {
+        "path": "/dashboard/7268efb0-8b6a-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f",
+        "accept": "*/*",
+        "status": 200,
+        "bytes": 3776,
+        "type": "text/html; charset=utf-8"
+      },
+      {
+        "path": "/dashboard/7268efb0-8b6a-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f",
+        "accept": "text/html",
+        "status": 200,
+        "bytes": 3776,
+        "type": "text/html; charset=utf-8"
+      },
+      {
+        "path": "/dashboard/7268efb0-8b6a-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f",
+        "accept": "application/json",
+        "status": 404,
+        "bytes": 185,
+        "type": "text/html; charset=utf-8"
+      },
+      {
+        "path": "/missing-ihv-check.js",
+        "accept": null,
+        "status": 404,
+        "bytes": 159,
+        "type": "text/html; charset=utf-8"
+      },
+      {
+        "path": "/missing-ihv-check.js",
+        "accept": "*/*",
+        "status": 404,
+        "bytes": 159,
+        "type": "text/html; charset=utf-8"
+      },
+      {
+        "path": "/missing-ihv-check.js",
+        "accept": "text/html",
+        "status": 404,
+        "bytes": 159,
+        "type": "text/html; charset=utf-8"
+      },
+      {
+        "path": "/missing-ihv-check.js",
+        "accept": "application/json",
+        "status": 404,
+        "bytes": 159,
+        "type": "text/html; charset=utf-8"
+      },
+      {
+        "path": "/api/ihv-missing-route",
+        "accept": null,
+        "status": 401,
+        "bytes": 89,
+        "type": "application/json;charset=ISO-8859-1"
+      },
+      {
+        "path": "/api/ihv-missing-route",
+        "accept": "*/*",
+        "status": 401,
+        "bytes": 89,
+        "type": "application/json;charset=ISO-8859-1"
+      },
+      {
+        "path": "/api/ihv-missing-route",
+        "accept": "text/html",
+        "status": 401,
+        "bytes": 89,
+        "type": "application/json;charset=ISO-8859-1"
+      },
+      {
+        "path": "/api/ihv-missing-route",
+        "accept": "application/json",
+        "status": 401,
+        "bytes": 89,
+        "type": "application/json;charset=ISO-8859-1"
+      }
+    ],
+    "anonymous": {
+      "authentication": "publicId only",
+      "scope": [
+        "CUSTOMER_USER"
+      ],
+      "dashboards": [
+        {
+          "id": "09f51bc0-8f75-11f1-8f07-39f8212df08f",
+          "title": "PurpleAir \u2014 Iron Horse Vineyards",
+          "widgets": 7
+        },
+        {
+          "id": "491eb6e0-90eb-11f1-8f07-39f8212df08f",
+          "title": "Block Growing Degree Days",
+          "widgets": 7
+        },
+        {
+          "id": "7268efb0-8b6a-11f1-8f07-39f8212df08f",
+          "title": "Growing Degree Days",
+          "widgets": 5
+        }
+      ]
+    },
+    "browserRendering": "Populated PurpleAir, Block Growing Degree Days, and Growing Degree Days charts observed"
+  },
+  "coder": {
+    "expectedState": "intentionally off including PostgreSQL",
+    "namespacePodCount": 0,
+    "databaseInstances": 0,
+    "originalClaimsRetained": 3,
+    "availabilityRulesExcludeCoder": true,
+    "externalMonitorSHA256": "abe7885e361df2b4f67bac10fbb5694055b61f61909eb7ef8852b0e4a0ab3ef9"
+  },
+  "eastBackup": {
+    "receiptFiles": 96984,
+    "matchedUniquePaths": 96983,
+    "failedPath": "map-ingestion-west/reports/reviewed-capture-coverage.json",
+    "receiptSHA256": "686b76928a011da941cec6f5ea5043d6175bdc529c63769f16b76ed2120cbfc1",
+    "verifierPodUID": "da6a798f-1a6e-4c33-9291-73676787cf6c",
+    "verifierJobUID": "a2d9785f-b3a8-410d-9f6b-f7a92c7b1e36",
+    "exitCode": 1,
+    "claimsPreserved": true,
+    "noActiveCronWriter": true,
+    "successAgeSeconds": 260.3010001182556,
+    "matchedPathsAfterRepair": 96984,
+    "publishedReceipt": "20261013T041650Z-map-dagster-artifacts-east-29864413-fg4b5-recovery-20261013",
+    "nativeLastSuccessfulTime": "2026-10-13T17:36:26Z",
+    "publishedReadback": "Complete",
+    "oldDestinationVersionRetained": true,
+    "alertsCleared": [
+      "IHVCronJobLastSuccessStale",
+      "IHVCronJobRunFailed"
+    ]
+  },
+  "validation": {
+    "focusedTests": 60,
+    "command": "make lint build test",
+    "exitCode": 0,
+    "nativeRaceBaseline": "fails with destination checksum mismatch",
+    "nativeRaceCandidate": "passes and publishes matching receipt",
+    "sourceChangesAfterReceipt": "fail-closed fixture passes",
+    "Standards": {
+      "blockers": 0,
+      "followups": 0
+    },
+    "pythonPassed": 5356,
+    "pythonSkipped": 38,
+    "skipScope": "unchanged optional tests; all changed behavior tests ran",
+    "javascriptTestsPassed": 9,
+    "Intent": {
+      "blockers": 0,
+      "followups": 1,
+      "followup": "next natural scheduled backup already recorded"
+    },
+    "reviewSHA256": "0985094a7e3a3f3819e458f8075c2be7689e203394adeb9909b862a60e63642f"
+  },
+  "preservation": {
+    "backupClaims": true,
+    "coderClaims": true,
+    "unrelatedFluxCvatWork": true,
+    "ownedProbeJobsDeleted": 6,
+    "publicationJobRetained": true
+  },
+  "followup": "Qualify next naturally scheduled East backup; exact original failed Job terminal error unavailable.",
+  "evidenceDirectory": "/Users/josephording/Downloads/ihv-health-evidence/stack-repair-20261013165902",
+  "sourceEvidenceSHA256": {
+    "backup-full-verification.log": "8c359b9f71afe0f7eeac5e964d0692e8cb1c8695ef93e08ef5d356c0fec6916c",
+    "backup-captured-receipt.md5": "686b76928a011da941cec6f5ea5043d6175bdc529c63769f16b76ed2120cbfc1",
+    "backup-publish.log": "9d1cdf48fb7dfd3f993ff2f1391f052d819ecdd894fdab71c446f0b99c44eb82",
+    "backup-readback.log": "fce6a846880061326f75789ae42751fe61e2d9c381316c83130e2fabc2940b50",
+    "repository-final-gate.log": "1c6e514aa85c9774995c90d99945ea7dadc20ecdad4cf9e7885eec5c49c0e813"
+  }
+}

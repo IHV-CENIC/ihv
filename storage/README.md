@@ -19,6 +19,23 @@ storage/
   windows/    - Windows PowerShell drive-letter mount helpers
 ```
 
+## East Dagster artifact backup
+
+The daily `map-dagster-artifacts-east` CronJob copies a fixed list of files at least one hour
+old from the West artifact claim to the East claim. It keeps prior destination versions and
+checks every selected destination file against a source checksum receipt before publishing
+`latest-success`. An exclusive backup lock prevents concurrent writers.
+
+A selected report can change during the long first copy. The copy now runs again after receipt
+creation to reconcile that race. The second copy uses a separate version directory. The receipt
+remains fixed, so a further source change fails verification and leaves success unpublished.
+This process does not provide a filesystem snapshot.
+
+The manifest is [dagster-artifacts-east.yaml](k8s/dagster-artifacts-east.yaml). Recover an
+unpublished receipt only after full destination verification. Preserve any mismatched file
+before copying a source file whose hash matches the receipt. Keep storage identities and backup
+freshness thresholds intact.
+
 ## Regional storage direction
 
 The accepted [regional storage policy](regional-storage-policy.md) prefers West for normal

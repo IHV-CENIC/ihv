@@ -1,3 +1,5 @@
+<!-- working-on: Review the scoped CVAT autoscaler exclusion after node quarantine clears. -->
+
 # IHV - TODO Tasklist
 
 Keep reusable development tools in `dev/`. Keep task documents, logs, and historical data in
@@ -54,33 +56,39 @@ investigations with evidence and reopening criteria. Keep retirement and inactiv
 resources in Cleanup and Recovery. Return an investigation to Priority Tasks if it identifies a
 current service blocker.
 
-- [/] Prevent native Flux duplicate rows during bulk history writes. A restored copy reproduced
-  an exact duplicate during cache-snapshot testing. Waiting for the affected cache to reach
-  zero restored exact full-week parity. Production historical and recent parity passed.
-  Preserve the operational mitigation and captured row, annotations, native snapshot log,
-  metrics, and settled export. The first October 12 attempt fails admission. The user-requested
-  retry passes authentication and Pod admission. The first read-only reader hits a West backup
-  mount timeout. A changed-node reader reaches its three-minute deadline without starting. Both
-  readers, controls, and their NetworkPolicy are absent after normal guarded cleanup.
-  Production specifications and original claims remain unchanged. Primary health recovery is
-  recorded separately. The deployed 2.9.1 candidate is still unqualified against this bug.
-  Resume with readable saved evidence or a verified alternate copy. Do not repeat unchanged
-  mounts or investigate transient nodes. Qualify duplicate prevention against the saved
-  bulk-replay workload before claiming a fix. See the
-  [retry result](tmp/tasks/sensors/influxdb/flux-reproduction-retry-2026-10-12.md) and
-  [recovery record](k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md).
+- [x] Repair public dashboard access, stop all Coder-only workloads, and recover East Dagster
+      artifact backup freshness. All three dashboards render and accept headerless probes.
+      Coder and PostgreSQL are off with original storage retained. The recovered 96,984-file
+      East receipt passes byte qualification and independent publication readback. Both East
+      alerts clear. See the [record](tmp/tasks/k8s/stack-repair-2026-10-13/README.md).
+
+- [x] Prevent native Flux duplicate rows during bulk history writes. The October 13 native
+      qualification recovers the saved workload and all 25 evidence files. Two original-engine
+      controls reproduce the exact duplicate after replay. The deployed candidate passes 20,724
+      exact-identity queries across ten cache snapshots and complete full-week parity. All
+      fixtures are removed normally. Original claims and production InfluxDB remain unchanged.
+      Retain the cache-drain acceptance check. See the
+      [qualification](tmp/tasks/sensors/influxdb/flux-qualification-2026-10-13.md).
 
 ### Notebook Tasks
 
 ### Maintenance Tasks
 
-- [ ] Review the scoped CVAT autoscaler exclusion after node quarantine clears. Preserve
-      `k8s-haosu-18.sdsc.optiputer.net` in this profile until normal client and workload
-      controls qualify it. The October 12 run times out before the node enters self-remediation
-      and out-of-service quarantine. Do not bypass taints or infer recovery from Ready=True.
-      Retain deadline, active-import, credential, and resource guards. Keep unrelated build
-      exclusions. Review by October 19. See the
-      [investigation](tmp/tasks/k8s/alert-reconciliation-2026-10-12.md).
+- [ ] Qualify the next naturally scheduled East Dagster artifact backup after the report-race
+      fix. Check the October 14 04:13 UTC run for complete checksum verification, a new
+      receipt, preserved version history, and inactive failure/freshness alerts. Keep the
+      18-hour deadline and existing resource bounds. See the
+      [recovery](tmp/tasks/k8s/stack-repair-2026-10-13/README.md).
+
+- [/] Review the scoped CVAT autoscaler exclusion after node quarantine clears. Preserve
+  `k8s-haosu-18.sdsc.optiputer.net` in this profile until normal client and workload controls
+  qualify it. The October 12 run times out before the node enters self-remediation and
+  out-of-service quarantine. Do not bypass taints or infer recovery from Ready=True. Retain
+  deadline, active-import, credential, and resource guards. Keep unrelated build exclusions.
+  October 13 readback still shows both quarantine taints. Normal client and workload checks
+  remain blocked. Review by October 19. See the
+  [current review](tmp/tasks/k8s/cvat-node-review-2026-10-13.md) and
+  [investigation](tmp/tasks/k8s/alert-reconciliation-2026-10-12.md).
 
 - [ ] Support public S3 diagnostics when `wait_job.sh` runs outside the cluster. Its bounded
       build observer cannot upload through the cluster-only endpoint. Preserve its local bundle

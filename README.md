@@ -40,7 +40,7 @@ The main workstreams are:
 | CephFS WebDAV       | [Open WebDAV](https://cephfs-ihv-cenic.nrp-nautilus.io/) · [Storage guide](storage/README.md)                                                   | Project credentials                                                            |
 | Dagster reports     | [Open reports](https://ihv-dagster-webdav.nrp-nautilus.io/) · [Map operations](map/README.md#quick-access)                                      | Project credentials                                                            |
 | Prometheus          | [Open Prometheus](https://prometheus.nrp-nautilus.io/) · [Monitoring guide](k8s/monitoring/README.md)                                           | Cluster monitoring access                                                      |
-| Coder               | [Endpoint](https://ihv-cenic-coder.nrp-nautilus.io/) · [Deployment guide](coder/README.md)                                                      | Application absent. HTTP 503 on October 9, 2026                                |
+| Coder               | [Endpoint](https://ihv-cenic-coder.nrp-nautilus.io/) · [Deployment guide](coder/README.md)                                                      | Intentionally off. Application and database stopped. Storage retained.         |
 
 Database services have setup links where no public browser endpoint exists.
 
