@@ -39,11 +39,11 @@
         [MARCH25_VIDEO_RECOVERY_AUDIT.md](../tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md).
 
 - [/] Validate the quality-focused ODM policy on new RGB and multispectral work.
-  - October 14 admission check: no current ODM processor Jobs exist. The latest scheduled run
-    has no approval manifest and cannot admit work. Eight of nine checked policy modules match
-    the daemon. The registration module still lacks the saved-plan path fix tracked below. Keep
-    new-job, public-metadata, source-position, raster, and checkpoint checks open. See
-    [admission evidence](../tmp/tasks/map/odm-policy-admission-2026-10-14.json).
+  - October 14 rollout check: all nine policy modules match the deployed daemon. Both services
+    and the run launcher use the verified fixed image. No approval manifest or new RGB or
+    multispectral processor is available to exercise admission. Keep new-job, public-metadata,
+    source-position, raster, and checkpoint checks open. See the
+    [rollout record](../tmp/tasks/map/ODM_PLAN_ROLLOUT_2026-10-14.md).
   - [ ] Verify an admitted job uses the deployed dense, calibration, GSD, memory, time, shot,
         GPS-error, and boundary-pixel gates. Check both modalities before closing this task.
   - [ ] Compare output gaps, row geometry, and spectral band alignment with source images and
@@ -87,14 +87,12 @@
     - [x] Deploy the standalone gate and verify live RGB summary binding and multispectral
           review hold in the Dagster daemon.
 
-- [ ] Deploy the saved-plan path fix to the main Dagster runtime before new ODM admission.
-  - October 14 readback finds the old string-path call in the live daemon. A direct probe fails
-    with `'str' object has no attribute 'parent'` before writing a file. The repository fix
-    passes all three focused registration tests. Build and verify a packaged image, compare the
-    live specification, and update the daemon, webserver, and run launcher together. Preserve
-    active runs and approval records. Verify the saved-string-path case in the image and
-    confirm all three image references. See
-    [admission evidence](../tmp/tasks/map/odm-policy-admission-2026-10-14.json).
+- [x] Deploy the saved-plan path fix to the main Dagster runtime before new ODM admission.
+  - The published image and deployed daemon pass all three saved-string-path cases. Both
+    services and the loaded run launchers use digest `4ba57f46634f`. All 60 original claims,
+    sampled run records, schedules, and admission state remain. The full repository gate,
+    native probes, and both review axes pass. See the
+    [rollout record](../tmp/tasks/map/ODM_PLAN_ROLLOUT_2026-10-14.md).
 
 - [ ] Verify the next admitted nadir ODM processor against the delay controls. Check that the
       pre-mesh extent guard and `--skip-3dmodel` reach the processor, record stage times, and

@@ -2,6 +2,12 @@
 
 ## 2026-10-14
 
+- Deploy the saved-plan path fix in one verified Dagster image across the webserver, daemon,
+  and run launcher. Native tests preserve all three position-review holds after plan writes.
+  Retain original claims, run records, schedules, and admission state. Keep real RGB and
+  multispectral quality qualification open. See the
+  [rollout record](tmp/tasks/map/ODM_PLAN_ROLLOUT_2026-10-14.md).
+
 - Close the stale map dashboard-route task after 30 live HTTP/HTTPS controls and anonymous
   chart checks pass. Correct the ThingsBoard access summary. The October 13 runtime repair
   remains deployed. See the [verification](tmp/tasks/map/thingsboard-routes-2026-10-14.json).
