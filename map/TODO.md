@@ -30,26 +30,6 @@
 
 ## Priority Tasks
 
-- [x] Repair ThingsBoard direct dashboard routes before claiming anonymous dashboard access.
-  - The October 13 gateway repair supplies a missing UI `Accept` header. October 14 checks pass
-    all 30 HTTP/HTTPS route controls and render populated charts on all three anonymous
-    dashboards. See [dashboard access](../ACCESS.md#thingsboard-public-dashboards), the
-    [repair record](../tmp/tasks/k8s/stack-repair-2026-10-13/README.md), and the
-    [verification](../tmp/tasks/map/thingsboard-routes-2026-10-14.json).
-
-- [x] Add prominent service access links to service docs and the main project README.
-  - Verify 37 new or corrected local links and all 23 owned docs. Markdown, formatting, prose,
-    and `make lint` passed. Live checks separate working pages, protected endpoints, the absent
-    Coder application, and broken ThingsBoard dashboard routes.
-
-- [x] Add prominent map webapp links to MAP.md, WEBAPP.md, map/README.md, and the main project
-      README.
-  - Map and field-workspace routes returned HTTP 200. Link, Markdown, formatting, and prose
-    checks passed. The aggregate `make lint` stopped at pre-existing root `TODO.md` formatting.
-
-- [x] Recheck root TODO.md formatting after its storage-recovery edits. The later aggregate
-      check passed repository formatting. This documentation task did not edit the root TODO.
-
 - [ ] SKIP Recover the two missing March 25 M3M D videos before moving their source folders.
   - [ ] Obtain an owner-side Nextcloud deleted-files check or another original backup for
         `DJI_202603251241_001` and `DJI_202603251254_002`. The current account cannot read the
