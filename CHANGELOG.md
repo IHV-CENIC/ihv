@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-10-14
+
+- Close the stale map dashboard-route task after 30 live HTTP/HTTPS controls and anonymous
+  chart checks pass. Correct the ThingsBoard access summary. The October 13 runtime repair
+  remains deployed. See the [verification](tmp/tasks/map/thingsboard-routes-2026-10-14.json).
+
+- Refresh ODM admission evidence. No processor Jobs or current approval manifest can exercise
+  the new-product checks. Record the deployed saved-plan path failure and its rollout task; the
+  repository regression tests pass. Keep quality qualification open. See the
+  [evidence](tmp/tasks/map/odm-policy-admission-2026-10-14.json).
+
 ## 2026-10-13
 
 - Repair headerless public dashboard routing and update HTTPS access links. Stop Coder and its

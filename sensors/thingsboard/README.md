@@ -2,8 +2,8 @@
 
 **[Open ThingsBoard](https://tb.nrp-nautilus.io/)** ·
 [Public dashboards](../../ACCESS.md#thingsboard-public-dashboards). Sign in with a project
-account for tenant access. Anonymous dashboard access needs route repair. See the public
-dashboard guide for the October 9, 2026 findings.
+account for tenant access. Anonymous dashboard routes and populated charts passed verification
+on October 14, 2026. See the public dashboard guide for access links.
 
 The [legacy HTTP endpoint](http://thingsboard.nrp-nautilus.io:8080/) also serves the tenant.
 

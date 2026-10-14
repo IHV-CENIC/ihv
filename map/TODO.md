@@ -1,5 +1,7 @@
 # Map Application TODO
 
+<!-- working-on: Validate the quality-focused ODM policy on new RGB and multispectral work. -->
+
 ## MVP Checklist
 
 - Upload and register I360 row-video captures.
@@ -28,12 +30,12 @@
 
 ## Priority Tasks
 
-- [ ] Repair ThingsBoard direct dashboard routes before claiming anonymous dashboard access. On
-      October 9, 2026, PurpleAir and both growing-degree-day links returned HTTP 404 on the
-      HTTP and HTTPS origins, while both entry pages returned HTTP 200. Verify the gateway and
-      application route handling, then prove anonymous chart loads. Keep this runtime repair
-      separate from the documentation update. See
-      [dashboard access](../ACCESS.md#thingsboard-public-dashboards).
+- [x] Repair ThingsBoard direct dashboard routes before claiming anonymous dashboard access.
+  - The October 13 gateway repair supplies a missing UI `Accept` header. October 14 checks pass
+    all 30 HTTP/HTTPS route controls and render populated charts on all three anonymous
+    dashboards. See [dashboard access](../ACCESS.md#thingsboard-public-dashboards), the
+    [repair record](../tmp/tasks/k8s/stack-repair-2026-10-13/README.md), and the
+    [verification](../tmp/tasks/map/thingsboard-routes-2026-10-14.json).
 
 - [x] Add prominent service access links to service docs and the main project README.
   - Verify 37 new or corrected local links and all 23 owned docs. Markdown, formatting, prose,
@@ -48,7 +50,7 @@
 - [x] Recheck root TODO.md formatting after its storage-recovery edits. The later aggregate
       check passed repository formatting. This documentation task did not edit the root TODO.
 
-- [ ] Recover the two missing March 25 M3M D videos before moving their source folders.
+- [ ] SKIP Recover the two missing March 25 M3M D videos before moving their source folders.
   - [ ] Obtain an owner-side Nextcloud deleted-files check or another original backup for
         `DJI_202603251241_001` and `DJI_202603251254_002`. The current account cannot read the
         shared-folder owner's trash.
@@ -57,6 +59,11 @@
         [MARCH25_VIDEO_RECOVERY_AUDIT.md](../tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md).
 
 - [/] Validate the quality-focused ODM policy on new RGB and multispectral work.
+  - October 14 admission check: no current ODM processor Jobs exist. The latest scheduled run
+    has no approval manifest and cannot admit work. Eight of nine checked policy modules match
+    the daemon. The registration module still lacks the saved-plan path fix tracked below. Keep
+    new-job, public-metadata, source-position, raster, and checkpoint checks open. See
+    [admission evidence](../tmp/tasks/map/odm-policy-admission-2026-10-14.json).
   - [ ] Verify an admitted job uses the deployed dense, calibration, GSD, memory, time, shot,
         GPS-error, and boundary-pixel gates. Check both modalities before closing this task.
   - [ ] Compare output gaps, row geometry, and spectral band alignment with source images and
@@ -99,6 +106,15 @@
           registration.
     - [x] Deploy the standalone gate and verify live RGB summary binding and multispectral
           review hold in the Dagster daemon.
+
+- [ ] Deploy the saved-plan path fix to the main Dagster runtime before new ODM admission.
+  - October 14 readback finds the old string-path call in the live daemon. A direct probe fails
+    with `'str' object has no attribute 'parent'` before writing a file. The repository fix
+    passes all three focused registration tests. Build and verify a packaged image, compare the
+    live specification, and update the daemon, webserver, and run launcher together. Preserve
+    active runs and approval records. Verify the saved-string-path case in the image and
+    confirm all three image references. See
+    [admission evidence](../tmp/tasks/map/odm-policy-admission-2026-10-14.json).
 
 - [ ] Verify the next admitted nadir ODM processor against the delay controls. Check that the
       pre-mesh extent guard and `--skip-3dmodel` reach the processor, record stage times, and
