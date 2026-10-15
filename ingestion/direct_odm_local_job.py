@@ -199,7 +199,6 @@ def build_local_odm_job(
         },
     ]
     job["metadata"]["name"] = name
-    job["spec"]["activeDeadlineSeconds"] = 216000
     return job
 
 

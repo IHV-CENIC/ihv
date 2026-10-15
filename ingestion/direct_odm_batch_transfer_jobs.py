@@ -55,6 +55,7 @@ _M3M_SPECTRAL_SOURCE_PATTERNS = (
     "*_MS_*.tiff",
     "*_MS_*.TIFF",
 )
+_M3M_RGB_SOURCE_PATTERNS = ("*_D_*.jpg", "*_D_*.JPG", "*_D_*.jpeg", "*_D_*.JPEG")
 _DirectOdmTransferStage = Literal["source-download", "workspace-upload"]
 _DIRECT_ODM_TRANSFER_JOB_PREFIXES: dict[_DirectOdmTransferStage, str] = {
     "source-download": "map-download",
@@ -113,24 +114,33 @@ def build_direct_odm_transfer_job(
     resource_profile = None
     if stage == "source-download":
         selection = entry.get("source_image_selection")
-        if selection not in (None, "", "m3m_four_band"):
+        if selection not in (None, "", "m3m_four_band", "m3m_rgb"):
             raise ValueError(f"unsupported ODM source image selection: {selection}")
         if selection == "m3m_four_band" and entry.get("asset_class") != "drone_multispectral":
             raise ValueError("M3M four-band selection requires drone_multispectral")
-        source_patterns = (
-            _M3M_SPECTRAL_SOURCE_PATTERNS
-            if selection == "m3m_four_band"
-            else _DIRECT_ODM_SOURCE_PATTERNS
-        )
-        if selection == "m3m_four_band":
+        scope = entry.get("source_image_scope")
+        source_patterns: tuple[str, ...]
+        if selection == "m3m_rgb":
+            if entry.get("asset_class") != "drone_rgb_image":
+                raise ValueError("M3M RGB selection requires drone_rgb_image")
+            if scope != "root_native_only":
+                raise ValueError("M3M RGB selection requires root_native_only download scope")
+            if entry.get("excluded_native_image_names"):
+                raise ValueError("M3M RGB selection cannot exclude native images")
+            source_patterns = _M3M_RGB_SOURCE_PATTERNS
+        elif selection == "m3m_four_band":
+            source_patterns = _M3M_SPECTRAL_SOURCE_PATTERNS
+        else:
+            source_patterns = _DIRECT_ODM_SOURCE_PATTERNS
+        if selection in ("m3m_four_band", "m3m_rgb"):
             selected_count = entry.get("processing_file_count")
             if (
                 not isinstance(selected_count, int)
                 or isinstance(selected_count, bool)
                 or selected_count <= 0
             ):
-                raise ValueError("M3M four-band selection requires processing_file_count")
-        scope = entry.get("source_image_scope")
+                label = "M3M RGB" if selection == "m3m_rgb" else "M3M four-band"
+                raise ValueError(f"{label} selection requires processing_file_count")
         if entry.get("excluded_native_image_names") and scope != "root_native_only":
             raise ValueError("Excluded native images require root_native_only download scope")
         if scope not in (None, "", "recursive", "root_native_only"):
@@ -167,7 +177,7 @@ def build_direct_odm_transfer_job(
                 script += f"test -f {image_path}\nrm -- {image_path}\n"
             script += (
                 f'test "$(find /workspace/{job_id}/images -type f | wc -l)" '
-                f"-eq {int(entry['processing_file_count'] if selection == 'm3m_four_band' else entry['file_count'])}\n"
+                f"-eq {int(entry['processing_file_count'] if selection in ('m3m_four_band', 'm3m_rgb') else entry['file_count'])}\n"
             )
             container["args"][0] = script
         elif selection == "m3m_four_band":

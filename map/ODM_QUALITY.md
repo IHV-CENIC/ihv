@@ -45,6 +45,13 @@ creation. Empty exclusion lists retain the existing download behavior. Workspace
 apply source-selection rules. Reviewed preview exclusions do not permit removal of oblique
 native captures to admit a mixed-view set.
 
+A native M3M RGB trial uses `source_image_selection: m3m_rgb`, `asset_class: drone_rgb_image`,
+and `source_image_scope: root_native_only`. Its positive integer `processing_file_count` must
+match the selected camera RGB images. The transfer includes only root `*_D_*.JPG` or JPEG
+files. It rejects image exclusions. The shared transfer owner applies this policy to metadata
+preflight, local processing, and grouped sources. The source files stay in place. The
+orientation and source-byte gates still apply.
+
 New joint ODM approval requires a complete native-header review for every source member. The
 approval builder loads the review artifact and checks its SHA-256 digest against the proposed
 `native_header_review.evidence_sha256`. Each member's review must match its source inventory
@@ -152,6 +159,9 @@ Standard processing tiers reserve 8 CPUs/96 GiB, 16 CPUs/192 GiB, or 32 CPUs/320
 count and source bytes select the tier. Explicit recovery profiles retain their measured
 reservations. Processing jobs have a 48-hour deadline. Transfers keep their smaller
 reservations.
+
+Local processing Jobs retain the same 48-hour deadline across download, processing, and
+verified upload. This limit applies to newly rendered Jobs.
 
 The active September batch uses a 4 TiB shared scratch volume. It admits up to four processors
 and six total workspaces. New workspace admission requires 256 GiB free reserve plus the larger

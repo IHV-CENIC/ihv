@@ -34,6 +34,12 @@ def entry():
     }
 
 
+def test_local_processor_retains_the_standard_48_hour_deadline():
+    """A local workspace must retain the documented processor time gate."""
+    job = build_local_odm_job(entry(), batch_id="deadline")
+    assert job["spec"]["activeDeadlineSeconds"] == 48 * 60 * 60
+
+
 def test_local_job_rejects_exclusions_without_root_scope():
     """Local processing uses the same source-selection guard as shared scratch."""
     record = entry()

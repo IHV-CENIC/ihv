@@ -145,6 +145,101 @@ def test_m3m_four_band_download_rejects_rgb_asset() -> None:
         build_direct_odm_transfer_job(entry, stage="source-download", batch_id="spectral")
 
 
+@pytest.mark.parametrize("grouped", [False, True])
+def test_native_rgb_selection_preserves_sources_and_excludes_nested_images(
+    tmp_path: Path, grouped: bool
+) -> None:
+    """Real rclone stages only root camera RGB images for either source form."""
+    import os
+    import shutil
+    import subprocess
+
+    if shutil.which("rclone") is None:
+        pytest.skip("rclone is required to check the production filter")
+    source = tmp_path / "source"
+    source.mkdir()
+    names = {
+        "DJI_20260703115700_0001_D_point0.JPG": "RGB",
+        "DJI_20260703115700_0001_MS_G_point0.TIF": "Green",
+        "DJI_20260703115700_0001_F_point0.TIF": "F frame",
+        "foreign.jpg": "foreign image",
+        "nested/DJI_20260703115701_0002_D_point0.JPG": "nested RGB",
+    }
+    for name, value in names.items():
+        path = source / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(value)
+    record = direct_odm_entry() | {
+        "asset_class": "drone_rgb_image",
+        "dataset_id": "rgb-selection",
+        "set_prefix": "IHV/SORTED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002",
+        "path_metadata": {"capture_date": "2026-07-03"},
+        "source_image_selection": "m3m_rgb",
+        "source_image_scope": "root_native_only",
+        "processing_file_count": 1,
+        "file_count": 5,
+    }
+    if grouped:
+        record["source_inputs"] = [
+            {"set_prefix": record["set_prefix"], "capture_date": "2026-07-03"}
+        ]
+    job = build_direct_odm_transfer_job(record, stage="source-download", batch_id="rgb")
+    script = job["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    workdir = tmp_path / "work"
+    script = script.replace("/workspace/odm-rgb-selection", str(workdir))
+    script = script.replace("/config/rclone", str(tmp_path / "config"))
+    script = script.replace("s3:ihv-cenic/" + record["set_prefix"] + "/", str(source))
+    result = subprocess.run(
+        ["sh", "-c", script],
+        env={**os.environ, "AWS_S3_ENDPOINT": "https://example.invalid"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    staged = list((workdir / "images").iterdir())
+    assert [path.name for path in staged] == ["DJI_20260703115700_0001_D_point0.JPG"]
+    assert staged[0].read_text() == "RGB"
+    assert {name: (source / name).read_text() for name in names} == names
+
+
+@pytest.mark.parametrize("count", [None, 0, -1, True, "1"])
+def test_native_rgb_selection_requires_positive_processing_count(count: object) -> None:
+    """A native selection cannot infer its image count from the mixed source."""
+    record = direct_odm_entry() | {
+        "asset_class": "drone_rgb_image",
+        "source_image_selection": "m3m_rgb",
+        "source_image_scope": "root_native_only",
+        "processing_file_count": count,
+    }
+    with pytest.raises(ValueError, match="processing_file_count"):
+        build_direct_odm_transfer_job(record, stage="source-download", batch_id="rgb")
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"asset_class": "drone_multispectral"}, "requires drone_rgb_image"),
+        ({"source_image_scope": "recursive"}, "requires root_native_only"),
+        ({"excluded_native_image_names": ["oblique_D.JPG"]}, "cannot exclude native"),
+    ],
+)
+def test_native_rgb_selection_rejects_wrong_class_scope_or_image_exclusions(
+    overrides: dict, message: str
+) -> None:
+    """Native RGB processing retains every camera RGB image in its selected root."""
+    record = direct_odm_entry() | {
+        "asset_class": "drone_rgb_image",
+        "source_image_selection": "m3m_rgb",
+        "source_image_scope": "root_native_only",
+        "processing_file_count": 1,
+    }
+    with pytest.raises(ValueError, match=message):
+        build_direct_odm_transfer_job(
+            record | overrides, stage="source-download", batch_id="rgb"
+        )
+
+
 def test_download_rejects_unknown_source_scope_without_exclusions() -> None:
     """An unknown source scope fails even when no native images are excluded."""
 

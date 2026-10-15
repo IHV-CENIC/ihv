@@ -310,7 +310,7 @@ def test_quality_processing_preserves_dense_geometry_and_sensor_options(
     assert "--use-3dmesh" not in args
     assert "--ignore-gsd" not in args
     assert "--skip-report" not in args
-    assert job["spec"]["activeDeadlineSeconds"] == (216000 if local_workspace else 172800)
+    assert job["spec"]["activeDeadlineSeconds"] == 172800
     if asset_class == "drone_multispectral":
         assert args[args.index("--radiometric-calibration") + 1] == "camera"
         assert args[args.index("--primary-band") + 1] == "auto"

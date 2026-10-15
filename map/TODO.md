@@ -39,13 +39,20 @@
         [MARCH25_VIDEO_RECOVERY_AUDIT.md](../tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md).
 
 - [/] Validate the quality-focused ODM policy on new RGB and multispectral work.
-  - October 14 rollout check: all nine policy modules match the deployed daemon. Both services
-    and the run launcher use the verified fixed image. No approval manifest or new RGB or
-    multispectral processor is available to exercise admission. Keep new-job, public-metadata,
-    source-position, raster, and checkpoint checks open. See the
-    [rollout record](../tmp/tasks/map/ODM_PLAN_ROLLOUT_2026-10-14.md).
-  - [ ] Verify an admitted job uses the deployed dense, calibration, GSD, memory, time, shot,
-        GPS-error, and boundary-pixel gates. Check both modalities before closing this task.
+  - October 14 native trial: both source downloads and distinct node-local preflights passed.
+    Saved reports verify 354 RGB images and 1,232 spectral images in 308 complete families.
+    Both original metadata Jobs failed after node eviction and remain recorded. The new
+    controller checked exact successful retry identities and reports, then admitted both
+    processors with the required settings. Both fresh downloads passed and native ODM is
+    active. Keep processor, public-metadata, source-position, raster, and checkpoint checks
+    open. See the
+    [qualification record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).
+
+  - [/] Verify an admitted job uses the deployed dense, calibration, GSD, memory, time, shot,
+    GPS-error, and boundary-pixel gates. Check both modalities before closing this task.
+    - [x] Compare both actual admitted Job specifications with the reviewed native builders.
+    - [x] Verify both native startup logs after full source-byte and cache checks.
+    - [ ] Observe processing and final gate decisions for both modalities.
   - [ ] Compare output gaps, row geometry, and spectral band alignment with source images and
         retained products. Do not infer improvement from the gate results alone.
   - [x] Review RTK float and correction-age evidence in four retained June products and define
@@ -86,6 +93,28 @@
           registration.
     - [x] Deploy the standalone gate and verify live RGB summary binding and multispectral
           review hold in the Dagster daemon.
+
+- [ ] Support explicit retry when ODM metadata fails before a processor exists.
+  - The August 7 B North trial lost its metadata Pod to node eviction before container start.
+    Current retry helpers require a processor identity. Add a metadata-stage recovery that
+    preserves the failed Job, validates the matching token and version, and requires successful
+    native preflight before processor admission. Do not invent a processor identity. See the
+    [qualification record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).
+
+- [ ] Investigate matching-ETag S3 replacement rejection before mutable state uses `IfMatch`.
+  - October 14 diagnostic objects return HTTP 412 with matching ETags across quote, payload,
+    and checksum controls. Preserve the trial's append-only journal. Diagnose the endpoint
+    contract before claiming conditional replacement or writer fencing. See the
+    [native qualification record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).
+
+- [ ] Diagnose ODM metadata node eviction and scratch mount failures with tenant evidence.
+  - Original native preflights failed on `k8s-haosu-23.sdsc.optiputer.net` and
+    `gp-argo.usd.edu`. A later RGB retry never started because scratch mount operations
+    remained busy on `exp-19-11.sdsc.optiputer.net`. Preserve the failed and suspended Jobs,
+    events, and claim. Check node health and storage access through allowed tenant probes
+    before reusing these hosts. Successful replacement preflights do not establish an
+    infrastructure repair. See the
+    [qualification record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).
 
 - [ ] Verify the next admitted nadir ODM processor against the delay controls. Check that the
       pre-mesh extent guard and `--skip-3dmodel` reach the processor, record stage times, and

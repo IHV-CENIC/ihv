@@ -2,6 +2,11 @@
 
 ## 2026-10-14
 
+- Deploy explicit native RGB selection and retain the 48-hour local processor limit. Start RGB
+  and multispectral trials after source review. Recover the controller with an append-only S3
+  journal after matching conditional updates fail. Preserve original sources, Jobs, and quality
+  holds. See the [record](tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).
+
 - Deploy the saved-plan path fix in one verified Dagster image across the webserver, daemon,
   and run launcher. Native tests preserve all three position-review holds after plan writes.
   Retain original claims, run records, schedules, and admission state. Keep real RGB and
