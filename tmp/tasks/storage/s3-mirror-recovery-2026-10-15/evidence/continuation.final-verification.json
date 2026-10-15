@@ -1,0 +1,19 @@
+{
+  "utc": "2026-10-15T20:29:55.561718+00:00",
+  "consumer_pod": "ihv-cephfs-webdav-67b99cc94f-ws7vl",
+  "consumer_uid": "313d2bc7-d126-46b2-b24f-a687391bfd1e",
+  "original_claim_consumer": true,
+  "source_keys_equal_match_sets": true,
+  "compressed_cohorts_readback": {
+    "intake": {
+      "bytes": 11729630,
+      "sha256": "c6b150c16b0740c04e20d6a706dba787e05e33be34f8787a6e5ad6ee6ae98b80"
+    },
+    "sorted": {
+      "bytes": 1006817,
+      "sha256": "8c32bdf045a95e9a909d350fe731a0b36c7cb3c4f5a8366f7808cff938fa0ed9"
+    }
+  },
+  "original_failed_job_uid_and_spec_preserved": true,
+  "original_termination_cause": "unproved"
+}

@@ -1,0 +1,14 @@
+{
+  "files": [
+    "map/TODO.md",
+    "tmp/tasks/map/LOCAL_KUBERNETES_TLS_2026-10-15.md",
+    "tmp/tasks/map/ODM_CANONICAL_SOURCE_BINDING_2026-10-15.md",
+    "tmp/tasks/map/ODM_IDENTITY_ROLLOUT_2026-10-15.md",
+    "tmp/tasks/map/ODM_JOB_UID_CONTRACT_2026-10-15.md",
+    "tmp/tasks/map/ODM_RGB_CONTINUATION_2026-10-15.md",
+    "tmp/tasks/map/ODM_RGB_RASTER_REVIEW_2026-10-15.md"
+  ],
+  "markdown_content_preserved": true,
+  "normalization": "whitespace and table separator column widths only",
+  "origin": "pre-existing clean baseline formatting failures from make lint"
+}

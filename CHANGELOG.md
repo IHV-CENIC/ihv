@@ -2,14 +2,24 @@
 
 ## 2026-10-15
 
+- Establish a fast six-crop RGB texture comparison and project the retained native mesh onto
+  the failure window. Preserve the visual and source-position holds while narrowing the meshing
+  and texturing investigation. See the
+  [comparison record](tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md).
+
+- Recover the failed nightly S3-to-CephFS mirror with verified finite intake and sorted
+  cohorts. Release the Lease normally, clear current mirror alerts, and retain replaced files
+  and prior failures. Exclude the unqualified former host from future mirror Jobs. See the
+  [recovery record](tmp/tasks/storage/s3-mirror-recovery-2026-10-15/README.md).
+
 - Deploy the verified Job UID, metadata-retry, and canonical-source fixes across shared Dagster
-  services and the run launcher. Verify native contracts, all source hashes, application health,
-  and preserved claims, Jobs, run records, and quality holds. See the
+  services and the run launcher. Verify native contracts, all source hashes, application
+  health, and preserved claims, Jobs, run records, and quality holds. See the
   [rollout record](tmp/tasks/map/ODM_IDENTITY_ROLLOUT_2026-10-15.md).
 
 - Diagnose the local Kubernetes SDK failure against the captured API certificate chain.
-  Reproduce both missing key identifiers and verify a compliant local SDK control. Retain strict
-  verification while cluster issuer repair remains required. See the
+  Reproduce both missing key identifiers and verify a compliant local SDK control. Retain
+  strict verification while cluster issuer repair remains required. See the
   [record](tmp/tasks/map/LOCAL_KUBERNETES_TLS_2026-10-15.md).
 
 - Verify the completed RGB processor, full upload check, and publication gates. Retain its
@@ -22,8 +32,8 @@
   [record](tmp/tasks/map/ODM_CANONICAL_SOURCE_BINDING_2026-10-15.md).
 
 - Verify the complete June 22 group against native headers, clocks, MRK records, and canonical
-  source IDs. Verify its completed metadata-only preflight while retaining the spectral hold. See
-  the [record](tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md).
+  source IDs. Verify its completed metadata-only preflight while retaining the spectral hold.
+  See the [record](tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md).
 
 - Bind optional ODM Job UIDs to creation responses and archive prior identities before retry.
   Preserve verified cache UIDs and handle same-name recreation without carrying a stale UID.

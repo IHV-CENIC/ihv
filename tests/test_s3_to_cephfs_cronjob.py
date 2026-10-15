@@ -45,8 +45,8 @@ def test_s3_to_cephfs_ignores_finder_metadata_at_every_depth() -> None:
         assert f'--exclude "{pattern}"' in manifest
 
 
-def test_cephfs_cronjobs_avoid_node_with_observed_startup_failures() -> None:
-    """Keep both storage jobs off the node that stalled the health pod."""
+def test_cephfs_cronjobs_keep_scoped_exclusions_and_west_preference() -> None:
+    """Keep the mirror off its failed host without broadening the health exclusion."""
 
     for name in ("ihv-s3-to-cephfs-nightly", "ihv-cephfs-free-space-health"):
         pod_spec = _cronjob(name)["spec"]["jobTemplate"]["spec"]["template"]["spec"]
@@ -72,7 +72,11 @@ def test_cephfs_cronjobs_avoid_node_with_observed_startup_failures() -> None:
             {
                 "key": "kubernetes.io/hostname",
                 "operator": "NotIn",
-                "values": ["pas.hart2.net.internet2.edu"],
+                "values": (
+                    ["pas.hart2.net.internet2.edu", "nautilus-ext-gpu01.fullerton.edu"]
+                    if name == "ihv-s3-to-cephfs-nightly"
+                    else ["pas.hart2.net.internet2.edu"]
+                ),
             }
         ]
 

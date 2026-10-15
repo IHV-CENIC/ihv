@@ -59,8 +59,8 @@ publication evidence. A small launcher check initially expected three build expo
 canonical verifier also returns a fourth export. The corrected launcher retains all four and
 verifies the required keys before creating the probe. No Job was created by the failed check.
 
-The later approved [shared rollout](ODM_IDENTITY_ROLLOUT_2026-10-15.md) deploys image `c97901dd`
-and passes live qualification. Retained RGB Jobs keep their original images and identities.
-Both independent code reviews pass with no implementation blockers. The
-stale opening status sentence was corrected. Reviewed patch SHA-256:
+The later approved [shared rollout](ODM_IDENTITY_ROLLOUT_2026-10-15.md) deploys image
+`c97901dd` and passes live qualification. Retained RGB Jobs keep their original images and
+identities. Both independent code reviews pass with no implementation blockers. The stale
+opening status sentence was corrected. Reviewed patch SHA-256:
 `eea1663a648d4f23b9ff6628ad220484d0e39653c90d62e7c57689b190e92239`.

@@ -1,0 +1,7 @@
+{
+  "stale_patch_rejected": true,
+  "server_exit": 1,
+  "current_holder_preserved": true,
+  "uid_and_resource_version_preserved": true,
+  "current_holder": "ihv-s3-to-cephfs-nightly-recovery-20261015t1720-f8wb8"
+}

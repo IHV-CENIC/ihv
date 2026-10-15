@@ -1,0 +1,17 @@
+[
+  {
+    "name": "acquire-lease-lock",
+    "image_same": true,
+    "script_same": true
+  },
+  {
+    "name": "sync",
+    "image_same": true,
+    "script_same": true
+  },
+  {
+    "name": "release-lease-lock",
+    "image_same": true,
+    "script_same": true
+  }
+]

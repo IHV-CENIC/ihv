@@ -1,0 +1,15 @@
+{
+  "head": "26e0c1e43432f37c40296b016713b62e10ef067a",
+  "status": " M CHANGELOG.md\n M TODO.md\n M k8s/config/cluster-node-exclusions.json\n M map/TODO.md\n M storage/README.md\n M storage/k8s/s3-to-cephfs-cronjob.yaml\n M tests/test_s3_to_cephfs_cronjob.py\n M tmp/tasks/map/LOCAL_KUBERNETES_TLS_2026-10-15.md\n M tmp/tasks/map/ODM_CANONICAL_SOURCE_BINDING_2026-10-15.md\n M tmp/tasks/map/ODM_IDENTITY_ROLLOUT_2026-10-15.md\n M tmp/tasks/map/ODM_JOB_UID_CONTRACT_2026-10-15.md\n M tmp/tasks/map/ODM_RGB_CONTINUATION_2026-10-15.md\n M tmp/tasks/map/ODM_RGB_RASTER_REVIEW_2026-10-15.md\n?? tmp/tasks/storage/s3-mirror-recovery-2026-10-15/\n",
+  "files": {
+    "map/TODO.md": "ae60a40920dc8163fd7490c7de6d83244594226f0989c61f05b7054a8393cad2",
+    "CHANGELOG.md": "39098448434b54f7f9e77ec1e16c3d66284e6480cdff6086851d0bb35f42bbb2",
+    "tmp/tasks/map/ODM_RGB_RASTER_REVIEW_2026-10-15.md": "88e83e11637a0f39fc4434833e1999fc44f099c72bed2712f30e60ca2fefebb3"
+  },
+  "preservation": {
+    "maintained_runtime_changed_by_rgb_slice": false,
+    "native_processing_or_publication_changed": false,
+    "original_native_files_read_only": true,
+    "semantic_review_skipped": "Task records and derived local diagnostics only; no runtime or publication behavior changed."
+  }
+}

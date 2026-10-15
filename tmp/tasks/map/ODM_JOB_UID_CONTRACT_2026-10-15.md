@@ -70,12 +70,11 @@ Python is 3.14.8 and OpenSSL is 4.0.3. Both SDK and `kubectl` verification remai
 failed local SDK transport is a separate TODO. The image's native SDK read passes against the
 existing probe Job. No trust setting or installed package changed.
 
-The RGB controller and processor retain their original images and identities. The later approved
-[shared rollout](ODM_IDENTITY_ROLLOUT_2026-10-15.md) deploys this owner in image `c97901dd` and
-passes native contract checks in both services.
-This slice adds no UID-fenced reads or mutations. Both independent reviews pass with no
-blockers. The reviewed patch SHA-256 is
-`9c7de5b7f678c9d69102e4514d9a45d0442423f419d2f0ec8d1663d5422dd3be`.
+The RGB controller and processor retain their original images and identities. The later
+approved [shared rollout](ODM_IDENTITY_ROLLOUT_2026-10-15.md) deploys this owner in image
+`c97901dd` and passes native contract checks in both services. This slice adds no UID-fenced
+reads or mutations. Both independent reviews pass with no blockers. The reviewed patch SHA-256
+is `9c7de5b7f678c9d69102e4514d9a45d0442423f419d2f0ec8d1663d5422dd3be`.
 
 Native SDK probe: `odm-job-uid-sdk-read-probe-20261015`, UID
 `b18b5d63-3099-4be3-9bea-4db28d77107a`. It completed at `2026-10-15T08:28:10Z`. It uses the

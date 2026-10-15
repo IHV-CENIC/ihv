@@ -143,8 +143,11 @@ kubectl -n ihv-cenic apply -f storage/k8s/s3-to-cephfs-cronjob.yaml
 
 The same manifest also installs `ihv-cephfs-free-space-health`. That hourly check mounts
 `ihv-data-cephfs-west-v1` read-only. It sends the configured failure alert when available space
-drops below 500 GB. Both storage CronJobs avoid `pas.hart2.net.internet2.edu`. On that node the
-health pod and unrelated workloads stayed in `ContainerCreating` until their deadline.
+drops below 500 GB. The mirror also avoids `nautilus-ext-gpu01.fullerton.edu` through its
+`s3-cephfs-mirror` profile after the October 15 holder loss and observed remediation
+quarantine. Require normal client and native mirror qualification before removing that
+exclusion. Both storage CronJobs avoid `pas.hart2.net.internet2.edu`. On that node the health
+pod and unrelated workloads stayed in `ContainerCreating` until their deadline.
 
 ---
 
@@ -647,9 +650,29 @@ direct owners, with the composed audit persisted through the repository JSON art
 Creates an ad-hoc K8s Job from the CronJob spec and prints the follow-logs command. Nightly and
 manual sync Jobs inherit a 24-hour active deadline. Completed sync pods delete the cross-run
 Lease when they exit. The 25-hour Lease duration is only the fallback for hard pod/node
-failures where the release sidecar cannot run. After a hard-killed or deadline-killed run,
-confirm there is no active `app=ihv-s3-to-cephfs-mirror` pod. Then delete the stale
-`ihv-s3-to-cephfs-lock` Lease and trigger a manual rerun.
+failures where the release sidecar cannot run.
+
+For recovery after a hard-killed or deadline-killed run:
+
+1. Save the failed Job and the `ihv-s3-to-cephfs-lock` Lease before changing either resource.
+2. Confirm that the owner Job is terminal and the holder Pod is absent. Confirm that no mirror
+   Job or `app=ihv-s3-to-cephfs-mirror` Pod is active.
+3. Use JSON Patch tests for the captured Lease UID, resource version, and holder. Clear only
+   `spec.holderIdentity` after all three tests pass. Stop if any identity or writer check
+   fails.
+4. Start one retry from the current native CronJob template. Retain its CronJob owner reference
+   so success can update the CronJob status.
+5. Require Job success and normal Lease release before declaring recovery. Verify the fresh
+   CronJob success time and the current failure alert.
+
+A recovery backup directory must sit outside both mirrored prefixes. Use separate
+subdirectories for each Pod attempt and transfer phase. Retain replaced files there until the
+recovery evidence supports their cleanup. If uploads continue, capture a finite source key list
+before each verification phase. Require the complete matched key set to equal that list. Keep
+later arrivals outside that receipt. Fail on source omissions or I/O errors. One-way size
+checks prove source presence and sizes, not bytewise equality. The
+[October 15 recovery](../tmp/tasks/storage/s3-mirror-recovery-2026-10-15/README.md) records
+these guards and the native execution evidence.
 
 ## macOS LaunchAgents (`storage/macos/`)
 

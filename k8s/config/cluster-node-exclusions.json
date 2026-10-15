@@ -141,7 +141,8 @@
     "influx-full-backup-west": ["bw6600-01.ts.fresnostate.edu"],
     "influx-restore-west": ["bw6600-01.ts.fresnostate.edu"],
     "audit-backup-east": ["nrp-fiona-001.sdmz.amnh.org"],
-    "dagster-artifacts-east": ["k8s-chase-ci-07.calit2.optiputer.net"]
+    "dagster-artifacts-east": ["k8s-chase-ci-07.calit2.optiputer.net"],
+    "s3-cephfs-mirror": ["pas.hart2.net.internet2.edu", "nautilus-ext-gpu01.fullerton.edu"]
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
@@ -474,7 +475,7 @@
       "review_due": "2026-10-19"
     },
     "nautilus-ext-gpu01.fullerton.edu": {
-      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence. October 15 mirror holder 8270fb54-5f72-43ea-9f0a-53cfec73b733 ran here before the orphan lock failure. Monitoring shows GPU faults and readiness loss near that failure, with current remediation quarantine. The exact Pod termination cause remains unproved. Retain the mirror exclusion until normal client and native mirror controls qualify this host.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
@@ -484,9 +485,10 @@
         "k8s/monitoring/incidents/2026-09-17-west-node-interruption.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.json",
-        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
+        "tmp/tasks/storage/s3-mirror-recovery-2026-10-15/README.md"
       ],
-      "last_reviewed": "2026-10-12",
+      "last_reviewed": "2026-10-15",
       "review_due": "2026-10-19"
     },
     "nautilus-it-gpu05.fullerton.edu": {

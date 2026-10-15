@@ -1,0 +1,166 @@
+{
+  "metadata": {
+    "name": "nautilus-ext-gpu01.fullerton.edu",
+    "uid": "555fa1d2-6328-4f57-8dc8-b2eae6d2a5c5",
+    "resourceVersion": "15167934295"
+  },
+  "taints": [
+    {
+      "effect": "PreferNoSchedule",
+      "key": "nvidia.com/gpu",
+      "value": "Exists"
+    },
+    {
+      "effect": "NoSchedule",
+      "key": "remediation.medik8s.io/self-node-remediation",
+      "timeAdded": "2026-10-15T17:39:45Z"
+    }
+  ],
+  "unschedulable": null,
+  "conditions": [
+    {
+      "lastHeartbeatTime": "2026-10-15T17:44:04Z",
+      "lastTransitionTime": "2026-10-15T17:43:46Z",
+      "message": "kernel has no deadlock",
+      "reason": "KernelHasNoDeadlock",
+      "status": "False",
+      "type": "KernelDeadlock"
+    },
+    {
+      "lastHeartbeatTime": "2026-10-15T17:44:04Z",
+      "lastTransitionTime": "2026-10-15T17:43:46Z",
+      "message": "File descriptor usage is normal",
+      "reason": "FileDescriptorsNormal",
+      "status": "False",
+      "type": "FileDescriptorExhaustion"
+    },
+    {
+      "lastHeartbeatTime": "2026-10-15T17:44:04Z",
+      "lastTransitionTime": "2026-10-15T17:43:46Z",
+      "message": "Pod container creation rate is normal",
+      "reason": "PodCreationNormal",
+      "status": "False",
+      "type": "ManyPodsContainerCreating"
+    },
+    {
+      "lastHeartbeatTime": "2026-10-15T17:44:04Z",
+      "lastTransitionTime": "2026-10-15T17:44:03Z",
+      "message": "Hold-down active (last_trigger=1792085977).",
+      "reason": "GPUNVLinkResetRequired",
+      "status": "True",
+      "type": "GPUNVLinkFailed"
+    },
+    {
+      "lastHeartbeatTime": "2026-10-15T17:44:04Z",
+      "lastTransitionTime": "2026-10-15T17:43:46Z",
+      "message": "XFS has not shutdown",
+      "reason": "XfsHasNotShutDown",
+      "status": "False",
+      "type": "XfsShutdown"
+    },
+    {
+      "lastHeartbeatTime": "2026-10-15T17:44:04Z",
+      "lastTransitionTime": "2026-10-15T17:43:46Z",
+      "message": "No excessive image pull back-offs",
+      "reason": "ImagePullNormal",
+      "status": "False",
+      "type": "ImagePullBackOffHigh"
+    },
+    {
+      "lastHeartbeatTime": "2026-10-15T17:44:04Z",
+      "lastTransitionTime": "2026-10-15T17:43:46Z",
+      "message": "No slow image pulls detected",
+      "reason": "ImagePullSpeedNormal",
+      "status": "False",
+      "type": "ImagePullSlow"
+    },
+    {
+      "lastHeartbeatTime": "2026-10-15T17:44:04Z",
+      "lastTransitionTime": "2026-10-15T17:43:46Z",
+      "message": "UEFI CPER has no fatal error",
+      "reason": "CperHardwareHasNoFatalError",
+      "status": "False",
+      "type": "CperHardwareErrorFatal"
+    },
+    {
+      "lastHeartbeatTime": "2026-10-15T17:44:04Z",
+      "lastTransitionTime": "2026-10-15T17:43:46Z",
+      "message": "No GPU faults detected",
+      "reason": "GPUIsUp",
+      "status": "False",
+      "type": "GPUFailed"
+    },
+    {
+      "lastHeartbeatTime": "2026-10-15T17:44:04Z",
+      "lastTransitionTime": "2026-10-15T17:43:46Z",
+      "message": "No NVRM RPC failures detected",
+      "reason": "NVRMRPCIsOk",
+      "status": "False",
+      "type": "NVRMRPCFailed"
+    },
+    {
+      "lastHeartbeatTime": "2026-10-15T17:44:04Z",
+      "lastTransitionTime": "2026-10-15T17:43:46Z",
+      "message": "Disk I/O utilization is normal",
+      "reason": "DiskIONormal",
+      "status": "False",
+      "type": "DiskIOSaturationHigh"
+    },
+    {
+      "lastHeartbeatTime": "2026-10-15T17:44:04Z",
+      "lastTransitionTime": "2026-10-15T17:43:46Z",
+      "message": "Node exporter is running",
+      "reason": "NodeExporterUp",
+      "status": "False",
+      "type": "NodeExporterDown"
+    },
+    {
+      "lastHeartbeatTime": "2026-03-12T07:18:26Z",
+      "lastTransitionTime": "2026-03-05T14:38:15Z",
+      "message": "Filesystem is not read-only",
+      "reason": "FilesystemIsNotReadOnly",
+      "status": "False",
+      "type": "ReadonlyFilesystem"
+    },
+    {
+      "lastHeartbeatTime": "2026-10-15T17:43:09Z",
+      "lastTransitionTime": "2026-10-15T17:43:09Z",
+      "message": "Calico is running on this node",
+      "reason": "CalicoIsUp",
+      "status": "False",
+      "type": "NetworkUnavailable"
+    },
+    {
+      "lastHeartbeatTime": "2026-10-15T17:43:39Z",
+      "lastTransitionTime": "2026-10-15T17:42:59Z",
+      "message": "kubelet has sufficient memory available",
+      "reason": "KubeletHasSufficientMemory",
+      "status": "False",
+      "type": "MemoryPressure"
+    },
+    {
+      "lastHeartbeatTime": "2026-10-15T17:43:39Z",
+      "lastTransitionTime": "2026-10-15T17:42:59Z",
+      "message": "kubelet has no disk pressure",
+      "reason": "KubeletHasNoDiskPressure",
+      "status": "False",
+      "type": "DiskPressure"
+    },
+    {
+      "lastHeartbeatTime": "2026-10-15T17:43:39Z",
+      "lastTransitionTime": "2026-10-15T17:42:59Z",
+      "message": "kubelet has sufficient PID available",
+      "reason": "KubeletHasSufficientPID",
+      "status": "False",
+      "type": "PIDPressure"
+    },
+    {
+      "lastHeartbeatTime": "2026-10-15T17:43:39Z",
+      "lastTransitionTime": "2026-10-15T17:43:39Z",
+      "message": "kubelet is posting ready status",
+      "reason": "KubeletReady",
+      "status": "True",
+      "type": "Ready"
+    }
+  ]
+}

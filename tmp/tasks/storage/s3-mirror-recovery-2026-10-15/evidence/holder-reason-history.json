@@ -1,0 +1,83 @@
+{
+  "status": "success",
+  "data": {
+    "resultType": "vector",
+    "result": [
+      {
+        "metric": {
+          "container": "kube-rbac-proxy-main",
+          "instance": "10.244.140.31:8443",
+          "job": "kube-state-metrics",
+          "namespace": "ihv-cenic",
+          "pod": "ihv-s3-to-cephfs-nightly-29867160-qzvzm",
+          "reason": "Evicted",
+          "uid": "8270fb54-5f72-43ea-9f0a-53cfec73b733"
+        },
+        "value": [
+          1792086365.143,
+          "0"
+        ]
+      },
+      {
+        "metric": {
+          "container": "kube-rbac-proxy-main",
+          "instance": "10.244.140.31:8443",
+          "job": "kube-state-metrics",
+          "namespace": "ihv-cenic",
+          "pod": "ihv-s3-to-cephfs-nightly-29867160-qzvzm",
+          "reason": "NodeAffinity",
+          "uid": "8270fb54-5f72-43ea-9f0a-53cfec73b733"
+        },
+        "value": [
+          1792086365.143,
+          "0"
+        ]
+      },
+      {
+        "metric": {
+          "container": "kube-rbac-proxy-main",
+          "instance": "10.244.140.31:8443",
+          "job": "kube-state-metrics",
+          "namespace": "ihv-cenic",
+          "pod": "ihv-s3-to-cephfs-nightly-29867160-qzvzm",
+          "reason": "NodeLost",
+          "uid": "8270fb54-5f72-43ea-9f0a-53cfec73b733"
+        },
+        "value": [
+          1792086365.143,
+          "0"
+        ]
+      },
+      {
+        "metric": {
+          "container": "kube-rbac-proxy-main",
+          "instance": "10.244.140.31:8443",
+          "job": "kube-state-metrics",
+          "namespace": "ihv-cenic",
+          "pod": "ihv-s3-to-cephfs-nightly-29867160-qzvzm",
+          "reason": "Shutdown",
+          "uid": "8270fb54-5f72-43ea-9f0a-53cfec73b733"
+        },
+        "value": [
+          1792086365.143,
+          "0"
+        ]
+      },
+      {
+        "metric": {
+          "container": "kube-rbac-proxy-main",
+          "instance": "10.244.140.31:8443",
+          "job": "kube-state-metrics",
+          "namespace": "ihv-cenic",
+          "pod": "ihv-s3-to-cephfs-nightly-29867160-qzvzm",
+          "reason": "UnexpectedAdmissionError",
+          "uid": "8270fb54-5f72-43ea-9f0a-53cfec73b733"
+        },
+        "value": [
+          1792086365.143,
+          "0"
+        ]
+      }
+    ]
+  }
+}

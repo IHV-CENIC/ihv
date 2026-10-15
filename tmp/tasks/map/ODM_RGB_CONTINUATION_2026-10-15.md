@@ -126,15 +126,16 @@ and COG Jobs all completed. Their original identities remain. The COG Job UID is
 `66adc12f-c3aa-4116-88df-b95cf2c0bf45`.
 
 All 354 RGB shots reconstructed in one component. The extent guard and public COG check pass.
-The sampled full B-North boundary check reports 99.9925% valid coverage. Actual COG spacing
-is about 4.97 mm per pixel. Neither the spacing nor these gates prove ground accuracy.
-An exhaustive native alpha scan later measures 99.9916% coverage of the full assigned boundary.
+The sampled full B-North boundary check reports 99.9925% valid coverage. Actual COG spacing is
+about 4.97 mm per pixel. Neither the spacing nor these gates prove ground accuracy. An
+exhaustive native alpha scan later measures 99.9916% coverage of the full assigned boundary.
 
-The controller stopped at `source_position_review_required`. No position review was invented
-or cleared. The source summary retains 338 fixed and 16 float solutions. Correction ages exceed
+The controller stopped at `source_position_review_required`. No position review was invented or
+cleared. The source summary retains 338 fixed and 16 float solutions. Correction ages exceed
 ten seconds for 213 images, with a maximum of 204.8 seconds. All three retry histories remain.
 
 Nine native detail windows reveal northeast texture stretching. The exact window is
 byte-identical before and after COG conversion. Registration remains held. The complete source
 inventory, both prior catalog records, and their related assets and products remain unchanged.
-See the [raster review](ODM_RGB_RASTER_REVIEW_2026-10-15.md) for identities and bounded evidence.
+See the [raster review](ODM_RGB_RASTER_REVIEW_2026-10-15.md) for identities and bounded
+evidence.

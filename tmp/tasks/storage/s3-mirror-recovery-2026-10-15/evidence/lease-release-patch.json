@@ -1,0 +1,22 @@
+[
+  {
+    "op": "test",
+    "path": "/metadata/uid",
+    "value": "8b5a563d-0f6d-4adf-93d7-c00425f2dafa"
+  },
+  {
+    "op": "test",
+    "path": "/metadata/resourceVersion",
+    "value": "15159872995"
+  },
+  {
+    "op": "test",
+    "path": "/spec/holderIdentity",
+    "value": "ihv-s3-to-cephfs-nightly-29867160-qzvzm"
+  },
+  {
+    "op": "replace",
+    "path": "/spec/holderIdentity",
+    "value": ""
+  }
+]

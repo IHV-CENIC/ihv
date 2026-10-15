@@ -1,0 +1,11 @@
+Recorded summary of the original reviewer report.
+
+Intent review result: no blocker.
+The guide requires an exact lock identity and no active writer.
+It keeps the original claim, failed Job, and backup files.
+The retry must use the current CronJob owner reference.
+The record keeps native success, both source checks, Lease release, and alert recovery open.
+The original Pod-loss cause remains unproved.
+Recorded backup hashes prove readback, not parity with uncaptured earlier hashes.
+The report adds no approval step.
+See review-sources.json for the original report and its hash.

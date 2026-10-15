@@ -1,0 +1,10 @@
+{
+  "selection_reason": "revised immutable operational payload",
+  "patch_sha256": "14251819d7c39b0778a8ae5d7287628e502a86dd8eca09a270c4be334661b5ed",
+  "files": [
+    "recover.py",
+    "recovery-job.json",
+    "lease-release-patch.json"
+  ],
+  "commit_list": []
+}

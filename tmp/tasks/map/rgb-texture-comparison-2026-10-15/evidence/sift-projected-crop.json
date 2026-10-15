@@ -1,0 +1,54 @@
+{
+  "method": "SIFT maximum20000, Lowe0.65, RANSAC homography4 full source pixels (=2 original half-resolution preview pixels), minimum20 inliers unchanged",
+  "search_crop_basis": "Native camera/mesh projection, not fitted to these SIFT matches",
+  "features": [
+    20001,
+    20000
+  ],
+  "ratio_matches": 54,
+  "elapsed_seconds": 4.023572124991915,
+  "source_projection_qualified": false,
+  "scope": "Local texture correspondence only. No independent position/accuracy control and no publication verdict.",
+  "inliers": 32,
+  "minimum20_condition_passed": true,
+  "source_pixel_polygon": [
+    [
+      1389.2292785644531,
+      559.8301849365234
+    ],
+    [
+      2683.3875732421875,
+      398.7573699951172
+    ],
+    [
+      2797.3509521484375,
+      1717.3114013671875
+    ],
+    [
+      1427.3340454101562,
+      1838.071044921875
+    ]
+  ],
+  "inlier_span_native_pixels": [
+    1182.8280029296875,
+    1061.0389404296875
+  ],
+  "median_inlier_fit_source_pixels": 0.9642750024795532,
+  "homography_native_to_source_crop": [
+    [
+      0.8100200648106096,
+      0.018698784745475976,
+      141.22928515155365
+    ],
+    [
+      -0.10601099425714279,
+      0.7819733697546217,
+      207.83018333561554
+    ],
+    [
+      -2.3045873352236617e-05,
+      -3.415503019295531e-05,
+      1.0
+    ]
+  ]
+}

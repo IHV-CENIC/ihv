@@ -1,0 +1,38 @@
+[
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/cameras.json",
+    "bytes": 472,
+    "etag": "\"d469989d057a4f7388ec27d2a7567f61\"",
+    "modified": "2026-10-15T09:25:07.665000+00:00",
+    "name": "cameras.json",
+    "limit": 472,
+    "range_sha256": "29c2d43414c5a4d894838da3f882b60474c7ca1a9e29d93f9820e73320f56b00"
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/camera_models.json",
+    "bytes": 347,
+    "etag": "\"73b377798839fac81cba0baef0a04354\"",
+    "modified": "2026-10-15T09:25:08.951000+00:00",
+    "name": "opensfm/camera_models.json",
+    "limit": 347,
+    "range_sha256": "c6d4f5b08070553c248fabc33a36b5e163bdcbb2a8953a06faaa83a6e6aea059"
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/config.yaml",
+    "bytes": 575,
+    "etag": "\"debc1db4b5bd82c7b0a901dffea24194\"",
+    "modified": "2026-10-15T09:25:08.999000+00:00",
+    "name": "opensfm/config.yaml",
+    "limit": 575,
+    "range_sha256": "77109f7d2d0ec6bf6e31db99fe346a5df27a647920679d84ff99fe47c87f7b4c"
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/reconstruction.json",
+    "bytes": 28122675,
+    "etag": "\"c758b6d6d5e9fd4e09011be6cf61d13a\"",
+    "modified": "2026-10-15T09:27:08.537000+00:00",
+    "name": "opensfm/undistorted/reconstruction.json",
+    "limit": 65536,
+    "range_sha256": "351b0a57540770182415c8971b9ff863ecb559b1942e1f3aaf0829e3adb26315"
+  }
+]

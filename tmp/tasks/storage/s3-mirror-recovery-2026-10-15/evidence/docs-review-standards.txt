@@ -1,0 +1,12 @@
+Recorded summary of the original reviewer report.
+
+Standards review result: no blocker.
+The reviewer checked only the frozen diff.
+The guide uses exact Lease tests and requires no active mirror writer.
+It requires a failed owner and an absent holder before releasing the lock.
+It keeps the original claim and failed Job.
+The record keeps final success, Lease release, and alert recovery open.
+The recovery code stays outside repository tmp/.
+No code smell needs a change.
+The report adds no approval step.
+See review-sources.json for the original report and its hash.

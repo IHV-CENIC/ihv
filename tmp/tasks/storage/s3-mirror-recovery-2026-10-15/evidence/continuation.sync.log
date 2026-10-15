@@ -1,0 +1,120 @@
+REUSED_INTAKE_CHECKPOINT job_uid=2a435522-a3f2-4aae-a347-594b96d1701e pod_uid=1c5c8788-a34e-4f66-ae9d-65049aaa59e0 log_sha256=a4f38fb72d550b587efb09322a558e7f04f60a4b2b3e0c6e8c8e64bceab1dd8a
+Capture the intake cohort and reconcile only its missing or changed members.
+COHORT_CAPTURED intake files=648188
+5ea8cac3499e3015978cd7b4f821e74529bc8f71f981a4a34a044a994a040707  /data/_recovery/s3-mirror-20261015t1830/ihv-s3-to-cephfs-nightly-recovery-20261015t1830-4z8kg/proofs/intake.keys
+2026/10/15 18:47:27 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:47:57 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:48:06 ERROR : _dagster_artifacts/map-ingestion/compute-logs/storage/04b0f05e-39ed-4665-9dda-df157460113e/compute_logs/cparrmnb.err: file not in Local file system at /data/IHV_UPLOAD
+2026/10/15 18:48:06 ERROR : _dagster_artifacts/map-ingestion/compute-logs/storage/04b0f05e-39ed-4665-9dda-df157460113e/compute_logs/cparrmnb.out: file not in Local file system at /data/IHV_UPLOAD
+2026/10/15 18:48:27 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:48:57 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:49:27 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:49:57 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:50:27 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:50:57 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:51:27 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:51:57 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:52:00 ERROR : _dagster_artifacts/map-ingestion/compute-logs/storage/1d8e2810-96ec-4bef-8934-246bfcaac72d/compute_logs/igtniiwb.err: file not in Local file system at /data/IHV_UPLOAD
+2026/10/15 18:52:00 ERROR : _dagster_artifacts/map-ingestion/compute-logs/storage/1d8e2810-96ec-4bef-8934-246bfcaac72d/compute_logs/igtniiwb.out: file not in Local file system at /data/IHV_UPLOAD
+2026/10/15 18:52:10 ERROR : _dagster_artifacts/map-ingestion/compute-logs/storage/3751cd5d-0ff4-4631-9af3-951a9b5948b1/compute_logs/rpethojq.err: file not in Local file system at /data/IHV_UPLOAD
+2026/10/15 18:52:10 ERROR : _dagster_artifacts/map-ingestion/compute-logs/storage/3751cd5d-0ff4-4631-9af3-951a9b5948b1/compute_logs/rpethojq.out: file not in Local file system at /data/IHV_UPLOAD
+2026/10/15 18:52:15 ERROR : _dagster_artifacts/map-ingestion/compute-logs/storage/4533e3fd-415d-4441-8af8-bcd7187a6e8e/compute_logs/ieurbhuw.err: file not in Local file system at /data/IHV_UPLOAD
+2026/10/15 18:52:15 ERROR : _dagster_artifacts/map-ingestion/compute-logs/storage/4533e3fd-415d-4441-8af8-bcd7187a6e8e/compute_logs/ieurbhuw.out: file not in Local file system at /data/IHV_UPLOAD
+2026/10/15 18:52:27 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:52:41 ERROR : _dagster_artifacts/map-ingestion/compute-logs/storage/7e759304-6698-42ce-a48f-4b3ea413488f/compute_logs/axmxhvzb.err: file not in Local file system at /data/IHV_UPLOAD
+2026/10/15 18:52:41 ERROR : _dagster_artifacts/map-ingestion/compute-logs/storage/7e759304-6698-42ce-a48f-4b3ea413488f/compute_logs/axmxhvzb.out: file not in Local file system at /data/IHV_UPLOAD
+2026/10/15 18:52:57 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:53:08 ERROR : _dagster_artifacts/map-ingestion/compute-logs/storage/c402fb71-4a83-404f-8bae-12b38be5b83a/compute_logs/rjcqvixp.err: file not in Local file system at /data/IHV_UPLOAD
+2026/10/15 18:53:08 ERROR : _dagster_artifacts/map-ingestion/compute-logs/storage/c402fb71-4a83-404f-8bae-12b38be5b83a/compute_logs/rjcqvixp.out: file not in Local file system at /data/IHV_UPLOAD
+2026/10/15 18:53:22 ERROR : _dagster_artifacts/map-ingestion/compute-logs/storage/e8face30-0bad-42f0-a5dc-c6d225c85333/compute_logs/qbjrvtsn.err: file not in Local file system at /data/IHV_UPLOAD
+2026/10/15 18:53:22 ERROR : _dagster_artifacts/map-ingestion/compute-logs/storage/e8face30-0bad-42f0-a5dc-c6d225c85333/compute_logs/qbjrvtsn.out: file not in Local file system at /data/IHV_UPLOAD
+2026/10/15 18:53:27 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:53:32 ERROR : _dagster_artifacts/map-ingestion/compute-logs/storage/fd4458e0-cd78-4cef-913c-9da0dc04e767/compute_logs/rkzqfrmn.err: file not in Local file system at /data/IHV_UPLOAD
+2026/10/15 18:53:32 ERROR : _dagster_artifacts/map-ingestion/compute-logs/storage/fd4458e0-cd78-4cef-913c-9da0dc04e767/compute_logs/rkzqfrmn.out: file not in Local file system at /data/IHV_UPLOAD
+2026/10/15 18:53:33 NOTICE: Local file system at /data/IHV_UPLOAD: 16 files missing
+2026/10/15 18:53:33 NOTICE: Local file system at /data/IHV_UPLOAD: 16 differences found
+2026/10/15 18:53:33 NOTICE: Local file system at /data/IHV_UPLOAD: 16 errors while checking
+2026/10/15 18:53:33 NOTICE: Local file system at /data/IHV_UPLOAD: 648172 matching files
+2026/10/15 18:53:33 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:53:33 NOTICE: Failed to check with 16 errors: last error was: 16 differences found
+COHORT_REPAIR intake files=16
+2026/10/15 18:53:33 INFO  : _dagster_artifacts/map-ingestion/compute-logs/storage/4533e3fd-415d-4441-8af8-bcd7187a6e8e/compute_logs/ieurbhuw.out: Copied (new)
+2026/10/15 18:53:33 INFO  : _dagster_artifacts/map-ingestion/compute-logs/storage/fd4458e0-cd78-4cef-913c-9da0dc04e767/compute_logs/rkzqfrmn.out: Copied (new)
+2026/10/15 18:53:33 INFO  : _dagster_artifacts/map-ingestion/compute-logs/storage/04b0f05e-39ed-4665-9dda-df157460113e/compute_logs/cparrmnb.out: Copied (new)
+2026/10/15 18:53:33 INFO  : _dagster_artifacts/map-ingestion/compute-logs/storage/4533e3fd-415d-4441-8af8-bcd7187a6e8e/compute_logs/ieurbhuw.err: Copied (new)
+2026/10/15 18:53:33 INFO  : _dagster_artifacts/map-ingestion/compute-logs/storage/fd4458e0-cd78-4cef-913c-9da0dc04e767/compute_logs/rkzqfrmn.err: Copied (new)
+2026/10/15 18:53:33 INFO  : _dagster_artifacts/map-ingestion/compute-logs/storage/1d8e2810-96ec-4bef-8934-246bfcaac72d/compute_logs/igtniiwb.out: Copied (new)
+2026/10/15 18:53:33 INFO  : _dagster_artifacts/map-ingestion/compute-logs/storage/04b0f05e-39ed-4665-9dda-df157460113e/compute_logs/cparrmnb.err: Copied (new)
+2026/10/15 18:53:33 INFO  : _dagster_artifacts/map-ingestion/compute-logs/storage/1d8e2810-96ec-4bef-8934-246bfcaac72d/compute_logs/igtniiwb.err: Copied (new)
+2026/10/15 18:53:33 INFO  : _dagster_artifacts/map-ingestion/compute-logs/storage/3751cd5d-0ff4-4631-9af3-951a9b5948b1/compute_logs/rpethojq.out: Copied (new)
+2026/10/15 18:53:33 INFO  : _dagster_artifacts/map-ingestion/compute-logs/storage/e8face30-0bad-42f0-a5dc-c6d225c85333/compute_logs/qbjrvtsn.out: Copied (new)
+2026/10/15 18:53:33 INFO  : _dagster_artifacts/map-ingestion/compute-logs/storage/7e759304-6698-42ce-a48f-4b3ea413488f/compute_logs/axmxhvzb.out: Copied (new)
+2026/10/15 18:53:33 INFO  : _dagster_artifacts/map-ingestion/compute-logs/storage/3751cd5d-0ff4-4631-9af3-951a9b5948b1/compute_logs/rpethojq.err: Copied (new)
+2026/10/15 18:53:34 INFO  : _dagster_artifacts/map-ingestion/compute-logs/storage/c402fb71-4a83-404f-8bae-12b38be5b83a/compute_logs/rjcqvixp.out: Copied (new)
+2026/10/15 18:53:34 INFO  : _dagster_artifacts/map-ingestion/compute-logs/storage/e8face30-0bad-42f0-a5dc-c6d225c85333/compute_logs/qbjrvtsn.err: Copied (new)
+2026/10/15 18:53:34 INFO  : _dagster_artifacts/map-ingestion/compute-logs/storage/c402fb71-4a83-404f-8bae-12b38be5b83a/compute_logs/rjcqvixp.err: Copied (new)
+2026/10/15 18:53:34 INFO  : _dagster_artifacts/map-ingestion/compute-logs/storage/7e759304-6698-42ce-a48f-4b3ea413488f/compute_logs/axmxhvzb.err: Copied (new)
+2026/10/15 18:53:34 NOTICE:    11.517 KiB / 11.517 KiB, 100%, 0 B/s, ETA -
+2026/10/15 18:54:04 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:54:34 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:55:04 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:55:34 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:56:04 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:56:34 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:57:04 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:57:34 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:58:04 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:58:34 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:59:04 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:59:34 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 18:59:36 NOTICE: Local file system at /data/IHV_UPLOAD: 0 differences found
+2026/10/15 18:59:36 NOTICE: Local file system at /data/IHV_UPLOAD: 648188 matching files
+2026/10/15 18:59:36 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+5ea8cac3499e3015978cd7b4f821e74529bc8f71f981a4a34a044a994a040707  /data/_recovery/s3-mirror-20261015t1830/ihv-s3-to-cephfs-nightly-recovery-20261015t1830-4z8kg/proofs/intake.keys
+5ea8cac3499e3015978cd7b4f821e74529bc8f71f981a4a34a044a994a040707  /data/_recovery/s3-mirror-20261015t1830/ihv-s3-to-cephfs-nightly-recovery-20261015t1830-4z8kg/proofs/intake.matched.sorted
+COHORT_VERIFIED intake files=648188
+Capture the sorted cohort before its native additive copy.
+COHORT_CAPTURED sorted files=242894
+aea7b09fead5f31ad6fab095ed610bbacc04e2f91641f07dc9c80b216e984d4d  /data/_recovery/s3-mirror-20261015t1830/ihv-s3-to-cephfs-nightly-recovery-20261015t1830-4z8kg/proofs/sorted.keys
+Starting canonical sorted-media copy.
+2026/10/15 19:00:49 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#6785/16801)
+2026/10/15 19:01:19 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#15404/25420)
+2026/10/15 19:01:49 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#23934/33948)
+2026/10/15 19:02:19 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#31038/41054)
+2026/10/15 19:02:49 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#38570/48586)
+2026/10/15 19:03:19 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#45812/55828)
+2026/10/15 19:03:49 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#53306/63322)
+2026/10/15 19:04:19 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#60865/70881)
+2026/10/15 19:04:49 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#69045/79061)
+2026/10/15 19:05:19 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#76792/86808)
+2026/10/15 19:05:49 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#85223/95239)
+2026/10/15 19:06:19 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#93473/103489)
+2026/10/15 19:06:49 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#102068/112084)
+2026/10/15 19:07:19 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#109657/119673)
+2026/10/15 19:07:49 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#118678/128693)
+2026/10/15 19:08:19 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#127719/137734)
+2026/10/15 19:08:49 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#135630/145646)
+2026/10/15 19:09:19 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#143442/153458)
+2026/10/15 19:09:49 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#151753/161768)
+2026/10/15 19:10:19 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#159749/169765)
+2026/10/15 19:10:49 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#167675/177691)
+2026/10/15 19:11:19 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#175069/185085)
+2026/10/15 19:11:49 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#183219/193234)
+2026/10/15 19:12:19 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#191679/201695)
+2026/10/15 19:12:49 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#200329/210344)
+2026/10/15 19:13:19 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#208615/218631)
+2026/10/15 19:13:49 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#217125/227141)
+2026/10/15 19:14:19 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#225662/235677)
+2026/10/15 19:14:49 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#233838/242894)
+2026/10/15 19:15:19 NOTICE:           0 B / 0 B, -, 0 B/s, ETA - (chk#241893/242894)
+2026/10/15 19:15:22 INFO  : There was nothing to transfer
+2026/10/15 19:15:22 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+2026/10/15 19:15:43 NOTICE: Local file system at /data/IHV/SORTED: 0 differences found
+2026/10/15 19:15:43 NOTICE: Local file system at /data/IHV/SORTED: 242894 matching files
+2026/10/15 19:15:43 NOTICE:           0 B / 0 B, -, 0 B/s, ETA -
+aea7b09fead5f31ad6fab095ed610bbacc04e2f91641f07dc9c80b216e984d4d  /data/_recovery/s3-mirror-20261015t1830/ihv-s3-to-cephfs-nightly-recovery-20261015t1830-4z8kg/proofs/sorted.keys
+aea7b09fead5f31ad6fab095ed610bbacc04e2f91641f07dc9c80b216e984d4d  /data/_recovery/s3-mirror-20261015t1830/ihv-s3-to-cephfs-nightly-recovery-20261015t1830-4z8kg/proofs/sorted.matched.sorted
+COHORT_VERIFIED sorted files=242894
+c6b150c16b0740c04e20d6a706dba787e05e33be34f8787a6e5ad6ee6ae98b80  /data/_recovery/s3-mirror-20261015t1830/ihv-s3-to-cephfs-nightly-recovery-20261015t1830-4z8kg/proofs/intake.keys.gz
+8c32bdf045a95e9a909d350fe731a0b36c7cb3c4f5a8366f7808cff938fa0ed9  /data/_recovery/s3-mirror-20261015t1830/ihv-s3-to-cephfs-nightly-recovery-20261015t1830-4z8kg/proofs/sorted.keys.gz
+Sync complete.

@@ -1,0 +1,30 @@
+[
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/log.json",
+    "bytes": 47863,
+    "etag": "\"7a02547040bbde7acd57a4410dc49099\"",
+    "modified": "2026-10-15T09:25:07.893000+00:00",
+    "sha256": "63ff2ac52f06fefb35d65d8ea1df19b5f741d71bb8496868c773cf35b967bace"
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/odm_meshing/odm_25dmesh.ply",
+    "bytes": 7564706,
+    "etag": "\"09e46b4f931440b566fdfa79c84ca978\"",
+    "modified": "2026-10-15T09:30:53.450000+00:00",
+    "sha256": "ec5e22f79adbecf989d8861cdf67bcd1324d10b9772296dd780c7c59fe55f0e2"
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/odm_texturing_25d/odm_textured_model_geo.obj",
+    "bytes": 39906275,
+    "etag": "\"3eae7a63c5ec4d724e6cdec5b9de8762\"",
+    "modified": "2026-10-15T09:31:13.343000+00:00",
+    "sha256": "6f5a590da796a698037436d09c9d6162c58de03e54eec15945e107efec2e3a90"
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/odm_texturing_25d/odm_textured_model_geo.conf",
+    "bytes": 611,
+    "etag": "\"d81e233de830698f11f5293bfc6c3530\"",
+    "modified": "2026-10-15T09:31:11.856000+00:00",
+    "sha256": "0cfacd6017dd09bf321e70fc3951e34306a2db68bfc84a1612e217a170af4a85"
+  }
+]

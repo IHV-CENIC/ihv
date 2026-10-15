@@ -91,8 +91,9 @@ spec:
                   - matchExpressions:
                       - key: kubernetes.io/hostname
                         operator: NotIn
-                        values: # node-exclusions: internet2-hartford
+                        values: # node-exclusions: s3-cephfs-mirror
                           - pas.hart2.net.internet2.edu
+                          - nautilus-ext-gpu01.fullerton.edu
           initContainers:
             - name: install-runtime-scripts
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:97e52aa3487d8d65736c04cfc3f5b16022abc8572f5f5652839d99d500ae3113

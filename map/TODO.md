@@ -46,11 +46,11 @@
     failed the 90% gate, so no COG or catalog write followed. Local raster checks found
     northern row variation and insufficient northern NIR matches. Native valid pixels cover
     only 13.60% of the full assigned boundary. A later RGB retry never started because of a CSI
-    mount failure. Its isolated replacement completed native processing and a 2,261-file
-    upload check with zero differences. All 354 RGB shots reconstructed in one component.
-    Sampled B-North coverage passes at 99.9925%. Native northeast texture stretching remains.
-    Keep source-position, public-metadata, raster-quality, and checkpoint checks open.
-    See the [qualification record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).
+    mount failure. Its isolated replacement completed native processing and a 2,261-file upload
+    check with zero differences. All 354 RGB shots reconstructed in one component. Sampled
+    B-North coverage passes at 99.9925%. Native northeast texture stretching remains. Keep
+    source-position, public-metadata, raster-quality, and checkpoint checks open. See the
+    [qualification record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).
 
   - [/] Verify an admitted job uses the deployed dense, calibration, GSD, memory, time, shot,
     GPS-error, and boundary-pixel gates. Check both modalities before closing this task.
@@ -132,10 +132,9 @@
     coverage screen. Fresh companion headers verify 675 complete families, fixed RTK, and
     correction ages of 1.6–2.8 seconds. Both complete source folders pass the fresh header,
     clock, MRK, and canonical grouped-plan checks. The reviewed 3,076-image metadata preflight
-    succeeds. All five reports verify, including full-file hash records and their cache binding.
-    Resolve northern NIR support and row variation before another trial. Preserve the full
-    source group, existing gates, native output,
-    and retained products. See the
+    succeeds. All five reports verify, including full-file hash records and their cache
+    binding. Resolve northern NIR support and row variation before another trial. Preserve the
+    full source group, existing gates, native output, and retained products. See the
     [spectral record](../tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md).
 
 - [x] Define the optional ODM execution Job UID contract across retries.
@@ -149,10 +148,11 @@
   - The exact read reproduces the failure. The served API certificate lacks an authority key
     identifier, and its configured CA lacks a subject key identifier. Strict OpenSSL checks
     reproduce both errors. The unchanged SDK passes a compliant local TLS fixture. Cluster
-    issuer repair is required before live local-SDK qualification. Keep strict verification
-    and kubeconfig certificate settings unchanged. Tenant privileges do not cover issuer
-    repair. See the [diagnosis](../tmp/tasks/map/LOCAL_KUBERNETES_TLS_2026-10-15.md).
-    - [x] Capture the public chain, reproduce strict failures, and verify a compliant SDK control.
+    issuer repair is required before live local-SDK qualification. Keep strict verification and
+    kubeconfig certificate settings unchanged. Tenant privileges do not cover issuer repair.
+    See the [diagnosis](../tmp/tasks/map/LOCAL_KUBERNETES_TLS_2026-10-15.md).
+    - [x] Capture the public chain, reproduce strict failures, and verify a compliant SDK
+          control.
     - [ ] Obtain a conforming endpoint chain from the cluster issuer, then repeat the exact
           tenant Job read with standard strict defaults. Keep the task open until that passes.
 
@@ -168,16 +168,29 @@
     Both services are ready with zero restarts. All 553 source hashes, six native probes,
     application queries, and seven required daemon heartbeats pass. All 60 claims, 16 protected
     Jobs, both 20-run snapshots, and five schedule/sensor identities and statuses remain.
-    Source inventories, catalog records, and both quality-hold manifests remain exact. See
-    the [rollout record](../tmp/tasks/map/ODM_IDENTITY_ROLLOUT_2026-10-15.md).
+    Source inventories, catalog records, and both quality-hold manifests remain exact. See the
+    [rollout record](../tmp/tasks/map/ODM_IDENTITY_ROLLOUT_2026-10-15.md).
 
-- [ ] Resolve July 3 B-North RGB northeast texture stretching before visual release.
+<!-- working-on: Resolve July 3 B-North RGB northeast texture stretching before visual release. -->
+
+- [/] Resolve July 3 B-North RGB northeast texture stretching before visual release.
   - Nine native detail windows show a northeast defect despite complete shots and passing
     coverage. The exact 1,536-square RGB window is byte-identical in native ODM output and its
     COG. Preserve the source-position hold, original images, all output, and catalog records.
-    Establish a fast defect-sensitive comparison before testing a bounded native repair.
-    Do not infer quality or ground accuracy from pixel spacing, coverage, or reprojection error.
-    See the [raster review](../tmp/tasks/map/ODM_RGB_RASTER_REVIEW_2026-10-15.md).
+    Establish a fast defect-sensitive comparison before testing a bounded native repair. Do not
+    infer quality or ground accuracy from pixel spacing, coverage, or reprojection error. See
+    the [raster review](../tmp/tasks/map/ODM_RGB_RASTER_REVIEW_2026-10-15.md).
+  - Six fixed crops now provide a local comparison in less than 0.2 seconds. The native and COG
+    controls retain the same known failure. Visible smear boundaries follow steep projected
+    2.5D mesh faces. Mesh and texture selection remain competing causes. No repair trial or
+    publication occurred. See the
+    [comparison record](../tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md).
+  - [x] Fix the comparison crops and check the unchanged native/COG failure control.
+  - [x] Project the retained mesh and locate the source region. The bounded source search has
+        32 homography inliers against the unchanged minimum of 20. This local fit does not
+        approve position, every pixel, or visual release.
+  - [ ] Isolate mesh geometry from texture-view selection in a bounded native repair. Preserve
+        the original output and use the fixed comparison before full-scene qualification.
 
 - [ ] Resolve the August 7 B-North pre-mesh geometry hold before another full trial.
   - Preserve the failed processor and checkpoint. The filtered cloud spans 13.3 km horizontally

@@ -1,0 +1,13 @@
+Recorded summary of the original reviewer report.
+
+Standards review result: no blocker.
+The reviewer checked only the frozen diff.
+The lock patch tests the exact UID, version, and holder.
+It requires a failed owner, an absent holder, and no active mirror writer.
+The code keeps the original claim and failed Job.
+Each Pod uses its own backup paths for both phases.
+The source checks prove presence and sizes, not bytewise equality.
+No code smell needs a change.
+Native success and lock release still need live proof.
+The report adds no approval step.
+See review-sources.json for the original report and its hash.

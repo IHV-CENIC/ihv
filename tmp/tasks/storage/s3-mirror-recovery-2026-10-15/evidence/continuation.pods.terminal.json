@@ -1,0 +1,776 @@
+{
+    "apiVersion": "v1",
+    "items": [
+        {
+            "apiVersion": "v1",
+            "kind": "Pod",
+            "metadata": {
+                "annotations": {
+                    "cni.projectcalico.org/containerID": "f765e57afbc3d2be57bd6f5d8c5b3b1a2f21a970f18198233fd773d54806a6f8",
+                    "cni.projectcalico.org/podIP": "",
+                    "cni.projectcalico.org/podIPs": "",
+                    "kubernetes.io/limit-ranger": "LimitRanger plugin set: ephemeral-storage request for container sync; ephemeral-storage limit for container sync; ephemeral-storage request for container release-lease-lock; ephemeral-storage limit for container release-lease-lock; ephemeral-storage request for init container install-runtime-scripts; ephemeral-storage limit for init container install-runtime-scripts; ephemeral-storage request for init container acquire-lease-lock; ephemeral-storage limit for init container acquire-lease-lock",
+                    "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+                },
+                "creationTimestamp": "2026-10-15T18:43:57Z",
+                "generateName": "ihv-s3-to-cephfs-nightly-recovery-20261015t1830-",
+                "generation": 1,
+                "labels": {
+                    "app": "ihv-s3-to-cephfs-mirror",
+                    "batch.kubernetes.io/controller-uid": "53968fa0-4a35-483f-a02c-6427f71ff4cf",
+                    "batch.kubernetes.io/job-name": "ihv-s3-to-cephfs-nightly-recovery-20261015t1830",
+                    "controller-uid": "53968fa0-4a35-483f-a02c-6427f71ff4cf",
+                    "job-name": "ihv-s3-to-cephfs-nightly-recovery-20261015t1830"
+                },
+                "name": "ihv-s3-to-cephfs-nightly-recovery-20261015t1830-4z8kg",
+                "namespace": "ihv-cenic",
+                "ownerReferences": [
+                    {
+                        "apiVersion": "batch/v1",
+                        "blockOwnerDeletion": true,
+                        "controller": true,
+                        "kind": "Job",
+                        "name": "ihv-s3-to-cephfs-nightly-recovery-20261015t1830",
+                        "uid": "53968fa0-4a35-483f-a02c-6427f71ff4cf"
+                    }
+                ],
+                "resourceVersion": "15168771157",
+                "uid": "06838c13-5ca0-499f-b2a2-d5763c06becc"
+            },
+            "spec": {
+                "affinity": {
+                    "nodeAffinity": {
+                        "preferredDuringSchedulingIgnoredDuringExecution": [
+                            {
+                                "preference": {
+                                    "matchExpressions": [
+                                        {
+                                            "key": "topology.kubernetes.io/region",
+                                            "operator": "In",
+                                            "values": [
+                                                "us-west"
+                                            ]
+                                        }
+                                    ]
+                                },
+                                "weight": 100
+                            }
+                        ],
+                        "requiredDuringSchedulingIgnoredDuringExecution": {
+                            "nodeSelectorTerms": [
+                                {
+                                    "matchExpressions": [
+                                        {
+                                            "key": "kubernetes.io/hostname",
+                                            "operator": "NotIn",
+                                            "values": [
+                                                "pas.hart2.net.internet2.edu",
+                                                "nautilus-ext-gpu01.fullerton.edu"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                "containers": [
+                    {
+                        "args": [
+                            "set -eu\n\nmkdir -p /lease-status\n\nrecord_exit_status() {\n  exit_code=\"$?\"\n  printf '%s\\n' \"${exit_code}\" \u003e /lease-status/exit-code\n  touch /lease-status/done\n}\n\ntrap record_exit_status EXIT\n\n: \"${S3_BUCKET:=ihv-cenic}\"\n: \"${S3_PREFIX:=IHV_UPLOAD}\"\n: \"${S3_ENDPOINT_URL:?Missing S3_ENDPOINT_URL}\"\n: \"${AWS_ACCESS_KEY_ID:?Missing AWS_ACCESS_KEY_ID}\"\n: \"${AWS_SECRET_ACCESS_KEY:?Missing AWS_SECRET_ACCESS_KEY}\"\n\ns3_prefix=\"${S3_PREFIX#/}\"\ns3_prefix=\"${s3_prefix%/}\"\nif [ -n \"${s3_prefix}\" ]; then\n  src=\"s3src:${S3_BUCKET}/${s3_prefix}/\"\n  dst=\"/data/${s3_prefix}/\"\nelse\n  src=\"s3src:${S3_BUCKET}/\"\n  dst=\"/data/\"\nfi\n\ncat \u003e /tmp/rclone.conf \u003c\u003cEOF\n[s3src]\ntype = s3\nprovider = Other\naccess_key_id = ${AWS_ACCESS_KEY_ID}\nsecret_access_key = ${AWS_SECRET_ACCESS_KEY}\nendpoint = ${S3_ENDPOINT_URL}\nacl = private\nno_check_bucket = true\nEOF\n\n\ntest \"$src\" = 's3src:ihv-cenic/IHV_UPLOAD/'\ntest \"$dst\" = '/data/IHV_UPLOAD/'\nconfig=/tmp/rclone.conf\nroot=/data/_recovery/s3-mirror-20261015t1830/${POD_NAME:?}\nproof=$root/proofs\nbackup=$root/backups\nmkdir -p \"$proof\" \"$backup\"\n# shellcheck shell=sh\n# Incident-only cohort checks. Source keys are captured before each phase.\nLC_ALL=C\nexport LC_ALL\n: \"${config:?}\" \"${backup:?}\" \"${proof:?}\"\n\ntransfer_media() {\n  backup_phase=$1\n  operation=$2\n  source_path=$3\n  destination_path=$4\n  shift 4\n  rclone \"$operation\" \"$source_path\" \"$destination_path\" \\\n    --config \"$config\" --backup-dir \"$backup/$backup_phase\" \\\n    --log-level INFO --stats-log-level NOTICE --checkers 8 --transfers 4 \\\n    --retries 10 --low-level-retries 20 --contimeout 30s --timeout 10m \\\n    --stats 30s --stats-one-line \"$@\"\n}\n\nlist_keys() {\n  list_label=$1\n  list_source=$2\n  list_file=$3\n  date -u '+%Y-%m-%dT%H:%M:%SZ' \u003e \"$proof/$list_label.capture-start.txt\"\n  rclone lsf \"$list_source\" --config \"$config\" --recursive --files-only \\\n    --format p --fast-list --use-server-modtime \\\n    --exclude '.DS_Store' --exclude '**/.DS_Store' \\\n    --exclude '._*' --exclude '**/._*' --exclude '.sync_*.db*' \u003e \"$list_file.raw\"\n  sort -u \"$list_file.raw\" \u003e \"$list_file\" || return 1\n  test -s \"$list_file\" || return 1\n  date -u '+%Y-%m-%dT%H:%M:%SZ' \u003e \"$proof/$list_label.capture-end.txt\"\n  echo \"COHORT_CAPTURED $list_label files=$(wc -l \u003c \"$list_file\")\"\n  sha256sum \"$list_file\" || return 1\n}\n\nrun_check() {\n  check_label=$1\n  check_source=$2\n  check_destination=$3\n  check_keys=$4\n  if rclone check \"$check_source\" \"$check_destination\" --config \"$config\" \\\n    --files-from-raw \"$check_keys\" --one-way --size-only --use-server-modtime \\\n    --checkers 8 --contimeout 30s --timeout 10m \\\n    --stats 30s --stats-log-level NOTICE --stats-one-line \\\n    --match \"$proof/$check_label.match\" \\\n    --missing-on-dst \"$proof/$check_label.missing-dst\" \\\n    --missing-on-src \"$proof/$check_label.missing-src\" \\\n    --differ \"$proof/$check_label.differ\" \\\n    --error \"$proof/$check_label.error\" \u003e \"$proof/$check_label.log\" 2\u003e\u00261; then\n    check_status=0\n  else\n    check_status=$?\n  fi\n  cat \"$proof/$check_label.log\" || return 1\n  return \"$check_status\"\n}\n\nverify_or_repair() {\n  verify_label=$1\n  verify_source=$2\n  verify_destination=$3\n  verify_keys=$4\n  final_label=$verify_label.first\n  if run_check \"$final_label\" \"$verify_source\" \"$verify_destination\" \"$verify_keys\"; then\n    :\n  else\n    test -f \"$proof/$final_label.error\" || return 1\n    test -f \"$proof/$final_label.missing-src\" || return 1\n    test -f \"$proof/$final_label.missing-dst\" || return 1\n    test -f \"$proof/$final_label.differ\" || return 1\n    test ! -s \"$proof/$final_label.error\" || return 1\n    test ! -s \"$proof/$final_label.missing-src\" || return 1\n    cat \"$proof/$final_label.missing-dst\" \"$proof/$final_label.differ\" \u003e \"$proof/$verify_label.repair.raw\" || return 1\n    sort -u \"$proof/$verify_label.repair.raw\" \u003e \"$proof/$verify_label.repair\" || return 1\n    test -s \"$proof/$verify_label.repair\" || return 1\n    echo \"COHORT_REPAIR $verify_label files=$(wc -l \u003c \"$proof/$verify_label.repair\")\"\n    transfer_media \"$verify_label-repair\" copy \"$verify_source\" \"$verify_destination\" \\\n      --files-from-raw \"$proof/$verify_label.repair\" --no-traverse || return 1\n    final_label=$verify_label.final\n    run_check \"$final_label\" \"$verify_source\" \"$verify_destination\" \"$verify_keys\" || return 1\n  fi\n  sort -u \"$proof/$final_label.match\" \u003e \"$proof/$verify_label.matched.sorted\" || return 1\n  cmp \"$verify_keys\" \"$proof/$verify_label.matched.sorted\" || return 1\n  sha256sum \"$verify_keys\" \"$proof/$verify_label.matched.sorted\" || return 1\n  echo \"COHORT_VERIFIED $verify_label files=$(wc -l \u003c \"$verify_keys\")\"\n}\n\necho 'REUSED_INTAKE_CHECKPOINT job_uid=2a435522-a3f2-4aae-a347-594b96d1701e pod_uid=1c5c8788-a34e-4f66-ae9d-65049aaa59e0 log_sha256=a4f38fb72d550b587efb09322a558e7f04f60a4b2b3e0c6e8c8e64bceab1dd8a'\necho 'Capture the intake cohort and reconcile only its missing or changed members.'\nlist_keys intake \"$src\" \"$proof/intake.keys\"\nverify_or_repair intake \"$src\" \"$dst\" \"$proof/intake.keys\"\necho 'Capture the sorted cohort before its native additive copy.'\nlist_keys sorted \"s3src:${S3_BUCKET}/IHV/SORTED/\" \"$proof/sorted.keys\"\necho 'Starting canonical sorted-media copy.'\ntransfer_media sorted copy \"s3src:${S3_BUCKET}/IHV/SORTED/\" /data/IHV/SORTED/   --exclude '.DS_Store' --exclude '**/.DS_Store'   --exclude '._*' --exclude '**/._*' --exclude '.sync_*.db*'\nverify_or_repair sorted \"s3src:${S3_BUCKET}/IHV/SORTED/\" /data/IHV/SORTED/ \"$proof/sorted.keys\"\ngzip -c \"$proof/intake.keys\" \u003e \"$proof/intake.keys.gz\"\ngzip -c \"$proof/sorted.keys\" \u003e \"$proof/sorted.keys.gz\"\nsha256sum \"$proof/intake.keys.gz\" \"$proof/sorted.keys.gz\"\ndate -u '+%Y-%m-%dT%H:%M:%SZ' \u003e \"$proof/completed-utc.txt\"\necho 'Sync complete.'\n"
+                        ],
+                        "command": [
+                            "/scripts/run_with_rclone_failure_logging.sh",
+                            "sh",
+                            "-lc"
+                        ],
+                        "env": [
+                            {
+                                "name": "PERSIST_FAILURE_LOGS",
+                                "value": "1"
+                            },
+                            {
+                                "name": "POD_NAME",
+                                "valueFrom": {
+                                    "fieldRef": {
+                                        "apiVersion": "v1",
+                                        "fieldPath": "metadata.name"
+                                    }
+                                }
+                            },
+                            {
+                                "name": "POD_NAMESPACE",
+                                "valueFrom": {
+                                    "fieldRef": {
+                                        "apiVersion": "v1",
+                                        "fieldPath": "metadata.namespace"
+                                    }
+                                }
+                            },
+                            {
+                                "name": "LOG_S3_BUCKET",
+                                "value": "ihv-cenic"
+                            },
+                            {
+                                "name": "LOG_S3_PREFIX",
+                                "value": "_logs"
+                            },
+                            {
+                                "name": "LOG_S3_ENDPOINT_URL",
+                                "valueFrom": {
+                                    "secretKeyRef": {
+                                        "key": "S3_ENDPOINT_URL",
+                                        "name": "s3-credentials"
+                                    }
+                                }
+                            },
+                            {
+                                "name": "RESOURCE_TYPE",
+                                "value": "job"
+                            },
+                            {
+                                "name": "RESOURCE_NAME",
+                                "value": "ihv-s3-to-cephfs-nightly"
+                            },
+                            {
+                                "name": "NVIDIA_VISIBLE_DEVICES",
+                                "value": "void"
+                            }
+                        ],
+                        "envFrom": [
+                            {
+                                "secretRef": {
+                                    "name": "s3-credentials"
+                                }
+                            },
+                            {
+                                "secretRef": {
+                                    "name": "jhub-hub-restart-email",
+                                    "optional": true
+                                }
+                            },
+                            {
+                                "secretRef": {
+                                    "name": "ihv-failure-slack",
+                                    "optional": true
+                                }
+                            }
+                        ],
+                        "image": "rclone/rclone:1.75.0",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "sync",
+                        "resources": {
+                            "limits": {
+                                "cpu": "900m",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "3Gi"
+                            },
+                            "requests": {
+                                "cpu": "900m",
+                                "ephemeral-storage": "0",
+                                "memory": "3Gi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/data",
+                                "name": "data"
+                            },
+                            {
+                                "mountPath": "/lease-status",
+                                "name": "lease-status"
+                            },
+                            {
+                                "mountPath": "/scripts",
+                                "name": "scripts-volume",
+                                "readOnly": true
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-mcmnb",
+                                "readOnly": true
+                            }
+                        ]
+                    },
+                    {
+                        "args": [
+                            "import json\nimport ssl\nimport sys\nimport time\nimport urllib.error\nimport urllib.request\nfrom pathlib import Path\n\nns_path = \"/var/run/secrets/kubernetes.io/serviceaccount/namespace\"\ntoken_path = \"/var/run/secrets/kubernetes.io/serviceaccount/token\"\nca_path = \"/var/run/secrets/kubernetes.io/serviceaccount/ca.crt\"\nstatus_dir = Path(\"/lease-status\")\nexit_code_path = status_dir / \"exit-code\"\ndone_path = status_dir / \"done\"\n\nnamespace = open(ns_path, \"r\", encoding=\"utf-8\").read().strip()\ntoken = open(token_path, \"r\", encoding=\"utf-8\").read().strip()\nlease_name = \"ihv-s3-to-cephfs-lock\"\napi = (\n    f\"https://kubernetes.default.svc/apis/coordination.k8s.io/v1/\"\n    f\"namespaces/{namespace}/leases/{lease_name}\"\n)\nctx = ssl.create_default_context(cafile=ca_path)\nctx.verify_flags \u0026= ~getattr(ssl, \"VERIFY_X509_STRICT\", 0)\n\ndef req(method: str, url: str):\n    headers = {\n        \"Authorization\": f\"Bearer {token}\",\n        \"Accept\": \"application/json\",\n    }\n    request = urllib.request.Request(url=url, method=method, headers=headers)\n    try:\n        with urllib.request.urlopen(request, context=ctx, timeout=20) as resp:\n            body = resp.read().decode(\"utf-8\")\n            return resp.status, json.loads(body) if body else {}\n    except urllib.error.HTTPError as e:\n        body = e.read().decode(\"utf-8\", errors=\"replace\")\n        parsed = {}\n        if body:\n            try:\n                parsed = json.loads(body)\n            except Exception:\n                parsed = {\"raw\": body}\n        return e.code, parsed\n\nwhile not done_path.exists():\n    time.sleep(5)\n\ntry:\n    exit_code = int(exit_code_path.read_text(encoding=\"utf-8\").strip() or \"0\")\nexcept Exception as exc:\n    print(f\"Failed reading sync exit code: {exc}\", file=sys.stderr)\n    raise SystemExit(16) from exc\n\ndelete_status, _ = req(\"DELETE\", api)\nif 200 \u003c= delete_status \u003c 300 or delete_status == 404:\n    if exit_code == 0:\n        print(\"Deleted lease after successful sync.\")\n    else:\n        print(f\"Deleted lease after sync exit code {exit_code}.\")\n    raise SystemExit(0)\n\nprint(\n    f\"Failed deleting lease after sync exit code {exit_code}: HTTP {delete_status}\",\n    file=sys.stderr,\n)\nraise SystemExit(17)\n"
+                        ],
+                        "command": [
+                            "python",
+                            "-c"
+                        ],
+                        "env": [
+                            {
+                                "name": "NVIDIA_VISIBLE_DEVICES",
+                                "value": "void"
+                            }
+                        ],
+                        "image": "python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "release-lease-lock",
+                        "resources": {
+                            "limits": {
+                                "cpu": "120m",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "307Mi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "ephemeral-storage": "0",
+                                "memory": "256Mi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/lease-status",
+                                "name": "lease-status"
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-mcmnb",
+                                "readOnly": true
+                            }
+                        ]
+                    }
+                ],
+                "dnsPolicy": "ClusterFirst",
+                "enableServiceLinks": true,
+                "initContainers": [
+                    {
+                        "args": [
+                            "cp -R /opt/ihv-runtime/scripts/. /runtime/"
+                        ],
+                        "command": [
+                            "/bin/sh",
+                            "-ec"
+                        ],
+                        "env": [
+                            {
+                                "name": "NVIDIA_VISIBLE_DEVICES",
+                                "value": "void"
+                            }
+                        ],
+                        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:7d8c2862126637ac67686ebd0ac383f6d89d681df548b96298ac0f807b50aac8",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "install-runtime-scripts",
+                        "resources": {
+                            "limits": {
+                                "cpu": "50m",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "64Mi"
+                            },
+                            "requests": {
+                                "cpu": "50m",
+                                "ephemeral-storage": "0",
+                                "memory": "64Mi"
+                            }
+                        },
+                        "securityContext": {
+                            "allowPrivilegeEscalation": false,
+                            "capabilities": {
+                                "drop": [
+                                    "ALL"
+                                ]
+                            },
+                            "runAsGroup": 0,
+                            "runAsNonRoot": false,
+                            "runAsUser": 0
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/runtime",
+                                "name": "scripts-volume"
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-mcmnb",
+                                "readOnly": true
+                            }
+                        ]
+                    },
+                    {
+                        "args": [
+                            "import datetime as dt\nimport json\nimport os\nimport ssl\nimport sys\nimport urllib.error\nimport urllib.request\n\nns_path = \"/var/run/secrets/kubernetes.io/serviceaccount/namespace\"\ntoken_path = \"/var/run/secrets/kubernetes.io/serviceaccount/token\"\nca_path = \"/var/run/secrets/kubernetes.io/serviceaccount/ca.crt\"\n\nnamespace = open(ns_path, \"r\", encoding=\"utf-8\").read().strip()\ntoken = open(token_path, \"r\", encoding=\"utf-8\").read().strip()\nholder = os.environ.get(\"POD_NAME\", \"\") or \"unknown\"\nlease_name = \"ihv-s3-to-cephfs-lock\"\n# Keep the lease longer than activeDeadlineSeconds for hard pod/node\n# failures. Completed sync pods delete the lease in the release sidecar.\nlease_duration = 90000\n\napi = (\n    f\"https://kubernetes.default.svc/apis/coordination.k8s.io/v1/\"\n    f\"namespaces/{namespace}/leases/{lease_name}\"\n)\nnow = dt.datetime.now(dt.timezone.utc)\nnow_iso = now.isoformat().replace(\"+00:00\", \"Z\")\n\nctx = ssl.create_default_context(cafile=ca_path)\nctx.verify_flags \u0026= ~getattr(ssl, \"VERIFY_X509_STRICT\", 0)\n\ndef req(\n    method: str,\n    url: str,\n    payload: dict | None = None,\n    content_type: str = \"application/json\",\n):\n    data = None\n    headers = {\n        \"Authorization\": f\"Bearer {token}\",\n        \"Accept\": \"application/json\",\n    }\n    if payload is not None:\n        data = json.dumps(payload).encode(\"utf-8\")\n        headers[\"Content-Type\"] = content_type\n    request = urllib.request.Request(\n        url=url,\n        method=method,\n        headers=headers,\n        data=data,\n    )\n    try:\n        with urllib.request.urlopen(request, context=ctx, timeout=20) as resp:\n            body = resp.read().decode(\"utf-8\")\n            return resp.status, json.loads(body) if body else {}\n    except urllib.error.HTTPError as e:\n        body = e.read().decode(\"utf-8\", errors=\"replace\")\n        parsed = {}\n        if body:\n            try:\n                parsed = json.loads(body)\n            except Exception:\n                parsed = {\"raw\": body}\n        return e.code, parsed\n\ndef parse_ts(raw: str) -\u003e dt.datetime | None:\n    if not raw:\n        return None\n    fixed = raw.replace(\"Z\", \"+00:00\")\n    try:\n        value = dt.datetime.fromisoformat(fixed)\n    except ValueError:\n        return None\n    if value.tzinfo is None:\n        return value.replace(tzinfo=dt.timezone.utc)\n    return value.astimezone(dt.timezone.utc)\n\nstatus, current = req(\"GET\", api)\nif status == 404:\n    create_payload = {\n        \"apiVersion\": \"coordination.k8s.io/v1\",\n        \"kind\": \"Lease\",\n        \"metadata\": {\n            \"name\": lease_name,\n            \"namespace\": namespace,\n        },\n        \"spec\": {\n            \"holderIdentity\": holder,\n            \"leaseDurationSeconds\": lease_duration,\n            \"acquireTime\": now_iso,\n            \"renewTime\": now_iso,\n        },\n    }\n    create_status, _ = req(\n        \"POST\",\n        f\"https://kubernetes.default.svc/apis/coordination.k8s.io/v1/namespaces/{namespace}/leases\",\n        create_payload,\n    )\n    if 200 \u003c= create_status \u003c 300:\n        print(\"Lease acquired (created).\")\n        raise SystemExit(0)\n    print(f\"Failed creating lease: HTTP {create_status}\", file=sys.stderr)\n    raise SystemExit(12)\n\nif not (200 \u003c= status \u003c 300):\n    print(f\"Failed reading lease: HTTP {status}\", file=sys.stderr)\n    raise SystemExit(13)\n\nspec = current.get(\"spec\", {})\ncurrent_holder = str(spec.get(\"holderIdentity\") or \"\")\ncurrent_duration = int(spec.get(\"leaseDurationSeconds\") or lease_duration)\nrenew_time = parse_ts(str(spec.get(\"renewTime\") or \"\"))\nacquire_time = parse_ts(str(spec.get(\"acquireTime\") or \"\"))\nreference_time = renew_time or acquire_time\nactive_until = (\n    reference_time + dt.timedelta(seconds=current_duration)\n    if reference_time is not None\n    else now\n)\n\nif current_holder and current_holder != holder and active_until \u003e now:\n    print(\n        f\"Lease held by {current_holder} until {active_until.isoformat()}, exiting.\",\n        file=sys.stderr,\n    )\n    raise SystemExit(14)\n\nrv = str(current.get(\"metadata\", {}).get(\"resourceVersion\", \"\"))\npatch_payload = {\n    \"metadata\": {\n        \"resourceVersion\": rv,\n    },\n    \"spec\": {\n        \"holderIdentity\": holder,\n        \"leaseDurationSeconds\": lease_duration,\n        \"renewTime\": now_iso,\n        \"acquireTime\": spec.get(\"acquireTime\") or now_iso,\n    },\n}\npatch_status, _ = req(\n    \"PATCH\",\n    api,\n    patch_payload,\n    content_type=\"application/merge-patch+json\",\n)\nif 200 \u003c= patch_status \u003c 300:\n    print(\"Lease acquired (patched).\")\n    raise SystemExit(0)\n\nprint(f\"Failed updating lease: HTTP {patch_status}\", file=sys.stderr)\nraise SystemExit(15)\n"
+                        ],
+                        "command": [
+                            "python",
+                            "-c"
+                        ],
+                        "env": [
+                            {
+                                "name": "POD_NAME",
+                                "valueFrom": {
+                                    "fieldRef": {
+                                        "apiVersion": "v1",
+                                        "fieldPath": "metadata.name"
+                                    }
+                                }
+                            },
+                            {
+                                "name": "NVIDIA_VISIBLE_DEVICES",
+                                "value": "void"
+                            }
+                        ],
+                        "image": "python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "acquire-lease-lock",
+                        "resources": {
+                            "limits": {
+                                "cpu": "120m",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "307Mi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "ephemeral-storage": "0",
+                                "memory": "256Mi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-mcmnb",
+                                "readOnly": true
+                            }
+                        ]
+                    }
+                ],
+                "nodeName": "rci-nrp-gpu-05.sdsu.edu",
+                "nodeSelector": {
+                    "kubernetes.io/arch": "amd64",
+                    "kubernetes.io/hostname": "rci-nrp-gpu-05.sdsu.edu"
+                },
+                "preemptionPolicy": "PreemptLowerPriority",
+                "priority": 0,
+                "restartPolicy": "Never",
+                "schedulerName": "default-scheduler",
+                "securityContext": {},
+                "serviceAccount": "ihv-s3-to-cephfs-sync",
+                "serviceAccountName": "ihv-s3-to-cephfs-sync",
+                "terminationGracePeriodSeconds": 180,
+                "tolerations": [
+                    {
+                        "effect": "NoExecute",
+                        "key": "node.kubernetes.io/not-ready",
+                        "operator": "Exists",
+                        "tolerationSeconds": 300
+                    },
+                    {
+                        "effect": "NoExecute",
+                        "key": "node.kubernetes.io/unreachable",
+                        "operator": "Exists",
+                        "tolerationSeconds": 300
+                    },
+                    {
+                        "effect": "PreferNoSchedule",
+                        "key": "nvidia.com/gpu",
+                        "operator": "Exists"
+                    }
+                ],
+                "volumes": [
+                    {
+                        "name": "data",
+                        "persistentVolumeClaim": {
+                            "claimName": "ihv-data-cephfs-west-v1"
+                        }
+                    },
+                    {
+                        "emptyDir": {},
+                        "name": "lease-status"
+                    },
+                    {
+                        "emptyDir": {},
+                        "name": "scripts-volume"
+                    },
+                    {
+                        "name": "kube-api-access-mcmnb",
+                        "projected": {
+                            "defaultMode": 420,
+                            "sources": [
+                                {
+                                    "serviceAccountToken": {
+                                        "expirationSeconds": 3607,
+                                        "path": "token"
+                                    }
+                                },
+                                {
+                                    "configMap": {
+                                        "items": [
+                                            {
+                                                "key": "ca.crt",
+                                                "path": "ca.crt"
+                                            }
+                                        ],
+                                        "name": "kube-root-ca.crt"
+                                    }
+                                },
+                                {
+                                    "downwardAPI": {
+                                        "items": [
+                                            {
+                                                "fieldRef": {
+                                                    "apiVersion": "v1",
+                                                    "fieldPath": "metadata.namespace"
+                                                },
+                                                "path": "namespace"
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            "status": {
+                "conditions": [
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-10-15T19:15:55Z",
+                        "observedGeneration": 1,
+                        "status": "False",
+                        "type": "PodReadyToStartContainers"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-10-15T18:44:17Z",
+                        "observedGeneration": 1,
+                        "reason": "PodCompleted",
+                        "status": "True",
+                        "type": "Initialized"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-10-15T19:15:51Z",
+                        "observedGeneration": 1,
+                        "reason": "PodCompleted",
+                        "status": "False",
+                        "type": "Ready"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-10-15T19:15:51Z",
+                        "observedGeneration": 1,
+                        "reason": "PodCompleted",
+                        "status": "False",
+                        "type": "ContainersReady"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-10-15T18:43:58Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "PodScheduled"
+                    }
+                ],
+                "containerStatuses": [
+                    {
+                        "allocatedResources": {
+                            "cpu": "100m",
+                            "ephemeral-storage": "0",
+                            "memory": "256Mi"
+                        },
+                        "containerID": "containerd://7049e66a2b5f90391db3da09a053f1c195a862b6995be40ff8486feca5f4cc49",
+                        "image": "sha256:d72efe4a0d6f3b328d4111a76a4cc0964ff69dbb86256425eba4e1d37854d5fb",
+                        "imageID": "docker.io/library/python@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc",
+                        "lastState": {},
+                        "name": "release-lease-lock",
+                        "ready": false,
+                        "resources": {
+                            "limits": {
+                                "cpu": "120m",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "307Mi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "ephemeral-storage": "0",
+                                "memory": "256Mi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": false,
+                        "state": {
+                            "terminated": {
+                                "containerID": "containerd://7049e66a2b5f90391db3da09a053f1c195a862b6995be40ff8486feca5f4cc49",
+                                "exitCode": 0,
+                                "finishedAt": "2026-10-15T19:15:52Z",
+                                "reason": "Completed",
+                                "startedAt": "2026-10-15T18:44:18Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 0,
+                                "supplementalGroups": [
+                                    0,
+                                    1,
+                                    2,
+                                    3,
+                                    4,
+                                    6,
+                                    10,
+                                    11,
+                                    20,
+                                    26,
+                                    27
+                                ],
+                                "uid": 0
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/lease-status",
+                                "name": "lease-status"
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-mcmnb",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            }
+                        ]
+                    },
+                    {
+                        "allocatedResources": {
+                            "cpu": "900m",
+                            "ephemeral-storage": "0",
+                            "memory": "3Gi"
+                        },
+                        "containerID": "containerd://75df3604dd15b2198f7c423ff97569024a774fd18a07a6e9c8e40dfaeec15014",
+                        "image": "docker.io/rclone/rclone:1.75.0",
+                        "imageID": "docker.io/rclone/rclone@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548",
+                        "lastState": {},
+                        "name": "sync",
+                        "ready": false,
+                        "resources": {
+                            "limits": {
+                                "cpu": "900m",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "3Gi"
+                            },
+                            "requests": {
+                                "cpu": "900m",
+                                "ephemeral-storage": "0",
+                                "memory": "3Gi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": false,
+                        "state": {
+                            "terminated": {
+                                "containerID": "containerd://75df3604dd15b2198f7c423ff97569024a774fd18a07a6e9c8e40dfaeec15014",
+                                "exitCode": 0,
+                                "finishedAt": "2026-10-15T19:15:47Z",
+                                "reason": "Completed",
+                                "startedAt": "2026-10-15T18:44:18Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 0,
+                                "supplementalGroups": [
+                                    0,
+                                    1,
+                                    2,
+                                    3,
+                                    4,
+                                    6,
+                                    10,
+                                    11,
+                                    20,
+                                    26,
+                                    27
+                                ],
+                                "uid": 0
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/data",
+                                "name": "data"
+                            },
+                            {
+                                "mountPath": "/lease-status",
+                                "name": "lease-status"
+                            },
+                            {
+                                "mountPath": "/scripts",
+                                "name": "scripts-volume",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-mcmnb",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            }
+                        ]
+                    }
+                ],
+                "hostIP": "146.244.204.9",
+                "hostIPs": [
+                    {
+                        "ip": "146.244.204.9"
+                    }
+                ],
+                "initContainerStatuses": [
+                    {
+                        "allocatedResources": {
+                            "cpu": "50m",
+                            "ephemeral-storage": "0",
+                            "memory": "64Mi"
+                        },
+                        "containerID": "containerd://9b5a98373c9f6ced040935a4e4eb51197f666c5c3c674d4695482b2740e249ca",
+                        "image": "sha256:11119eacadfbd3eb5b277528fb508e28c14de8f5a0f8db103a4ac0d5d71845fd",
+                        "imageID": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:7d8c2862126637ac67686ebd0ac383f6d89d681df548b96298ac0f807b50aac8",
+                        "lastState": {},
+                        "name": "install-runtime-scripts",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "50m",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "64Mi"
+                            },
+                            "requests": {
+                                "cpu": "50m",
+                                "ephemeral-storage": "0",
+                                "memory": "64Mi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": false,
+                        "state": {
+                            "terminated": {
+                                "containerID": "containerd://9b5a98373c9f6ced040935a4e4eb51197f666c5c3c674d4695482b2740e249ca",
+                                "exitCode": 0,
+                                "finishedAt": "2026-10-15T18:44:12Z",
+                                "reason": "Completed",
+                                "startedAt": "2026-10-15T18:44:12Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 0,
+                                "supplementalGroups": [
+                                    0,
+                                    1,
+                                    2,
+                                    3,
+                                    4,
+                                    6,
+                                    10,
+                                    11,
+                                    20,
+                                    26,
+                                    27
+                                ],
+                                "uid": 0
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/runtime",
+                                "name": "scripts-volume"
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-mcmnb",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            }
+                        ]
+                    },
+                    {
+                        "allocatedResources": {
+                            "cpu": "100m",
+                            "ephemeral-storage": "0",
+                            "memory": "256Mi"
+                        },
+                        "containerID": "containerd://5fcf3b2c6c89db4fab828c04c0cc5c74bec6cfd969a8438c8b4ab8b44caf1445",
+                        "image": "sha256:d72efe4a0d6f3b328d4111a76a4cc0964ff69dbb86256425eba4e1d37854d5fb",
+                        "imageID": "docker.io/library/python@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc",
+                        "lastState": {},
+                        "name": "acquire-lease-lock",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "120m",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "307Mi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "ephemeral-storage": "0",
+                                "memory": "256Mi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": false,
+                        "state": {
+                            "terminated": {
+                                "containerID": "containerd://5fcf3b2c6c89db4fab828c04c0cc5c74bec6cfd969a8438c8b4ab8b44caf1445",
+                                "exitCode": 0,
+                                "finishedAt": "2026-10-15T18:44:17Z",
+                                "reason": "Completed",
+                                "startedAt": "2026-10-15T18:44:12Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 0,
+                                "supplementalGroups": [
+                                    0,
+                                    1,
+                                    2,
+                                    3,
+                                    4,
+                                    6,
+                                    10,
+                                    11,
+                                    20,
+                                    26,
+                                    27
+                                ],
+                                "uid": 0
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-mcmnb",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            }
+                        ]
+                    }
+                ],
+                "observedGeneration": 1,
+                "phase": "Succeeded",
+                "podIP": "10.244.121.242",
+                "podIPs": [
+                    {
+                        "ip": "10.244.121.242"
+                    }
+                ],
+                "qosClass": "Burstable",
+                "startTime": "2026-10-15T18:43:58Z"
+            }
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": ""
+    }
+}

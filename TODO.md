@@ -74,6 +74,24 @@ current service blocker.
 
 ### Maintenance Tasks
 
+- [x] Recover the October 15 nightly S3-to-CephFS mirror. Clear only the verified orphan Lease,
+      retain replaced files, and check both source prefixes. Require native Job success, Lease
+      release, and current failure-alert recovery. Preserve the original failed Job.
+  - Native recovery succeeds at 19:15:56 UTC. The intake cohort has 648,188 matched keys, and
+    the sorted cohort has 242,894. All containers exit zero, the Lease is absent, and current
+    mirror alerts are clear. Original claim and failed Job identities remain. See the
+    [recovery record](tmp/tasks/storage/s3-mirror-recovery-2026-10-15/README.md).
+
+- [ ] Qualify the next natural S3-to-CephFS mirror at October 16 02:00 UTC. Verify the scoped
+      host exclusion, actual claim mount, full native completion, Lease release, fresh success
+      time, and inactive failure alerts. Preserve the October 15 failures and retained backups.
+
+- [ ] Restore and qualify SMTP failure alerts in the S3-to-CephFS mirror runtime. The October
+      15 failure path reports that Python is absent and skips SMTP. Preserve the S3 diagnostic
+      upload and Prometheus alerts. Use the native image build and a controlled failure test
+      before claiming SMTP delivery. See the
+      [recovery record](tmp/tasks/storage/s3-mirror-recovery-2026-10-15/README.md).
+
 - [ ] Qualify the next naturally scheduled East Dagster artifact backup after the report-race
       fix. Check the October 14 04:13 UTC run for complete checksum verification, a new
       receipt, preserved version history, and inactive failure/freshness alerts. Keep the
