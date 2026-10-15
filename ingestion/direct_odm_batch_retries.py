@@ -12,7 +12,7 @@ import hashlib
 from collections.abc import Mapping
 from copy import deepcopy
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from ingestion import direct_odm_batch_kubernetes as _kubernetes
 from ingestion.direct_odm_batch_job_support import (
@@ -71,7 +71,7 @@ def preflight_failed_direct_odm_entry(
         Dataset ID, metadata Job name, and unchanged failed state.
 
     Raises:
-        ValueError: If the entry is not a failed processor or reason is empty.
+        ValueError: If the entry has no failed processor or versioned metadata stage.
     """
 
     manifest_path = Path(approval_manifest_path)
@@ -80,8 +80,7 @@ def preflight_failed_direct_odm_entry(
     execution = dict(entry.get("execution") or {})
     if str(execution.get("state") or "") != "failed":
         raise ValueError(f"orientation preflight requires a failed entry: {dataset_id}")
-    if not execution.get("direct_odm_job_name"):
-        raise ValueError(f"failed entry has no direct ODM Job: {dataset_id}")
+    previous_stage = _failed_retry_stage(execution, dataset_id)
     retry_token = retry_token.strip()
     reason = reason.strip()
     excluded_node = excluded_node.strip() if excluded_node is not None else None
@@ -93,9 +92,14 @@ def preflight_failed_direct_odm_entry(
         raise ValueError("orientation preflight retry token was already used")
 
     client = batch_api or _kubernetes.batch_api()
-    previous_name = str(execution["direct_odm_job_name"])
-    previous_namespace = _kubernetes.job_namespace(execution, "direct_odm_job_namespace")
-    if _kubernetes.job_state(client, previous_name, namespace=previous_namespace) == "running":
+    previous_name = str(execution[f"{previous_stage}_job_name"])
+    previous_namespace = _kubernetes.job_namespace(
+        execution, f"{previous_stage}_job_namespace"
+    )
+    previous_state = _kubernetes.job_state(client, previous_name, namespace=previous_namespace)
+    if previous_stage == "odm_metadata" and previous_state not in {"failed", "missing"}:
+        raise ValueError("orientation preflight requires a failed or missing metadata Job")
+    if previous_stage == "direct_odm" and previous_state == "running":
         raise ValueError("orientation preflight requires a terminal direct ODM Job")
     metadata_name = odm_retry_metadata_job_name(dataset_id, retry_token)
     builder = (
@@ -139,6 +143,13 @@ def preflight_failed_direct_odm_entry(
         "status": "planned",
         "workspace_mode": str(entry.get("workspace_mode") or "cephfs"),
     }
+    if previous_stage == "odm_metadata":
+        audit.update(
+            previous_stage=previous_stage,
+            previous_job_name=previous_name,
+            previous_job_namespace=previous_namespace,
+            metadata_orientation_version=ORIENTATION_PREFLIGHT_VERSION,
+        )
     _write_json_object_atomically(audit_path, audit)
     existing_state = _kubernetes.job_state(
         client, metadata_name, namespace=_DIRECT_ODM_JOB_NAMESPACE
@@ -181,8 +192,8 @@ def retry_failed_direct_odm_entry(
         Dataset ID, replacement Job name, and its processing state.
 
     Raises:
-        ValueError: If the selected manifest entry is absent, not terminally failed, or has no
-            recorded direct-ODM Job.
+        ValueError: If the entry has no failed processor or versioned metadata stage,
+            or its required metadata preflight has not succeeded.
     """
 
     manifest_path = Path(approval_manifest_path)
@@ -191,10 +202,11 @@ def retry_failed_direct_odm_entry(
     execution = entry.setdefault("execution", {})
     if str(execution.get("state") or "") != "failed":
         raise ValueError(f"direct ODM retry requires a failed entry: {dataset_id}")
-    previous_job_name = str(execution.get("direct_odm_job_name") or "")
-    if not previous_job_name:
-        raise ValueError(f"failed entry has no direct ODM Job: {dataset_id}")
-    previous_job_namespace = _kubernetes.job_namespace(execution, "direct_odm_job_namespace")
+    previous_stage = _failed_retry_stage(execution, dataset_id)
+    previous_job_name = str(execution[f"{previous_stage}_job_name"])
+    previous_job_namespace = _kubernetes.job_namespace(
+        execution, f"{previous_stage}_job_namespace"
+    )
     retry_token = retry_token.strip()
     reason = reason.strip()
     if not retry_token or not reason:
@@ -204,7 +216,18 @@ def retry_failed_direct_odm_entry(
 
     metadata_name = odm_metadata_job_name(dataset_id)
     recorded_version = execution.get("odm_metadata_orientation_version")
-    if recorded_version == ORIENTATION_PREFLIGHT_VERSION:
+    metadata_retry_token = execution.get("odm_metadata_retry_token")
+    if previous_stage == "odm_metadata":
+        metadata_name = odm_retry_metadata_job_name(dataset_id, retry_token)
+    elif recorded_version == ORIENTATION_PREFLIGHT_VERSION:
+        if metadata_retry_token is not None:
+            if (
+                not isinstance(metadata_retry_token, str)
+                or not metadata_retry_token
+                or metadata_retry_token != metadata_retry_token.strip()
+            ):
+                raise ValueError("direct ODM retry has an invalid metadata retry token")
+            metadata_name = odm_retry_metadata_job_name(dataset_id, metadata_retry_token)
         if execution.get("odm_metadata_job_name") != metadata_name:
             raise ValueError("direct ODM retry has a mismatched orientation metadata Job")
     elif recorded_version is None:
@@ -215,9 +238,14 @@ def retry_failed_direct_odm_entry(
         )
 
     client = batch_api or _kubernetes.batch_api()
+    if previous_stage == "odm_metadata" and _kubernetes.job_state(
+        client, previous_job_name, namespace=previous_job_namespace
+    ) not in {"failed", "missing"}:
+        raise ValueError("direct ODM retry requires a failed or missing metadata Job")
     metadata_namespace = (
         _kubernetes.job_namespace(execution, "odm_metadata_job_namespace")
         if recorded_version == ORIENTATION_PREFLIGHT_VERSION
+        and previous_stage != "odm_metadata"
         else _DIRECT_ODM_JOB_NAMESPACE
     )
     if (
@@ -242,7 +270,13 @@ def retry_failed_direct_odm_entry(
             batch_id=f"direct-retry-{retry_token}",
             job_name=retry_name,
             require_metadata=True,
-            metadata_job_name=(metadata_name if recorded_version is None else None),
+            metadata_job_name=(
+                metadata_name
+                if previous_stage == "odm_metadata"
+                or recorded_version is None
+                or metadata_retry_token is not None
+                else None
+            ),
         )
     next_state = "local_odm_submitted" if local_workspace else "odm_submitted"
     labels = dict(job["metadata"]["labels"])
@@ -270,6 +304,16 @@ def retry_failed_direct_odm_entry(
     execution["requeued_at"] = retry_at
     execution["state"] = next_state
     execution.pop("reason", None)
+    if previous_stage == "odm_metadata":
+        _kubernetes.record_job_identity(
+            execution,
+            {"metadata": {"name": metadata_name, "namespace": metadata_namespace}},
+            stage="odm_metadata",
+        )
+        execution.update(
+            odm_metadata_orientation_version=ORIENTATION_PREFLIGHT_VERSION,
+            odm_metadata_retry_token=retry_token,
+        )
     execution.setdefault("retry_history", []).append(
         {
             "at": retry_at,
@@ -284,6 +328,15 @@ def retry_failed_direct_odm_entry(
             "reused_cephfs_workspace": not local_workspace,
         }
     )
+    if previous_stage == "odm_metadata":
+        execution["retry_history"][-1].update(
+            previous_stage=previous_stage,
+            previous_metadata_orientation_version=previous_execution[
+                "odm_metadata_orientation_version"
+            ],
+            metadata_job_name=metadata_name,
+            metadata_retry_token=retry_token,
+        )
     _write_json_object_atomically(manifest_path, manifest)
     audit_timestamp = retry_at.replace(":", "").replace("+00:00", "Z")
     audit_filename = f"{audit_timestamp}-{_slug_label(retry_token)}.json"
@@ -300,6 +353,7 @@ def retry_failed_direct_odm_entry(
             "reason": reason,
             "retry_token": retry_token,
             "status": "submitted",
+            **({"previous_stage": previous_stage} if previous_stage == "odm_metadata" else {}),
         },
     )
     return {"dataset_id": dataset_id, "job_name": retry_name, "state": next_state}
@@ -380,6 +434,27 @@ def diagnose_failed_local_odm_entry(
     audit["status"] = "submitted"
     _write_json_object_atomically(audit_path, audit)
     return {"dataset_id": dataset_id, "job_name": name, "output_uri": output_uri}
+
+
+def _failed_retry_stage(
+    execution: Mapping[str, Any], dataset_id: str
+) -> Literal["direct_odm", "odm_metadata"]:
+    """Select the recorded failed stage without inventing a processor identity."""
+
+    if execution.get("direct_odm_job_name"):
+        return "direct_odm"
+    if execution.get("reason") not in {
+        "odm_metadata_job_failed",
+        "odm_metadata_job_missing",
+    }:
+        raise ValueError(f"failed entry has no direct ODM Job: {dataset_id}")
+    if execution.get(
+        "odm_metadata_orientation_version"
+    ) != ORIENTATION_PREFLIGHT_VERSION or execution.get(
+        "odm_metadata_job_name"
+    ) != odm_metadata_job_name(dataset_id):
+        raise ValueError("metadata-stage retry requires its versioned metadata Job")
+    return "odm_metadata"
 
 
 def _manifest_entry(manifest: Mapping[str, Any], dataset_id: str) -> dict[str, Any]:

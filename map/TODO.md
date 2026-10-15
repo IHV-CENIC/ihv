@@ -39,27 +39,39 @@
         [MARCH25_VIDEO_RECOVERY_AUDIT.md](../tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md).
 
 - [/] Validate the quality-focused ODM policy on new RGB and multispectral work.
-  - October 14 native trial: both source downloads and distinct node-local preflights passed.
-    Saved reports verify 354 RGB images and 1,232 spectral images in 308 complete families.
-    Both original metadata Jobs failed after node eviction and remain recorded. The new
-    controller checked exact successful retry identities and reports, then admitted both
-    processors with the required settings. Both fresh downloads passed and native ODM is
-    active. Keep processor, public-metadata, source-position, raster, and checkpoint checks
-    open. See the
-    [qualification record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).
+  - October 14–15 native trials retain all sources and quality holds. The August 7 spectral
+    cloud failed the extent guard. The first RGB cloud passed that guard, but its processor and
+    controller failed together during georeferencing. The cause remains unproved. The June 22
+    Big 2 native process and 1,202-file upload check passed. Its 83/94 reconstructed shots
+    failed the 90% gate, so no COG or catalog write followed. Local raster checks found
+    northern row variation and insufficient northern NIR matches. Native valid pixels cover
+    only 13.60% of the full assigned boundary. A later RGB retry never started because of a CSI
+    mount failure. Its isolated replacement completed native processing and a 2,261-file
+    upload check with zero differences. All 354 RGB shots reconstructed in one component.
+    Sampled B-North coverage passes at 99.9925%. Native northeast texture stretching remains.
+    Keep source-position, public-metadata, raster-quality, and checkpoint checks open.
+    See the [qualification record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).
 
   - [/] Verify an admitted job uses the deployed dense, calibration, GSD, memory, time, shot,
     GPS-error, and boundary-pixel gates. Check both modalities before closing this task.
     - [x] Compare both actual admitted Job specifications with the reviewed native builders.
     - [x] Verify both native startup logs after full source-byte and cache checks.
-    - [ ] Observe processing and final gate decisions for both modalities.
-  - [ ] Compare output gaps, row geometry, and spectral band alignment with source images and
-        retained products. Do not infer improvement from the gate results alone.
+    - [x] Observe processing and final gate decisions for both modalities. Spectral output
+          fails its shot gate. RGB passes shot, extent, COG, and sampled boundary gates, then
+          stops at the required source-position review. No held product is registered.
+  - [/] Compare output gaps, row geometry, and spectral band alignment with source images and
+    retained products. Do not infer improvement from the gate results alone.
+    - [x] Count native alpha pixels against the full June 22 boundary and compare three local
+          spectral windows with the retained same-date product. Keep the failed shot gate.
+    - [x] Scan all native RGB alpha pixels against the full B-North boundary. Coverage is
+          99.9916%. Preserve the northeast texture defect and source-position hold.
+    - [ ] Resolve northern NIR support and row variation. Complete RGB and full-scene checks.
   - [x] Review RTK float and correction-age evidence in four retained June products and define
         how RTK status affects visual publication and absolute accuracy claims. See
         [ODM_RTK_GCP_AUDIT.md](../tmp/tasks/map/ODM_RTK_GCP_AUDIT.md).
-  - [ ] Review RTK solution and correction-age evidence for the next admitted RGB and
-        multispectral products.
+  - [x] Review RTK solution and correction-age evidence for the next admitted RGB and
+        multispectral products. RGB has 338 fixed and 16 float solutions, with 213 correction
+        ages above ten seconds. The June 22 spectral sources are fixed. Preserve the RGB hold.
   - [ ] Obtain surveyed checkpoints, measure horizontal and vertical residuals, and approve an
         accuracy threshold before making any absolute accuracy claim.
   - [/] Mark new sorted-ODM STAC products' absolute accuracy as unverified in public metadata.
@@ -94,11 +106,87 @@
     - [x] Deploy the standalone gate and verify live RGB summary binding and multispectral
           review hold in the Dagster daemon.
 
-- [ ] Support explicit retry when ODM metadata fails before a processor exists.
-  - The August 7 B North trial lost its metadata Pod to node eviction before container start.
-    Current retry helpers require a processor identity. Add a metadata-stage recovery that
-    preserves the failed Job, validates the matching token and version, and requires successful
-    native preflight before processor admission. Do not invent a processor identity. See the
+- [x] Support explicit retry when ODM metadata fails before a processor exists.
+  - The operator CLI now requires a matching versioned preflight, preserves the failed Job, and
+    records metadata-stage retry history. Later processor retries keep the verified cache. Both
+    reviews, 99 focused tests, the full gate, and the packaged native probe pass. See the
+    [retry record](../tmp/tasks/map/ODM_METADATA_STAGE_RETRY_2026-10-14.md).
+
+- [ ] Diagnose the concurrent RGB processor and controller failures and qualify isolated
+      retries.
+  - Both retained Jobs reached `BackoffLimitExceeded` near `2026-10-15T02:49Z` on
+    `k8s-chase-ci-02.calit2.optiputer.net`. Their Pods are gone. The durable processor log
+    records a passed extent guard, completed texturing, and point-cloud georeferencing before
+    it ends. No RGB S3 checkpoint exists. Recover tenant-visible termination or host evidence,
+    then verify placement and scratch access for a new isolated full-source trial. Capture Pod
+    termination details durably before they disappear. Keep the original Jobs, shared log,
+    source-position hold, and final quality gates. The replacement uses separate controller and
+    processor hosts and saves sampled Pod states. This does not establish the original cause.
+    See the [qualification record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).
+
+<!-- working-on: Resolve June 22 Big 2 shot loss and raster variation before another full spectral trial. -->
+
+- [/] Resolve June 22 Big 2 shot loss and raster variation before another full spectral trial.
+  - The isolated raster has 83/94 Green shots and 13.60% native boundary coverage. The retained
+    grouped model includes seven of its eleven missing shots and passes the current sampled COG
+    coverage screen. Fresh companion headers verify 675 complete families, fixed RTK, and
+    correction ages of 1.6–2.8 seconds. Both complete source folders pass the fresh header,
+    clock, MRK, and canonical grouped-plan checks. The reviewed 3,076-image metadata preflight
+    succeeds. All five reports verify, including full-file hash records and their cache binding.
+    Resolve northern NIR support and row variation before another trial. Preserve the full
+    source group, existing gates, native output,
+    and retained products. See the
+    [spectral record](../tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md).
+
+- [x] Define the optional ODM execution Job UID contract across retries.
+  - The shared owner archives prior UID observations and records actual creation-response UIDs.
+    It handles same-name recreation, unknown conflict responses, and unchanged verified caches.
+    Metadata recovery uses the same identity owner. All 80 focused checks, the full gate,
+    native image, and runtime probes pass. Both independent reviews pass. See the
+    [UID record](../tmp/tasks/map/ODM_JOB_UID_CONTRACT_2026-10-15.md).
+
+- [/] Qualify the local Python Kubernetes client's API certificate validation.
+  - The exact read reproduces the failure. The served API certificate lacks an authority key
+    identifier, and its configured CA lacks a subject key identifier. Strict OpenSSL checks
+    reproduce both errors. The unchanged SDK passes a compliant local TLS fixture. Cluster
+    issuer repair is required before live local-SDK qualification. Keep strict verification
+    and kubeconfig certificate settings unchanged. Tenant privileges do not cover issuer
+    repair. See the [diagnosis](../tmp/tasks/map/LOCAL_KUBERNETES_TLS_2026-10-15.md).
+    - [x] Capture the public chain, reproduce strict failures, and verify a compliant SDK control.
+    - [ ] Obtain a conforming endpoint chain from the cluster issuer, then repeat the exact
+          tenant Job read with standard strict defaults. Keep the task open until that passes.
+
+- [x] Bind cached ODM report inputs to canonical catalog source IDs before registration.
+  - The registration owner resolves physical URI and asset class before writes. It reuses
+    canonical source IDs through `source_inputs` and preserves source annotations and related
+    records. Ambiguous matches fail before any source write. The 42 focused checks, full gate,
+    rebuilt native image, and retained-input probe pass. Both independent reviews pass. See the
+    [record](../tmp/tasks/map/ODM_CANONICAL_SOURCE_BINDING_2026-10-15.md).
+
+- [x] Deploy and qualify the ODM identity fixes in shared Dagster services.
+  - Approved image `c97901dd` now runs in both services and both mounted and loaded launchers.
+    Both services are ready with zero restarts. All 553 source hashes, six native probes,
+    application queries, and seven required daemon heartbeats pass. All 60 claims, 16 protected
+    Jobs, both 20-run snapshots, and five schedule/sensor identities and statuses remain.
+    Source inventories, catalog records, and both quality-hold manifests remain exact. See
+    the [rollout record](../tmp/tasks/map/ODM_IDENTITY_ROLLOUT_2026-10-15.md).
+
+- [ ] Resolve July 3 B-North RGB northeast texture stretching before visual release.
+  - Nine native detail windows show a northeast defect despite complete shots and passing
+    coverage. The exact 1,536-square RGB window is byte-identical in native ODM output and its
+    COG. Preserve the source-position hold, original images, all output, and catalog records.
+    Establish a fast defect-sensitive comparison before testing a bounded native repair.
+    Do not infer quality or ground accuracy from pixel spacing, coverage, or reprojection error.
+    See the [raster review](../tmp/tasks/map/ODM_RGB_RASTER_REVIEW_2026-10-15.md).
+
+- [ ] Resolve the August 7 B-North pre-mesh geometry hold before another full trial.
+  - Preserve the failed processor and checkpoint. The filtered cloud spans 13.3 km horizontally
+    and 14.7 km vertically despite plausible camera positions and coarse GPS-error figures. The
+    full scan finds 444 extreme dense points, with 72 already present in the sparse model. The
+    native track screen binds all 72 extreme points to nearly parallel rays. A one-degree
+    screen still leaves a 399 m vertical span. Establish the final-bundle cause and qualify a
+    full-source isolated repair. Keep the extent guard, source-position hold, and public
+    quality checks. See the
     [qualification record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).
 
 - [ ] Investigate matching-ETag S3 replacement rejection before mutable state uses `IfMatch`.
@@ -110,8 +198,12 @@
 - [ ] Diagnose ODM metadata node eviction and scratch mount failures with tenant evidence.
   - Original native preflights failed on `k8s-haosu-23.sdsc.optiputer.net` and
     `gp-argo.usd.edu`. A later RGB retry never started because scratch mount operations
-    remained busy on `exp-19-11.sdsc.optiputer.net`. Preserve the failed and suspended Jobs,
-    events, and claim. Check node health and storage access through allowed tenant probes
+    remained busy on `exp-19-11.sdsc.optiputer.net`. The June 22 follow-up metadata worker also
+    stalled in `ceph_mdsc_wait_request` on the first host, with no reports. Its scoped operator
+    timeout produced a retained `DeadlineExceeded` failure. A later RGB attempt on
+    `moff.sdstate.edu` had twelve CSI mount errors and never started a container. Its scoped
+    deadline retained the real failure before replacement. Preserve the failed and suspended
+    Jobs, events, and claim. Check node health and storage access through allowed tenant probes
     before reusing these hosts. Successful replacement preflights do not establish an
     infrastructure repair. See the
     [qualification record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).

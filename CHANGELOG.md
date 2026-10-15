@@ -1,6 +1,50 @@
 # Changelog
 
+## 2026-10-15
+
+- Deploy the verified Job UID, metadata-retry, and canonical-source fixes across shared Dagster
+  services and the run launcher. Verify native contracts, all source hashes, application health,
+  and preserved claims, Jobs, run records, and quality holds. See the
+  [rollout record](tmp/tasks/map/ODM_IDENTITY_ROLLOUT_2026-10-15.md).
+
+- Diagnose the local Kubernetes SDK failure against the captured API certificate chain.
+  Reproduce both missing key identifiers and verify a compliant local SDK control. Retain strict
+  verification while cluster issuer repair remains required. See the
+  [record](tmp/tasks/map/LOCAL_KUBERNETES_TLS_2026-10-15.md).
+
+- Verify the completed RGB processor, full upload check, and publication gates. Retain its
+  registration hold after native detail checks reveal northeast texture stretching. Preserve
+  source images and prior catalog records. See the
+  [raster review](tmp/tasks/map/ODM_RGB_RASTER_REVIEW_2026-10-15.md).
+
+- Reuse cataloged physical sources before cached ODM registration. Preserve source annotations,
+  bind real lineage, and reject ambiguous source URIs before catalog writes. See the
+  [record](tmp/tasks/map/ODM_CANONICAL_SOURCE_BINDING_2026-10-15.md).
+
+- Verify the complete June 22 group against native headers, clocks, MRK records, and canonical
+  source IDs. Verify its completed metadata-only preflight while retaining the spectral hold. See
+  the [record](tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md).
+
+- Bind optional ODM Job UIDs to creation responses and archive prior identities before retry.
+  Preserve verified cache UIDs and handle same-name recreation without carrying a stale UID.
+  See the [record](tmp/tasks/map/ODM_JOB_UID_CONTRACT_2026-10-15.md).
+
+- Hold the June 22 spectral output at 83/94 shots after verified native processing and upload.
+  Record raster comparisons and unchanged catalog records. Retain the failed RGB mount attempt
+  and start a reviewed continuation with verified cache, preserved history, and separate hosts.
+  See the [record](tmp/tasks/map/ODM_RGB_CONTINUATION_2026-10-15.md).
+
 ## 2026-10-14
+
+- Recover the June 22 spectral trial through the native metadata retry owner. Preserve its
+  canonical source ID, original failed Job, and approval fields. Verify the fresh preflight and
+  actual processor admission. Record the later RGB failure and keep raster qualification open.
+  See the [record](tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md).
+
+- Add explicit recovery when ODM metadata fails before a processor exists. Require a matching
+  versioned preflight and retry token. Preserve original failures and keep the verified cache
+  identity through later processor retries. See the
+  [record](tmp/tasks/map/ODM_METADATA_STAGE_RETRY_2026-10-14.md).
 
 - Deploy explicit native RGB selection and retain the 48-hour local processor limit. Start RGB
   and multispectral trials after source review. Recover the controller with an append-only S3

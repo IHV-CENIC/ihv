@@ -67,11 +67,12 @@ The new immutable artifact prefix is:
 s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/odm-quality-20261014/
 ```
 
-Conditional writes and exact readback verified the initial metadata, approval, native audit,
-and controller. The approval records the agent's review under the user's task instruction. It
-does not claim a separate human source review. Unique qualification IDs preserve previous
-processing attempts. The RGB view uses the real native folder and its own RGB source class. It
-does not overwrite the existing multispectral catalog record for that folder.
+Exact readback verified the initial metadata, approval, native audit, and controller. The
+conditional request header does not establish server fencing. The approval records the agent's
+review under the user's task instruction. It does not claim a separate human source review.
+Unique qualification IDs preserve previous processing attempts. The RGB view uses the real
+native folder and its own RGB source class. It does not overwrite the existing multispectral
+catalog record for that folder.
 
 The isolated controller uses the packaged lifecycle and the existing publication lock. It
 checks source inventories and empty output prefixes before download. Its recovery uses an
@@ -142,10 +143,11 @@ failed execution records and stopped. Its final verified snapshot is:
 journal-v2/snapshots/1792020940685067113-5be9902dee9a19ffe8ff364cf5429c5f35fd4d50113dc3f842c5a1cf368212f6.json
 ```
 
-The public retry owner requires a previous processor identity. These failures occurred before
-any processor existed. A local control reproduced that rejection before any API access. The
-follow-up in `map/TODO.md` calls for explicit metadata-stage recovery. This trial does not
-invent a processor identity or remove the metadata version to pass that owner.
+At admission, the public retry owner required a previous processor identity. These failures
+occurred before any processor existed. A local control reproduced that rejection before API
+access. The [metadata-stage retry follow-up](ODM_METADATA_STAGE_RETRY_2026-10-14.md) now passes
+full validation and both reviews. The retained native recovery preserves its original Job
+identities and versioned metadata evidence.
 
 Distinct retries use the existing public node-local metadata builder. They download fresh
 sources into temporary local storage and retain five reports in token-specific scratch paths.
@@ -261,3 +263,170 @@ s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/odm-quality-2
 This checkpoint includes actual Job specifications, native settings, activity counters, live
 gate hashes, journal readback, retained-reference identity, and this record. It describes
 running reconstruction and leaves product qualification open.
+
+## Multispectral pre-mesh hold
+
+The August 7 processor completed dense reconstruction and point filtering. The deployed extent
+guard then blocked meshing. The filtered cloud spans 13,284.49 m east–west, 5,995.54 m
+north–south, and 14,693.56 m vertically. Source GPS spans are 163.62 by 250.38 m, with 14.573 m
+altitude variation. The guard limits are 2,503.80 m horizontally and 500 m vertically. A local
+replay of the actual decision inputs reproduces the same rejection. No limit changes.
+
+The sparse model reconstructed 291 of 308 primary Green shots in one component. Its
+camera-to-GPS average error is 2.704 m and CE90 is 2.486 m. Those preliminary figures pass the
+coarse numeric limits. They do not qualify the dense cloud. The source-shot map retains all 17
+missing names for later gap review. It uses unverified source GPS and the retained July 24
+overview.
+
+A separate read-only worker scanned every filtered PLY record. It verified all 47,626,437
+vertices and reproduced PDAL's bounds within 0.01 m. Only 444 vertices exceed 1 km horizontally
+or 500 m vertically from the local origin. The sparse model already has 72 such points among
+262,779 points. Its point spans reach 94.0 km horizontally and 63.2 km vertically. Camera
+centres remain within 159.0 by 248.6 m horizontally and 20.5 m vertically. These results locate
+extreme geometry before dense reconstruction. They do not identify the faulty image matches or
+qualify point removal.
+
+The full-cloud diagnostic report passed exact S3 readback:
+
+```text
+s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/odm-quality-20261014/cloud-diagnostics-20261015/96c74a0da98fed3763a6b7649614d17b62c66517626fbf38aac89d93b8e698d9.json
+```
+
+The uploader selects the isolated `odm-checkpoints` destination after this processor failure.
+It preserves the workspace and does not publish a canonical orthophoto. Keep the failed Job,
+full checkpoint, original sources, and all geometry and position holds. Do not infer a repair
+from the small outlier fraction. Resolve the sparse geometry and compare a complete isolated
+replacement before another publication attempt.
+
+RGB separately reconstructed all 354 shots in one component and entered dense reconstruction.
+Its small camera-to-GPS residuals do not establish surveyed accuracy. Its final geometry,
+coverage, raster, and public-metadata checks remain open.
+
+The native OpenSfM decoder also checked image support for the extreme sparse points. All 72
+have a maximum camera-ray angle below 0.07 degrees. Their median is 0.000413 degrees. Fifty-two
+have two observations and twenty have three. Among 500 nearby comparison tracks, the median
+maximum ray angle is 18.33 degrees. Four comparison tracks fall below one degree. These
+measurements identify nearly parallel triangulation rays in the extreme points. They do not
+qualify an automatic repair or a new raster.
+
+The first track reader assumed text and failed on the binary `OPENSFM_TRACKS_VERSION_v102`
+format. The corrected worker uses `opensfm.pymap.TracksManager.instanciate_from_file` from the
+same pinned ODM runtime. It reads isolated copies and preserves the checkpoint. Its report
+passed exact S3 readback:
+
+```text
+s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/odm-quality-20261014/cloud-diagnostics-20261015/ed24ae1ad876d06ceb5e8822310fe3a8509e74161e1d65deef1ec4ad99c1a08d.json
+```
+
+The checkpoint uploader finished at `2026-10-15T00:42:07Z`. Its full download check reports
+3,651 matching files and zero differences. The processor Job then became Failed at `00:42:10Z`.
+The original failed Job, checkpoint, and publication holds remain.
+
+The pinned native OpenSfM defaults use a one-degree minimum triangulation ray angle. The
+post-bundle extreme tracks fall below that value. This is a diagnostic lead. Verify the actual
+project configuration and later filtering order before choosing a repair.
+
+The full native track screen verifies the exact checkpoint reconstruction and track hashes. The
+project has no explicit minimum-ray override. Its pinned native default is one degree. The
+screen classifies 1,645 of 262,779 sparse points below that minimum, including all 72 extreme
+points. Their image support involves 19 shots. The other 261,134 points still span 399.48 m
+vertically. All 291 reconstructed shots retain point support in that comparison. The screen
+changes no reconstruction, point cloud, source image, or native processing input. A
+before-and-after bundle measurement remains needed to establish when the geometry changed.
+
+Every extreme dense vertex has two-view support. Another 24,855,849 vertices also have two
+views. Raising the minimum to three would remove about 52.2 percent of the other vertices.
+Neither that change nor a simple one-degree sparse filter is qualified by these diagnostics.
+The completed native screen and its independently verified report are:
+
+```text
+Job: odm-quality-ms-ray-screen-v3-20261015
+s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/odm-quality-20261014/cloud-diagnostics-20261015/37d3d1025e30dd5723a3e620379ff649309ab2558478722a5fa09f743cff68d6.json
+```
+
+The first screen failed while serializing a NumPy count. Its replacement completed analysis and
+report readback, then failed on an unused summary field. Both failures remain recorded. The
+corrected third Job completes. These were isolated diagnostic failures. They made no processor
+or source changes.
+
+A separate June 22 Big 2 spectral capture passes a fresh native source screen. Its 94 complete
+families provide 376 spectral images, all nadir, with fixed RTK and correction ages below three
+seconds. The source has no published objects or active source Job. Its reviewed controller uses
+the same native policy and a new journal. See the
+[additional spectral trial](ODM_SPECTRAL_FOLLOWUP_2026-10-15.md). The August 7 repair remains
+open.
+
+## RGB and follow-up status at 02:16 UTC
+
+The RGB dense stage fused 353 depth maps into 94,961,153 points. Native visibility filtering
+finished at `2026-10-15T02:15:53Z`. Statistical point filtering now runs with the unchanged
+mean-K 16 and standard-deviation 5 policy. The extent guard, raster checks, and source-position
+review remain ahead. Dense completion alone does not establish product quality.
+
+The separate June 22 Big 2 controller remains suspended. Its source download succeeded, but its
+metadata worker stalled in Ceph access and reached a scoped operator deadline. Both reviews
+pass for a prepared recovery that binds the existing canonical source and uses a new local
+preflight. Automatic approval review rejected its final private evidence upload. That upload
+and new Job await requested authorization. See the
+[spectral recovery record](ODM_SPECTRAL_FOLLOWUP_2026-10-15.md).
+
+## RGB failure and authorized spectral recovery at 05:48 UTC
+
+The retained RGB log records a passed extent guard. Its filtered cloud spans 186.04 by 270.11
+by 19.25 m. The source GPS span is 155.53 by 251.42 m, and its altitude span is 13.81 m. The
+existing horizontal limit is 2,514.16 m and the vertical limit is 500 m. The run then completed
+meshing and texturing. Its log ends during point-cloud georeferencing. It supplies no final
+raster, process exit code, or native error at that point.
+
+The RGB processor Job recorded `FailureTarget` at `2026-10-15T02:48:57Z`. The v3 controller
+recorded the same condition two seconds later. Both became Failed with `BackoffLimitExceeded`
+at `02:49:54Z`. Their last recorded host was `k8s-chase-ci-02.calit2.optiputer.net`. The
+processor Pod is gone. This timing supports a shared-host investigation, but does not prove
+eviction, OOM, a host fault, or a native processing failure.
+
+The exact RGB checkpoint prefix contains zero objects. Its shared log remains, with 1,438,694
+bytes and 12,534 lines at inspection. The latest immutable v3 journal still records RGB as
+submitted because its owner also failed. Current Job status takes precedence over that
+historical snapshot. Preserve both Jobs and the log. A new top-level TODO owns the failure
+investigation, durable termination evidence, and another isolated RGB trial.
+
+The user explicitly approved the prepared spectral recovery upload and Job. All 14 files pass
+exact private S3 readback. The fresh local preflight succeeds with 376 full source hashes and
+94 complete families. The public retry owner creates the actual processor with its matching
+cache token. Its second source download completes and native processing starts. The canonical
+catalog IDs, original failure, and source approval fields remain. See the
+[spectral recovery record](ODM_SPECTRAL_FOLLOWUP_2026-10-15.md) for identities and journal
+proof. Raster and public metadata qualification remain open.
+
+Historical Prometheus queries cover both owned Pods from `02:35Z` through `02:55Z`. Available
+process and controller memory samples remain below their respective 96 GiB and 2 GiB limits.
+The metrics retain the completed source download, but capture no failure reason for the process
+or controller. The samples do not rule out a later spike or establish the termination cause.
+The raw response remains in the local evidence directory.
+
+## Spectral quality hold and RGB continuation at 07:10 UTC
+
+The June 22 native spectral process exited zero. Its upload check verified 1,202 matching files
+with zero differences. The lifecycle then held publication at 83/94 Green shots, or 88.30%,
+below the unchanged 90% threshold. No COG or catalog write followed. Read-only checks confirm
+both retained catalog records and all related records remain equal.
+
+The held raster has no entirely empty interior rows. An exhaustive native scan measures valid
+pixel area at 13.60% of the complete assigned boundary. Three local windows support eight band
+comparisons. Northern NIR remains unresolved. The held northern rows look wavier than the
+retained same-date grouped image. These diagnostics establish neither improved geometry nor
+surveyed accuracy. See the [spectral record](ODM_SPECTRAL_FOLLOWUP_2026-10-15.md) for exact
+raster identities and evidence.
+
+A first RGB continuation preserved the successful metadata cache and all source approval
+fields. Its processor never started because of repeated CSI mount errors on `moff.sdstate.edu`.
+A scoped deadline retained its real failed state before replacement. The next reviewed owner
+uses separate controller and processor hosts. Its download passed and native processing started
+on `node-2-3.sdsc.optiputer.net` at `07:07:19Z`.
+
+The new owner archives and removes an obsolete optional execution UID from its clone. The
+actual Job UID remains in a dedicated report. Retry history, cache token, source-position hold,
+and all quality gates remain. Top-level TODOs own the general UID contract, original RGB
+failure, storage failure, and spectral quality findings. See the
+[RGB continuation record](ODM_RGB_CONTINUATION_2026-10-15.md). The parent qualification task
+remains open for RGB completion, final raster checks, public metadata, and surveyed control.

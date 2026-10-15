@@ -71,24 +71,35 @@ def register_published_sorted_odm_products(
         if isinstance(product, Mapping)
         and product.get("derived_from") != [product.get("source_set_id")]
     }
+    reused_ids = _bind_cataloged_physical_sources(prepared_report, store, virtual_ids)
     physical_sets = [
         item
         for item in source_sets
-        if isinstance(item, Mapping) and _is_physical_source_set(item, virtual_ids)
+        if isinstance(item, Mapping)
+        and _stripped_text(item.get("set_id")) not in reused_ids
+        and _is_physical_source_set(item, virtual_ids)
     ]
-    virtual_sets = [
-        item
+    skipped_sources = [
+        {
+            "set_id": _stripped_text(item.get("set_id")),
+            "reason": (
+                "cataloged_physical_source"
+                if _stripped_text(item.get("set_id")) in reused_ids
+                else "virtual_group_source"
+            ),
+        }
         for item in source_sets
-        if isinstance(item, Mapping) and not _is_physical_source_set(item, virtual_ids)
+        if isinstance(item, Mapping)
+        and (
+            _stripped_text(item.get("set_id")) in reused_ids
+            or not _is_physical_source_set(item, virtual_ids)
+        )
     ]
     source_report = dict(prepared_report)
     source_report["sets"] = physical_sets
     source_result = register_report_stac_items(source_report, store, report_uri=report_uri)
-    if virtual_sets:
-        source_result["skipped_sets"].extend(
-            {"set_id": _stripped_text(item.get("set_id")), "reason": "virtual_group_source"}
-            for item in virtual_sets
-        )
+    if skipped_sources:
+        source_result["skipped_sets"].extend(skipped_sources)
         summary = source_result["summary"]
         summary["selected_set_count"] = len(source_sets)
         summary["skipped_set_count"] = len(source_result["skipped_sets"])
@@ -225,6 +236,64 @@ def _derived_dataset_metadata(
     if report_uri:
         metadata["source_report"] = report_uri
     return metadata
+
+
+def _bind_cataloged_physical_sources(
+    report: dict[str, Any], store: Any, virtual_ids: set[str]
+) -> set[str]:
+    """Reuse exact physical source records before any source or product writes.
+
+    Cached plans can carry a routing ID that differs from the catalog's source ID. Preserve
+    that routing ID and output paths while binding product lineage through source_inputs.
+    Already-cataloged sources, including same-ID sources, are never rewritten by this path.
+    """
+
+    bucket = report_source_bucket(report)
+    if not bucket:
+        return set()
+    sources: dict[tuple[str, str], list[Any]] = {}
+    for source in store.dataset_queries.list():
+        uri = _stripped_text(source.data.get("storage_uri")).rstrip("/")
+        sources.setdefault((source.asset_class, uri), []).append(source)
+    reused_ids: set[str] = set()
+    for item in report.get("sets", []):
+        if not isinstance(item, dict) or not _is_physical_source_set(item, virtual_ids):
+            continue
+        prefix = _source_set_prefix(item)
+        if not prefix:
+            continue
+        uri = f"s3://{bucket}/{prefix}"
+        matches = sources.get((_stripped_text(item.get("asset_class")), uri), [])
+        if len(matches) > 1:
+            raise ValueError(
+                f"published ODM source prefix has {len(matches)} catalog records: {uri}"
+            )
+        if not matches:
+            continue
+        set_id = _stripped_text(item.get("set_id"))
+        extracted = dict(item.get("extracted_metadata") or {})
+        prior_inputs = extracted.get("source_inputs") or []
+        source_input = {
+            **(dict(prior_inputs[0]) if prior_inputs else {}),
+            "dataset_id": matches[0].dataset_id,
+            "set_prefix": prefix,
+        }
+        extracted["source_inputs"] = [source_input]
+        item["extracted_metadata"] = extracted
+        for product in report.get("orthomosaic_products", []):
+            if not isinstance(product, dict) or product.get("source_set_id") != set_id:
+                continue
+            if product.get("derived_from") != [set_id]:
+                raise ValueError("published ODM source inputs do not match lineage")
+            if product.get("source_asset_class") != item.get("asset_class"):
+                raise ValueError("published ODM source asset class does not match product")
+            product["derived_from"] = [matches[0].dataset_id]
+            product["source_metadata"] = {
+                **dict(product.get("source_metadata") or {}),
+                "source_inputs": [copy.deepcopy(source_input)],
+            }
+        reused_ids.add(set_id)
+    return reused_ids
 
 
 def _is_physical_source_set(item: Mapping[str, Any], virtual_ids: set[str]) -> bool:

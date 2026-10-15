@@ -109,7 +109,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     """
 
     parser = argparse.ArgumentParser(
-        description="Preflight or retry one failed direct-ODM processor."
+        description="Preflight or retry one failed direct-ODM entry."
     )
     parser.add_argument(
         "--manifest", required=True, help="Durable direct-ODM approval manifest."

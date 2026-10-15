@@ -52,12 +52,15 @@ class DirectOdmJobObservation:
     state: DirectOdmJobState
 
 
-def _create_job(batch_api: Any, body: Mapping[str, Any]) -> None:
+def _create_job(batch_api: Any, body: Mapping[str, Any]) -> str | None:
     """Create one rendered Job, accepting an existing Kubernetes conflict.
 
     Args:
         batch_api: Kubernetes BatchV1 API-compatible client.
         body: Rendered Job manifest with metadata and optional namespace.
+
+    Returns:
+        A non-empty UID from the API response, or None when it is unavailable.
 
     Raises:
         Exception: Any Kubernetes API error other than an already-existing Job conflict.
@@ -66,10 +69,43 @@ def _create_job(batch_api: Any, body: Mapping[str, Any]) -> None:
     metadata = dict(body.get("metadata") or {})
     namespace = str(metadata.get("namespace") or _DIRECT_ODM_JOB_NAMESPACE)
     try:
-        batch_api.create_namespaced_job(namespace=namespace, body=dict(body))
+        response = batch_api.create_namespaced_job(namespace=namespace, body=dict(body))
     except Exception as exc:  # Kubernetes ApiException is optional outside the cluster.
         if getattr(exc, "status", None) != 409:
             raise
+        return None
+    response_metadata = (
+        response.get("metadata")
+        if isinstance(response, Mapping)
+        else getattr(response, "metadata", None)
+    )
+    uid = (
+        response_metadata.get("uid")
+        if isinstance(response_metadata, Mapping)
+        else getattr(response_metadata, "uid", None)
+    )
+    return uid if isinstance(uid, str) and uid and uid == uid.strip() else None
+
+
+def _archive_job_uid(execution: MutableMapping[str, Any], *, stage: DirectOdmJobStage) -> None:
+    """Retain a prior UID observation before changing its stage identity.
+
+    The audit preserves the recorded name and namespace without filling unknown fields.
+    Other stage UIDs and existing history remain unchanged.
+    """
+
+    field = f"{stage}_job_uid"
+    if field not in execution:
+        return
+    execution.setdefault("job_identity_history", []).append(
+        {
+            "stage": stage,
+            "job_name": execution.get(f"{stage}_job_name"),
+            "job_namespace": execution.get(f"{stage}_job_namespace"),
+            "job_uid": execution[field],
+        }
+    )
+    del execution[field]
 
 
 def record_job_identity(
@@ -81,7 +117,8 @@ def record_job_identity(
     """Persist a rendered Job's identity under its typed direct-ODM stage.
 
     This also adopts deterministic retry Jobs that are already running or succeeded, without
-    resubmitting them.
+    resubmitting them. A changed name or namespace archives the old optional UID. An unchanged
+    identity retains that observation, including the canonical legacy namespace fallback.
 
     Args:
         execution: Mutable durable execution section from one approval-manifest entry.
@@ -100,6 +137,11 @@ def record_job_identity(
         name=str(metadata["name"]),
         namespace=str(metadata["namespace"]),
     )
+    if (
+        execution.get(f"{stage}_job_name") != identity.name
+        or job_namespace(execution, f"{stage}_job_namespace") != identity.namespace
+    ):
+        _archive_job_uid(execution, stage=stage)
     execution[f"{stage}_job_name"] = identity.name
     execution[f"{stage}_job_namespace"] = identity.namespace
     return identity
@@ -113,6 +155,10 @@ def submit_job(
     stage: DirectOdmJobStage,
 ) -> DirectOdmJobIdentity:
     """Create one direct-ODM Job and persist its durable stage identity.
+
+    Every successful or conflict submission archives the prior UID, even for a reused name.
+    Only the creation response can supply the new UID. A missing response UID leaves it
+    unknown. Rendered manifest UIDs are not authoritative.
 
     Args:
         batch_api: Kubernetes BatchV1 API-compatible client.
@@ -128,8 +174,12 @@ def submit_job(
         KeyError: If the rendered Job omits its name or namespace metadata.
     """
 
-    _create_job(batch_api, body)
-    return record_job_identity(execution, body, stage=stage)
+    uid = _create_job(batch_api, body)
+    _archive_job_uid(execution, stage=stage)
+    identity = record_job_identity(execution, body, stage=stage)
+    if uid is not None:
+        execution[f"{stage}_job_uid"] = uid
+    return identity
 
 
 def delete_job(batch_api: Any, *, name: str, namespace: str) -> None:

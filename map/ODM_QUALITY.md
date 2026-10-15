@@ -39,6 +39,19 @@ sources again and checks their bytes. A past metadata Job success cannot be trea
 evidence. The running September batch controller still uses the older image until its active
 February 8 Job is reconciled.
 
+A failed metadata stage can use the same two-step retry command before any processor exists.
+The entry must record its current versioned metadata Job and a metadata-failed or
+metadata-missing reason. The preflight preserves the failed approval. It creates a distinct
+metadata Job for the requested token and refuses an active or successful original metadata Job.
+Review the completed preflight reports before requesting the processor with that same token. A
+different token, stale version, or unsuccessful preflight cannot admit a processor.
+
+The processor retry retains the original metadata identity and reason in its history. It
+records the successful metadata Job and `odm_metadata_retry_token` in execution state. A later
+processor retry validates that token against the recorded versioned Job name. Node-local
+retries keep using that verified token-specific cache and download the sources again. Existing
+failed processor retries retain their prior contracts. Neither action deletes the original Job.
+
 Direct-ODM downloads with a nonempty `excluded_native_image_names` list require
 `source_image_scope: root_native_only`. Other scopes reject these exclusions before job
 creation. Empty exclusion lists retain the existing download behavior. Workspace uploads do not
