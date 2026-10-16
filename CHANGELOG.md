@@ -2,6 +2,11 @@
 
 ## 2026-10-16
 
+- Compare four completed June captures through twelve saved files and 36 fresh native windows.
+  Confirm three matching option sets and four passing shot, GPS-error, and sampled coverage
+  screens. Record visible canopy distortion without changing parameters or reopening July 3.
+  See the [cross-set review](tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md).
+
 - Skip July 3 RGB repair experiments at the user's direction. Prioritize results across sets
   with recorded settings and source coverage. Preserve the current parameters and case holds.
   See the [cross-set review](tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md).

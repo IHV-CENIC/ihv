@@ -43,14 +43,25 @@
     the current parameters while comparing actual options and visual outcomes. Passing examples
     exist, but no majority pass rate under identical settings is established. See the
     [cross-set review](../tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md).
-  - [/] Compare a representative group of eligible captures under the same recorded settings.
-    Separate successful processing from useful raster quality. Check source overlap, spatial
-    completeness, and same-day companion scans before tuning a single failed case.
+  - [x] Compare saved settings and sampled raster quality across four completed June captures.
+        All four pass fresh shot, GPS-error, and sampled coverage screens. Three Big 2 captures
+        share all 89 saved options after excluding names and paths. Big 1 differs only in
+        `skip_3dmodel`. All 36 Green windows contain valid pixels. Vineyard rows look
+        continuous, but the Big 2 samples show tree-canopy distortion. This is not a majority
+        visual pass rate.
     - [x] Verify the retained February RGB trial's camera-option differences against the actual
           successful July processor. Shared quality flags match. February explicitly uses
           perspective and fixed camera parameters. Keep these results in separate option
           groups. See the
           [configuration receipt](../tmp/tasks/map/odm-cross-set-2026-10-16/evidence/options.json).
+    - [x] Read twelve saved option, report, and timing files with full hashes and fixed object
+          identities. Refresh four version-addressed COG checks against current boundaries.
+          Retain all native-window images and measurements in the
+          [June comparison](../tmp/tasks/map/odm-cross-set-2026-10-16/evidence/june-option-comparison.json).
+  - [/] Verify the current profile on the next independent eligible RGB and multispectral
+    captures. Keep the parameters unchanged. Check full source eligibility, spatial overlap,
+    and same-day companion scans. Use vineyard row detail and band alignment to assess useful
+    output. The completed-reference comparison does not replace this admission test.
   - October 14–15 native trials retain all sources and quality holds. The August 7 spectral
     cloud failed the extent guard. The first RGB cloud passed that guard, but its processor and
     controller failed together during georeferencing. The cause remains unproved. The June 22

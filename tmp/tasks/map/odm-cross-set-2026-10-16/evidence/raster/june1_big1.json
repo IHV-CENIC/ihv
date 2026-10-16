@@ -1,0 +1,398 @@
+{
+  "name": "june1_big1",
+  "scope": "Version-addressed COG reads and live read-only boundary. Nine boundary-selected native512 windows on a fixed3x3 grid; no alpha-based site selection. Green-only grayscale does not qualify band alignment or the full scene.",
+  "source": {
+    "key": "IHV/PUBLISHED/UGCS/Big-1/2026-06-01/m3m/DJI_202606011251_001/odm_orthophoto.cog.tif",
+    "bytes": 4104168695,
+    "etag": "\"e257825785fc130b094219a12438397d-783\"",
+    "version": "oaeQQZOQnGDf2th-M63eQUb4fPBbckg",
+    "last_modified": "2026-09-22T18:30:42+00:00",
+    "pre_and_post_identity_equal": true
+  },
+  "boundary": {
+    "boundary_id": "ugcs_route_boundary:big-1-still-boundary",
+    "boundary_name": "Big 1/Still boundary",
+    "boundary_type": "ugcs_route_boundary",
+    "geometry": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [
+              -122.893872363,
+              38.464114135
+            ],
+            [
+              -122.893115677,
+              38.460587897
+            ],
+            [
+              -122.890555709,
+              38.461192524
+            ],
+            [
+              -122.888972499,
+              38.458836213
+            ],
+            [
+              -122.890068581,
+              38.458256953
+            ],
+            [
+              -122.889392139,
+              38.45716311
+            ],
+            [
+              -122.892409486,
+              38.455972653
+            ],
+            [
+              -122.893937484,
+              38.457636338
+            ],
+            [
+              -122.894802483,
+              38.458996164
+            ],
+            [
+              -122.895799851,
+              38.463155791
+            ],
+            [
+              -122.893872363,
+              38.464114135
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  "coverage": {
+    "public_asset_uri": "https://s3-west.nrp-nautilus.io/ihv-cenic/IHV/PUBLISHED/UGCS/Big-1/2026-06-01/m3m/DJI_202606011251_001/odm_orthophoto.cog.tif",
+    "policy": {
+      "grid_size": 2048,
+      "fraction_method": "sampled_valid_pixel_area_over_boundary_polygon_area",
+      "min_valid_fraction": 0.99,
+      "min_boundary_cells": 1000
+    },
+    "boundary_targets": [
+      {
+        "boundary_type": "ugcs_route_boundary",
+        "boundary_name_or_id": "Big 1/Still boundary"
+      }
+    ],
+    "boundary_ids": [
+      "ugcs_route_boundary:big-1-still-boundary"
+    ],
+    "mask_source": "alpha",
+    "measurements": [
+      {
+        "boundary_id": "ugcs_route_boundary:big-1-still-boundary",
+        "boundary_equivalent_cells": 1562863.9452903704,
+        "valid_cells": 1562867,
+        "valid_fraction": 1.0
+      }
+    ],
+    "status": "passed"
+  },
+  "metadata": {
+    "width": 15620,
+    "height": 22679,
+    "count": 5,
+    "crs": "EPSG:32610",
+    "resolution": [
+      0.04429523542699051,
+      0.04429623186817432
+    ],
+    "descriptions": [
+      "Red",
+      "Green",
+      "NIR",
+      "RedEdge",
+      null
+    ]
+  },
+  "native_windows": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "window": [
+        3542,
+        4948,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 262144,
+      "valid_inside_pixels": 262144,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "f76fde6f9f14d566b28cf61b1bfb98a35e71a1884a40c7ef6eb987d00753deac",
+      "green_quantiles": [
+        0.0011091958731412888,
+        0.004564722171053291,
+        0.017466574907302856,
+        0.029096423983573903,
+        0.047635991126298904
+      ],
+      "green_std": 0.0055064610205590725,
+      "green_distinct_values": 258605,
+      "native_window_bounds": [
+        509198.56215965375,
+        4257124.347501987,
+        509221.2413201924,
+        4257147.027172702
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "window": [
+        5464,
+        5701,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 132246,
+      "valid_inside_pixels": 132246,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "4719632eb120693c3e32da8e8d6073f3f5a8df833d5ce0aa3bbb09b9fcfb75bf",
+      "green_quantiles": [
+        0.003675192128866911,
+        0.009446656424552202,
+        0.015399341471493244,
+        0.024089093133807183,
+        0.038048114627599716
+      ],
+      "green_std": 0.003344577271491289,
+      "green_distinct_values": 131112,
+      "native_window_bounds": [
+        509283.69760214444,
+        4257090.992439389,
+        509306.37676268304,
+        4257113.672110106
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "window": [
+        11169,
+        8182,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 80775,
+      "valid_inside_pixels": 80775,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "02f5298638b80229948b5cd4bc92a5efb8db42e7a2396ad9a34f54d1d98c3dbc",
+      "green_quantiles": [
+        0.0030496784020215273,
+        0.009741155542433261,
+        0.020090429112315178,
+        0.030373000130057337,
+        0.04361835494637489
+      ],
+      "green_std": 0.004386241547763348,
+      "green_distinct_values": 80341,
+      "native_window_bounds": [
+        509536.40192025545,
+        4256981.093488124,
+        509559.08108079404,
+        4257003.773158841
+      ]
+    },
+    {
+      "grid": [
+        1,
+        0
+      ],
+      "window": [
+        3542,
+        11017,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 262144,
+      "valid_inside_pixels": 262144,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "e191df2b3cf6c91c387c7f73bbabc74781248644af9aba6c06f25161be687329",
+      "green_quantiles": [
+        0.0007500225910916924,
+        0.004517717910930514,
+        0.018839369527995586,
+        0.032611175328493114,
+        0.045485369861125946
+      ],
+      "green_std": 0.006230336148291826,
+      "green_distinct_values": 259088,
+      "native_window_bounds": [
+        509198.56215965375,
+        4256855.513670778,
+        509221.2413201924,
+        4256878.193341495
+      ]
+    },
+    {
+      "grid": [
+        1,
+        1
+      ],
+      "window": [
+        7569,
+        11017,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 262144,
+      "valid_inside_pixels": 262144,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "75f98ad0785bc04011d2fa01d37ce8caaf4d5725a414b7aa5bee2a411aeb15c2",
+      "green_quantiles": [
+        0.0017139612464234233,
+        0.0038343927869573234,
+        0.016385243274271488,
+        0.0262700305506587,
+        0.03758734092116356
+      ],
+      "green_std": 0.005422833375632763,
+      "green_distinct_values": 259074,
+      "native_window_bounds": [
+        509376.93907271826,
+        4256855.513670778,
+        509399.61823325686,
+        4256878.193341495
+      ]
+    },
+    {
+      "grid": [
+        1,
+        2
+      ],
+      "window": [
+        11596,
+        11017,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 262144,
+      "valid_inside_pixels": 262144,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "8c9538b64264f0302a906aff5241271262dc5aeb6b165f7b651bad1927151fc9",
+      "green_quantiles": [
+        -4.66880010208115e-06,
+        0.003168311365880072,
+        0.016996377147734165,
+        0.028263614997267712,
+        0.03905905783176422
+      ],
+      "green_std": 0.005660490598529577,
+      "green_distinct_values": 259025,
+      "native_window_bounds": [
+        509555.31598578277,
+        4256855.513670778,
+        509577.99514632137,
+        4256878.193341495
+      ]
+    },
+    {
+      "grid": [
+        2,
+        0
+      ],
+      "window": [
+        4182,
+        16376,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 133135,
+      "valid_inside_pixels": 133135,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "7c2b769e51d3caf7bf1b25661b66a156be1713495ec1499efdada73b78acb118",
+      "green_quantiles": [
+        0.009316271170973778,
+        0.014545316956937313,
+        0.022827375680208206,
+        0.052585589885711284,
+        0.08538950234651566
+      ],
+      "green_std": 0.008392352610826492,
+      "green_distinct_values": 132300,
+      "native_window_bounds": [
+        509226.91111032706,
+        4256618.130164197,
+        509249.59027086565,
+        4256640.809834913
+      ]
+    },
+    {
+      "grid": [
+        2,
+        1
+      ],
+      "window": [
+        7569,
+        17129,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 262144,
+      "valid_inside_pixels": 262144,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "823219f275cfe92bef0af5f89fa91104e15dff6451f94a6ba3aabb18336fcc8f",
+      "green_quantiles": [
+        0.0015691622393205762,
+        0.004727601399645209,
+        0.018852662295103073,
+        0.02864922240376472,
+        0.07702957093715668
+      ],
+      "green_std": 0.005748654715716839,
+      "green_distinct_values": 258137,
+      "native_window_bounds": [
+        509376.93907271826,
+        4256584.7751016,
+        509399.61823325686,
+        4256607.454772317
+      ]
+    },
+    {
+      "grid": [
+        2,
+        2
+      ],
+      "window": [
+        11596,
+        17129,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 262144,
+      "valid_inside_pixels": 262144,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "4c1b651e6a599c4bc3f77e0b1e63cef13b8fcf053d7128841f0729e8db6e0fb5",
+      "green_quantiles": [
+        0.00026200246065855026,
+        0.003016056423075497,
+        0.016557862982153893,
+        0.02829130470752715,
+        0.04306620731949806
+      ],
+      "green_std": 0.006482788827270269,
+      "green_distinct_values": 259611,
+      "native_window_bounds": [
+        509555.31598578277,
+        4256584.7751016,
+        509577.99514632137,
+        4256607.454772317
+      ]
+    }
+  ],
+  "png_sha256": "f502a66f9a2d5f4ad407fb6fe3e22a273d258a864d788391c93b699e3398ac76",
+  "png_bytes": 2689670
+}

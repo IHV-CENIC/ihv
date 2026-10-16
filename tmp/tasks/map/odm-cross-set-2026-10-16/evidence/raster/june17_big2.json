@@ -1,0 +1,386 @@
+{
+  "name": "june17_big2",
+  "scope": "Version-addressed COG reads and live read-only boundary. Nine boundary-selected native512 windows on a fixed3x3 grid; no alpha-based site selection. Green-only grayscale does not qualify band alignment or the full scene.",
+  "source": {
+    "key": "IHV/PUBLISHED/UGCS/Big-2/2026-06-17/m3m/m3m-2026-06-17-big-2-still-boundary/odm_orthophoto.cog.tif",
+    "bytes": 10834962660,
+    "etag": "\"5bd48d0a5e605faf4a125ee3f34831ba-2067\"",
+    "version": "Hsai2qd5MIL2H6T3FUBiUHX8Ua7azDm",
+    "last_modified": "2026-09-22T05:05:15+00:00",
+    "pre_and_post_identity_equal": true
+  },
+  "boundary": {
+    "boundary_id": "ugcs_route_boundary:big-2-still-boundary",
+    "boundary_name": "Big 2/Still boundary",
+    "boundary_type": "ugcs_route_boundary",
+    "geometry": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [
+              -122.894466032,
+              38.455141894
+            ],
+            [
+              -122.892836772,
+              38.45163874
+            ],
+            [
+              -122.899013832,
+              38.450843629
+            ],
+            [
+              -122.900745748,
+              38.453629282
+            ],
+            [
+              -122.901029453,
+              38.45561763
+            ],
+            [
+              -122.898504449,
+              38.457319719
+            ],
+            [
+              -122.896530369,
+              38.458165319
+            ],
+            [
+              -122.894466032,
+              38.455141894
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  "coverage": {
+    "public_asset_uri": "https://s3-west.nrp-nautilus.io/ihv-cenic/IHV/PUBLISHED/UGCS/Big-2/2026-06-17/m3m/m3m-2026-06-17-big-2-still-boundary/odm_orthophoto.cog.tif",
+    "policy": {
+      "grid_size": 2048,
+      "fraction_method": "sampled_valid_pixel_area_over_boundary_polygon_area",
+      "min_valid_fraction": 0.99,
+      "min_boundary_cells": 1000
+    },
+    "boundary_targets": [
+      {
+        "boundary_type": "ugcs_route_boundary",
+        "boundary_name_or_id": "Big 2/Still boundary"
+      }
+    ],
+    "boundary_ids": [
+      "ugcs_route_boundary:big-2-still-boundary"
+    ],
+    "mask_source": "alpha",
+    "measurements": [
+      {
+        "boundary_id": "ugcs_route_boundary:big-2-still-boundary",
+        "boundary_equivalent_cells": 1229724.4352956829,
+        "valid_cells": 1229698,
+        "valid_fraction": 0.9999785030735959
+      }
+    ],
+    "status": "passed"
+  },
+  "metadata": {
+    "width": 23746,
+    "height": 41518,
+    "count": 5,
+    "crs": "EPSG:32610",
+    "resolution": [
+      0.035687977919961436,
+      0.035687912929779984
+    ],
+    "descriptions": [
+      "Red",
+      "Green",
+      "NIR",
+      "RedEdge",
+      null
+    ]
+  },
+  "native_windows": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "window": [
+        6352,
+        22003,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 188798,
+      "valid_inside_pixels": 188798,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "84129ea4a377e0841aca70fe772f9ba45b97bd2d5948c15967549a8edf2364da",
+      "green_quantiles": [
+        0.0006251076119951904,
+        0.0023757957946509123,
+        0.008369513787329197,
+        0.0190186795219779,
+        0.029003968462347984
+      ],
+      "green_std": 0.004349344410002232,
+      "green_distinct_values": 187991,
+      "native_window_bounds": [
+        508770.13452760584,
+        4256483.577105571,
+        508788.40677230083,
+        4256501.84931699
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "window": [
+        12335,
+        22003,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 262144,
+      "valid_inside_pixels": 262144,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "4f88271f20b62f6465e8d538b449907cacb57eda35d9eb233b11e825eab3e23a",
+      "green_quantiles": [
+        0.005523106548935175,
+        0.007432914618402719,
+        0.011641265358775854,
+        0.021368462406098833,
+        0.03525475412607193
+      ],
+      "green_std": 0.003435684135183692,
+      "green_distinct_values": 259008,
+      "native_window_bounds": [
+        508983.655699501,
+        4256483.577105571,
+        509001.927944196,
+        4256501.84931699
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "window": [
+        16973,
+        24273,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 145513,
+      "valid_inside_pixels": 145513,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "3a865b4012468617ec43d49d5cb0da14b339ddc133740ab9cd2e5c6fd2f10a5d",
+      "green_quantiles": [
+        0.0017730373656377196,
+        0.003641702812165022,
+        0.008462571538984776,
+        0.016861331984400752,
+        0.02394249103963375
+      ],
+      "green_std": 0.0033380191307514906,
+      "green_distinct_values": 144850,
+      "native_window_bounds": [
+        509149.17654109374,
+        4256402.565543219,
+        509167.4487857888,
+        4256420.83775464
+      ]
+    },
+    {
+      "grid": [
+        1,
+        0
+      ],
+      "window": [
+        6352,
+        28814,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 262144,
+      "valid_inside_pixels": 262144,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "b74965d3481a6cbcaa3f8a205ff6e3e709003b17d12adbeadb210225e570ab41",
+      "green_quantiles": [
+        0.002125206869095564,
+        0.004924367750063539,
+        0.010451406240463257,
+        0.01866178162395954,
+        0.032085150480270386
+      ],
+      "green_std": 0.003257152857258916,
+      "green_distinct_values": 259453,
+      "native_window_bounds": [
+        508770.13452760584,
+        4256240.506730606,
+        508788.40677230083,
+        4256258.778942025
+      ]
+    },
+    {
+      "grid": [
+        1,
+        1
+      ],
+      "window": [
+        12335,
+        28814,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 262144,
+      "valid_inside_pixels": 262144,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "73ee4897e9d9ef092684b781595f029a0f5ecc58578f5eb385326868ea9d8155",
+      "green_quantiles": [
+        0.006255809683352709,
+        0.008193307034671306,
+        0.011213844176381826,
+        0.018882024995982644,
+        0.029892900958657265
+      ],
+      "green_std": 0.0026732156984508038,
+      "green_distinct_values": 258164,
+      "native_window_bounds": [
+        508983.655699501,
+        4256240.506730606,
+        509001.927944196,
+        4256258.778942025
+      ]
+    },
+    {
+      "grid": [
+        1,
+        2
+      ],
+      "window": [
+        18318,
+        28814,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 262144,
+      "valid_inside_pixels": 262144,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "b0f374736e8a0550ad18844b5ac6c1fffb7053161a1e44d1f02f258947c7fd2f",
+      "green_quantiles": [
+        0.0008120648562908173,
+        0.0019961689412593842,
+        0.008598622400313616,
+        0.021368539966642848,
+        0.033059876412153244
+      ],
+      "green_std": 0.00510261720046401,
+      "green_distinct_values": 260701,
+      "native_window_bounds": [
+        509197.1768713961,
+        4256240.506730606,
+        509215.4491160911,
+        4256258.778942025
+      ]
+    },
+    {
+      "grid": [
+        2,
+        0
+      ],
+      "window": [
+        6352,
+        35626,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 262144,
+      "valid_inside_pixels": 262144,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "7fd64310311e7731ce3e22d4079fbf2cc9c0a87d28a5ab884202ce29a8951d48",
+      "green_quantiles": [
+        0.0008291649864986539,
+        0.0027127925027161837,
+        0.009348903317004442,
+        0.01685401331633329,
+        0.02662712149322033
+      ],
+      "green_std": 0.003556033130735159,
+      "green_distinct_values": 260067,
+      "native_window_bounds": [
+        508770.13452760584,
+        4255997.400667728,
+        508788.40677230083,
+        4256015.672879148
+      ]
+    },
+    {
+      "grid": [
+        2,
+        1
+      ],
+      "window": [
+        12335,
+        35626,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 262144,
+      "valid_inside_pixels": 262144,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "af0a95f7d0404abc73417c527d5da70a2eb1d1ac6b267a440e5cff912c36f6e1",
+      "green_quantiles": [
+        0.006568509619683027,
+        0.00927985642105341,
+        0.013486449606716633,
+        0.02210163667798041,
+        0.04524558410048485
+      ],
+      "green_std": 0.0031463620252907276,
+      "green_distinct_values": 258540,
+      "native_window_bounds": [
+        508983.655699501,
+        4255997.400667728,
+        509001.927944196,
+        4256015.672879148
+      ]
+    },
+    {
+      "grid": [
+        2,
+        2
+      ],
+      "window": [
+        18318,
+        35626,
+        512,
+        512
+      ],
+      "inside_boundary_pixels": 262144,
+      "valid_inside_pixels": 262144,
+      "valid_inside_fraction": 1.0,
+      "green_alpha_bytes_sha256": "1cc6764a6cd134626c6a85016f5624767f0ce99f6988779d6ca587d94cb80a23",
+      "green_quantiles": [
+        0.0031961570493876934,
+        0.0060752895474433894,
+        0.010482158977538347,
+        0.018434755392372607,
+        0.029726989567279816
+      ],
+      "green_std": 0.002960330806672573,
+      "green_distinct_values": 258725,
+      "native_window_bounds": [
+        509197.1768713961,
+        4255997.400667728,
+        509215.4491160911,
+        4256015.672879148
+      ]
+    }
+  ],
+  "png_sha256": "b499fe727f54a4eb7611136fce6400a361e405784853c7b1df144ac1ed7bb1aa",
+  "png_bytes": 2923053
+}
