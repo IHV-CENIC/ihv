@@ -1,0 +1,32 @@
+{
+  "scope": "Incident diagnostic: >=10:1 native atlas/plan anisotropy over >=1% of a fixed visible-smear crop. Does not classify general visual quality, occlusion or release.",
+  "regions": [
+    {
+      "label": "smear-west",
+      "over10_projected_pixel_fraction": 0.14467171717171717
+    },
+    {
+      "label": "smear-east",
+      "over10_projected_pixel_fraction": 0.08265664160401003
+    },
+    {
+      "label": "smear-south",
+      "over10_projected_pixel_fraction": 0.04815789473684211
+    },
+    {
+      "label": "detail-northwest",
+      "over10_projected_pixel_fraction": 0.0
+    },
+    {
+      "label": "detail-center",
+      "over10_projected_pixel_fraction": 0.0
+    }
+  ],
+  "failed_regions": [
+    "smear-west",
+    "smear-east",
+    "smear-south"
+  ],
+  "seconds": 0.2566092920023948,
+  "status": "FAIL_NATIVE_MAPPING_STRETCH"
+}

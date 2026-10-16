@@ -1,0 +1,20 @@
+{
+  "time_utc": "2026-10-16T14:23:40.711911+00:00",
+  "head": "ac2207931089f93fccd49c2362f85b39e18af8be",
+  "index_sha256": "a8788d7d9d62f6d7df09568f9c2b88c68e8523a036c9064510060fd2d5f25ddc",
+  "status": "",
+  "files": {
+    "map/TODO.md": {
+      "sha256": "752756ad642f1c28c2f420aa4967ddd9ae55e3a73a010733ecab12b6cee7d214",
+      "bytes": 39564
+    },
+    "CHANGELOG.md": {
+      "sha256": "2e8851c4625983d273acd661e695566e8b6ad451468cd2eb1777a05575c50224",
+      "bytes": 342253
+    },
+    "tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md": {
+      "sha256": "f892399a537a4126a001094f2fce7de493ac936fb3c7959e792ef9d17b049fc0",
+      "bytes": 20508
+    }
+  }
+}

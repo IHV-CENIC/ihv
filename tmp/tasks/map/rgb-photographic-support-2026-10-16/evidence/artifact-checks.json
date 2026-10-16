@@ -1,0 +1,34 @@
+{
+  "nine_native_artifacts_exactly_retained": [
+    "comparison.json",
+    "input-proof.json",
+    "geometry-input-proof.json",
+    "native-source-identity.json",
+    "exports/strict-no-photo-model_data_costs.spt.gz",
+    "exports/strict-no-photo-model_labeling.vec.gz",
+    "exports/no-ray-no-photo-model_data_costs.spt.gz",
+    "exports/no-ray-no-photo-model_labeling.vec.gz",
+    "output-inventory.json"
+  ],
+  "baseline_head_and_index_unchanged": true,
+  "historical_record_unchanged": true,
+  "existing_local_record_links": [
+    "../rgb-texture-isolation-2026-10-15/README.md",
+    "evidence/workspace-before.json",
+    "evidence/input-proof.json",
+    "evidence/native-admission-proof.json",
+    "evidence/native-admission-proof.json",
+    "evidence/native/outputs/native-source-identity.json",
+    "evidence/image-support.json",
+    "evidence/source-patch-montage.png",
+    "evidence/unsupported-location-overlay.png",
+    "evidence/all-view-feature-support.json",
+    "evidence/photographic-track-overlay.png",
+    "evidence/photographic-feature-controls.png",
+    "evidence/source-catalog-preservation.json"
+  ],
+  "pending_final_metadata_links": [
+    "evidence/validation.json",
+    "evidence/source-audit.json"
+  ]
+}

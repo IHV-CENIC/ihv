@@ -208,10 +208,17 @@
       heightfield with strict visibility still fails with all eleven possible local views. It
       leaves 152,629 pixels without admitted source labels, and all three fixed smear crops
       remain above threshold.
+  - [x] Separate image masks and color filtering from geometric rejection at the 152,629
+        unsupported pixels. Native comparisons isolate 118,395 occlusion rejections and 34,234
+        angle or frustum rejections. Exact pixel masks match the independent screen. Color
+        filtering changes neither native costs nor labels. See the
+        [support record](../tmp/tasks/map/rgb-photographic-support-2026-10-16/README.md).
   - [ ] Resolve the remaining surface-model and source-admission failures before a full-scene
-        trial. Check actual photographic support at the unsupported pixels. Do not infer that
-        new captures are necessary from these tests alone. Missing or untextured areas cannot
-        pass visual repair. Keep the source-position and publication holds.
+        trial. Recover photographic support at the unsupported pixels and check any new surface
+        against withheld photographic tracks. The bounded eleven-view feature check accepts 80
+        tracks nearby but none at unsupported pixels. This does not prove that new captures are
+        necessary or that existing captures suffice. Missing or untextured areas cannot pass
+        visual repair. Keep the source-position and publication holds.
 
 - [ ] Resolve the August 7 B-North pre-mesh geometry hold before another full trial.
   - Preserve the failed processor and checkpoint. The filtered cloud spans 13.3 km horizontally

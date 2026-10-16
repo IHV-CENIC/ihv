@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-10-16
+
+- Isolate geometric rejection at every unsupported RGB candidate pixel with exact native
+  comparisons. Image masks and color filtering do not explain the missing area. Sparse
+  photographic tracks leave support there unresolved. Preserve repair and publication holds.
+  See the [support record](tmp/tasks/map/rgb-photographic-support-2026-10-16/README.md).
+
 ## 2026-10-15
 
 - Reproduce the RGB smear in retained native UV mappings and isolate one affected triangle.

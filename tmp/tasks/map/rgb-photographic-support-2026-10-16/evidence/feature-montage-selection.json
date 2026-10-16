@@ -1,0 +1,13 @@
+{
+  "method": "Eight evenly spaced indices from deterministic accepted track order",
+  "indices": [
+    0,
+    11,
+    22,
+    33,
+    45,
+    56,
+    67,
+    79
+  ]
+}

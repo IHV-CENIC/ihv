@@ -1,0 +1,176 @@
+{
+  "status": "bounded_diagnostic_complete",
+  "parent_rgb_repair_complete": false,
+  "repair_accepted": false,
+  "source_position_and_publication_holds_open": true,
+  "baseline": {
+    "time_utc": "2026-10-16T14:23:40.711911+00:00",
+    "head": "ac2207931089f93fccd49c2362f85b39e18af8be",
+    "index_sha256": "a8788d7d9d62f6d7df09568f9c2b88c68e8523a036c9064510060fd2d5f25ddc",
+    "status": "",
+    "files": {
+      "map/TODO.md": {
+        "sha256": "752756ad642f1c28c2f420aa4967ddd9ae55e3a73a010733ecab12b6cee7d214",
+        "bytes": 39564
+      },
+      "CHANGELOG.md": {
+        "sha256": "2e8851c4625983d273acd661e695566e8b6ad451468cd2eb1777a05575c50224",
+        "bytes": 342253
+      },
+      "tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md": {
+        "sha256": "f892399a537a4126a001094f2fce7de493ac936fb3c7959e792ef9d17b049fc0",
+        "bytes": 20508
+      }
+    }
+  },
+  "owned_files": [
+    "CHANGELOG.md",
+    "map/TODO.md",
+    "tmp/tasks/map/rgb-photographic-support-2026-10-16/README.md",
+    "tmp/tasks/map/rgb-photographic-support-2026-10-16/evidence"
+  ],
+  "prose_hashes": {
+    "CHANGELOG.md": "bea02b2d7669334de62637e141d423931bba50b374a48eab75880f6d6b39c765",
+    "map/TODO.md": "b285fe9a8b42b4ef1bd35306d54dc961411689ffdbaff84be7a13b579e3e2a4b",
+    "tmp/tasks/map/rgb-photographic-support-2026-10-16/README.md": "ed08f757a65d56132f2ff43e4f27eeb0b429549cb3a0860b43f3f4185a3c5f87"
+  },
+  "original_failure": {
+    "command": ".venv/bin/python /tmp/ihv-odm-rgb-texture-isolation-20261015/check_mapping.py",
+    "observed_exit": 1,
+    "status": "FAIL_NATIVE_MAPPING_STRETCH",
+    "all_three_fixed_smear_regions_fail": true,
+    "nearby_detail_controls_clear": true
+  },
+  "diagnostic_controls": {
+    "independent_mask_projection_rays": 6,
+    "actual_feature_dlt_and_rejection": 4,
+    "actual_collector_transport": 4
+  },
+  "native": {
+    "all12sourceproofs_exactly_equal_prior": true,
+    "all_geometry_input_proof_exactly_equal_prior": true,
+    "original_missing_pixels": 152629,
+    "cases": {
+      "strict-no-photo": {
+        "on_original_missing_pixels_admitted": 0,
+        "on_original_missing_pixels_still_without_cost": 152629,
+        "missing_mask_exactly_matches_original": true,
+        "cost_face_view_pairs_equal_baseline": true,
+        "complete_cost_table_bytes_equal_baseline": true,
+        "label_bytes_equal_baseline": true
+      },
+      "no-ray-no-photo": {
+        "on_original_missing_pixels_admitted": 118395,
+        "on_original_missing_pixels_still_without_cost": 34234,
+        "missing_mask_exactly_matches_original": false,
+        "cost_face_view_pairs_equal_baseline": false,
+        "complete_cost_table_bytes_equal_baseline": false,
+        "label_bytes_equal_baseline": false
+      }
+    },
+    "all_original_remaining_pixels_equal_independent_angle_rejections": true,
+    "all_local_artifacts_hash_verified": true,
+    "job_uid": "bd957c63-09ac-4684-b2fb-9235cf64d51d",
+    "pod_uid": "8ada6dcb-69cd-415b-b800-7f558dcf9a08",
+    "native_image_id": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+    "all_containers_exit_zero": true,
+    "job_status": {
+      "completionTime": "2026-10-16T14:34:50Z",
+      "conditions": [
+        {
+          "lastProbeTime": "2026-10-16T14:34:50Z",
+          "lastTransitionTime": "2026-10-16T14:34:50Z",
+          "message": "Reached expected number of succeeded pods",
+          "reason": "CompletionsReached",
+          "status": "True",
+          "type": "SuccessCriteriaMet"
+        },
+        {
+          "lastProbeTime": "2026-10-16T14:34:51Z",
+          "lastTransitionTime": "2026-10-16T14:34:51Z",
+          "message": "Reached expected number of succeeded pods",
+          "reason": "CompletionsReached",
+          "status": "True",
+          "type": "Complete"
+        }
+      ],
+      "ready": 0,
+      "startTime": "2026-10-16T14:29:57Z",
+      "succeeded": 1,
+      "terminating": 0,
+      "uncountedTerminatedPods": {}
+    },
+    "native_build_recipe_pins_upstream_commit": "c5a4d0c9a434553533c6e39d426e349fcfa5f48d",
+    "repair_accepted": false,
+    "conclusion": "On these fixed inputs, outlier removal does not cause the unsupported mask. Occlusion rejects118395 original pixels. All34234 remaining pixels match independent angle/frustum rejection. The same images have valid content at these projected locations, but that alone is not photographic correspondence or visibility of the proposed surface."
+  },
+  "photographic_support": {
+    "all_eleven_sources_checked": true,
+    "sparse_tracks_in_window": 80,
+    "sparse_tracks_at_missing_pixels": 0,
+    "existing_captures_sufficient": null,
+    "new_captures_necessary": null
+  },
+  "preservation": {
+    "source_inventory_entries": 1774,
+    "catalog_assets_products_exact": true,
+    "claim_original_processor_daemon_uid_and_spec_exact": true,
+    "head_and_index_unchanged": true,
+    "historical_isolation_record_unchanged": true
+  },
+  "checks": {
+    "native_payload_hashes_unchanged": true,
+    "external_python_scripts_parse": 21,
+    "bash_syntax": "pass",
+    "shellcheck": "pass",
+    "api_server_dry_runs": "pass without warnings",
+    "targeted_markdownlint": "pass",
+    "targeted_prettier": "pass",
+    "prose_scores": {
+      "CHANGELOG.md": 1.65,
+      "map/TODO.md": 1.8,
+      "tmp/tasks/map/rgb-photographic-support-2026-10-16/README.md": 0.47
+    },
+    "git_diff_check": "pass",
+    "repository_gate": {
+      "command": "direnv exec . make lint",
+      "exit_code": 0,
+      "observed_terminal_tool_exit": 0,
+      "log_sha256": "227ccd73ff321425378e2bd0bbc2ebff49187bdda2688fb0751ed68377e6943f",
+      "recorded_at_utc": "2026-10-16T14:49:17.323135+00:00",
+      "log": "lint.normal-access.log",
+      "initial_sandbox_failure_log": "lint.log",
+      "unchanged_gate_with_normal_host_access": true
+    },
+    "runtime_unit_suite": "Not rerun: no maintained runtime module changed",
+    "existing_local_record_links": 15
+  },
+  "environment_failures": [
+    {
+      "command": "direnv exec . make lint",
+      "exit_code": 2,
+      "log": "lint.log",
+      "cause": "Sandbox blocked Nginx host error log access and sysctl read",
+      "disposition": "Identical authoritative gate completed with normal host access; no configuration or threshold change"
+    }
+  ],
+  "observer_failure": {
+    "cause": "Native log EOF preceded terminal Pod state",
+    "original_snapshots_retained": true,
+    "separate_Complete_Succeeded_snapshots_retained": true,
+    "external_runner_now_waits_for_Job_Complete": true
+  },
+  "reviews": {
+    "standards": {
+      "report": "Standards disposition: no current-slice blocker or documented-standard violation found in frozen packet SHA256 b24628f7564f8a8754a85663f8d76b59f41a7b289035493e96185a0a3915bbb0. Reviewed only the supplied owned records, numerical probes, controls, proof and runner update. Tooling-enforced rules were excluded; pending aggregate lint/machine-audit evidence is not claimed as completed here.\n\nThe supplied preservation, runnable-native and truthful-record rules are met by the reviewed changes. map/TODO.md retains \u201cResolve the remaining surface-model and source-admission failures\u201d and expressly disclaims any inference that new captures are necessary or existing captures suffice. README.md distinguishes native ablation, independent triangle rays and sparse photographic tracks, keeps repair/source-position/publication holds, and preserves the original failure. The changelog makes the same bounded claim.\n\ncompare_native.py binds comparisons to exact prior inputs and geometry with \u201cassert prior==current\u201d and \u201cassert oldgeom==newgeom\u201d. It checks exact missing-mask membership through \u201cassert np.array_equal(independent,native)\u201d, retains complete cost/label byte-equality results, and requires an actually succeeded Pod, zero container exits and the created Job UID/spec. This supports the records' distinction between matching totals and matching pixels.\n\nnative/run.py adds \u201cwait --for=condition=complete\u201d before final snapshots, so log EOF alone cannot certify Job completion. The wait is bounded and read-only. No processing, source, catalog or original-workload mutation is introduced.\n\nfeature_controls.py extracts the actual triangulation/rejection expressions; probe_controls.py exercises imported mask/projection/ray helpers. Their receipts correctly limit proof to numerical mechanics. The photographic scripts retain mutual matching, distinct-view, positive-depth, reprojection and ray-angle gates; records do not promote nearby height agreement into ground accuracy or support at missing pixels.\n\nNo Fowler smell warrants a required change in this incident-only slice. Repeated projection/triangulation shapes in the three-view and expanded experiments are frozen experimental receipts, and the independent screen deliberately remains separate from native admission. They do not currently impose maintained-interface surgery. If these scripts become a maintained tool, shared camera/track mechanics and direct callable control seams would merit reassessment; no abstraction or adjacent follow-up is required to close this record slice.\n",
+      "sha256": "7015607401b11e83d75ffcb2b812197e07311e8b60643ca549764cf939b6148c",
+      "current_blockers": 0
+    },
+    "intent": {
+      "report": "Intent review: no current-slice blockers found. Reviewed only the supplied frozen packet; SHA-256 matches b24628f7564f8a8754a85663f8d76b59f41a7b289035493e96185a0a3915bbb0.\n\nThe bounded outcome satisfies \u201cCheck actual photographic support at the unsupported pixels\u201d without closing the parent repair. compare_native.py checks complete source and geometry equality, exact original-mask membership, byte-identical first-case costs/labels, and exact agreement between the remaining 34234-pixel mask and the independent angle/frustum screen. The 118395-pixel occlusion split is established by the native one-option comparison, rather than inferred from equal totals or sampled rays. The observer fix waits for Job completion before its final read; the retained proof also checks successful container exits and the created Job's UID/spec.\n\nFor \u201cDo not infer that new captures are necessary from these tests alone,\u201d the README distinguishes valid projected image content from correspondence, numerical rays from native BVH replay, and sparse tracks from dense support. It records 80 accepted nearby tracks and none at unsupported pixels, with feature/matching limitations and retained-calibration caveats. It does not claim either existing-capture sufficiency or a need for new captures. The changelog and completed TODO substep accurately describe the narrower admission diagnosis.\n\nFor \u201cMissing or untextured areas cannot pass visual repair\u201d and \u201cKeep the source-position and publication holds,\u201d the parent remains unchecked, no repair is accepted, and the original smear controls remain failures. Preserved inputs, outputs, catalog records and protected runtime identities are explicit. No scope creep or incorrect quality/accuracy claim found.\n\nFollow-up \u2014 \u201cResolve the remaining surface-model and source-admission failures before a full-scene trial\u201d: actual usable support at missing locations remains unresolved. Record and test any later surface against withheld photographic tracks; nearby agreement and disabled visibility cannot qualify missing areas. This requirement remains in the open TODO and README.\n\nFollow-up \u2014 the packet explicitly leaves final lint, machine preservation audit and inventory metadata pending. Complete and record those checks before final slice closeout; this review does not turn their pending status into a validation pass.\n",
+      "sha256": "a5665f16f25a9e69f33f07252549ac379354c9817e1b247241dc15b5011a182c",
+      "current_blockers": 0
+    }
+  },
+  "remaining_task": "Recover actual photographic support at the unsupported pixels. Check any later surface against withheld photographic tracks before a full-scene trial. Keep original failure and source-position/publication holds."
+}

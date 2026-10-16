@@ -1,0 +1,122 @@
+[
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/odm_meshing/odm_25dmesh.ply",
+    "bytes": 7564706,
+    "etag": "\"09e46b4f931440b566fdfa79c84ca978\"",
+    "modified": "2026-10-15T09:30:53.450000+00:00",
+    "target": "mesh.ply",
+    "sha256": "ec5e22f79adbecf989d8861cdf67bcd1324d10b9772296dd780c7c59fe55f0e2",
+    "matches_prior_native_input": true,
+    "post_head": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703115947_0057_D_point55.JPG.tif",
+    "bytes": 47313227,
+    "etag": "\"296028264797b24d1623662e4479759f\"",
+    "modified": "2026-10-15T09:33:37.858000+00:00",
+    "target": "images/DJI_20260703115947_0057_D_point55.JPG.tif",
+    "sha256": "640d6a542a305c95199336c651892846e9365ff5ade9974e9d15a3328be54dc1",
+    "matches_prior_native_input": true,
+    "post_head": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703120126_0105_D_point87.JPG.tif",
+    "bytes": 48368750,
+    "etag": "\"0c6007cc72fee21c0061e0f38a3a5d7f\"",
+    "modified": "2026-10-15T09:34:02.164000+00:00",
+    "target": "images/DJI_20260703120126_0105_D_point87.JPG.tif",
+    "sha256": "a39f5b0bec82bc18210c8fe4d5f00a5da90fcedaccb1c58651e8fdc0a8890f51",
+    "matches_prior_native_input": true,
+    "post_head": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703120124_0104_D_point87.JPG.tif",
+    "bytes": 48063652,
+    "etag": "\"afa4001571b25fb0ddd44935d1e2077d\"",
+    "modified": "2026-10-15T09:34:01.643000+00:00",
+    "target": "images/DJI_20260703120124_0104_D_point87.JPG.tif",
+    "sha256": "bb7303f699b4805570bca1f906097d29c1ad749f8d63a8fc7268777aa86fc5e2",
+    "matches_prior_native_input": true,
+    "post_head": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703120033_0079_D_point71.JPG.tif",
+    "bytes": 47276587,
+    "etag": "\"5c295ea53037cad2e57eccf056230dd0\"",
+    "modified": "2026-10-15T09:33:47.201000+00:00",
+    "target": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+    "sha256": "46f57fd57b7cebc010a7a1b7f54bcb5dd53162e0e62c3edcec2981fed9af725a",
+    "matches_prior_native_input": true,
+    "post_head": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703115915_0042_D_point43.JPG.tif",
+    "bytes": 46112514,
+    "etag": "\"d91e475bb92c2c26c09cffe30eb92b51\"",
+    "modified": "2026-10-15T09:33:29.577000+00:00",
+    "target": "images/DJI_20260703115915_0042_D_point43.JPG.tif",
+    "sha256": "fa11e5ae89067c381ee5e768bedc99399744168b5eb45be02ea6f1f9d34b5c00",
+    "matches_prior_native_input": true,
+    "post_head": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703115913_0041_D_point42.JPG.tif",
+    "bytes": 46723122,
+    "etag": "\"9b6ef60b06ed8e03c921be32b7bc7f03\"",
+    "modified": "2026-10-15T09:33:29.707000+00:00",
+    "target": "images/DJI_20260703115913_0041_D_point42.JPG.tif",
+    "sha256": "4849261369b8fdf96ebb7ac535baacb2471767d6a4567c69e7076561b20922b1",
+    "matches_prior_native_input": true,
+    "post_head": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703115959_0063_D_point59.JPG.tif",
+    "bytes": 47187581,
+    "etag": "\"1d38038658e0b086c56cc2a2858a55dc\"",
+    "modified": "2026-10-15T09:33:40.241000+00:00",
+    "target": "images/DJI_20260703115959_0063_D_point59.JPG.tif",
+    "sha256": "db27b59d06bcd3c23431fe091f1e1ae8f0599c932b72abf823de82db6537c088",
+    "matches_prior_native_input": true,
+    "post_head": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703115911_0040_D_point41.JPG.tif",
+    "bytes": 46241454,
+    "etag": "\"47d140876c36d57f2734d39688a2a62a\"",
+    "modified": "2026-10-15T09:33:28.363000+00:00",
+    "target": "images/DJI_20260703115911_0040_D_point41.JPG.tif",
+    "sha256": "9e1679522d661eedfdc9f81802acbe3103463c16f704cf5cb53238dba39693a3",
+    "matches_prior_native_input": true,
+    "post_head": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703120051_0088_D_point76.JPG.tif",
+    "bytes": 47458499,
+    "etag": "\"ed9dd1986e8b1dcd486d5e81d0f5f21d\"",
+    "modified": "2026-10-15T09:33:54.752000+00:00",
+    "target": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+    "sha256": "3b3d5c9caefa8796048f568dbf2e420bdc3dd9c973a463b4a2c641894b5c7edc",
+    "matches_prior_native_input": true,
+    "post_head": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703115958_0062_D_point59.JPG.tif",
+    "bytes": 46207327,
+    "etag": "\"3f4634c4a57feb417d6d43ca8af9aa93\"",
+    "modified": "2026-10-15T09:33:39.691000+00:00",
+    "target": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+    "sha256": "03ab5859bf6fab345006821e364fd4035ed793d72741fac8ae68575a498c4996",
+    "matches_prior_native_input": true,
+    "post_head": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703120030_0078_D_point71.JPG.tif",
+    "bytes": 48502918,
+    "etag": "\"465810aea483dcb7b0d24cf8736fcce0\"",
+    "modified": "2026-10-15T09:33:46.305000+00:00",
+    "target": "images/DJI_20260703120030_0078_D_point71.JPG.tif",
+    "sha256": "1911b4cbd7493839d55ecb61999d052c54b7674a4a0fcbc309f3ea3753a97aae",
+    "matches_prior_native_input": true,
+    "post_head": true
+  }
+]

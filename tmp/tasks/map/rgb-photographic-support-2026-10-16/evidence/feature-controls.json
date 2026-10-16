@@ -1,0 +1,11 @@
+{
+  "passed": 4,
+  "cases": [
+    "Known point triangulates and passes actual gates",
+    "Inconsistent third observation fails reprojection gate",
+    "Behind-camera point fails depth gate",
+    "Weak baseline fails ray-angle gate"
+  ],
+  "actual_extracted_gate_sha256": "ac84ef7ae501373e59a80d956265242843006d1739648de01d9360c6a351c30b",
+  "scope": "Numerical mechanics only, no independent calibration or photographic correctness claim"
+}

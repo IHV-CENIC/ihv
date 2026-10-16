@@ -1,0 +1,60 @@
+{
+  "all_files_verified": true,
+  "files": [
+    {
+      "destination": "comparison.json",
+      "remote": "/work/results/comparison.json",
+      "bytes": 679,
+      "sha256": "25dbdd26a79b1c085dad60b564b713e1052dba36f4527aad0ecb10081b02afe9"
+    },
+    {
+      "destination": "input-proof.json",
+      "remote": "/work/results/input-proof.json",
+      "bytes": 5885,
+      "sha256": "fdd0afc7552c060380c8e8bb63cb7ca2914bb6c740c9eda32603708afd3b1515"
+    },
+    {
+      "destination": "geometry-input-proof.json",
+      "remote": "/work/results/geometry-input-proof.json",
+      "bytes": 23548,
+      "sha256": "f58f8cbce1577f9f20f9f971151ace13cb5505be23ea960cd3048b5d379fc8ce"
+    },
+    {
+      "destination": "native-source-identity.json",
+      "remote": "/work/results/native-source-identity.json",
+      "bytes": 1245,
+      "sha256": "f280c37d01dac03ba5f21f0c87a6504f31e684a54008c54648500fda7b59c341"
+    },
+    {
+      "destination": "exports/strict-no-photo-model_data_costs.spt.gz",
+      "remote": "/work/results/exports/strict-no-photo-model_data_costs.spt.gz",
+      "bytes": 9571570,
+      "sha256": "945e4556307b8e8e2e03e211e8a6e6ccb89bcbc3632834ad325b9387da148ddc"
+    },
+    {
+      "destination": "exports/strict-no-photo-model_labeling.vec.gz",
+      "remote": "/work/results/exports/strict-no-photo-model_labeling.vec.gz",
+      "bytes": 71164,
+      "sha256": "576cb3d8ea15de766b2b2f091da097e7989b249a231a59afe69ef8c8a13c4614"
+    },
+    {
+      "destination": "exports/no-ray-no-photo-model_data_costs.spt.gz",
+      "remote": "/work/results/exports/no-ray-no-photo-model_data_costs.spt.gz",
+      "bytes": 11425775,
+      "sha256": "dbe54f0dcd1fb469d5282216c5d53cc207d45edb44f0a2c4033a3b0150a59403"
+    },
+    {
+      "destination": "exports/no-ray-no-photo-model_labeling.vec.gz",
+      "remote": "/work/results/exports/no-ray-no-photo-model_labeling.vec.gz",
+      "bytes": 67658,
+      "sha256": "5c169e3760ba885d71ef038dd186f208f033a9ec2747da644c036355ed86ff13"
+    },
+    {
+      "destination": "output-inventory.json",
+      "remote": "/work/exports/output-inventory.json",
+      "bytes": 6783,
+      "sha256": "eeb2634b4bc976e853e3e213498175006fc9e70b61fac6fab4941e2954ba0798"
+    }
+  ],
+  "chunk_bytes": 4194304
+}
