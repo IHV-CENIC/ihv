@@ -1,0 +1,18 @@
+{
+  "result.json": {
+    "sha256": "c6bbe63666846d77ecd8a907c453ef7c1a8dea7ddcc9fbc72fed5ace520bc91a",
+    "bytes": 1402
+  },
+  "mesh-3600.ply": {
+    "sha256": "8d9ff0f4ee6a0c338d54ab62114e74bba75d246b69e1237ac9074e4308191f73",
+    "bytes": 138183
+  },
+  "mesh-36000.ply": {
+    "sha256": "541bc72b7d808850d6239c61d85fc0ecd258574a1be0cd4abb7e5af67ed1ddec",
+    "bytes": 1285038
+  },
+  "dsm/mesh_dsm.tif": {
+    "sha256": "00fe2015d29c1e8df60c67634bec993320b8e1d9184d08145083f106f8d92c63",
+    "bytes": 1425699
+  }
+}

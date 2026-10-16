@@ -1,0 +1,2664 @@
+[
+  {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+      "annotations": {
+        "cni.projectcalico.org/containerID": "654b0262a781d72c0b215e980016ed6e519643c1a17f9cc258c78360079f7749",
+        "cni.projectcalico.org/podIP": "",
+        "cni.projectcalico.org/podIPs": "",
+        "k8s.v1.cni.cncf.io/network-status": "[{\n    \"name\": \"k8s-pod-network\",\n    \"interface\": \"eth0\",\n    \"ips\": [\n        \"10.244.28.149\",\n        \"fdf0:17b3:c3ec:1f79:10:0:7:2639\"\n    ],\n    \"mac\": \"7e:2b:77:e5:80:37\",\n    \"default\": true,\n    \"dns\": {}\n}]",
+        "kubernetes.io/limit-ranger": "LimitRanger plugin set: ephemeral-storage request for container compare; ephemeral-storage limit for container compare; ephemeral-storage request for init container fetch; ephemeral-storage limit for init container fetch",
+        "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+      },
+      "creationTimestamp": "2026-10-16T05:31:43Z",
+      "generateName": "odm-rgb-admission-20261016t0530-",
+      "generation": 1,
+      "labels": {
+        "app": "odm-rgb-texture-diagnostic",
+        "batch.kubernetes.io/controller-uid": "dca9fde3-4ce2-4183-a8e5-5ccec70136b6",
+        "batch.kubernetes.io/job-name": "odm-rgb-admission-20261016t0530",
+        "controller-uid": "dca9fde3-4ce2-4183-a8e5-5ccec70136b6",
+        "job-name": "odm-rgb-admission-20261016t0530"
+      },
+      "name": "odm-rgb-admission-20261016t0530-m9wwj",
+      "namespace": "ihv-cenic",
+      "ownerReferences": [
+        {
+          "apiVersion": "batch/v1",
+          "blockOwnerDeletion": true,
+          "controller": true,
+          "kind": "Job",
+          "name": "odm-rgb-admission-20261016t0530",
+          "uid": "dca9fde3-4ce2-4183-a8e5-5ccec70136b6"
+        }
+      ],
+      "resourceVersion": "15174163628",
+      "uid": "5831f710-3ee7-4c3f-a905-27ff8c295898"
+    },
+    "spec": {
+      "affinity": {
+        "nodeAffinity": {
+          "requiredDuringSchedulingIgnoredDuringExecution": {
+            "nodeSelectorTerms": [
+              {
+                "matchExpressions": [
+                  {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "NotIn",
+                    "values": [
+                      "k8s-chase-ci-02.calit2.optiputer.net",
+                      "k8s-haosu-23.sdsc.optiputer.net",
+                      "gp-argo.usd.edu",
+                      "exp-19-11.sdsc.optiputer.net",
+                      "moff.sdstate.edu",
+                      "k8s-gpu-6.ucsc.edu"
+                    ]
+                  },
+                  {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "In",
+                    "values": [
+                      "node-2-3.sdsc.optiputer.net"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "automountServiceAccountToken": false,
+      "containers": [
+        {
+          "command": [
+            "/bin/bash",
+            "/config/native-process.sh"
+          ],
+          "env": [
+            {
+              "name": "EXPERIMENT",
+              "value": "odm-rgb-admission-20261016t0530"
+            },
+            {
+              "name": "POD_UID",
+              "valueFrom": {
+                "fieldRef": {
+                  "apiVersion": "v1",
+                  "fieldPath": "metadata.uid"
+                }
+              }
+            },
+            {
+              "name": "NVIDIA_VISIBLE_DEVICES",
+              "value": "void"
+            }
+          ],
+          "image": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+          "imagePullPolicy": "IfNotPresent",
+          "name": "compare",
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "ephemeral-storage": "50Gi",
+              "memory": "8Gi"
+            },
+            "requests": {
+              "cpu": "1",
+              "ephemeral-storage": "0",
+              "memory": "8Gi"
+            }
+          },
+          "terminationMessagePath": "/dev/termination-log",
+          "terminationMessagePolicy": "File",
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/evidence",
+              "name": "proof"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true
+            }
+          ]
+        }
+      ],
+      "dnsPolicy": "ClusterFirst",
+      "enableServiceLinks": true,
+      "initContainers": [
+        {
+          "command": [
+            "python",
+            "/config/native-fetch.py"
+          ],
+          "env": [
+            {
+              "name": "PYTHONPATH",
+              "value": "/workspace"
+            },
+            {
+              "name": "AWS_DEFAULT_REGION",
+              "value": "us-west-2"
+            },
+            {
+              "name": "AWS_ACCESS_KEY_ID",
+              "valueFrom": {
+                "secretKeyRef": {
+                  "key": "AWS_ACCESS_KEY_ID",
+                  "name": "s3-credentials"
+                }
+              }
+            },
+            {
+              "name": "AWS_SECRET_ACCESS_KEY",
+              "valueFrom": {
+                "secretKeyRef": {
+                  "key": "AWS_SECRET_ACCESS_KEY",
+                  "name": "s3-credentials"
+                }
+              }
+            },
+            {
+              "name": "S3_ENDPOINT_URL",
+              "valueFrom": {
+                "secretKeyRef": {
+                  "key": "S3_ENDPOINT_URL",
+                  "name": "s3-credentials"
+                }
+              }
+            },
+            {
+              "name": "EXPERIMENT",
+              "value": "odm-rgb-admission-20261016t0530"
+            },
+            {
+              "name": "POD_UID",
+              "valueFrom": {
+                "fieldRef": {
+                  "apiVersion": "v1",
+                  "fieldPath": "metadata.uid"
+                }
+              }
+            },
+            {
+              "name": "NVIDIA_VISIBLE_DEVICES",
+              "value": "void"
+            }
+          ],
+          "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c97901dd37fc88cd5b0d15f30bf28a07c5c55b868c2b7e3091afb43f19104b61",
+          "imagePullPolicy": "IfNotPresent",
+          "name": "fetch",
+          "resources": {
+            "limits": {
+              "cpu": "500m",
+              "ephemeral-storage": "50Gi",
+              "memory": "512Mi"
+            },
+            "requests": {
+              "cpu": "500m",
+              "ephemeral-storage": "0",
+              "memory": "512Mi"
+            }
+          },
+          "terminationMessagePath": "/dev/termination-log",
+          "terminationMessagePolicy": "File",
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/evidence",
+              "name": "proof"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true
+            }
+          ]
+        }
+      ],
+      "nodeName": "node-2-3.sdsc.optiputer.net",
+      "nodeSelector": {
+        "kubernetes.io/os": "linux"
+      },
+      "preemptionPolicy": "PreemptLowerPriority",
+      "priority": 0,
+      "restartPolicy": "Never",
+      "schedulerName": "default-scheduler",
+      "securityContext": {},
+      "serviceAccount": "default",
+      "serviceAccountName": "default",
+      "terminationGracePeriodSeconds": 45,
+      "tolerations": [
+        {
+          "effect": "NoExecute",
+          "key": "node.kubernetes.io/not-ready",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        },
+        {
+          "effect": "NoExecute",
+          "key": "node.kubernetes.io/unreachable",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        },
+        {
+          "effect": "PreferNoSchedule",
+          "key": "nvidia.com/gpu",
+          "operator": "Exists"
+        }
+      ],
+      "volumes": [
+        {
+          "emptyDir": {
+            "sizeLimit": "2Gi"
+          },
+          "name": "work"
+        },
+        {
+          "name": "proof",
+          "persistentVolumeClaim": {
+            "claimName": "map-direct-odm-scratch"
+          }
+        },
+        {
+          "configMap": {
+            "defaultMode": 420,
+            "name": "odm-rgb-admission-20261016t0530"
+          },
+          "name": "config"
+        }
+      ]
+    },
+    "status": {
+      "conditions": [
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:38:55Z",
+          "observedGeneration": 1,
+          "status": "False",
+          "type": "PodReadyToStartContainers"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:32:10Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "True",
+          "type": "Initialized"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:38:37Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "False",
+          "type": "Ready"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:38:37Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "False",
+          "type": "ContainersReady"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:31:43Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "PodScheduled"
+        }
+      ],
+      "containerStatuses": [
+        {
+          "allocatedResources": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "8Gi"
+          },
+          "containerID": "containerd://1546bf9c4d6c19d327a1212f32d8c810bd9fdbe6048eac2812edc07414db1d73",
+          "image": "docker.io/opendronemap/odm:3.6.2",
+          "imageID": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+          "lastState": {},
+          "name": "compare",
+          "ready": false,
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "ephemeral-storage": "50Gi",
+              "memory": "8Gi"
+            },
+            "requests": {
+              "cpu": "1",
+              "ephemeral-storage": "0",
+              "memory": "8Gi"
+            }
+          },
+          "restartCount": 0,
+          "started": false,
+          "state": {
+            "terminated": {
+              "containerID": "containerd://1546bf9c4d6c19d327a1212f32d8c810bd9fdbe6048eac2812edc07414db1d73",
+              "exitCode": 0,
+              "finishedAt": "2026-10-16T05:38:09Z",
+              "reason": "Completed",
+              "startedAt": "2026-10-16T05:32:10Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 0,
+              "supplementalGroups": [
+                0
+              ],
+              "uid": 0
+            }
+          },
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/evidence",
+              "name": "proof"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true,
+              "recursiveReadOnly": "Disabled"
+            }
+          ]
+        }
+      ],
+      "hostIP": "132.249.252.206",
+      "hostIPs": [
+        {
+          "ip": "132.249.252.206"
+        }
+      ],
+      "initContainerStatuses": [
+        {
+          "allocatedResources": {
+            "cpu": "500m",
+            "ephemeral-storage": "0",
+            "memory": "512Mi"
+          },
+          "containerID": "containerd://aa57f0c5c6d133ca2e4baf10648603da63ba4081bf4c9110a70070dfd91b5891",
+          "image": "sha256:7e0fad3c03b630878863c685519d01ae11f505dd9b5c108b16fe0fc40c8f0f85",
+          "imageID": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c97901dd37fc88cd5b0d15f30bf28a07c5c55b868c2b7e3091afb43f19104b61",
+          "lastState": {},
+          "name": "fetch",
+          "ready": true,
+          "resources": {
+            "limits": {
+              "cpu": "500m",
+              "ephemeral-storage": "50Gi",
+              "memory": "512Mi"
+            },
+            "requests": {
+              "cpu": "500m",
+              "ephemeral-storage": "0",
+              "memory": "512Mi"
+            }
+          },
+          "restartCount": 0,
+          "started": false,
+          "state": {
+            "terminated": {
+              "containerID": "containerd://aa57f0c5c6d133ca2e4baf10648603da63ba4081bf4c9110a70070dfd91b5891",
+              "exitCode": 0,
+              "finishedAt": "2026-10-16T05:32:09Z",
+              "reason": "Completed",
+              "startedAt": "2026-10-16T05:32:00Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 0,
+              "supplementalGroups": [
+                0
+              ],
+              "uid": 0
+            }
+          },
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/evidence",
+              "name": "proof"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true,
+              "recursiveReadOnly": "Disabled"
+            }
+          ]
+        }
+      ],
+      "observedGeneration": 1,
+      "phase": "Succeeded",
+      "podIP": "10.244.28.149",
+      "podIPs": [
+        {
+          "ip": "10.244.28.149"
+        },
+        {
+          "ip": "fdf0:17b3:c3ec:1f79:10:0:7:2639"
+        }
+      ],
+      "qosClass": "Guaranteed",
+      "startTime": "2026-10-16T05:31:43Z"
+    }
+  },
+  {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+      "annotations": {
+        "cni.projectcalico.org/containerID": "91a242691ea0dc9ba0ec959c4c5e3285ca66d4cf3e0730ce16cf45122a263bc9",
+        "cni.projectcalico.org/podIP": "",
+        "cni.projectcalico.org/podIPs": "",
+        "k8s.v1.cni.cncf.io/network-status": "[{\n    \"name\": \"k8s-pod-network\",\n    \"interface\": \"eth0\",\n    \"ips\": [\n        \"10.244.28.172\",\n        \"fdf0:17b3:c3ec:1f79:10:0:7:2642\"\n    ],\n    \"mac\": \"6a:ac:8c:5e:57:a3\",\n    \"default\": true,\n    \"dns\": {}\n}]",
+        "kubernetes.io/limit-ranger": "LimitRanger plugin set: ephemeral-storage request for container crop; ephemeral-storage limit for container crop",
+        "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+      },
+      "creationTimestamp": "2026-10-16T05:35:17Z",
+      "generateName": "odm-rgb-cloud-crop-20261016t0540-",
+      "generation": 1,
+      "labels": {
+        "app": "odm-rgb-texture-diagnostic",
+        "batch.kubernetes.io/controller-uid": "2b9c42b1-00ea-48ec-acdb-e3efa17a5a94",
+        "batch.kubernetes.io/job-name": "odm-rgb-cloud-crop-20261016t0540",
+        "controller-uid": "2b9c42b1-00ea-48ec-acdb-e3efa17a5a94",
+        "job-name": "odm-rgb-cloud-crop-20261016t0540"
+      },
+      "name": "odm-rgb-cloud-crop-20261016t0540-s9ql5",
+      "namespace": "ihv-cenic",
+      "ownerReferences": [
+        {
+          "apiVersion": "batch/v1",
+          "blockOwnerDeletion": true,
+          "controller": true,
+          "kind": "Job",
+          "name": "odm-rgb-cloud-crop-20261016t0540",
+          "uid": "2b9c42b1-00ea-48ec-acdb-e3efa17a5a94"
+        }
+      ],
+      "resourceVersion": "15174144830",
+      "uid": "e935b8ac-7326-4c69-9188-1996e11b2f00"
+    },
+    "spec": {
+      "affinity": {
+        "nodeAffinity": {
+          "requiredDuringSchedulingIgnoredDuringExecution": {
+            "nodeSelectorTerms": [
+              {
+                "matchExpressions": [
+                  {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "NotIn",
+                    "values": [
+                      "k8s-chase-ci-02.calit2.optiputer.net",
+                      "k8s-haosu-23.sdsc.optiputer.net",
+                      "gp-argo.usd.edu",
+                      "exp-19-11.sdsc.optiputer.net",
+                      "moff.sdstate.edu",
+                      "k8s-gpu-6.ucsc.edu"
+                    ]
+                  },
+                  {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "In",
+                    "values": [
+                      "node-2-3.sdsc.optiputer.net"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "automountServiceAccountToken": false,
+      "containers": [
+        {
+          "command": [
+            "python",
+            "/config/crop.py"
+          ],
+          "env": [
+            {
+              "name": "PYTHONPATH",
+              "value": "/workspace"
+            },
+            {
+              "name": "AWS_DEFAULT_REGION",
+              "value": "us-west-2"
+            },
+            {
+              "name": "AWS_ACCESS_KEY_ID",
+              "valueFrom": {
+                "secretKeyRef": {
+                  "key": "AWS_ACCESS_KEY_ID",
+                  "name": "s3-credentials"
+                }
+              }
+            },
+            {
+              "name": "AWS_SECRET_ACCESS_KEY",
+              "valueFrom": {
+                "secretKeyRef": {
+                  "key": "AWS_SECRET_ACCESS_KEY",
+                  "name": "s3-credentials"
+                }
+              }
+            },
+            {
+              "name": "S3_ENDPOINT_URL",
+              "valueFrom": {
+                "secretKeyRef": {
+                  "key": "S3_ENDPOINT_URL",
+                  "name": "s3-credentials"
+                }
+              }
+            },
+            {
+              "name": "EXPERIMENT",
+              "value": "odm-rgb-cloud-crop-20261016t0540"
+            },
+            {
+              "name": "POD_UID",
+              "valueFrom": {
+                "fieldRef": {
+                  "apiVersion": "v1",
+                  "fieldPath": "metadata.uid"
+                }
+              }
+            },
+            {
+              "name": "NVIDIA_VISIBLE_DEVICES",
+              "value": "void"
+            }
+          ],
+          "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c97901dd37fc88cd5b0d15f30bf28a07c5c55b868c2b7e3091afb43f19104b61",
+          "imagePullPolicy": "IfNotPresent",
+          "name": "crop",
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "ephemeral-storage": "50Gi",
+              "memory": "1Gi"
+            },
+            "requests": {
+              "cpu": "1",
+              "ephemeral-storage": "0",
+              "memory": "1Gi"
+            }
+          },
+          "terminationMessagePath": "/dev/termination-log",
+          "terminationMessagePolicy": "File",
+          "volumeMounts": [
+            {
+              "mountPath": "/evidence",
+              "name": "proof"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true
+            }
+          ]
+        }
+      ],
+      "dnsPolicy": "ClusterFirst",
+      "enableServiceLinks": true,
+      "nodeName": "node-2-3.sdsc.optiputer.net",
+      "nodeSelector": {
+        "kubernetes.io/os": "linux"
+      },
+      "preemptionPolicy": "PreemptLowerPriority",
+      "priority": 0,
+      "restartPolicy": "Never",
+      "schedulerName": "default-scheduler",
+      "securityContext": {},
+      "serviceAccount": "default",
+      "serviceAccountName": "default",
+      "terminationGracePeriodSeconds": 45,
+      "tolerations": [
+        {
+          "effect": "NoExecute",
+          "key": "node.kubernetes.io/not-ready",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        },
+        {
+          "effect": "NoExecute",
+          "key": "node.kubernetes.io/unreachable",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        },
+        {
+          "effect": "PreferNoSchedule",
+          "key": "nvidia.com/gpu",
+          "operator": "Exists"
+        }
+      ],
+      "volumes": [
+        {
+          "name": "proof",
+          "persistentVolumeClaim": {
+            "claimName": "map-direct-odm-scratch"
+          }
+        },
+        {
+          "configMap": {
+            "defaultMode": 420,
+            "name": "odm-rgb-cloud-crop-20261016t0540"
+          },
+          "name": "config"
+        }
+      ]
+    },
+    "status": {
+      "conditions": [
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:36:35Z",
+          "observedGeneration": 1,
+          "status": "False",
+          "type": "PodReadyToStartContainers"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:35:18Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "True",
+          "type": "Initialized"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:36:22Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "False",
+          "type": "Ready"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:36:22Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "False",
+          "type": "ContainersReady"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:35:17Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "PodScheduled"
+        }
+      ],
+      "containerStatuses": [
+        {
+          "allocatedResources": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "1Gi"
+          },
+          "containerID": "containerd://391c263f67e86b64985d5ffaedb60efb0d67abb42c0147d48492d5765ae996d6",
+          "image": "sha256:7e0fad3c03b630878863c685519d01ae11f505dd9b5c108b16fe0fc40c8f0f85",
+          "imageID": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c97901dd37fc88cd5b0d15f30bf28a07c5c55b868c2b7e3091afb43f19104b61",
+          "lastState": {},
+          "name": "crop",
+          "ready": false,
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "ephemeral-storage": "50Gi",
+              "memory": "1Gi"
+            },
+            "requests": {
+              "cpu": "1",
+              "ephemeral-storage": "0",
+              "memory": "1Gi"
+            }
+          },
+          "restartCount": 0,
+          "started": false,
+          "state": {
+            "terminated": {
+              "containerID": "containerd://391c263f67e86b64985d5ffaedb60efb0d67abb42c0147d48492d5765ae996d6",
+              "exitCode": 0,
+              "finishedAt": "2026-10-16T05:35:49Z",
+              "reason": "Completed",
+              "startedAt": "2026-10-16T05:35:19Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 0,
+              "supplementalGroups": [
+                0
+              ],
+              "uid": 0
+            }
+          },
+          "volumeMounts": [
+            {
+              "mountPath": "/evidence",
+              "name": "proof"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true,
+              "recursiveReadOnly": "Disabled"
+            }
+          ]
+        }
+      ],
+      "hostIP": "132.249.252.206",
+      "hostIPs": [
+        {
+          "ip": "132.249.252.206"
+        }
+      ],
+      "observedGeneration": 1,
+      "phase": "Succeeded",
+      "podIP": "10.244.28.172",
+      "podIPs": [
+        {
+          "ip": "10.244.28.172"
+        },
+        {
+          "ip": "fdf0:17b3:c3ec:1f79:10:0:7:2642"
+        }
+      ],
+      "qosClass": "Guaranteed",
+      "startTime": "2026-10-16T05:35:18Z"
+    }
+  },
+  {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+      "annotations": {
+        "cni.projectcalico.org/containerID": "8e813530375ae115633ee56a427df5ee684037781af1c9f95d22076819ad20d4",
+        "cni.projectcalico.org/podIP": "",
+        "cni.projectcalico.org/podIPs": "",
+        "kubernetes.io/limit-ranger": "LimitRanger plugin set: ephemeral-storage request for container compare; ephemeral-storage limit for container compare; ephemeral-storage request for init container fetch; ephemeral-storage limit for init container fetch",
+        "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+      },
+      "creationTimestamp": "2026-10-16T06:07:31Z",
+      "generateName": "odm-rgb-heightfield-20261016t0605-",
+      "generation": 1,
+      "labels": {
+        "app": "odm-rgb-texture-diagnostic",
+        "batch.kubernetes.io/controller-uid": "7f667182-975f-4fb3-8902-99c78de99662",
+        "batch.kubernetes.io/job-name": "odm-rgb-heightfield-20261016t0605",
+        "controller-uid": "7f667182-975f-4fb3-8902-99c78de99662",
+        "job-name": "odm-rgb-heightfield-20261016t0605"
+      },
+      "name": "odm-rgb-heightfield-20261016t0605-csmh2",
+      "namespace": "ihv-cenic",
+      "ownerReferences": [
+        {
+          "apiVersion": "batch/v1",
+          "blockOwnerDeletion": true,
+          "controller": true,
+          "kind": "Job",
+          "name": "odm-rgb-heightfield-20261016t0605",
+          "uid": "7f667182-975f-4fb3-8902-99c78de99662"
+        }
+      ],
+      "resourceVersion": "15174529633",
+      "uid": "ed55bbca-0e26-40dc-95b3-fb148cb47e53"
+    },
+    "spec": {
+      "affinity": {
+        "nodeAffinity": {
+          "requiredDuringSchedulingIgnoredDuringExecution": {
+            "nodeSelectorTerms": [
+              {
+                "matchExpressions": [
+                  {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "NotIn",
+                    "values": [
+                      "k8s-chase-ci-02.calit2.optiputer.net",
+                      "k8s-haosu-23.sdsc.optiputer.net",
+                      "gp-argo.usd.edu",
+                      "exp-19-11.sdsc.optiputer.net",
+                      "moff.sdstate.edu",
+                      "k8s-gpu-6.ucsc.edu"
+                    ]
+                  },
+                  {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "In",
+                    "values": [
+                      "nautilus-it-cpu17.fullerton.edu"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "automountServiceAccountToken": false,
+      "containers": [
+        {
+          "command": [
+            "/bin/bash",
+            "/config/process.sh"
+          ],
+          "env": [
+            {
+              "name": "EXPERIMENT",
+              "value": "odm-rgb-heightfield-20261016t0605"
+            },
+            {
+              "name": "POD_UID",
+              "valueFrom": {
+                "fieldRef": {
+                  "apiVersion": "v1",
+                  "fieldPath": "metadata.uid"
+                }
+              }
+            },
+            {
+              "name": "NVIDIA_VISIBLE_DEVICES",
+              "value": "void"
+            }
+          ],
+          "image": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+          "imagePullPolicy": "IfNotPresent",
+          "name": "compare",
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "ephemeral-storage": "50Gi",
+              "memory": "8Gi"
+            },
+            "requests": {
+              "cpu": "1",
+              "ephemeral-storage": "0",
+              "memory": "8Gi"
+            }
+          },
+          "terminationMessagePath": "/dev/termination-log",
+          "terminationMessagePolicy": "File",
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true
+            }
+          ]
+        }
+      ],
+      "dnsPolicy": "ClusterFirst",
+      "enableServiceLinks": true,
+      "initContainers": [
+        {
+          "command": [
+            "python",
+            "/config/native-fetch.py"
+          ],
+          "env": [
+            {
+              "name": "PYTHONPATH",
+              "value": "/workspace"
+            },
+            {
+              "name": "AWS_DEFAULT_REGION",
+              "value": "us-west-2"
+            },
+            {
+              "name": "AWS_ACCESS_KEY_ID",
+              "valueFrom": {
+                "secretKeyRef": {
+                  "key": "AWS_ACCESS_KEY_ID",
+                  "name": "s3-credentials"
+                }
+              }
+            },
+            {
+              "name": "AWS_SECRET_ACCESS_KEY",
+              "valueFrom": {
+                "secretKeyRef": {
+                  "key": "AWS_SECRET_ACCESS_KEY",
+                  "name": "s3-credentials"
+                }
+              }
+            },
+            {
+              "name": "S3_ENDPOINT_URL",
+              "valueFrom": {
+                "secretKeyRef": {
+                  "key": "S3_ENDPOINT_URL",
+                  "name": "s3-credentials"
+                }
+              }
+            },
+            {
+              "name": "EXPERIMENT",
+              "value": "odm-rgb-heightfield-20261016t0605"
+            },
+            {
+              "name": "POD_UID",
+              "valueFrom": {
+                "fieldRef": {
+                  "apiVersion": "v1",
+                  "fieldPath": "metadata.uid"
+                }
+              }
+            },
+            {
+              "name": "NVIDIA_VISIBLE_DEVICES",
+              "value": "void"
+            }
+          ],
+          "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c97901dd37fc88cd5b0d15f30bf28a07c5c55b868c2b7e3091afb43f19104b61",
+          "imagePullPolicy": "IfNotPresent",
+          "name": "fetch",
+          "resources": {
+            "limits": {
+              "cpu": "500m",
+              "ephemeral-storage": "50Gi",
+              "memory": "512Mi"
+            },
+            "requests": {
+              "cpu": "500m",
+              "ephemeral-storage": "0",
+              "memory": "512Mi"
+            }
+          },
+          "terminationMessagePath": "/dev/termination-log",
+          "terminationMessagePolicy": "File",
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true
+            }
+          ]
+        }
+      ],
+      "nodeName": "nautilus-it-cpu17.fullerton.edu",
+      "nodeSelector": {
+        "kubernetes.io/os": "linux"
+      },
+      "preemptionPolicy": "PreemptLowerPriority",
+      "priority": 0,
+      "restartPolicy": "Never",
+      "schedulerName": "default-scheduler",
+      "securityContext": {},
+      "serviceAccount": "default",
+      "serviceAccountName": "default",
+      "terminationGracePeriodSeconds": 45,
+      "tolerations": [
+        {
+          "effect": "NoExecute",
+          "key": "node.kubernetes.io/not-ready",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        },
+        {
+          "effect": "NoExecute",
+          "key": "node.kubernetes.io/unreachable",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        },
+        {
+          "effect": "PreferNoSchedule",
+          "key": "nvidia.com/gpu",
+          "operator": "Exists"
+        }
+      ],
+      "volumes": [
+        {
+          "emptyDir": {
+            "sizeLimit": "4Gi"
+          },
+          "name": "work"
+        },
+        {
+          "configMap": {
+            "defaultMode": 420,
+            "name": "odm-rgb-heightfield-20261016t0605"
+          },
+          "name": "config"
+        }
+      ]
+    },
+    "status": {
+      "conditions": [
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T06:13:09Z",
+          "observedGeneration": 1,
+          "status": "False",
+          "type": "PodReadyToStartContainers"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T06:07:48Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "True",
+          "type": "Initialized"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T06:13:07Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "False",
+          "type": "Ready"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T06:13:07Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "False",
+          "type": "ContainersReady"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T06:07:32Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "PodScheduled"
+        }
+      ],
+      "containerStatuses": [
+        {
+          "allocatedResources": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "8Gi"
+          },
+          "containerID": "containerd://14515fffd4f1dbf522650b92bd47a8f12d81127fbdc2cdf1ce40729bad7db429",
+          "image": "sha256:6f7043c73daef527e56c27db311841d10b88679f2a10387fc47f64f1c6e4a3ff",
+          "imageID": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+          "lastState": {},
+          "name": "compare",
+          "ready": false,
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "ephemeral-storage": "50Gi",
+              "memory": "8Gi"
+            },
+            "requests": {
+              "cpu": "1",
+              "ephemeral-storage": "0",
+              "memory": "8Gi"
+            }
+          },
+          "restartCount": 0,
+          "started": false,
+          "state": {
+            "terminated": {
+              "containerID": "containerd://14515fffd4f1dbf522650b92bd47a8f12d81127fbdc2cdf1ce40729bad7db429",
+              "exitCode": 0,
+              "finishedAt": "2026-10-16T06:13:06Z",
+              "reason": "Completed",
+              "startedAt": "2026-10-16T06:07:48Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 0,
+              "supplementalGroups": [
+                0
+              ],
+              "uid": 0
+            }
+          },
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true,
+              "recursiveReadOnly": "Disabled"
+            }
+          ]
+        }
+      ],
+      "hostIP": "209.129.60.127",
+      "hostIPs": [
+        {
+          "ip": "209.129.60.127"
+        }
+      ],
+      "initContainerStatuses": [
+        {
+          "allocatedResources": {
+            "cpu": "500m",
+            "ephemeral-storage": "0",
+            "memory": "512Mi"
+          },
+          "containerID": "containerd://afbfa9faca220c9acaece0517f1b3670593aa04119c9f3ae9da848574bb9b51e",
+          "image": "sha256:7e0fad3c03b630878863c685519d01ae11f505dd9b5c108b16fe0fc40c8f0f85",
+          "imageID": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c97901dd37fc88cd5b0d15f30bf28a07c5c55b868c2b7e3091afb43f19104b61",
+          "lastState": {},
+          "name": "fetch",
+          "ready": true,
+          "resources": {
+            "limits": {
+              "cpu": "500m",
+              "ephemeral-storage": "50Gi",
+              "memory": "512Mi"
+            },
+            "requests": {
+              "cpu": "500m",
+              "ephemeral-storage": "0",
+              "memory": "512Mi"
+            }
+          },
+          "restartCount": 0,
+          "started": false,
+          "state": {
+            "terminated": {
+              "containerID": "containerd://afbfa9faca220c9acaece0517f1b3670593aa04119c9f3ae9da848574bb9b51e",
+              "exitCode": 0,
+              "finishedAt": "2026-10-16T06:07:47Z",
+              "reason": "Completed",
+              "startedAt": "2026-10-16T06:07:33Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 0,
+              "supplementalGroups": [
+                0
+              ],
+              "uid": 0
+            }
+          },
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true,
+              "recursiveReadOnly": "Disabled"
+            }
+          ]
+        }
+      ],
+      "observedGeneration": 1,
+      "phase": "Succeeded",
+      "qosClass": "Guaranteed",
+      "startTime": "2026-10-16T06:07:32Z"
+    }
+  },
+  {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+      "annotations": {
+        "cni.projectcalico.org/containerID": "9c89b96c8fb276355c78ba5d746b45b8db9c6d5a120475c741614d2776b2c3a2",
+        "cni.projectcalico.org/podIP": "",
+        "cni.projectcalico.org/podIPs": "",
+        "kubernetes.io/limit-ranger": "LimitRanger plugin set: ephemeral-storage request for container compare; ephemeral-storage limit for container compare; ephemeral-storage request for init container fetch; ephemeral-storage limit for init container fetch",
+        "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+      },
+      "creationTimestamp": "2026-10-16T06:18:05Z",
+      "generateName": "odm-rgb-heightfield-allviews-20261016t0615-",
+      "generation": 1,
+      "labels": {
+        "app": "odm-rgb-texture-diagnostic",
+        "batch.kubernetes.io/controller-uid": "4a244a32-3146-409d-9fbe-0673760634bc",
+        "batch.kubernetes.io/job-name": "odm-rgb-heightfield-allviews-20261016t0615",
+        "controller-uid": "4a244a32-3146-409d-9fbe-0673760634bc",
+        "job-name": "odm-rgb-heightfield-allviews-20261016t0615"
+      },
+      "name": "odm-rgb-heightfield-allviews-20261016t0615-drb6z",
+      "namespace": "ihv-cenic",
+      "ownerReferences": [
+        {
+          "apiVersion": "batch/v1",
+          "blockOwnerDeletion": true,
+          "controller": true,
+          "kind": "Job",
+          "name": "odm-rgb-heightfield-allviews-20261016t0615",
+          "uid": "4a244a32-3146-409d-9fbe-0673760634bc"
+        }
+      ],
+      "resourceVersion": "15174538515",
+      "uid": "d0ea7bfa-393c-4e9b-a47b-ef195f2a84d1"
+    },
+    "spec": {
+      "affinity": {
+        "nodeAffinity": {
+          "requiredDuringSchedulingIgnoredDuringExecution": {
+            "nodeSelectorTerms": [
+              {
+                "matchExpressions": [
+                  {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "NotIn",
+                    "values": [
+                      "k8s-chase-ci-02.calit2.optiputer.net",
+                      "k8s-haosu-23.sdsc.optiputer.net",
+                      "gp-argo.usd.edu",
+                      "exp-19-11.sdsc.optiputer.net",
+                      "moff.sdstate.edu",
+                      "k8s-gpu-6.ucsc.edu"
+                    ]
+                  },
+                  {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "In",
+                    "values": [
+                      "nautilus-it-cpu17.fullerton.edu"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "automountServiceAccountToken": false,
+      "containers": [
+        {
+          "command": [
+            "/bin/bash",
+            "/config/process.sh"
+          ],
+          "env": [
+            {
+              "name": "EXPERIMENT",
+              "value": "odm-rgb-heightfield-allviews-20261016t0615"
+            },
+            {
+              "name": "POD_UID",
+              "valueFrom": {
+                "fieldRef": {
+                  "apiVersion": "v1",
+                  "fieldPath": "metadata.uid"
+                }
+              }
+            },
+            {
+              "name": "NVIDIA_VISIBLE_DEVICES",
+              "value": "void"
+            }
+          ],
+          "image": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+          "imagePullPolicy": "IfNotPresent",
+          "name": "compare",
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "ephemeral-storage": "50Gi",
+              "memory": "8Gi"
+            },
+            "requests": {
+              "cpu": "1",
+              "ephemeral-storage": "0",
+              "memory": "8Gi"
+            }
+          },
+          "terminationMessagePath": "/dev/termination-log",
+          "terminationMessagePolicy": "File",
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true
+            }
+          ]
+        }
+      ],
+      "dnsPolicy": "ClusterFirst",
+      "enableServiceLinks": true,
+      "initContainers": [
+        {
+          "command": [
+            "python",
+            "/config/native-fetch.py"
+          ],
+          "env": [
+            {
+              "name": "PYTHONPATH",
+              "value": "/workspace"
+            },
+            {
+              "name": "AWS_DEFAULT_REGION",
+              "value": "us-west-2"
+            },
+            {
+              "name": "AWS_ACCESS_KEY_ID",
+              "valueFrom": {
+                "secretKeyRef": {
+                  "key": "AWS_ACCESS_KEY_ID",
+                  "name": "s3-credentials"
+                }
+              }
+            },
+            {
+              "name": "AWS_SECRET_ACCESS_KEY",
+              "valueFrom": {
+                "secretKeyRef": {
+                  "key": "AWS_SECRET_ACCESS_KEY",
+                  "name": "s3-credentials"
+                }
+              }
+            },
+            {
+              "name": "S3_ENDPOINT_URL",
+              "valueFrom": {
+                "secretKeyRef": {
+                  "key": "S3_ENDPOINT_URL",
+                  "name": "s3-credentials"
+                }
+              }
+            },
+            {
+              "name": "EXPERIMENT",
+              "value": "odm-rgb-heightfield-allviews-20261016t0615"
+            },
+            {
+              "name": "POD_UID",
+              "valueFrom": {
+                "fieldRef": {
+                  "apiVersion": "v1",
+                  "fieldPath": "metadata.uid"
+                }
+              }
+            },
+            {
+              "name": "NVIDIA_VISIBLE_DEVICES",
+              "value": "void"
+            }
+          ],
+          "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c97901dd37fc88cd5b0d15f30bf28a07c5c55b868c2b7e3091afb43f19104b61",
+          "imagePullPolicy": "IfNotPresent",
+          "name": "fetch",
+          "resources": {
+            "limits": {
+              "cpu": "500m",
+              "ephemeral-storage": "50Gi",
+              "memory": "512Mi"
+            },
+            "requests": {
+              "cpu": "500m",
+              "ephemeral-storage": "0",
+              "memory": "512Mi"
+            }
+          },
+          "terminationMessagePath": "/dev/termination-log",
+          "terminationMessagePolicy": "File",
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true
+            }
+          ]
+        }
+      ],
+      "nodeName": "nautilus-it-cpu17.fullerton.edu",
+      "nodeSelector": {
+        "kubernetes.io/os": "linux"
+      },
+      "preemptionPolicy": "PreemptLowerPriority",
+      "priority": 0,
+      "restartPolicy": "Never",
+      "schedulerName": "default-scheduler",
+      "securityContext": {},
+      "serviceAccount": "default",
+      "serviceAccountName": "default",
+      "terminationGracePeriodSeconds": 45,
+      "tolerations": [
+        {
+          "effect": "NoExecute",
+          "key": "node.kubernetes.io/not-ready",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        },
+        {
+          "effect": "NoExecute",
+          "key": "node.kubernetes.io/unreachable",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        },
+        {
+          "effect": "PreferNoSchedule",
+          "key": "nvidia.com/gpu",
+          "operator": "Exists"
+        }
+      ],
+      "volumes": [
+        {
+          "emptyDir": {
+            "sizeLimit": "4Gi"
+          },
+          "name": "work"
+        },
+        {
+          "configMap": {
+            "defaultMode": 420,
+            "name": "odm-rgb-heightfield-allviews-20261016t0615"
+          },
+          "name": "config"
+        }
+      ]
+    },
+    "status": {
+      "conditions": [
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T06:23:35Z",
+          "observedGeneration": 1,
+          "status": "False",
+          "type": "PodReadyToStartContainers"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T06:18:23Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "True",
+          "type": "Initialized"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T06:23:34Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "False",
+          "type": "Ready"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T06:23:34Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "False",
+          "type": "ContainersReady"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T06:18:05Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "PodScheduled"
+        }
+      ],
+      "containerStatuses": [
+        {
+          "allocatedResources": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "8Gi"
+          },
+          "containerID": "containerd://0bd5077acb7ec09e6dcec7e1593ed9f00fd750ecdc2ab4de77529c11e2a15054",
+          "image": "sha256:6f7043c73daef527e56c27db311841d10b88679f2a10387fc47f64f1c6e4a3ff",
+          "imageID": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+          "lastState": {},
+          "name": "compare",
+          "ready": false,
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "ephemeral-storage": "50Gi",
+              "memory": "8Gi"
+            },
+            "requests": {
+              "cpu": "1",
+              "ephemeral-storage": "0",
+              "memory": "8Gi"
+            }
+          },
+          "restartCount": 0,
+          "started": false,
+          "state": {
+            "terminated": {
+              "containerID": "containerd://0bd5077acb7ec09e6dcec7e1593ed9f00fd750ecdc2ab4de77529c11e2a15054",
+              "exitCode": 0,
+              "finishedAt": "2026-10-16T06:23:33Z",
+              "reason": "Completed",
+              "startedAt": "2026-10-16T06:18:24Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 0,
+              "supplementalGroups": [
+                0
+              ],
+              "uid": 0
+            }
+          },
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true,
+              "recursiveReadOnly": "Disabled"
+            }
+          ]
+        }
+      ],
+      "hostIP": "209.129.60.127",
+      "hostIPs": [
+        {
+          "ip": "209.129.60.127"
+        }
+      ],
+      "initContainerStatuses": [
+        {
+          "allocatedResources": {
+            "cpu": "500m",
+            "ephemeral-storage": "0",
+            "memory": "512Mi"
+          },
+          "containerID": "containerd://8075df1973f1c4dc08e7fa2963a370a28a271411400defdcea7d56fb20403308",
+          "image": "sha256:7e0fad3c03b630878863c685519d01ae11f505dd9b5c108b16fe0fc40c8f0f85",
+          "imageID": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c97901dd37fc88cd5b0d15f30bf28a07c5c55b868c2b7e3091afb43f19104b61",
+          "lastState": {},
+          "name": "fetch",
+          "ready": true,
+          "resources": {
+            "limits": {
+              "cpu": "500m",
+              "ephemeral-storage": "50Gi",
+              "memory": "512Mi"
+            },
+            "requests": {
+              "cpu": "500m",
+              "ephemeral-storage": "0",
+              "memory": "512Mi"
+            }
+          },
+          "restartCount": 0,
+          "started": false,
+          "state": {
+            "terminated": {
+              "containerID": "containerd://8075df1973f1c4dc08e7fa2963a370a28a271411400defdcea7d56fb20403308",
+              "exitCode": 0,
+              "finishedAt": "2026-10-16T06:18:23Z",
+              "reason": "Completed",
+              "startedAt": "2026-10-16T06:18:06Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 0,
+              "supplementalGroups": [
+                0
+              ],
+              "uid": 0
+            }
+          },
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true,
+              "recursiveReadOnly": "Disabled"
+            }
+          ]
+        }
+      ],
+      "observedGeneration": 1,
+      "phase": "Succeeded",
+      "podIP": "10.244.65.88",
+      "podIPs": [
+        {
+          "ip": "10.244.65.88"
+        }
+      ],
+      "qosClass": "Guaranteed",
+      "startTime": "2026-10-16T06:18:05Z"
+    }
+  },
+  {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+      "annotations": {
+        "cni.projectcalico.org/containerID": "8accc1a25ddac6d410e3403d96d1668c3ce53be913091c8bdd6abdb971424ca8",
+        "cni.projectcalico.org/podIP": "",
+        "cni.projectcalico.org/podIPs": "",
+        "kubernetes.io/limit-ranger": "LimitRanger plugin set: ephemeral-storage request for container compare; ephemeral-storage limit for container compare; ephemeral-storage request for init container fetch; ephemeral-storage limit for init container fetch",
+        "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+      },
+      "creationTimestamp": "2026-10-16T06:29:39Z",
+      "generateName": "odm-rgb-heightfield-allviews-20261016t0615-r1-",
+      "generation": 1,
+      "labels": {
+        "app": "odm-rgb-texture-diagnostic",
+        "batch.kubernetes.io/controller-uid": "590efd57-3279-42ae-8844-a61849ad2d8b",
+        "batch.kubernetes.io/job-name": "odm-rgb-heightfield-allviews-20261016t0615-r1",
+        "controller-uid": "590efd57-3279-42ae-8844-a61849ad2d8b",
+        "job-name": "odm-rgb-heightfield-allviews-20261016t0615-r1"
+      },
+      "name": "odm-rgb-heightfield-allviews-20261016t0615-r1-6v5dc",
+      "namespace": "ihv-cenic",
+      "ownerReferences": [
+        {
+          "apiVersion": "batch/v1",
+          "blockOwnerDeletion": true,
+          "controller": true,
+          "kind": "Job",
+          "name": "odm-rgb-heightfield-allviews-20261016t0615-r1",
+          "uid": "590efd57-3279-42ae-8844-a61849ad2d8b"
+        }
+      ],
+      "resourceVersion": "15174616025",
+      "uid": "74a3e03d-a6aa-4d3e-ac9f-dfc9c7277654"
+    },
+    "spec": {
+      "affinity": {
+        "nodeAffinity": {
+          "requiredDuringSchedulingIgnoredDuringExecution": {
+            "nodeSelectorTerms": [
+              {
+                "matchExpressions": [
+                  {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "NotIn",
+                    "values": [
+                      "k8s-chase-ci-02.calit2.optiputer.net",
+                      "k8s-haosu-23.sdsc.optiputer.net",
+                      "gp-argo.usd.edu",
+                      "exp-19-11.sdsc.optiputer.net",
+                      "moff.sdstate.edu",
+                      "k8s-gpu-6.ucsc.edu"
+                    ]
+                  },
+                  {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "In",
+                    "values": [
+                      "nautilus-it-cpu17.fullerton.edu"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "automountServiceAccountToken": false,
+      "containers": [
+        {
+          "command": [
+            "/bin/bash",
+            "/config/process.sh"
+          ],
+          "env": [
+            {
+              "name": "EXPERIMENT",
+              "value": "odm-rgb-heightfield-allviews-20261016t0615-r1"
+            },
+            {
+              "name": "POD_UID",
+              "valueFrom": {
+                "fieldRef": {
+                  "apiVersion": "v1",
+                  "fieldPath": "metadata.uid"
+                }
+              }
+            },
+            {
+              "name": "NVIDIA_VISIBLE_DEVICES",
+              "value": "void"
+            }
+          ],
+          "image": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+          "imagePullPolicy": "IfNotPresent",
+          "name": "compare",
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "ephemeral-storage": "50Gi",
+              "memory": "8Gi"
+            },
+            "requests": {
+              "cpu": "1",
+              "ephemeral-storage": "0",
+              "memory": "8Gi"
+            }
+          },
+          "terminationMessagePath": "/dev/termination-log",
+          "terminationMessagePolicy": "File",
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true
+            }
+          ]
+        }
+      ],
+      "dnsPolicy": "ClusterFirst",
+      "enableServiceLinks": true,
+      "initContainers": [
+        {
+          "command": [
+            "python",
+            "/config/native-fetch.py"
+          ],
+          "env": [
+            {
+              "name": "PYTHONPATH",
+              "value": "/workspace"
+            },
+            {
+              "name": "AWS_DEFAULT_REGION",
+              "value": "us-west-2"
+            },
+            {
+              "name": "AWS_ACCESS_KEY_ID",
+              "valueFrom": {
+                "secretKeyRef": {
+                  "key": "AWS_ACCESS_KEY_ID",
+                  "name": "s3-credentials"
+                }
+              }
+            },
+            {
+              "name": "AWS_SECRET_ACCESS_KEY",
+              "valueFrom": {
+                "secretKeyRef": {
+                  "key": "AWS_SECRET_ACCESS_KEY",
+                  "name": "s3-credentials"
+                }
+              }
+            },
+            {
+              "name": "S3_ENDPOINT_URL",
+              "valueFrom": {
+                "secretKeyRef": {
+                  "key": "S3_ENDPOINT_URL",
+                  "name": "s3-credentials"
+                }
+              }
+            },
+            {
+              "name": "EXPERIMENT",
+              "value": "odm-rgb-heightfield-allviews-20261016t0615-r1"
+            },
+            {
+              "name": "POD_UID",
+              "valueFrom": {
+                "fieldRef": {
+                  "apiVersion": "v1",
+                  "fieldPath": "metadata.uid"
+                }
+              }
+            },
+            {
+              "name": "NVIDIA_VISIBLE_DEVICES",
+              "value": "void"
+            }
+          ],
+          "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c97901dd37fc88cd5b0d15f30bf28a07c5c55b868c2b7e3091afb43f19104b61",
+          "imagePullPolicy": "IfNotPresent",
+          "name": "fetch",
+          "resources": {
+            "limits": {
+              "cpu": "500m",
+              "ephemeral-storage": "50Gi",
+              "memory": "512Mi"
+            },
+            "requests": {
+              "cpu": "500m",
+              "ephemeral-storage": "0",
+              "memory": "512Mi"
+            }
+          },
+          "terminationMessagePath": "/dev/termination-log",
+          "terminationMessagePolicy": "File",
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true
+            }
+          ]
+        }
+      ],
+      "nodeName": "nautilus-it-cpu17.fullerton.edu",
+      "nodeSelector": {
+        "kubernetes.io/os": "linux"
+      },
+      "preemptionPolicy": "PreemptLowerPriority",
+      "priority": 0,
+      "restartPolicy": "Never",
+      "schedulerName": "default-scheduler",
+      "securityContext": {},
+      "serviceAccount": "default",
+      "serviceAccountName": "default",
+      "terminationGracePeriodSeconds": 45,
+      "tolerations": [
+        {
+          "effect": "NoExecute",
+          "key": "node.kubernetes.io/not-ready",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        },
+        {
+          "effect": "NoExecute",
+          "key": "node.kubernetes.io/unreachable",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        },
+        {
+          "effect": "PreferNoSchedule",
+          "key": "nvidia.com/gpu",
+          "operator": "Exists"
+        }
+      ],
+      "volumes": [
+        {
+          "emptyDir": {
+            "sizeLimit": "4Gi"
+          },
+          "name": "work"
+        },
+        {
+          "configMap": {
+            "defaultMode": 420,
+            "name": "odm-rgb-heightfield-allviews-20261016t0615-r1"
+          },
+          "name": "config"
+        }
+      ]
+    },
+    "status": {
+      "conditions": [
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T06:32:43Z",
+          "observedGeneration": 1,
+          "status": "False",
+          "type": "PodReadyToStartContainers"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T06:29:59Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "True",
+          "type": "Initialized"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T06:32:41Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "False",
+          "type": "Ready"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T06:32:41Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "False",
+          "type": "ContainersReady"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T06:29:39Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "PodScheduled"
+        }
+      ],
+      "containerStatuses": [
+        {
+          "allocatedResources": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "8Gi"
+          },
+          "containerID": "containerd://9dc84b0294c652cf9372f56e376d976cd5cb1750712042e8d071a38b808d39c3",
+          "image": "sha256:6f7043c73daef527e56c27db311841d10b88679f2a10387fc47f64f1c6e4a3ff",
+          "imageID": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+          "lastState": {},
+          "name": "compare",
+          "ready": false,
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "ephemeral-storage": "50Gi",
+              "memory": "8Gi"
+            },
+            "requests": {
+              "cpu": "1",
+              "ephemeral-storage": "0",
+              "memory": "8Gi"
+            }
+          },
+          "restartCount": 0,
+          "started": false,
+          "state": {
+            "terminated": {
+              "containerID": "containerd://9dc84b0294c652cf9372f56e376d976cd5cb1750712042e8d071a38b808d39c3",
+              "exitCode": 0,
+              "finishedAt": "2026-10-16T06:32:41Z",
+              "reason": "Completed",
+              "startedAt": "2026-10-16T06:29:59Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 0,
+              "supplementalGroups": [
+                0
+              ],
+              "uid": 0
+            }
+          },
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true,
+              "recursiveReadOnly": "Disabled"
+            }
+          ]
+        }
+      ],
+      "hostIP": "209.129.60.127",
+      "hostIPs": [
+        {
+          "ip": "209.129.60.127"
+        }
+      ],
+      "initContainerStatuses": [
+        {
+          "allocatedResources": {
+            "cpu": "500m",
+            "ephemeral-storage": "0",
+            "memory": "512Mi"
+          },
+          "containerID": "containerd://40fb172b361f88aabfc884b9935a7575a09d06761b29427d324cbbad694811c9",
+          "image": "sha256:7e0fad3c03b630878863c685519d01ae11f505dd9b5c108b16fe0fc40c8f0f85",
+          "imageID": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c97901dd37fc88cd5b0d15f30bf28a07c5c55b868c2b7e3091afb43f19104b61",
+          "lastState": {},
+          "name": "fetch",
+          "ready": true,
+          "resources": {
+            "limits": {
+              "cpu": "500m",
+              "ephemeral-storage": "50Gi",
+              "memory": "512Mi"
+            },
+            "requests": {
+              "cpu": "500m",
+              "ephemeral-storage": "0",
+              "memory": "512Mi"
+            }
+          },
+          "restartCount": 0,
+          "started": false,
+          "state": {
+            "terminated": {
+              "containerID": "containerd://40fb172b361f88aabfc884b9935a7575a09d06761b29427d324cbbad694811c9",
+              "exitCode": 0,
+              "finishedAt": "2026-10-16T06:29:58Z",
+              "reason": "Completed",
+              "startedAt": "2026-10-16T06:29:41Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 0,
+              "supplementalGroups": [
+                0
+              ],
+              "uid": 0
+            }
+          },
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true,
+              "recursiveReadOnly": "Disabled"
+            }
+          ]
+        }
+      ],
+      "observedGeneration": 1,
+      "phase": "Succeeded",
+      "podIP": "10.244.65.85",
+      "podIPs": [
+        {
+          "ip": "10.244.65.85"
+        }
+      ],
+      "qosClass": "Guaranteed",
+      "startTime": "2026-10-16T06:29:40Z"
+    }
+  },
+  {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+      "annotations": {
+        "cni.projectcalico.org/containerID": "daa647e275ce591b8685a9c580c8cf0f73af500bbb39167f0190e769fabdce1b",
+        "cni.projectcalico.org/podIP": "",
+        "cni.projectcalico.org/podIPs": "",
+        "kubernetes.io/limit-ranger": "LimitRanger plugin set: ephemeral-storage request for container mesh; ephemeral-storage limit for container mesh",
+        "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+      },
+      "creationTimestamp": "2026-10-16T05:49:48Z",
+      "generateName": "odm-rgb-mesh-budget-20261016t0550-",
+      "generation": 1,
+      "labels": {
+        "app": "odm-rgb-texture-diagnostic",
+        "batch.kubernetes.io/controller-uid": "7936427d-93ed-4b27-9a5a-3c7d810791f8",
+        "batch.kubernetes.io/job-name": "odm-rgb-mesh-budget-20261016t0550",
+        "controller-uid": "7936427d-93ed-4b27-9a5a-3c7d810791f8",
+        "job-name": "odm-rgb-mesh-budget-20261016t0550"
+      },
+      "name": "odm-rgb-mesh-budget-20261016t0550-zh4z8",
+      "namespace": "ihv-cenic",
+      "ownerReferences": [
+        {
+          "apiVersion": "batch/v1",
+          "blockOwnerDeletion": true,
+          "controller": true,
+          "kind": "Job",
+          "name": "odm-rgb-mesh-budget-20261016t0550",
+          "uid": "7936427d-93ed-4b27-9a5a-3c7d810791f8"
+        }
+      ],
+      "resourceVersion": "15174529547",
+      "uid": "6c5707ca-e814-4685-bd48-a6c2f8437047"
+    },
+    "spec": {
+      "affinity": {
+        "nodeAffinity": {
+          "requiredDuringSchedulingIgnoredDuringExecution": {
+            "nodeSelectorTerms": [
+              {
+                "matchExpressions": [
+                  {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "NotIn",
+                    "values": [
+                      "k8s-chase-ci-02.calit2.optiputer.net",
+                      "k8s-haosu-23.sdsc.optiputer.net",
+                      "gp-argo.usd.edu",
+                      "exp-19-11.sdsc.optiputer.net",
+                      "moff.sdstate.edu",
+                      "k8s-gpu-6.ucsc.edu"
+                    ]
+                  },
+                  {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "In",
+                    "values": [
+                      "nautilus-it-cpu17.fullerton.edu"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "automountServiceAccountToken": false,
+      "containers": [
+        {
+          "command": [
+            "/bin/bash",
+            "/config/process.sh"
+          ],
+          "env": [
+            {
+              "name": "PYTHONPATH",
+              "value": "/code"
+            },
+            {
+              "name": "NVIDIA_VISIBLE_DEVICES",
+              "value": "void"
+            }
+          ],
+          "image": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+          "imagePullPolicy": "IfNotPresent",
+          "name": "mesh",
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "ephemeral-storage": "50Gi",
+              "memory": "8Gi"
+            },
+            "requests": {
+              "cpu": "1",
+              "ephemeral-storage": "0",
+              "memory": "8Gi"
+            }
+          },
+          "terminationMessagePath": "/dev/termination-log",
+          "terminationMessagePolicy": "File",
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true
+            }
+          ]
+        }
+      ],
+      "dnsPolicy": "ClusterFirst",
+      "enableServiceLinks": true,
+      "nodeName": "nautilus-it-cpu17.fullerton.edu",
+      "nodeSelector": {
+        "kubernetes.io/os": "linux"
+      },
+      "preemptionPolicy": "PreemptLowerPriority",
+      "priority": 0,
+      "restartPolicy": "Never",
+      "schedulerName": "default-scheduler",
+      "securityContext": {},
+      "serviceAccount": "default",
+      "serviceAccountName": "default",
+      "terminationGracePeriodSeconds": 45,
+      "tolerations": [
+        {
+          "effect": "NoExecute",
+          "key": "node.kubernetes.io/not-ready",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        },
+        {
+          "effect": "NoExecute",
+          "key": "node.kubernetes.io/unreachable",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        },
+        {
+          "effect": "PreferNoSchedule",
+          "key": "nvidia.com/gpu",
+          "operator": "Exists"
+        }
+      ],
+      "volumes": [
+        {
+          "emptyDir": {
+            "sizeLimit": "512Mi"
+          },
+          "name": "work"
+        },
+        {
+          "configMap": {
+            "defaultMode": 420,
+            "name": "odm-rgb-mesh-budget-20261016t0550"
+          },
+          "name": "config"
+        }
+      ]
+    },
+    "status": {
+      "conditions": [
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:53:50Z",
+          "observedGeneration": 1,
+          "status": "False",
+          "type": "PodReadyToStartContainers"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:49:48Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "True",
+          "type": "Initialized"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:53:49Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "False",
+          "type": "Ready"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:53:49Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "False",
+          "type": "ContainersReady"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:49:48Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "PodScheduled"
+        }
+      ],
+      "containerStatuses": [
+        {
+          "allocatedResources": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "8Gi"
+          },
+          "containerID": "containerd://6f282e1e512551849601b2d2abb817e4e1803ee61d51511749ee50648f1c913f",
+          "image": "sha256:6f7043c73daef527e56c27db311841d10b88679f2a10387fc47f64f1c6e4a3ff",
+          "imageID": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+          "lastState": {},
+          "name": "mesh",
+          "ready": false,
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "ephemeral-storage": "50Gi",
+              "memory": "8Gi"
+            },
+            "requests": {
+              "cpu": "1",
+              "ephemeral-storage": "0",
+              "memory": "8Gi"
+            }
+          },
+          "restartCount": 0,
+          "started": false,
+          "state": {
+            "terminated": {
+              "containerID": "containerd://6f282e1e512551849601b2d2abb817e4e1803ee61d51511749ee50648f1c913f",
+              "exitCode": 0,
+              "finishedAt": "2026-10-16T05:53:48Z",
+              "reason": "Completed",
+              "startedAt": "2026-10-16T05:50:33Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 0,
+              "supplementalGroups": [
+                0
+              ],
+              "uid": 0
+            }
+          },
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true,
+              "recursiveReadOnly": "Disabled"
+            }
+          ]
+        }
+      ],
+      "hostIP": "209.129.60.127",
+      "hostIPs": [
+        {
+          "ip": "209.129.60.127"
+        }
+      ],
+      "observedGeneration": 1,
+      "phase": "Succeeded",
+      "qosClass": "Guaranteed",
+      "startTime": "2026-10-16T05:49:48Z"
+    }
+  },
+  {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+      "annotations": {
+        "cni.projectcalico.org/containerID": "d99f2aa7ebca33846eb3beda3d5e775a36bf4988c3a53cbc63abf3c602851a1f",
+        "cni.projectcalico.org/podIP": "",
+        "cni.projectcalico.org/podIPs": "",
+        "kubernetes.io/limit-ranger": "LimitRanger plugin set: ephemeral-storage request for container mesh; ephemeral-storage limit for container mesh",
+        "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+      },
+      "creationTimestamp": "2026-10-16T05:56:17Z",
+      "generateName": "odm-rgb-mesh-stages-20261016t0555-",
+      "generation": 1,
+      "labels": {
+        "app": "odm-rgb-texture-diagnostic",
+        "batch.kubernetes.io/controller-uid": "b64810b6-b91d-4a29-a3e5-b445e40290e4",
+        "batch.kubernetes.io/job-name": "odm-rgb-mesh-stages-20261016t0555",
+        "controller-uid": "b64810b6-b91d-4a29-a3e5-b445e40290e4",
+        "job-name": "odm-rgb-mesh-stages-20261016t0555"
+      },
+      "name": "odm-rgb-mesh-stages-20261016t0555-g5xgh",
+      "namespace": "ihv-cenic",
+      "ownerReferences": [
+        {
+          "apiVersion": "batch/v1",
+          "blockOwnerDeletion": true,
+          "controller": true,
+          "kind": "Job",
+          "name": "odm-rgb-mesh-stages-20261016t0555",
+          "uid": "b64810b6-b91d-4a29-a3e5-b445e40290e4"
+        }
+      ],
+      "resourceVersion": "15174529656",
+      "uid": "ca938bd1-2db2-466e-b25e-bb173a339860"
+    },
+    "spec": {
+      "affinity": {
+        "nodeAffinity": {
+          "requiredDuringSchedulingIgnoredDuringExecution": {
+            "nodeSelectorTerms": [
+              {
+                "matchExpressions": [
+                  {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "NotIn",
+                    "values": [
+                      "k8s-chase-ci-02.calit2.optiputer.net",
+                      "k8s-haosu-23.sdsc.optiputer.net",
+                      "gp-argo.usd.edu",
+                      "exp-19-11.sdsc.optiputer.net",
+                      "moff.sdstate.edu",
+                      "k8s-gpu-6.ucsc.edu"
+                    ]
+                  },
+                  {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "In",
+                    "values": [
+                      "nautilus-it-cpu17.fullerton.edu"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "automountServiceAccountToken": false,
+      "containers": [
+        {
+          "command": [
+            "/bin/bash",
+            "/config/process.sh"
+          ],
+          "env": [
+            {
+              "name": "PYTHONPATH",
+              "value": "/code"
+            },
+            {
+              "name": "NVIDIA_VISIBLE_DEVICES",
+              "value": "void"
+            }
+          ],
+          "image": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+          "imagePullPolicy": "IfNotPresent",
+          "name": "mesh",
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "ephemeral-storage": "50Gi",
+              "memory": "8Gi"
+            },
+            "requests": {
+              "cpu": "1",
+              "ephemeral-storage": "0",
+              "memory": "8Gi"
+            }
+          },
+          "terminationMessagePath": "/dev/termination-log",
+          "terminationMessagePolicy": "File",
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true
+            }
+          ]
+        }
+      ],
+      "dnsPolicy": "ClusterFirst",
+      "enableServiceLinks": true,
+      "nodeName": "nautilus-it-cpu17.fullerton.edu",
+      "nodeSelector": {
+        "kubernetes.io/os": "linux"
+      },
+      "preemptionPolicy": "PreemptLowerPriority",
+      "priority": 0,
+      "restartPolicy": "Never",
+      "schedulerName": "default-scheduler",
+      "securityContext": {},
+      "serviceAccount": "default",
+      "serviceAccountName": "default",
+      "terminationGracePeriodSeconds": 45,
+      "tolerations": [
+        {
+          "effect": "NoExecute",
+          "key": "node.kubernetes.io/not-ready",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        },
+        {
+          "effect": "NoExecute",
+          "key": "node.kubernetes.io/unreachable",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        },
+        {
+          "effect": "PreferNoSchedule",
+          "key": "nvidia.com/gpu",
+          "operator": "Exists"
+        }
+      ],
+      "volumes": [
+        {
+          "emptyDir": {
+            "sizeLimit": "512Mi"
+          },
+          "name": "work"
+        },
+        {
+          "configMap": {
+            "defaultMode": 420,
+            "name": "odm-rgb-mesh-stages-20261016t0555"
+          },
+          "name": "config"
+        }
+      ]
+    },
+    "status": {
+      "conditions": [
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:59:33Z",
+          "observedGeneration": 1,
+          "status": "False",
+          "type": "PodReadyToStartContainers"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:56:17Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "True",
+          "type": "Initialized"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:59:31Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "False",
+          "type": "Ready"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:59:31Z",
+          "observedGeneration": 1,
+          "reason": "PodCompleted",
+          "status": "False",
+          "type": "ContainersReady"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-10-16T05:56:17Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "PodScheduled"
+        }
+      ],
+      "containerStatuses": [
+        {
+          "allocatedResources": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "8Gi"
+          },
+          "containerID": "containerd://267033ac72712231207e65ebdf9d10993c5ead36734f40993c297dd3d1743da9",
+          "image": "sha256:6f7043c73daef527e56c27db311841d10b88679f2a10387fc47f64f1c6e4a3ff",
+          "imageID": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+          "lastState": {},
+          "name": "mesh",
+          "ready": false,
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "ephemeral-storage": "50Gi",
+              "memory": "8Gi"
+            },
+            "requests": {
+              "cpu": "1",
+              "ephemeral-storage": "0",
+              "memory": "8Gi"
+            }
+          },
+          "restartCount": 0,
+          "started": false,
+          "state": {
+            "terminated": {
+              "containerID": "containerd://267033ac72712231207e65ebdf9d10993c5ead36734f40993c297dd3d1743da9",
+              "exitCode": 0,
+              "finishedAt": "2026-10-16T05:59:31Z",
+              "reason": "Completed",
+              "startedAt": "2026-10-16T05:56:19Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 0,
+              "supplementalGroups": [
+                0
+              ],
+              "uid": 0
+            }
+          },
+          "volumeMounts": [
+            {
+              "mountPath": "/work",
+              "name": "work"
+            },
+            {
+              "mountPath": "/config",
+              "name": "config",
+              "readOnly": true,
+              "recursiveReadOnly": "Disabled"
+            }
+          ]
+        }
+      ],
+      "hostIP": "209.129.60.127",
+      "hostIPs": [
+        {
+          "ip": "209.129.60.127"
+        }
+      ],
+      "observedGeneration": 1,
+      "phase": "Succeeded",
+      "qosClass": "Guaranteed",
+      "startTime": "2026-10-16T05:56:17Z"
+    }
+  }
+]

@@ -189,8 +189,29 @@
   - [x] Project the retained mesh and locate the source region. The bounded source search has
         32 homography inliers against the unchanged minimum of 20. This local fit does not
         approve position, every pixel, or visual release.
-  - [ ] Isolate mesh geometry from texture-view selection in a bounded native repair. Preserve
-        the original output and use the fixed comparison before full-scene qualification.
+  - [x] Isolate mesh geometry from texture-view selection in a bounded native comparison.
+        Preserve the original output and use the fixed comparison before full-scene
+        qualification.
+    - The repeatable native UV check detects all three fixed smear crops in 0.2 seconds. A
+      single unchanged triangle has 23:1 texture anisotropy. A reviewed native diagnostic holds
+      the full mesh and seven local cameras fixed while comparing nadir mode with strict
+      area-based visibility. Original outputs and quality holds remain. See the
+      [isolation record](../tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md).
+  - [x] Resolve strict source-view admission for the retained face. Changing only native
+        geometric visibility admits the three blocked front-facing views. Disabling that check
+        cannot qualify repair. All eight input identities match the prior native run.
+  - [x] Test a bounded geometry repair with unchanged source bytes. The retained dense-cloud
+        crop has 496,320 unchanged records. Both native budget and heightfield trials retain
+        the fixed failure controls. No candidate passes visual repair.
+    - Native local budget and stage comparisons find folded surfaces before cleanup. The denser
+      mesh reduces local DSM error but retains reversed winding elsewhere. A regular XY
+      heightfield with strict visibility still fails with all eleven possible local views. It
+      leaves 152,629 pixels without admitted source labels, and all three fixed smear crops
+      remain above threshold.
+  - [ ] Resolve the remaining surface-model and source-admission failures before a full-scene
+        trial. Check actual photographic support at the unsupported pixels. Do not infer that
+        new captures are necessary from these tests alone. Missing or untextured areas cannot
+        pass visual repair. Keep the source-position and publication holds.
 
 - [ ] Resolve the August 7 B-North pre-mesh geometry hold before another full trial.
   - Preserve the failed processor and checkpoint. The filtered cloud spans 13.3 km horizontally
@@ -221,10 +242,22 @@
     infrastructure repair. See the
     [qualification record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).
 
+  - October 15 follow-up readers hit a fresh CSI operation conflict on
+    `node-2-3.sdsc.optiputer.net` after successful native processing. Preserve their Jobs and
+    events. A read-only consumer on another node retrieves essential receipts and the exact
+    dense-cloud crop. That readback does not establish storage repair. See the
+    [RGB isolation record](../tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md).
+
 - [ ] Verify the next admitted nadir ODM processor against the delay controls. Check that the
       pre-mesh extent guard and `--skip-3dmodel` reach the processor, record stage times, and
       compare a like-for-like result before claiming a speed gain. See
       [ODM_DELAY_REVIEW.md](../tmp/tasks/map/ODM_DELAY_REVIEW.md).
+
+- [ ] Set an explicit GDAL Python exception policy in the native ODM entrypoint. The pinned DSM
+      helper emits a future-warning because neither policy is selected. Preserve current
+      failure behavior, reproduce the warning, and verify the actual native helper after the
+      wrapper change. This requires a reviewed runtime slice. See the
+      [RGB isolation record](../tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md).
 
 - [ ] Resolve the July 24 F multispectral quality hold before another full reconstruction.
   - [x] Review native source tracks and overlap at the central 0087–0094 seam, including the

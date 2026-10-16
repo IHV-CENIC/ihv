@@ -1,0 +1,40 @@
+{
+  "baseline": {
+    "header": "SPT 0.2 397926 7 102131",
+    "eligible_views_for_face87298": [
+      {
+        "subset_camera_index": 0,
+        "cost": 0.2490905523300171
+      },
+      {
+        "subset_camera_index": 1,
+        "cost": 0.28456032276153564
+      },
+      {
+        "subset_camera_index": 2,
+        "cost": 0.32188403606414795
+      },
+      {
+        "subset_camera_index": 3,
+        "cost": 0.19081097841262817
+      },
+      {
+        "subset_camera_index": 4,
+        "cost": 0.2950306534767151
+      },
+      {
+        "subset_camera_index": 5,
+        "cost": 0.3481794595718384
+      },
+      {
+        "subset_camera_index": 6,
+        "cost": 0.2884356379508972
+      }
+    ]
+  },
+  "strict": {
+    "header": "SPT 0.2 397926 7 35729",
+    "eligible_views_for_face87298": []
+  },
+  "strict_no_admitted_source": true
+}

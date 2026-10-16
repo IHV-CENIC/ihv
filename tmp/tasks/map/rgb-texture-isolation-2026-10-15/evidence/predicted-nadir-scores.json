@@ -1,0 +1,54 @@
+{
+  "scope": "Tagged-code score prediction for the fixed native face. Excludes photometric outlier and MRF smoothness effects; not an exact selected-label receipt.",
+  "rows": [
+    {
+      "camera": "images/DJI_20260703115913_0041_D_point42.JPG.tif",
+      "nadir_score_for_vertical_branch": 7992.882256528914,
+      "projection_condition": 23.11857332423193,
+      "front_facing": false,
+      "unblocked_interior_rays": 0
+    },
+    {
+      "camera": "images/DJI_20260703115947_0057_D_point55.JPG.tif",
+      "nadir_score_for_vertical_branch": 7417.21258834458,
+      "projection_condition": 8.121186587422615,
+      "front_facing": false,
+      "unblocked_interior_rays": 0
+    },
+    {
+      "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+      "nadir_score_for_vertical_branch": 7066.857765557251,
+      "projection_condition": 2.476570479628371,
+      "front_facing": true,
+      "unblocked_interior_rays": 3
+    },
+    {
+      "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+      "nadir_score_for_vertical_branch": 7028.575334557433,
+      "projection_condition": 2.9701842127268763,
+      "front_facing": true,
+      "unblocked_interior_rays": 4
+    },
+    {
+      "camera": "images/DJI_20260703115911_0040_D_point41.JPG.tif",
+      "nadir_score_for_vertical_branch": 6963.436573888241,
+      "projection_condition": 4.071612180550063,
+      "front_facing": false,
+      "unblocked_interior_rays": 0
+    },
+    {
+      "camera": "images/DJI_20260703115915_0042_D_point43.JPG.tif",
+      "nadir_score_for_vertical_branch": 6698.189107342766,
+      "projection_condition": 3.6381974724877613,
+      "front_facing": false,
+      "unblocked_interior_rays": 0
+    },
+    {
+      "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+      "nadir_score_for_vertical_branch": 6438.448398325458,
+      "projection_condition": 2.5153557018892503,
+      "front_facing": true,
+      "unblocked_interior_rays": 0
+    }
+  ]
+}

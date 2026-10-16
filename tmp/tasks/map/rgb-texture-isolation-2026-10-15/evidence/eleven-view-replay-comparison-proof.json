@@ -1,0 +1,10 @@
+{
+  "comparison_and_source_input_receipt_equal_first_eleven_view_run": true,
+  "all_four_geometry_hashes_equal_seven_view_run": true,
+  "old_eight_source_objects_exactly_equal": true,
+  "new_source_object_count": 12,
+  "candidate_unlabeled_pixels": 152629,
+  "candidate_native_alpha_fraction": 0.9828300476074219,
+  "fixed_crop_candidate_pass": false,
+  "all_chunked_artifacts_verified": true
+}

@@ -1,0 +1,27 @@
+{
+  "face": 87298,
+  "native_strict_costs": [],
+  "only_change": "--skip_geometric_visibility_test",
+  "native_no_ray_costs": [
+    {
+      "view": 1,
+      "cost": 0.8552659749984741
+    },
+    {
+      "view": 5,
+      "cost": 0.8075708150863647
+    },
+    {
+      "view": 6,
+      "cost": 0.8971207141876221
+    }
+  ],
+  "native_no_ray_label": 6,
+  "selected_camera": "DJI_20260703120051_0088_D_point76.JPG.tif",
+  "all_eight_input_proofs_equal_prior_run": true,
+  "mesh_and_nvm_before_after_sha_pass": true,
+  "completion_utc": "2026-10-16T05:38:09Z",
+  "native_exit": 0,
+  "original_processor_and_claim_identity_spec_preserved": true,
+  "scope": "Causal admission evidence for one face in seven-camera subset. Blocked views admitted only when occlusion disabled. This is not a repair."
+}

@@ -1,0 +1,34 @@
+{
+  "native_job_succeeded": true,
+  "all_container_exit_codes_zero": true,
+  "baseline_reproduced_anisotropy": 23.095897150003253,
+  "baseline_selected_source": "DJI_20260703115913_0041_D_point42.JPG.tif",
+  "baseline_admitted_views": 7,
+  "strict_admitted_views": 0,
+  "strict_face_present": false,
+  "repair_accepted": false,
+  "claim_and_original_processor_uid_spec_preserved": true,
+  "source_entries_preserved": 1774,
+  "catalog_assets_products_preserved": true,
+  "existing_staged_index_sha256_unchanged": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "native_output_files_hashed": 32,
+  "native_output_bytes_hashed": 274425510,
+  "compressed_labels_and_costs_match_native_hashes": true,
+  "local_failure_check": "two identical red verdicts about0.2s",
+  "analyzer_controls_passed": 5,
+  "ray_controls_passed": 5,
+  "server_dry_runs": "pass without warnings after resource ratio correction",
+  "semantic_reviews": {
+    "Standards": "zero blockers",
+    "Intent": "zero blockers"
+  },
+  "repository_lint": "Final make lint passed after final record updates. Initial sandbox Nginx permission failure resolved by authorized host-access rerun.",
+  "runtime_suite_rerun": false,
+  "reason": "No maintained runtime modules or image sources changed; actual native experiment and document gate cover this slice.",
+  "prose_score": 0.93,
+  "links": "all local task evidence links resolve",
+  "native_cost_receipts": {
+    "baseline_admitted_views_for_face": 7,
+    "strict_admitted_views_for_face": 0
+  }
+}

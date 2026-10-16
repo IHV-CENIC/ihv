@@ -1,0 +1,110 @@
+/code/SuperBuild/install/bin/texrecon (built on Aug 12 2026, 21:44:12)
+Load and prepare mesh: 
+Reading PLY: 199290 verts... 397926 faces... done.
+Generating texture views: 
+NVM: Loading file...
+NVM: Number of views: 7
+NVM: Number of features: 0
+                                                                                	Loading 100%... done. (Took 3.146s)
+Building adjacency graph: 
+                                                                                	Adding edges 100%... done. (Took 0.764s)
+	596563 total edges.
+View selection:
+	Building BVH from 397926 faces... done. (Took: 905 ms)
+                                                                                	Calculating face qualities 100%... done. (Took 4.339s)
+                                                                                	Postprocessing face infos 100%... done. (Took 0.069s)
+	Maximum quality of a face within an image: 9998.64
+	Clamping qualities to 9877.64 within normalization.
+	Writing data cost file... done.
+	Optimizing:
+		Time[s]	Energy
+		0	378706
+		4	378603
+		5	378236
+		5	378095
+		5	378043
+		5	378024
+		6	378013
+		6	378005
+		6	377997
+		7	377991
+	362666 faces have not been seen
+	Took: 13.033s
+Generating texture patches:
+	Running... done. (Took 4.077s)
+	112 texture patches.
+Running global seam leveling:
+	Create matrices for optimization...  done.
+	Lhs dimensionality: 18697 x 18697
+	Calculating adjustments:
+		Color channel 0: CG took 70 iterations. Residual is 9.19491e-05
+		Color channel 1: CG took 75 iterations. Residual is 9.06235e-05
+		Color channel 2: CG took 64 iterations. Residual is 9.16165e-05
+		Took 0.089 seconds
+                                                                                	Adjusting texture patches 100%... done. (Took 3.669s)
+Running local seam leveling:
+                                                                                	Blending texture patches 100%... done. (Took 24.635s)
+Generating texture atlases:
+	Sorting texture patches... done.
+	Working on atlas 3 100%... done.
+	Finalizing texture atlases... done. (Took: 0s)
+Building objmodel:
+	Saving model... done.
+Whole texturing procedure took: 84.308s
+/code/SuperBuild/install/bin/texrecon (built on Aug 12 2026, 21:44:12)
+Load and prepare mesh: 
+Reading PLY: 199290 verts... 397926 faces... done.
+Generating texture views: 
+NVM: Loading file...
+NVM: Number of views: 7
+NVM: Number of features: 0
+                                                                                	Loading 100%... done. (Took 3.183s)
+Building adjacency graph: 
+                                                                                	Adding edges 100%... done. (Took 0.768s)
+	596563 total edges.
+View selection:
+	Building BVH from 397926 faces... done. (Took: 898 ms)
+                                                                                	Calculating face qualities 100%... done. (Took 3.774s)
+                                                                                	Postprocessing face infos 100%... done. (Took 0.023s)
+	Maximum quality of a face within an image: 242854
+	Clamping qualities to 35217.4 within normalization.
+	Writing data cost file... done.
+	Optimizing:
+		Time[s]	Energy
+		0	398541
+		2	398499
+		3	398248
+		3	398152
+		3	398134
+		3	398125
+		4	398125
+		4	398121
+		4	398121
+		4	398116
+	381692 faces have not been seen
+	Took: 10.175s
+Generating texture patches:
+	Running... done. (Took 4.176s)
+	1448 texture patches.
+Running global seam leveling:
+	Create matrices for optimization...  done.
+	Lhs dimensionality: 14561 x 14561
+	Calculating adjustments:
+		Color channel 0: CG took 93 iterations. Residual is 8.34233e-05
+		Color channel 1: CG took 93 iterations. Residual is 9.02933e-05
+		Color channel 2: CG took 98 iterations. Residual is 9.79028e-05
+		Took 0.085 seconds
+                                                                                	Adjusting texture patches 100%... done. (Took 3.178s)
+Running local seam leveling:
+                                                                                	Blending texture patches 100%... done. (Took 253.884s)
+Generating texture atlases:
+	Sorting texture patches... done.
+	Working on atlas 11 100%... done.
+	Finalizing texture atlases... done. (Took: 0s)
+Building objmodel:
+	Saving model... done.
+Whole texturing procedure took: 343.234s
+mesh.ply: OK
+scene.nvm: OK
+{"baseline": {"status": "FACE_PRESENT", "condition": 23.095897150003253, "xyz": [[51.270531, 57.536049, 0.97682], [50.970814, 57.683979, -0.047705], [51.094887, 57.203201, 0.752848]], "atlas": "model_material0001_map_Kd.png", "atlas_dimensions": [8192, 8192], "material": "material0001"}, "strict": {"status": "MISSING_OR_AMBIGUOUS_FACE", "hits": 0}, "baseline_reproduces": true, "same_face_treatment_below10": false, "scope": "Fixed native face only, seven-camera subset, full unchanged mesh. Missing face is never a repair. No full-scene, raster, accuracy or publication qualification."}
+Native bounded comparison complete; no source or catalog writes.

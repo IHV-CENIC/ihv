@@ -1,0 +1,77 @@
+{
+  "status": "bounded_diagnostic_complete",
+  "rgb_repair_complete": false,
+  "candidate_repair_accepted": false,
+  "owned_prose": [
+    "CHANGELOG.md",
+    "map/TODO.md",
+    "tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md"
+  ],
+  "baseline_head": "86c2aa92847625f6f9b5e22e8f14ed92a002aa31",
+  "index_unchanged": true,
+  "all_seven_processing_jobs_complete": true,
+  "all_processing_containers_exit_zero": true,
+  "terminal_proof": "admission-terminal-proof.json",
+  "source_inventory_entries_preserved": 1774,
+  "catalog_assets_products_preserved": true,
+  "claim_original_processor_daemon_uid_spec_preserved": true,
+  "original_failure_control": {
+    "command": ".venv/bin/python /tmp/ihv-odm-rgb-texture-isolation-20261015/check_mapping.py",
+    "result": "FAIL_NATIVE_MAPPING_STRETCH",
+    "expected_exit": 1,
+    "all_three_smear_crops_fail": true
+  },
+  "checks": {
+    "analyzer_controls": 5,
+    "candidate_gate_controls": 5,
+    "chunked_readback_controls": 4,
+    "native_payload_bash_shellcheck": "pass",
+    "api_server_dry_runs": "pass without warnings",
+    "repository_gate": {
+      "command": "direnv exec . make lint",
+      "exit_code": 0,
+      "log_sha256": "dcaf2e728a17cd2d42e9e13dfa9df21a3c1e65de430ba5154c8db18716c67ad5"
+    },
+    "final_targeted_markdownlint": "pass",
+    "final_targeted_prettier": "pass",
+    "local_record_links": 27,
+    "final_prose_scores": {
+      "CHANGELOG.md": 1.66,
+      "map/TODO.md": 1.82,
+      "README.md": 1.08
+    },
+    "git_diff_check": "pass",
+    "runtime_unit_suite": "not rerun; no maintained runtime module changed"
+  },
+  "native_warnings": [
+    {
+      "job": "odm-rgb-mesh-budget-20261016t0550",
+      "warning": "GDAL Python FutureWarning: no explicit exception policy",
+      "disposition": "Recorded as a separate top-level map/TODO runtime task. Native processing completed with retained output; not a warning-free runtime check."
+    }
+  ],
+  "replay": {
+    "comparison_and_source_input_receipt_equal_first_eleven_view_run": true,
+    "all_four_geometry_hashes_equal_seven_view_run": true,
+    "old_eight_source_objects_exactly_equal": true,
+    "new_source_object_count": 12,
+    "candidate_unlabeled_pixels": 152629,
+    "candidate_native_alpha_fraction": 0.9828300476074219,
+    "fixed_crop_candidate_pass": false,
+    "all_chunked_artifacts_verified": true
+  },
+  "reviews": {
+    "all_operational_packets_two_axes": true,
+    "current_blockers": 0,
+    "prelaunch_blockers_resolved": [
+      "Use DSM pixel centers and actual float32 grid coordinates",
+      "Require full rendered alpha coverage independently of baseline"
+    ],
+    "followup_disposition": "Dormant baseline analysis branch stays only in an external incident helper. No maintained-tool promotion is planned."
+  },
+  "remaining_task": "Verify actual photographic support at unsupported locations; distinguish surface-model error from conservative admission before another full-scene trial. Keep source-position and publication holds.",
+  "source_audit": "admission-followup-source-audit.json",
+  "evidence_inventory": "admission-followup-evidence-inventory.json",
+  "exact_replay_proof": "eleven-view-replay-comparison-proof.json",
+  "native_support_classification": "eleven-view-support-classification.json"
+}

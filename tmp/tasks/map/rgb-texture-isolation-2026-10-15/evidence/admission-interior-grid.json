@@ -1,0 +1,1635 @@
+{
+  "scope": "Independent geometric-only point grid, not image validity or native source support. Original unchanged triangular surface.",
+  "points_per_camera": 66,
+  "cameras": [
+    {
+      "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+      "samples": [
+        {
+          "weights": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.1,
+            0.9
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.2,
+            0.8
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.3,
+            0.7
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.4,
+            0.6
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.5,
+            0.5
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.6,
+            0.4
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.7,
+            0.3
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.8,
+            0.2
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.9,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.1,
+            0.0,
+            0.9
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.1,
+            0.1,
+            0.8
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.1,
+            0.2,
+            0.7
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.1,
+            0.3,
+            0.6
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.1,
+            0.4,
+            0.5
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.1,
+            0.5,
+            0.4
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.1,
+            0.6,
+            0.3
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.1,
+            0.7,
+            0.2
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.1,
+            0.8,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.1,
+            0.9,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.2,
+            0.0,
+            0.8
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.2,
+            0.1,
+            0.7
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.2,
+            0.2,
+            0.6
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.2,
+            0.3,
+            0.5
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.2,
+            0.4,
+            0.4
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.2,
+            0.5,
+            0.3
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.2,
+            0.6,
+            0.2
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.2,
+            0.7,
+            0.1
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.2,
+            0.8,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.3,
+            0.0,
+            0.7
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.3,
+            0.1,
+            0.6
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.3,
+            0.2,
+            0.5
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.3,
+            0.3,
+            0.4
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.3,
+            0.4,
+            0.3
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.3,
+            0.5,
+            0.2
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.3,
+            0.6,
+            0.1
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.3,
+            0.7,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.4,
+            0.0,
+            0.6
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.4,
+            0.1,
+            0.5
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.4,
+            0.2,
+            0.4
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.4,
+            0.3,
+            0.3
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.4,
+            0.4,
+            0.2
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.4,
+            0.5,
+            0.1
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.4,
+            0.6,
+            0.0
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.5,
+            0.0,
+            0.5
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.5,
+            0.1,
+            0.4
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.5,
+            0.2,
+            0.3
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.5,
+            0.3,
+            0.2
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.5,
+            0.4,
+            0.1
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.5,
+            0.5,
+            0.0
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.6,
+            0.0,
+            0.4
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.6,
+            0.1,
+            0.3
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.6,
+            0.2,
+            0.2
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.6,
+            0.3,
+            0.1
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.6,
+            0.4,
+            0.0
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.7,
+            0.0,
+            0.3
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.7,
+            0.1,
+            0.2
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.7,
+            0.2,
+            0.1
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.7,
+            0.3,
+            0.0
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.8,
+            0.0,
+            0.2
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.8,
+            0.1,
+            0.1
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.8,
+            0.2,
+            0.0
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.9,
+            0.0,
+            0.1
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.9,
+            0.1,
+            0.0
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "unblocked": true
+        }
+      ],
+      "unblocked": 60
+    },
+    {
+      "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+      "samples": [
+        {
+          "weights": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.1,
+            0.9
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.2,
+            0.8
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.3,
+            0.7
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.4,
+            0.6
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.5,
+            0.5
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.6,
+            0.4
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.7,
+            0.3
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.8,
+            0.2
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.0,
+            0.9,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.1,
+            0.0,
+            0.9
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.1,
+            0.1,
+            0.8
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.1,
+            0.2,
+            0.7
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.1,
+            0.3,
+            0.6
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.1,
+            0.4,
+            0.5
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.1,
+            0.5,
+            0.4
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.1,
+            0.6,
+            0.3
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.1,
+            0.7,
+            0.2
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.1,
+            0.8,
+            0.1
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.1,
+            0.9,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.2,
+            0.0,
+            0.8
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.2,
+            0.1,
+            0.7
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.2,
+            0.2,
+            0.6
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.2,
+            0.3,
+            0.5
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.2,
+            0.4,
+            0.4
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.2,
+            0.5,
+            0.3
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.2,
+            0.6,
+            0.2
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.2,
+            0.7,
+            0.1
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.2,
+            0.8,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.3,
+            0.0,
+            0.7
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.3,
+            0.1,
+            0.6
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.3,
+            0.2,
+            0.5
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.3,
+            0.3,
+            0.4
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.3,
+            0.4,
+            0.3
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.3,
+            0.5,
+            0.2
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.3,
+            0.6,
+            0.1
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.3,
+            0.7,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.4,
+            0.0,
+            0.6
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.4,
+            0.1,
+            0.5
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.4,
+            0.2,
+            0.4
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.4,
+            0.3,
+            0.3
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.4,
+            0.4,
+            0.2
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.4,
+            0.5,
+            0.1
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.4,
+            0.6,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.5,
+            0.0,
+            0.5
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.5,
+            0.1,
+            0.4
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.5,
+            0.2,
+            0.3
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.5,
+            0.3,
+            0.2
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.5,
+            0.4,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.5,
+            0.5,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.6,
+            0.0,
+            0.4
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.6,
+            0.1,
+            0.3
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.6,
+            0.2,
+            0.2
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.6,
+            0.3,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.6,
+            0.4,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.7,
+            0.0,
+            0.3
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            0.7,
+            0.1,
+            0.2
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.7,
+            0.2,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.7,
+            0.3,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.8,
+            0.0,
+            0.2
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.8,
+            0.1,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.8,
+            0.2,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.9,
+            0.0,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.9,
+            0.1,
+            0.0
+          ],
+          "unblocked": true
+        },
+        {
+          "weights": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "unblocked": true
+        }
+      ],
+      "unblocked": 48
+    },
+    {
+      "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+      "samples": [
+        {
+          "weights": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.0,
+            0.1,
+            0.9
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.0,
+            0.2,
+            0.8
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.0,
+            0.3,
+            0.7
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.0,
+            0.4,
+            0.6
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.0,
+            0.5,
+            0.5
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.0,
+            0.6,
+            0.4
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.0,
+            0.7,
+            0.3
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.0,
+            0.8,
+            0.2
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.0,
+            0.9,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.1,
+            0.0,
+            0.9
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.1,
+            0.1,
+            0.8
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.1,
+            0.2,
+            0.7
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.1,
+            0.3,
+            0.6
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.1,
+            0.4,
+            0.5
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.1,
+            0.5,
+            0.4
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.1,
+            0.6,
+            0.3
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.1,
+            0.7,
+            0.2
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.1,
+            0.8,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.1,
+            0.9,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.2,
+            0.0,
+            0.8
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.2,
+            0.1,
+            0.7
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.2,
+            0.2,
+            0.6
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.2,
+            0.3,
+            0.5
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.2,
+            0.4,
+            0.4
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.2,
+            0.5,
+            0.3
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.2,
+            0.6,
+            0.2
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.2,
+            0.7,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.2,
+            0.8,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.3,
+            0.0,
+            0.7
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.3,
+            0.1,
+            0.6
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.3,
+            0.2,
+            0.5
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.3,
+            0.3,
+            0.4
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.3,
+            0.4,
+            0.3
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.3,
+            0.5,
+            0.2
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.3,
+            0.6,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.3,
+            0.7,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.4,
+            0.0,
+            0.6
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.4,
+            0.1,
+            0.5
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.4,
+            0.2,
+            0.4
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.4,
+            0.3,
+            0.3
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.4,
+            0.4,
+            0.2
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.4,
+            0.5,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.4,
+            0.6,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.5,
+            0.0,
+            0.5
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.5,
+            0.1,
+            0.4
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.5,
+            0.2,
+            0.3
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.5,
+            0.3,
+            0.2
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.5,
+            0.4,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.5,
+            0.5,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.6,
+            0.0,
+            0.4
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.6,
+            0.1,
+            0.3
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.6,
+            0.2,
+            0.2
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.6,
+            0.3,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.6,
+            0.4,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.7,
+            0.0,
+            0.3
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.7,
+            0.1,
+            0.2
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.7,
+            0.2,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.7,
+            0.3,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.8,
+            0.0,
+            0.2
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.8,
+            0.1,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.8,
+            0.2,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.9,
+            0.0,
+            0.1
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            0.9,
+            0.1,
+            0.0
+          ],
+          "unblocked": false
+        },
+        {
+          "weights": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "unblocked": false
+        }
+      ],
+      "unblocked": 0
+    }
+  ],
+  "points_blocked_in_all_front_views": [
+    [
+      0.0,
+      0.9,
+      0.1
+    ],
+    [
+      0.0,
+      1.0,
+      0.0
+    ],
+    [
+      0.1,
+      0.9,
+      0.0
+    ],
+    [
+      0.2,
+      0.8,
+      0.0
+    ],
+    [
+      0.3,
+      0.7,
+      0.0
+    ]
+  ]
+}

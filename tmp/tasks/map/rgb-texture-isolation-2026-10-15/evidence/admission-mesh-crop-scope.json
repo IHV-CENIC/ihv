@@ -1,0 +1,12 @@
+{
+  "vertices_in_crop": 3608,
+  "faces_wholly_inside": 7023,
+  "face_centers_inside": 7210,
+  "surface_triangle_area_m2_quantiles": {
+    "min": 0.0003243598759779362,
+    "median": 0.060237815237866324,
+    "p95": 0.3346921613931436,
+    "max": 1.9847517412602804
+  },
+  "scope": "Original full native mesh fixed XY crop counts. No geometry repair."
+}

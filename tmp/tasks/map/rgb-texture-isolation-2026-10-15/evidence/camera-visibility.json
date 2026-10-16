@@ -1,0 +1,600 @@
+{
+  "scope": "Four independent rays per camera against the unchanged full 397926-face native mesh, with1mm target tolerance. This is not a replay of native per-face visibility/cost selection.",
+  "face_normal": [
+    -0.9113967533315183,
+    0.27483302721472735,
+    0.3063050198229803
+  ],
+  "cameras": [
+    {
+      "camera_index": 117,
+      "name": "images/DJI_20260703115913_0041_D_point42.JPG.tif",
+      "relative_edge_shape_residual": 4.366894761328228e-05,
+      "atlas_scale": 1.0000130978703528,
+      "projection_condition": 23.11857332423193,
+      "center": [
+        58.59014092051858,
+        54.79234332049032,
+        24.18482591992932
+      ],
+      "pixel_triangle": [
+        [
+          1593.7787138418555,
+          901.6846109644887
+        ],
+        [
+          1599.6229946085348,
+          900.8929038721658
+        ],
+        [
+          1540.3481853264548,
+          935.6614039860915
+        ]
+      ],
+      "face_normal_to_camera_cosine": -0.012694520803034126,
+      "front_facing": false,
+      "unblocked_probe_rays": 0,
+      "rays": [
+        {
+          "barycentric_weights": [
+            0.3333333333333333,
+            0.3333333333333333,
+            0.3333333333333333
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87297,
+              "distance_before_target_m": 0.37103488287529984
+            }
+          ]
+        },
+        {
+          "barycentric_weights": [
+            0.6,
+            0.2,
+            0.2
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87297,
+              "distance_before_target_m": 0.22239006098496716
+            }
+          ]
+        },
+        {
+          "barycentric_weights": [
+            0.2,
+            0.6,
+            0.2
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87297,
+              "distance_before_target_m": 0.6667999837369791
+            }
+          ]
+        },
+        {
+          "barycentric_weights": [
+            0.2,
+            0.2,
+            0.6
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87297,
+              "distance_before_target_m": 0.22321548023010607
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "camera_index": 9,
+      "name": "images/DJI_20260703115947_0057_D_point55.JPG.tif",
+      "relative_edge_shape_residual": 0.0244351280247771,
+      "atlas_scale": 0.9660282815122844,
+      "projection_condition": 8.121186587422615,
+      "center": [
+        58.63059355509915,
+        54.55228357469637,
+        22.594996998610846
+      ],
+      "pixel_triangle": [
+        [
+          1970.788745409563,
+          1105.4320056555516
+        ],
+        [
+          1978.4124662155434,
+          1103.1734859057879
+        ],
+        [
+          1963.2376270715597,
+          1171.5164055944585
+        ]
+      ],
+      "face_normal_to_camera_cosine": -0.03862094768951474,
+      "front_facing": false,
+      "unblocked_probe_rays": 0,
+      "rays": [
+        {
+          "barycentric_weights": [
+            0.3333333333333333,
+            0.3333333333333333,
+            0.3333333333333333
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87297,
+              "distance_before_target_m": 0.3780128925168533
+            }
+          ]
+        },
+        {
+          "barycentric_weights": [
+            0.6,
+            0.2,
+            0.2
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87297,
+              "distance_before_target_m": 0.22659070941521975
+            }
+          ]
+        },
+        {
+          "barycentric_weights": [
+            0.2,
+            0.6,
+            0.2
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87297,
+              "distance_before_target_m": 0.6791267267981418
+            }
+          ]
+        },
+        {
+          "barycentric_weights": [
+            0.2,
+            0.2,
+            0.6
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87297,
+              "distance_before_target_m": 0.22746878749261512
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "camera_index": 201,
+      "name": "images/DJI_20260703115911_0040_D_point41.JPG.tif",
+      "relative_edge_shape_residual": 0.24979494415404388,
+      "atlas_scale": 1.0263746470701058,
+      "projection_condition": 4.071612180550063,
+      "center": [
+        59.744448252017314,
+        51.256990412397066,
+        24.714755745761906
+      ],
+      "pixel_triangle": [
+        [
+          1167.4441641345838,
+          600.0048081843706
+        ],
+        [
+          1173.239174141176,
+          622.0443968180027
+        ],
+        [
+          1135.4503354903075,
+          658.924424010534
+        ]
+      ],
+      "face_normal_to_camera_cosine": -0.08251194471736467,
+      "front_facing": false,
+      "unblocked_probe_rays": 0,
+      "rays": [
+        {
+          "barycentric_weights": [
+            0.3333333333333333,
+            0.3333333333333333,
+            0.3333333333333333
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87297,
+              "distance_before_target_m": 0.37242702294058816
+            }
+          ]
+        },
+        {
+          "barycentric_weights": [
+            0.6,
+            0.2,
+            0.2
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87297,
+              "distance_before_target_m": 0.22330112757545706
+            }
+          ]
+        },
+        {
+          "barycentric_weights": [
+            0.2,
+            0.6,
+            0.2
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87297,
+              "distance_before_target_m": 0.6694395701520683
+            }
+          ]
+        },
+        {
+          "barycentric_weights": [
+            0.2,
+            0.2,
+            0.6
+          ],
+          "blockers": [
+            {
+              "native_face_index": 86780,
+              "distance_before_target_m": 3.398293758350807
+            },
+            {
+              "native_face_index": 86804,
+              "distance_before_target_m": 2.283773268724545
+            },
+            {
+              "native_face_index": 86848,
+              "distance_before_target_m": 3.1028075624156735
+            },
+            {
+              "native_face_index": 87043,
+              "distance_before_target_m": 2.7811916218235595
+            },
+            {
+              "native_face_index": 87297,
+              "distance_before_target_m": 0.22392870494096329
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "camera_index": 89,
+      "name": "images/DJI_20260703115915_0042_D_point43.JPG.tif",
+      "relative_edge_shape_residual": 0.31304663895486273,
+      "atlas_scale": 0.9408194796120898,
+      "projection_condition": 3.6381974724877613,
+      "center": [
+        59.52145503381012,
+        51.024521152085136,
+        23.07380901717641
+      ],
+      "pixel_triangle": [
+        [
+          4311.653803559006,
+          2939.7658713423666
+        ],
+        [
+          4293.158567708898,
+          2916.2837527454526
+        ],
+        [
+          4315.192941030822,
+          2867.74890672529
+        ]
+      ],
+      "face_normal_to_camera_cosine": -0.10211933836125892,
+      "front_facing": false,
+      "unblocked_probe_rays": 0,
+      "rays": [
+        {
+          "barycentric_weights": [
+            0.3333333333333333,
+            0.3333333333333333,
+            0.3333333333333333
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87297,
+              "distance_before_target_m": 0.37637930273170284
+            }
+          ]
+        },
+        {
+          "barycentric_weights": [
+            0.6,
+            0.2,
+            0.2
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87297,
+              "distance_before_target_m": 0.22569068837850637
+            }
+          ]
+        },
+        {
+          "barycentric_weights": [
+            0.2,
+            0.6,
+            0.2
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87297,
+              "distance_before_target_m": 0.6764043445698853
+            }
+          ]
+        },
+        {
+          "barycentric_weights": [
+            0.2,
+            0.2,
+            0.6
+          ],
+          "blockers": [
+            {
+              "native_face_index": 86780,
+              "distance_before_target_m": 3.1797725256567837
+            },
+            {
+              "native_face_index": 87031,
+              "distance_before_target_m": 2.187449392196193
+            },
+            {
+              "native_face_index": 87297,
+              "distance_before_target_m": 0.22633330943642704
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "camera_index": 255,
+      "name": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+      "relative_edge_shape_residual": 0.6305590405774156,
+      "atlas_scale": 0.3413723498310391,
+      "projection_condition": 2.9701842127268763,
+      "center": [
+        51.53920906831735,
+        66.22208048850402,
+        20.508580685746722
+      ],
+      "pixel_triangle": [
+        [
+          2585.8241739769237,
+          238.32463848942643
+        ],
+        [
+          2648.587661442938,
+          347.94155128436637
+        ],
+        [
+          2616.1329579141275,
+          189.73695650875584
+        ]
+      ],
+      "face_normal_to_camera_cosine": 0.3729487915950537,
+      "front_facing": true,
+      "unblocked_probe_rays": 4,
+      "rays": [
+        {
+          "barycentric_weights": [
+            0.3333333333333333,
+            0.3333333333333333,
+            0.3333333333333333
+          ],
+          "blockers": []
+        },
+        {
+          "barycentric_weights": [
+            0.6,
+            0.2,
+            0.2
+          ],
+          "blockers": []
+        },
+        {
+          "barycentric_weights": [
+            0.2,
+            0.6,
+            0.2
+          ],
+          "blockers": []
+        },
+        {
+          "barycentric_weights": [
+            0.2,
+            0.2,
+            0.6
+          ],
+          "blockers": []
+        }
+      ]
+    },
+    {
+      "camera_index": 85,
+      "name": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+      "relative_edge_shape_residual": 0.6487353092513617,
+      "atlas_scale": 0.32341853795017844,
+      "projection_condition": 2.476570479628371,
+      "center": [
+        46.777340627586234,
+        65.28975413836719,
+        21.090346530090276
+      ],
+      "pixel_triangle": [
+        [
+          3663.4293469975514,
+          3414.5859089199575
+        ],
+        [
+          3558.111681654543,
+          3321.99821031131
+        ],
+        [
+          3623.9323100280217,
+          3464.9763089896196
+        ]
+      ],
+      "face_normal_to_camera_cosine": 0.5532206276681247,
+      "front_facing": true,
+      "unblocked_probe_rays": 3,
+      "rays": [
+        {
+          "barycentric_weights": [
+            0.3333333333333333,
+            0.3333333333333333,
+            0.3333333333333333
+          ],
+          "blockers": []
+        },
+        {
+          "barycentric_weights": [
+            0.6,
+            0.2,
+            0.2
+          ],
+          "blockers": [
+            {
+              "native_face_index": 88181,
+              "distance_before_target_m": 1.7474690478856694
+            },
+            {
+              "native_face_index": 88345,
+              "distance_before_target_m": 1.7602891122177304
+            }
+          ]
+        },
+        {
+          "barycentric_weights": [
+            0.2,
+            0.6,
+            0.2
+          ],
+          "blockers": []
+        },
+        {
+          "barycentric_weights": [
+            0.2,
+            0.2,
+            0.6
+          ],
+          "blockers": []
+        }
+      ]
+    },
+    {
+      "camera_index": 233,
+      "name": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+      "relative_edge_shape_residual": 0.666689132539948,
+      "atlas_scale": 0.3042470836414767,
+      "projection_condition": 2.5153557018892503,
+      "center": [
+        41.267167849920874,
+        58.630685436069875,
+        20.537547777912
+      ],
+      "pixel_triangle": [
+        [
+          662.950027438942,
+          1894.8691764365908
+        ],
+        [
+          820.4963415424058,
+          1920.7481298767514
+        ],
+        [
+          714.158036113226,
+          1827.6330995031522
+        ]
+      ],
+      "face_normal_to_camera_cosine": 0.690973961249203,
+      "front_facing": true,
+      "unblocked_probe_rays": 0,
+      "rays": [
+        {
+          "barycentric_weights": [
+            0.3333333333333333,
+            0.3333333333333333,
+            0.3333333333333333
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87313,
+              "distance_before_target_m": 0.9254418771205408
+            },
+            {
+              "native_face_index": 87664,
+              "distance_before_target_m": 2.02824883335008
+            }
+          ]
+        },
+        {
+          "barycentric_weights": [
+            0.6,
+            0.2,
+            0.2
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87780,
+              "distance_before_target_m": 2.1135895425946174
+            },
+            {
+              "native_face_index": 88141,
+              "distance_before_target_m": 1.0522109932047279
+            }
+          ]
+        },
+        {
+          "barycentric_weights": [
+            0.2,
+            0.6,
+            0.2
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87313,
+              "distance_before_target_m": 0.8475169435424377
+            },
+            {
+              "native_face_index": 87780,
+              "distance_before_target_m": 1.8999910449255708
+            }
+          ]
+        },
+        {
+          "barycentric_weights": [
+            0.2,
+            0.2,
+            0.6
+          ],
+          "blockers": [
+            {
+              "native_face_index": 87613,
+              "distance_before_target_m": 2.2274934063085325
+            },
+            {
+              "native_face_index": 88141,
+              "distance_before_target_m": 0.8889017622622966
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

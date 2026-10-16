@@ -1,0 +1,32 @@
+{
+  "controls": [
+    {
+      "case": "intervening-wall",
+      "expected_blocked": true,
+      "passed": true
+    },
+    {
+      "case": "reverse-direction",
+      "expected_blocked": true,
+      "passed": true
+    },
+    {
+      "case": "wall-beyond-target",
+      "expected_blocked": false,
+      "passed": true
+    },
+    {
+      "case": "off-ray-wall",
+      "expected_blocked": false,
+      "passed": true
+    },
+    {
+      "case": "target-surface-excluded",
+      "expected_blocked": false,
+      "passed": true
+    }
+  ],
+  "native_camera0041_all_four_rays_blocked": true,
+  "minimum_intervening_hit_before_target_m": 0.22239006098496716,
+  "target_tolerance_m": 0.001
+}

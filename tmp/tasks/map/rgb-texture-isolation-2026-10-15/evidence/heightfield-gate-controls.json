@@ -1,0 +1,31 @@
+{
+  "analyzer_sha256": "4912acd57d6b5148b99e9c2e5c033726f935c5868f56f516240e8fd97ba00f41",
+  "controls": [
+    {
+      "name": "numerical-only-positive",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "equal-blank-renders",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "one-native-hole",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "one-source-unlabeled-pixel",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "smear-threshold",
+      "expected": false,
+      "actual": false
+    }
+  ],
+  "scope": "Actual extracted gate expression. Positive fixture tests mechanics only, not a native repair."
+}

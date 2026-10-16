@@ -1,0 +1,74 @@
+[
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/odm_meshing/odm_25dmesh.ply",
+    "bytes": 7564706,
+    "etag": "\"09e46b4f931440b566fdfa79c84ca978\"",
+    "modified": "2026-10-15T09:30:53.450000+00:00",
+    "target": "mesh.ply",
+    "sha256": "ec5e22f79adbecf989d8861cdf67bcd1324d10b9772296dd780c7c59fe55f0e2",
+    "version": "o4B1u9Gv7JuhHiywHNB6gG6g11AtXW8"
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703115911_0040_D_point41.JPG.tif",
+    "bytes": 46241454,
+    "etag": "\"47d140876c36d57f2734d39688a2a62a\"",
+    "modified": "2026-10-15T09:33:28.363000+00:00",
+    "target": "images/DJI_20260703115911_0040_D_point41.JPG.tif",
+    "sha256": "9e1679522d661eedfdc9f81802acbe3103463c16f704cf5cb53238dba39693a3",
+    "version": "mUMDC9UvM8.myItLdXVlTwelhUTGOp2"
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703115913_0041_D_point42.JPG.tif",
+    "bytes": 46723122,
+    "etag": "\"9b6ef60b06ed8e03c921be32b7bc7f03\"",
+    "modified": "2026-10-15T09:33:29.707000+00:00",
+    "target": "images/DJI_20260703115913_0041_D_point42.JPG.tif",
+    "sha256": "4849261369b8fdf96ebb7ac535baacb2471767d6a4567c69e7076561b20922b1",
+    "version": "NJC6V7lsH3q-Nl4uEJK.zVkRHmSeBNL"
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703115915_0042_D_point43.JPG.tif",
+    "bytes": 46112514,
+    "etag": "\"d91e475bb92c2c26c09cffe30eb92b51\"",
+    "modified": "2026-10-15T09:33:29.577000+00:00",
+    "target": "images/DJI_20260703115915_0042_D_point43.JPG.tif",
+    "sha256": "fa11e5ae89067c381ee5e768bedc99399744168b5eb45be02ea6f1f9d34b5c00",
+    "version": "mTeuNyQDDUqBA37irm90yNiyu0ZTUAt"
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703115947_0057_D_point55.JPG.tif",
+    "bytes": 47313227,
+    "etag": "\"296028264797b24d1623662e4479759f\"",
+    "modified": "2026-10-15T09:33:37.858000+00:00",
+    "target": "images/DJI_20260703115947_0057_D_point55.JPG.tif",
+    "sha256": "640d6a542a305c95199336c651892846e9365ff5ade9974e9d15a3328be54dc1",
+    "version": "fd4pevnRWlTGvzeSr9oBqHyGOcEPT8d"
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703115958_0062_D_point59.JPG.tif",
+    "bytes": 46207327,
+    "etag": "\"3f4634c4a57feb417d6d43ca8af9aa93\"",
+    "modified": "2026-10-15T09:33:39.691000+00:00",
+    "target": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+    "sha256": "03ab5859bf6fab345006821e364fd4035ed793d72741fac8ae68575a498c4996",
+    "version": "xId9YGueSv9zahsuqqkBOmwTZm6tgYY"
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703120033_0079_D_point71.JPG.tif",
+    "bytes": 47276587,
+    "etag": "\"5c295ea53037cad2e57eccf056230dd0\"",
+    "modified": "2026-10-15T09:33:47.201000+00:00",
+    "target": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+    "sha256": "46f57fd57b7cebc010a7a1b7f54bcb5dd53162e0e62c3edcec2981fed9af725a",
+    "version": "OyLZLeiRC-a.0DMyMcx7kvy1YTSUqcm"
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/images/DJI_20260703120051_0088_D_point76.JPG.tif",
+    "bytes": 47458499,
+    "etag": "\"ed9dd1986e8b1dcd486d5e81d0f5f21d\"",
+    "modified": "2026-10-15T09:33:54.752000+00:00",
+    "target": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+    "sha256": "3b3d5c9caefa8796048f568dbf2e420bdc3dd9c973a463b4a2c641894b5c7edc",
+    "version": "bmVaxpQZztFce2nZt3N432CH5oISby1"
+  }
+]

@@ -2,6 +2,14 @@
 
 ## 2026-10-15
 
+- Reproduce the RGB smear in retained native UV mappings and isolate one affected triangle.
+  Native replay isolates nadir-mode view selection with unchanged geometry. Strict mode leaves
+  the face untextured. A one-variable native follow-up confirms vertex occlusion rejects its
+  front-facing views. Native geometry tests find folded surfaces before cleanup. A heightfield
+  trial with all eleven possible local views still fails source coverage and smear checks. No
+  repair is accepted. Preserve source and publication holds. See the
+  [isolation record](tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md).
+
 - Establish a fast six-crop RGB texture comparison and project the retained native mesh onto
   the failure window. Preserve the visual and source-position holds while narrowing the meshing
   and texturing investigation. See the

@@ -1,0 +1,53 @@
+
+Textures a mesh given images in form of a 3D scene.
+
+Usage: /code/SuperBuild/install/bin/texrecon [options] IN_SCENE IN_MESH OUT_PREFIX
+
+IN_SCENE := (SCENE_FOLDER | BUNDLE_FILE | MVE_SCENE::EMBEDDING)
+
+SCENE_FOLDER:
+Within a scene folder a .cam file has to be given for each image.
+A .cam file is structured as follows:
+    tx ty tz R00 R01 R02 R10 R11 R12 R20 R21 R22
+    f d0 d1 paspect ppx ppy
+First line: Extrinsics - translation vector and rotation matrix (the transform from world to camera)
+Second line: Intrinsics - focal length, distortion coefficients, pixel aspect ratio and principal point
+The focal length is the distance between camera center and image plane normalized by dividing with the larger image dimension.
+For non-zero distortion coefficients the image will be undistorted prior to the texturing process. If only d0 is non-zero then the radial distortion model of VisualSFM is assumed, otherwise the Bundler distortion model is assumed.
+The pixel aspect ratio is usually 1 or close to 1. If your SfM system doesn't output it, but outputs a different focal length in x and y direction, you have to encode this here.
+The principal point has to be given in unit dimensions (e.g. 0.5 0.5).
+
+BUNDLE_FILE:
+Currently only NVM bundle files (from VisualSFM, http://ccwu.me/vsfm/) are supported.
+Since the bundle file contains relative paths to the images please make sure you did not move them (relative to the bundle) or rename them after the bundling process.
+
+MVE_SCENE::EMBEDDING:
+This is the scene representation we use in our research group: http://www.gris.tu-darmstadt.de/projects/multiview-environment/.
+
+IN_MESH:
+The mesh that you want to texture and which needs to be in the same coordinate frame as the camera parameters. You can reconstruct one, e.g. with CMVS: http://www.di.ens.fr/cmvs/
+
+OUT_PREFIX:
+A path and name for the output files, e.g. <path>/<to>/my_textured_mesh
+Don't append an obj extension. The application does that itself because it outputs multiple files (mesh, material file, texture files).
+
+Available options: 
+  -D, --data_cost_file=ARG          Skip calculation of data costs and use the ones provided in the given file
+  -L, --labeling_file=ARG           Skip view selection and use the labeling provided in the given file
+  -d, --data_term=ARG               Data term: {area, gmi} [gmi]
+  -s, --smoothness_term=ARG         Smoothness term: {potts} [potts]
+  -o, --outlier_removal=ARG         Photometric outlier (pedestrians etc.) removal method: {none, gauss_damping, gauss_clamping} [none]
+  -t, --tone_mapping=ARG            Tone mapping method: {none, gamma} [none]
+  -v, --view_selection_model        Write out view selection model [false]
+  --skip_geometric_visibility_test  Skip geometric visibility test based on ray intersection [false]
+  --skip_global_seam_leveling       Skip global seam leveling [false]
+  --skip_local_seam_leveling        Skip local seam leveling (Poisson editing) [false]
+  --skip_hole_filling               Skip hole filling [false]
+  --keep_unseen_faces               Keep unseen faces [false]
+  --nadir_mode                      Turn on nadir mode [false]
+  --write_timings                   Write out timings for each algorithm step (OUT_PREFIX + _timings.csv)
+  --no_intermediate_results         Do not write out intermediate results
+  --num_threads=ARG                 How many threads to use. Set 1 for determinism.
+  --max_texture_size=ARG            Maximum size of output textures.
+
+Error: Invalid option: --help
