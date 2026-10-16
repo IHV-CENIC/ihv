@@ -1,0 +1,86 @@
+{
+  "scope": "Geometry candidate changes only retained dense-point subset before same native max DSM, smoothing/gapfill and regular XY meshing. Baseline is unchanged prior regular grid. Both cases use the same20camera scene, strict texrecon and renderer. Diagnostic only; source position and publication holds open.",
+  "cases": {
+    "baseline": {
+      "native_alpha_fraction": 0.9828300476074219,
+      "native_source_labeled_fraction": 0.9353073967827691,
+      "unsupported_pixels": 152629,
+      "all_selected_nonzero_labels_native_admitted": true,
+      "regions": [
+        {
+          "name": "smear-west",
+          "over10_projected_pixel_fraction": 0.10277777777777777,
+          "native_alpha_fraction": 1.0
+        },
+        {
+          "name": "smear-east",
+          "over10_projected_pixel_fraction": 0.12837092731829575,
+          "native_alpha_fraction": 1.0
+        },
+        {
+          "name": "smear-south",
+          "over10_projected_pixel_fraction": 0.09824561403508772,
+          "native_alpha_fraction": 1.0
+        },
+        {
+          "name": "detail-northwest",
+          "over10_projected_pixel_fraction": 0.0,
+          "native_alpha_fraction": 1.0
+        },
+        {
+          "name": "detail-center",
+          "over10_projected_pixel_fraction": 0.0,
+          "native_alpha_fraction": 1.0
+        },
+        {
+          "name": "detail-southeast",
+          "over10_projected_pixel_fraction": 0.0,
+          "native_alpha_fraction": 1.0
+        }
+      ]
+    },
+    "candidate": {
+      "native_alpha_fraction": 0.9894833034939237,
+      "native_source_labeled_fraction": 0.9582884046766493,
+      "unsupported_pixels": 98410,
+      "all_selected_nonzero_labels_native_admitted": true,
+      "regions": [
+        {
+          "name": "smear-west",
+          "over10_projected_pixel_fraction": 0.007297979797979798,
+          "native_alpha_fraction": 0.9879292929292929
+        },
+        {
+          "name": "smear-east",
+          "over10_projected_pixel_fraction": 0.11914786967418546,
+          "native_alpha_fraction": 1.0
+        },
+        {
+          "name": "smear-south",
+          "over10_projected_pixel_fraction": 0.02824561403508772,
+          "native_alpha_fraction": 1.0
+        },
+        {
+          "name": "detail-northwest",
+          "over10_projected_pixel_fraction": 0.0,
+          "native_alpha_fraction": 1.0
+        },
+        {
+          "name": "detail-center",
+          "over10_projected_pixel_fraction": 0.0,
+          "native_alpha_fraction": 1.0
+        },
+        {
+          "name": "detail-southeast",
+          "over10_projected_pixel_fraction": 0.0022222222222222222,
+          "native_alpha_fraction": 1.0
+        }
+      ]
+    }
+  },
+  "repair_accepted": false,
+  "baseline_fixed_smear_control_reproduced": true,
+  "photographic_controls_pass": true,
+  "fixed_crop_candidate_pass": false,
+  "qualification": "Fixed crop only. No full-scene, source-position or publication verdict."
+}

@@ -1,0 +1,3447 @@
+{
+  "scope": "All80prior accepted tracks are withheld from candidate construction. Same reconstruction/images, not independent ground accuracy. No parameter tuning against this set. Candidate height errors must not exceed each baseline absolute error by more than0.03m. Missing or out-of-grid tracks fail.",
+  "prior_receipt_sha256": "bbb1ce8326f31d360c18c9c1a23446b64a7a24e7afdbc94cb057fafc53ae22ad",
+  "tracks": [
+    {
+      "xyz": [
+        49.3841271494728,
+        58.77050478527341,
+        0.5122560892616381
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120126_0105_D_point87.JPG.tif",
+          "feature_id": 922,
+          "pixel_xy": [
+            5225.664794921875,
+            3855.7009887695312
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 3925,
+          "pixel_xy": [
+            3265.6395568847656,
+            3175.6558227539062
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 2756,
+          "pixel_xy": [
+            2972.32080078125,
+            487.93701171875
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7192092494378972,
+      "ray_angle_deg": 35.10562839013267,
+      "window_pixel_xy": [
+        295.97163158618787,
+        444.79749486611763
+      ],
+      "candidate_face": 153318,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.5234089549531289,
+      "photo_minus_heightfield_m": -0.011152865691490765
+    },
+    {
+      "xyz": [
+        48.520318359380695,
+        60.750518523671126,
+        0.22717227666878076
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120126_0105_D_point87.JPG.tif",
+          "feature_id": 7333,
+          "pixel_xy": [
+            4984.042663574219,
+            3449.8289489746094
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 11632,
+          "pixel_xy": [
+            3067.522003173828,
+            2802.2769165039062
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 3665,
+          "pixel_xy": [
+            1310.3629150390625,
+            2464.97119140625
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.9694637660018,
+      "ray_angle_deg": 27.65126632509217,
+      "window_pixel_xy": [
+        122.16406678958083,
+        46.40600146671386
+      ],
+      "candidate_face": 110775,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.25666014280262756,
+      "photo_minus_heightfield_m": -0.029487866133846796
+    },
+    {
+      "xyz": [
+        48.24253335233884,
+        58.718905024711326,
+        0.3041848607684297
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120126_0105_D_point87.JPG.tif",
+          "feature_id": 7596,
+          "pixel_xy": [
+            4971.2967529296875,
+            3864.0968627929688
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 10752,
+          "pixel_xy": [
+            3047.087127685547,
+            3189.8234252929688
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 4004,
+          "pixel_xy": [
+            1325.840087890625,
+            2075.0531005859375
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7073703159936022,
+      "ray_angle_deg": 26.920309059497022,
+      "window_pixel_xy": [
+        66.2707531750275,
+        455.17969841449667
+      ],
+      "candidate_face": 154111,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.32644291344396703,
+      "photo_minus_heightfield_m": -0.02225805267553732
+    },
+    {
+      "xyz": [
+        48.30931915762066,
+        60.16291640474439,
+        0.23033628735043146
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120126_0105_D_point87.JPG.tif",
+          "feature_id": 7986,
+          "pixel_xy": [
+            4952.107849121094,
+            3570.086700439453
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 10325,
+          "pixel_xy": [
+            3036.8348236083984,
+            2914.6060180664062
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 12887,
+          "pixel_xy": [
+            1340.8035888671875,
+            2349.93408203125
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 1.1390151303032428,
+      "ray_angle_deg": 27.530445445606748,
+      "window_pixel_xy": [
+        79.70877130018562,
+        164.63532541499808
+      ],
+      "candidate_face": 123515,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.24924395571931066,
+      "photo_minus_heightfield_m": -0.018907668368879194
+    },
+    {
+      "xyz": [
+        48.17543274680614,
+        59.33220860579413,
+        0.2659714947000782
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120126_0105_D_point87.JPG.tif",
+          "feature_id": 8171,
+          "pixel_xy": [
+            4943.164154052734,
+            3740.3657836914062
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 9884,
+          "pixel_xy": [
+            3025.1901245117188,
+            3073.3078002929688
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 4580,
+          "pixel_xy": [
+            1351.1146240234375,
+            2190.630126953125
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7437411949309016,
+      "ray_angle_deg": 27.246587387295527,
+      "window_pixel_xy": [
+        52.7693938749253,
+        331.7790752094479
+      ],
+      "candidate_face": 141358,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.2753375651435906,
+      "photo_minus_heightfield_m": -0.009366070443512398
+    },
+    {
+      "xyz": [
+        48.17543274680614,
+        59.33220860579413,
+        0.2659714947000782
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120126_0105_D_point87.JPG.tif",
+          "feature_id": 8172,
+          "pixel_xy": [
+            4943.164154052734,
+            3740.3657836914062
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 9883,
+          "pixel_xy": [
+            3025.1901245117188,
+            3073.3078002929688
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 4581,
+          "pixel_xy": [
+            1351.1146240234375,
+            2190.630126953125
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7437411949309016,
+      "ray_angle_deg": 27.246587387295527,
+      "window_pixel_xy": [
+        52.7693938749253,
+        331.7790752094479
+      ],
+      "candidate_face": 141358,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.2753375651435906,
+      "photo_minus_heightfield_m": -0.009366070443512398
+    },
+    {
+      "xyz": [
+        48.06736824145003,
+        58.457959670028146,
+        0.3194806174007824
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120126_0105_D_point87.JPG.tif",
+          "feature_id": 8186,
+          "pixel_xy": [
+            4941.935607910156,
+            3921.3926391601562
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 9609,
+          "pixel_xy": [
+            3018.6880493164062,
+            3241.044677734375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 12128,
+          "pixel_xy": [
+            1353.885498046875,
+            2022.5076904296875
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7782703693166578,
+      "ray_angle_deg": 26.880254495078265,
+      "window_pixel_xy": [
+        31.025659917144367,
+        507.6835815268605
+      ],
+      "candidate_face": 160052,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.3363428498514772,
+      "photo_minus_heightfield_m": -0.016862232450694847
+    },
+    {
+      "xyz": [
+        50.063710641471204,
+        60.80967101096578,
+        0.3748086688081149
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 24,
+          "pixel_xy": [
+            3358.548828125,
+            2774.8139038085938
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 10904,
+          "pixel_xy": [
+            1006.3555297851562,
+            2504.90673828125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 4349,
+          "pixel_xy": [
+            2869.11083984375,
+            901.246826171875
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 1.4513464933798077,
+      "ray_angle_deg": 34.40974698929769,
+      "window_pixel_xy": [
+        432.71109658330533,
+        34.50414085261036
+      ],
+      "candidate_face": 110002,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.3810246615500792,
+      "photo_minus_heightfield_m": -0.006215992741964271
+    },
+    {
+      "xyz": [
+        50.065979601319285,
+        60.72174810012007,
+        0.3824248839728393
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 48,
+          "pixel_xy": [
+            3360.8610229492188,
+            2792.0530395507812
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 3405,
+          "pixel_xy": [
+            1003.5660400390625,
+            2487.87109375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 3859,
+          "pixel_xy": [
+            2868.08056640625,
+            884.8756103515625
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.6473445474252609,
+      "ray_angle_deg": 34.41613873776818,
+      "window_pixel_xy": [
+        433.1676355610871,
+        52.194795822248125
+      ],
+      "candidate_face": 111703,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.3837016341029521,
+      "photo_minus_heightfield_m": -0.0012767501301128026
+    },
+    {
+      "xyz": [
+        49.88589421574128,
+        59.225039537998995,
+        0.46909064079840884
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 49,
+          "pixel_xy": [
+            3352.1317749023438,
+            3079.9920043945312
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 3362,
+          "pixel_xy": [
+            1006.8748168945312,
+            2199.684814453125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 9301,
+          "pixel_xy": [
+            2881.1085205078125,
+            587.1685791015625
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.6503152665161572,
+      "ray_angle_deg": 34.414044999269535,
+      "window_pixel_xy": [
+        396.93253043194636,
+        353.3421805630569
+      ],
+      "candidate_face": 143993,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.47665278953617046,
+      "photo_minus_heightfield_m": -0.00756214873776162
+    },
+    {
+      "xyz": [
+        49.924836770160006,
+        59.03758104761802,
+        0.49104673108579244
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 68,
+          "pixel_xy": [
+            3363.0510864257812,
+            3115.8418579101562
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 11082,
+          "pixel_xy": [
+            994.335205078125,
+            2164.1881103515625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 3028,
+          "pixel_xy": [
+            2871.2010498046875,
+            550.0316162109375
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7381156131474542,
+      "ray_angle_deg": 34.39470996337244,
+      "window_pixel_xy": [
+        404.7681887767212,
+        391.0600339002449
+      ],
+      "candidate_face": 147395,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.4864375099767035,
+      "photo_minus_heightfield_m": 0.004609221109088957
+    },
+    {
+      "xyz": [
+        49.924836770160006,
+        59.03758104761802,
+        0.49104673108579244
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 71,
+          "pixel_xy": [
+            3363.0510864257812,
+            3115.8418579101562
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 11083,
+          "pixel_xy": [
+            994.335205078125,
+            2164.1881103515625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 3033,
+          "pixel_xy": [
+            2871.2010498046875,
+            550.0316162109375
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7381156131474542,
+      "ray_angle_deg": 34.39470996337244,
+      "window_pixel_xy": [
+        404.7681887767212,
+        391.0600339002449
+      ],
+      "candidate_face": 147395,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.4864375099767035,
+      "photo_minus_heightfield_m": 0.004609221109088957
+    },
+    {
+      "xyz": [
+        49.991526541959075,
+        60.74970477319167,
+        0.3886190997011115
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 238,
+          "pixel_xy": [
+            3346.465576171875,
+            2788.0413513183594
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 14782,
+          "pixel_xy": [
+            1017.5239868164062,
+            2492.0673828125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 8944,
+          "pixel_xy": [
+            2882.9476318359375,
+            888.8743286132812
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.8421576056148029,
+      "ray_angle_deg": 34.45531687470542,
+      "window_pixel_xy": [
+        418.18688393446064,
+        46.569733308893774
+      ],
+      "candidate_face": 111698,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.38330404589787226,
+      "photo_minus_heightfield_m": 0.005315053803239267
+    },
+    {
+      "xyz": [
+        50.15721131344467,
+        60.69112978485381,
+        0.3820590250681471
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 240,
+          "pixel_xy": [
+            3378.63623046875,
+            2796.585693359375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 11173,
+          "pixel_xy": [
+            986.0834350585938,
+            2483.8154296875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 3985,
+          "pixel_xy": [
+            2849.8033447265625,
+            880.1117553710938
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.6608884403514935,
+      "ray_angle_deg": 34.37874099685757,
+      "window_pixel_xy": [
+        451.5244315336895,
+        58.355397566996544
+      ],
+      "candidate_face": 112557,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.3816260169968592,
+      "photo_minus_heightfield_m": 0.000433008071287877
+    },
+    {
+      "xyz": [
+        50.044942393290654,
+        59.24583382551158,
+        0.4745043697845875
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 288,
+          "pixel_xy": [
+            3381.9849243164062,
+            3074.0087890625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 3754,
+          "pixel_xy": [
+            976.0281372070312,
+            2206.0521240234375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 3946,
+          "pixel_xy": [
+            2850.8170166015625,
+            593.4267578125
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7289171857668738,
+      "ray_angle_deg": 34.375303585428796,
+      "window_pixel_xy": [
+        428.9347243774246,
+        349.15823626986094
+      ],
+      "candidate_face": 143151,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.469228447839299,
+      "photo_minus_heightfield_m": 0.005275921945288475
+    },
+    {
+      "xyz": [
+        50.04318051607133,
+        59.1982565502867,
+        0.4779068284178655
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 295,
+          "pixel_xy": [
+            3382.284912109375,
+            3083.2047119140625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 11371,
+          "pixel_xy": [
+            974.9950561523438,
+            2196.66455078125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 3181,
+          "pixel_xy": [
+            2850.5848388671875,
+            584.210205078125
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.8326199607134637,
+      "ray_angle_deg": 34.3713940724878,
+      "window_pixel_xy": [
+        428.58021583212394,
+        358.73108986023
+      ],
+      "candidate_face": 144001,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.47157619290502895,
+      "photo_minus_heightfield_m": 0.00633063551283658
+    },
+    {
+      "xyz": [
+        50.04318051607133,
+        59.1982565502867,
+        0.4779068284178655
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 296,
+          "pixel_xy": [
+            3382.284912109375,
+            3083.2047119140625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 11369,
+          "pixel_xy": [
+            974.9950561523438,
+            2196.66455078125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 3182,
+          "pixel_xy": [
+            2850.5848388671875,
+            584.210205078125
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.8326199607134637,
+      "ray_angle_deg": 34.3713940724878,
+      "window_pixel_xy": [
+        428.58021583212394,
+        358.73108986023
+      ],
+      "candidate_face": 144001,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.47157619290502895,
+      "photo_minus_heightfield_m": 0.00633063551283658
+    },
+    {
+      "xyz": [
+        50.02762207203054,
+        58.93109793219039,
+        0.4622101524738924
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 307,
+          "pixel_xy": [
+            3383.046142578125,
+            3132.960205078125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 3772,
+          "pixel_xy": [
+            975.2220458984375,
+            2145.0120849609375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 3176,
+          "pixel_xy": [
+            2849.405029296875,
+            533.155029296875
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.6466406306638948,
+      "ray_angle_deg": 34.29433468052859,
+      "window_pixel_xy": [
+        425.44969053715613,
+        412.4851213674556
+      ],
+      "candidate_face": 149950,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.47449383849401,
+      "photo_minus_heightfield_m": -0.01228368602011759
+    },
+    {
+      "xyz": [
+        50.04739148834403,
+        59.08125885295685,
+        0.4664276202716604
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 330,
+          "pixel_xy": [
+            3384.5706787109375,
+            3104.449951171875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 3817,
+          "pixel_xy": [
+            973.4925537109375,
+            2174.2633056640625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 3173,
+          "pixel_xy": [
+            2847.79052734375,
+            562.0806274414062
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.847476300596772,
+      "ray_angle_deg": 34.327911731286335,
+      "window_pixel_xy": [
+        429.4275084815272,
+        382.27177873732944
+      ],
+      "candidate_face": 146551,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.4710467895274352,
+      "photo_minus_heightfield_m": -0.004619169255774769
+    },
+    {
+      "xyz": [
+        50.07438214444724,
+        59.27920977837038,
+        0.4545868895366192
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 337,
+          "pixel_xy": [
+            3386.153076171875,
+            3066.3524780273438
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 13703,
+          "pixel_xy": [
+            972.4379272460938,
+            2212.64404296875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 4179,
+          "pixel_xy": [
+            2845.376708984375,
+            601.8550415039062
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7815506457475763,
+      "ray_angle_deg": 34.341832772489084,
+      "window_pixel_xy": [
+        434.8583170850725,
+        342.44277989162947
+      ],
+      "candidate_face": 142303,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.46103108030819,
+      "photo_minus_heightfield_m": -0.0064441907715708235
+    },
+    {
+      "xyz": [
+        50.095165435912286,
+        59.31067678027859,
+        0.44862318580843885
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 365,
+          "pixel_xy": [
+            3389.5829467773438,
+            3059.8240356445312
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 3862,
+          "pixel_xy": [
+            969.6369018554688,
+            2219.0389404296875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 3131,
+          "pixel_xy": [
+            2841.792236328125,
+            608.5823974609375
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.647627462551276,
+      "ray_angle_deg": 34.33189348622964,
+      "window_pixel_xy": [
+        439.0401375569163,
+        336.1114168153035
+      ],
+      "candidate_face": 141455,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.4544657340303677,
+      "photo_minus_heightfield_m": -0.005842548221928867
+    },
+    {
+      "xyz": [
+        49.84905068589455,
+        56.31392700713797,
+        0.5876908511297174
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 404,
+          "pixel_xy": [
+            3392.4361572265625,
+            3638.6572265625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 4126,
+          "pixel_xy": [
+            955.9824829101562,
+            1636.028076171875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 4159,
+          "pixel_xy": [
+            2845.6051025390625,
+            10.98375129699707
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.9355937833927105,
+      "ray_angle_deg": 33.60816499778123,
+      "window_pixel_xy": [
+        389.5192182799001,
+        939.0767369602072
+      ],
+      "candidate_face": 205191,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.5945551080020552,
+      "photo_minus_heightfield_m": -0.006864256872337826
+    },
+    {
+      "xyz": [
+        50.184417147556836,
+        59.40979333492025,
+        0.4173608231075745
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 612,
+          "pixel_xy": [
+            3403.7118530273438,
+            3038.5604248046875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 4121,
+          "pixel_xy": [
+            956.7128295898438,
+            2239.095703125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 3092,
+          "pixel_xy": [
+            2825.704833984375,
+            631.4645385742188
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.566854888777477,
+      "ray_angle_deg": 34.27220921336858,
+      "window_pixel_xy": [
+        456.99853625288597,
+        316.1685288464687
+      ],
+      "candidate_face": 139758,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.43422373573518097,
+      "photo_minus_heightfield_m": -0.016862912627606474
+    },
+    {
+      "xyz": [
+        50.184417147556836,
+        59.40979333492025,
+        0.4173608231075745
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 613,
+          "pixel_xy": [
+            3403.7118530273438,
+            3038.5604248046875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 4123,
+          "pixel_xy": [
+            956.7128295898438,
+            2239.095703125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 3091,
+          "pixel_xy": [
+            2825.704833984375,
+            631.4645385742188
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.566854888777477,
+      "ray_angle_deg": 34.27220921336858,
+      "window_pixel_xy": [
+        456.99853625288597,
+        316.1685288464687
+      ],
+      "candidate_face": 139758,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.43422373573518097,
+      "photo_minus_heightfield_m": -0.016862912627606474
+    },
+    {
+      "xyz": [
+        50.17933678410839,
+        59.34404121910142,
+        0.4317854010260755
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 644,
+          "pixel_xy": [
+            3404.4041137695312,
+            3051.4635620117188
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 4149,
+          "pixel_xy": [
+            955.3599243164062,
+            2226.410400390625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 4999,
+          "pixel_xy": [
+            2826.0169677734375,
+            617.6112670898438
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.621256698482399,
+      "ray_angle_deg": 34.28382562231254,
+      "window_pixel_xy": [
+        455.9763128108425,
+        329.3982773034113
+      ],
+      "candidate_face": 141458,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.4360240812924475,
+      "photo_minus_heightfield_m": -0.00423868026637203
+    },
+    {
+      "xyz": [
+        49.83411635413024,
+        59.58000005941613,
+        0.468398064389902
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 646,
+          "pixel_xy": [
+            3337.0780029296875,
+            3013.8613891601562
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 3182,
+          "pixel_xy": [
+            1022.44482421875,
+            2266.917236328125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 3423,
+          "pixel_xy": [
+            2896.720458984375,
+            655.4893798828125
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.5979545960426762,
+      "ray_angle_deg": 34.49770403329832,
+      "window_pixel_xy": [
+        386.51427104512914,
+        281.92184160802935
+      ],
+      "candidate_face": 136340,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.4689550870733285,
+      "photo_minus_heightfield_m": -0.0005570226834265002
+    },
+    {
+      "xyz": [
+        50.200171258447206,
+        59.416762523148584,
+        0.41699880483668617
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 690,
+          "pixel_xy": [
+            3406.759765625,
+            3036.8526000976562
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 4180,
+          "pixel_xy": [
+            954.0067138671875,
+            2240.72802734375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 3078,
+          "pixel_xy": [
+            2822.7996826171875,
+            632.86669921875
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.5010771482852839,
+      "ray_angle_deg": 34.26738027190086,
+      "window_pixel_xy": [
+        460.16843182327284,
+        314.7662833485083
+      ],
+      "candidate_face": 139759,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.431794961724815,
+      "photo_minus_heightfield_m": -0.014796156888128853
+    },
+    {
+      "xyz": [
+        50.15523913639462,
+        58.593384088799944,
+        0.4666377699567063
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 769,
+          "pixel_xy": [
+            3412.3585815429688,
+            3194.9907836914062
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 13706,
+          "pixel_xy": [
+            944.9000854492188,
+            2082.10546875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 5361,
+          "pixel_xy": [
+            2819.619873046875,
+            469.3065185546875
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.6600977020458697,
+      "ray_angle_deg": 34.177993854726985,
+      "window_pixel_xy": [
+        451.1276084206329,
+        480.43531773747964
+      ],
+      "candidate_face": 156757,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.47320985199911547,
+      "photo_minus_heightfield_m": -0.006572082042409166
+    },
+    {
+      "xyz": [
+        50.215996041292065,
+        58.87824606914381,
+        0.4286819983808712
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 859,
+          "pixel_xy": [
+            3418.35400390625,
+            3138.499755859375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 12046,
+          "pixel_xy": [
+            941.7487182617188,
+            2138.211181640625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 5818,
+          "pixel_xy": [
+            2811.3902587890625,
+            527.6876220703125
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 1.0805514162624161,
+      "ray_angle_deg": 34.170355796961886,
+      "window_pixel_xy": [
+        463.3525473356276,
+        423.1192560217496
+      ],
+      "candidate_face": 150810,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.45706382441705,
+      "photo_minus_heightfield_m": -0.028381826036178837
+    },
+    {
+      "xyz": [
+        50.37175605785363,
+        60.554207135896014,
+        0.34004102589618557
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 864,
+          "pixel_xy": [
+            3419.2003173828125,
+            2817.4639587402344
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 4438,
+          "pixel_xy": [
+            945.9956665039062,
+            2459.560546875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 3014,
+          "pixel_xy": [
+            2806.2314453125,
+            859.615478515625
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.6369427922465233,
+      "ray_angle_deg": 34.22153857860497,
+      "window_pixel_xy": [
+        494.6931281157995,
+        85.90511482438524
+      ],
+      "candidate_face": 115118,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.3413217966123714,
+      "photo_minus_heightfield_m": -0.0012807707161858195
+    },
+    {
+      "xyz": [
+        50.38841134716551,
+        60.689135025453304,
+        0.3282913229513051
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 870,
+          "pixel_xy": [
+            3419.93408203125,
+            2791.4608764648438
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 4425,
+          "pixel_xy": [
+            946.052734375,
+            2485.321533203125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 6202,
+          "pixel_xy": [
+            2804.9443359375,
+            886.3841552734375
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.6418694315094239,
+      "ray_angle_deg": 34.20421201713128,
+      "window_pixel_xy": [
+        498.04435041578836,
+        58.75675605790275
+      ],
+      "candidate_face": 112568,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.33626785982567625,
+      "photo_minus_heightfield_m": -0.007976536874371165
+    },
+    {
+      "xyz": [
+        50.41720852118844,
+        60.85490199271507,
+        0.320711615038101
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 928,
+          "pixel_xy": [
+            3422.4879150390625,
+            2759.76318359375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 12674,
+          "pixel_xy": [
+            943.7258911132812,
+            2517.082763671875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 6363,
+          "pixel_xy": [
+            2801.8822021484375,
+            919.2376708984375
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.716870139597548,
+      "ray_angle_deg": 34.18713281969577,
+      "window_pixel_xy": [
+        503.8386497345564,
+        25.403376511807437
+      ],
+      "candidate_face": 109170,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.3306178789752636,
+      "photo_minus_heightfield_m": -0.009906263937162652
+    },
+    {
+      "xyz": [
+        49.894823103248555,
+        60.64154400641999,
+        0.3926073253153153
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 938,
+          "pixel_xy": [
+            3330.0950927734375,
+            2809.922149658203
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 3003,
+          "pixel_xy": [
+            1034.3458251953125,
+            2470.378662109375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 5402,
+          "pixel_xy": [
+            2899.690673828125,
+            865.9059448242188
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7697063237551344,
+      "ray_angle_deg": 34.49031953755488,
+      "window_pixel_xy": [
+        398.72911807784476,
+        68.33237493430534
+      ],
+      "candidate_face": 113394,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.3874944670597839,
+      "photo_minus_heightfield_m": 0.005112858255531372
+    },
+    {
+      "xyz": [
+        50.40036230339603,
+        60.55115813565012,
+        0.3354635605148092
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 960,
+          "pixel_xy": [
+            3424.4098510742188,
+            2817.420440673828
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 13823,
+          "pixel_xy": [
+            940.7769165039062,
+            2459.208740234375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 6495,
+          "pixel_xy": [
+            2800.71728515625,
+            859.798583984375
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.6759524580351562,
+      "ray_angle_deg": 34.202793288518194,
+      "window_pixel_xy": [
+        500.4490105982404,
+        86.5185932594577
+      ],
+      "candidate_face": 115119,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.3397096734766663,
+      "photo_minus_heightfield_m": -0.004246112961857118
+    },
+    {
+      "xyz": [
+        50.40012273921431,
+        60.52421167476898,
+        0.3328939623350954
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 991,
+          "pixel_xy": [
+            3424.7913818359375,
+            2822.408447265625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 4588,
+          "pixel_xy": [
+            940.6738891601562,
+            2454.015380859375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 2983,
+          "pixel_xy": [
+            2800.3961181640625,
+            854.7763061523438
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.5567552259155537,
+      "ray_angle_deg": 34.19735558470917,
+      "window_pixel_xy": [
+        500.4008077151884,
+        91.94039441318091
+      ],
+      "candidate_face": 115969,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.3408115617237176,
+      "photo_minus_heightfield_m": -0.007917599388622243
+    },
+    {
+      "xyz": [
+        50.42374215005167,
+        60.53835265946201,
+        0.32909387879885715
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 1054,
+          "pixel_xy": [
+            3428.90283203125,
+            2819.4119262695312
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 4656,
+          "pixel_xy": [
+            936.7792358398438,
+            2457.060546875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 2957,
+          "pixel_xy": [
+            2796.0164794921875,
+            858.140625
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.44305193230816015,
+      "ray_angle_deg": 34.182839594083,
+      "window_pixel_xy": [
+        505.15328573205625,
+        89.09513732580308
+      ],
+      "candidate_face": 115970,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.34059954079013804,
+      "photo_minus_heightfield_m": -0.011505661991280891
+    },
+    {
+      "xyz": [
+        50.4508745781312,
+        60.7863353847503,
+        0.31923377068874886
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 1062,
+          "pixel_xy": [
+            3429.7902221679688,
+            2771.8524475097656
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 4674,
+          "pixel_xy": [
+            936.6079711914062,
+            2504.7490234375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 6882,
+          "pixel_xy": [
+            2794.1290283203125,
+            906.1757202148438
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.8276786172655501,
+      "ray_angle_deg": 34.16854833123109,
+      "window_pixel_xy": [
+        510.61262037304186,
+        39.19941889553229
+      ],
+      "candidate_face": 110872,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.331348754323659,
+      "photo_minus_heightfield_m": -0.012114983634910148
+    },
+    {
+      "xyz": [
+        49.67218883073461,
+        58.64655440486407,
+        0.515637291955658
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 1328,
+          "pixel_xy": [
+            3321.9910278320312,
+            3194.5171508789062
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 2989,
+          "pixel_xy": [
+            1034.73388671875,
+            2085.150390625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 5293,
+          "pixel_xy": [
+            2914.48291015625,
+            468.0943298339844
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.8612089295897042,
+      "ray_angle_deg": 34.408483657142206,
+      "window_pixel_xy": [
+        353.93272193954544,
+        469.7371083494618
+      ],
+      "candidate_face": 155883,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.5204752197573125,
+      "photo_minus_heightfield_m": -0.004837927801654485
+    },
+    {
+      "xyz": [
+        50.36350945184967,
+        58.957466315759824,
+        0.468717116668504
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 1340,
+          "pixel_xy": [
+            3446.333251953125,
+            3123.92919921875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 5207,
+          "pixel_xy": [
+            911.0704345703125,
+            2156.0087890625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 2883,
+          "pixel_xy": [
+            2784.4088134765625,
+            542.8304443359375
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7209634043130648,
+      "ray_angle_deg": 34.19714518216744,
+      "window_pixel_xy": [
+        493.03382281564336,
+        407.179633125128
+      ],
+      "candidate_face": 149117,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.47620005704260115,
+      "photo_minus_heightfield_m": -0.007482940374097136
+    },
+    {
+      "xyz": [
+        50.42967337424902,
+        59.15400151678551,
+        0.46587970246526617
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 1494,
+          "pixel_xy": [
+            3455.6965942382812,
+            3085.765869140625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 11271,
+          "pixel_xy": [
+            901.4247436523438,
+            2194.431884765625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 12056,
+          "pixel_xy": [
+            2774.853271484375,
+            582.5200805664062
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.39110980462094713,
+      "ray_angle_deg": 34.20940711745993,
+      "window_pixel_xy": [
+        506.3467114503437,
+        367.6354870365976
+      ],
+      "candidate_face": 144871,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.47848599698583844,
+      "photo_minus_heightfield_m": -0.01260629452057227
+    },
+    {
+      "xyz": [
+        50.39823237831258,
+        58.75888810972451,
+        0.4898070073345264
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 1503,
+          "pixel_xy": [
+            3456.504150390625,
+            3161.9222412109375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 11165,
+          "pixel_xy": [
+            898.9204711914062,
+            2118.1151123046875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 2804,
+          "pixel_xy": [
+            2775.0513916015625,
+            503.6017150878906
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.5149050365155755,
+      "ray_angle_deg": 34.17177792198209,
+      "window_pixel_xy": [
+        500.02044688920796,
+        447.1348447823693
+      ],
+      "candidate_face": 153369,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.49896285261653406,
+      "photo_minus_heightfield_m": -0.009155845282007635
+    },
+    {
+      "xyz": [
+        50.41170372650795,
+        58.871685259326206,
+        0.4801054529162266
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 1513,
+          "pixel_xy": [
+            3457.0552978515625,
+            3139.77197265625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 5467,
+          "pixel_xy": [
+            899.2352294921875,
+            2140.155029296875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 2791,
+          "pixel_xy": [
+            2773.9378662109375,
+            526.0680541992188
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7289657348853018,
+      "ray_angle_deg": 34.17824149953111,
+      "window_pixel_xy": [
+        502.731026190937,
+        424.43933315424874
+      ],
+      "candidate_face": 150820,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.49502331973496716,
+      "photo_minus_heightfield_m": -0.014917866818740577
+    },
+    {
+      "xyz": [
+        49.59411644984113,
+        58.17120135145886,
+        0.5389885096721391
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 1617,
+          "pixel_xy": [
+            3314.97607421875,
+            3287.0726318359375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 13231,
+          "pixel_xy": [
+            1039.8531494140625,
+            1991.9722900390625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 14736,
+          "pixel_xy": [
+            2922.9609375,
+            373.0806884765625
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7320327214269916,
+      "ray_angle_deg": 34.32371825679006,
+      "window_pixel_xy": [
+        338.2237241148978,
+        565.3811987476001
+      ],
+      "candidate_face": 166079,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.5459276628461175,
+      "photo_minus_heightfield_m": -0.0069391531739784185
+    },
+    {
+      "xyz": [
+        49.65690416315179,
+        59.3767060027744,
+        0.4819127502689927
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 1927,
+          "pixel_xy": [
+            3306.9750366210938,
+            3055.1983642578125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 10218,
+          "pixel_xy": [
+            1051.9404296875,
+            2225.051513671875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 9961,
+          "pixel_xy": [
+            2928.1939697265625,
+            612.368408203125
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.8385234317101816,
+      "ray_angle_deg": 34.5344155106798,
+      "window_pixel_xy": [
+        350.8572833866674,
+        322.8259127188685
+      ],
+      "candidate_face": 140582,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.47012177839568053,
+      "photo_minus_heightfield_m": 0.011790971873312184
+    },
+    {
+      "xyz": [
+        50.55379759668409,
+        59.10933137694874,
+        0.5487600153305585
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 1929,
+          "pixel_xy": [
+            3483.0846557617188,
+            3096.780029296875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 6375,
+          "pixel_xy": [
+            869.74560546875,
+            2189.008056640625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 9808,
+          "pixel_xy": [
+            2750.3001708984375,
+            569.6622924804688
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.6265014366914435,
+      "ray_angle_deg": 34.27851270619679,
+      "window_pixel_xy": [
+        531.3218321956156,
+        376.6234064573764
+      ],
+      "candidate_face": 146576,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.5803239531165417,
+      "photo_minus_heightfield_m": -0.03156393778598321
+    },
+    {
+      "xyz": [
+        49.42486337371756,
+        58.44747817602529,
+        0.519064122559931
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 3325,
+          "pixel_xy": [
+            3278.283447265625,
+            3236.2559814453125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 14641,
+          "pixel_xy": [
+            1078.8563232421875,
+            2042.92333984375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 5886,
+          "pixel_xy": [
+            2959.5345458984375,
+            425.6101379394531
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.512104073911224,
+      "ray_angle_deg": 34.419499849095914,
+      "window_pixel_xy": [
+        304.16819547902196,
+        509.79252541271126
+      ],
+      "candidate_face": 160120,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.5284669264699997,
+      "photo_minus_heightfield_m": -0.009402803910068758
+    },
+    {
+      "xyz": [
+        49.36686085366113,
+        58.3333773678779,
+        0.50247202921087
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 3873,
+          "pixel_xy": [
+            3267.7374267578125,
+            3258.010009765625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 1829,
+          "pixel_xy": [
+            1089.0943603515625,
+            2020.01611328125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 2875,
+          "pixel_xy": [
+            2968.3746337890625,
+            404.14691162109375
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 1.1027912715355885,
+      "ray_angle_deg": 34.3728263244468,
+      "window_pixel_xy": [
+        292.49746825391776,
+        532.7503415765968
+      ],
+      "candidate_face": 162667,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.5276577626662181,
+      "photo_minus_heightfield_m": -0.025185733455348136
+    },
+    {
+      "xyz": [
+        49.31413136943834,
+        58.299479257077216,
+        0.5121982507725829
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 4183,
+          "pixel_xy": [
+            3258.5870361328125,
+            3265.7891235351562
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 9183,
+          "pixel_xy": [
+            1097.9600830078125,
+            2012.6868896484375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 2584,
+          "pixel_xy": [
+            2978.2584228515625,
+            395.98577880859375
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 1.0752847090412607,
+      "ray_angle_deg": 34.38865060184497,
+      "window_pixel_xy": [
+        281.8877322222397,
+        539.5708593357849
+      ],
+      "candidate_face": 163514,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.5330653901393604,
+      "photo_minus_heightfield_m": -0.020867139366777532
+    },
+    {
+      "xyz": [
+        52.25600743791535,
+        58.89235442838097,
+        0.6555871604502009
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 7174,
+          "pixel_xy": [
+            3815.391845703125,
+            3119.4470825195312
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 7468,
+          "pixel_xy": [
+            526.942138671875,
+            2175.2401123046875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 306,
+          "pixel_xy": [
+            2415.0819091796875,
+            546.4749145507812
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.60897969893035,
+      "ray_angle_deg": 33.60158203612387,
+      "window_pixel_xy": [
+        873.8246530462056,
+        420.2805633265307
+      ],
+      "candidate_face": 150912,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.6677339136760784,
+      "photo_minus_heightfield_m": -0.012146753225877438
+    },
+    {
+      "xyz": [
+        52.21838350693766,
+        58.446777344054446,
+        0.6890718359844875
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 7207,
+          "pixel_xy": [
+            3816.8924560546875,
+            3206.795654296875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 7697,
+          "pixel_xy": [
+            523.1029663085938,
+            2088.1346435546875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 304,
+          "pixel_xy": [
+            2415.4248657226562,
+            456.4190368652344
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.38187769773101415,
+      "ray_angle_deg": 33.59029076711617,
+      "window_pixel_xy": [
+        866.2543158344997,
+        509.9335373859976
+      ],
+      "candidate_face": 160260,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.6957639309872571,
+      "photo_minus_heightfield_m": -0.006692095002769571
+    },
+    {
+      "xyz": [
+        52.38573980589641,
+        60.0874539156874,
+        0.5865536846799797
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 7223,
+          "pixel_xy": [
+            3818.191650390625,
+            2887.1150817871094
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 14272,
+          "pixel_xy": [
+            528.7144775390625,
+            2407.341064453125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 11045,
+          "pixel_xy": [
+            2409.1669311523438,
+            786.5807495117188
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.10971338043715513,
+      "ray_angle_deg": 33.545755853110045,
+      "window_pixel_xy": [
+        899.928192630221,
+        179.81886341800782
+      ],
+      "candidate_face": 125418,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.5965896098919734,
+      "photo_minus_heightfield_m": -0.010035925211993701
+    },
+    {
+      "xyz": [
+        52.2043791851937,
+        58.16541595387564,
+        0.705649571617392
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 7245,
+          "pixel_xy": [
+            3819.2891845703125,
+            3261.3841552734375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 7617,
+          "pixel_xy": [
+            519.3712158203125,
+            2033.2559814453125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 315,
+          "pixel_xy": [
+            2413.518310546875,
+            399.45086669921875
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7576289553402226,
+      "ray_angle_deg": 33.56157797984,
+      "window_pixel_xy": [
+        863.4364965658824,
+        566.5452578686163
+      ],
+      "candidate_face": 166209,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.7113050473542464,
+      "photo_minus_heightfield_m": -0.005655475736854432
+    },
+    {
+      "xyz": [
+        52.27767754203433,
+        58.82892811848365,
+        0.6572328529132705
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 7280,
+          "pixel_xy": [
+            3820.5870361328125,
+            3131.1392822265625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 7655,
+          "pixel_xy": [
+            521.5857543945312,
+            2163.3311767578125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 338,
+          "pixel_xy": [
+            2409.8020629882812,
+            534.0868530273438
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.8300414435540006,
+      "ray_angle_deg": 33.58208522607963,
+      "window_pixel_xy": [
+        878.1849096899932,
+        433.04234469709627
+      ],
+      "candidate_face": 152612,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.6715723190470713,
+      "photo_minus_heightfield_m": -0.014339466133800771
+    },
+    {
+      "xyz": [
+        52.29253453785827,
+        58.563810201187415,
+        0.6717879813065932
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 7516,
+          "pixel_xy": [
+            3828.2347412109375,
+            3182.123291015625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 14505,
+          "pixel_xy": [
+            512.1248168945312,
+            2111.4842529296875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 362,
+          "pixel_xy": [
+            2403.2607421875,
+            481.987548828125
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.5295078274723963,
+      "ray_angle_deg": 33.54889569904139,
+      "window_pixel_xy": [
+        881.1742961106211,
+        486.38577404635726
+      ],
+      "candidate_face": 157714,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.6826150126901477,
+      "photo_minus_heightfield_m": -0.010827031383554453
+    },
+    {
+      "xyz": [
+        52.26249516002368,
+        58.22041075083108,
+        0.7025608030303097
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 7548,
+          "pixel_xy": [
+            3829.4769287109375,
+            3249.9099731445312
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 7201,
+          "pixel_xy": [
+            509.2866516113281,
+            2044.791259765625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 9834,
+          "pixel_xy": [
+            2403.1555786132812,
+            411.530517578125
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.5913113937253606,
+      "ray_angle_deg": 33.539191364730875,
+      "window_pixel_xy": [
+        875.130052102566,
+        555.4799510910088
+      ],
+      "candidate_face": 165362,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.70251848192387,
+      "photo_minus_heightfield_m": 4.2321106439646705e-05
+    },
+    {
+      "xyz": [
+        52.168090249036155,
+        56.90493845426159,
+        0.7723765982653014
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 7681,
+          "pixel_xy": [
+            3834.8570556640625,
+            3507.900634765625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 6660,
+          "pixel_xy": [
+            498.0693054199219,
+            1786.691650390625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 9236,
+          "pixel_xy": [
+            2400.1504516601562,
+            145.88955688476562
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7676525639508813,
+      "ray_angle_deg": 33.31970831625768,
+      "window_pixel_xy": [
+        856.1347745937092,
+        820.1614343124638
+      ],
+      "candidate_face": 193407,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.7731075107610809,
+      "photo_minus_heightfield_m": -0.000730912495779501
+    },
+    {
+      "xyz": [
+        52.18140817972264,
+        56.65395754916767,
+        0.7729449308452243
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 7819,
+          "pixel_xy": [
+            3841.125,
+            3555.1063232421875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 6401,
+          "pixel_xy": [
+            491.155517578125,
+            1737.680908203125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 401,
+          "pixel_xy": [
+            2393.5864868164062,
+            96.0606918334961
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 1.338418326994925,
+      "ray_angle_deg": 33.2282700858711,
+      "window_pixel_xy": [
+        858.8144846491159,
+        870.660405784547
+      ],
+      "candidate_face": 198508,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.795018980425271,
+      "photo_minus_heightfield_m": -0.022074049580046662
+    },
+    {
+      "xyz": [
+        52.20283796866859,
+        56.58222327169274,
+        0.7713015782752993
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 7940,
+          "pixel_xy": [
+            3846.25634765625,
+            3568.3499755859375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 6218,
+          "pixel_xy": [
+            485.7651062011719,
+            1723.769287109375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 14078,
+          "pixel_xy": [
+            2388.5140380859375,
+            82.62732696533203
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 1.1577890073651063,
+      "ray_angle_deg": 33.19086057699275,
+      "window_pixel_xy": [
+        863.1263873132921,
+        885.0938035936924
+      ],
+      "candidate_face": 200209,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 5.468299980329796,
+      "photo_minus_heightfield_m": -4.696998402054497
+    },
+    {
+      "xyz": [
+        52.38189716395274,
+        58.43927154756059,
+        0.6691053280436554
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 7958,
+          "pixel_xy": [
+            3846.9898681640625,
+            3204.3695678710938
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 9520,
+          "pixel_xy": [
+            493.48248291015625,
+            2089.2181396484375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 5321,
+          "pixel_xy": [
+            2383.4368896484375,
+            458.6544189453125
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.815521746614201,
+      "ray_angle_deg": 33.47367751997405,
+      "window_pixel_xy": [
+        899.1550119829008,
+        511.4437517785118
+      ],
+      "candidate_face": 160269,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.6801272554937512,
+      "photo_minus_heightfield_m": -0.011021927450095781
+    },
+    {
+      "xyz": [
+        52.55534982317848,
+        60.166553375749096,
+        0.5592243057116001
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 7972,
+          "pixel_xy": [
+            3847.944580078125,
+            2868.468719482422
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 6763,
+          "pixel_xy": [
+            500.9660339355469,
+            2425.330810546875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 472,
+          "pixel_xy": [
+            2377.3248291015625,
+            805.5270385742188
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.9611801111527506,
+      "ray_angle_deg": 33.40752908781821,
+      "window_pixel_xy": [
+        934.0555416623865,
+        163.9035436322447
+      ],
+      "candidate_face": 123727,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.5733544244471157,
+      "photo_minus_heightfield_m": -0.014130118735515618
+    },
+    {
+      "xyz": [
+        52.221834103931016,
+        56.66336013709666,
+        0.7704156553758813
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 7984,
+          "pixel_xy": [
+            3848.6751708984375,
+            3552.7855224609375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 6135,
+          "pixel_xy": [
+            483.6586608886719,
+            1740.1456298828125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 435,
+          "pixel_xy": [
+            2385.9598999023438,
+            99.1092300415039
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.9998867025393974,
+      "ray_angle_deg": 33.20969018778084,
+      "window_pixel_xy": [
+        866.9486128454337,
+        868.7685446290234
+      ],
+      "candidate_face": 198510,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.8008861935751247,
+      "photo_minus_heightfield_m": -0.03047053819924339
+    },
+    {
+      "xyz": [
+        52.60351852127226,
+        60.62605587841643,
+        0.5610747944357226
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 8006,
+          "pixel_xy": [
+            3850.253662109375,
+            2780.7210693359375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 6688,
+          "pixel_xy": [
+            498.6496887207031,
+            2514.3486328125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 487,
+          "pixel_xy": [
+            2375.3157958984375,
+            895.9222412109375
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.34393651054128044,
+      "ray_angle_deg": 33.381209325700375,
+      "window_pixel_xy": [
+        943.7475987598082,
+        71.44868589472935
+      ],
+      "candidate_face": 114378,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.5678329423498556,
+      "photo_minus_heightfield_m": -0.006758147914132984
+    },
+    {
+      "xyz": [
+        52.40676533905806,
+        58.49673361386984,
+        0.6530443861061689
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 8010,
+          "pixel_xy": [
+            3850.2738037109375,
+            3192.5641479492188
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 12924,
+          "pixel_xy": [
+            492.13037109375,
+            2101.429443359375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 4327,
+          "pixel_xy": [
+            2379.2633666992188,
+            471.1838684082031
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 1.3939655283450207,
+      "ray_angle_deg": 33.44865574448575,
+      "window_pixel_xy": [
+        904.1587547255767,
+        499.8820146006983
+      ],
+      "candidate_face": 159419,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.6760037550626915,
+      "photo_minus_heightfield_m": -0.02295936895652262
+    },
+    {
+      "xyz": [
+        52.24524587666032,
+        56.83127606499813,
+        0.7726813704049107
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 8033,
+          "pixel_xy": [
+            3850.7640380859375,
+            3520.2125244140625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 6086,
+          "pixel_xy": [
+            481.6827392578125,
+            1773.3211669921875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 454,
+          "pixel_xy": [
+            2383.8947143554688,
+            132.0687713623047
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 1.203839534905642,
+      "ray_angle_deg": 33.259515933223994,
+      "window_pixel_xy": [
+        871.6593118493474,
+        834.9827805586756
+      ],
+      "candidate_face": 194261,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.7758056709665596,
+      "photo_minus_heightfield_m": -0.0031243005616489183
+    },
+    {
+      "xyz": [
+        52.26080834583796,
+        56.793628965648985,
+        0.7722862252114275
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 8153,
+          "pixel_xy": [
+            3854.47314453125,
+            3527.2291259765625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 15197,
+          "pixel_xy": [
+            478.1380310058594,
+            1766.213623046875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 12568,
+          "pixel_xy": [
+            2380.3680419921875,
+            125.00511932373047
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 1.11458545074606,
+      "ray_angle_deg": 33.23900905181314,
+      "window_pixel_xy": [
+        874.7906470527996,
+        842.5576189526146
+      ],
+      "candidate_face": 195113,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.7805328738437921,
+      "photo_minus_heightfield_m": -0.008246648632364573
+    },
+    {
+      "xyz": [
+        52.28872457989545,
+        56.83972287429092,
+        0.7667318640836264
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 8253,
+          "pixel_xy": [
+            3858.6390380859375,
+            3517.5927734375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 10739,
+          "pixel_xy": [
+            474.1999206542969,
+            1775.9581298828125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 10438,
+          "pixel_xy": [
+            2375.38134765625,
+            134.81411743164062
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 1.4360467389945688,
+      "ray_angle_deg": 33.2338437031576,
+      "window_pixel_xy": [
+        880.4076918353967,
+        833.2832281163501
+      ],
+      "candidate_face": 194263,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.7804994978468622,
+      "photo_minus_heightfield_m": -0.013767633763235865
+    },
+    {
+      "xyz": [
+        52.480233214217876,
+        58.52596939179333,
+        0.6637432291090118
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 8463,
+          "pixel_xy": [
+            3864.2528076171875,
+            3186.443603515625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 10620,
+          "pixel_xy": [
+            476.5381164550781,
+            2107.686767578125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 3552,
+          "pixel_xy": [
+            2365.6613159179688,
+            477.7972717285156
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.5866397253019257,
+      "ray_angle_deg": 33.428686503694145,
+      "window_pixel_xy": [
+        918.9412767533686,
+        493.9995882259427
+      ],
+      "candidate_face": 158573,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.6830901988235523,
+      "photo_minus_heightfield_m": -0.01934696971454042
+    },
+    {
+      "xyz": [
+        47.9696159150151,
+        58.977199283147904,
+        0.29825664330582774
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 8608,
+          "pixel_xy": [
+            2992.6791381835938,
+            3143.7319946289062
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 13964,
+          "pixel_xy": [
+            1382.307373046875,
+            2120.2176513671875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 14119,
+          "pixel_xy": [
+            3244.2633056640625,
+            521.0787353515625
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 1.242860084105729,
+      "ray_angle_deg": 34.468419299115034,
+      "window_pixel_xy": [
+        11.356846633963869,
+        403.2092331129679
+      ],
+      "candidate_face": 148997,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.31262016363260386,
+      "photo_minus_heightfield_m": -0.014363520326776125
+    },
+    {
+      "xyz": [
+        52.71803086868922,
+        59.644613911649245,
+        0.6357061015694322
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 9007,
+          "pixel_xy": [
+            3891.17578125,
+            2968.5137939453125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 11966,
+          "pixel_xy": [
+            452.1316223144531,
+            2328.049072265625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 4636,
+          "pixel_xy": [
+            2336.9359741210938,
+            702.0613403320312
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.45442240507382253,
+      "ray_angle_deg": 33.39040434077475,
+      "window_pixel_xy": [
+        966.7887074702521,
+        268.9211192486764
+      ],
+      "candidate_face": 134785,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 2.1498543530558325,
+      "photo_minus_heightfield_m": -1.5141482514864002
+    },
+    {
+      "xyz": [
+        54.955127371169255,
+        60.55087320231889,
+        0.8048336310546852
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 9107,
+          "pixel_xy": [
+            4316.832275390625,
+            2769.7478942871094
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 499,
+          "pixel_xy": [
+            11.345152854919434,
+            2543.20947265625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 2184,
+          "pixel_xy": [
+            1908.5271911621094,
+            905.0789794921875
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 1.1592221949647288,
+      "ray_angle_deg": 32.00286274227935,
+      "window_pixel_xy": [
+        1416.9164438038497,
+        86.57592370845668
+      ],
+      "candidate_face": 115347,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.806130240336315,
+      "photo_minus_heightfield_m": -0.0012966092816297792
+    },
+    {
+      "xyz": [
+        54.79980238809032,
+        59.2792545385825,
+        0.8669546732581798
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 9201,
+          "pixel_xy": [
+            4311.11962890625,
+            3019.1688232421875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 14351,
+          "pixel_xy": [
+            11.93045425415039,
+            2293.6396484375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 2151,
+          "pixel_xy": [
+            1916.6853332519531,
+            647.9794921875
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 1.4795406714232673,
+      "ray_angle_deg": 32.24117869314917,
+      "window_pixel_xy": [
+        1385.6633963964705,
+        342.4337738326685
+      ],
+      "candidate_face": 142539,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.8426371593556825,
+      "photo_minus_heightfield_m": 0.024317513902497256
+    },
+    {
+      "xyz": [
+        54.75873055605557,
+        60.02052527167347,
+        0.7748532390827922
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 9566,
+          "pixel_xy": [
+            4284.73779296875,
+            2873.3329467773438
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 10192,
+          "pixel_xy": [
+            44.94658660888672,
+            2436.200439453125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 2101,
+          "pixel_xy": [
+            1939.6808776855469,
+            799.2626342773438
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 1.0510508613314438,
+      "ray_angle_deg": 32.155146670213256,
+      "window_pixel_xy": [
+        1377.3993046387077,
+        193.2853368121905
+      ],
+      "candidate_face": 127236,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.7888839207508495,
+      "photo_minus_heightfield_m": -0.01403068166805721
+    },
+    {
+      "xyz": [
+        48.298350240888304,
+        60.55288629342657,
+        0.186440138679585
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 9980,
+          "pixel_xy": [
+            3028.3016052246094,
+            2840.5943908691406
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 12093,
+          "pixel_xy": [
+            1351.7509765625,
+            2423.50146484375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 4202,
+          "pixel_xy": [
+            3201.251220703125,
+            835.6256713867188
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.9577408755267756,
+      "ray_angle_deg": 34.583714841313025,
+      "window_pixel_xy": [
+        77.50170796385646,
+        86.17087685778642
+      ],
+      "candidate_face": 115015,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.20794243583473127,
+      "photo_minus_heightfield_m": -0.02150229715514626
+    },
+    {
+      "xyz": [
+        49.96977250249355,
+        59.10302792076643,
+        0.47498612656946054
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 13414,
+          "pixel_xy": [
+            3369.897216796875,
+            3102.03955078125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 13449,
+          "pixel_xy": [
+            988.0709228515625,
+            2177.37548828125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 10437,
+          "pixel_xy": [
+            2863.2156982421875,
+            564.5648193359375
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7469387010020782,
+      "ray_angle_deg": 34.370595713786344,
+      "window_pixel_xy": [
+        413.809738592965,
+        377.89170226436545
+      ],
+      "candidate_face": 146547,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.48318095890883506,
+      "photo_minus_heightfield_m": -0.008194832339374514
+    },
+    {
+      "xyz": [
+        50.18845375611673,
+        60.577452173680044,
+        0.3770994245405551
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 13840,
+          "pixel_xy": [
+            3385.7410888671875,
+            2817.319091796875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 13490,
+          "pixel_xy": [
+            978.2400512695312,
+            2462.08154296875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 12228,
+          "pixel_xy": [
+            2842.1806640625,
+            859.337158203125
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.5993451353044941,
+      "ray_angle_deg": 34.352180715757,
+      "window_pixel_xy": [
+        457.8107450562784,
+        81.2280638335269
+      ],
+      "candidate_face": 115108,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.3813392966878155,
+      "photo_minus_heightfield_m": -0.004239872147260404
+    },
+    {
+      "xyz": [
+        50.644872923027286,
+        60.20824675417137,
+        0.44429383489821545
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 14049,
+          "pixel_xy": [
+            3479.5711669921875,
+            2882.84716796875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 10234,
+          "pixel_xy": [
+            879.1243286132812,
+            2400.02392578125
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 10580,
+          "pixel_xy": [
+            2748.932373046875,
+            791.142822265625
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.6597203532397017,
+      "ray_angle_deg": 34.239944716458744,
+      "window_pixel_xy": [
+        549.6471616799754,
+        155.51456770200093
+      ],
+      "candidate_face": 122781,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 1.9840167821848094,
+      "photo_minus_heightfield_m": -1.5397229472865939
+    },
+    {
+      "xyz": [
+        50.32051655771925,
+        60.47254273926438,
+        0.3501634842449408
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 733,
+          "pixel_xy": [
+            3410.9462890625,
+            2833.698974609375
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 5621,
+          "pixel_xy": [
+            2814.9188232421875,
+            842.4827270507812
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 15356,
+          "pixel_xy": [
+            953.3955688476562,
+            2443.26513671875
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.9346747684951273,
+      "ray_angle_deg": 34.25210402374001,
+      "window_pixel_xy": [
+        484.38319281749864,
+        102.33651639928576
+      ],
+      "candidate_face": 116815,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.36301548511772863,
+      "photo_minus_heightfield_m": -0.012852000872787817
+    },
+    {
+      "xyz": [
+        49.72748602654276,
+        59.41963111699069,
+        0.47373928913112556
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 1430,
+          "pixel_xy": [
+            3319.4000244140625,
+            3045.6292114257812
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 421,
+          "pixel_xy": [
+            2914.761962890625,
+            621.9631958007812
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 2922,
+          "pixel_xy": [
+            1040.023193359375,
+            2234.638916015625
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.8748659927628485,
+      "ray_angle_deg": 34.50930651394793,
+      "window_pixel_xy": [
+        365.059108995687,
+        314.18910386022253
+      ],
+      "candidate_face": 139735,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.4685821481632553,
+      "photo_minus_heightfield_m": 0.005157140967870288
+    },
+    {
+      "xyz": [
+        50.411703726507966,
+        58.87168525932621,
+        0.4801054529162386
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 1509,
+          "pixel_xy": [
+            3457.0552978515625,
+            3139.77197265625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 2794,
+          "pixel_xy": [
+            2773.9378662109375,
+            526.0680541992188
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 5465,
+          "pixel_xy": [
+            899.2352294921875,
+            2140.155029296875
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7289657348846588,
+      "ray_angle_deg": 34.178241499531126,
+      "window_pixel_xy": [
+        502.731026190937,
+        424.43933315424874
+      ],
+      "candidate_face": 150820,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.49502331973497293,
+      "photo_minus_heightfield_m": -0.01491786681873436
+    },
+    {
+      "xyz": [
+        52.24148050660294,
+        58.281020903191916,
+        0.7011090046324435
+      ],
+      "observations": [
+        {
+          "camera": "images/DJI_20260703120033_0079_D_point71.JPG.tif",
+          "feature_id": 7405,
+          "pixel_xy": [
+            3824.21728515625,
+            3238.8131103515625
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703115958_0062_D_point59.JPG.tif",
+          "feature_id": 342,
+          "pixel_xy": [
+            2407.8522338867188,
+            423.14080810546875
+          ]
+        },
+        {
+          "camera": "images/DJI_20260703120051_0088_D_point76.JPG.tif",
+          "feature_id": 7429,
+          "pixel_xy": [
+            514.64794921875,
+            2056.558837890625
+          ]
+        }
+      ],
+      "max_reprojection_error_px": 0.7705641085797695,
+      "ray_angle_deg": 33.561124461142754,
+      "window_pixel_xy": [
+        870.9016791329668,
+        543.2847988845206
+      ],
+      "candidate_face": 163661,
+      "in_original_unsupported_pixel": false,
+      "heightfield_height_m": 0.7011526642883203,
+      "photo_minus_heightfield_m": -4.365965587682652e-05
+    }
+  ],
+  "maximum_absolute_error_regression_m": 0.03
+}

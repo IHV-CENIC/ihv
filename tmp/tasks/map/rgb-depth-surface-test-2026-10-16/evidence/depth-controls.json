@@ -1,0 +1,12 @@
+{
+  "passed": 6,
+  "cases": [
+    "Known DR binary layout decodes exact depth, calibration and confidence",
+    "truncated fails closed",
+    "bad-magic fails closed",
+    "trailing fails closed",
+    "Optical-axis depth projection and inverse projection round trip",
+    "Quarter-resolution calibration preserves pixel centers"
+  ],
+  "scope": "Reader and projection mechanics only; no native-depth accuracy claim"
+}

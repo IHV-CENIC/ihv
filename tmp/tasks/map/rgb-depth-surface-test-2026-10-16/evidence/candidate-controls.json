@@ -1,0 +1,16 @@
+{
+  "passed": 10,
+  "cases": [
+    "Three agreeing views with conditioned pair pass",
+    "Only two valid views fail",
+    "Third view beyond actual depth threshold fails",
+    "Nearly parallel views fail actual angle threshold",
+    "Complete numerical candidate passes mechanics only",
+    "one unsupported pixel fails actual candidate gate",
+    "partial alpha fails actual candidate gate",
+    "smear at unchanged threshold fails actual candidate gate",
+    "photographic regression fails actual candidate gate",
+    "missing baseline symptom fails actual candidate gate"
+  ],
+  "scope": "Actual extracted filter and candidate-gate expressions on numerical controls. No native repair or accuracy claim."
+}

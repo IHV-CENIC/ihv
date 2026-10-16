@@ -1,0 +1,7 @@
+{
+  "baseline_index_sha256": "e552508b056afe5303d6d06fa2f7c370edc0ff27c3f3627351ed2970889b4ded",
+  "current_index_sha256": "31c10037f35e2bfdec0056148d3e9893c6faba9c601ea047f73e4f71f47304f0",
+  "staged_content_equals_clean_baseline_commit": true,
+  "raw_index_bytes_unchanged": false,
+  "note": "Raw index bytes differ after read-only Git checks; staged content is exactly unchanged. No add, reset, or commit was performed."
+}

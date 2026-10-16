@@ -2,6 +2,15 @@
 
 ## 2026-10-16
 
+- Skip July 3 RGB repair experiments at the user's direction. Prioritize results across sets
+  with recorded settings and source coverage. Preserve the current parameters and case holds.
+  See the [cross-set review](tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md).
+
+- Test a depth-supported RGB point subset with unchanged native texturing and rendering. Reduce
+  unsupported labels to 98,410, but retain the failed repair after new gaps and remaining smear
+  failures. Preserve all source and publication holds. See the
+  [surface test](tmp/tasks/map/rgb-depth-surface-test-2026-10-16/README.md).
+
 - Isolate geometric rejection at every unsupported RGB candidate pixel with exact native
   comparisons. Image masks and color filtering do not explain the missing area. Sparse
   photographic tracks leave support there unresolved. Preserve repair and publication holds.

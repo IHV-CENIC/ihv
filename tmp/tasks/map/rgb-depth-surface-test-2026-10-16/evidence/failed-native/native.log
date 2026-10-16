@@ -1,0 +1,32 @@
+[39m[INFO]    running renderdem "/work/filtered.ply" --outdir "/work/dsm" --output-type max --radiuses 0.031415926535897934,0.04442882938158367,0.06283185307179588 --resolution 0.02 --max-tiles 0 --decimation 1 --classification -1 --tile-size 4096 --force [0m
+Reading 372060 points
+Point cloud bounds are [minx: 43.0000267029, maxx: 59.9999847412, miny: 49.0000343323, maxy: 65.9999771118]
+DEM resolution is (850, 850), max tile size is 4096, will split DEM generation into 1 tiles
+r0.0314159_x0_y0.tif
+r0.0444288_x0_y0.tif
+r0.0628319_x0_y0.tif
+[39m[INFO]    Generated 3 tiles[0m
+[39m[INFO]    running gdalbuildvrt -input_file_list "/work/dsm/tiles_list.txt" "/work/dsm/tiles.vrt" [0m
+0...10...20...30...40...50...60...70...80...90...100 - done.
+[39m[INFO]    running gdal_translate -co NUM_THREADS=1 -co BIGTIFF=IF_SAFER -co COMPRESS=DEFLATE --config GDAL_CACHEMAX 42.6% -outsize 10% 0 "/work/dsm/tiles.vrt" "/work/dsm/tiles.small.tif"[0m
+0...10...20...30...40...50...60...70...80...90...Input file size is 850, 850
+0...10...20...30...40...50...60...70...80...90...100 - done.
+[39m[INFO]    running gdalbuildvrt -resolution highest -r bilinear "/work/dsm/merged.vrt" "/work/dsm/tiles.small_filled.tif" "/work/dsm/tiles.vrt"[0m
+0...10...20...30...40...50...60...70...80...90...100 - done.
+[39m[INFO]    running gdal_translate -co NUM_THREADS=1 -co TILED=YES -co BIGTIFF=IF_SAFER -co COMPRESS=DEFLATE --config GDAL_CACHEMAX 42.6% "/work/dsm/merged.vrt" "/work/dsm/tiles.tif"[0m
+Input file size is 850, 850
+0...10...20...30...40...50...60...70...80...90...100 - done.
+[39m[INFO]    running fastrasterfilter "/work/dsm/tiles.tif" --output "/work/dsm/mesh_dsm.tif" --window-size 512 --radius 4 --co TILED=YES --co BIGTIFF=IF_SAFER --co COMPRESS=DEFLATE [0m
+Input: /work/dsm/tiles.tif
+Size: 850x850
+Blocks: 1
+Smoothing...1... done
+Wrote /work/dsm/mesh_dsm.tif
+[39m[INFO]    Completed smoothing to create /work/dsm/mesh_dsm.tif in 0:00:00.300072[0m
+[39m[INFO]    Completed mesh_dsm.tif in 0:00:02.234099[0m
+Traceback (most recent call last):
+  File "/config/build.py", line 23, in <module>
+100 - done.
+    else:assert ds.transform==reference,'Candidate raster grid shifted'
+                ^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Candidate raster grid shifted

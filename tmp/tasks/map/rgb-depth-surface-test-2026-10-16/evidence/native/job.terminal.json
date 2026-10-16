@@ -1,0 +1,265 @@
+{
+    "apiVersion": "batch/v1",
+    "kind": "Job",
+    "metadata": {
+        "annotations": {
+            "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+        },
+        "creationTimestamp": "2026-10-16T16:15:54Z",
+        "generation": 1,
+        "labels": {
+            "app": "odm-rgb-texture-diagnostic"
+        },
+        "name": "odm-rgb-depth-candidate-20261016t1620-r1",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "15179626026",
+        "uid": "9c241e16-a2a2-42f2-a1f6-6d34e3e02a47"
+    },
+    "spec": {
+        "activeDeadlineSeconds": 2400,
+        "backoffLimit": 0,
+        "completionMode": "NonIndexed",
+        "completions": 1,
+        "manualSelector": false,
+        "parallelism": 1,
+        "podReplacementPolicy": "TerminatingOrFailed",
+        "selector": {
+            "matchLabels": {
+                "batch.kubernetes.io/controller-uid": "9c241e16-a2a2-42f2-a1f6-6d34e3e02a47"
+            }
+        },
+        "suspend": false,
+        "template": {
+            "metadata": {
+                "labels": {
+                    "app": "odm-rgb-texture-diagnostic",
+                    "batch.kubernetes.io/controller-uid": "9c241e16-a2a2-42f2-a1f6-6d34e3e02a47",
+                    "batch.kubernetes.io/job-name": "odm-rgb-depth-candidate-20261016t1620-r1",
+                    "controller-uid": "9c241e16-a2a2-42f2-a1f6-6d34e3e02a47",
+                    "job-name": "odm-rgb-depth-candidate-20261016t1620-r1"
+                }
+            },
+            "spec": {
+                "affinity": {
+                    "nodeAffinity": {
+                        "requiredDuringSchedulingIgnoredDuringExecution": {
+                            "nodeSelectorTerms": [
+                                {
+                                    "matchExpressions": [
+                                        {
+                                            "key": "kubernetes.io/hostname",
+                                            "operator": "NotIn",
+                                            "values": [
+                                                "k8s-chase-ci-02.calit2.optiputer.net",
+                                                "k8s-haosu-23.sdsc.optiputer.net",
+                                                "gp-argo.usd.edu",
+                                                "exp-19-11.sdsc.optiputer.net",
+                                                "moff.sdstate.edu",
+                                                "k8s-gpu-6.ucsc.edu"
+                                            ]
+                                        },
+                                        {
+                                            "key": "kubernetes.io/hostname",
+                                            "operator": "In",
+                                            "values": [
+                                                "nautilus-it-cpu17.fullerton.edu"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                "automountServiceAccountToken": false,
+                "containers": [
+                    {
+                        "command": [
+                            "/bin/bash",
+                            "/config/process.sh"
+                        ],
+                        "env": [
+                            {
+                                "name": "EXPERIMENT",
+                                "value": "odm-rgb-depth-candidate-20261016t1620-r1"
+                            },
+                            {
+                                "name": "POD_UID",
+                                "valueFrom": {
+                                    "fieldRef": {
+                                        "apiVersion": "v1",
+                                        "fieldPath": "metadata.uid"
+                                    }
+                                }
+                            }
+                        ],
+                        "image": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "compare",
+                        "resources": {
+                            "limits": {
+                                "cpu": "1",
+                                "ephemeral-storage": "8Gi",
+                                "memory": "8Gi"
+                            },
+                            "requests": {
+                                "cpu": "1",
+                                "ephemeral-storage": "8Gi",
+                                "memory": "8Gi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/work",
+                                "name": "work"
+                            },
+                            {
+                                "mountPath": "/config",
+                                "name": "config",
+                                "readOnly": true
+                            }
+                        ]
+                    }
+                ],
+                "dnsPolicy": "ClusterFirst",
+                "initContainers": [
+                    {
+                        "command": [
+                            "python",
+                            "/config/native-fetch.py"
+                        ],
+                        "env": [
+                            {
+                                "name": "PYTHONPATH",
+                                "value": "/workspace"
+                            },
+                            {
+                                "name": "AWS_DEFAULT_REGION",
+                                "value": "us-west-2"
+                            },
+                            {
+                                "name": "AWS_ACCESS_KEY_ID",
+                                "valueFrom": {
+                                    "secretKeyRef": {
+                                        "key": "AWS_ACCESS_KEY_ID",
+                                        "name": "s3-credentials"
+                                    }
+                                }
+                            },
+                            {
+                                "name": "AWS_SECRET_ACCESS_KEY",
+                                "valueFrom": {
+                                    "secretKeyRef": {
+                                        "key": "AWS_SECRET_ACCESS_KEY",
+                                        "name": "s3-credentials"
+                                    }
+                                }
+                            },
+                            {
+                                "name": "S3_ENDPOINT_URL",
+                                "valueFrom": {
+                                    "secretKeyRef": {
+                                        "key": "S3_ENDPOINT_URL",
+                                        "name": "s3-credentials"
+                                    }
+                                }
+                            },
+                            {
+                                "name": "EXPERIMENT",
+                                "value": "odm-rgb-depth-candidate-20261016t1620-r1"
+                            },
+                            {
+                                "name": "POD_UID",
+                                "valueFrom": {
+                                    "fieldRef": {
+                                        "apiVersion": "v1",
+                                        "fieldPath": "metadata.uid"
+                                    }
+                                }
+                            }
+                        ],
+                        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c97901dd37fc88cd5b0d15f30bf28a07c5c55b868c2b7e3091afb43f19104b61",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "fetch",
+                        "resources": {
+                            "limits": {
+                                "cpu": "500m",
+                                "ephemeral-storage": "8Gi",
+                                "memory": "512Mi"
+                            },
+                            "requests": {
+                                "cpu": "500m",
+                                "ephemeral-storage": "8Gi",
+                                "memory": "512Mi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/work",
+                                "name": "work"
+                            },
+                            {
+                                "mountPath": "/config",
+                                "name": "config",
+                                "readOnly": true
+                            }
+                        ]
+                    }
+                ],
+                "nodeSelector": {
+                    "kubernetes.io/os": "linux"
+                },
+                "restartPolicy": "Never",
+                "schedulerName": "default-scheduler",
+                "securityContext": {},
+                "terminationGracePeriodSeconds": 45,
+                "volumes": [
+                    {
+                        "emptyDir": {
+                            "sizeLimit": "8Gi"
+                        },
+                        "name": "work"
+                    },
+                    {
+                        "configMap": {
+                            "defaultMode": 420,
+                            "name": "odm-rgb-depth-candidate-20261016t1620-r1"
+                        },
+                        "name": "config"
+                    }
+                ]
+            }
+        },
+        "ttlSecondsAfterFinished": 86400
+    },
+    "status": {
+        "completionTime": "2026-10-16T16:21:50Z",
+        "conditions": [
+            {
+                "lastProbeTime": "2026-10-16T16:21:50Z",
+                "lastTransitionTime": "2026-10-16T16:21:50Z",
+                "message": "Reached expected number of succeeded pods",
+                "reason": "CompletionsReached",
+                "status": "True",
+                "type": "SuccessCriteriaMet"
+            },
+            {
+                "lastProbeTime": "2026-10-16T16:21:50Z",
+                "lastTransitionTime": "2026-10-16T16:21:50Z",
+                "message": "Reached expected number of succeeded pods",
+                "reason": "CompletionsReached",
+                "status": "True",
+                "type": "Complete"
+            }
+        ],
+        "ready": 0,
+        "startTime": "2026-10-16T16:15:55Z",
+        "succeeded": 1,
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+    }
+}

@@ -1,0 +1,26 @@
+{
+  "collector_sha256": "6b339489ac66854877a7cfe2ff9bafcd2c3988826a7d3f5b00ae5576b458a50c",
+  "cases": [
+    {
+      "case": "complete",
+      "error": null,
+      "release_marker_sent": true
+    },
+    {
+      "case": "truncated-last-chunk",
+      "error": "AssertionError",
+      "release_marker_sent": false
+    },
+    {
+      "case": "same-length-corruption",
+      "error": "AssertionError",
+      "release_marker_sent": false
+    },
+    {
+      "case": "truncated-metadata",
+      "error": "JSONDecodeError",
+      "release_marker_sent": false
+    }
+  ],
+  "scope": "Actual collector with fake transport boundary and real local files. No native repair qualification."
+}

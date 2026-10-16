@@ -39,6 +39,18 @@
         [MARCH25_VIDEO_RECOVERY_AUDIT.md](../tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md).
 
 - [/] Validate the quality-focused ODM policy on new RGB and multispectral work.
+  - October 16 user direction: prioritize results across sets and skip the July 3 repair. Keep
+    the current parameters while comparing actual options and visual outcomes. Passing examples
+    exist, but no majority pass rate under identical settings is established. See the
+    [cross-set review](../tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md).
+  - [/] Compare a representative group of eligible captures under the same recorded settings.
+    Separate successful processing from useful raster quality. Check source overlap, spatial
+    completeness, and same-day companion scans before tuning a single failed case.
+    - [x] Verify the retained February RGB trial's camera-option differences against the actual
+          successful July processor. Shared quality flags match. February explicitly uses
+          perspective and fixed camera parameters. Keep these results in separate option
+          groups. See the
+          [configuration receipt](../tmp/tasks/map/odm-cross-set-2026-10-16/evidence/options.json).
   - October 14–15 native trials retain all sources and quality holds. The August 7 spectral
     cloud failed the extent guard. The first RGB cloud passed that guard, but its processor and
     controller failed together during georeferencing. The cause remains unproved. The June 22
@@ -171,9 +183,10 @@
     Source inventories, catalog records, and both quality-hold manifests remain exact. See the
     [rollout record](../tmp/tasks/map/ODM_IDENTITY_ROLLOUT_2026-10-15.md).
 
-<!-- working-on: Resolve July 3 B-North RGB northeast texture stretching before visual release. -->
-
-- [/] Resolve July 3 B-North RGB northeast texture stretching before visual release.
+- [ ] SKIP Resolve July 3 B-North RGB northeast texture stretching before visual release.
+  - Skipped at the user's direction on October 16. Preserve this case and its release hold.
+    Resume only if the user requests it. Complete file families and 354 reconstructed shots do
+    not establish sufficient spatial overlap.
   - Nine native detail windows show a northeast defect despite complete shots and passing
     coverage. The exact 1,536-square RGB window is byte-identical in native ODM output and its
     COG. Preserve the source-position hold, original images, all output, and catalog records.
@@ -213,12 +226,20 @@
         angle or frustum rejections. Exact pixel masks match the independent screen. Color
         filtering changes neither native costs nor labels. See the
         [support record](../tmp/tasks/map/rgb-photographic-support-2026-10-16/README.md).
-  - [ ] Resolve the remaining surface-model and source-admission failures before a full-scene
-        trial. Recover photographic support at the unsupported pixels and check any new surface
-        against withheld photographic tracks. The bounded eleven-view feature check accepts 80
-        tracks nearby but none at unsupported pixels. This does not prove that new captures are
-        necessary or that existing captures suffice. Missing or untextured areas cannot pass
-        visual repair. Keep the source-position and publication holds.
+  - [x] Test a depth-supported point subset against the retained native grid and 80 frozen
+        photographic controls. Bind all 353 retained depth headers and twenty context cameras.
+        The candidate keeps 372,060 unchanged point records and passes those controls. It still
+        fails repair with 98,410 unsupported labels, new gaps, and two mapping failures. Its
+        selected-source depth check also leaves support unresolved. See the
+        [surface test](../tmp/tasks/map/rgb-depth-surface-test-2026-10-16/README.md).
+  - [ ] SKIP Resolve the remaining surface-model and source-admission failures before a
+        full-scene trial. Test a 3D surface from the retained normal-bearing points. First
+        verify visible upper-face labels and UV mapping against the retained grid and original
+        failure. Hidden faces cannot count as visible smear. Exposed lower faces cannot conceal
+        an unsupported upper surface. Keep photographic controls and establish correspondence
+        over changed areas. These tests do not prove that new captures are necessary or that
+        existing captures suffice. Missing or untextured areas cannot pass repair. Keep the
+        source-position and publication holds.
 
 - [ ] Resolve the August 7 B-North pre-mesh geometry hold before another full trial.
   - Preserve the failed processor and checkpoint. The filtered cloud spans 13.3 km horizontally

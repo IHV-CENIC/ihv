@@ -1,0 +1,283 @@
+{
+  "time_utc": "2026-10-16T16:40:43.108176+00:00",
+  "base_commit": "e53f44e1d97e6578c88c193341ea655f5275cbdc",
+  "parent_task_complete": false,
+  "repair_accepted": false,
+  "fixed_crop_candidate_pass": false,
+  "native_terminal_proof": {
+    "job": "odm-rgb-depth-candidate-20261016t1620-r1",
+    "job_uid": "9c241e16-a2a2-42f2-a1f6-6d34e3e02a47",
+    "pod_uid": "c768b574-2043-4f5e-a4cd-ec9d7b24d8ae",
+    "native_image_id": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+    "all_containers_exit_zero": true,
+    "job_complete": true,
+    "completion_time_utc": "2026-10-16T16:21:50Z",
+    "twenty_exact_source_proofs_retained": true,
+    "all_eleven_prior_source_images_exact": true,
+    "baseline_grid_mesh_sha256_matches_prior_native": true,
+    "both_mesh_height_ranges_within_camera_selection_box": true,
+    "all_readback_files_hash_verified": true,
+    "original_failed_attempt_preserved": {
+      "job": "odm-rgb-depth-candidate-20261016t1620",
+      "uid": "1a5848f9-c421-4b73-a5ab-61a1a1f16727",
+      "pod_uid": "5e82b666-2012-41d9-a195-4ff0e00b40ed",
+      "init_fetch_exit": 0,
+      "native_exit": 1,
+      "failure": "Exact candidate DSM transform differed from baseline; no texturing ran",
+      "log_sha256": "a38e964f9a86d11dd51c9d246127805eba0fe82da44c67dfa9d9dfbc32ad6549",
+      "retained_failed_job_and_pod": true
+    },
+    "repair_accepted": false,
+    "fixed_crop_candidate_pass": false,
+    "mask_transition": {
+      "scope": "Exact old/new label-mask membership, not photographic repair",
+      "prior_missing_pixels": 152629,
+      "candidate_missing_pixels": 98410,
+      "formerly_missing_now_labeled": 112164,
+      "formerly_missing_still_unlabeled": 40465,
+      "previously_labeled_now_unlabeled": 57945
+    }
+  },
+  "native_comparison": {
+    "scope": "Geometry candidate changes only retained dense-point subset before same native max DSM, smoothing/gapfill and regular XY meshing. Baseline is unchanged prior regular grid. Both cases use the same20camera scene, strict texrecon and renderer. Diagnostic only; source position and publication holds open.",
+    "cases": {
+      "baseline": {
+        "native_alpha_fraction": 0.9828300476074219,
+        "native_source_labeled_fraction": 0.9353073967827691,
+        "unsupported_pixels": 152629,
+        "all_selected_nonzero_labels_native_admitted": true,
+        "regions": [
+          {
+            "name": "smear-west",
+            "over10_projected_pixel_fraction": 0.10277777777777777,
+            "native_alpha_fraction": 1.0
+          },
+          {
+            "name": "smear-east",
+            "over10_projected_pixel_fraction": 0.12837092731829575,
+            "native_alpha_fraction": 1.0
+          },
+          {
+            "name": "smear-south",
+            "over10_projected_pixel_fraction": 0.09824561403508772,
+            "native_alpha_fraction": 1.0
+          },
+          {
+            "name": "detail-northwest",
+            "over10_projected_pixel_fraction": 0.0,
+            "native_alpha_fraction": 1.0
+          },
+          {
+            "name": "detail-center",
+            "over10_projected_pixel_fraction": 0.0,
+            "native_alpha_fraction": 1.0
+          },
+          {
+            "name": "detail-southeast",
+            "over10_projected_pixel_fraction": 0.0,
+            "native_alpha_fraction": 1.0
+          }
+        ]
+      },
+      "candidate": {
+        "native_alpha_fraction": 0.9894833034939237,
+        "native_source_labeled_fraction": 0.9582884046766493,
+        "unsupported_pixels": 98410,
+        "all_selected_nonzero_labels_native_admitted": true,
+        "regions": [
+          {
+            "name": "smear-west",
+            "over10_projected_pixel_fraction": 0.007297979797979798,
+            "native_alpha_fraction": 0.9879292929292929
+          },
+          {
+            "name": "smear-east",
+            "over10_projected_pixel_fraction": 0.11914786967418546,
+            "native_alpha_fraction": 1.0
+          },
+          {
+            "name": "smear-south",
+            "over10_projected_pixel_fraction": 0.02824561403508772,
+            "native_alpha_fraction": 1.0
+          },
+          {
+            "name": "detail-northwest",
+            "over10_projected_pixel_fraction": 0.0,
+            "native_alpha_fraction": 1.0
+          },
+          {
+            "name": "detail-center",
+            "over10_projected_pixel_fraction": 0.0,
+            "native_alpha_fraction": 1.0
+          },
+          {
+            "name": "detail-southeast",
+            "over10_projected_pixel_fraction": 0.0022222222222222222,
+            "native_alpha_fraction": 1.0
+          }
+        ]
+      }
+    },
+    "repair_accepted": false,
+    "baseline_fixed_smear_control_reproduced": true,
+    "photographic_controls_pass": true,
+    "fixed_crop_candidate_pass": false,
+    "qualification": "Fixed crop only. No full-scene, source-position or publication verdict."
+  },
+  "photographic_control_count": 80,
+  "all_photographic_controls_pass": true,
+  "depth_controls": {
+    "passed": 6,
+    "cases": [
+      "Known DR binary layout decodes exact depth, calibration and confidence",
+      "truncated fails closed",
+      "bad-magic fails closed",
+      "trailing fails closed",
+      "Optical-axis depth projection and inverse projection round trip",
+      "Quarter-resolution calibration preserves pixel centers"
+    ],
+    "scope": "Reader and projection mechanics only; no native-depth accuracy claim"
+  },
+  "candidate_controls": {
+    "passed": 10,
+    "cases": [
+      "Three agreeing views with conditioned pair pass",
+      "Only two valid views fail",
+      "Third view beyond actual depth threshold fails",
+      "Nearly parallel views fail actual angle threshold",
+      "Complete numerical candidate passes mechanics only",
+      "one unsupported pixel fails actual candidate gate",
+      "partial alpha fails actual candidate gate",
+      "smear at unchanged threshold fails actual candidate gate",
+      "photographic regression fails actual candidate gate",
+      "missing baseline symptom fails actual candidate gate"
+    ],
+    "scope": "Actual extracted filter and candidate-gate expressions on numerical controls. No native repair or accuracy claim."
+  },
+  "alignment_controls": {
+    "passed": 2,
+    "cases": [
+      "Unaligned non-CRS fixture fails exact-grid equality",
+      "Actual host GDAL warp aligns exact bounds and preserves nearest-neighbor values without CRS"
+    ],
+    "scope": "Host GDAL mechanics, not proof of pinned native execution. Native build retains exact transform and baseline mesh-hash guards."
+  },
+  "collector_controls": {
+    "collector_sha256": "6b339489ac66854877a7cfe2ff9bafcd2c3988826a7d3f5b00ae5576b458a50c",
+    "cases": [
+      {
+        "case": "complete",
+        "error": null,
+        "release_marker_sent": true
+      },
+      {
+        "case": "truncated-last-chunk",
+        "error": "AssertionError",
+        "release_marker_sent": false
+      },
+      {
+        "case": "same-length-corruption",
+        "error": "AssertionError",
+        "release_marker_sent": false
+      },
+      {
+        "case": "truncated-metadata",
+        "error": "JSONDecodeError",
+        "release_marker_sent": false
+      }
+    ],
+    "scope": "Actual collector with fake transport boundary and real local files. No native repair qualification."
+  },
+  "aggregate": {
+    "command": "direnv exec . make lint",
+    "exit_code": 0,
+    "observed_exec_session": 1328,
+    "time_utc": "2026-10-16T16:40:43.108176+00:00",
+    "log_sha256": "d208f8451d3654538b0cfbc9cc5bb68acf8c44f1726a63774af2a37ca78e370a"
+  },
+  "final_record_checks": [
+    {
+      "log": "final-prose.log",
+      "exit_code": 0,
+      "sha256": "d5ef20cc71507d0468802115177bbe30564eb9c71a19b6afeb3cc65177a7ca33"
+    },
+    {
+      "log": "final-format.log",
+      "exit_code": 0,
+      "sha256": "17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20"
+    },
+    {
+      "log": "final-markdown.log",
+      "exit_code": 0,
+      "sha256": "669895541e7f51ae9777889f7b993246475fafc7447ebf0307fc86f37434f01c"
+    }
+  ],
+  "prose_scores": {
+    "CHANGELOG.md": 1.65,
+    "map/TODO.md": 1.77,
+    "README.md": 1.45
+  },
+  "reviews": {
+    "packet_sha256": "299b16ea08897a56c4e974adef7d51e61ce295e63f2c413df64f2051dfec18e8",
+    "Standards": "No current blockers",
+    "Intent": "No current blockers"
+  },
+  "review_preservation": {
+    "file": "final-reviews.json",
+    "note": "Raw frozen third-party review copies failed repository prose checks. Preserve their exact bytes as encoded machine evidence; remove duplicate prose files. Owned prose remains checked."
+  },
+  "python_ast_source_count": 28,
+  "artifact_checks": {
+    "artifacts": [
+      "comparison.json",
+      "input-proof.json",
+      "geometry-input-proof.json",
+      "photographic-control-result.json",
+      "grid-alignment.json",
+      "baseline/window.png",
+      "baseline/source-mask.png",
+      "candidate/window.png",
+      "candidate/source-mask.png",
+      "baseline/model.obj.gz",
+      "baseline/model.mtl.gz",
+      "baseline/model_data_costs.spt.gz",
+      "baseline/model_labeling.vec.gz",
+      "candidate/model.obj.gz",
+      "candidate/model.mtl.gz",
+      "candidate/model_data_costs.spt.gz",
+      "candidate/model_labeling.vec.gz",
+      "candidate-dsm.tif.gz",
+      "baseline-input.ply.gz",
+      "candidate-input.ply.gz",
+      "output-inventory.json"
+    ],
+    "all21_file_lengths_and_hashes_verified": true,
+    "exported_input_mesh_hashes_equal_native_geometry_proof": true,
+    "exported_aligned_dsm_hash_equal_native_geometry_proof": true,
+    "historical_record_unchanged": true,
+    "head_and_staged_content_unchanged": true,
+    "git_preservation": "git-preservation.json"
+  },
+  "source_and_catalog_preservation": "source-catalog-preservation.json",
+  "head_unchanged": true,
+  "staged_content_unchanged": true,
+  "git_preservation": {
+    "baseline_index_sha256": "e552508b056afe5303d6d06fa2f7c370edc0ff27c3f3627351ed2970889b4ded",
+    "current_index_sha256": "31c10037f35e2bfdec0056148d3e9893c6faba9c601ea047f73e4f71f47304f0",
+    "staged_content_equals_clean_baseline_commit": true,
+    "raw_index_bytes_unchanged": false,
+    "note": "Raw index bytes differ after read-only Git checks; staged content is exactly unchanged. No add, reset, or commit was performed."
+  },
+  "historical_record_unchanged": true,
+  "runtime_unit_tests": {
+    "run": false,
+    "reason": "No maintained runtime module changed."
+  },
+  "holds_open": [
+    "RGB repair",
+    "source position",
+    "publication"
+  ],
+  "next_step": "Verify visible upper-face labels and UV mapping against the retained grid and original failure before a 3D surface candidate.",
+  "poisson_surface_test_run": false
+}

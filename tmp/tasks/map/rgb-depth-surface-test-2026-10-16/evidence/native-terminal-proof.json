@@ -1,0 +1,34 @@
+{
+  "job": "odm-rgb-depth-candidate-20261016t1620-r1",
+  "job_uid": "9c241e16-a2a2-42f2-a1f6-6d34e3e02a47",
+  "pod_uid": "c768b574-2043-4f5e-a4cd-ec9d7b24d8ae",
+  "native_image_id": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+  "all_containers_exit_zero": true,
+  "job_complete": true,
+  "completion_time_utc": "2026-10-16T16:21:50Z",
+  "twenty_exact_source_proofs_retained": true,
+  "all_eleven_prior_source_images_exact": true,
+  "baseline_grid_mesh_sha256_matches_prior_native": true,
+  "both_mesh_height_ranges_within_camera_selection_box": true,
+  "all_readback_files_hash_verified": true,
+  "original_failed_attempt_preserved": {
+    "job": "odm-rgb-depth-candidate-20261016t1620",
+    "uid": "1a5848f9-c421-4b73-a5ab-61a1a1f16727",
+    "pod_uid": "5e82b666-2012-41d9-a195-4ff0e00b40ed",
+    "init_fetch_exit": 0,
+    "native_exit": 1,
+    "failure": "Exact candidate DSM transform differed from baseline; no texturing ran",
+    "log_sha256": "a38e964f9a86d11dd51c9d246127805eba0fe82da44c67dfa9d9dfbc32ad6549",
+    "retained_failed_job_and_pod": true
+  },
+  "repair_accepted": false,
+  "fixed_crop_candidate_pass": false,
+  "mask_transition": {
+    "scope": "Exact old/new label-mask membership, not photographic repair",
+    "prior_missing_pixels": 152629,
+    "candidate_missing_pixels": 98410,
+    "formerly_missing_now_labeled": 112164,
+    "formerly_missing_still_unlabeled": 40465,
+    "previously_labeled_now_unlabeled": 57945
+  }
+}

@@ -1,0 +1,123 @@
+[39m[INFO]    running renderdem "/work/filtered.ply" --outdir "/work/dsm" --output-type max --radiuses 0.031415926535897934,0.04442882938158367,0.06283185307179588 --resolution 0.02 --max-tiles 0 --decimation 1 --classification -1 --tile-size 4096 --force [0m
+Reading 372060 points
+Point cloud bounds are [minx: 43.0000267029, maxx: 59.9999847412, miny: 49.0000343323, maxy: 65.9999771118]
+DEM resolution is (850, 850), max tile size is 4096, will split DEM generation into 1 tiles
+r0.0314159_x0_y0.tif
+r0.0444288_x0_y0.tif
+r0.0628319_x0_y0.tif
+[39m[INFO]    Generated 3 tiles[0m
+[39m[INFO]    running gdalbuildvrt -input_file_list "/work/dsm/tiles_list.txt" "/work/dsm/tiles.vrt" [0m
+0...10...20...30...40...50...60...70...80...90...100 - done.
+[39m[INFO]    running gdal_translate -co NUM_THREADS=1 -co BIGTIFF=IF_SAFER -co COMPRESS=DEFLATE --config GDAL_CACHEMAX 41.6% -outsize 10% 0 "/work/dsm/tiles.vrt" "/work/dsm/tiles.small.tif"[0m
+0...10...20...30...40...50...60...70...80...90...Input file size is 850, 850
+0...10...20...30...40...50...60...70...80...90...100 - done.
+[39m[INFO]    running gdalbuildvrt -resolution highest -r bilinear "/work/dsm/merged.vrt" "/work/dsm/tiles.small_filled.tif" "/work/dsm/tiles.vrt"[0m
+0...10...20...30...40...50...60...70...80...90...100 - done.
+[39m[INFO]    running gdal_translate -co NUM_THREADS=1 -co TILED=YES -co BIGTIFF=IF_SAFER -co COMPRESS=DEFLATE --config GDAL_CACHEMAX 41.6% "/work/dsm/merged.vrt" "/work/dsm/tiles.tif"[0m
+Input file size is 850, 850
+0...10...20...30...40...50...60...70...80...90...100 - done.
+[39m[INFO]    running fastrasterfilter "/work/dsm/tiles.tif" --output "/work/dsm/mesh_dsm.tif" --window-size 512 --radius 4 --co TILED=YES --co BIGTIFF=IF_SAFER --co COMPRESS=DEFLATE [0m
+Input: /work/dsm/tiles.tif
+Size: 850x850
+Blocks: 1
+Smoothing...1... done
+Wrote /work/dsm/mesh_dsm.tif
+[39m[INFO]    Completed smoothing to create /work/dsm/mesh_dsm.tif in 0:00:00.299599[0m
+[39m[INFO]    Completed mesh_dsm.tif in 0:00:02.244368[0m
+Depth-filtered geometry built; exact baseline grid hash preserved.
+100 - done.
+/code/SuperBuild/install/bin/texrecon (built on Aug 12 2026, 21:44:12)
+Load and prepare mesh: 
+Reading PLY: 181476 verts... 361250 faces... done.
+Generating texture views: 
+NVM: Loading file...
+NVM: Number of views: 20
+NVM: Number of features: 0
+                                                                                	Loading 100%... done. (Took 13.348s)
+Building adjacency graph: 
+                                                                                	Adding edges 100%... done. (Took 1.153s)
+	541025 total edges.
+View selection:
+	Building BVH from 361250 faces... done. (Took: 1082 ms)
+                                                                                	Calculating face qualities 100%... done. (Took 18.687s)
+                                                                                	Postprocessing face infos 100%... done. (Took 2.317s)
+	Maximum quality of a face within an image: 9102.54
+	Clamping qualities to 181.159 within normalization.
+	Writing data cost file... done.
+	Optimizing:
+		Time[s]	Energy
+		1	316171
+		5	314138
+		6	310581
+		8	308400
+		9	307158
+		10	306419
+		12	305938
+		14	305765
+		15	305508
+		17	305314
+		18	305119
+		19	304966
+		20	304843
+		21	304723
+	15288 faces have not been seen
+	Took: 45.206s
+Generating texture patches:
+	Running... done. (Took 13.333s)
+	2061 texture patches.
+                                                                                Calculating validity masks for texture patches 100%... done. (Took 3.744s)
+Generating texture atlases:
+	Sorting texture patches... done.
+	Working on atlas 13 100%... done.
+	Finalizing texture atlases... done. (Took: 0s)
+Building objmodel:
+	Saving model... done.
+Whole texturing procedure took: 131.883s
+/code/SuperBuild/install/bin/texrecon (built on Aug 12 2026, 21:44:12)
+Load and prepare mesh: 
+Reading PLY: 181476 verts... 361250 faces... done.
+Generating texture views: 
+NVM: Loading file...
+NVM: Number of views: 20
+NVM: Number of features: 0
+                                                                                	Loading 100%... done. (Took 13.259s)
+Building adjacency graph: 
+                                                                                	Adding edges 100%... done. (Took 1.119s)
+	541025 total edges.
+View selection:
+	Building BVH from 361250 faces... done. (Took: 1064 ms)
+                                                                                	Calculating face qualities 100%... done. (Took 19.867s)
+                                                                                	Postprocessing face infos 100%... done. (Took 2.628s)
+	Maximum quality of a face within an image: 7306.16
+	Clamping qualities to 137.369 within normalization.
+	Writing data cost file... done.
+	Optimizing:
+		Time[s]	Energy
+		1	293104
+		3	291246
+		5	287899
+		6	285687
+		7	284541
+		9	283825
+		10	283395
+		12	283275
+		14	282975
+		15	282766
+		16	282611
+		17	282473
+		18	282356
+		20	282262
+	6991 faces have not been seen
+	Took: 45.526s
+Generating texture patches:
+	Running... done. (Took 13.317s)
+	1571 texture patches.
+                                                                                Calculating validity masks for texture patches 100%... done. (Took 3.013s)
+Generating texture atlases:
+	Sorting texture patches... done.
+	Working on atlas 8 100%... done.
+	Finalizing texture atlases... done. (Took: 0s)
+Building objmodel:
+	Saving model... done.
+Whole texturing procedure took: 121.278s
+DEPTH_CANDIDATE_READY {"scope": "Geometry candidate changes only retained dense-point subset before same native max DSM, smoothing/gapfill and regular XY meshing. Baseline is unchanged prior regular grid. Both cases use the same20camera scene, strict texrecon and renderer. Diagnostic only; source position and publication holds open.", "cases": {"baseline": {"native_alpha_fraction": 0.9828300476074219, "native_source_labeled_fraction": 0.9353073967827691, "unsupported_pixels": 152629, "all_selected_nonzero_labels_native_admitted": true, "regions": [{"name": "smear-west", "over10_projected_pixel_fraction": 0.10277777777777777, "native_alpha_fraction": 1.0}, {"name": "smear-east", "over10_projected_pixel_fraction": 0.12837092731829575, "native_alpha_fraction": 1.0}, {"name": "smear-south", "over10_projected_pixel_fraction": 0.09824561403508772, "native_alpha_fraction": 1.0}, {"name": "detail-northwest", "over10_projected_pixel_fraction": 0.0, "native_alpha_fraction": 1.0}, {"name": "detail-center", "over10_projected_pixel_fraction": 0.0, "native_alpha_fraction": 1.0}, {"name": "detail-southeast", "over10_projected_pixel_fraction": 0.0, "native_alpha_fraction": 1.0}]}, "candidate": {"native_alpha_fraction": 0.9894833034939237, "native_source_labeled_fraction": 0.9582884046766493, "unsupported_pixels": 98410, "all_selected_nonzero_labels_native_admitted": true, "regions": [{"name": "smear-west", "over10_projected_pixel_fraction": 0.007297979797979798, "native_alpha_fraction": 0.9879292929292929}, {"name": "smear-east", "over10_projected_pixel_fraction": 0.11914786967418546, "native_alpha_fraction": 1.0}, {"name": "smear-south", "over10_projected_pixel_fraction": 0.02824561403508772, "native_alpha_fraction": 1.0}, {"name": "detail-northwest", "over10_projected_pixel_fraction": 0.0, "native_alpha_fraction": 1.0}, {"name": "detail-center", "over10_projected_pixel_fraction": 0.0, "native_alpha_fraction": 1.0}, {"name": "detail-southeast", "over10_projected_pixel_fraction": 0.0022222222222222222, "native_alpha_fraction": 1.0}]}}, "repair_accepted": false, "baseline_fixed_smear_control_reproduced": true, "photographic_controls_pass": true, "fixed_crop_candidate_pass": false, "qualification": "Fixed crop only. No full-scene, source-position or publication verdict."}

@@ -1,0 +1,4 @@
+PASS CHANGELOG.md: 1.65 (base 1.65, within threshold)
+PASS map/TODO.md: 1.77 (base 1.80, within threshold)
+PASS tmp/tasks/map/rgb-depth-surface-test-2026-10-16/README.md: 1.45 (base new, within threshold)
+PASS tmp/tasks/map/rgb-depth-surface-test-2026-10-16/evidence/native-mesh-source.py.txt: 2.00 (base new, within threshold)

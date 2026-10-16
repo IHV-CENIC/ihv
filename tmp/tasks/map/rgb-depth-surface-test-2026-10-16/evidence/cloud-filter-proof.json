@@ -1,0 +1,188 @@
+{
+  "scope": "Experimental cloud subset, not a qualified surface. A retained point needs >=3 retained MVS depth maps within0.1m optical-axis depth and >=5deg separation for one agreeing camera pair. Nearest-pixel comparisons; shared reconstruction, confidence not assumed normalized. No original coordinates, normals, colors or view fields changed. No source-position or accuracy qualification.",
+  "input_points": 496320,
+  "input_sha256": "4064b34d433746f23ce745c32d6a033b82b5bad3dac1210b4791c7670202ad65",
+  "candidate_thresholds": {
+    "depth_difference_m": 0.1,
+    "minimum_views": 3,
+    "minimum_pair_angle_deg": 5
+  },
+  "sensitivity": {
+    "0.05": {
+      "retained": 354723,
+      "retained_at_least_two_views": 478947,
+      "retained_z_quantiles_m": [
+        -1.7538223266601562,
+        -0.9558461058139801,
+        0.4781961441040039,
+        1.9314980268478374,
+        2.3111337137222274,
+        11.567414283752441
+      ],
+      "rejected_z_above_4m": 2262,
+      "retained_z_above_4m": 1640,
+      "raw_view_counts_retained": {
+        "2": 91090,
+        "3": 158158,
+        "4": 90655,
+        "5": 14182,
+        "6": 638
+      }
+    },
+    "0.1": {
+      "retained": 372060,
+      "retained_at_least_two_views": 488701,
+      "retained_z_quantiles_m": [
+        -1.7538223266601562,
+        -0.9671745717525482,
+        0.497252956032753,
+        1.94017978310585,
+        2.31704572677612,
+        11.567414283752441
+      ],
+      "rejected_z_above_4m": 2145,
+      "retained_z_above_4m": 1757,
+      "raw_view_counts_retained": {
+        "2": 102328,
+        "3": 163385,
+        "4": 91452,
+        "5": 14249,
+        "6": 646
+      }
+    },
+    "0.2": {
+      "retained": 378992,
+      "retained_at_least_two_views": 490896,
+      "retained_z_quantiles_m": [
+        -1.7538223266601562,
+        -0.9634346896409989,
+        0.5075004696846008,
+        1.943266868591309,
+        2.3192403411865277,
+        11.567414283752441
+      ],
+      "rejected_z_above_4m": 2128,
+      "retained_z_above_4m": 1774,
+      "raw_view_counts_retained": {
+        "2": 107738,
+        "3": 164718,
+        "4": 91622,
+        "5": 14266,
+        "6": 648
+      }
+    }
+  },
+  "selected_points": 372060,
+  "selected_bytes": 10417971,
+  "selected_sha256": "53b2ea16ea7d47d41d6301a34e42942f62bd8cec2c11411867113d7814067aa0",
+  "input_z_quantiles_m": [
+    -4.362607955932617,
+    -0.9531252068281174,
+    0.6410767734050751,
+    1.971967929601669,
+    2.7416316986083977,
+    12.421363830566406
+  ],
+  "cameras": [
+    {
+      "depth_file": "depth0007.dmap",
+      "image": "../../images/DJI_20260703120218_0130_D_point104.JPG.tif",
+      "valid_original_points": 0
+    },
+    {
+      "depth_file": "depth0009.dmap",
+      "image": "../../images/DJI_20260703115947_0057_D_point55.JPG.tif",
+      "valid_original_points": 127008
+    },
+    {
+      "depth_file": "depth0013.dmap",
+      "image": "../../images/DJI_20260703120126_0105_D_point87.JPG.tif",
+      "valid_original_points": 101413
+    },
+    {
+      "depth_file": "depth0045.dmap",
+      "image": "../../images/DJI_20260703115917_0043_D_point44.JPG.tif",
+      "valid_original_points": 0
+    },
+    {
+      "depth_file": "depth0052.dmap",
+      "image": "../../images/DJI_20260703120053_0089_D_point76.JPG.tif",
+      "valid_original_points": 30131
+    },
+    {
+      "depth_file": "depth0074.dmap",
+      "image": "../../images/DJI_20260703120124_0104_D_point87.JPG.tif",
+      "valid_original_points": 32216
+    },
+    {
+      "depth_file": "depth0085.dmap",
+      "image": "../../images/DJI_20260703120033_0079_D_point71.JPG.tif",
+      "valid_original_points": 338937
+    },
+    {
+      "depth_file": "depth0089.dmap",
+      "image": "../../images/DJI_20260703115915_0042_D_point43.JPG.tif",
+      "valid_original_points": 179690
+    },
+    {
+      "depth_file": "depth0114.dmap",
+      "image": "../../images/DJI_20260703120049_0087_D_point76.JPG.tif",
+      "valid_original_points": 0
+    },
+    {
+      "depth_file": "depth0117.dmap",
+      "image": "../../images/DJI_20260703115913_0041_D_point42.JPG.tif",
+      "valid_original_points": 168595
+    },
+    {
+      "depth_file": "depth0119.dmap",
+      "image": "../../images/DJI_20260703115909_0039_D_point40.JPG.tif",
+      "valid_original_points": 0
+    },
+    {
+      "depth_file": "depth0179.dmap",
+      "image": "../../images/DJI_20260703120143_0113_D_point91.JPG.tif",
+      "valid_original_points": 23690
+    },
+    {
+      "depth_file": "depth0181.dmap",
+      "image": "../../images/DJI_20260703115959_0063_D_point59.JPG.tif",
+      "valid_original_points": 52032
+    },
+    {
+      "depth_file": "depth0201.dmap",
+      "image": "../../images/DJI_20260703115911_0040_D_point41.JPG.tif",
+      "valid_original_points": 195703
+    },
+    {
+      "depth_file": "depth0227.dmap",
+      "image": "../../images/DJI_20260703120145_0114_D_point92.JPG.tif",
+      "valid_original_points": 11025
+    },
+    {
+      "depth_file": "depth0233.dmap",
+      "image": "../../images/DJI_20260703120051_0088_D_point76.JPG.tif",
+      "valid_original_points": 254609
+    },
+    {
+      "depth_file": "depth0249.dmap",
+      "image": "../../images/DJI_20260703115950_0058_D_point55.JPG.tif",
+      "valid_original_points": 35725
+    },
+    {
+      "depth_file": "depth0255.dmap",
+      "image": "../../images/DJI_20260703115958_0062_D_point59.JPG.tif",
+      "valid_original_points": 311686
+    },
+    {
+      "depth_file": "depth0286.dmap",
+      "image": "../../images/DJI_20260703120220_0131_D_point105.JPG.tif",
+      "valid_original_points": 0
+    },
+    {
+      "depth_file": "depth0325.dmap",
+      "image": "../../images/DJI_20260703120030_0078_D_point71.JPG.tif",
+      "valid_original_points": 60865
+    }
+  ]
+}

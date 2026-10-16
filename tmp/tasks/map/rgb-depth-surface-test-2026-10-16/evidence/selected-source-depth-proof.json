@@ -1,0 +1,193 @@
+{
+  "scope": "Actual selected native source camera, tested against nearest pixel of retained MVS depth. Same reconstruction and calibration, not independent ground accuracy. Missing depth estimates remain unknown. Threshold sweep is descriptive, not a release gate.",
+  "cases": {
+    "baseline": {
+      "regions": {
+        "entire_window": {
+          "pixels": 2359296,
+          "native_unlabeled": 152629,
+          "native_labeled_but_depth_unknown": 762405,
+          "native_labeled_with_valid_depth": 1444262,
+          "abs_depth_difference_quantiles_m": [
+            5.76093839299574e-10,
+            0.0012222187463544643,
+            0.006164576027787305,
+            0.014145676014543085,
+            0.0334501435113852,
+            0.7492695705724551,
+            17.336088619070996
+          ],
+          "within_thresholds": {
+            "0.05": 1193241,
+            "0.1": 1297847,
+            "0.2": 1335581
+          },
+          "beyond_1m": 61622
+        },
+        "formerly_unsupported": {
+          "pixels": 152629,
+          "native_unlabeled": 152629,
+          "native_labeled_but_depth_unknown": 0,
+          "native_labeled_with_valid_depth": 0,
+          "abs_depth_difference_quantiles_m": [],
+          "within_thresholds": {
+            "0.05": 0,
+            "0.1": 0,
+            "0.2": 0
+          },
+          "beyond_1m": 0
+        }
+      },
+      "views": [
+        {
+          "image": "DJI_20260703115947_0057_D_point55.JPG.tif",
+          "native_selected_pixels": 111614,
+          "valid_depth_estimates": 62253
+        },
+        {
+          "image": "DJI_20260703120126_0105_D_point87.JPG.tif",
+          "native_selected_pixels": 164264,
+          "valid_depth_estimates": 140609
+        },
+        {
+          "image": "DJI_20260703120124_0104_D_point87.JPG.tif",
+          "native_selected_pixels": 71755,
+          "valid_depth_estimates": 0
+        },
+        {
+          "image": "DJI_20260703120033_0079_D_point71.JPG.tif",
+          "native_selected_pixels": 197764,
+          "valid_depth_estimates": 108275
+        },
+        {
+          "image": "DJI_20260703115915_0042_D_point43.JPG.tif",
+          "native_selected_pixels": 161250,
+          "valid_depth_estimates": 112393
+        },
+        {
+          "image": "DJI_20260703115913_0041_D_point42.JPG.tif",
+          "native_selected_pixels": 128248,
+          "valid_depth_estimates": 77691
+        },
+        {
+          "image": "DJI_20260703115959_0063_D_point59.JPG.tif",
+          "native_selected_pixels": 134579,
+          "valid_depth_estimates": 0
+        },
+        {
+          "image": "DJI_20260703115911_0040_D_point41.JPG.tif",
+          "native_selected_pixels": 9457,
+          "valid_depth_estimates": 6848
+        },
+        {
+          "image": "DJI_20260703120051_0088_D_point76.JPG.tif",
+          "native_selected_pixels": 588658,
+          "valid_depth_estimates": 367504
+        },
+        {
+          "image": "DJI_20260703115958_0062_D_point59.JPG.tif",
+          "native_selected_pixels": 639078,
+          "valid_depth_estimates": 568689
+        }
+      ]
+    },
+    "candidate": {
+      "regions": {
+        "entire_window": {
+          "pixels": 2359296,
+          "native_unlabeled": 98410,
+          "native_labeled_but_depth_unknown": 904133,
+          "native_labeled_with_valid_depth": 1356753,
+          "abs_depth_difference_quantiles_m": [
+            5.76093839299574e-10,
+            0.001385206334565936,
+            0.007094924885947762,
+            0.01833374846560787,
+            0.08019168785920172,
+            1.7101238971660573,
+            17.33473699319402
+          ],
+          "within_thresholds": {
+            "0.05": 943783,
+            "0.1": 1047094,
+            "0.2": 1118715
+          },
+          "beyond_1m": 114455
+        },
+        "formerly_unsupported": {
+          "pixels": 152629,
+          "native_unlabeled": 40465,
+          "native_labeled_but_depth_unknown": 62848,
+          "native_labeled_with_valid_depth": 49316,
+          "abs_depth_difference_quantiles_m": [
+            5.143473558177902e-08,
+            0.008500082977448642,
+            0.058483420881672465,
+            0.5623372099988604,
+            1.6575672087386586,
+            4.8474301772085795,
+            9.660971123074162
+          ],
+          "within_thresholds": {
+            "0.05": 11320,
+            "0.1": 15394,
+            "0.2": 18778
+          },
+          "beyond_1m": 17110
+        }
+      },
+      "views": [
+        {
+          "image": "DJI_20260703115947_0057_D_point55.JPG.tif",
+          "native_selected_pixels": 100639,
+          "valid_depth_estimates": 51969
+        },
+        {
+          "image": "DJI_20260703120126_0105_D_point87.JPG.tif",
+          "native_selected_pixels": 173556,
+          "valid_depth_estimates": 147760
+        },
+        {
+          "image": "DJI_20260703120124_0104_D_point87.JPG.tif",
+          "native_selected_pixels": 38250,
+          "valid_depth_estimates": 0
+        },
+        {
+          "image": "DJI_20260703120033_0079_D_point71.JPG.tif",
+          "native_selected_pixels": 263339,
+          "valid_depth_estimates": 117014
+        },
+        {
+          "image": "DJI_20260703115915_0042_D_point43.JPG.tif",
+          "native_selected_pixels": 174484,
+          "valid_depth_estimates": 114917
+        },
+        {
+          "image": "DJI_20260703115913_0041_D_point42.JPG.tif",
+          "native_selected_pixels": 100921,
+          "valid_depth_estimates": 65461
+        },
+        {
+          "image": "DJI_20260703115959_0063_D_point59.JPG.tif",
+          "native_selected_pixels": 164973,
+          "valid_depth_estimates": 0
+        },
+        {
+          "image": "DJI_20260703115911_0040_D_point41.JPG.tif",
+          "native_selected_pixels": 3540,
+          "valid_depth_estimates": 2997
+        },
+        {
+          "image": "DJI_20260703120051_0088_D_point76.JPG.tif",
+          "native_selected_pixels": 535493,
+          "valid_depth_estimates": 236565
+        },
+        {
+          "image": "DJI_20260703115958_0062_D_point59.JPG.tif",
+          "native_selected_pixels": 705691,
+          "valid_depth_estimates": 620070
+        }
+      ]
+    }
+  }
+}

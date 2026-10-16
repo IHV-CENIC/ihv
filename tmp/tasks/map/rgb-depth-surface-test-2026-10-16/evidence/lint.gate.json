@@ -1,0 +1,7 @@
+{
+  "command": "direnv exec . make lint",
+  "exit_code": 0,
+  "observed_exec_session": 1328,
+  "time_utc": "2026-10-16T16:40:43.108176+00:00",
+  "log_sha256": "d208f8451d3654538b0cfbc9cc5bb68acf8c44f1726a63774af2a37ca78e370a"
+}

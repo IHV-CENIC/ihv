@@ -1,0 +1,8 @@
+{
+  "passed": 2,
+  "cases": [
+    "Unaligned non-CRS fixture fails exact-grid equality",
+    "Actual host GDAL warp aligns exact bounds and preserves nearest-neighbor values without CRS"
+  ],
+  "scope": "Host GDAL mechanics, not proof of pinned native execution. Native build retains exact transform and baseline mesh-hash guards."
+}

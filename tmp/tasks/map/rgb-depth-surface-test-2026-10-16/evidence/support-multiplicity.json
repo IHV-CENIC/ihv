@@ -1,0 +1,37 @@
+{
+  "scope": "Descriptive counts only; candidate threshold remains preregistered three views. Higher support count is not independent photographic accuracy.",
+  "counts": {
+    "0": {
+      "points": 115,
+      "above_4m": 0
+    },
+    "1": {
+      "points": 2515,
+      "above_4m": 17
+    },
+    "2": {
+      "points": 121630,
+      "above_4m": 2128
+    },
+    "3": {
+      "points": 164180,
+      "above_4m": 1635
+    },
+    "4": {
+      "points": 169628,
+      "above_4m": 122
+    },
+    "5": {
+      "points": 31838,
+      "above_4m": 0
+    },
+    "6": {
+      "points": 6137,
+      "above_4m": 0
+    },
+    "7": {
+      "points": 277,
+      "above_4m": 0
+    }
+  }
+}

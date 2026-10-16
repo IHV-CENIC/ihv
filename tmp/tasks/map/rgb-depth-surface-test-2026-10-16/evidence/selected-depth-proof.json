@@ -1,0 +1,832 @@
+[
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/openmvs/depthmaps/depth0009.dmap",
+    "bytes": 26109868,
+    "etag": "\"e2c8230208979ec6dca10faaa905a9ed\"",
+    "modified": "2026-10-15T09:28:43.868000+00:00",
+    "header": {
+      "name": "../../images/DJI_20260703115947_0057_D_point55.JPG.tif",
+      "flags": 7,
+      "padding": 0,
+      "image_shape": [
+        989,
+        1320
+      ],
+      "depth_shape": [
+        989,
+        1320
+      ],
+      "range": [
+        11.621603012084961,
+        42.98362731933594
+      ],
+      "image_ids": [
+        9,
+        89,
+        201
+      ],
+      "K": [
+        [
+          971.584440651223,
+          0.0,
+          659.5
+        ],
+        [
+          0.0,
+          971.584440651223,
+          494.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "R": [
+        [
+          0.9775905095122788,
+          -0.11996264435138682,
+          -0.17299063463594289
+        ],
+        [
+          -0.0985704758411218,
+          -0.9869443551269346,
+          0.12737621903453597
+        ],
+        [
+          -0.1860125184066342,
+          -0.10747001369359709,
+          -0.9766522099256827
+        ]
+      ],
+      "C": [
+        58.63059355509915,
+        54.55228357469637,
+        22.594996998610846
+      ],
+      "array_offset": 268,
+      "expected_file_bytes": 26109868
+    },
+    "header_bytes": 4096,
+    "header_sha256": "a1b666f8976123a36ec6b80cb22f414c4c8899c01d5285b2a5301e6527b8f1ae",
+    "source_version_id": "HSzMMFlnnTxkAFB5Geb3lwoM4XlfkA5",
+    "range_response_status": 206,
+    "sha256": "9868f5608690136053f875574bd182c1ee99ac433451fee51d7a604628aa4d37",
+    "post_head_identity_unchanged": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/openmvs/depthmaps/depth0013.dmap",
+    "bytes": 26109868,
+    "etag": "\"10bbc68e4e250d31804f08280b638609\"",
+    "modified": "2026-10-15T09:28:49.487000+00:00",
+    "header": {
+      "name": "../../images/DJI_20260703120126_0105_D_point87.JPG.tif",
+      "flags": 7,
+      "padding": 0,
+      "image_shape": [
+        989,
+        1320
+      ],
+      "depth_shape": [
+        989,
+        1320
+      ],
+      "range": [
+        17.32369041442871,
+        25.870922088623047
+      ],
+      "image_ids": [
+        13,
+        179,
+        85
+      ],
+      "K": [
+        [
+          971.584440651223,
+          0.0,
+          659.5
+        ],
+        [
+          0.0,
+          971.584440651223,
+          494.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "R": [
+        [
+          0.996635689308412,
+          -0.08181991529406762,
+          -0.004775380405555065
+        ],
+        [
+          -0.08182136196309539,
+          -0.996647005239971,
+          -0.0001080402770573067
+        ],
+        [
+          -0.004750528733760918,
+          0.000498404924672475,
+          -0.9999885919695689
+        ]
+      ],
+      "C": [
+        37.48340607819759,
+        69.0727254945087,
+        19.803797747091878
+      ],
+      "array_offset": 268,
+      "expected_file_bytes": 26109868
+    },
+    "header_bytes": 4096,
+    "header_sha256": "d7946dcd07861e6b68833dbc281f89fec83cacda180109c5fd7adb48a57060b7",
+    "source_version_id": "gBcYNszzUzEx1kMktGhcRCBl1Yc8Dle",
+    "range_response_status": 206,
+    "sha256": "e5bb78162836aca7764d750654d1ea2fa2288a60161558fcefc6b0b15ef89001",
+    "post_head_identity_unchanged": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/openmvs/depthmaps/depth0074.dmap",
+    "bytes": 26109876,
+    "etag": "\"fbdc6cca5ae18ddb35f1782226e1373a\"",
+    "modified": "2026-10-15T09:29:22.845000+00:00",
+    "header": {
+      "name": "../../images/DJI_20260703120124_0104_D_point87.JPG.tif",
+      "flags": 7,
+      "padding": 0,
+      "image_shape": [
+        989,
+        1320
+      ],
+      "depth_shape": [
+        989,
+        1320
+      ],
+      "range": [
+        16.16087532043457,
+        25.448463439941406
+      ],
+      "image_ids": [
+        74,
+        52,
+        227,
+        7,
+        325
+      ],
+      "K": [
+        [
+          971.584440651223,
+          0.0,
+          659.5
+        ],
+        [
+          0.0,
+          971.584440651223,
+          494.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "R": [
+        [
+          0.9966657668755516,
+          -0.08153349406302424,
+          -0.003104590833589474
+        ],
+        [
+          -0.08152809299523084,
+          -0.996669366859198,
+          0.0018284466210946864
+        ],
+        [
+          -0.003243330222196071,
+          -0.0015692387836113225,
+          -0.9999935091282892
+        ]
+      ],
+      "C": [
+        35.19514969657706,
+        46.88414389524958,
+        21.38967490146678
+      ],
+      "array_offset": 276,
+      "expected_file_bytes": 26109876
+    },
+    "header_bytes": 4096,
+    "header_sha256": "d0d9f24d282a5e7930ebbdf06a3db82459e3b0df8ff2bda1e665350f8826895a",
+    "source_version_id": "2r7lGOvm3w1olovghV8lpDIhBFi4Ckx",
+    "range_response_status": 206,
+    "sha256": "dc91bf6cd7492c32663eb528422c85496e037891863b94625cbbbaa840e2f3f3",
+    "post_head_identity_unchanged": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/openmvs/depthmaps/depth0085.dmap",
+    "bytes": 26109872,
+    "etag": "\"f3cc0e2c650f4158f965068bd43835bb\"",
+    "modified": "2026-10-15T09:29:26.937000+00:00",
+    "header": {
+      "name": "../../images/DJI_20260703120033_0079_D_point71.JPG.tif",
+      "flags": 7,
+      "padding": 0,
+      "image_shape": [
+        989,
+        1320
+      ],
+      "depth_shape": [
+        989,
+        1320
+      ],
+      "range": [
+        16.07366371154785,
+        25.767192840576172
+      ],
+      "image_ids": [
+        85,
+        255,
+        233,
+        13
+      ],
+      "K": [
+        [
+          971.584440651223,
+          0.0,
+          659.5
+        ],
+        [
+          0.0,
+          971.584440651223,
+          494.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "R": [
+        [
+          0.996875700983827,
+          -0.07838569237939949,
+          -0.009722140618486664
+        ],
+        [
+          -0.07840682819384814,
+          -0.996919799801594,
+          -0.001811644592663941
+        ],
+        [
+          -0.009550187463283311,
+          0.0025682666823955425,
+          -0.9999510977671179
+        ]
+      ],
+      "C": [
+        46.777340627586234,
+        65.28975413836719,
+        21.090346530090276
+      ],
+      "array_offset": 272,
+      "expected_file_bytes": 26109872
+    },
+    "header_bytes": 4096,
+    "header_sha256": "418f66cbe97fa09e8b00f132932e1e03510f53c8b34f83d581741ced9bdcfd3e",
+    "source_version_id": "q6SOfLtlxjpOwPfK4bZdj7Gc92E5hbm",
+    "range_response_status": 206,
+    "sha256": "4891a0481f60c170e96894b27a4be3c26b3730658c24f3fcc02dbdf1576b0d42",
+    "post_head_identity_unchanged": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/openmvs/depthmaps/depth0089.dmap",
+    "bytes": 26109872,
+    "etag": "\"b1266dc1b9a4bb16c9a5d6a3f7b35c48\"",
+    "modified": "2026-10-15T09:29:28.013000+00:00",
+    "header": {
+      "name": "../../images/DJI_20260703115915_0042_D_point43.JPG.tif",
+      "flags": 7,
+      "padding": 0,
+      "image_shape": [
+        989,
+        1320
+      ],
+      "depth_shape": [
+        989,
+        1320
+      ],
+      "range": [
+        9.325010299682617,
+        42.168357849121094
+      ],
+      "image_ids": [
+        89,
+        117,
+        9,
+        201
+      ],
+      "K": [
+        [
+          971.584440651223,
+          0.0,
+          659.5
+        ],
+        [
+          0.0,
+          971.584440651223,
+          494.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "R": [
+        [
+          -0.9855843946749048,
+          0.16894654672320275,
+          -0.00897024657443226
+        ],
+        [
+          0.16908708475241918,
+          0.9854304539696396,
+          -0.01834061501472161
+        ],
+        [
+          0.005740970582545448,
+          -0.019592976790030997,
+          -0.9997915565342986
+        ]
+      ],
+      "C": [
+        59.52145503381012,
+        51.024521152085136,
+        23.07380901717641
+      ],
+      "array_offset": 272,
+      "expected_file_bytes": 26109872
+    },
+    "header_bytes": 4096,
+    "header_sha256": "4b9a9d6688c4e32e356d0c94c86f4a47b03697787c43fc618fbbc07db6a55883",
+    "source_version_id": "AXO0ZzWd23Fp1QyaZSoErFCwhrtr2W0",
+    "range_response_status": 206,
+    "sha256": "5979dade492c1cbc858ee8a2d3afe023f7a472aabd4e96d766adce653afc80ec",
+    "post_head_identity_unchanged": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/openmvs/depthmaps/depth0117.dmap",
+    "bytes": 26109868,
+    "etag": "\"3ef2596dc8ee3902ea59c8452994d919\"",
+    "modified": "2026-10-15T09:29:38.333000+00:00",
+    "header": {
+      "name": "../../images/DJI_20260703115913_0041_D_point42.JPG.tif",
+      "flags": 7,
+      "padding": 0,
+      "image_shape": [
+        989,
+        1320
+      ],
+      "depth_shape": [
+        989,
+        1320
+      ],
+      "range": [
+        12.266557693481445,
+        46.32494354248047
+      ],
+      "image_ids": [
+        117,
+        201,
+        89
+      ],
+      "K": [
+        [
+          971.584440651223,
+          0.0,
+          659.5
+        ],
+        [
+          0.0,
+          971.584440651223,
+          494.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "R": [
+        [
+          0.7698335528376643,
+          0.6308824372900452,
+          0.09666256382028338
+        ],
+        [
+          0.6351693128245439,
+          -0.772136461069304,
+          -0.019110979393208574
+        ],
+        [
+          0.06257990868749208,
+          0.07610936740206918,
+          -0.9951337192670752
+        ]
+      ],
+      "C": [
+        58.59014092051858,
+        54.79234332049032,
+        24.18482591992932
+      ],
+      "array_offset": 268,
+      "expected_file_bytes": 26109868
+    },
+    "header_bytes": 4096,
+    "header_sha256": "d132f4e0438e73cb6dad85be0e9d94d4217115f5ee444169052e6cc6055d42b7",
+    "source_version_id": "KDMXrxTmhG.CWeR400fHoKh79xq5qlN",
+    "range_response_status": 206,
+    "sha256": "04581dc79942dd87fb3fac5aa1bcad8dd9ed796f7e039e8e96be1aa942e376fe",
+    "post_head_identity_unchanged": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/openmvs/depthmaps/depth0181.dmap",
+    "bytes": 26109864,
+    "etag": "\"ea9f94eebc89bbf1683cf428ab82c425\"",
+    "modified": "2026-10-15T09:30:01.855000+00:00",
+    "header": {
+      "name": "../../images/DJI_20260703115959_0063_D_point59.JPG.tif",
+      "flags": 7,
+      "padding": 0,
+      "image_shape": [
+        989,
+        1320
+      ],
+      "depth_shape": [
+        989,
+        1320
+      ],
+      "range": [
+        12.863051414489746,
+        24.463233947753906
+      ],
+      "image_ids": [
+        181,
+        325
+      ],
+      "K": [
+        [
+          971.584440651223,
+          0.0,
+          659.5
+        ],
+        [
+          0.0,
+          971.584440651223,
+          494.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "R": [
+        [
+          -0.9968304264095966,
+          0.07941847523872379,
+          -0.004669772458893246
+        ],
+        [
+          0.07942799428885332,
+          0.9968388155818443,
+          -0.0018893048020749642
+        ],
+        [
+          0.004504964740317869,
+          -0.0022542271716653028,
+          -0.9999873117957782
+        ]
+      ],
+      "C": [
+        49.65024633489831,
+        46.90056702937503,
+        21.81139302328927
+      ],
+      "array_offset": 264,
+      "expected_file_bytes": 26109864
+    },
+    "header_bytes": 4096,
+    "header_sha256": "d859670d1f05615e9dd6cec951bf749b67b36e9b7f602c6e1b08283a9fc06b40",
+    "source_version_id": "n5o1fmcRvLK4.G1pj9XyRjVUFIA5duc",
+    "range_response_status": 206,
+    "sha256": "3ac93b5065f4da0403aac8faf42ed2c8f62173ac05a3c02bff2366b4e89a755d",
+    "post_head_identity_unchanged": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/openmvs/depthmaps/depth0201.dmap",
+    "bytes": 26109872,
+    "etag": "\"8217694b503ccda3d63baacd58a30b05\"",
+    "modified": "2026-10-15T09:30:09.986000+00:00",
+    "header": {
+      "name": "../../images/DJI_20260703115911_0040_D_point41.JPG.tif",
+      "flags": 7,
+      "padding": 0,
+      "image_shape": [
+        989,
+        1320
+      ],
+      "depth_shape": [
+        989,
+        1320
+      ],
+      "range": [
+        10.245044708251953,
+        45.89026641845703
+      ],
+      "image_ids": [
+        201,
+        117,
+        9,
+        89
+      ],
+      "K": [
+        [
+          971.584440651223,
+          0.0,
+          659.5
+        ],
+        [
+          0.0,
+          971.584440651223,
+          494.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "R": [
+        [
+          0.9675908710638887,
+          0.23765282600882007,
+          0.08537587788037859
+        ],
+        [
+          0.2383303672485372,
+          -0.971181380176239,
+          0.0023157819743619655
+        ],
+        [
+          0.08346581504425152,
+          0.01810693483162995,
+          -0.9963461229060923
+        ]
+      ],
+      "C": [
+        59.744448252017314,
+        51.256990412397066,
+        24.714755745761906
+      ],
+      "array_offset": 272,
+      "expected_file_bytes": 26109872
+    },
+    "header_bytes": 4096,
+    "header_sha256": "a4874c9ffda5e339f9c265c73ddaba5916a44e39de56be3e406343a6ed960c86",
+    "source_version_id": "2PhWXh87BF1XD9UyPhve5D.Y5AF6cJU",
+    "range_response_status": 206,
+    "sha256": "9a477e60c414ae8aceb590c36c2996d9dc7687b9df5b896c8aa8c115cfdddc7a",
+    "post_head_identity_unchanged": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/openmvs/depthmaps/depth0233.dmap",
+    "bytes": 26109872,
+    "etag": "\"0bb8394bdf9080b291f2625ae1df6090\"",
+    "modified": "2026-10-15T09:30:18.079000+00:00",
+    "header": {
+      "name": "../../images/DJI_20260703120051_0088_D_point76.JPG.tif",
+      "flags": 7,
+      "padding": 0,
+      "image_shape": [
+        989,
+        1320
+      ],
+      "depth_shape": [
+        989,
+        1320
+      ],
+      "range": [
+        17.112586975097656,
+        25.057998657226562
+      ],
+      "image_ids": [
+        233,
+        85,
+        13,
+        255
+      ],
+      "K": [
+        [
+          971.584440651223,
+          0.0,
+          659.5
+        ],
+        [
+          0.0,
+          971.584440651223,
+          494.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "R": [
+        [
+          -0.9966574674666776,
+          0.08156724485926732,
+          -0.004547208921599045
+        ],
+        [
+          0.08153318083544304,
+          0.9966443920704655,
+          0.007231609595891545
+        ],
+        [
+          0.00512181274191919,
+          0.006836689298247717,
+          -0.9999635126911761
+        ]
+      ],
+      "C": [
+        41.267167849920874,
+        58.630685436069875,
+        20.537547777912
+      ],
+      "array_offset": 272,
+      "expected_file_bytes": 26109872
+    },
+    "header_bytes": 4096,
+    "header_sha256": "4418d4f86d0754faff187568ff929d2a4168be1ebb8fc7a7876bd71bbe1f5bb7",
+    "source_version_id": "h77ORG97WLhh7GUoRP8muz8TmpYN.V3",
+    "range_response_status": 206,
+    "sha256": "4643313faec7402b9eab886c2aadcd51d916a963e6c6c9326bc36672d7561d07",
+    "post_head_identity_unchanged": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/openmvs/depthmaps/depth0255.dmap",
+    "bytes": 26109868,
+    "etag": "\"1c6bf34e838e99574e79f38f84466971\"",
+    "modified": "2026-10-15T09:30:24.237000+00:00",
+    "header": {
+      "name": "../../images/DJI_20260703115958_0062_D_point59.JPG.tif",
+      "flags": 7,
+      "padding": 0,
+      "image_shape": [
+        989,
+        1320
+      ],
+      "depth_shape": [
+        989,
+        1320
+      ],
+      "range": [
+        15.67536449432373,
+        24.67137336730957
+      ],
+      "image_ids": [
+        255,
+        85,
+        249
+      ],
+      "K": [
+        [
+          971.584440651223,
+          0.0,
+          659.5
+        ],
+        [
+          0.0,
+          971.584440651223,
+          494.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "R": [
+        [
+          -0.9969542566936248,
+          0.07767101187284542,
+          -0.0070302187100022935
+        ],
+        [
+          0.07765439139669661,
+          0.9969769289139243,
+          0.002607433636565485
+        ],
+        [
+          0.00721148786803463,
+          0.0020535647077092006,
+          -0.9999718882622254
+        ]
+      ],
+      "C": [
+        51.53920906831735,
+        66.22208048850402,
+        20.508580685746722
+      ],
+      "array_offset": 268,
+      "expected_file_bytes": 26109868
+    },
+    "header_bytes": 4096,
+    "header_sha256": "21a0b6f08e6e1fac883eea3098dd41e71479d88458d0cf1b9ce884844b23f4ed",
+    "source_version_id": "PWicfwLbUVGpy5cDf7CWc79PIU-6IbY",
+    "range_response_status": 206,
+    "sha256": "9bc52ea1c6cf47f388db9a1e8f38006ff4ef4486f5c119e5f33b294787c761d4",
+    "post_head_identity_unchanged": true
+  },
+  {
+    "key": "IHV/PUBLISHED/BLOCKS/B-North/2026-07-03/m3m/DJI_202607031154_002/derivatives/odm/opensfm/undistorted/openmvs/depthmaps/depth0325.dmap",
+    "bytes": 26109868,
+    "etag": "\"f956370ff9d70b2dbc535398a218705b\"",
+    "modified": "2026-10-15T09:30:42.585000+00:00",
+    "header": {
+      "name": "../../images/DJI_20260703120030_0078_D_point71.JPG.tif",
+      "flags": 7,
+      "padding": 0,
+      "image_shape": [
+        989,
+        1320
+      ],
+      "depth_shape": [
+        989,
+        1320
+      ],
+      "range": [
+        16.710546493530273,
+        54.40802764892578
+      ],
+      "image_ids": [
+        325,
+        52,
+        181
+      ],
+      "K": [
+        [
+          971.584440651223,
+          0.0,
+          659.5
+        ],
+        [
+          0.0,
+          971.584440651223,
+          494.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "R": [
+        [
+          0.9968615592801641,
+          -0.07902417316830411,
+          -0.00471292739020881
+        ],
+        [
+          -0.0790212035659535,
+          -0.9968726036557127,
+          0.0008133066262616475
+        ],
+        [
+          -0.004762459081990409,
+          -0.0004383329169348274,
+          -0.9999885633584747
+        ]
+      ],
+      "C": [
+        44.277152160004555,
+        41.60062114161558,
+        22.558465189680525
+      ],
+      "array_offset": 268,
+      "expected_file_bytes": 26109868
+    },
+    "header_bytes": 4096,
+    "header_sha256": "132f60a9a528c6b3e128b04cde8d9cd99360109255d7afe1a3fc87d94943fd7d",
+    "source_version_id": "xtYMo-0nbx42v74b6PJ4TSiuVyrHLlF",
+    "range_response_status": 206,
+    "sha256": "fd2ca858f0f3e2528de1d4f828272d5ae6ac7f7c557eff6df573f4e51f54ef97",
+    "post_head_identity_unchanged": true
+  }
+]

@@ -1,0 +1,108 @@
+{
+  "scope": "Retained processor command comparison. Shared selected flags do not establish identical full runtime configuration or current catalog status.",
+  "sources": {
+    "february8_archive_sha256": "e3f93ccf9fa4358be9c317759c2922c3256e277c184db5bff7c3ac015cf8ff21",
+    "february8_job_bytes_sha256": "f53e6234de4769278f7abeef6fc322882fa4fc12baa70d818d822a1c42815dd2",
+    "july3_successful_job_bytes_sha256": "23f8c27b2eb892731341087051f03d6b98ae28541a190c42b3dbd8cb815d2b53"
+  },
+  "jobs": {
+    "february8_cc_rgb": {
+      "job": "map-odm-feb8-cbcc-nadir-rgb-fixed-perspective-20260927",
+      "native_image": "docker.io/opendronemap/odm:3.6.2",
+      "script_sha256": "9e7292e95d9d85386b55ffbb60ad392fd2d3e8ea2ad67ed13e9619b2a00b3b56",
+      "process_commands": [
+        "python3 run.py --feature-quality high --pc-quality high --orthophoto-compression DEFLATE --skip-3dmodel --feature-type sift --max-concurrency 8 --orthophoto-resolution \"$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION\" --project-path /workspace '\"'\"'odm-feb8-cbcc-nadir-rgb-fixed-perspective-20260927'\"'\"' --camera-lens perspective --use-fixed-camera-params --end-with dataset",
+        "python3 run.py --feature-quality high --pc-quality high --orthophoto-compression DEFLATE --skip-3dmodel --feature-type sift --max-concurrency 8 --orthophoto-resolution \"$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION\" --project-path /workspace '\"'\"'odm-feb8-cbcc-nadir-rgb-fixed-perspective-20260927'\"'\"' --camera-lens perspective --use-fixed-camera-params --rerun-from split --end-with opensfm",
+        "python3 run.py --feature-quality high --pc-quality high --orthophoto-compression DEFLATE --skip-3dmodel --feature-type sift --max-concurrency 8 --orthophoto-resolution \"$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION\" --project-path /workspace '\"'\"'odm-feb8-cbcc-nadir-rgb-fixed-perspective-20260927'\"'\"' --camera-lens perspective --use-fixed-camera-params --rerun-from openmvs --end-with odm_filterpoints",
+        "python3 run.py --feature-quality high --pc-quality high --orthophoto-compression DEFLATE --skip-3dmodel --feature-type sift --max-concurrency 8 --orthophoto-resolution \"$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION\" --project-path /workspace '\"'\"'odm-feb8-cbcc-nadir-rgb-fixed-perspective-20260927'\"'\"' --camera-lens perspective --use-fixed-camera-params --rerun-from odm_meshing"
+      ],
+      "selected_quality_options": {
+        "feature-quality": [
+          "high"
+        ],
+        "pc-quality": [
+          "high"
+        ],
+        "feature-type": [
+          "sift"
+        ],
+        "orthophoto-compression": [
+          "DEFLATE"
+        ],
+        "camera-lens": [
+          "perspective"
+        ],
+        "radiometric-calibration": [],
+        "primary-band": [],
+        "skip-3dmodel": true,
+        "use-fixed-camera-params": true,
+        "ignore-gsd": false,
+        "fast-orthophoto": false
+      }
+    },
+    "july3_bn_rgb_skipped": {
+      "job": "map-odm-retry-drone-rgb-image-20260703-b-north-dji-202-6270707b",
+      "native_image": "docker.io/opendronemap/odm:3.6.2",
+      "script_sha256": "58e0c491f1c881dcf844833f6f1a8b422d618c7bf9722877401e793b667dcac7",
+      "process_commands": [
+        "python3 run.py --feature-quality high --pc-quality high --orthophoto-compression DEFLATE --skip-3dmodel --feature-type sift --max-concurrency 8 --orthophoto-resolution \"$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION\" --project-path /workspace '\"'\"'odm-drone-rgb-image-20260703-b-north-dji-202607031154-002-quality-20261014'\"'\"' --end-with odm_filterpoints",
+        "python3 run.py --feature-quality high --pc-quality high --orthophoto-compression DEFLATE --skip-3dmodel --feature-type sift --max-concurrency 8 --orthophoto-resolution \"$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION\" --project-path /workspace '\"'\"'odm-drone-rgb-image-20260703-b-north-dji-202607031154-002-quality-20261014'\"'\"' --rerun-from odm_meshing"
+      ],
+      "selected_quality_options": {
+        "feature-quality": [
+          "high"
+        ],
+        "pc-quality": [
+          "high"
+        ],
+        "feature-type": [
+          "sift"
+        ],
+        "orthophoto-compression": [
+          "DEFLATE"
+        ],
+        "camera-lens": [],
+        "radiometric-calibration": [],
+        "primary-band": [],
+        "skip-3dmodel": true,
+        "use-fixed-camera-params": false,
+        "ignore-gsd": false,
+        "fast-orthophoto": false
+      }
+    }
+  },
+  "shared_selected_quality_options": {
+    "feature-quality": [
+      "high"
+    ],
+    "pc-quality": [
+      "high"
+    ],
+    "feature-type": [
+      "sift"
+    ],
+    "orthophoto-compression": [
+      "DEFLATE"
+    ],
+    "radiometric-calibration": [],
+    "primary-band": [],
+    "skip-3dmodel": true,
+    "ignore-gsd": false,
+    "fast-orthophoto": false
+  },
+  "selected_option_differences": {
+    "camera-lens": {
+      "february8": [
+        "perspective"
+      ],
+      "july3": []
+    },
+    "use-fixed-camera-params": {
+      "february8": true,
+      "july3": false
+    }
+  },
+  "no_processing_or_parameter_mutation": true,
+  "july3_repair_skipped": true,
+  "majority_visual_pass_rate_established": false
+}
