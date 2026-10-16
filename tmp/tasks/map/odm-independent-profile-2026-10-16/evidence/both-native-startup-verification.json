@@ -1,0 +1,52 @@
+{
+  "odm-profile-rgb-20261016": {
+    "job_uid": "747c6491-8b30-4b33-aa3f-64feac55ac40",
+    "pod_uid": "99c0efc7-5b11-40b4-a331-8fbe42ee1a19",
+    "actual_process_spec_matches_admitted_job": true,
+    "only_environment_addition": {
+      "name": "NVIDIA_VISIBLE_DEVICES",
+      "value": "void"
+    },
+    "native_image_id": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+    "native_restart_count": 0,
+    "native_options": {
+      "feature_quality": "high",
+      "pc_quality": "high",
+      "orthophoto_resolution": "0.1",
+      "max_concurrency": "16",
+      "skip_3dmodel": "True",
+      "ignore_gsd": "False",
+      "camera_lens": "auto",
+      "radiometric_calibration": "none",
+      "primary_band": "auto"
+    },
+    "startup_head_sha256": "e1a65f18bb2bacd7261e37d1c0c0e9516e5db6149be8e08db51fde1748b21fa5",
+    "full_source_byte_cache_family_orientation_checks_precede_native_command": true,
+    "raster_quality_qualified": false
+  },
+  "odm-profile-ms-full-20261016": {
+    "job_uid": "c44a7ad3-27d7-48ed-b320-3719cbe6401b",
+    "pod_uid": "69cf6746-3d6c-4eb5-9869-6ee32b45b52d",
+    "actual_process_spec_matches_admitted_job": true,
+    "only_environment_addition": {
+      "name": "NVIDIA_VISIBLE_DEVICES",
+      "value": "void"
+    },
+    "native_image_id": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+    "native_restart_count": 0,
+    "native_options": {
+      "feature_quality": "high",
+      "pc_quality": "high",
+      "orthophoto_resolution": "0.1",
+      "max_concurrency": "32",
+      "skip_3dmodel": "True",
+      "ignore_gsd": "False",
+      "camera_lens": "auto",
+      "radiometric_calibration": "camera",
+      "primary_band": "auto"
+    },
+    "startup_head_sha256": "9de99a573a51a73feefde9a36348c0713234d288d41ea0a92e541ef1e6b124aa",
+    "full_source_byte_cache_family_orientation_checks_precede_native_command": true,
+    "raster_quality_qualified": false
+  }
+}

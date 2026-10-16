@@ -82,14 +82,26 @@ Secret. No shared service, claim, RBAC, or scheduling policy changed during thes
 Native reconstruction, artifacts, row geometry, coverage, and band alignment still require
 qualification.
 
-The one startup check finds RGB in native processing and spectral in source download. The
-actual RGB process command, arguments, image, resources, mounts, and Secret references match
-its admitted payload. The only extra Pod environment entry is the cluster's
-`NVIDIA_VISIBLE_DEVICES=void` value. Its exact pinned native image and high feature/cloud
-quality, GSD cap, 0.1-cm request, and sixteen-way concurrency pass verification. Native startup
-follows the mandatory source-byte, cache, family, and orientation checks in that exact script.
-The initial comparison rejected the extra environment entry. The corrected comparison allows
-only that exact added entry. No Job specification changed.
+Both Jobs now run native dense reconstruction with zero process restarts. Both actual process
+commands, arguments, images, resources, mounts, and Secret references match their admitted
+payloads. The only extra Pod environment entry is the cluster's `NVIDIA_VISIBLE_DEVICES=void`
+value. Native startup logs verify high feature and cloud quality, the GSD cap, the 0.1-cm
+request, and `skip-3dmodel`. RGB uses sixteen-way concurrency. Spectral uses thirty-two-way
+concurrency and camera radiometric calibration. Native startup follows the mandatory
+source-byte, cache, family, and orientation checks in each exact script. The initial comparison
+rejected the extra environment entry. The corrected comparison allows only that exact added
+entry. No Job specification changed.
+
+The first later process-log read times out. A bounded retry reads at most 32 KiB per Job and
+finds both in dense reconstruction. Native `options.json` is absent during processing. Readback
+of the first 64 KiB of each retained startup log verifies the actual options instead. These
+stage observations do not qualify final artifacts or raster quality.
+
+Nine fixed sample centers cover the Big 1 boundary before either output finishes. Each has a
+forty-metre context window and a ten-metre detail window. The
+[sample plan](evidence/output-quality-sample-plan.json) binds the boundary geometry and fixes
+the selection method. Missing or invalid areas stay in the comparison. Native whole-boundary
+coverage requires a separate measurement. Dates and modalities remain distinct.
 
 ## Current RTK policy
 
@@ -123,14 +135,27 @@ runs pass. The first complete gate stops on an unrelated sensor notebook timeout
 passes and thirty skips. The exact unchanged notebook test passes in a focused control. Its
 intermittent issue remains open in the root TODO. A second gate stops on concurrent sensor
 vendor prose before tests. The frozen `44e35d26` checkout now runs the complete gate with
-unchanged runtime code and tests. No timeout repair or aggregate pass is claimed yet. All 73
-prior depth-test evidence files and thirteen June comparison files retain their recorded
-hashes. Other writers added sensor records and root TODO changes during this turn. Those files
-remain outside this slice. The evidence folder retains inventories, header records, reports,
-admitted Jobs, guards, and exact encoded review packets.
+unchanged runtime code and tests. That run stops after 3,348 passes and twenty-five skips on
+the TLS CLI's ten-second health deadline. A sandbox control denies loopback binding, which is a
+different failure. The unchanged normal-access control passes with a 6.46-second test call. The
+same full gate passes with normal socket access in the frozen checkout: 5,303 main tests pass
+with 38 skips, and all 148 isolated Dagster tests pass. All 620 copied Python targets match the
+uploaded build context and both the current and frozen source files. The root TODO retains both
+timing issues. A passing rerun does not establish their repair. All 73 prior depth-test
+evidence files and thirteen June comparison files retain their recorded hashes. Other writers
+added sensor records and root TODO changes during this turn. Those files remain outside this
+slice. The evidence folder retains inventories, header records, reports, admitted Jobs, guards,
+and exact encoded review packets.
 
-The published image matches all 553 executable sources and 535 AppleDouble metadata files
-selected by the uploaded Dockerfile. Eighteen extra metadata files exist in the build archive.
-The Dockerfile's file-specific COPY commands exclude them. The initial audit incorrectly
-expected those files in the image. Reassembled native output matches independently emitted
-summary hashes. The corrected comparison uses the uploaded archive and exact COPY selections.
+The earlier four-directory audit matches 553 Python sources and 535 AppleDouble metadata files.
+Eighteen other metadata files in the archive are excluded by file-specific COPY commands. The
+expanded audit covers every copied workspace file, including helpers and fixtures. It separates
+620 copied Python files from the empty package file created by the unchanged service startup.
+The started runtime has 621 Python files. Only the two RTK files differ from the old runtime.
+Fixtures and other functional assets match. One Finder metadata file differs and is recorded.
+
+The first expanded native probe fails because its raw-image expectation includes that startup
+file. Its emitted hashes match the corrected raw-image expectation exactly. A corrected native
+probe checks the raw image and the exact startup touch separately, then completes successfully.
+The deployment guards and postchecks now cover every workspace file and the separately mounted
+workspace ConfigMap.

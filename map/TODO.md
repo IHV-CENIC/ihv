@@ -51,8 +51,14 @@
     - [x] Prepare guarded patches and rollback. All eight server dry runs and both preparation
           reviews pass. See the
           [rollout plan](../tmp/tasks/map/ODM_RTK_RECORD_ONLY_ROLLOUT_2026-10-16.md).
-    - [ ] Finish the full gate, obtain brief Recreate outage approval, and qualify shared
-          services and loaded launchers. The prior image remains deployed.
+    - [x] Finish the full gate on frozen candidate sources. The main suite passes 5,303 tests
+          with 38 skips. All 148 isolated Dagster tests pass. Native workspace checks also
+          pass.
+    - [ ] Obtain brief Recreate outage approval, then qualify shared services and loaded
+          launchers. The prior image remains deployed.
+    - [ ] If the temporary workspace audit becomes maintained, use one owner for COPY selection
+          and file classification. Test raw-image, startup-created, and mounted files. The
+          current frozen rollout checks remain temporary reviewed helpers.
   - October 16 user direction: prioritize results across sets and skip the July 3 repair. Keep
     the current parameters while comparing actual options and visual outcomes. Passing examples
     exist, but no majority pass rate under identical settings is established. See the
@@ -85,6 +91,9 @@
           Both private diagnostic Jobs have started after fresh source, claim, and Job checks.
           Reconstruction and raster quality remain open. See the
           [independent-capture record](../tmp/tasks/map/odm-independent-profile-2026-10-16/README.md).
+    - [x] Verify both actual native startup profiles after the mandatory source-byte, cache,
+          family, and orientation checks. Both use high feature and cloud quality, the GSD cap,
+          and `skip-3dmodel`. Spectral uses camera radiometric calibration.
     - [ ] If the temporary source auditor becomes maintained, reuse the native transfer
           selection owner and test plain and suffixed band filenames. The current complete
           source selection and corrected admission already pass.

@@ -1,0 +1,32 @@
+{
+  "verified_at": "2026-10-16T20:44:53.201626+00:00",
+  "pass": true,
+  "job": "ihv-s3-to-cephfs-nightly-29868600",
+  "job_uid": "915fd6dc-24d3-4116-9f6e-42abaf539cf0",
+  "pod_uid": "e54246d7-591d-4a3f-82ce-a11162794d7e",
+  "node": "node-2-11.sdsc.optiputer.net",
+  "host_exclusion_present_and_respected": true,
+  "claim_uid": "6cbe0c17-f03c-49fb-a5dd-699b3b641fe1",
+  "claim_uid_spec_preserved_and_bound": true,
+  "all_containers_exit_zero_without_restarts": true,
+  "completion_utc": "2026-10-16T02:54:45Z",
+  "cronjob_success_matches_completion": true,
+  "lease_absent": true,
+  "current_mirror_alerts_empty": true,
+  "retained_recovery_evidence_hashes": {
+    "/data/_recovery/s3-mirror-20261015t1830/ihv-s3-to-cephfs-nightly-recovery-20261015t1830-4z8kg/proofs/intake.keys": "5ea8cac3499e3015978cd7b4f821e74529bc8f71f981a4a34a044a994a040707",
+    "/data/_recovery/s3-mirror-20261015t1830/ihv-s3-to-cephfs-nightly-recovery-20261015t1830-4z8kg/proofs/intake.matched.sorted": "5ea8cac3499e3015978cd7b4f821e74529bc8f71f981a4a34a044a994a040707",
+    "/data/_recovery/s3-mirror-20261015t1830/ihv-s3-to-cephfs-nightly-recovery-20261015t1830-4z8kg/proofs/intake.keys.gz": "c6b150c16b0740c04e20d6a706dba787e05e33be34f8787a6e5ad6ee6ae98b80",
+    "/data/_recovery/s3-mirror-20261015t1830/ihv-s3-to-cephfs-nightly-recovery-20261015t1830-4z8kg/proofs/sorted.keys": "aea7b09fead5f31ad6fab095ed610bbacc04e2f91641f07dc9c80b216e984d4d",
+    "/data/_recovery/s3-mirror-20261015t1830/ihv-s3-to-cephfs-nightly-recovery-20261015t1830-4z8kg/proofs/sorted.matched.sorted": "aea7b09fead5f31ad6fab095ed610bbacc04e2f91641f07dc9c80b216e984d4d",
+    "/data/_recovery/s3-mirror-20261015t1830/ihv-s3-to-cephfs-nightly-recovery-20261015t1830-4z8kg/proofs/sorted.keys.gz": "8c32bdf045a95e9a909d350fe731a0b36c7cb3c4f5a8366f7808cff938fa0ed9",
+    "/data/_recovery/s3-mirror-20261015t1720/ihv-s3-to-cephfs-nightly-recovery-20261015t1720-f8wb8/sync/_dagster_artifacts/map-ingestion/reports/reviewed-capture-coverage.json": "d2632fe2eb01a612e1616bcabb755967121dd44cc1ebd785200ab33cb7cfb6f0",
+    "/data/_recovery/s3-mirror-20261015t1720/ihv-s3-to-cephfs-nightly-recovery-20261015t1720-f8wb8/sync/_dagster_artifacts/map-ingestion/reports/unsorted-media-intake-full.json": "6300605a4678f1bb850790eb1fb1cc8ebf5fa7dd0fd10b01d3084f549ebb8a0a"
+  },
+  "retained_backup_file_count": 2,
+  "original_failed_job_now_absent": true,
+  "original_failed_job_archive": "/tmp/ihv-mirror-recovery-20261015T1720Z/failed-job.before.json",
+  "absence_cause": "not established; original Job had 86400-second TTL and was older than that at this read",
+  "new_mirror_bytewise_equality_claimed": false,
+  "operations": "read-only; no changes to Jobs, Pods, claims, sources, or backups"
+}

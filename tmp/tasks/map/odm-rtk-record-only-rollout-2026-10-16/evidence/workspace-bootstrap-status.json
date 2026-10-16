@@ -1,0 +1,133 @@
+{
+  "apiVersion": "batch/v1",
+  "kind": "Job",
+  "metadata": {
+    "annotations": {
+      "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+    },
+    "creationTimestamp": "2026-10-16T20:59:03Z",
+    "generation": 1,
+    "labels": {
+      "batch.kubernetes.io/controller-uid": "c19aaa01-9e20-4c10-aa1b-d5793e68ec71",
+      "batch.kubernetes.io/job-name": "odm-rtk-workspace-bootstrap-20261016",
+      "controller-uid": "c19aaa01-9e20-4c10-aa1b-d5793e68ec71",
+      "job-name": "odm-rtk-workspace-bootstrap-20261016"
+    },
+    "name": "odm-rtk-workspace-bootstrap-20261016",
+    "namespace": "ihv-cenic",
+    "resourceVersion": "15182055673",
+    "uid": "c19aaa01-9e20-4c10-aa1b-d5793e68ec71"
+  },
+  "spec": {
+    "activeDeadlineSeconds": 300,
+    "backoffLimit": 0,
+    "completionMode": "NonIndexed",
+    "completions": 1,
+    "manualSelector": false,
+    "parallelism": 1,
+    "podReplacementPolicy": "TerminatingOrFailed",
+    "selector": {
+      "matchLabels": {
+        "batch.kubernetes.io/controller-uid": "c19aaa01-9e20-4c10-aa1b-d5793e68ec71"
+      }
+    },
+    "suspend": false,
+    "template": {
+      "metadata": {
+        "labels": {
+          "batch.kubernetes.io/controller-uid": "c19aaa01-9e20-4c10-aa1b-d5793e68ec71",
+          "batch.kubernetes.io/job-name": "odm-rtk-workspace-bootstrap-20261016",
+          "controller-uid": "c19aaa01-9e20-4c10-aa1b-d5793e68ec71",
+          "job-name": "odm-rtk-workspace-bootstrap-20261016"
+        }
+      },
+      "spec": {
+        "affinity": {
+          "nodeAffinity": {
+            "requiredDuringSchedulingIgnoredDuringExecution": {
+              "nodeSelectorTerms": [
+                {
+                  "matchExpressions": [
+                    {
+                      "key": "kubernetes.io/hostname",
+                      "operator": "NotIn",
+                      "values": [
+                        "k8s-haosu-23.sdsc.optiputer.net",
+                        "gp-argo.usd.edu",
+                        "exp-19-11.sdsc.optiputer.net",
+                        "moff.sdstate.edu",
+                        "node-2-3.sdsc.optiputer.net",
+                        "k8s-chase-ci-02.calit2.optiputer.net"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "command": [
+              "python",
+              "-c",
+              "import hashlib,json,signal,subprocess\nfrom pathlib import Path\nsignal.alarm(90)\ndef inventory():\n groups={'executable_sources':{},'archive_metadata':{},'other_product_files':{}}\n for p in Path('/workspace').rglob('*'):\n  if not p.is_file() or '__pycache__' in p.parts or p.suffix=='.pyc':continue\n  name=str(p.relative_to('/workspace'));raw=p.read_bytes();kind='archive_metadata' if p.name.startswith('._') else 'executable_sources' if p.suffix=='.py' else 'other_product_files'\n  if kind=='archive_metadata':assert raw[:8]==bytes.fromhex('0005160700020000'),name\n  groups[kind][name]=hashlib.sha256(raw).hexdigest()\n return {k:{'count':len(v),'sha256':hashlib.sha256(json.dumps(v,sort_keys=True,separators=(',',':')).encode()).hexdigest()} for k,v in groups.items()}\nimage=inventory();assert image=={'executable_sources': {'count': 620, 'sha256': '20f06b1fd18652a30a02924c10fd82114160524a35e74eea1d8e4f04098ca3c2'}, 'archive_metadata': {'count': 652, 'sha256': '29152faa446d75d2813e15343f5f3b0b7ceddca0c3dc130ea5500b65dbbe5f9d'}, 'other_product_files': {'count': 36, 'sha256': '689a93a0d1c5f63bb01c0a3ee522f123fe8e4b0db2ff1cde5aea324ed3cf4c1f'}}\n# Exact empty-package creation performed by both unchanged shared-service startup commands.\nsubprocess.run(['touch','/workspace/map/__init__.py'],check=True)\nruntime=inventory();assert runtime=={'executable_sources': {'count': 621, 'sha256': '17d6fbcd4df6a10b782b6e95def62b55e0a36795510d9747739c05cf8df860d1'}, 'archive_metadata': {'count': 652, 'sha256': '29152faa446d75d2813e15343f5f3b0b7ceddca0c3dc130ea5500b65dbbe5f9d'}, 'other_product_files': {'count': 36, 'sha256': '689a93a0d1c5f63bb01c0a3ee522f123fe8e4b0db2ff1cde5aea324ed3cf4c1f'}}\nprint(json.dumps({'pass':True,'image':image,'after_unchanged_startup_touch':runtime,'only_ephemeral_probe_file_created':'/workspace/map/__init__.py'}),flush=True)\n"
+            ],
+            "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:6afae641ef3b2dbdce30465a1d2aa142c444ff820fec3c2a1ed887b8bbe24f64",
+            "imagePullPolicy": "IfNotPresent",
+            "name": "probe",
+            "resources": {
+              "limits": {
+                "cpu": "1",
+                "memory": "2Gi"
+              },
+              "requests": {
+                "cpu": "1",
+                "memory": "2Gi"
+              }
+            },
+            "terminationMessagePath": "/dev/termination-log",
+            "terminationMessagePolicy": "File"
+          }
+        ],
+        "dnsPolicy": "ClusterFirst",
+        "nodeSelector": {
+          "kubernetes.io/os": "linux",
+          "topology.kubernetes.io/region": "us-west"
+        },
+        "restartPolicy": "Never",
+        "schedulerName": "default-scheduler",
+        "securityContext": {},
+        "terminationGracePeriodSeconds": 30
+      }
+    },
+    "ttlSecondsAfterFinished": 604800
+  },
+  "status": {
+    "completionTime": "2026-10-16T20:59:48Z",
+    "conditions": [
+      {
+        "lastProbeTime": "2026-10-16T20:59:48Z",
+        "lastTransitionTime": "2026-10-16T20:59:48Z",
+        "message": "Reached expected number of succeeded pods",
+        "reason": "CompletionsReached",
+        "status": "True",
+        "type": "SuccessCriteriaMet"
+      },
+      {
+        "lastProbeTime": "2026-10-16T20:59:48Z",
+        "lastTransitionTime": "2026-10-16T20:59:48Z",
+        "message": "Reached expected number of succeeded pods",
+        "reason": "CompletionsReached",
+        "status": "True",
+        "type": "Complete"
+      }
+    ],
+    "ready": 0,
+    "startTime": "2026-10-16T20:59:03Z",
+    "succeeded": 1,
+    "terminating": 0,
+    "uncountedTerminatedPods": {}
+  }
+}

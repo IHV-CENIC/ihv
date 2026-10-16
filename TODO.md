@@ -83,6 +83,18 @@ current service blocker.
 
 ### Maintenance Tasks
 
+- [ ] Verify all paths and links in [the firmware guide](sensors/FIRMWARE.md). Confirm the S3
+      app prefix contains the complete rebuilt bundle. Check vendor download targets, document
+      anchors, and repository links. Record retrieval results and correct any broken paths.
+
+- [ ] Diagnose the intermittent ten-second TLS CLI startup timeout in the full repository gate.
+      The October 16 frozen gate fails
+      `test_cli_tls_only_omits_map_metrics_without_losing_health[False]` after 3,348 passes.
+      The unchanged normal-access control passes in 6.46 seconds. A sandbox control instead
+      denies loopback binding. Keep the deadline and assertions. Capture startup timing under
+      failing conditions before claiming repair. See the
+      [validation record](tmp/tasks/map/odm-independent-profile-2026-10-16/README.md).
+
 - [x] Recover the October 15 nightly S3-to-CephFS mirror. Clear only the verified orphan Lease,
       retain replaced files, and check both source prefixes. Require native Job success, Lease
       release, and current failure-alert recovery. Preserve the original failed Job.
@@ -91,9 +103,13 @@ current service blocker.
     mirror alerts are clear. Original claim and failed Job identities remain. See the
     [recovery record](tmp/tasks/storage/s3-mirror-recovery-2026-10-15/README.md).
 
-- [ ] Qualify the next natural S3-to-CephFS mirror at October 16 02:00 UTC. Verify the scoped
+- [x] Qualify the next natural S3-to-CephFS mirror at October 16 02:00 UTC. Verify the scoped
       host exclusion, actual claim mount, full native completion, Lease release, fresh success
       time, and inactive failure alerts. Preserve the October 15 failures and retained backups.
+  - Native completion at 02:54:45 UTC passes all acceptance checks. Both retained backups and
+    six cohort proof files keep their hashes. The original failed Job is now absent, with its
+    archived state retained. See the
+    [acceptance record](tmp/tasks/storage/s3-mirror-natural-2026-10-16/README.md).
 
 - [ ] Restore and qualify SMTP failure alerts in the S3-to-CephFS mirror runtime. The October
       15 failure path reports that Python is absent and skips SMTP. Preserve the S3 diagnostic

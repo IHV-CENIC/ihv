@@ -89,3 +89,14 @@ release, fresh CronJob success time, and current alert recovery before closing t
 next natural schedule remains October 16 at 02:00 UTC. The existing runtime also skipped SMTP
 failure notification because Python was absent. That separate repair is recorded in the root
 TODO. S3 diagnostic upload and Prometheus alerts remain separate evidence.
+
+## October 16 scheduled-run acceptance
+
+The next scheduled mirror completes at 02:54:45 UTC. Native execution, placement, the original
+claim, Lease release, and monitoring pass their acceptance checks. Both retained backups and
+six cohort proof files keep their hashes. See the
+[acceptance record](../s3-mirror-natural-2026-10-16/README.md).
+
+The original October 15 failed Job now returns NotFound. Its prior state remains archived, and
+the checked backup bytes remain. The removal cause is unproved. No Job or Pod was deleted by
+the acceptance check. The SMTP failure-notification task remains open.

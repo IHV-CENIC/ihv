@@ -18,7 +18,9 @@ twelve bindings of current and older source reports. The probe checks exact sour
 recorded correction ages, preserved accuracy status, and observed-conflict holds. It makes no
 source or catalog writes.
 
-The candidate context matches all 553 executable runtime sources. Only
+The initial source audit covers 553 Python files in four directories. The complete native image
+audit now verifies 620 copied Python files and 621 after the unchanged startup step. It also
+verifies 652 AppleDouble files and 36 other copied files. Only
 `ingestion/direct_odm_rtk_summary.py` and `ingestion/sorted_odm_rtk_gate.py` differ from the
 shared runtime. The policy code reviews pass on both axes. The
 [independent-capture record](odm-independent-profile-2026-10-16/README.md) covers actual source
@@ -67,18 +69,37 @@ these checks.
 
 The focused policy tests pass: seventy tests and one expected root-environment skip. All
 eighteen standalone gate tests also pass in the isolated Dagster environment. The complete
-repository gate remains in progress. Native build, import, policy probes, exact source
-comparison, and all eight server dry runs pass.
+repository gate passes on frozen `44e35d26` sources with normal socket access. The main suite
+passes 5,303 tests with 38 skips. All 148 isolated Dagster tests pass. Native build, import,
+policy probes, exact source comparison, and all eight server dry runs pass. The
+[final validation receipt](odm-rtk-record-only-rollout-2026-10-16/evidence/final-validation.json)
+binds the complete source inventory to that gate.
 
-The source audit includes 553 executable files and 535 AppleDouble metadata files. The uploaded
-Dockerfile excludes eighteen other metadata files through file-specific COPY commands. The
-initial audit included those excluded files. The corrected audit matches the uploaded archive,
-exact COPY selections, and independent native summary hashes.
+The complete audit binds every copied workspace file to the uploaded archive and exact
+Dockerfile COPY selections. It preserves functional assets and fixtures. One Finder metadata
+file differs from the old image. The existing mounted workspace ConfigMap is checked
+separately. The first expanded probe includes an empty startup package file in its raw-image
+expectation and fails. Its hashes match the corrected expectation exactly. The corrected native
+probe checks the raw image and the unchanged startup touch separately, then completes
+successfully.
 
 The first complete gate fails on an intermittent sensor notebook timeout. The unchanged focused
 test passes. A second gate stops on concurrent sensor vendor prose before tests. The complete
-gate now runs in the frozen `44e35d26` checkout. Runtime code and tests match the candidate
-sources. Neither failure is reported as repaired.
+gate runs in the frozen `44e35d26` checkout. Runtime code and tests match the candidate
+sources. The final gate passes without changing the notebook deadline or assertions. That
+passing run does not close the intermittent notebook issue or claim a repair to concurrent
+vendor prose.
+
+The frozen run then stops after 3,348 passes on the TLS CLI's ten-second health deadline. A
+sandbox control denies loopback binding, while the unchanged normal-access control passes in
+6.46 seconds. The final full gate passes with normal socket access. The root TODO retains this
+timing issue. Its cause remains unproved, and the deadline and assertions remain intact.
+
+Both independent reviews of the frozen execution helpers pass for preparation. Every mutation
+requires exact-image outage approval and successful final validation receipts. Final validation
+is recorded. New outage approval remains absent. Fresh reads confirm both original service
+specifications are ready and no Dagster run is active. Complete guards and postchecks remain
+prepared, but no shared patch has run.
 
 The first local plan helper lacked the repository import path and stopped before producing
 patches. The corrected invocation supplies `PYTHONPATH=.` and passes all dependent server dry
@@ -86,5 +107,5 @@ runs. The first build launch hit an automatic approval-review timeout. The permi
 retry completed the build. Neither event changed a running service.
 
 The evidence folder retains the guarded plan, patches, dry-run results, native policy receipt,
-and exact reviews. The next step is to finish validation, obtain outage approval, then repeat
-live guards before any patch.
+and exact reviews. The next step is to obtain outage approval, then repeat complete live guards
+before any patch.

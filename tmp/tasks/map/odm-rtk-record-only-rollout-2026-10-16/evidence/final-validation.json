@@ -1,0 +1,36 @@
+{
+  "verified_at": "2026-10-16T21:23:42.137272+00:00",
+  "candidate_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:6afae641ef3b2dbdce30465a1d2aa142c444ff820fec3c2a1ed887b8bbe24f64",
+  "full_gate_exit_code": 0,
+  "full_gate_result": {
+    "command": [
+      "direnv",
+      "exec",
+      ".",
+      "make",
+      "-C",
+      "/private/tmp/ihv-rtk-validation-44e35d26",
+      "all"
+    ],
+    "exit_code": 0,
+    "started_at": "2026-10-16T20:37:16.563254+00:00",
+    "finished_at": "2026-10-16T21:23:15.773881+00:00",
+    "permission_mode": "normal access after sandbox loopback bind denial; unchanged aggregate and tests"
+  },
+  "full_gate_log_sha256": "b873373d1bbaf3a0f2f80a5db6fbaac35138a900dacfbd8eb57404b5c915007d",
+  "pytest_summaries": [
+    "================ 5303 passed, 38 skipped in 1473.99s (0:24:33) =================",
+    "======================== 148 passed in 72.13s (0:01:12) ========================"
+  ],
+  "native_policy_pass": true,
+  "native_workspace_pass": true,
+  "runtime_source_hashes": {
+    "ingestion/direct_odm_rtk_summary.py": "ef83b2b1783e67ef78945916b5db380698d3e4a436cf7dfa2c3f92d8771bee4a",
+    "ingestion/sorted_odm_rtk_gate.py": "d6141edaf0c0fdb488a4df860e4fd1626dfcb55dd1328be352fc705fed7fb2de"
+  },
+  "full_source_targets_bound_to_frozen_gate": 620,
+  "source_binding_sha256": "e1fb92cffca6e63bce247a380789e305ff48b4ce88b99ec4c435856932e05281",
+  "native_workspace_proof_sha256": "9e55ff6da00e14c15b914fa13666bd4697745289e7a226f5e9d83033fd16c7b4",
+  "execution_review_packet_sha256": "33d4a66fba742d01795198aff44efa28523ffb4137f98990a5c83df619df3782",
+  "outage_authorization_provided_by_this_receipt": false
+}

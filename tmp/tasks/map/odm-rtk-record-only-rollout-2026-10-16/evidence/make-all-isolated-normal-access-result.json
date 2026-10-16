@@ -1,0 +1,15 @@
+{
+  "command": [
+    "direnv",
+    "exec",
+    ".",
+    "make",
+    "-C",
+    "/private/tmp/ihv-rtk-validation-44e35d26",
+    "all"
+  ],
+  "exit_code": 0,
+  "started_at": "2026-10-16T20:37:16.563254+00:00",
+  "finished_at": "2026-10-16T21:23:15.773881+00:00",
+  "permission_mode": "normal access after sandbox loopback bind denial; unchanged aggregate and tests"
+}

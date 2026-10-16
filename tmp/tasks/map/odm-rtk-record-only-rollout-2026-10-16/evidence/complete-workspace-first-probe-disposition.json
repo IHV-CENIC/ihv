@@ -1,0 +1,9 @@
+{
+  "original_job_exit": 1,
+  "cause": "Expected runtime-generated empty map/__init__.py in raw image. Both unchanged shared-service commands create it with touch.",
+  "original_native_hashes_match_corrected_full_COPY_image_expectation": true,
+  "raw_image_python_files": 620,
+  "started_runtime_python_files": 621,
+  "copied_file_or_fixture_discrepancy_found": false,
+  "next_check": "same native image, separate raw-image and exact startup-touch inventories in an isolated no-token/no-Secret/no-PVC probe"
+}

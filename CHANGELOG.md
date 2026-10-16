@@ -2,6 +2,11 @@
 
 ## 2026-10-16
 
+- Qualify the next scheduled S3-to-CephFS mirror. Verify native success, normal Lease release,
+  current alert recovery, the original claim, and eight retained recovery hashes. Keep the
+  original failure archive. See the
+  [acceptance record](tmp/tasks/storage/s3-mirror-natural-2026-10-16/README.md).
+
 - Document general firmware checks and LA66 OTA updates for the IHV sensor fleet. Link the
   device inventory with recorded firmware. Keep dated upgrade findings and package inspection
   results in task records. Cover host setup, image roles, verification, and rollback. See the

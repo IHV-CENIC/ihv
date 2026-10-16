@@ -1,0 +1,21 @@
+{
+  "frozen_full_gate": {
+    "exit": 2,
+    "passed": 3348,
+    "skipped": 25,
+    "failed": "tests/test_map_postgres_tls_service.py::test_cli_tls_only_omits_map_metrics_without_losing_health[False]",
+    "symptom": "TLS daemon did not serve health within unchanged 10-second startup deadline"
+  },
+  "sandbox_exact_control": {
+    "exit": 1,
+    "symptom": "loopback bind PermissionError; different failure from full gate"
+  },
+  "normal_access_exact_control": {
+    "exit": 0,
+    "call_seconds": 6.46,
+    "total_seconds": 16.21
+  },
+  "root_cause": "not established",
+  "deadline_or_assertions_changed": false,
+  "next_route": "unchanged authoritative make all in same frozen checkout with normal local socket access; running"
+}

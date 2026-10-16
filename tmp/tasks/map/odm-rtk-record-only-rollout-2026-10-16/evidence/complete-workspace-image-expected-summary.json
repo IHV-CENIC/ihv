@@ -1,0 +1,14 @@
+{
+  "executable_sources": {
+    "count": 620,
+    "sha256": "20f06b1fd18652a30a02924c10fd82114160524a35e74eea1d8e4f04098ca3c2"
+  },
+  "archive_metadata": {
+    "count": 652,
+    "sha256": "29152faa446d75d2813e15343f5f3b0b7ceddca0c3dc130ea5500b65dbbe5f9d"
+  },
+  "other_product_files": {
+    "count": 36,
+    "sha256": "689a93a0d1c5f63bb01c0a3ee522f123fe8e4b0db2ff1cde5aea324ed3cf4c1f"
+  }
+}

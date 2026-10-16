@@ -1,0 +1,50 @@
+{
+  "first_full_gate": {
+    "exit": 2,
+    "phase": "main pytest",
+    "result": "4297 passed, 30 skipped, one unchanged 60-second sensor notebook timeout"
+  },
+  "exact_sensor_control": {
+    "result": "pass",
+    "call_seconds": 40.13,
+    "test_changed": false
+  },
+  "second_full_gate": {
+    "exit": 2,
+    "phase": "prose",
+    "path": "tmp/tasks/sensors/la66-ota-runbook-2026-10-16/evidence/vendor-utility-instructions.txt",
+    "score": 3.53,
+    "owner": "concurrent sensor-documentation work; untouched"
+  },
+  "next_route": {
+    "checkout": "/private/tmp/ihv-rtk-validation-44e35d26",
+    "commit": "44e35d269269620b202ac816680ddc862db3cccb",
+    "method": "unchanged make all on frozen source with existing local dependency environments; owned final records checked separately"
+  },
+  "no_deadline_or_assertion_relaxed": true,
+  "third_frozen_gate": {
+    "exit": 2,
+    "phase": "main pytest",
+    "result": "3348 passed,25 skipped, TLS CLI ten-second health timeout"
+  },
+  "final_frozen_normal_access_gate": {
+    "command": [
+      "direnv",
+      "exec",
+      ".",
+      "make",
+      "-C",
+      "/private/tmp/ihv-rtk-validation-44e35d26",
+      "all"
+    ],
+    "exit_code": 0,
+    "started_at": "2026-10-16T20:37:16.563254+00:00",
+    "finished_at": "2026-10-16T21:23:15.773881+00:00",
+    "permission_mode": "normal access after sandbox loopback bind denial; unchanged aggregate and tests"
+  },
+  "final_pytest_summaries": [
+    "================ 5303 passed, 38 skipped in 1473.99s (0:24:33) =================",
+    "======================== 148 passed in 72.13s (0:01:12) ========================"
+  ],
+  "intermittent_failures_repaired": false
+}
