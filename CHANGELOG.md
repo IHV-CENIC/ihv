@@ -2,6 +2,11 @@
 
 ## 2026-10-16
 
+- Document general firmware checks and LA66 OTA updates for the IHV sensor fleet. Link the
+  device inventory with recorded firmware. Keep dated upgrade findings and package inspection
+  results in task records. Cover host setup, image roles, verification, and rollback. See the
+  [procedure](sensors/FIRMWARE.md).
+
 - Compare all 14 recorded Dragino sensor firmware versions with public release folders.
   Identify SDI-12 units 1-3 as upgrade candidates, retain per-device evidence and locations,
   and leave firmware changes for separate field work. See the

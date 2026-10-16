@@ -1,0 +1,68 @@
+{
+  "inspected_date": "2026-10-16",
+  "inspection": "Archive listing, selected UI/plist/binary headers, vendor DOCX text and hashes. No vendor executable launched. No device access.",
+  "artifacts": [
+    {
+      "path": "sensors/reference/dragino-OTA-Firmware/LA66 OTA DONGLE v1.1.bin",
+      "bytes": 26696,
+      "sha256": "b0999a6e53274bf7123f80a04d49c5ced40aff88f493e3272565907b76c3b1c6"
+    },
+    {
+      "path": "sensors/reference/dragino-OTA-Firmware/LoRa_OTA_Bootloader_v1.4.bin",
+      "bytes": 36936,
+      "sha256": "44cc04a48d86d009589fc9b91ff4f555e9ef98c05c0d024fe868af8f3e9ae60b"
+    },
+    {
+      "path": "sensors/reference/dragino-OTA-Firmware/LoRa_OTA_Bootloader_v1.3.bin",
+      "bytes": 35112,
+      "sha256": "b7dd6abd29c92a6daa0d56f5e0cfd481a4b56eae81ba4be0f10587e339a797a7"
+    },
+    {
+      "path": "sensors/reference/dragino-OTA-Firmware/OTA_Firmware v1.0.bin",
+      "bytes": 26320,
+      "sha256": "c50220b9bb7ccd51dc40ce8407fbea53c942d345124d0b517fc676cd4281aaf1"
+    },
+    {
+      "path": "sensors/reference/dragino-OTA-Firmware/OTA Tool/Old/Dragino Sensor Management Tool_V1.1_MAC .zip",
+      "bytes": 108344223,
+      "sha256": "77a57db7e7d15b1f3a9f00e53ec3391e7474f9e2beb2bc897b3fddb1f20a5c6c"
+    },
+    {
+      "path": "sensors/reference/dragino-Sensor-Manager-Utility/Dragino Sensor Manager Utility V1.5.rar",
+      "bytes": 58421967,
+      "sha256": "b09635382bd0bb5adac1a32af1359536b37157be93d81f7cee97f3660201b98f"
+    },
+    {
+      "path": "sensors/reference/dragino-Sensor-Manager-Utility/Dragino_Sensor_Manager_Utility v1.4.zip",
+      "bytes": 60793288,
+      "sha256": "df3b88a65062348e51a3ae9734f11507a26ae14c87f3b4b23828de78d0633fdc"
+    },
+    {
+      "path": "sensors/reference/dragino-Sensor-Manager-Utility/Dragino Sensor Manager Utility_instructions.docx",
+      "bytes": 3347122,
+      "sha256": "3aa6ed407ba7a02eb67d77690a1a35e9f09145777ee979e854cc2acaaa034ab5"
+    }
+  ],
+  "mac_archive": {
+    "application": "dist/OTA_Update.app",
+    "executable": "dist/OTA_Update.app/Contents/MacOS/OTA_Update",
+    "cpu": "x86_64",
+    "ui_modes": [
+      "OTA Update Firmware",
+      "UART Update Firmware"
+    ],
+    "us915_frequency_entry": "US915:923.1,923.7,924.1",
+    "runtime_qualified": false
+  },
+  "windows_v1_5_archive": {
+    "executable": "Dragino Sensor Manager Utility V1.5 (3)/Dragino Sensor Manager Utility V1.5/Dragino_Sensor_Manager_Utility.exe",
+    "cpu": "PE32+ x86_64",
+    "ui_modes": [
+      "OTA Update Firmware",
+      "UART Update Firmware"
+    ],
+    "us915_frequency_entry": "US915:923.1,923.7,924.1",
+    "runtime_qualified": false
+  },
+  "duplicate_ota_dongle_bytes_match": true
+}

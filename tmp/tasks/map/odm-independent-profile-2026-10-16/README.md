@@ -119,8 +119,18 @@ ShellCheck validation. The new spectral test fixture first lacked family fields.
 form passes the real family gate.
 
 The candidate build, published import check, native policy probe, and all eight rollout dry
-runs pass. The complete repository gate remains in progress. All 73 prior depth-test evidence
-files and thirteen June comparison files retain their recorded hashes. Other writers added
-sensor records and root TODO changes during this turn. Those files remain outside this slice.
-The evidence folder retains inventories, header records, reports, admitted Jobs, guards, and
-exact encoded review packets.
+runs pass. The first complete gate stops on an unrelated sensor notebook timeout after 4,297
+passes and thirty skips. The exact unchanged notebook test passes in a focused control. Its
+intermittent issue remains open in the root TODO. A second gate stops on concurrent sensor
+vendor prose before tests. The frozen `44e35d26` checkout now runs the complete gate with
+unchanged runtime code and tests. No timeout repair or aggregate pass is claimed yet. All 73
+prior depth-test evidence files and thirteen June comparison files retain their recorded
+hashes. Other writers added sensor records and root TODO changes during this turn. Those files
+remain outside this slice. The evidence folder retains inventories, header records, reports,
+admitted Jobs, guards, and exact encoded review packets.
+
+The published image matches all 553 executable sources and 535 AppleDouble metadata files
+selected by the uploaded Dockerfile. Eighteen extra metadata files exist in the build archive.
+The Dockerfile's file-specific COPY commands exclude them. The initial audit incorrectly
+expected those files in the image. Reassembled native output matches independently emitted
+summary hashes. The corrected comparison uses the uploaded archive and exact COPY selections.

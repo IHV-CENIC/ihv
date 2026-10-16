@@ -1,0 +1,2 @@
+/Applications/OTA_Update.app: valid on disk
+/Applications/OTA_Update.app: satisfies its Designated Requirement

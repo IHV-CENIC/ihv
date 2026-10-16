@@ -74,6 +74,13 @@ current service blocker.
 
 ### Notebook Tasks
 
+- [ ] Diagnose the intermittent 60-second notebook execution timeout in the full test gate. The
+      October 16 gate fails `test_notebook_runs_all_cells_and_writes_charts[True]` after 4,297
+      passes and thirty skips. The exact unchanged case then passes in 40.13 seconds. Host load
+      is high, but its causal role is unproved. Keep the deadline and assertions. Capture stage
+      timings and a repeatable failure before claiming repair. See the
+      [timeout record](tmp/tasks/sensors/NOTEBOOK_EXECUTION_TIMEOUT_2026-10-16.md).
+
 ### Maintenance Tasks
 
 - [x] Recover the October 15 nightly S3-to-CephFS mirror. Clear only the verified orphan Lease,

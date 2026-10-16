@@ -1,0 +1,38 @@
+{
+  "pass": true,
+  "basis": "Exact uploaded build archive filtered by canonical Dockerfile COPY sources; native full map and independently emitted compact hashes agree.",
+  "checks": {
+    "executable_sources": {
+      "count": 553,
+      "sha256": "1f072c05fa7c710a1f7a9409b220437de11898b6b4427a104d3a0bef28961736",
+      "matches_uploaded_context_and_docker_copy": true
+    },
+    "archive_metadata": {
+      "count": 535,
+      "sha256": "e0596032a4dfbfdd6285e9d2543f7cc4a794be3bdc61f69d42169a898572d8fe",
+      "matches_uploaded_context_and_docker_copy": true
+    }
+  },
+  "excluded_by_explicit_file_COPY": [
+    "common/._json_helpers.py",
+    "common/._file_hashes.py",
+    "common/.___init__.py",
+    "common/._text_values.py",
+    "common/._time_helpers.py",
+    "common/._environment.py",
+    "common/._summary_values.py",
+    "common/._geographic_distance.py",
+    "common/._numeric_values.py",
+    "storage/.___init__.py",
+    "storage/._nextcloud_temp_files.py",
+    "storage/._s3_uri.py",
+    "storage/._s3_object_metadata.py",
+    "storage/._s3_cli.py",
+    "storage/._s3_copy_receipt.py",
+    "storage/scripts/.___init__.py",
+    "storage/scripts/._s3_operation_lock.py",
+    "storage/scripts/._s3_operation_lock_stores.py"
+  ],
+  "dockerfile_sha256": "4f3e0cfb1e0be5ba5a6b236d95f3ad9eceaa92967c62d79fff5251ff6efb17b0",
+  "archive_sha256": "4634a7d38931e83735a0061903d6d122d15de413bc5139ef2a0b5dd96d497a4b"
+}

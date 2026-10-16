@@ -12,6 +12,9 @@ streams locally. The repository does not store credentials. Local operator comma
 `CHIRPSTACK_API_URL`, `CHIRPSTACK_API_KEY`, and `CHIRPSTACK_TENANT_ID` from `.env`, with
 process environment values taking precedence.
 
+Use the [firmware procedure](FIRMWARE.md) for version checks, LA66 preparation, OTA updates,
+and device verification.
+
 The Python client is installed through unbounded `chirpstack-api` in `requirements.txt`. The
 repository does not impose extra lower bounds on its generated-stub runtime dependencies.
 

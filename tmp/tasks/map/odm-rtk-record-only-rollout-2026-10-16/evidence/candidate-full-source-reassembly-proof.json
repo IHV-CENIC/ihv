@@ -1,0 +1,24 @@
+{
+  "raw_sha256": "faf78d2ea8a04d620f7741ee8cf7749dc21160c9661eb37db227931cede34c68",
+  "removed_exact_traceback_fragments": [
+    "Traceback (most recent call last):\n",
+    "  File \"<string>\", line 20, in <module>\n",
+    "    assert all(v['matches_context'] for v in checks.values())\n",
+    "           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n",
+    "AssertionError\n"
+  ],
+  "verified_independent_summary": {
+    "checks": {
+      "executable_sources": {
+        "count": 553,
+        "sha256": "1f072c05fa7c710a1f7a9409b220437de11898b6b4427a104d3a0bef28961736",
+        "matches_context": true
+      },
+      "archive_metadata": {
+        "count": 535,
+        "sha256": "e0596032a4dfbfdd6285e9d2543f7cc4a794be3bdc61f69d42169a898572d8fe",
+        "matches_context": false
+      }
+    }
+  }
+}

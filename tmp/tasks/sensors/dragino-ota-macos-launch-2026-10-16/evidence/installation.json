@@ -1,0 +1,10 @@
+{
+  "installed_app": "/Applications/OTA_Update.app",
+  "vendor_backup": "/Applications/OTA_Update.vendor-original-20261016T201639Z.backup",
+  "staged_app": "/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/dragino-ota-macos-repair-_8rjhntd/staged/OTA_Update.app",
+  "signature_diagnostic": "/Applications/OTA_Update.app: valid on disk\n/Applications/OTA_Update.app: satisfies its Designated Requirement\n",
+  "user_data": "~/Library/Application Support/Dragino/OTA_Update",
+  "vendor_executable_sha256": "bf13cf9518a3fff1a3185d241ffcabf03ff0f55536e8e4f7a2f9d1fcbdd30bae",
+  "relocated_executable_sha256": "bf13cf9518a3fff1a3185d241ffcabf03ff0f55536e8e4f7a2f9d1fcbdd30bae",
+  "gatekeeper_assessment": "rejected: local ad-hoc signature is not Developer ID notarization; approval still required"
+}

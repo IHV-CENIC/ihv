@@ -9,6 +9,10 @@ verified newer public release; their history-support question remains open.
 
 ## Scope and evidence
 
+Use the [general OTA procedure](../../../../sensors/FIRMWARE.md) for field work. The
+[device inventory](../../../../GIS/IHV%20Sensors.csv) records firmware in its
+`Firmware version` column. Keep the dated upgrade findings in this audit.
+
 Compare the 14 recorded Dragino sensor nodes with public Dragino releases. This audit uses
 repository records and retained packets. It does not query devices, transmit downlinks, install
 software, or flash the LA66 or sensors. The recorded versions can be stale.
@@ -80,6 +84,9 @@ power-variant compatibility during flash preparation. No firmware substitution o
 command is qualified by this audit.
 
 ## Upgrade preparation
+
+The suggested sequence for these candidates is SDI-12 unit 1, then unit 2, then the ATMOS 41
+node. Change the sequence if field access requires it. Verify each device before continuing.
 
 The LA66 uses a separate OTA dongle image before it can update sensors over private LoRa.
 Sensor images must match the exact family and region. The OTA workflow uses images without a

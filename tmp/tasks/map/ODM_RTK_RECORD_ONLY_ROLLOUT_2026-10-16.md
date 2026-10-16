@@ -70,6 +70,16 @@ eighteen standalone gate tests also pass in the isolated Dagster environment. Th
 repository gate remains in progress. Native build, import, policy probes, exact source
 comparison, and all eight server dry runs pass.
 
+The source audit includes 553 executable files and 535 AppleDouble metadata files. The uploaded
+Dockerfile excludes eighteen other metadata files through file-specific COPY commands. The
+initial audit included those excluded files. The corrected audit matches the uploaded archive,
+exact COPY selections, and independent native summary hashes.
+
+The first complete gate fails on an intermittent sensor notebook timeout. The unchanged focused
+test passes. A second gate stops on concurrent sensor vendor prose before tests. The complete
+gate now runs in the frozen `44e35d26` checkout. Runtime code and tests match the candidate
+sources. Neither failure is reported as repaired.
+
 The first local plan helper lacked the repository import path and stopped before producing
 patches. The corrected invocation supplies `PYTHONPATH=.` and passes all dependent server dry
 runs. The first build launch hit an automatic approval-review timeout. The permitted single
