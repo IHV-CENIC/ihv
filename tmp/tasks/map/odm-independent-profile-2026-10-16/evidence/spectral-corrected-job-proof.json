@@ -1,0 +1,14 @@
+{
+  "metadata": {
+    "name": "map-odm-metadata-ms-big1-20260617-full-20261016",
+    "file_sha256": "3257d4e9c2dbcbbb3a2066911f7f83233d6660449cdc5a25b4967278df939207"
+  },
+  "diagnostic": {
+    "name": "odm-profile-ms-full-20261016",
+    "file_sha256": "c5d9edeb57e289cf4b42e664722fbbc60ecdc232f7064cd7d57cc3dc05adbc21"
+  },
+  "metadata_evidence_dir": "/odm-metadata/odm-drone-multispectral-20260617-big1-profile-20261016/map-odm-metadata-ms-big1-20260617-full-20261016",
+  "old_failed_job_name": "map-odm-metadata-drone-multispectral-20260617-big1-pro-7b1d0426",
+  "old_failed_job_uid": "a6510239-9ef3-4a56-8124-579895771bd6",
+  "native_full_processing_submitted": false
+}

@@ -1,0 +1,58 @@
+{
+  "initial_selected": 2196,
+  "actual_transfer_filter_matches": 2204,
+  "additional_files": [
+    {
+      "key": "IHV/SORTED/UGCS/Big-1/2026-06-17/m3m/DJI_202606171216_001/DJI_20260617121737_0001_MS_G.TIF",
+      "size": 10087424,
+      "etag": "\"84c63a0c7dfd9328d8b9ba18817eec7e-2\"",
+      "lastModified": "2026-09-14T00:52:11.303000+00:00"
+    },
+    {
+      "key": "IHV/SORTED/UGCS/Big-1/2026-06-17/m3m/DJI_202606171216_001/DJI_20260617121737_0001_MS_NIR.TIF",
+      "size": 10087424,
+      "etag": "\"0c8dea8d9fef6e142350433382af8a3f-2\"",
+      "lastModified": "2026-09-14T00:52:10.913000+00:00"
+    },
+    {
+      "key": "IHV/SORTED/UGCS/Big-1/2026-06-17/m3m/DJI_202606171216_001/DJI_20260617121737_0001_MS_R.TIF",
+      "size": 10087424,
+      "etag": "\"1c18fa3d30a1e032f89c899458a2c8c2-2\"",
+      "lastModified": "2026-09-14T00:52:11.315000+00:00"
+    },
+    {
+      "key": "IHV/SORTED/UGCS/Big-1/2026-06-17/m3m/DJI_202606171216_001/DJI_20260617121737_0001_MS_RE.TIF",
+      "size": 10087424,
+      "etag": "\"4fab13ba0f8cedaedd238c2af00fee78-2\"",
+      "lastModified": "2026-09-14T00:52:11.542000+00:00"
+    },
+    {
+      "key": "IHV/SORTED/UGCS/Big-1/2026-06-17/m3m/DJI_202606171216_001/DJI_20260617121740_0002_MS_G.TIF",
+      "size": 10087424,
+      "etag": "\"b33f912ac9a34a84f47f2f132dca7da1-2\"",
+      "lastModified": "2026-09-14T00:52:11.327000+00:00"
+    },
+    {
+      "key": "IHV/SORTED/UGCS/Big-1/2026-06-17/m3m/DJI_202606171216_001/DJI_20260617121740_0002_MS_NIR.TIF",
+      "size": 10087424,
+      "etag": "\"3394942a6ed1c13432cce9d04016e2e0-2\"",
+      "lastModified": "2026-09-14T00:52:11.598000+00:00"
+    },
+    {
+      "key": "IHV/SORTED/UGCS/Big-1/2026-06-17/m3m/DJI_202606171216_001/DJI_20260617121740_0002_MS_R.TIF",
+      "size": 10087424,
+      "etag": "\"5aec89940bcd9e9554aab6c5b284608e-2\"",
+      "lastModified": "2026-09-14T00:52:11.254000+00:00"
+    },
+    {
+      "key": "IHV/SORTED/UGCS/Big-1/2026-06-17/m3m/DJI_202606171216_001/DJI_20260617121740_0002_MS_RE.TIF",
+      "size": 10087424,
+      "etag": "\"0d93f7270bb1bdb2595cc7c162631a88-2\"",
+      "lastModified": "2026-09-14T00:52:11.450000+00:00"
+    }
+  ],
+  "cause": "Local audit regex required an underscore after the band name. The native transfer accepts plain band filenames too.",
+  "failed_download_exit": 1,
+  "failed_download_log_bytes": 0,
+  "exact_failed_pod_file_count_not_observed": true
+}

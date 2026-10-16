@@ -408,6 +408,12 @@ application, but no further routing reconciliation is planned for this out-of-sc
 | Milesight EM300-DI             |       1 | Legacy, outside project scope. Scheduled for future removal              | Historical audit evidence is retained. No further source reconciliation or recovery work is planned                                                      |
 | RAK WisBlock seismic prototype |       1 | Inactive. Not deployed. Deployment pending                               | No source telemetry exists to recover                                                                                                                    |
 
+The
+[2026-10-16 Dragino firmware audit](../tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md)
+compares the recorded versions with Dragino's public releases and lists individual devices,
+locations, and retained status evidence. These recorded versions are not a fresh device
+readback.
+
 The user confirmed on September 10 that the RAK seismic prototype is not deployed. It remains
 inactive pending deployment. Exclude it from active-fleet delivery, RF-loss and recovery
 completion criteria. It does not block tasks. Verify joining, telemetry, current credentials

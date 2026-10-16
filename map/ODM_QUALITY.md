@@ -201,11 +201,12 @@ publication and accuracy claims.
 Future direct-ODM products include a selected-source `source_rtk_summary` in public processing
 metadata when their preflight evidence passes. The preflight reads bounded native XMP headers
 and binds the summary to its source-byte manifest. A missing or changed summary holds new
-direct-batch registration. Float or unknown solutions, or correction ages above 10 seconds,
-also hold catalog registration until an operator records a source-matched position review for
-visual publication. An observed position conflict keeps the hold. Fixed and float counts
-describe source reports, not measured ground error. Live product checks remain open in
-`TODO.md`.
+direct-batch registration. RTK solution status and correction age stay in the source summary.
+Fixed, float, and unknown solutions can proceed when the other quality checks pass. RTK status
+and correction age alone do not require source-position approval. Registration accepts verified
+older reports and applies the current review policy without changing their bytes or hashes. An
+observed position conflict keeps the hold. Fixed and float counts describe source reports, not
+measured ground error. Live product checks remain open in `TODO.md`.
 
 The July 27 H4 experiment found that ultra feature extraction reconstructed fewer positions.
 More features and more matching neighbors also failed to produce a publishable improvement. The

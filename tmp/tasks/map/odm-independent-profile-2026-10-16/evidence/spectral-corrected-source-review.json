@@ -1,0 +1,16 @@
+{
+  "selected_count": 2204,
+  "complete_four_band_families": 551,
+  "selected_bytes": 22232682496,
+  "rtk_flag_counts": {
+    "16": 8,
+    "50": 2196
+  },
+  "correction_age_over_10_band_images": 148,
+  "correction_age_max": 32.0,
+  "rtk_approval_required": false,
+  "inventory_unchanged": true,
+  "additional_headers_verified": 8,
+  "whole_file_hashes_verified": false,
+  "header_manifest_sha256": "35fbc421d8f407905448513cf5bd8d80fc527f3fd0b0f5e9fa8c3e53a14d8315"
+}

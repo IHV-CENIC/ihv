@@ -1,0 +1,115 @@
+{
+  "image_before": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c97901dd37fc88cd5b0d15f30bf28a07c5c55b868c2b7e3091afb43f19104b61",
+  "image_candidate": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:6afae641ef3b2dbdce30465a1d2aa142c444ff820fec3c2a1ed887b8bbe24f64",
+  "references_changed": [
+    "map-dagster-webserver container image",
+    "map-dagster-daemon container image",
+    "map-dagster-instance-west-v2 run_launcher.config.job_image"
+  ],
+  "only_final_spec_changes": "two container image values and one launcher image value; daemon replicas restored to1",
+  "sequence": [
+    "Refresh identity, image, complete-spec, mounted-instance and active-run checks",
+    "Pause daemon from1 to0; wait for its own Pods to stop",
+    "Patch mounted launcher ConfigMap using UID, resourceVersion and exact old YAML tests",
+    "Change webserver image; wait for one Ready replacement",
+    "Change paused daemon image and restore replicas1; wait for Ready",
+    "Verify both loaded/mounted launchers, exact two-file RTK policy delta, claims, runs, sensors and held-product state",
+    "Exercise the packaged RTK policy probe locally inside both services without catalog/source publication"
+  ],
+  "temporary_impact": "Shared Dagster UI and scheduling have a brief Recreate outage; expect1\u20133minutes per service; standalone metadata and RGB diagnostic Jobs are not restarted",
+  "rollback": "If startup fails, verify only owned fields changed. Pause daemon if needed, restore exact old launcher YAML with a fresh guarded ConfigMap patch, restore old webserver image, then restore old daemon image and replicas1. Stop rather than overwrite concurrent changes.",
+  "preparation_only": true,
+  "requires_user_approval_before_mutation": true,
+  "baseline": {
+    "active_dagster_runs": 0,
+    "recent_runs": 20,
+    "instigators": 5,
+    "claims": 60,
+    "job_count": 737
+  },
+  "protected_jobs": {
+    "map-odm-retry-drone-rgb-image-20260703-b-north-dji-202-6270707b": "76e900c0-dcdb-4575-8835-cc3a11b7aa95",
+    "odm-metadata-big2-full-group-20261015": "45e6f14a-aafa-4b4a-99d1-3cca74f3aab2",
+    "odm-quality-rgb-mount-retry-20261015": "7dbd4f54-1676-4812-a9a7-db42af1cec61"
+  },
+  "source_delta": {
+    "expected_runtime_source_count": 553,
+    "only_source_changes": {
+      "ingestion/direct_odm_rtk_summary.py": {
+        "deployed": "2fede18fa2bbbec23178d7bb8f24f8acc833a824437c6622f5db157a25e6683b",
+        "candidate": "ef83b2b1783e67ef78945916b5db380698d3e4a436cf7dfa2c3f92d8771bee4a"
+      },
+      "ingestion/sorted_odm_rtk_gate.py": {
+        "deployed": "15aa499a17e280b9dc9607c69814d69f515b68d6c5da0f653dce0e1ede232a0c",
+        "candidate": "d6141edaf0c0fdb488a4df860e4fd1626dfcb55dd1328be352fc705fed7fb2de"
+      }
+    },
+    "candidate_context_matches_worktree": true
+  },
+  "patches": {
+    "map-dagster-webserver-image": {
+      "file": "/tmp/ihv-odm-rtk-rollout-20261016/map-dagster-webserver-image-patch.json",
+      "sha256": "395584ef1b5a8bc658950acefac6f15d1d07d6d4be9c8afdf4901065af8199fd"
+    },
+    "map-dagster-webserver-rollback": {
+      "file": "/tmp/ihv-odm-rtk-rollout-20261016/map-dagster-webserver-rollback-patch.json",
+      "sha256": "bae87477b41ac5394d7547c1374758e5c9e564d15e5da33ade6905e4f22a6baa"
+    },
+    "map-dagster-daemon-image": {
+      "file": "/tmp/ihv-odm-rtk-rollout-20261016/map-dagster-daemon-image-patch.json",
+      "sha256": "fa4270975716dd2068f3e6c9d250f8a6720d6213da808b4fb35c419617cfad98"
+    },
+    "map-dagster-daemon-rollback": {
+      "file": "/tmp/ihv-odm-rtk-rollout-20261016/map-dagster-daemon-rollback-patch.json",
+      "sha256": "f60394f4863b842a817fddbad436cb3c7f9b2cbcd749a9b9e88df8deb8ccfd43"
+    },
+    "daemon-pause": {
+      "file": "/tmp/ihv-odm-rtk-rollout-20261016/daemon-pause-patch.json",
+      "sha256": "6e8fd8022432c4597e58132677d10a93772418e6c387e534e06d79e070dd56fd"
+    },
+    "daemon-resume": {
+      "file": "/tmp/ihv-odm-rtk-rollout-20261016/daemon-resume-patch.json",
+      "sha256": "4507b55e9d92775fa3e572024fe38d039a8f667982a26171a4374e8af7939994"
+    },
+    "daemon-cycle-dryrun": {
+      "file": "/tmp/ihv-odm-rtk-rollout-20261016/daemon-cycle-dryrun-patch.json",
+      "sha256": "ce99a65cce9e05cdf53cdc8bc5f60b0d52d648b46d2951e52e10ce12ec85f13f"
+    },
+    "daemon-candidate-pause": {
+      "file": "/tmp/ihv-odm-rtk-rollout-20261016/daemon-candidate-pause-patch.json",
+      "sha256": "abd2a2d5c1fbfa98110ff3ee5c526aa3bcf0322a664ca67723449832953f23f9"
+    },
+    "daemon-candidate-rollback-resume": {
+      "file": "/tmp/ihv-odm-rtk-rollout-20261016/daemon-candidate-rollback-resume-patch.json",
+      "sha256": "02b500e4ee623404fcdbb868aa01c299d20479fb50eb7a509bbe790c859a0255"
+    },
+    "daemon-old-resume": {
+      "file": "/tmp/ihv-odm-rtk-rollout-20261016/daemon-old-resume-patch.json",
+      "sha256": "01b49cc1fcbbb6f80d16b6d00436ed37e6284aeff47fae5e897310c7400f6658"
+    },
+    "daemon-pause-only-roundtrip-dryrun": {
+      "file": "/tmp/ihv-odm-rtk-rollout-20261016/daemon-pause-only-roundtrip-dryrun-patch.json",
+      "sha256": "9a3fcf7155a150ce2349ce1d4e8f48187f83dba05c6ee65abee41c623803b278"
+    },
+    "daemon-complete-roundtrip-dryrun": {
+      "file": "/tmp/ihv-odm-rtk-rollout-20261016/daemon-complete-roundtrip-dryrun-patch.json",
+      "sha256": "248e59767a457617e84e6c53aabe5fa9f6b283e85ccd094d965570e55fde881c"
+    },
+    "webserver-roundtrip-dryrun": {
+      "file": "/tmp/ihv-odm-rtk-rollout-20261016/webserver-roundtrip-dryrun-patch.json",
+      "sha256": "e38eed378e29d3883b7c2dd23a65a1635ee4efb8f6670b0a93cfba0dee7f7afa"
+    },
+    "instance": {
+      "file": "/tmp/ihv-odm-rtk-rollout-20261016/instance-patch.json",
+      "sha256": "ea127b7b0932216fbf7ec9fc2a320fdaf86b0d7e413c639d56335eb23a833de1"
+    },
+    "instance-rollback-template": {
+      "file": "/tmp/ihv-odm-rtk-rollout-20261016/instance-rollback-template-patch.json",
+      "sha256": "b5eb16ec318e83990ba60741c778a3be0906935bbff49ede495078f6e89a52d4"
+    },
+    "instance-roundtrip-dryrun": {
+      "file": "/tmp/ihv-odm-rtk-rollout-20261016/instance-roundtrip-dryrun-patch.json",
+      "sha256": "010b0acc72110e6e9b229ae4b50235557bc7aae698a20fa4dbe6020186f90c75"
+    }
+  }
+}

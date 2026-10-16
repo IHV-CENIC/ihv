@@ -1,0 +1,560 @@
+{
+    "apiVersion": "v1",
+    "items": [
+        {
+            "apiVersion": "batch/v1",
+            "kind": "Job",
+            "metadata": {
+                "annotations": {
+                    "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+                },
+                "creationTimestamp": "2026-10-16T19:12:32Z",
+                "generation": 1,
+                "labels": {
+                    "batch.kubernetes.io/controller-uid": "8910cdcd-c5f9-4a8d-b498-128004c499e7",
+                    "batch.kubernetes.io/job-name": "odm-profile-report-read-20261016",
+                    "controller-uid": "8910cdcd-c5f9-4a8d-b498-128004c499e7",
+                    "job-name": "odm-profile-report-read-20261016"
+                },
+                "name": "odm-profile-report-read-20261016",
+                "namespace": "ihv-cenic",
+                "resourceVersion": "15181124914",
+                "uid": "8910cdcd-c5f9-4a8d-b498-128004c499e7"
+            },
+            "spec": {
+                "activeDeadlineSeconds": 300,
+                "backoffLimit": 0,
+                "completionMode": "NonIndexed",
+                "completions": 1,
+                "manualSelector": false,
+                "parallelism": 1,
+                "podReplacementPolicy": "TerminatingOrFailed",
+                "selector": {
+                    "matchLabels": {
+                        "batch.kubernetes.io/controller-uid": "8910cdcd-c5f9-4a8d-b498-128004c499e7"
+                    }
+                },
+                "suspend": false,
+                "template": {
+                    "metadata": {
+                        "labels": {
+                            "batch.kubernetes.io/controller-uid": "8910cdcd-c5f9-4a8d-b498-128004c499e7",
+                            "batch.kubernetes.io/job-name": "odm-profile-report-read-20261016",
+                            "controller-uid": "8910cdcd-c5f9-4a8d-b498-128004c499e7",
+                            "job-name": "odm-profile-report-read-20261016"
+                        }
+                    },
+                    "spec": {
+                        "affinity": {
+                            "nodeAffinity": {
+                                "requiredDuringSchedulingIgnoredDuringExecution": {
+                                    "nodeSelectorTerms": [
+                                        {
+                                            "matchExpressions": [
+                                                {
+                                                    "key": "kubernetes.io/hostname",
+                                                    "operator": "NotIn",
+                                                    "values": [
+                                                        "k8s-haosu-23.sdsc.optiputer.net",
+                                                        "gp-argo.usd.edu",
+                                                        "exp-19-11.sdsc.optiputer.net",
+                                                        "moff.sdstate.edu",
+                                                        "node-2-3.sdsc.optiputer.net",
+                                                        "k8s-chase-ci-02.calit2.optiputer.net"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "automountServiceAccountToken": false,
+                        "containers": [
+                            {
+                                "command": [
+                                    "python",
+                                    "-c",
+                                    "import base64,hashlib,json,signal\nfrom pathlib import Path\nsignal.alarm(90)\nresults=[]\nproof=[{'mode': 'rgb', 'dataset_id': 'drone-rgb-image-20260601-big1-profile-20261016', 'metadata_job_name': 'map-odm-metadata-drone-rgb-image-20260601-big1-profile-1206ea91', 'metadata_orientation_version': 'full-image-family-orientation-rtk-v3', 'metadata_evidence_dir': '/odm-metadata/odm-drone-rgb-image-20260601-big1-profile-20261016/map-odm-metadata-drone-rgb-image-20260601-big1-profile-1206ea91', 'diagnostic_job_name': 'odm-profile-rgb-20261016', 'diagnostic_output_prefix': 'IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/direct-odm-diagnostics/odm-profile-rgb-20261016/', 'processor_profile': 'balanced', 'metadata_spec_sha256': 'd6b36470f1b61f75bdd9cfc382130903aa34aa88d139345affd58673a7f8fce3', 'diagnostic_spec_sha256': 'b1efbb9b76709ca4e3032243e207124c2ffa496f5aa60ee284c9bb28babe53b8', 'metadata_whole_bytes_and_native_checks_required_before_diagnostic_submission': True}]\nfor row in proof:\n files=[]\n for name in ['images.json','odm-metadata-source-sha256.json','odm-input-family-review.json','odm-orientation-review.json','odm-source-rtk-summary.json']:\n  p=Path(row['metadata_evidence_dir'])/name\n  with p.open('rb') as f:raw=f.read(16*1024*1024+1)\n  assert len(raw)\u003c=16*1024*1024,name\n  json.loads(raw)\n  files.append({'name':name,'size':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'base64':base64.b64encode(raw).decode()})\n results.append({'mode':row['mode'],'files':files})\nprint(json.dumps({'reports':results}))\n"
+                                ],
+                                "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c97901dd37fc88cd5b0d15f30bf28a07c5c55b868c2b7e3091afb43f19104b61",
+                                "imagePullPolicy": "IfNotPresent",
+                                "name": "read",
+                                "resources": {
+                                    "limits": {
+                                        "cpu": "1",
+                                        "memory": "2Gi"
+                                    },
+                                    "requests": {
+                                        "cpu": "1",
+                                        "memory": "2Gi"
+                                    }
+                                },
+                                "terminationMessagePath": "/dev/termination-log",
+                                "terminationMessagePolicy": "File",
+                                "volumeMounts": [
+                                    {
+                                        "mountPath": "/odm-metadata",
+                                        "name": "reports",
+                                        "readOnly": true
+                                    }
+                                ]
+                            }
+                        ],
+                        "dnsPolicy": "ClusterFirst",
+                        "nodeSelector": {
+                            "kubernetes.io/os": "linux",
+                            "topology.kubernetes.io/region": "us-west"
+                        },
+                        "restartPolicy": "Never",
+                        "schedulerName": "default-scheduler",
+                        "securityContext": {},
+                        "terminationGracePeriodSeconds": 30,
+                        "volumes": [
+                            {
+                                "name": "reports",
+                                "persistentVolumeClaim": {
+                                    "claimName": "map-direct-odm-scratch",
+                                    "readOnly": true
+                                }
+                            }
+                        ]
+                    }
+                },
+                "ttlSecondsAfterFinished": 604800
+            },
+            "status": {
+                "completionTime": "2026-10-16T19:13:12Z",
+                "conditions": [
+                    {
+                        "lastProbeTime": "2026-10-16T19:13:12Z",
+                        "lastTransitionTime": "2026-10-16T19:13:12Z",
+                        "message": "Reached expected number of succeeded pods",
+                        "reason": "CompletionsReached",
+                        "status": "True",
+                        "type": "SuccessCriteriaMet"
+                    },
+                    {
+                        "lastProbeTime": "2026-10-16T19:13:12Z",
+                        "lastTransitionTime": "2026-10-16T19:13:12Z",
+                        "message": "Reached expected number of succeeded pods",
+                        "reason": "CompletionsReached",
+                        "status": "True",
+                        "type": "Complete"
+                    }
+                ],
+                "ready": 0,
+                "startTime": "2026-10-16T19:12:32Z",
+                "succeeded": 1,
+                "terminating": 0,
+                "uncountedTerminatedPods": {}
+            }
+        },
+        {
+            "apiVersion": "batch/v1",
+            "kind": "Job",
+            "metadata": {
+                "annotations": {
+                    "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"batch/v1\",\"kind\":\"Job\",\"metadata\":{\"annotations\":{},\"name\":\"build-ihv-map-dagster-20261016-odm-rtk-record-only-121024\",\"namespace\":\"ihv-cenic\"},\"spec\":{\"activeDeadlineSeconds\":14400,\"backoffLimit\":1,\"template\":{\"spec\":{\"affinity\":{\"nodeAffinity\":{\"requiredDuringSchedulingIgnoredDuringExecution\":{\"nodeSelectorTerms\":[{\"matchExpressions\":[{\"key\":\"nvidia.com/gpu.present\",\"operator\":\"DoesNotExist\"}]}]}}},\"containers\":[{\"command\":[\"/usr/local/bin/publish-image-archive\"],\"env\":[{\"name\":\"IMAGE_ARCHIVE_PATH\",\"value\":\"/workspace/image.tar\"},{\"name\":\"IMAGE_ARCHIVE_REFERENCE\",\"value\":\"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20261016-odm-rtk-record-only\"},{\"name\":\"DESTINATION_IMAGE\",\"value\":\"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20261016-odm-rtk-record-only\"},{\"name\":\"REGISTRY_AUTH_FILE\",\"value\":\"/kaniko/.docker/config.json\"},{\"name\":\"IMAGE_PUBLISH_ATTEMPT_TIMEOUT\",\"value\":\"2h\"},{\"name\":\"IMAGE_PUBLISH_PARALLEL_COPIES\",\"value\":\"1\"}],\"image\":\"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:dc76ab8fc0fce33431476a1b431e1456f6b153758f50ae019a61fa91659a8707\",\"imagePullPolicy\":\"IfNotPresent\",\"name\":\"image-publish\",\"resources\":{\"limits\":{\"cpu\":\"2\",\"memory\":\"4Gi\"},\"requests\":{\"cpu\":\"2\",\"memory\":\"4Gi\"}},\"volumeMounts\":[{\"mountPath\":\"/kaniko/.docker\",\"name\":\"docker-config\"},{\"mountPath\":\"/workspace\",\"name\":\"src\"},{\"mountPath\":\"/image-tar\",\"name\":\"image-tar\"}]}],\"initContainers\":[{\"args\":[\"set -eu\\nif [ -z \\\"${S3_CONTEXT_BUCKET}\\\" ] || [ -z \\\"${S3_CONTEXT_KEY}\\\" ]; then\\n  echo \\\"No S3 build context configured; skipping\\\"\\n  exit 0\\nfi\\nendpoint_args=\\\"\\\"\\nif [ -n \\\"${S3_ENDPOINT_URL:-}\\\" ]; then\\n  endpoint_args=\\\"--endpoint-url ${S3_ENDPOINT_URL}\\\"\\nfi\\naws ${endpoint_args} s3 cp \\\"s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}\\\" /src/context.tgz\\n\"],\"command\":[\"sh\",\"-c\"],\"env\":[{\"name\":\"S3_ENDPOINT_URL\",\"valueFrom\":{\"secretKeyRef\":{\"key\":\"S3_ENDPOINT_URL\",\"name\":\"s3-credentials\"}}},{\"name\":\"AWS_ACCESS_KEY_ID\",\"valueFrom\":{\"secretKeyRef\":{\"key\":\"AWS_ACCESS_KEY_ID\",\"name\":\"s3-credentials\"}}},{\"name\":\"AWS_SECRET_ACCESS_KEY\",\"valueFrom\":{\"secretKeyRef\":{\"key\":\"AWS_SECRET_ACCESS_KEY\",\"name\":\"s3-credentials\"}}},{\"name\":\"AWS_EC2_METADATA_DISABLED\",\"value\":\"true\"},{\"name\":\"S3_CONTEXT_BUCKET\",\"value\":\"ihv-cenic\"},{\"name\":\"S3_CONTEXT_KEY\",\"value\":\"buildctx/ihv-map-dagster-20261016-odm-rtk-record-only.tgz\"},{\"name\":\"NVIDIA_VISIBLE_DEVICES\",\"value\":\"none\"}],\"image\":\"public.ecr.aws/aws-cli/aws-cli:2.36.25\",\"imagePullPolicy\":\"IfNotPresent\",\"name\":\"fetch-context\",\"resources\":{\"limits\":{\"cpu\":\"200m\",\"memory\":\"2Gi\"},\"requests\":{\"cpu\":\"200m\",\"memory\":\"2Gi\"}},\"volumeMounts\":[{\"mountPath\":\"/src\",\"name\":\"src\"}]},{\"args\":[\"set -eu\\nif [ ! -f /src/context.tgz ]; then\\n  echo \\\"No S3 build context tarball present; skipping\\\"\\n  exit 0\\nfi\\ntar -xzf /src/context.tgz -C /src\\n\"],\"command\":[\"sh\",\"-c\"],\"env\":[{\"name\":\"NVIDIA_VISIBLE_DEVICES\",\"value\":\"none\"}],\"image\":\"alpine:3.24\",\"imagePullPolicy\":\"IfNotPresent\",\"name\":\"extract-context\",\"resources\":{\"limits\":{\"cpu\":\"200m\",\"memory\":\"4Gi\"},\"requests\":{\"cpu\":\"200m\",\"memory\":\"4Gi\"}},\"volumeMounts\":[{\"mountPath\":\"/src\",\"name\":\"src\"}]},{\"args\":[\"set -eu\\nif [ -z \\\"${GIT_CLONE_URL}\\\" ]; then\\n  echo \\\"No git clone URL configured; skipping\\\"\\n  exit 0\\nfi\\nif [ -n \\\"${GIT_PASSWORD:-}\\\" ] || [ -n \\\"${GIT_USERNAME:-}\\\" ]; then\\n  askpass=\\\"/tmp/git-askpass.sh\\\"\\n  printf '%s\\\\n' '#!/bin/sh' 'case \\\"$1\\\" in' '  Username*) echo \\\"${GIT_USERNAME:-oauth2}\\\" ;;' '  Password*) echo \\\"${GIT_PASSWORD:-}\\\" ;;' '  *) echo \\\"\\\" ;;' 'esac' \\u003e \\\"${askpass}\\\"\\n  chmod 700 \\\"${askpass}\\\"\\n  GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=\\\"${askpass}\\\" git -c credential.helper= -c core.askpass=\\\"${askpass}\\\" clone --depth 1 \\\"${GIT_CLONE_URL}\\\" /src\\n  rm -f \\\"${askpass}\\\"\\nelse\\n  git clone --depth 1 \\\"${GIT_CLONE_URL}\\\" /src\\nfi\\nif [ -n \\\"${GIT_CLONE_REF:-}\\\" ]; then\\n  cd /src\\n  git fetch --depth 1 origin \\\"${GIT_CLONE_REF}\\\" || true\\n  git checkout \\\"${GIT_CLONE_REF}\\\" || true\\nfi\\n\"],\"command\":[\"sh\",\"-c\"],\"env\":[{\"name\":\"GIT_CLONE_URL\",\"value\":\"\"},{\"name\":\"GIT_CLONE_REF\",\"value\":\"\"},{\"name\":\"NVIDIA_VISIBLE_DEVICES\",\"value\":\"none\"}],\"image\":\"alpine/git:2.54.0@sha256:a299a963fbe31628ab481ca42907bcf0691d004f86734c02638abdf513691d42\",\"imagePullPolicy\":\"IfNotPresent\",\"name\":\"git-clone\",\"resources\":{\"limits\":{\"cpu\":\"200m\",\"memory\":\"4Gi\"},\"requests\":{\"cpu\":\"200m\",\"memory\":\"4Gi\"}},\"volumeMounts\":[{\"mountPath\":\"/src\",\"name\":\"src\"}]},{\"args\":[\"set -eu\\nmkdir -p \\\"$(dirname \\\"/image-tar/build-ihv-map-dagster-20261016-odm-rtk-record-only-121024/image.tar\\\")\\\"\\nln -sfn \\\"/image-tar/build-ihv-map-dagster-20261016-odm-rtk-record-only-121024/image.tar\\\" /src/image.tar\\n\"],\"command\":[\"sh\",\"-c\"],\"env\":[{\"name\":\"NVIDIA_VISIBLE_DEVICES\",\"value\":\"none\"}],\"image\":\"alpine:3.24\",\"imagePullPolicy\":\"IfNotPresent\",\"name\":\"prepare-image-tar\",\"resources\":{\"limits\":{\"cpu\":\"100m\",\"memory\":\"128Mi\"},\"requests\":{\"cpu\":\"100m\",\"memory\":\"128Mi\"}},\"volumeMounts\":[{\"mountPath\":\"/src\",\"name\":\"src\"},{\"mountPath\":\"/image-tar\",\"name\":\"image-tar\"}]},{\"args\":[\"--dockerfile=/workspace/ingestion/dagster/k8s/Dockerfile.dagster\",\"--context=/workspace\",\"--destination=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20261016-odm-rtk-record-only\",\"--tarPath=/workspace/image.tar\",\"--no-push\",\"--registry-mirror=mirror.gcr.io\",\"--image-download-retry=3\",\"--snapshot-mode=redo\",\"--use-new-run\",\"--reproducible\",\"--verbosity=info\"],\"image\":\"gcr.io/kaniko-project/executor:v1.24.0-slim\",\"imagePullPolicy\":\"IfNotPresent\",\"name\":\"kaniko-build\",\"resources\":{\"limits\":{\"cpu\":\"4\",\"memory\":\"48Gi\"},\"requests\":{\"cpu\":\"4\",\"memory\":\"48Gi\"}},\"volumeMounts\":[{\"mountPath\":\"/kaniko/.docker\",\"name\":\"docker-config\"},{\"mountPath\":\"/workspace\",\"name\":\"src\"},{\"mountPath\":\"/image-tar\",\"name\":\"image-tar\"}]}],\"restartPolicy\":\"Never\",\"volumes\":[{\"name\":\"docker-config\",\"secret\":{\"items\":[{\"key\":\".dockerconfigjson\",\"path\":\"config.json\"}],\"secretName\":\"gitlab-registry-push\"}},{\"emptyDir\":{},\"name\":\"src\"},{\"emptyDir\":{},\"name\":\"image-tar\"}]}}}}\n",
+                    "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+                },
+                "creationTimestamp": "2026-10-16T19:10:32Z",
+                "generation": 1,
+                "labels": {
+                    "batch.kubernetes.io/controller-uid": "8fdfe8ae-960a-4eda-a032-b26842fcd2dd",
+                    "batch.kubernetes.io/job-name": "build-ihv-map-dagster-20261016-odm-rtk-record-only-121024",
+                    "controller-uid": "8fdfe8ae-960a-4eda-a032-b26842fcd2dd",
+                    "job-name": "build-ihv-map-dagster-20261016-odm-rtk-record-only-121024"
+                },
+                "name": "build-ihv-map-dagster-20261016-odm-rtk-record-only-121024",
+                "namespace": "ihv-cenic",
+                "resourceVersion": "15181136091",
+                "uid": "8fdfe8ae-960a-4eda-a032-b26842fcd2dd"
+            },
+            "spec": {
+                "activeDeadlineSeconds": 14400,
+                "backoffLimit": 1,
+                "completionMode": "NonIndexed",
+                "completions": 1,
+                "manualSelector": false,
+                "parallelism": 1,
+                "podReplacementPolicy": "TerminatingOrFailed",
+                "selector": {
+                    "matchLabels": {
+                        "batch.kubernetes.io/controller-uid": "8fdfe8ae-960a-4eda-a032-b26842fcd2dd"
+                    }
+                },
+                "suspend": false,
+                "template": {
+                    "metadata": {
+                        "labels": {
+                            "batch.kubernetes.io/controller-uid": "8fdfe8ae-960a-4eda-a032-b26842fcd2dd",
+                            "batch.kubernetes.io/job-name": "build-ihv-map-dagster-20261016-odm-rtk-record-only-121024",
+                            "controller-uid": "8fdfe8ae-960a-4eda-a032-b26842fcd2dd",
+                            "job-name": "build-ihv-map-dagster-20261016-odm-rtk-record-only-121024"
+                        }
+                    },
+                    "spec": {
+                        "affinity": {
+                            "nodeAffinity": {
+                                "requiredDuringSchedulingIgnoredDuringExecution": {
+                                    "nodeSelectorTerms": [
+                                        {
+                                            "matchExpressions": [
+                                                {
+                                                    "key": "nvidia.com/gpu.present",
+                                                    "operator": "DoesNotExist"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "containers": [
+                            {
+                                "command": [
+                                    "/usr/local/bin/publish-image-archive"
+                                ],
+                                "env": [
+                                    {
+                                        "name": "IMAGE_ARCHIVE_PATH",
+                                        "value": "/workspace/image.tar"
+                                    },
+                                    {
+                                        "name": "IMAGE_ARCHIVE_REFERENCE",
+                                        "value": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20261016-odm-rtk-record-only"
+                                    },
+                                    {
+                                        "name": "DESTINATION_IMAGE",
+                                        "value": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20261016-odm-rtk-record-only"
+                                    },
+                                    {
+                                        "name": "REGISTRY_AUTH_FILE",
+                                        "value": "/kaniko/.docker/config.json"
+                                    },
+                                    {
+                                        "name": "IMAGE_PUBLISH_ATTEMPT_TIMEOUT",
+                                        "value": "2h"
+                                    },
+                                    {
+                                        "name": "IMAGE_PUBLISH_PARALLEL_COPIES",
+                                        "value": "1"
+                                    }
+                                ],
+                                "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:dc76ab8fc0fce33431476a1b431e1456f6b153758f50ae019a61fa91659a8707",
+                                "imagePullPolicy": "IfNotPresent",
+                                "name": "image-publish",
+                                "resources": {
+                                    "limits": {
+                                        "cpu": "2",
+                                        "memory": "4Gi"
+                                    },
+                                    "requests": {
+                                        "cpu": "2",
+                                        "memory": "4Gi"
+                                    }
+                                },
+                                "terminationMessagePath": "/dev/termination-log",
+                                "terminationMessagePolicy": "File",
+                                "volumeMounts": [
+                                    {
+                                        "mountPath": "/kaniko/.docker",
+                                        "name": "docker-config"
+                                    },
+                                    {
+                                        "mountPath": "/workspace",
+                                        "name": "src"
+                                    },
+                                    {
+                                        "mountPath": "/image-tar",
+                                        "name": "image-tar"
+                                    }
+                                ]
+                            }
+                        ],
+                        "dnsPolicy": "ClusterFirst",
+                        "initContainers": [
+                            {
+                                "args": [
+                                    "set -eu\nif [ -z \"${S3_CONTEXT_BUCKET}\" ] || [ -z \"${S3_CONTEXT_KEY}\" ]; then\n  echo \"No S3 build context configured; skipping\"\n  exit 0\nfi\nendpoint_args=\"\"\nif [ -n \"${S3_ENDPOINT_URL:-}\" ]; then\n  endpoint_args=\"--endpoint-url ${S3_ENDPOINT_URL}\"\nfi\naws ${endpoint_args} s3 cp \"s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}\" /src/context.tgz\n"
+                                ],
+                                "command": [
+                                    "sh",
+                                    "-c"
+                                ],
+                                "env": [
+                                    {
+                                        "name": "S3_ENDPOINT_URL",
+                                        "valueFrom": {
+                                            "secretKeyRef": {
+                                                "key": "S3_ENDPOINT_URL",
+                                                "name": "s3-credentials"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "name": "AWS_ACCESS_KEY_ID",
+                                        "valueFrom": {
+                                            "secretKeyRef": {
+                                                "key": "AWS_ACCESS_KEY_ID",
+                                                "name": "s3-credentials"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "name": "AWS_SECRET_ACCESS_KEY",
+                                        "valueFrom": {
+                                            "secretKeyRef": {
+                                                "key": "AWS_SECRET_ACCESS_KEY",
+                                                "name": "s3-credentials"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "name": "AWS_EC2_METADATA_DISABLED",
+                                        "value": "true"
+                                    },
+                                    {
+                                        "name": "S3_CONTEXT_BUCKET",
+                                        "value": "ihv-cenic"
+                                    },
+                                    {
+                                        "name": "S3_CONTEXT_KEY",
+                                        "value": "buildctx/ihv-map-dagster-20261016-odm-rtk-record-only.tgz"
+                                    },
+                                    {
+                                        "name": "NVIDIA_VISIBLE_DEVICES",
+                                        "value": "none"
+                                    }
+                                ],
+                                "image": "public.ecr.aws/aws-cli/aws-cli:2.36.25",
+                                "imagePullPolicy": "IfNotPresent",
+                                "name": "fetch-context",
+                                "resources": {
+                                    "limits": {
+                                        "cpu": "200m",
+                                        "memory": "2Gi"
+                                    },
+                                    "requests": {
+                                        "cpu": "200m",
+                                        "memory": "2Gi"
+                                    }
+                                },
+                                "terminationMessagePath": "/dev/termination-log",
+                                "terminationMessagePolicy": "File",
+                                "volumeMounts": [
+                                    {
+                                        "mountPath": "/src",
+                                        "name": "src"
+                                    }
+                                ]
+                            },
+                            {
+                                "args": [
+                                    "set -eu\nif [ ! -f /src/context.tgz ]; then\n  echo \"No S3 build context tarball present; skipping\"\n  exit 0\nfi\ntar -xzf /src/context.tgz -C /src\n"
+                                ],
+                                "command": [
+                                    "sh",
+                                    "-c"
+                                ],
+                                "env": [
+                                    {
+                                        "name": "NVIDIA_VISIBLE_DEVICES",
+                                        "value": "none"
+                                    }
+                                ],
+                                "image": "alpine:3.24",
+                                "imagePullPolicy": "IfNotPresent",
+                                "name": "extract-context",
+                                "resources": {
+                                    "limits": {
+                                        "cpu": "200m",
+                                        "memory": "4Gi"
+                                    },
+                                    "requests": {
+                                        "cpu": "200m",
+                                        "memory": "4Gi"
+                                    }
+                                },
+                                "terminationMessagePath": "/dev/termination-log",
+                                "terminationMessagePolicy": "File",
+                                "volumeMounts": [
+                                    {
+                                        "mountPath": "/src",
+                                        "name": "src"
+                                    }
+                                ]
+                            },
+                            {
+                                "args": [
+                                    "set -eu\nif [ -z \"${GIT_CLONE_URL}\" ]; then\n  echo \"No git clone URL configured; skipping\"\n  exit 0\nfi\nif [ -n \"${GIT_PASSWORD:-}\" ] || [ -n \"${GIT_USERNAME:-}\" ]; then\n  askpass=\"/tmp/git-askpass.sh\"\n  printf '%s\\n' '#!/bin/sh' 'case \"$1\" in' '  Username*) echo \"${GIT_USERNAME:-oauth2}\" ;;' '  Password*) echo \"${GIT_PASSWORD:-}\" ;;' '  *) echo \"\" ;;' 'esac' \u003e \"${askpass}\"\n  chmod 700 \"${askpass}\"\n  GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=\"${askpass}\" git -c credential.helper= -c core.askpass=\"${askpass}\" clone --depth 1 \"${GIT_CLONE_URL}\" /src\n  rm -f \"${askpass}\"\nelse\n  git clone --depth 1 \"${GIT_CLONE_URL}\" /src\nfi\nif [ -n \"${GIT_CLONE_REF:-}\" ]; then\n  cd /src\n  git fetch --depth 1 origin \"${GIT_CLONE_REF}\" || true\n  git checkout \"${GIT_CLONE_REF}\" || true\nfi\n"
+                                ],
+                                "command": [
+                                    "sh",
+                                    "-c"
+                                ],
+                                "env": [
+                                    {
+                                        "name": "GIT_CLONE_URL"
+                                    },
+                                    {
+                                        "name": "GIT_CLONE_REF"
+                                    },
+                                    {
+                                        "name": "NVIDIA_VISIBLE_DEVICES",
+                                        "value": "none"
+                                    }
+                                ],
+                                "image": "alpine/git:2.54.0@sha256:a299a963fbe31628ab481ca42907bcf0691d004f86734c02638abdf513691d42",
+                                "imagePullPolicy": "IfNotPresent",
+                                "name": "git-clone",
+                                "resources": {
+                                    "limits": {
+                                        "cpu": "200m",
+                                        "memory": "4Gi"
+                                    },
+                                    "requests": {
+                                        "cpu": "200m",
+                                        "memory": "4Gi"
+                                    }
+                                },
+                                "terminationMessagePath": "/dev/termination-log",
+                                "terminationMessagePolicy": "File",
+                                "volumeMounts": [
+                                    {
+                                        "mountPath": "/src",
+                                        "name": "src"
+                                    }
+                                ]
+                            },
+                            {
+                                "args": [
+                                    "set -eu\nmkdir -p \"$(dirname \"/image-tar/build-ihv-map-dagster-20261016-odm-rtk-record-only-121024/image.tar\")\"\nln -sfn \"/image-tar/build-ihv-map-dagster-20261016-odm-rtk-record-only-121024/image.tar\" /src/image.tar\n"
+                                ],
+                                "command": [
+                                    "sh",
+                                    "-c"
+                                ],
+                                "env": [
+                                    {
+                                        "name": "NVIDIA_VISIBLE_DEVICES",
+                                        "value": "none"
+                                    }
+                                ],
+                                "image": "alpine:3.24",
+                                "imagePullPolicy": "IfNotPresent",
+                                "name": "prepare-image-tar",
+                                "resources": {
+                                    "limits": {
+                                        "cpu": "100m",
+                                        "memory": "128Mi"
+                                    },
+                                    "requests": {
+                                        "cpu": "100m",
+                                        "memory": "128Mi"
+                                    }
+                                },
+                                "terminationMessagePath": "/dev/termination-log",
+                                "terminationMessagePolicy": "File",
+                                "volumeMounts": [
+                                    {
+                                        "mountPath": "/src",
+                                        "name": "src"
+                                    },
+                                    {
+                                        "mountPath": "/image-tar",
+                                        "name": "image-tar"
+                                    }
+                                ]
+                            },
+                            {
+                                "args": [
+                                    "--dockerfile=/workspace/ingestion/dagster/k8s/Dockerfile.dagster",
+                                    "--context=/workspace",
+                                    "--destination=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20261016-odm-rtk-record-only",
+                                    "--tarPath=/workspace/image.tar",
+                                    "--no-push",
+                                    "--registry-mirror=mirror.gcr.io",
+                                    "--image-download-retry=3",
+                                    "--snapshot-mode=redo",
+                                    "--use-new-run",
+                                    "--reproducible",
+                                    "--verbosity=info"
+                                ],
+                                "image": "gcr.io/kaniko-project/executor:v1.24.0-slim",
+                                "imagePullPolicy": "IfNotPresent",
+                                "name": "kaniko-build",
+                                "resources": {
+                                    "limits": {
+                                        "cpu": "4",
+                                        "memory": "48Gi"
+                                    },
+                                    "requests": {
+                                        "cpu": "4",
+                                        "memory": "48Gi"
+                                    }
+                                },
+                                "terminationMessagePath": "/dev/termination-log",
+                                "terminationMessagePolicy": "File",
+                                "volumeMounts": [
+                                    {
+                                        "mountPath": "/kaniko/.docker",
+                                        "name": "docker-config"
+                                    },
+                                    {
+                                        "mountPath": "/workspace",
+                                        "name": "src"
+                                    },
+                                    {
+                                        "mountPath": "/image-tar",
+                                        "name": "image-tar"
+                                    }
+                                ]
+                            }
+                        ],
+                        "restartPolicy": "Never",
+                        "schedulerName": "default-scheduler",
+                        "securityContext": {},
+                        "terminationGracePeriodSeconds": 30,
+                        "volumes": [
+                            {
+                                "name": "docker-config",
+                                "secret": {
+                                    "defaultMode": 420,
+                                    "items": [
+                                        {
+                                            "key": ".dockerconfigjson",
+                                            "path": "config.json"
+                                        }
+                                    ],
+                                    "secretName": "gitlab-registry-push"
+                                }
+                            },
+                            {
+                                "emptyDir": {},
+                                "name": "src"
+                            },
+                            {
+                                "emptyDir": {},
+                                "name": "image-tar"
+                            }
+                        ]
+                    }
+                },
+                "ttlSecondsAfterFinished": 86400
+            },
+            "status": {
+                "active": 1,
+                "ready": 1,
+                "startTime": "2026-10-16T19:10:33Z",
+                "terminating": 0,
+                "uncountedTerminatedPods": {}
+            }
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": ""
+    }
+}

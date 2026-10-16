@@ -102,6 +102,67 @@ def test_hash_manifest_rejects_source_and_cache_changes(tmp_path: Path) -> None:
     assert "metadata cache changed" in cache_failure.stderr
 
 
+@pytest.mark.parametrize("asset_class", ["drone_rgb_image", "drone_multispectral"])
+@pytest.mark.parametrize("flag", [50, 34, 0])
+def test_sources_record_rtk_status_and_old_corrections_without_review_hold(
+    tmp_path: Path, asset_class: str, flag: int
+) -> None:
+    """Both native preflights retain RTK status and ages without holding sources."""
+
+    images = tmp_path / "images"
+    images.mkdir()
+    names = (
+        ["one_D.JPG"]
+        if asset_class == "drone_rgb_image"
+        else [f"one_{band}.TIF" for band in ("Green", "Red", "RedEdge", "NIR")]
+    )
+    xmp = (
+        b'<x:xmpmeta xmlns:x="adobe:ns:meta/" '
+        b'xmlns:drone-dji="http://www.dji.com/drone-dji/1.0/">'
+        + f'<description drone-dji:RtkFlag="{flag}" drone-dji:RtkDiffAge="64.4"/>'.encode()
+        + b"</x:xmpmeta>"
+    )
+    for name in names:
+        (images / name).write_bytes(b"image-header" + xmp)
+    (tmp_path / "images.json").write_text(
+        json.dumps(
+            [
+                {
+                    "filename": name,
+                    "pitch": 0,
+                    "capture_uuid": "one",
+                    "band_name": name.removeprefix("one_").removesuffix(".TIF"),
+                }
+                for name in names
+            ]
+        )
+    )
+
+    subprocess.run(
+        ["bash", "-ec", metadata_manifest_script(str(tmp_path), asset_class=asset_class)],
+        check=True,
+    )
+    subprocess.run(
+        ["bash", "-ec", verify_metadata_script(str(tmp_path), asset_class=asset_class)],
+        check=True,
+    )
+
+    summary = json.loads((tmp_path / "odm-source-rtk-summary.json").read_text())
+    assert summary["position_review_required"] is False
+    assert summary["solution_counts"] == {
+        "fixed": len(names) * (flag == 50),
+        "float": len(names) * (flag == 34),
+        "unknown": len(names) * (flag not in (34, 50)),
+    }
+    assert summary["correction_age_seconds"] == {
+        "known_count": len(names),
+        "unknown_count": 0,
+        "above_10_count": len(names),
+        "min": 64.4,
+        "max": 64.4,
+    }
+
+
 def test_rgb_source_rtk_summary_binds_to_verified_image_inventory(tmp_path: Path) -> None:
     """Native XMP solution and age values come from the selected source images."""
 
@@ -142,7 +203,7 @@ def test_rgb_source_rtk_summary_binds_to_verified_image_inventory(tmp_path: Path
     assert summary["xmp_header_count"] == 1
     assert summary["rtk_flag_counts"] == {"50": 1}
     assert summary["solution_counts"] == {"fixed": 1, "float": 0, "unknown": 1}
-    assert summary["position_review_required"] is True
+    assert summary["position_review_required"] is False
     assert summary["correction_age_seconds"] == {
         "known_count": 1,
         "unknown_count": 1,
@@ -178,7 +239,7 @@ def test_rgb_source_rtk_summary_binds_to_verified_image_inventory(tmp_path: Path
         == hashlib.sha256(manifest_path.read_bytes()).hexdigest()
     )
     bound_product = bound["orthomosaic_products"][0]
-    assert position_review_hold_reason({}, bound_product) == "source_position_review_required"
+    assert position_review_hold_reason({}, bound_product) == ""
     position_review = {
         "status": "approved_for_visual_publication",
         "intended_use": "visual",
@@ -196,7 +257,7 @@ def test_rgb_source_rtk_summary_binds_to_verified_image_inventory(tmp_path: Path
             {"position_review": {**position_review, "source_manifest_sha256": "0" * 64}},
             bound_product,
         )
-        == "source_position_review_stale"
+        == ""
     )
     assert (
         position_review_hold_reason(
@@ -391,7 +452,7 @@ def test_multispectral_family_preflight_accepts_spectral_only_inputs(
     assert summary["photo_count"] == 4
     assert summary["solution_counts"] == {"fixed": 0, "float": 1, "unknown": 3}
     assert summary["correction_age_seconds"]["above_10_count"] == 1
-    assert summary["position_review_required"] is True
+    assert summary["position_review_required"] is False
 
 
 def test_multispectral_family_preflight_holds_paired_rgb(tmp_path: Path) -> None:

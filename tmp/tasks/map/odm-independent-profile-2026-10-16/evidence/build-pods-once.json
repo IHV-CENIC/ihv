@@ -1,0 +1,957 @@
+{
+    "apiVersion": "v1",
+    "items": [
+        {
+            "apiVersion": "v1",
+            "kind": "Pod",
+            "metadata": {
+                "annotations": {
+                    "cni.projectcalico.org/containerID": "0a218f7f52d030128ab085949e0e212a4916a0cbf14ce6b1b4e61581e9fc9b2c",
+                    "cni.projectcalico.org/podIP": "10.244.132.219/32",
+                    "cni.projectcalico.org/podIPs": "10.244.132.219/32",
+                    "kubernetes.io/limit-ranger": "LimitRanger plugin set: ephemeral-storage request for container image-publish; ephemeral-storage limit for container image-publish; ephemeral-storage request for init container fetch-context; ephemeral-storage limit for init container fetch-context; ephemeral-storage request for init container extract-context; ephemeral-storage limit for init container extract-context; ephemeral-storage request for init container git-clone; ephemeral-storage limit for init container git-clone; ephemeral-storage request for init container prepare-image-tar; ephemeral-storage limit for init container prepare-image-tar; ephemeral-storage request for init container kaniko-build; ephemeral-storage limit for init container kaniko-build",
+                    "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+                },
+                "creationTimestamp": "2026-10-16T19:10:33Z",
+                "finalizers": [
+                    "batch.kubernetes.io/job-tracking"
+                ],
+                "generateName": "build-ihv-map-dagster-20261016-odm-rtk-record-only-121024-",
+                "generation": 1,
+                "labels": {
+                    "batch.kubernetes.io/controller-uid": "8fdfe8ae-960a-4eda-a032-b26842fcd2dd",
+                    "batch.kubernetes.io/job-name": "build-ihv-map-dagster-20261016-odm-rtk-record-only-121024",
+                    "controller-uid": "8fdfe8ae-960a-4eda-a032-b26842fcd2dd",
+                    "job-name": "build-ihv-map-dagster-20261016-odm-rtk-record-only-121024"
+                },
+                "name": "build-ihv-map-dagster-20261016-odm-rtk-record-only-121024-rpj9w",
+                "namespace": "ihv-cenic",
+                "ownerReferences": [
+                    {
+                        "apiVersion": "batch/v1",
+                        "blockOwnerDeletion": true,
+                        "controller": true,
+                        "kind": "Job",
+                        "name": "build-ihv-map-dagster-20261016-odm-rtk-record-only-121024",
+                        "uid": "8fdfe8ae-960a-4eda-a032-b26842fcd2dd"
+                    }
+                ],
+                "resourceVersion": "15181135922",
+                "uid": "99e5750c-e712-4d15-a0cc-0486d0d6817c"
+            },
+            "spec": {
+                "affinity": {
+                    "nodeAffinity": {
+                        "requiredDuringSchedulingIgnoredDuringExecution": {
+                            "nodeSelectorTerms": [
+                                {
+                                    "matchExpressions": [
+                                        {
+                                            "key": "nvidia.com/gpu.present",
+                                            "operator": "DoesNotExist"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                "containers": [
+                    {
+                        "command": [
+                            "/usr/local/bin/publish-image-archive"
+                        ],
+                        "env": [
+                            {
+                                "name": "IMAGE_ARCHIVE_PATH",
+                                "value": "/workspace/image.tar"
+                            },
+                            {
+                                "name": "IMAGE_ARCHIVE_REFERENCE",
+                                "value": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20261016-odm-rtk-record-only"
+                            },
+                            {
+                                "name": "DESTINATION_IMAGE",
+                                "value": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20261016-odm-rtk-record-only"
+                            },
+                            {
+                                "name": "REGISTRY_AUTH_FILE",
+                                "value": "/kaniko/.docker/config.json"
+                            },
+                            {
+                                "name": "IMAGE_PUBLISH_ATTEMPT_TIMEOUT",
+                                "value": "2h"
+                            },
+                            {
+                                "name": "IMAGE_PUBLISH_PARALLEL_COPIES",
+                                "value": "1"
+                            },
+                            {
+                                "name": "NVIDIA_VISIBLE_DEVICES",
+                                "value": "void"
+                            }
+                        ],
+                        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:dc76ab8fc0fce33431476a1b431e1456f6b153758f50ae019a61fa91659a8707",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "image-publish",
+                        "resources": {
+                            "limits": {
+                                "cpu": "2",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "4Gi"
+                            },
+                            "requests": {
+                                "cpu": "2",
+                                "ephemeral-storage": "0",
+                                "memory": "4Gi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/kaniko/.docker",
+                                "name": "docker-config"
+                            },
+                            {
+                                "mountPath": "/workspace",
+                                "name": "src"
+                            },
+                            {
+                                "mountPath": "/image-tar",
+                                "name": "image-tar"
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-grrdl",
+                                "readOnly": true
+                            }
+                        ]
+                    }
+                ],
+                "dnsPolicy": "ClusterFirst",
+                "enableServiceLinks": true,
+                "initContainers": [
+                    {
+                        "args": [
+                            "set -eu\nif [ -z \"${S3_CONTEXT_BUCKET}\" ] || [ -z \"${S3_CONTEXT_KEY}\" ]; then\n  echo \"No S3 build context configured; skipping\"\n  exit 0\nfi\nendpoint_args=\"\"\nif [ -n \"${S3_ENDPOINT_URL:-}\" ]; then\n  endpoint_args=\"--endpoint-url ${S3_ENDPOINT_URL}\"\nfi\naws ${endpoint_args} s3 cp \"s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}\" /src/context.tgz\n"
+                        ],
+                        "command": [
+                            "sh",
+                            "-c"
+                        ],
+                        "env": [
+                            {
+                                "name": "S3_ENDPOINT_URL",
+                                "valueFrom": {
+                                    "secretKeyRef": {
+                                        "key": "S3_ENDPOINT_URL",
+                                        "name": "s3-credentials"
+                                    }
+                                }
+                            },
+                            {
+                                "name": "AWS_ACCESS_KEY_ID",
+                                "valueFrom": {
+                                    "secretKeyRef": {
+                                        "key": "AWS_ACCESS_KEY_ID",
+                                        "name": "s3-credentials"
+                                    }
+                                }
+                            },
+                            {
+                                "name": "AWS_SECRET_ACCESS_KEY",
+                                "valueFrom": {
+                                    "secretKeyRef": {
+                                        "key": "AWS_SECRET_ACCESS_KEY",
+                                        "name": "s3-credentials"
+                                    }
+                                }
+                            },
+                            {
+                                "name": "AWS_EC2_METADATA_DISABLED",
+                                "value": "true"
+                            },
+                            {
+                                "name": "S3_CONTEXT_BUCKET",
+                                "value": "ihv-cenic"
+                            },
+                            {
+                                "name": "S3_CONTEXT_KEY",
+                                "value": "buildctx/ihv-map-dagster-20261016-odm-rtk-record-only.tgz"
+                            },
+                            {
+                                "name": "NVIDIA_VISIBLE_DEVICES",
+                                "value": "void"
+                            }
+                        ],
+                        "image": "public.ecr.aws/aws-cli/aws-cli:2.36.25",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "fetch-context",
+                        "resources": {
+                            "limits": {
+                                "cpu": "200m",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "2Gi"
+                            },
+                            "requests": {
+                                "cpu": "200m",
+                                "ephemeral-storage": "0",
+                                "memory": "2Gi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/src",
+                                "name": "src"
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-grrdl",
+                                "readOnly": true
+                            }
+                        ]
+                    },
+                    {
+                        "args": [
+                            "set -eu\nif [ ! -f /src/context.tgz ]; then\n  echo \"No S3 build context tarball present; skipping\"\n  exit 0\nfi\ntar -xzf /src/context.tgz -C /src\n"
+                        ],
+                        "command": [
+                            "sh",
+                            "-c"
+                        ],
+                        "env": [
+                            {
+                                "name": "NVIDIA_VISIBLE_DEVICES",
+                                "value": "void"
+                            }
+                        ],
+                        "image": "alpine:3.24",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "extract-context",
+                        "resources": {
+                            "limits": {
+                                "cpu": "200m",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "4Gi"
+                            },
+                            "requests": {
+                                "cpu": "200m",
+                                "ephemeral-storage": "0",
+                                "memory": "4Gi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/src",
+                                "name": "src"
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-grrdl",
+                                "readOnly": true
+                            }
+                        ]
+                    },
+                    {
+                        "args": [
+                            "set -eu\nif [ -z \"${GIT_CLONE_URL}\" ]; then\n  echo \"No git clone URL configured; skipping\"\n  exit 0\nfi\nif [ -n \"${GIT_PASSWORD:-}\" ] || [ -n \"${GIT_USERNAME:-}\" ]; then\n  askpass=\"/tmp/git-askpass.sh\"\n  printf '%s\\n' '#!/bin/sh' 'case \"$1\" in' '  Username*) echo \"${GIT_USERNAME:-oauth2}\" ;;' '  Password*) echo \"${GIT_PASSWORD:-}\" ;;' '  *) echo \"\" ;;' 'esac' \u003e \"${askpass}\"\n  chmod 700 \"${askpass}\"\n  GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=\"${askpass}\" git -c credential.helper= -c core.askpass=\"${askpass}\" clone --depth 1 \"${GIT_CLONE_URL}\" /src\n  rm -f \"${askpass}\"\nelse\n  git clone --depth 1 \"${GIT_CLONE_URL}\" /src\nfi\nif [ -n \"${GIT_CLONE_REF:-}\" ]; then\n  cd /src\n  git fetch --depth 1 origin \"${GIT_CLONE_REF}\" || true\n  git checkout \"${GIT_CLONE_REF}\" || true\nfi\n"
+                        ],
+                        "command": [
+                            "sh",
+                            "-c"
+                        ],
+                        "env": [
+                            {
+                                "name": "GIT_CLONE_URL"
+                            },
+                            {
+                                "name": "GIT_CLONE_REF"
+                            },
+                            {
+                                "name": "NVIDIA_VISIBLE_DEVICES",
+                                "value": "void"
+                            }
+                        ],
+                        "image": "alpine/git:2.54.0@sha256:a299a963fbe31628ab481ca42907bcf0691d004f86734c02638abdf513691d42",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "git-clone",
+                        "resources": {
+                            "limits": {
+                                "cpu": "200m",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "4Gi"
+                            },
+                            "requests": {
+                                "cpu": "200m",
+                                "ephemeral-storage": "0",
+                                "memory": "4Gi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/src",
+                                "name": "src"
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-grrdl",
+                                "readOnly": true
+                            }
+                        ]
+                    },
+                    {
+                        "args": [
+                            "set -eu\nmkdir -p \"$(dirname \"/image-tar/build-ihv-map-dagster-20261016-odm-rtk-record-only-121024/image.tar\")\"\nln -sfn \"/image-tar/build-ihv-map-dagster-20261016-odm-rtk-record-only-121024/image.tar\" /src/image.tar\n"
+                        ],
+                        "command": [
+                            "sh",
+                            "-c"
+                        ],
+                        "env": [
+                            {
+                                "name": "NVIDIA_VISIBLE_DEVICES",
+                                "value": "void"
+                            }
+                        ],
+                        "image": "alpine:3.24",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "prepare-image-tar",
+                        "resources": {
+                            "limits": {
+                                "cpu": "100m",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "128Mi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "ephemeral-storage": "0",
+                                "memory": "128Mi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/src",
+                                "name": "src"
+                            },
+                            {
+                                "mountPath": "/image-tar",
+                                "name": "image-tar"
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-grrdl",
+                                "readOnly": true
+                            }
+                        ]
+                    },
+                    {
+                        "args": [
+                            "--dockerfile=/workspace/ingestion/dagster/k8s/Dockerfile.dagster",
+                            "--context=/workspace",
+                            "--destination=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20261016-odm-rtk-record-only",
+                            "--tarPath=/workspace/image.tar",
+                            "--no-push",
+                            "--registry-mirror=mirror.gcr.io",
+                            "--image-download-retry=3",
+                            "--snapshot-mode=redo",
+                            "--use-new-run",
+                            "--reproducible",
+                            "--verbosity=info"
+                        ],
+                        "env": [
+                            {
+                                "name": "NVIDIA_VISIBLE_DEVICES",
+                                "value": "void"
+                            }
+                        ],
+                        "image": "gcr.io/kaniko-project/executor:v1.24.0-slim",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "kaniko-build",
+                        "resources": {
+                            "limits": {
+                                "cpu": "4",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "48Gi"
+                            },
+                            "requests": {
+                                "cpu": "4",
+                                "ephemeral-storage": "0",
+                                "memory": "48Gi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/kaniko/.docker",
+                                "name": "docker-config"
+                            },
+                            {
+                                "mountPath": "/workspace",
+                                "name": "src"
+                            },
+                            {
+                                "mountPath": "/image-tar",
+                                "name": "image-tar"
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-grrdl",
+                                "readOnly": true
+                            }
+                        ]
+                    }
+                ],
+                "nodeName": "rci-tide-cpu-05.sdsu.edu",
+                "preemptionPolicy": "PreemptLowerPriority",
+                "priority": 0,
+                "restartPolicy": "Never",
+                "schedulerName": "default-scheduler",
+                "securityContext": {},
+                "serviceAccount": "default",
+                "serviceAccountName": "default",
+                "terminationGracePeriodSeconds": 30,
+                "tolerations": [
+                    {
+                        "effect": "NoExecute",
+                        "key": "node.kubernetes.io/not-ready",
+                        "operator": "Exists",
+                        "tolerationSeconds": 300
+                    },
+                    {
+                        "effect": "NoExecute",
+                        "key": "node.kubernetes.io/unreachable",
+                        "operator": "Exists",
+                        "tolerationSeconds": 300
+                    },
+                    {
+                        "effect": "PreferNoSchedule",
+                        "key": "nvidia.com/gpu",
+                        "operator": "Exists"
+                    }
+                ],
+                "volumes": [
+                    {
+                        "name": "docker-config",
+                        "secret": {
+                            "defaultMode": 420,
+                            "items": [
+                                {
+                                    "key": ".dockerconfigjson",
+                                    "path": "config.json"
+                                }
+                            ],
+                            "secretName": "gitlab-registry-push"
+                        }
+                    },
+                    {
+                        "emptyDir": {},
+                        "name": "src"
+                    },
+                    {
+                        "emptyDir": {},
+                        "name": "image-tar"
+                    },
+                    {
+                        "name": "kube-api-access-grrdl",
+                        "projected": {
+                            "defaultMode": 420,
+                            "sources": [
+                                {
+                                    "serviceAccountToken": {
+                                        "expirationSeconds": 3607,
+                                        "path": "token"
+                                    }
+                                },
+                                {
+                                    "configMap": {
+                                        "items": [
+                                            {
+                                                "key": "ca.crt",
+                                                "path": "ca.crt"
+                                            }
+                                        ],
+                                        "name": "kube-root-ca.crt"
+                                    }
+                                },
+                                {
+                                    "downwardAPI": {
+                                        "items": [
+                                            {
+                                                "fieldRef": {
+                                                    "apiVersion": "v1",
+                                                    "fieldPath": "metadata.namespace"
+                                                },
+                                                "path": "namespace"
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            "status": {
+                "conditions": [
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-10-16T19:10:41Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "PodReadyToStartContainers"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-10-16T19:14:34Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "Initialized"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-10-16T19:14:35Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "Ready"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-10-16T19:14:35Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "ContainersReady"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-10-16T19:10:33Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "PodScheduled"
+                    }
+                ],
+                "containerStatuses": [
+                    {
+                        "allocatedResources": {
+                            "cpu": "2",
+                            "ephemeral-storage": "0",
+                            "memory": "4Gi"
+                        },
+                        "containerID": "containerd://eea459b77967e60553b0ea677fea75c950dcdba80d0245c0f34592d22887c88c",
+                        "image": "sha256:5fcb7bc88d6b4343b3098e0c79e7525d243af8211ac7a40c0a087b2537cfcfbc",
+                        "imageID": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:dc76ab8fc0fce33431476a1b431e1456f6b153758f50ae019a61fa91659a8707",
+                        "lastState": {},
+                        "name": "image-publish",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "2",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "4Gi"
+                            },
+                            "requests": {
+                                "cpu": "2",
+                                "ephemeral-storage": "0",
+                                "memory": "4Gi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": true,
+                        "state": {
+                            "running": {
+                                "startedAt": "2026-10-16T19:14:34Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 0,
+                                "supplementalGroups": [
+                                    0
+                                ],
+                                "uid": 0
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/kaniko/.docker",
+                                "name": "docker-config"
+                            },
+                            {
+                                "mountPath": "/workspace",
+                                "name": "src"
+                            },
+                            {
+                                "mountPath": "/image-tar",
+                                "name": "image-tar"
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-grrdl",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            }
+                        ]
+                    }
+                ],
+                "hostIP": "146.244.204.22",
+                "hostIPs": [
+                    {
+                        "ip": "146.244.204.22"
+                    }
+                ],
+                "initContainerStatuses": [
+                    {
+                        "allocatedResources": {
+                            "cpu": "200m",
+                            "ephemeral-storage": "0",
+                            "memory": "2Gi"
+                        },
+                        "containerID": "containerd://38c6798173da400a4b61679c354f37f8dcfba00aaf1e31d15b893eae95c4b976",
+                        "image": "public.ecr.aws/aws-cli/aws-cli:2.36.25",
+                        "imageID": "public.ecr.aws/aws-cli/aws-cli@sha256:d5b61bcb558149739b6d17410bdff21ec66518f3c921f0b8fc8ffa725f3f1b00",
+                        "lastState": {},
+                        "name": "fetch-context",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "200m",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "2Gi"
+                            },
+                            "requests": {
+                                "cpu": "200m",
+                                "ephemeral-storage": "0",
+                                "memory": "2Gi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": false,
+                        "state": {
+                            "terminated": {
+                                "containerID": "containerd://38c6798173da400a4b61679c354f37f8dcfba00aaf1e31d15b893eae95c4b976",
+                                "exitCode": 0,
+                                "finishedAt": "2026-10-16T19:10:44Z",
+                                "reason": "Completed",
+                                "startedAt": "2026-10-16T19:10:40Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 0,
+                                "supplementalGroups": [
+                                    0
+                                ],
+                                "uid": 0
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/src",
+                                "name": "src"
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-grrdl",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            }
+                        ]
+                    },
+                    {
+                        "allocatedResources": {
+                            "cpu": "200m",
+                            "ephemeral-storage": "0",
+                            "memory": "4Gi"
+                        },
+                        "containerID": "containerd://b996b0e8d81163b0599c7263844ad739b4c59b9317946cbab2fe65d2f62d7d49",
+                        "image": "docker.io/library/alpine:3.24",
+                        "imageID": "docker.io/library/alpine@sha256:28bd5fe8b56d1bd048e5babf5b10710ebe0bae67db86916198a6eec434943f8b",
+                        "lastState": {},
+                        "name": "extract-context",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "200m",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "4Gi"
+                            },
+                            "requests": {
+                                "cpu": "200m",
+                                "ephemeral-storage": "0",
+                                "memory": "4Gi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": false,
+                        "state": {
+                            "terminated": {
+                                "containerID": "containerd://b996b0e8d81163b0599c7263844ad739b4c59b9317946cbab2fe65d2f62d7d49",
+                                "exitCode": 0,
+                                "finishedAt": "2026-10-16T19:10:46Z",
+                                "reason": "Completed",
+                                "startedAt": "2026-10-16T19:10:45Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 0,
+                                "supplementalGroups": [
+                                    0,
+                                    1,
+                                    2,
+                                    3,
+                                    4,
+                                    6,
+                                    10,
+                                    11,
+                                    20,
+                                    26,
+                                    27
+                                ],
+                                "uid": 0
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/src",
+                                "name": "src"
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-grrdl",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            }
+                        ]
+                    },
+                    {
+                        "allocatedResources": {
+                            "cpu": "200m",
+                            "ephemeral-storage": "0",
+                            "memory": "4Gi"
+                        },
+                        "containerID": "containerd://60dbd1c8a892c4e581036120a51128db597dbc7b0c202c8dbc0f0e7d4d89feed",
+                        "image": "sha256:c7374cf2ef124aa659ea60f5327180dcca6e36d135bc8eeaedd9da15a7a37df4",
+                        "imageID": "docker.io/alpine/git@sha256:a299a963fbe31628ab481ca42907bcf0691d004f86734c02638abdf513691d42",
+                        "lastState": {},
+                        "name": "git-clone",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "200m",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "4Gi"
+                            },
+                            "requests": {
+                                "cpu": "200m",
+                                "ephemeral-storage": "0",
+                                "memory": "4Gi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": false,
+                        "state": {
+                            "terminated": {
+                                "containerID": "containerd://60dbd1c8a892c4e581036120a51128db597dbc7b0c202c8dbc0f0e7d4d89feed",
+                                "exitCode": 0,
+                                "finishedAt": "2026-10-16T19:10:49Z",
+                                "reason": "Completed",
+                                "startedAt": "2026-10-16T19:10:49Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 0,
+                                "supplementalGroups": [
+                                    0,
+                                    1,
+                                    2,
+                                    3,
+                                    4,
+                                    6,
+                                    10,
+                                    11,
+                                    20,
+                                    26,
+                                    27
+                                ],
+                                "uid": 0
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/src",
+                                "name": "src"
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-grrdl",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            }
+                        ]
+                    },
+                    {
+                        "allocatedResources": {
+                            "cpu": "100m",
+                            "ephemeral-storage": "0",
+                            "memory": "128Mi"
+                        },
+                        "containerID": "containerd://220297f190660df44081f82514ed336e0f3480eaaac3ecab263264ee55010aa7",
+                        "image": "docker.io/library/alpine:3.24",
+                        "imageID": "docker.io/library/alpine@sha256:28bd5fe8b56d1bd048e5babf5b10710ebe0bae67db86916198a6eec434943f8b",
+                        "lastState": {},
+                        "name": "prepare-image-tar",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "100m",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "128Mi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "ephemeral-storage": "0",
+                                "memory": "128Mi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": false,
+                        "state": {
+                            "terminated": {
+                                "containerID": "containerd://220297f190660df44081f82514ed336e0f3480eaaac3ecab263264ee55010aa7",
+                                "exitCode": 0,
+                                "finishedAt": "2026-10-16T19:10:50Z",
+                                "reason": "Completed",
+                                "startedAt": "2026-10-16T19:10:50Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 0,
+                                "supplementalGroups": [
+                                    0,
+                                    1,
+                                    2,
+                                    3,
+                                    4,
+                                    6,
+                                    10,
+                                    11,
+                                    20,
+                                    26,
+                                    27
+                                ],
+                                "uid": 0
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/src",
+                                "name": "src"
+                            },
+                            {
+                                "mountPath": "/image-tar",
+                                "name": "image-tar"
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-grrdl",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            }
+                        ]
+                    },
+                    {
+                        "allocatedResources": {
+                            "cpu": "4",
+                            "ephemeral-storage": "0",
+                            "memory": "48Gi"
+                        },
+                        "containerID": "containerd://64ba507079ebaf8f6d7ade526662ffdd8cc6bb136714b043b35370a2d87ff038",
+                        "image": "gcr.io/kaniko-project/executor:v1.24.0-slim",
+                        "imageID": "gcr.io/kaniko-project/executor@sha256:fdc24a06d68513028a38b55255387fd76a3a6860060f9365dcaae2555747c7fa",
+                        "lastState": {},
+                        "name": "kaniko-build",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "4",
+                                "ephemeral-storage": "50Gi",
+                                "memory": "48Gi"
+                            },
+                            "requests": {
+                                "cpu": "4",
+                                "ephemeral-storage": "0",
+                                "memory": "48Gi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": false,
+                        "state": {
+                            "terminated": {
+                                "containerID": "containerd://64ba507079ebaf8f6d7ade526662ffdd8cc6bb136714b043b35370a2d87ff038",
+                                "exitCode": 0,
+                                "finishedAt": "2026-10-16T19:14:33Z",
+                                "reason": "Completed",
+                                "startedAt": "2026-10-16T19:10:54Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 0,
+                                "supplementalGroups": [
+                                    0
+                                ],
+                                "uid": 0
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/kaniko/.docker",
+                                "name": "docker-config"
+                            },
+                            {
+                                "mountPath": "/workspace",
+                                "name": "src"
+                            },
+                            {
+                                "mountPath": "/image-tar",
+                                "name": "image-tar"
+                            },
+                            {
+                                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                                "name": "kube-api-access-grrdl",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            }
+                        ]
+                    }
+                ],
+                "observedGeneration": 1,
+                "phase": "Running",
+                "podIP": "10.244.132.219",
+                "podIPs": [
+                    {
+                        "ip": "10.244.132.219"
+                    }
+                ],
+                "qosClass": "Guaranteed",
+                "startTime": "2026-10-16T19:10:33Z"
+            }
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": ""
+    }
+}

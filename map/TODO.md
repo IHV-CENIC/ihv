@@ -39,6 +39,20 @@
         [MARCH25_VIDEO_RECOVERY_AUDIT.md](../tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md).
 
 - [/] Validate the quality-focused ODM policy on new RGB and multispectral work.
+  - October 16 current RTK policy: record fixed, float, unknown, and correction-age evidence.
+    These fields alone do not require approval or hold a set. Other quality checks still apply.
+    Observed position conflicts still hold publication. Absolute accuracy remains unverified.
+    This direction supersedes earlier RTK-only holds in the records below.
+  - [/] Deploy and verify the record-only RTK policy on both registration paths. Accept
+    verified older reports without rewriting their bytes. Keep source hashes, counts, and other
+    gates.
+    - [x] Implement both paths and verify native fixed, float, and unknown cases. The image
+          build, import check, policy probe, and both code review axes pass.
+    - [x] Prepare guarded patches and rollback. All eight server dry runs and both preparation
+          reviews pass. See the
+          [rollout plan](../tmp/tasks/map/ODM_RTK_RECORD_ONLY_ROLLOUT_2026-10-16.md).
+    - [ ] Finish the full gate, obtain brief Recreate outage approval, and qualify shared
+          services and loaded launchers. The prior image remains deployed.
   - October 16 user direction: prioritize results across sets and skip the July 3 repair. Keep
     the current parameters while comparing actual options and visual outcomes. Passing examples
     exist, but no majority pass rate under identical settings is established. See the
@@ -62,6 +76,18 @@
     captures. Keep the parameters unchanged. Check full source eligibility, spatial overlap,
     and same-day companion scans. Use vineyard row detail and band alignment to assess useful
     output. The completed-reference comparison does not replace this admission test.
+    - [x] Audit all 561 June 1 Big 1 RGB headers and all 2,204 June 17 Big 1 spectral headers.
+          The corrected spectral selection has 551 complete four-band families. Retain all
+          selected native images. Check same-day companions and keep the dates separate.
+    - [x] Complete both native metadata preflights. Preserve the first failed spectral Job.
+          Correct the eight plain-band filenames omitted by the initial local audit.
+    - [x] Verify all five native reports and full source-byte manifests for both selections.
+          Both private diagnostic Jobs have started after fresh source, claim, and Job checks.
+          Reconstruction and raster quality remain open. See the
+          [independent-capture record](../tmp/tasks/map/odm-independent-profile-2026-10-16/README.md).
+    - [ ] If the temporary source auditor becomes maintained, reuse the native transfer
+          selection owner and test plain and suffixed band filenames. The current complete
+          source selection and corrected admission already pass.
   - October 14–15 native trials retain all sources and quality holds. The August 7 spectral
     cloud failed the extent guard. The first RGB cloud passed that guard, but its processor and
     controller failed together during georeferencing. The cause remains unproved. The June 22
@@ -94,7 +120,8 @@
         [ODM_RTK_GCP_AUDIT.md](../tmp/tasks/map/ODM_RTK_GCP_AUDIT.md).
   - [x] Review RTK solution and correction-age evidence for the next admitted RGB and
         multispectral products. RGB has 338 fixed and 16 float solutions, with 213 correction
-        ages above ten seconds. The June 22 spectral sources are fixed. Preserve the RGB hold.
+        ages above ten seconds. The June 22 spectral sources are fixed. Record both without an
+        RTK-only hold under the current policy.
   - [ ] Obtain surveyed checkpoints, measure horizontal and vertical residuals, and approve an
         accuracy threshold before making any absolute accuracy claim.
   - [/] Mark new sorted-ODM STAC products' absolute accuracy as unverified in public metadata.
@@ -200,7 +227,7 @@
     not establish sufficient spatial overlap.
   - Nine native detail windows show a northeast defect despite complete shots and passing
     coverage. The exact 1,536-square RGB window is byte-identical in native ODM output and its
-    COG. Preserve the source-position hold, original images, all output, and catalog records.
+    COG. Preserve the visual release hold, original images, all output, and catalog records.
     Establish a fast defect-sensitive comparison before testing a bounded native repair. Do not
     infer quality or ground accuracy from pixel spacing, coverage, or reprojection error. See
     the [raster review](../tmp/tasks/map/ODM_RGB_RASTER_REVIEW_2026-10-15.md).

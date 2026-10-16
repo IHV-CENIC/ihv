@@ -1,0 +1,84 @@
+[
+  {
+    "mode": "spectral",
+    "job": "odm-profile-ms-full-20261016",
+    "pod_uid": "69cf6746-3d6c-4eb5-9869-6ee32b45b52d",
+    "node": "rci-tide-cpu-04.sdsu.edu",
+    "states": [
+      {
+        "name": "download",
+        "imageID": "docker.io/rclone/rclone@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548",
+        "restartCount": 0,
+        "state": {
+          "running": {
+            "startedAt": "2026-10-16T19:36:55Z"
+          }
+        }
+      },
+      {
+        "name": "process",
+        "imageID": "",
+        "restartCount": 0,
+        "state": {
+          "waiting": {
+            "reason": "PodInitializing"
+          }
+        }
+      },
+      {
+        "name": "upload",
+        "imageID": "",
+        "restartCount": 0,
+        "state": {
+          "waiting": {
+            "reason": "PodInitializing"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "mode": "rgb",
+    "job": "odm-profile-rgb-20261016",
+    "pod_uid": "99c0efc7-5b11-40b4-a331-8fbe42ee1a19",
+    "node": "node-2-6.sdsc.optiputer.net",
+    "states": [
+      {
+        "name": "download",
+        "imageID": "docker.io/rclone/rclone@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548",
+        "restartCount": 0,
+        "state": {
+          "terminated": {
+            "containerID": "containerd://b7b47ac0fc00edc83e69aa49ad584b80f59cb26bea1dc899416a85533699d730",
+            "exitCode": 0,
+            "finishedAt": "2026-10-16T19:20:15Z",
+            "reason": "Completed",
+            "startedAt": "2026-10-16T19:19:39Z"
+          }
+        }
+      },
+      {
+        "name": "process",
+        "imageID": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+        "restartCount": 0,
+        "state": {
+          "running": {
+            "startedAt": "2026-10-16T19:20:38Z"
+          }
+        }
+      },
+      {
+        "name": "upload",
+        "imageID": "",
+        "restartCount": 0,
+        "state": {
+          "waiting": {
+            "reason": "PodInitializing"
+          }
+        }
+      }
+    ],
+    "bounded_process_log_bytes": 1439352,
+    "log_returncode": 0
+  }
+]

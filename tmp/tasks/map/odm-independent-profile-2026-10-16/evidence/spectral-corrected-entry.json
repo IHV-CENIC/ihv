@@ -1,0 +1,39 @@
+{
+  "dataset_id": "drone-multispectral-20260617-big1-profile-20261016",
+  "asset_class": "drone_multispectral",
+  "set_prefix": "IHV/SORTED/UGCS/Big-1/2026-06-17/m3m/DJI_202606171216_001",
+  "relative_set_path": "UGCS/Big-1/2026-06-17/m3m/DJI_202606171216_001",
+  "path_metadata": {
+    "capture_date": "2026-06-17",
+    "route_boundary_id": "Big 1/Still boundary",
+    "set_name": "DJI_202606171216_001",
+    "source": "m3m",
+    "block_id": null,
+    "review_notes": []
+  },
+  "workspace_mode": "node_local",
+  "local_workspace_gib": 256,
+  "source_image_scope": "root_native_only",
+  "source_image_selection": "m3m_four_band",
+  "source_inputs": [],
+  "file_count": 2204,
+  "processing_file_count": 2204,
+  "total_size": 22232682496,
+  "intended_use": "private unchanged-profile diagnostic; RTK status record-only, all other quality checks apply",
+  "qualification_source_review": {
+    "selected_count": 2204,
+    "complete_four_band_families": 551,
+    "selected_bytes": 22232682496,
+    "rtk_flag_counts": {
+      "16": 8,
+      "50": 2196
+    },
+    "correction_age_over_10_band_images": 148,
+    "correction_age_max": 32.0,
+    "rtk_approval_required": false,
+    "inventory_unchanged": true,
+    "additional_headers_verified": 8,
+    "whole_file_hashes_verified": false,
+    "header_manifest_sha256": "35fbc421d8f407905448513cf5bd8d80fc527f3fd0b0f5e9fa8c3e53a14d8315"
+  }
+}

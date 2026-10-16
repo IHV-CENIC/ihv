@@ -12,7 +12,9 @@ from ingestion.direct_odm_rtk_summary import SourceRtkSummaryError
 from ingestion.sorted_odm_rtk_gate import prepare_verified_sorted_odm_plan
 
 
-def _planned_product(tmp_path, *, asset_class: str, flag: int, age: float):
+def _planned_product(
+    tmp_path, *, asset_class: str, flag: int, age: float, legacy_review: bool = True
+):
     prefix = "s3://ihv-cenic/IHV/PUBLISHED/BLOCKS/H4/2026-01-08/m3m/example"
     summary = {
         "schema": 1,
@@ -24,7 +26,7 @@ def _planned_product(tmp_path, *, asset_class: str, flag: int, age: float):
         "solution_counts": {
             "fixed": int(flag == 50),
             "float": int(flag == 34),
-            "unknown": 0,
+            "unknown": int(flag not in (34, 50)),
         },
         "correction_age_seconds": {
             "known_count": 1,
@@ -33,7 +35,7 @@ def _planned_product(tmp_path, *, asset_class: str, flag: int, age: float):
             "min": age,
             "max": age,
         },
-        "position_review_required": flag != 50 or age > 10,
+        "position_review_required": legacy_review and (flag != 50 or age > 10),
     }
     summary_raw = json.dumps(summary).encode()
     manifest = {
@@ -91,18 +93,61 @@ def test_standalone_fixed_rgb_plan_binds_verified_summary(tmp_path) -> None:
     assert json.loads(path.read_text()) == prepared
 
 
-def test_standalone_flagged_multispectral_plan_needs_matching_visual_review(tmp_path) -> None:
-    """A float source holds until the operator reviews the exact source manifest."""
+@pytest.mark.parametrize("asset_class", ["drone_rgb_image", "drone_multispectral"])
+@pytest.mark.parametrize("legacy_review", [False, True])
+@pytest.mark.parametrize("flag", [50, 34, 0])
+def test_rtk_status_and_old_corrections_register_without_review_and_keep_bound_evidence(
+    tmp_path, asset_class: str, legacy_review: bool, flag: int
+) -> None:
+    """Old and new source reports apply the same current correction-age policy."""
 
     path, artifacts, digest = _planned_product(
-        tmp_path, asset_class="drone_multispectral", flag=34, age=23.8
+        tmp_path,
+        asset_class=asset_class,
+        flag=flag,
+        age=64.4,
+        legacy_review=legacy_review,
+    )
+    original_artifacts = dict(artifacts)
+
+    prepared = prepare_verified_sorted_odm_plan(
+        path,
+        bytes_loader=artifacts.__getitem__,
+    )
+
+    evidence = prepared["orthomosaic_products"][0]["processing_metadata"]["source_rtk_summary"]
+    assert evidence["position_review_required"] is False
+    assert evidence["source_manifest_sha256"] == digest
+    assert evidence["correction_age_seconds"]["above_10_count"] == 1
+    assert evidence["correction_age_seconds"]["max"] == 64.4
+    assert artifacts == original_artifacts
+    assert (
+        prepared["orthomosaic_products"][0]["processing_metadata"]["absolute_accuracy_status"]
+        == "unverified"
+    )
+    assert json.loads(path.read_text()) == prepared
+
+
+@pytest.mark.parametrize("flag", [34, 0])
+def test_standalone_optional_review_keeps_source_binding_and_conflict_hold(
+    tmp_path, flag: int
+) -> None:
+    """Optional reviews retain source identity and explicit conflict checks."""
+
+    path, artifacts, digest = _planned_product(
+        tmp_path, asset_class="drone_multispectral", flag=flag, age=23.8
     )
     before = path.read_bytes()
     loader = artifacts.__getitem__
 
-    with pytest.raises(SourceRtkSummaryError, match="source_position_review_required"):
-        prepare_verified_sorted_odm_plan(path, bytes_loader=loader)
-    assert path.read_bytes() == before
+    prepared = prepare_verified_sorted_odm_plan(path, bytes_loader=loader)
+    assert (
+        prepared["orthomosaic_products"][0]["processing_metadata"]["source_rtk_summary"][
+            "position_review_required"
+        ]
+        is False
+    )
+    path.write_bytes(before)
 
     review_path = tmp_path / "review.json"
     review = {
@@ -130,10 +175,19 @@ def test_standalone_flagged_multispectral_plan_needs_matching_visual_review(tmp_
     )
 
     evidence = prepared["orthomosaic_products"][0]["processing_metadata"]["source_rtk_summary"]
-    assert evidence["position_review_required"] is True
+    assert evidence["position_review_required"] is False
     assert evidence["source_manifest_sha256"] == digest
     assert prepared["source_position_review"] == review
     assert json.loads(path.read_text()) == prepared
+
+    review["position_review"]["position_conflict_observed"] = True
+    review_path.write_text(json.dumps(review))
+    before = path.read_bytes()
+    with pytest.raises(SourceRtkSummaryError, match="source_position_conflict_hold"):
+        prepare_verified_sorted_odm_plan(
+            path, position_review_path=review_path, bytes_loader=loader
+        )
+    assert path.read_bytes() == before
 
 
 def test_standalone_source_only_plan_does_not_require_orthomosaic_evidence(tmp_path) -> None:

@@ -11,9 +11,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ## Notes
 
-- Upgrade SDI-12-LS-US915-1, -2, and -3 from firmware 1.2.0 to at least 1.3.0. Use the genuine
-  Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool, upgrading one device at a time
-  with configuration backup and rollback readiness.
+- Upgrade SDI-12-LS-US915-1, -2, and -3 from recorded firmware 1.2.0 to 1.3.2, the latest
+  public release verified on 2026-10-16. See the
+  [firmware audit](tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md). Use the
+  genuine Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool, upgrading one device at
+  a time with configuration backup and rollback readiness.
   - Configure those three upgraded SDI nodes. Enable synchronized datalog, status reporting,
     and PNACKMD=1; verify device ACKs, status packets, confirmed uplinks, empty queues, and a
     recent locally stored record.

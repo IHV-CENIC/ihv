@@ -1,0 +1,14 @@
+{
+  "expected_runtime_source_count": 553,
+  "only_source_changes": {
+    "ingestion/direct_odm_rtk_summary.py": {
+      "deployed": "2fede18fa2bbbec23178d7bb8f24f8acc833a824437c6622f5db157a25e6683b",
+      "candidate": "ef83b2b1783e67ef78945916b5db380698d3e4a436cf7dfa2c3f92d8771bee4a"
+    },
+    "ingestion/sorted_odm_rtk_gate.py": {
+      "deployed": "15aa499a17e280b9dc9607c69814d69f515b68d6c5da0f653dce0e1ede232a0c",
+      "candidate": "d6141edaf0c0fdb488a4df860e4fd1626dfcb55dd1328be352fc705fed7fb2de"
+    }
+  },
+  "candidate_context_matches_worktree": true
+}

@@ -1,0 +1,239 @@
+{
+    "apiVersion": "v1",
+    "items": [
+        {
+            "apiVersion": "v1",
+            "kind": "ResourceQuota",
+            "metadata": {
+                "creationTimestamp": "2026-02-12T20:41:02Z",
+                "name": "a100-limit",
+                "namespace": "ihv-cenic",
+                "resourceVersion": "13647425970",
+                "uid": "6a5fff77-733c-401d-8544-9f18fe824c19"
+            },
+            "spec": {
+                "hard": {
+                    "limits.nvidia.com/a100": "0",
+                    "requests.nvidia.com/a100": "0"
+                },
+                "scopeSelector": {
+                    "matchExpressions": [
+                        {
+                            "operator": "NotIn",
+                            "scopeName": "PriorityClass",
+                            "values": [
+                                "opportunistic",
+                                "opportunistic2"
+                            ]
+                        }
+                    ]
+                }
+            },
+            "status": {
+                "hard": {
+                    "limits.nvidia.com/a100": "0",
+                    "requests.nvidia.com/a100": "0"
+                },
+                "used": {
+                    "requests.nvidia.com/a100": "0"
+                }
+            }
+        },
+        {
+            "apiVersion": "v1",
+            "kind": "ResourceQuota",
+            "metadata": {
+                "creationTimestamp": "2026-05-12T23:17:44Z",
+                "name": "gh200-limit",
+                "namespace": "ihv-cenic",
+                "resourceVersion": "13647425975",
+                "uid": "d71356c7-46bc-4e0e-9905-c619c1cf4a19"
+            },
+            "spec": {
+                "hard": {
+                    "limits.nvidia.com/gh200": "0",
+                    "requests.nvidia.com/gh200": "0"
+                },
+                "scopeSelector": {
+                    "matchExpressions": [
+                        {
+                            "operator": "NotIn",
+                            "scopeName": "PriorityClass",
+                            "values": [
+                                "opportunistic",
+                                "opportunistic2"
+                            ]
+                        }
+                    ]
+                }
+            },
+            "status": {
+                "hard": {
+                    "limits.nvidia.com/gh200": "0",
+                    "requests.nvidia.com/gh200": "0"
+                },
+                "used": {
+                    "requests.nvidia.com/gh200": "0"
+                }
+            }
+        },
+        {
+            "apiVersion": "v1",
+            "kind": "ResourceQuota",
+            "metadata": {
+                "creationTimestamp": "2026-05-12T23:17:43Z",
+                "name": "h100-limit",
+                "namespace": "ihv-cenic",
+                "resourceVersion": "13647425954",
+                "uid": "6394cd5a-70e9-4010-9eb6-77f2d8c1c6b3"
+            },
+            "spec": {
+                "hard": {
+                    "limits.nvidia.com/h100": "0",
+                    "requests.nvidia.com/h100": "0"
+                },
+                "scopeSelector": {
+                    "matchExpressions": [
+                        {
+                            "operator": "NotIn",
+                            "scopeName": "PriorityClass",
+                            "values": [
+                                "opportunistic",
+                                "opportunistic2"
+                            ]
+                        }
+                    ]
+                }
+            },
+            "status": {
+                "hard": {
+                    "limits.nvidia.com/h100": "0",
+                    "requests.nvidia.com/h100": "0"
+                },
+                "used": {
+                    "requests.nvidia.com/h100": "0"
+                }
+            }
+        },
+        {
+            "apiVersion": "v1",
+            "kind": "ResourceQuota",
+            "metadata": {
+                "creationTimestamp": "2026-05-12T23:17:43Z",
+                "name": "h200-limit",
+                "namespace": "ihv-cenic",
+                "resourceVersion": "13647425928",
+                "uid": "30e8b317-17fd-4291-945e-32fe04226fda"
+            },
+            "spec": {
+                "hard": {
+                    "limits.nvidia.com/h200": "0",
+                    "requests.nvidia.com/h200": "0"
+                },
+                "scopeSelector": {
+                    "matchExpressions": [
+                        {
+                            "operator": "NotIn",
+                            "scopeName": "PriorityClass",
+                            "values": [
+                                "opportunistic",
+                                "opportunistic2"
+                            ]
+                        }
+                    ]
+                }
+            },
+            "status": {
+                "hard": {
+                    "limits.nvidia.com/h200": "0",
+                    "requests.nvidia.com/h200": "0"
+                },
+                "used": {
+                    "requests.nvidia.com/h200": "0"
+                }
+            }
+        },
+        {
+            "apiVersion": "v1",
+            "kind": "ResourceQuota",
+            "metadata": {
+                "creationTimestamp": "2026-05-13T01:13:00Z",
+                "name": "high-priority-ban",
+                "namespace": "ihv-cenic",
+                "resourceVersion": "13647425947",
+                "uid": "9b6846dc-0973-43c4-a3a9-84079112a4ed"
+            },
+            "spec": {
+                "hard": {
+                    "pods": "0"
+                },
+                "scopeSelector": {
+                    "matchExpressions": [
+                        {
+                            "operator": "In",
+                            "scopeName": "PriorityClass",
+                            "values": [
+                                "system-node-critical",
+                                "system-cluster-critical",
+                                "kubevirt-cluster-critical",
+                                "contributor-batch-high",
+                                "postgres-operator-pod",
+                                "batch-cluster-default",
+                                "default",
+                                "owner"
+                            ]
+                        }
+                    ]
+                }
+            },
+            "status": {
+                "hard": {
+                    "pods": "0"
+                },
+                "used": {
+                    "pods": "0"
+                }
+            }
+        },
+        {
+            "apiVersion": "v1",
+            "kind": "ResourceQuota",
+            "metadata": {
+                "creationTimestamp": "2026-05-13T01:13:00Z",
+                "name": "low-priority-ban",
+                "namespace": "ihv-cenic",
+                "resourceVersion": "13647425971",
+                "uid": "c517681c-4d6d-4edb-818c-42851ca94231"
+            },
+            "spec": {
+                "hard": {
+                    "pods": "0"
+                },
+                "scopeSelector": {
+                    "matchExpressions": [
+                        {
+                            "operator": "In",
+                            "scopeName": "PriorityClass",
+                            "values": [
+                                "nice",
+                                "batch-low"
+                            ]
+                        }
+                    ]
+                }
+            },
+            "status": {
+                "hard": {
+                    "pods": "0"
+                },
+                "used": {
+                    "pods": "0"
+                }
+            }
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": ""
+    }
+}

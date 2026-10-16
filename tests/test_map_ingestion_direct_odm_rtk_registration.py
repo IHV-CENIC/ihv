@@ -12,8 +12,6 @@ from ingestion.direct_odm_metadata_job import ORIENTATION_PREFLIGHT_VERSION
 @pytest.mark.parametrize(
     ("review", "expected_reason"),
     [
-        (None, "source_position_review_required"),
-        ({"status": "approved_for_visual_publication"}, "source_position_review_stale"),
         (
             {
                 "status": "hold",
@@ -24,10 +22,10 @@ from ingestion.direct_odm_metadata_job import ORIENTATION_PREFLIGHT_VERSION
         ),
     ],
 )
-def test_flagged_odm_product_waits_for_position_review(
+def test_observed_position_conflict_still_holds_publication(
     monkeypatch, tmp_path, review, expected_reason
 ) -> None:
-    """A flagged source cannot reach catalog registration without a current review."""
+    """An observed conflict still holds publication under the record-only RTK policy."""
 
     monkeypatch.setattr(
         direct_odm_batch_registration, "_public_asset_is_available", lambda _uri: True

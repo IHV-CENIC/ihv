@@ -1,0 +1,24 @@
+{
+  "job": "odm-profile-rgb-20261016",
+  "pod_uid": "99c0efc7-5b11-40b4-a331-8fbe42ee1a19",
+  "native_image_id": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+  "process_command_args_image_resources_mounts_and_secret_refs_match_reviewed_job": true,
+  "only_pod_environment_addition": {
+    "name": "NVIDIA_VISIBLE_DEVICES",
+    "value": "void"
+  },
+  "native_odm_version": "3.6.2",
+  "native_options_verified": {
+    "feature_quality": "high",
+    "pc_quality": "high",
+    "orthophoto_resolution": "0.1",
+    "max_concurrency": "16",
+    "skip_3dmodel": "True",
+    "ignore_gsd": "False",
+    "camera_lens": "auto"
+  },
+  "native_reached_after_mandatory_full_source_hash_cache_family_orientation_checks": true,
+  "basis": "Exact admitted process script exits on any source/cache/family/orientation mismatch before invoking native ODM. Actual native startup is captured.",
+  "bounded_log_bytes": 1439352,
+  "processing_outcome_not_yet_qualified": true
+}

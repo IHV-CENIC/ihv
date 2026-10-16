@@ -1,0 +1,19 @@
+{
+  "time_utc": "2026-10-16T19:04:34.899921+00:00",
+  "jobs": [
+    {
+      "mode": "rgb",
+      "job": "map-odm-metadata-drone-rgb-image-20260601-big1-profile-1206ea91",
+      "uid": "1a7180e5-868d-41f5-8a3c-4f00387fe303",
+      "admitted_pod_spec_equals_server_dry_run": true,
+      "native_processing_submitted": false
+    },
+    {
+      "mode": "spectral",
+      "job": "map-odm-metadata-drone-multispectral-20260617-big1-pro-7b1d0426",
+      "uid": "a6510239-9ef3-4a56-8124-579895771bd6",
+      "admitted_pod_spec_equals_server_dry_run": true,
+      "native_processing_submitted": false
+    }
+  ]
+}

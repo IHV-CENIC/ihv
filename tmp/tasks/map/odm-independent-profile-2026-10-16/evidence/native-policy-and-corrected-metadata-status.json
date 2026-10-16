@@ -1,0 +1,357 @@
+{
+    "apiVersion": "v1",
+    "items": [
+        {
+            "apiVersion": "batch/v1",
+            "kind": "Job",
+            "metadata": {
+                "annotations": {
+                    "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+                },
+                "creationTimestamp": "2026-10-16T19:25:58Z",
+                "generation": 1,
+                "labels": {
+                    "batch.kubernetes.io/controller-uid": "662f42e8-e5ff-46bc-8682-134d294bcb1f",
+                    "batch.kubernetes.io/job-name": "odm-rtk-policy-native-20261016",
+                    "controller-uid": "662f42e8-e5ff-46bc-8682-134d294bcb1f",
+                    "job-name": "odm-rtk-policy-native-20261016"
+                },
+                "name": "odm-rtk-policy-native-20261016",
+                "namespace": "ihv-cenic",
+                "resourceVersion": "15181242951",
+                "uid": "662f42e8-e5ff-46bc-8682-134d294bcb1f"
+            },
+            "spec": {
+                "activeDeadlineSeconds": 300,
+                "backoffLimit": 0,
+                "completionMode": "NonIndexed",
+                "completions": 1,
+                "manualSelector": false,
+                "parallelism": 1,
+                "podReplacementPolicy": "TerminatingOrFailed",
+                "selector": {
+                    "matchLabels": {
+                        "batch.kubernetes.io/controller-uid": "662f42e8-e5ff-46bc-8682-134d294bcb1f"
+                    }
+                },
+                "suspend": false,
+                "template": {
+                    "metadata": {
+                        "labels": {
+                            "batch.kubernetes.io/controller-uid": "662f42e8-e5ff-46bc-8682-134d294bcb1f",
+                            "batch.kubernetes.io/job-name": "odm-rtk-policy-native-20261016",
+                            "controller-uid": "662f42e8-e5ff-46bc-8682-134d294bcb1f",
+                            "job-name": "odm-rtk-policy-native-20261016"
+                        }
+                    },
+                    "spec": {
+                        "affinity": {
+                            "nodeAffinity": {
+                                "requiredDuringSchedulingIgnoredDuringExecution": {
+                                    "nodeSelectorTerms": [
+                                        {
+                                            "matchExpressions": [
+                                                {
+                                                    "key": "kubernetes.io/hostname",
+                                                    "operator": "NotIn",
+                                                    "values": [
+                                                        "k8s-haosu-23.sdsc.optiputer.net",
+                                                        "gp-argo.usd.edu",
+                                                        "exp-19-11.sdsc.optiputer.net",
+                                                        "moff.sdstate.edu",
+                                                        "node-2-3.sdsc.optiputer.net",
+                                                        "k8s-chase-ci-02.calit2.optiputer.net"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "automountServiceAccountToken": false,
+                        "containers": [
+                            {
+                                "command": [
+                                    "python",
+                                    "-c",
+                                    "import hashlib,json,subprocess,tempfile\nfrom pathlib import Path\nfrom ingestion.direct_odm_metadata_job import metadata_manifest_script,verify_metadata_script\nfrom ingestion.direct_odm_rtk_summary import bind_published_rtk_summary,position_review_hold_reason\nexpected={'ingestion/direct_odm_rtk_summary.py': 'ef83b2b1783e67ef78945916b5db380698d3e4a436cf7dfa2c3f92d8771bee4a', 'ingestion/sorted_odm_rtk_gate.py': 'd6141edaf0c0fdb488a4df860e4fd1626dfcb55dd1328be352fc705fed7fb2de'}\nfor name,digest in expected.items():assert hashlib.sha256((Path('/workspace')/name).read_bytes()).hexdigest()==digest,name\nresults=[]\nfor asset_class in ['drone_rgb_image','drone_multispectral']:\n for flag in [50,34,0]:\n  with tempfile.TemporaryDirectory() as td:\n   root=Path(td);(root/'images').mkdir()\n   bands=['D'] if asset_class=='drone_rgb_image' else ['Green','Red','RedEdge','NIR']\n   photos=[]\n   for band in bands:\n    name='one_'+band+('.JPG' if band=='D' else '.TIF')\n    raw=('\u003cx:xmpmeta xmlns:x=\"adobe:ns:meta/\" xmlns:d=\"http://www.dji.com/drone-dji/1.0/\"\u003e\u003crow d:RtkFlag=\"'+str(flag)+'\" d:RtkDiffAge=\"64.4\"/\u003e\u003c/x:xmpmeta\u003e').encode()\n    (root/'images'/name).write_bytes(raw);photos.append({'filename':name,'pitch':0,'capture_uuid':'one','band_name':band})\n   (root/'images.json').write_text(json.dumps(photos))\n   for script in [metadata_manifest_script(td,asset_class=asset_class),verify_metadata_script(td,asset_class=asset_class)]:subprocess.run(['bash','-ec',script],check=True,capture_output=True)\n   summary=json.loads((root/'odm-source-rtk-summary.json').read_bytes());assert summary['position_review_required'] is False\n   assert summary['correction_age_seconds']['above_10_count']==len(bands)\n   manifest=json.loads((root/'odm-metadata-source-sha256.json').read_bytes())\n   for legacy in [False,True]:\n    source={**summary,'position_review_required':legacy};raw=json.dumps(source).encode();boundmanifest={**manifest,'rtk_summary_sha256':hashlib.sha256(raw).hexdigest()}\n    base='s3://ihv-cenic/isolated-policy-probe';uri=base+'/derivatives/odm/';artifacts={uri+'odm-source-rtk-summary.json':raw,uri+'odm-metadata-source-sha256.json':json.dumps(boundmanifest).encode()}\n    plan={'orthomosaic_products':[{'source_asset_class':asset_class,'storage_uri':base+'/odm_orthophoto.cog.tif','processing_metadata':{'absolute_accuracy_status':'unverified'}}]}\n    product=bind_published_rtk_summary(plan,bytes_loader=artifacts.__getitem__)['orthomosaic_products'][0]\n    assert product['processing_metadata']['source_rtk_summary']['position_review_required'] is False\n    assert position_review_hold_reason({},product)==''\n    assert position_review_hold_reason({'position_review':{'position_conflict_observed':True}},product)=='source_position_conflict_hold'\n    assert product['processing_metadata']['absolute_accuracy_status']=='unverified'\n   results.append({'asset_class':asset_class,'flag':flag,'new_and_legacy_reports_pass':True,'explicit_conflict_still_holds':True})\nprint(json.dumps({'source_hashes_match':expected,'cases':results,'source_catalog_network_writes':0}))\n"
+                                ],
+                                "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:6afae641ef3b2dbdce30465a1d2aa142c444ff820fec3c2a1ed887b8bbe24f64",
+                                "imagePullPolicy": "IfNotPresent",
+                                "name": "probe",
+                                "resources": {
+                                    "limits": {
+                                        "cpu": "1",
+                                        "memory": "2Gi"
+                                    },
+                                    "requests": {
+                                        "cpu": "1",
+                                        "memory": "2Gi"
+                                    }
+                                },
+                                "terminationMessagePath": "/dev/termination-log",
+                                "terminationMessagePolicy": "File"
+                            }
+                        ],
+                        "dnsPolicy": "ClusterFirst",
+                        "nodeSelector": {
+                            "kubernetes.io/os": "linux",
+                            "topology.kubernetes.io/region": "us-west"
+                        },
+                        "restartPolicy": "Never",
+                        "schedulerName": "default-scheduler",
+                        "securityContext": {},
+                        "terminationGracePeriodSeconds": 30
+                    }
+                },
+                "ttlSecondsAfterFinished": 604800
+            },
+            "status": {
+                "completionTime": "2026-10-16T19:26:05Z",
+                "conditions": [
+                    {
+                        "lastProbeTime": "2026-10-16T19:26:05Z",
+                        "lastTransitionTime": "2026-10-16T19:26:05Z",
+                        "message": "Reached expected number of succeeded pods",
+                        "reason": "CompletionsReached",
+                        "status": "True",
+                        "type": "SuccessCriteriaMet"
+                    },
+                    {
+                        "lastProbeTime": "2026-10-16T19:26:05Z",
+                        "lastTransitionTime": "2026-10-16T19:26:05Z",
+                        "message": "Reached expected number of succeeded pods",
+                        "reason": "CompletionsReached",
+                        "status": "True",
+                        "type": "Complete"
+                    }
+                ],
+                "ready": 0,
+                "startTime": "2026-10-16T19:25:58Z",
+                "succeeded": 1,
+                "terminating": 0,
+                "uncountedTerminatedPods": {}
+            }
+        },
+        {
+            "apiVersion": "batch/v1",
+            "kind": "Job",
+            "metadata": {
+                "annotations": {
+                    "ihv.cenic/intended-use": "Private profile qualification. RTK record-only. No canonical publication or catalog registration.",
+                    "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+                },
+                "creationTimestamp": "2026-10-16T19:19:28Z",
+                "generation": 1,
+                "labels": {
+                    "app.kubernetes.io/name": "map-direct-odm-batch",
+                    "ihv.cenic/batch": "odm-independent-profile-20261016",
+                    "ihv.cenic/dataset": "drone-multispectral-20260617-big1-profile-20261016",
+                    "ihv.cenic/stage": "odm-metadata"
+                },
+                "name": "map-odm-metadata-ms-big1-20260617-full-20261016",
+                "namespace": "ihv-cenic",
+                "resourceVersion": "15181216489",
+                "uid": "a103782c-443a-45d0-9a07-b4cbfe80f3ea"
+            },
+            "spec": {
+                "activeDeadlineSeconds": 86400,
+                "backoffLimit": 0,
+                "completionMode": "NonIndexed",
+                "completions": 1,
+                "manualSelector": false,
+                "parallelism": 1,
+                "podReplacementPolicy": "TerminatingOrFailed",
+                "selector": {
+                    "matchLabels": {
+                        "batch.kubernetes.io/controller-uid": "a103782c-443a-45d0-9a07-b4cbfe80f3ea"
+                    }
+                },
+                "suspend": false,
+                "template": {
+                    "metadata": {
+                        "labels": {
+                            "app.kubernetes.io/name": "map-direct-odm-batch",
+                            "batch.kubernetes.io/controller-uid": "a103782c-443a-45d0-9a07-b4cbfe80f3ea",
+                            "batch.kubernetes.io/job-name": "map-odm-metadata-ms-big1-20260617-full-20261016",
+                            "controller-uid": "a103782c-443a-45d0-9a07-b4cbfe80f3ea",
+                            "ihv.cenic/batch": "odm-independent-profile-20261016",
+                            "ihv.cenic/dataset": "drone-multispectral-20260617-big1-profile-20261016",
+                            "ihv.cenic/stage": "odm-metadata",
+                            "job-name": "map-odm-metadata-ms-big1-20260617-full-20261016"
+                        }
+                    },
+                    "spec": {
+                        "affinity": {
+                            "nodeAffinity": {
+                                "requiredDuringSchedulingIgnoredDuringExecution": {
+                                    "nodeSelectorTerms": [
+                                        {
+                                            "matchExpressions": [
+                                                {
+                                                    "key": "kubernetes.io/hostname",
+                                                    "operator": "NotIn",
+                                                    "values": [
+                                                        "k8s-haosu-23.sdsc.optiputer.net",
+                                                        "gp-argo.usd.edu",
+                                                        "exp-19-11.sdsc.optiputer.net",
+                                                        "moff.sdstate.edu",
+                                                        "node-2-3.sdsc.optiputer.net",
+                                                        "k8s-chase-ci-02.calit2.optiputer.net"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "automountServiceAccountToken": false,
+                        "containers": [
+                            {
+                                "args": [
+                                    "set +e\n/bin/bash -c 'set -euo pipefail\ntest -n \"$(find /workspace/odm-drone-multispectral-20260617-big1-profile-20261016/images -type f -print -quit)\"\npython3 - \u003c\u003c'\"'\"'PY'\"'\"'\nfrom pathlib import Path\npath = Path('\"'\"'/code/venv/lib/python3.12/site-packages/exifread/core/exif_header.py'\"'\"')\nsource = path.read_text()\nold = '\"'\"'printable = str(values[0])'\"'\"'\nnew = '\"'\"'printable = str(values[0]) if values else \"\"'\"'\"'\nif old in source: path.write_text(source.replace(old, new, 1))\nelif new not in source: raise SystemExit('\"'\"'expected exifread expression not found'\"'\"')\nPY\npython3 run.py --feature-quality high --pc-quality high --orthophoto-compression DEFLATE --skip-3dmodel --radiometric-calibration camera --primary-band auto --end-with dataset --max-concurrency 2 --project-path /workspace odm-drone-multispectral-20260617-big1-profile-20261016\npython3 - \u003c\u003c'\"'\"'PY'\"'\"'\nimport hashlib\nimport json\nfrom pathlib import Path\nroot = Path('\"'\"'/workspace/odm-drone-multispectral-20260617-big1-profile-20261016'\"'\"')\nimages = root / '\"'\"'images'\"'\"'\ncache = root / '\"'\"'images.json'\"'\"'\nphotos = json.loads(cache.read_text())\nfiles = sorted(p for p in images.rglob('\"'\"'*'\"'\"') if p.is_file())\nif not files or not photos or not isinstance(photos, list):\n    raise SystemExit('\"'\"'ODM metadata has no source images or parsed photos'\"'\"')\nrows = []\nfor path in sorted(p for p in images.rglob('\"'\"'*'\"'\"') if p.is_file()):\n    digest = hashlib.sha256()\n    with path.open('\"'\"'rb'\"'\"') as stream:\n        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b'\"'\"''\"'\"'):\n            digest.update(chunk)\n    rows.append([path.relative_to(images).as_posix(), path.stat().st_size, digest.hexdigest()])\nfrom collections import Counter\nparsed_names = [photo.get('\"'\"'filename'\"'\"') for photo in photos]\nsource_names = [Path(row[0]).name for row in rows]\nif len(set(source_names)) != len(source_names) or any(not isinstance(name, str) or not name for name in parsed_names) or Counter(parsed_names) != Counter(source_names):\n    raise SystemExit('\"'\"'ODM metadata image inventory does not match source images'\"'\"')\nasset_class = '\"'\"'drone_multispectral'\"'\"'\nRTK_FIXED_FLAG = 50\nRTK_FLOAT_FLAG = 34\nRTK_SUMMARY_NAME = '\"'\"'odm-source-rtk-summary.json'\"'\"'\nimport math\nimport xml.etree.ElementTree as ET\nfrom collections import Counter\n\ndef _rtk_xmp_tags(path):\n    with path.open('\"'\"'rb'\"'\"') as stream:\n        header = stream.read(1024 * 1024)\n    start = header.find(b'\"'\"'\u003cx:xmpmeta'\"'\"')\n    end_tag = b'\"'\"'\u003c/x:xmpmeta\u003e'\"'\"'\n    end = header.find(end_tag, start) if start \u003e= 0 else -1\n    if end \u003c 0:\n        return None\n    try:\n        xmp = ET.fromstring(header[start:end + len(end_tag)])\n    except ET.ParseError:\n        return None\n    tags = {}\n    for element in xmp.iter():\n        for key, value in element.attrib.items():\n            name = key.rsplit('\"'\"'}'\"'\"', 1)[-1]\n            if name in {'\"'\"'RtkFlag'\"'\"', '\"'\"'RtkDiffAge'\"'\"'}:\n                tags[name] = value\n        name = element.tag.rsplit('\"'\"'}'\"'\"', 1)[-1]\n        if name in {'\"'\"'RtkFlag'\"'\"', '\"'\"'RtkDiffAge'\"'\"'} and element.text:\n            tags[name] = element.text.strip()\n    return tags\n\nflag_counts = Counter()\nsolution_counts = Counter({'\"'\"'fixed'\"'\"': 0, '\"'\"'float'\"'\"': 0, '\"'\"'unknown'\"'\"': 0})\nages = []\nxmp_count = 0\nfor relative_path, _size, _digest in rows:\n    tags = _rtk_xmp_tags(images / relative_path)\n    if tags is not None:\n        xmp_count += 1\n    try:\n        flag = int((tags or {}).get('\"'\"'RtkFlag'\"'\"'))\n    except (TypeError, ValueError):\n        flag = None\n    if flag is not None:\n        flag_counts[str(flag)] += 1\n    solution_counts[\n        '\"'\"'fixed'\"'\"' if flag == RTK_FIXED_FLAG else\n        '\"'\"'float'\"'\"' if flag == RTK_FLOAT_FLAG else '\"'\"'unknown'\"'\"'\n    ] += 1\n    try:\n        age = float((tags or {}).get('\"'\"'RtkDiffAge'\"'\"'))\n    except (TypeError, ValueError):\n        age = None\n    if age is not None and math.isfinite(age) and age \u003e= 0:\n        ages.append(age)\n\nrtk_summary = {\n    '\"'\"'schema'\"'\"': 1,\n    '\"'\"'asset_class'\"'\"': asset_class,\n    '\"'\"'photo_count'\"'\"': len(photos),\n    '\"'\"'header_read_limit_bytes'\"'\"': 1024 * 1024,\n    '\"'\"'xmp_header_count'\"'\"': xmp_count,\n    '\"'\"'rtk_flag_counts'\"'\"': dict(sorted(flag_counts.items())),\n    '\"'\"'solution_counts'\"'\"': dict(solution_counts),\n    '\"'\"'correction_age_seconds'\"'\"': {\n        '\"'\"'known_count'\"'\"': len(ages),\n        '\"'\"'unknown_count'\"'\"': len(photos) - len(ages),\n        '\"'\"'above_10_count'\"'\"': sum(age \u003e 10 for age in ages),\n        '\"'\"'min'\"'\"': min(ages) if ages else None,\n        '\"'\"'max'\"'\"': max(ages) if ages else None,\n    },\n    '\"'\"'position_review_required'\"'\"': False,\n}\nrtk_path = root / RTK_SUMMARY_NAME\nrtk_path.write_text(json.dumps(rtk_summary, sort_keys=True, separators=('\"'\"','\"'\"', '\"'\"':'\"'\"')))\nmanifest = {'\"'\"'schema'\"'\"': 1, '\"'\"'photos'\"'\"': len(photos), '\"'\"'cache_sha256'\"'\"': hashlib.sha256(cache.read_bytes()).hexdigest(), '\"'\"'rtk_summary_sha256'\"'\"': hashlib.sha256(rtk_path.read_bytes()).hexdigest(), '\"'\"'files'\"'\"': rows}\n(root / '\"'\"'odm-metadata-source-sha256.json'\"'\"').write_text(json.dumps(manifest, separators=('\"'\"','\"'\"', '\"'\"':'\"'\"')))\nasset_class = '\"'\"'drone_multispectral'\"'\"'\nexpected_bands = {'\"'\"'Green'\"'\"', '\"'\"'Red'\"'\"', '\"'\"'RedEdge'\"'\"', '\"'\"'NIR'\"'\"'}\nfamilies = {}\nunexpected = []\nfor photo in photos if asset_class == '\"'\"'drone_multispectral'\"'\"' else []:\n    name = photo['\"'\"'filename'\"'\"']\n    capture_uuid = photo.get('\"'\"'capture_uuid'\"'\"')\n    band = photo.get('\"'\"'band_name'\"'\"')\n    if not isinstance(capture_uuid, str) or not capture_uuid or band not in expected_bands | {'\"'\"'RGB'\"'\"'}:\n        unexpected.append(name)\n        continue\n    families.setdefault(capture_uuid, {}).setdefault(band, []).append(name)\ncomplete = []\nincomplete = []\nrgb_only = []\npaired_rgb = 0\nspectral_photos = 0\nfor capture_uuid, bands in sorted(families.items()):\n    spectral = {band: names for band, names in bands.items() if band in expected_bands}\n    spectral_photos += sum(len(names) for names in spectral.values())\n    if not spectral:\n        rgb_only.extend(bands.get('\"'\"'RGB'\"'\"', []))\n    elif set(spectral) == expected_bands and all(len(names) == 1 for names in spectral.values()) and len(bands.get('\"'\"'RGB'\"'\"', [])) \u003c= 1:\n        complete.append(capture_uuid)\n        paired_rgb += len(bands.get('\"'\"'RGB'\"'\"', []))\n    else:\n        incomplete.append({'\"'\"'capture_uuid'\"'\"': capture_uuid, '\"'\"'bands'\"'\"': {band: len(names) for band, names in sorted(bands.items())}})\nfamily_ineligible = asset_class == '\"'\"'drone_multispectral'\"'\"' and (not complete or bool(incomplete or paired_rgb or rgb_only or unexpected))\nmultispectral_status = '\"'\"'not_applicable'\"'\"' if asset_class != '\"'\"'drone_multispectral'\"'\"' else '\"'\"'held'\"'\"' if family_ineligible else '\"'\"'eligible'\"'\"'\nfamily_review = {'\"'\"'schema'\"'\"': 1, '\"'\"'asset_class'\"'\"': asset_class, '\"'\"'photos'\"'\"': len(photos), '\"'\"'complete_four_band_families'\"'\"': len(complete), '\"'\"'spectral_photos'\"'\"': spectral_photos, '\"'\"'paired_rgb_photos'\"'\"': paired_rgb, '\"'\"'rgb_only_photos'\"'\"': sorted(rgb_only), '\"'\"'rgb_only_processing_status'\"'\"': '\"'\"'separate_rgb_review_required'\"'\"' if rgb_only else '\"'\"'none'\"'\"', '\"'\"'incomplete_families'\"'\"': incomplete, '\"'\"'unexpected_photos'\"'\"': sorted(unexpected), '\"'\"'multispectral_processing_status'\"'\"': multispectral_status}\n(root / '\"'\"'odm-input-family-review.json'\"'\"').write_text(json.dumps(family_review, separators=('\"'\"','\"'\"', '\"'\"':'\"'\"')))\nimport math\nunknown_pitch = []\nnon_nadir = []\nfor photo in photos:\n    name = str(photo.get('\"'\"'filename'\"'\"') or '\"'\"''\"'\"')\n    pitch = photo.get('\"'\"'pitch'\"'\"')\n    if type(pitch) not in (int, float) or not math.isfinite(pitch):\n        unknown_pitch.append(name)\n    elif abs(pitch) \u003e 10:\n        non_nadir.append([name, pitch])\nreview = {'\"'\"'schema'\"'\"': 1, '\"'\"'photos'\"'\"': len(photos), '\"'\"'max_nadir_pitch_degrees'\"'\"': 10, '\"'\"'unknown_pitch'\"'\"': unknown_pitch, '\"'\"'non_nadir'\"'\"': non_nadir}\n(root / '\"'\"'odm-orientation-review.json'\"'\"').write_text(json.dumps(review, separators=('\"'\"','\"'\"', '\"'\"':'\"'\"')))\nif family_ineligible:\n    raise SystemExit(f'\"'\"'ODM input families ineligible: {len(incomplete)} incomplete, {paired_rgb} paired RGB, {len(rgb_only)} RGB-only, {len(unexpected)} unrecognized photos'\"'\"')\nif unknown_pitch or non_nadir:\n    raise SystemExit(f'\"'\"'ODM orientation ineligible: {len(unknown_pitch)} unknown pitch, {len(non_nadir)} non-nadir photos'\"'\"')\nPY\nrm -rf -- /workspace/odm-drone-multispectral-20260617-big1-profile-20261016/images\n'\nresult=$?\nset -e\nsource_dir=/workspace/odm-drone-multispectral-20260617-big1-profile-20261016\nevidence_dir=/odm-metadata/odm-drone-multispectral-20260617-big1-profile-20261016/map-odm-metadata-ms-big1-20260617-full-20261016\nmkdir -p \"$evidence_dir\"\nfor name in images.json odm-metadata-source-sha256.json odm-input-family-review.json odm-orientation-review.json odm-source-rtk-summary.json; do\n  if [ \"$result\" -eq 0 ]; then test -s \"$source_dir/$name\"; fi\n  if [ -f \"$source_dir/$name\" ]; then\n    cp -- \"$source_dir/$name\" \"$evidence_dir/$name\"\n  fi\ndone\nexit \"$result\"\n"
+                                ],
+                                "command": [
+                                    "/bin/bash",
+                                    "-c"
+                                ],
+                                "image": "docker.io/opendronemap/odm@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7",
+                                "imagePullPolicy": "IfNotPresent",
+                                "name": "metadata",
+                                "resources": {
+                                    "limits": {
+                                        "cpu": "2",
+                                        "ephemeral-storage": "64Gi",
+                                        "memory": "16Gi"
+                                    },
+                                    "requests": {
+                                        "cpu": "2",
+                                        "ephemeral-storage": "64Gi",
+                                        "memory": "16Gi"
+                                    }
+                                },
+                                "terminationMessagePath": "/dev/termination-log",
+                                "terminationMessagePolicy": "File",
+                                "volumeMounts": [
+                                    {
+                                        "mountPath": "/workspace",
+                                        "name": "workspace"
+                                    },
+                                    {
+                                        "mountPath": "/odm-metadata",
+                                        "name": "metadata"
+                                    }
+                                ]
+                            }
+                        ],
+                        "dnsPolicy": "ClusterFirst",
+                        "initContainers": [
+                            {
+                                "args": [
+                                    "set -eu\nmkdir -p /config/rclone\ncat \u003e /config/rclone/rclone.conf \u003c\u003cEOF\n[s3]\ntype = s3\nprovider = Other\nenv_auth = true\nregion = ${AWS_DEFAULT_REGION:-us-east-1}\nendpoint = ${AWS_S3_ENDPOINT}\nforce_path_style = true\nEOF\nrm -rf /workspace/odm-drone-multispectral-20260617-big1-profile-20261016\nmkdir -p /workspace/odm-drone-multispectral-20260617-big1-profile-20261016/images\nrclone copy --max-depth 1 s3:ihv-cenic/IHV/SORTED/UGCS/Big-1/2026-06-17/m3m/DJI_202606171216_001/ /workspace/odm-drone-multispectral-20260617-big1-profile-20261016/images \\\n  --config /config/rclone/rclone.conf \\\n  --filter '- derivatives/**' \\\n  --filter '- output/**' \\\n  --filter '- **/output/**' \\\n  --filter '+ *_MS_*.tif' \\\n  --filter '+ *_MS_*.TIF' \\\n  --filter '+ *_MS_*.tiff' \\\n  --filter '+ *_MS_*.TIFF' \\\n  --filter '- *'\ntest -n \"$(find /workspace/odm-drone-multispectral-20260617-big1-profile-20261016/images -type f -print -quit)\"\ntest \"$(find /workspace/odm-drone-multispectral-20260617-big1-profile-20261016/images -type f | wc -l)\" -eq 2204\n"
+                                ],
+                                "command": [
+                                    "/bin/sh",
+                                    "-c"
+                                ],
+                                "envFrom": [
+                                    {
+                                        "secretRef": {
+                                            "name": "scaleodm-secrets"
+                                        }
+                                    }
+                                ],
+                                "image": "docker.io/rclone/rclone:1.75.0",
+                                "imagePullPolicy": "IfNotPresent",
+                                "name": "download",
+                                "resources": {
+                                    "limits": {
+                                        "cpu": "2",
+                                        "ephemeral-storage": "64Gi",
+                                        "memory": "8Gi"
+                                    },
+                                    "requests": {
+                                        "cpu": "2",
+                                        "ephemeral-storage": "64Gi",
+                                        "memory": "8Gi"
+                                    }
+                                },
+                                "terminationMessagePath": "/dev/termination-log",
+                                "terminationMessagePolicy": "File",
+                                "volumeMounts": [
+                                    {
+                                        "mountPath": "/workspace",
+                                        "name": "workspace"
+                                    },
+                                    {
+                                        "mountPath": "/config/rclone",
+                                        "name": "rclone-config"
+                                    }
+                                ]
+                            }
+                        ],
+                        "nodeSelector": {
+                            "kubernetes.io/os": "linux",
+                            "topology.kubernetes.io/region": "us-west"
+                        },
+                        "restartPolicy": "Never",
+                        "schedulerName": "default-scheduler",
+                        "securityContext": {},
+                        "terminationGracePeriodSeconds": 30,
+                        "volumes": [
+                            {
+                                "emptyDir": {
+                                    "sizeLimit": "64Gi"
+                                },
+                                "name": "workspace"
+                            },
+                            {
+                                "emptyDir": {},
+                                "name": "rclone-config"
+                            },
+                            {
+                                "name": "metadata",
+                                "persistentVolumeClaim": {
+                                    "claimName": "map-direct-odm-scratch"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "ttlSecondsAfterFinished": 604800
+            },
+            "status": {
+                "completionTime": "2026-10-16T19:23:13Z",
+                "conditions": [
+                    {
+                        "lastProbeTime": "2026-10-16T19:23:13Z",
+                        "lastTransitionTime": "2026-10-16T19:23:13Z",
+                        "message": "Reached expected number of succeeded pods",
+                        "reason": "CompletionsReached",
+                        "status": "True",
+                        "type": "SuccessCriteriaMet"
+                    },
+                    {
+                        "lastProbeTime": "2026-10-16T19:23:13Z",
+                        "lastTransitionTime": "2026-10-16T19:23:13Z",
+                        "message": "Reached expected number of succeeded pods",
+                        "reason": "CompletionsReached",
+                        "status": "True",
+                        "type": "Complete"
+                    }
+                ],
+                "ready": 0,
+                "startTime": "2026-10-16T19:19:28Z",
+                "succeeded": 1,
+                "terminating": 0,
+                "uncountedTerminatedPods": {}
+            }
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": ""
+    }
+}

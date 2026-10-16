@@ -1,0 +1,27 @@
+{
+  "all_five_reports_verified": true,
+  "photos": 2204,
+  "native_full_file_hash_count": 2204,
+  "selected_bytes": 22232682496,
+  "native_name_sizes_match_complete_header_inventory": true,
+  "cache_and_rtk_summary_digests_match": true,
+  "native_family_status": "eligible",
+  "complete_four_band_families": 551,
+  "orientation_pass": true,
+  "solution_counts": {
+    "fixed": 2196,
+    "float": 0,
+    "unknown": 8
+  },
+  "correction_age_seconds": {
+    "above_10_count": 148,
+    "known_count": 2204,
+    "max": 32.0,
+    "min": 0.0,
+    "unknown_count": 0
+  },
+  "position_review_required": false,
+  "source_report_bytes_unchanged": true,
+  "whole_files_not_rehashed_by_reader": true,
+  "processor_must_verify_re_downloaded_bytes": true
+}

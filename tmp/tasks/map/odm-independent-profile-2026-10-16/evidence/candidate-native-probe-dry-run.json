@@ -1,0 +1,107 @@
+{
+    "apiVersion": "batch/v1",
+    "kind": "Job",
+    "metadata": {
+        "annotations": {
+            "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+        },
+        "creationTimestamp": "2026-10-16T19:25:56Z",
+        "generation": 1,
+        "labels": {
+            "batch.kubernetes.io/controller-uid": "2d590fea-ca4f-4c50-8193-a23391a40791",
+            "batch.kubernetes.io/job-name": "odm-rtk-policy-native-20261016",
+            "controller-uid": "2d590fea-ca4f-4c50-8193-a23391a40791",
+            "job-name": "odm-rtk-policy-native-20261016"
+        },
+        "name": "odm-rtk-policy-native-20261016",
+        "namespace": "ihv-cenic",
+        "uid": "2d590fea-ca4f-4c50-8193-a23391a40791"
+    },
+    "spec": {
+        "activeDeadlineSeconds": 300,
+        "backoffLimit": 0,
+        "completionMode": "NonIndexed",
+        "completions": 1,
+        "manualSelector": false,
+        "parallelism": 1,
+        "podReplacementPolicy": "TerminatingOrFailed",
+        "selector": {
+            "matchLabels": {
+                "batch.kubernetes.io/controller-uid": "2d590fea-ca4f-4c50-8193-a23391a40791"
+            }
+        },
+        "suspend": false,
+        "template": {
+            "metadata": {
+                "labels": {
+                    "batch.kubernetes.io/controller-uid": "2d590fea-ca4f-4c50-8193-a23391a40791",
+                    "batch.kubernetes.io/job-name": "odm-rtk-policy-native-20261016",
+                    "controller-uid": "2d590fea-ca4f-4c50-8193-a23391a40791",
+                    "job-name": "odm-rtk-policy-native-20261016"
+                }
+            },
+            "spec": {
+                "affinity": {
+                    "nodeAffinity": {
+                        "requiredDuringSchedulingIgnoredDuringExecution": {
+                            "nodeSelectorTerms": [
+                                {
+                                    "matchExpressions": [
+                                        {
+                                            "key": "kubernetes.io/hostname",
+                                            "operator": "NotIn",
+                                            "values": [
+                                                "k8s-haosu-23.sdsc.optiputer.net",
+                                                "gp-argo.usd.edu",
+                                                "exp-19-11.sdsc.optiputer.net",
+                                                "moff.sdstate.edu",
+                                                "node-2-3.sdsc.optiputer.net",
+                                                "k8s-chase-ci-02.calit2.optiputer.net"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                "automountServiceAccountToken": false,
+                "containers": [
+                    {
+                        "command": [
+                            "python",
+                            "-c",
+                            "import hashlib,json,subprocess,tempfile\nfrom pathlib import Path\nfrom ingestion.direct_odm_metadata_job import metadata_manifest_script,verify_metadata_script\nfrom ingestion.direct_odm_rtk_summary import bind_published_rtk_summary,position_review_hold_reason\nexpected={'ingestion/direct_odm_rtk_summary.py': 'ef83b2b1783e67ef78945916b5db380698d3e4a436cf7dfa2c3f92d8771bee4a', 'ingestion/sorted_odm_rtk_gate.py': 'd6141edaf0c0fdb488a4df860e4fd1626dfcb55dd1328be352fc705fed7fb2de'}\nfor name,digest in expected.items():assert hashlib.sha256((Path('/workspace')/name).read_bytes()).hexdigest()==digest,name\nresults=[]\nfor asset_class in ['drone_rgb_image','drone_multispectral']:\n for flag in [50,34,0]:\n  with tempfile.TemporaryDirectory() as td:\n   root=Path(td);(root/'images').mkdir()\n   bands=['D'] if asset_class=='drone_rgb_image' else ['Green','Red','RedEdge','NIR']\n   photos=[]\n   for band in bands:\n    name='one_'+band+('.JPG' if band=='D' else '.TIF')\n    raw=('\u003cx:xmpmeta xmlns:x=\"adobe:ns:meta/\" xmlns:d=\"http://www.dji.com/drone-dji/1.0/\"\u003e\u003crow d:RtkFlag=\"'+str(flag)+'\" d:RtkDiffAge=\"64.4\"/\u003e\u003c/x:xmpmeta\u003e').encode()\n    (root/'images'/name).write_bytes(raw);photos.append({'filename':name,'pitch':0,'capture_uuid':'one','band_name':band})\n   (root/'images.json').write_text(json.dumps(photos))\n   for script in [metadata_manifest_script(td,asset_class=asset_class),verify_metadata_script(td,asset_class=asset_class)]:subprocess.run(['bash','-ec',script],check=True,capture_output=True)\n   summary=json.loads((root/'odm-source-rtk-summary.json').read_bytes());assert summary['position_review_required'] is False\n   assert summary['correction_age_seconds']['above_10_count']==len(bands)\n   manifest=json.loads((root/'odm-metadata-source-sha256.json').read_bytes())\n   for legacy in [False,True]:\n    source={**summary,'position_review_required':legacy};raw=json.dumps(source).encode();boundmanifest={**manifest,'rtk_summary_sha256':hashlib.sha256(raw).hexdigest()}\n    base='s3://ihv-cenic/isolated-policy-probe';uri=base+'/derivatives/odm/';artifacts={uri+'odm-source-rtk-summary.json':raw,uri+'odm-metadata-source-sha256.json':json.dumps(boundmanifest).encode()}\n    plan={'orthomosaic_products':[{'source_asset_class':asset_class,'storage_uri':base+'/odm_orthophoto.cog.tif','processing_metadata':{'absolute_accuracy_status':'unverified'}}]}\n    product=bind_published_rtk_summary(plan,bytes_loader=artifacts.__getitem__)['orthomosaic_products'][0]\n    assert product['processing_metadata']['source_rtk_summary']['position_review_required'] is False\n    assert position_review_hold_reason({},product)==''\n    assert position_review_hold_reason({'position_review':{'position_conflict_observed':True}},product)=='source_position_conflict_hold'\n    assert product['processing_metadata']['absolute_accuracy_status']=='unverified'\n   results.append({'asset_class':asset_class,'flag':flag,'new_and_legacy_reports_pass':True,'explicit_conflict_still_holds':True})\nprint(json.dumps({'source_hashes_match':expected,'cases':results,'source_catalog_network_writes':0}))\n"
+                        ],
+                        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:6afae641ef3b2dbdce30465a1d2aa142c444ff820fec3c2a1ed887b8bbe24f64",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "probe",
+                        "resources": {
+                            "limits": {
+                                "cpu": "1",
+                                "memory": "2Gi"
+                            },
+                            "requests": {
+                                "cpu": "1",
+                                "memory": "2Gi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File"
+                    }
+                ],
+                "dnsPolicy": "ClusterFirst",
+                "nodeSelector": {
+                    "kubernetes.io/os": "linux",
+                    "topology.kubernetes.io/region": "us-west"
+                },
+                "restartPolicy": "Never",
+                "schedulerName": "default-scheduler",
+                "securityContext": {},
+                "terminationGracePeriodSeconds": 30
+            }
+        },
+        "ttlSecondsAfterFinished": 604800
+    },
+    "status": {}
+}

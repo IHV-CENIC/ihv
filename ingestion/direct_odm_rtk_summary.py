@@ -106,9 +106,7 @@ rtk_summary = {
         'min': min(ages) if ages else None,
         'max': max(ages) if ages else None,
     },
-    'position_review_required': bool(
-        solution_counts['float'] or solution_counts['unknown'] or any(age > 10 for age in ages)
-    ),
+    'position_review_required': False,
 }
 rtk_path = root / RTK_SUMMARY_NAME
 rtk_path.write_text(json.dumps(rtk_summary, sort_keys=True, separators=(',', ':')))
@@ -155,6 +153,9 @@ def bind_published_rtk_summary(
         raise SourceRtkSummaryError("ODM source RTK artifacts are unavailable") from error
     _validate_summary(summary, manifest, summary_raw, product)
     evidence = dict(summary)
+    # Older reports flagged RTK status and correction age. Keep their bytes and digest intact,
+    # but apply the current record-only policy to public processing metadata.
+    evidence["position_review_required"] = False
     evidence["evidence_uri"] = summary_uri
     evidence["source_manifest_sha256"] = hashlib.sha256(manifest_raw).hexdigest()
     product.setdefault("processing_metadata", {})["source_rtk_summary"] = evidence
@@ -162,33 +163,21 @@ def bind_published_rtk_summary(
 
 
 def position_review_hold_reason(entry: Mapping[str, Any], product: Mapping[str, Any]) -> str:
-    """Return the publication hold for a flagged source without a matching review.
+    """Return a hold for missing evidence or an observed position conflict.
 
-    A review approves visual use only. It cannot establish absolute accuracy.
+    RTK status and correction age remain recorded evidence without requiring approval.
+    They cannot establish absolute accuracy. An explicit position conflict keeps its hold.
     """
 
     metadata = product.get("processing_metadata")
     evidence = metadata.get("source_rtk_summary") if isinstance(metadata, Mapping) else None
     if not isinstance(evidence, Mapping):
         return "source_rtk_summary_unavailable"
-    if not evidence.get("position_review_required"):
-        return ""
     review = entry.get("position_review")
-    if not isinstance(review, Mapping):
-        return "source_position_review_required"
-    if review.get("source_manifest_sha256") != evidence.get("source_manifest_sha256"):
-        return "source_position_review_stale"
-    if review.get("position_conflict_observed") is True or review.get("status") == "hold":
-        return "source_position_conflict_hold"
-    if (
-        review.get("status") != "approved_for_visual_publication"
-        or review.get("intended_use") != "visual"
-        or review.get("position_conflict_observed") is not False
-        or not str(review.get("reviewed_by") or "").strip()
-        or not str(review.get("reviewed_at") or "").strip()
-        or not str(review.get("note") or "").strip()
+    if isinstance(review, Mapping) and (
+        review.get("position_conflict_observed") is True or review.get("status") == "hold"
     ):
-        return "source_position_review_required"
+        return "source_position_conflict_hold"
     return ""
 
 
@@ -260,8 +249,12 @@ def _validate_summary(
         or sum(flags.values()) > xmp_count
         or flags.get(str(RTK_FIXED_FLAG), 0) != solutions["fixed"]
         or flags.get(str(RTK_FLOAT_FLAG), 0) != solutions["float"]
-        or summary.get("position_review_required")
-        is not bool(solutions["float"] or solutions["unknown"] or ages["above_10_count"])
+        or type(summary.get("position_review_required")) is not bool
+        or (
+            summary["position_review_required"] is not False
+            and summary["position_review_required"]
+            is not bool(solutions["float"] or solutions["unknown"] or ages["above_10_count"])
+        )
     ):
         raise SourceRtkSummaryError("ODM source RTK summary has invalid counts")
     lower = ages.get("min")

@@ -1,0 +1,45 @@
+{
+  "source_hashes_match": {
+    "ingestion/direct_odm_rtk_summary.py": "ef83b2b1783e67ef78945916b5db380698d3e4a436cf7dfa2c3f92d8771bee4a",
+    "ingestion/sorted_odm_rtk_gate.py": "d6141edaf0c0fdb488a4df860e4fd1626dfcb55dd1328be352fc705fed7fb2de"
+  },
+  "cases": [
+    {
+      "asset_class": "drone_rgb_image",
+      "flag": 50,
+      "new_and_legacy_reports_pass": true,
+      "explicit_conflict_still_holds": true
+    },
+    {
+      "asset_class": "drone_rgb_image",
+      "flag": 34,
+      "new_and_legacy_reports_pass": true,
+      "explicit_conflict_still_holds": true
+    },
+    {
+      "asset_class": "drone_rgb_image",
+      "flag": 0,
+      "new_and_legacy_reports_pass": true,
+      "explicit_conflict_still_holds": true
+    },
+    {
+      "asset_class": "drone_multispectral",
+      "flag": 50,
+      "new_and_legacy_reports_pass": true,
+      "explicit_conflict_still_holds": true
+    },
+    {
+      "asset_class": "drone_multispectral",
+      "flag": 34,
+      "new_and_legacy_reports_pass": true,
+      "explicit_conflict_still_holds": true
+    },
+    {
+      "asset_class": "drone_multispectral",
+      "flag": 0,
+      "new_and_legacy_reports_pass": true,
+      "explicit_conflict_still_holds": true
+    }
+  ],
+  "source_catalog_network_writes": 0
+}

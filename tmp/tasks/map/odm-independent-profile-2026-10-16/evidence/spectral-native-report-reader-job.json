@@ -1,0 +1,84 @@
+{
+  "apiVersion": "batch/v1",
+  "kind": "Job",
+  "metadata": {
+    "name": "odm-profile-ms-report-read-20261016",
+    "namespace": "ihv-cenic"
+  },
+  "spec": {
+    "backoffLimit": 0,
+    "activeDeadlineSeconds": 300,
+    "ttlSecondsAfterFinished": 604800,
+    "template": {
+      "spec": {
+        "restartPolicy": "Never",
+        "automountServiceAccountToken": false,
+        "nodeSelector": {
+          "kubernetes.io/os": "linux",
+          "topology.kubernetes.io/region": "us-west"
+        },
+        "affinity": {
+          "nodeAffinity": {
+            "requiredDuringSchedulingIgnoredDuringExecution": {
+              "nodeSelectorTerms": [
+                {
+                  "matchExpressions": [
+                    {
+                      "key": "kubernetes.io/hostname",
+                      "operator": "NotIn",
+                      "values": [
+                        "k8s-haosu-23.sdsc.optiputer.net",
+                        "gp-argo.usd.edu",
+                        "exp-19-11.sdsc.optiputer.net",
+                        "moff.sdstate.edu",
+                        "node-2-3.sdsc.optiputer.net",
+                        "k8s-chase-ci-02.calit2.optiputer.net"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "containers": [
+          {
+            "name": "read",
+            "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c97901dd37fc88cd5b0d15f30bf28a07c5c55b868c2b7e3091afb43f19104b61",
+            "command": [
+              "python",
+              "-c",
+              "import base64,hashlib,json,signal\nfrom pathlib import Path\nsignal.alarm(90)\nresults=[]\nproof=[{'mode': 'spectral', 'metadata_evidence_dir': '/odm-metadata/odm-drone-multispectral-20260617-big1-profile-20261016/map-odm-metadata-ms-big1-20260617-full-20261016'}]\nfor row in proof:\n files=[]\n for name in ['images.json','odm-metadata-source-sha256.json','odm-input-family-review.json','odm-orientation-review.json','odm-source-rtk-summary.json']:\n  p=Path(row['metadata_evidence_dir'])/name\n  with p.open('rb') as f:raw=f.read(16*1024*1024+1)\n  assert len(raw)<=16*1024*1024,name\n  json.loads(raw)\n  files.append({'name':name,'size':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'base64':base64.b64encode(raw).decode()})\n results.append({'mode':row['mode'],'files':files})\nprint(json.dumps({'reports':results}))\n"
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "1",
+                "memory": "2Gi"
+              },
+              "limits": {
+                "cpu": "1",
+                "memory": "2Gi"
+              }
+            },
+            "volumeMounts": [
+              {
+                "name": "reports",
+                "mountPath": "/odm-metadata",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "reports",
+            "persistentVolumeClaim": {
+              "claimName": "map-direct-odm-scratch",
+              "readOnly": true
+            }
+          }
+        ]
+      }
+    }
+  }
+}

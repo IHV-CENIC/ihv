@@ -20,7 +20,7 @@ def prepare_verified_sorted_odm_plan(
     position_review_path: str | Path = "",
     bytes_loader: Callable[[str], bytes] | None = None,
 ) -> dict[str, Any]:
-    """Bind a source summary and require a current review before catalog registration.
+    """Bind a source summary and retain explicit position holds before registration.
 
     A plan without an orthomosaic only registers its source set. A planned orthomosaic
     requires the uploaded summary even when its public COG is not yet available.
@@ -35,20 +35,18 @@ def prepare_verified_sorted_odm_plan(
         return plan
     bound = bind_published_rtk_summary(plan, bytes_loader=bytes_loader)
     product = bound["orthomosaic_products"][0]
-    evidence = product["processing_metadata"]["source_rtk_summary"]
     entry: dict[str, Any] = {}
-    if evidence["position_review_required"]:
-        review_path = str(position_review_path).strip()
-        if review_path:
-            try:
-                review_doc = load_json_object(Path(review_path))
-            except (OSError, ValueError) as error:
-                raise SourceRtkSummaryError("source_position_review_required") from error
-            if review_doc.get("schema_version") != 1 or review_doc.get(
-                "source_set_id"
-            ) != product.get("source_set_id"):
-                raise SourceRtkSummaryError("source_position_review_stale")
-            entry["position_review"] = review_doc.get("position_review")
+    review_path = str(position_review_path).strip()
+    if review_path:
+        try:
+            review_doc = load_json_object(Path(review_path))
+        except (OSError, ValueError) as error:
+            raise SourceRtkSummaryError("source_position_review_required") from error
+        if review_doc.get("schema_version") != 1 or review_doc.get(
+            "source_set_id"
+        ) != product.get("source_set_id"):
+            raise SourceRtkSummaryError("source_position_review_stale")
+        entry["position_review"] = review_doc.get("position_review")
     reason = position_review_hold_reason(entry, product)
     if reason:
         raise SourceRtkSummaryError(reason)

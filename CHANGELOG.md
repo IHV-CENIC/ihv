@@ -2,6 +2,17 @@
 
 ## 2026-10-16
 
+- Compare all 14 recorded Dragino sensor firmware versions with public release folders.
+  Identify SDI-12 units 1-3 as upgrade candidates, retain per-device evidence and locations,
+  and leave firmware changes for separate field work. See the
+  [firmware audit](tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md).
+
+- Record RTK solution status and correction age without requiring approval for those fields.
+  Keep observed position conflicts and other quality gates. Accept verified older reports
+  without changing their source bytes. Verify independent RGB and spectral preflights and start
+  both private diagnostic processors. See the
+  [record](tmp/tasks/map/odm-independent-profile-2026-10-16/README.md).
+
 - Compare four completed June captures through twelve saved files and 36 fresh native windows.
   Confirm three matching option sets and four passing shot, GPS-error, and sampled coverage
   screens. Record visible canopy distortion without changing parameters or reopening July 3.

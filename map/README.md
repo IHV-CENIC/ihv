@@ -1274,17 +1274,21 @@ uses the canonical direct Job path only. It does not alter the paused ScaleODM A
 executor, Helm release, or credentials.
 
 New direct-ODM metadata preflights bind an RTK source summary to the selected-source manifest.
-A float or unknown RTK solution or correction age above 10 seconds holds catalog registration
-for a source-position review. See [ODM_RTK_GCP_AUDIT.md](../tmp/tasks/map/ODM_RTK_GCP_AUDIT.md)
-for the review record and visual-publication decision. Pause the schedule while editing the
-durable approval manifest so its next tick does not overwrite the operator's review.
+RTK solution status and correction age are recorded without requiring source-position approval.
+Fixed, float, and unknown solutions can proceed when the other quality checks pass. Observed
+position conflicts still hold publication. Absolute accuracy remains unverified. Existing
+source reports keep their original bytes and hashes. Registration applies the current review
+policy after it verifies those reports. See
+[ODM_RTK_GCP_AUDIT.md](../tmp/tasks/map/ODM_RTK_GCP_AUDIT.md) for the review record and
+visual-publication decision. Pause the schedule while editing the durable approval manifest so
+its next tick does not overwrite the operator's review.
 
 The separate `map_sorted_odm_pipeline_job` also checks the uploaded source summary before its
 registration stage opens the catalog. Set `position_review_path` on that stage to a JSON file
 with `schema_version=1`, the matching `source_set_id`, and the `position_review` fields in the
-position audit when the summary flags a source. Its default path is empty, so a flagged source
-stays on hold until the operator supplies a review. This route requires preflight summary and
-manifest files at the product's `derivatives/odm/` path.
+position audit when supplying an optional review. An explicit conflict in that review keeps
+publication on hold. RTK status alone does not require a review file. This route requires
+preflight summary and manifest files at the product's `derivatives/odm/` path.
 
 If an existing intake report already has `extracted_metadata.capture_geometry` but still needs
 block and route assignment, run the standalone spatial classifier against the report and the
