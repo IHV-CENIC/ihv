@@ -1,0 +1,90 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 58b483c1..2e3f1c15 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,11 @@
+ 
+ ## 2026-10-17
+ 
++- Correct the Alert Audit Backup age package revision after both native build attempts reject
++  the unavailable exact pin. Verify the package arguments against the pinned base repositories.
++  Keep every other Dockerfile byte. Native publication remains open. See the
++  [package revision record](tmp/tasks/dev/alert-audit-package-revision-2026-10-17/README.md).
++
+ - Resolve the STT NeMo and adapter pins together after separate installs create an incompatible
+   dependency graph. Preserve the direct pins and final dependency check. Retain the original
+   native failures and an offline regression. Native publication remains open. See the
+diff --git a/TODO.md b/TODO.md
+index 65954706..2a5af954 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -62,7 +62,8 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
+     original dependency conflict. See the
+     [STT record](tmp/tasks/dev/stt-dependency-resolution-2026-10-17/README.md).
+   - Correct the unavailable Alpine age package revision in the Alert Audit Backup image.
+-    Preserve both original native build failures and verify the rebuilt image.
++    Preserve both original native build failures and verify the rebuilt image. See the
++    [package revision record](tmp/tasks/dev/alert-audit-package-revision-2026-10-17/README.md).
+   - Diagnose the Collectors manifest read timeout after successful native publication. Retain
+     the original completed Job and registry probe failure before claiming repair. See the
+     [manifest timeout record](tmp/tasks/dev/collectors-manifest-timeout-2026-10-17/README.md).
+@@ -107,6 +108,9 @@ current service blocker.
+       and assertions. Capture watcher startup and cleanup timings under failing conditions
+       before claiming repair. See the
+       [verification record](tmp/tasks/k8s/terminal-pod-waiting-alerts-2026-10-16/README.md).
++  - The October 17 backup image gate also fails in the `observer-error` case after 5,284 passes
++    and eight skips. Keep the deadline and assertions. Retain this new occurrence in the
++    [package revision record](tmp/tasks/dev/alert-audit-package-revision-2026-10-17/README.md).
+   - The pipeline finish check also fails in the `observer-killed` case, then passes unchanged.
+     Retain both logs in the
+     [pipeline record](tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).
+diff --git a/storage/recovery/Dockerfile.alert-audit-backup b/storage/recovery/Dockerfile.alert-audit-backup
+index c00aee85..f0d2ee89 100644
+--- a/storage/recovery/Dockerfile.alert-audit-backup
++++ b/storage/recovery/Dockerfile.alert-audit-backup
+@@ -1,5 +1,5 @@
+ FROM postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025319c18c70cf8e1bcebb742b9b7
+-RUN apk add --no-cache age=1.3.2-r0 python3=3.14.8-r0 py3-boto3=1.43.6-r0 py3-psycopg2=2.9.12-r0
++RUN apk add --no-cache age=1.3.2-r1 python3=3.14.8-r0 py3-boto3=1.43.6-r0 py3-psycopg2=2.9.12-r0
+ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PGCONNECT_TIMEOUT=5 PGOPTIONS="-c statement_timeout=120000 -c lock_timeout=5000"
+ COPY storage/recovery/alert_audit_backup.py /workspace/storage/recovery/alert_audit_backup.py
+ USER 70:70
+diff --git a/tmp/tasks/dev/alert-audit-package-revision-2026-10-17/README.md b/tmp/tasks/dev/alert-audit-package-revision-2026-10-17/README.md
+new file mode 100644
+index 00000000..58ea262d
+--- /dev/null
++++ b/tmp/tasks/dev/alert-audit-package-revision-2026-10-17/README.md
+@@ -0,0 +1,33 @@
++# Alert Audit Backup package revision
++
++The image now pins age 1.3.2-r1. Every other Dockerfile byte remains unchanged. Native image
++publication remains required. No application image is deployed.
++
++Pipeline 89473 job 187056 fails in both native Pods because age 1.3.2-r0 is unavailable. Both
++failures select age 1.3.2-r1 and reject the older exact pin. Retain both original logs and the
++terminal Job identity under `evidence/`.
++
++The pinned PostGIS image resolves to an amd64 manifest with Alpine 3.24.1 in its first layer.
++Its package sources are the v3.24 main and community repositories. The CI runtime uses edge
++repositories. The first control used those different repositories and does not qualify this
++change. Retain it as an invalid control.
++
++The corrected control uses the actual Dockerfile package arguments and verified v3.24 sources
++in an isolated temporary apk database. Simulation reproduces the original age conflict in 2.703
++seconds. Changing only the age revision resolves all four pinned packages in 2.895 seconds
++without warnings. The temporary database is removed. Simulation installs no packages and does
++not qualify the built image.
++
++A new literal-pin unit assertion would duplicate the one-character edit. Use the actual package
++resolution control and existing backup behavior, manifest, and build-context checks. The full
++repository gate and native publication remain required.
++
++The first full gate fails in the already tracked three-second Job-watcher check after 5,284
++passes and eight skips. This occurrence selects `observer-error`. The waiter and test sources
++are unchanged. The original failed fixture has already been removed by temporary test cleanup.
++Host load is high afterward, but its causal role is unproved. Preserve the original deadline
++and assertions. The existing maintenance task stays open.
++
++The exact unchanged watcher case passes alone in 1.24 seconds. The second full gate also passes
++with the original deadline and assertions. These passes do not establish a repair of the
++intermittent watcher failure.

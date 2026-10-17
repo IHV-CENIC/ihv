@@ -62,7 +62,8 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
     original dependency conflict. See the
     [STT record](tmp/tasks/dev/stt-dependency-resolution-2026-10-17/README.md).
   - Correct the unavailable Alpine age package revision in the Alert Audit Backup image.
-    Preserve both original native build failures and verify the rebuilt image.
+    Preserve both original native build failures and verify the rebuilt image. See the
+    [package revision record](tmp/tasks/dev/alert-audit-package-revision-2026-10-17/README.md).
   - Diagnose the Collectors manifest read timeout after successful native publication. Retain
     the original completed Job and registry probe failure before claiming repair. See the
     [manifest timeout record](tmp/tasks/dev/collectors-manifest-timeout-2026-10-17/README.md).
@@ -107,6 +108,9 @@ current service blocker.
       and assertions. Capture watcher startup and cleanup timings under failing conditions
       before claiming repair. See the
       [verification record](tmp/tasks/k8s/terminal-pod-waiting-alerts-2026-10-16/README.md).
+  - The October 17 backup image gate also fails in the `observer-error` case after 5,284 passes
+    and eight skips. Keep the deadline and assertions. Retain this new occurrence in the
+    [package revision record](tmp/tasks/dev/alert-audit-package-revision-2026-10-17/README.md).
   - The pipeline finish check also fails in the `observer-killed` case, then passes unchanged.
     Retain both logs in the
     [pipeline record](tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).

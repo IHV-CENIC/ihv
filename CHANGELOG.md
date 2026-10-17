@@ -2,6 +2,11 @@
 
 ## 2026-10-17
 
+- Correct the Alert Audit Backup age package revision after both native build attempts reject
+  the unavailable exact pin. Verify the package arguments against the pinned base repositories.
+  Keep every other Dockerfile byte. Native publication remains open. See the
+  [package revision record](tmp/tasks/dev/alert-audit-package-revision-2026-10-17/README.md).
+
 - Resolve the STT NeMo and adapter pins together after separate installs create an incompatible
   dependency graph. Preserve the direct pins and final dependency check. Retain the original
   native failures and an offline regression. Native publication remains open. See the
