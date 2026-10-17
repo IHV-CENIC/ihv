@@ -1,0 +1,424 @@
+{
+  "deployment_uid": "99d98a7c-8405-4eb4-9764-ec420679c312",
+  "generation": 3,
+  "ready_replicas": 1,
+  "pods": [
+    {
+      "name": "ihv-image-runner-gitlab-runner-85bffd4bdc-2cr2w",
+      "uid": "11d5b265-d9df-499e-98b5-882689ac870c",
+      "node": "usra-sti-02.uah.edu",
+      "service_account": "ihv-image-runner",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "ihv-image-runner-gitlab-runner",
+          "image": "sha256:db0dbf6c42833d71ee614ff0ceae3fa6ab0b46f18f4ec1d515d1012db1844cbf",
+          "imageID": "registry.gitlab.com/gitlab-org/gitlab-runner@sha256:cb6c0cca6ee4b1b63c9b241060a7272afd1d7f59d68befc551049fe13bc7cac7",
+          "ready": true,
+          "restartCount": 0
+        }
+      ]
+    }
+  ],
+  "concurrency": {
+    "global_workers": 2,
+    "request_slots": 2,
+    "runner_execution_limit": 1
+  },
+  "application_preservation": {
+    "passed": true,
+    "checks": [
+      {
+        "resource": "Deployment/cvat-backend-server",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/cvat-backend-worker-annotation",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/cvat-backend-worker-chunks",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/cvat-backend-worker-consensus",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/cvat-backend-worker-export",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/cvat-backend-worker-import",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/cvat-backend-worker-qualityreports",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/cvat-backend-worker-utils",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/cvat-backend-worker-webhooks",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/cvat-frontend",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/cvat-nuclio-controller",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/cvat-nuclio-dashboard",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/cvat-opa",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/cvat-sam3-shim",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/cvat-semantic-launcher",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/cvat-serverless-gateway",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/cvat-yolo26-seg-shim",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/cvat-yolo26-sem-shim",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/hub",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/ihv-alert-audit",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/ihv-cephfs-webdav",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/ihv-dagster-webdav",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/ihv-mcp",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/map-better-auth",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/map-dagster-daemon",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/map-dagster-webserver",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/map-field-capture-api",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/map-field-capture-media-worker",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/map-field-capture-stt",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/map-frontend",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/map-sensor-ingestion",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/map-stac-api",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/map-titiler",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/nodeodm",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "Deployment/proxy",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "StatefulSet/cvat-clickhouse-shard0",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "StatefulSet/cvat-kvrocks",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "StatefulSet/cvat-postgresql",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "StatefulSet/cvat-redis-master",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "StatefulSet/map-postgis",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "StatefulSet/qdrant",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/cephfs-webdav-restart",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/chirpstack-archive-backup-east",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/cvat-backend-backup-central",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/cvat-backend-backup-east",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/cvat-backend-backup-west",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/cvat-coordinated-backup-east",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/cvat-import-worker-autoscaler",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/cvat-postgres-tls-health",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/dagster-webdav-restart",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/direct-odm-state-backup-east",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/direct-odm-state-backup-pacific",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/direct-odm-state-backup-s3",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/ihv-alert-audit-backup-central",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/ihv-alert-audit-backup-east",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/ihv-alert-audit-backup-west",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/ihv-cephfs-free-space-health",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/ihv-mcp-restart",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/ihv-purpleair-sync",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/ihv-reference-ingest-nightly",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/ihv-s3-to-cephfs-nightly",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/ihv-sort-unsorted-nightly",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/ihv-weather-gov-observation-sync",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/jhub-hub-restart",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/jhub-proxy-restart",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/map-dagster-artifacts-east",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/map-dagster-restart",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/map-dagster-run-pod-health",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/map-postgis-native-reload-health",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/map-postgis-restart",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/map-postgis-tls-health",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/map-stac-api-restart",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/qdrant-restart",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/qdrant-snapshot-east",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/regional-s3-artifacts-central",
+        "same_uid": true,
+        "same_spec": true
+      },
+      {
+        "resource": "CronJob/regional-s3-artifacts-east",
+        "same_uid": true,
+        "same_spec": true
+      }
+    ]
+  },
+  "helm_release": [
+    {
+      "name": "ihv-image-runner",
+      "namespace": "ihv-cenic",
+      "revision": "3",
+      "updated": "2026-10-16 17:05:12.97789 -0700 PDT",
+      "status": "deployed",
+      "chart": "gitlab-runner-0.90.2",
+      "app_version": "19.1.2"
+    }
+  ]
+}

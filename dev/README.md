@@ -68,6 +68,69 @@ also support invocation by filename without `PYTHONPATH`.
 - `install_rclone.sh`: installs one checksum-verified upstream rclone binary for the active
   Linux architecture instead of relying on lagging distribution packages.
 
+## Review image pipeline
+
+The root `.gitlab-ci.yml` publishes review images after pushes to the default branch. It runs
+the existing Kubernetes builders and saves registry digests as job artifacts. It does not
+update service manifests or deploy images.
+
+`image_push_pipeline.py` owns the image catalog, input hashes, registry reuse, and receipts.
+Builders own context selection, native build Jobs, publication, and runtime checks. The catalog
+covers 26 local-context images from the runtime, Dagster, frontend, MCP, and CVAT builders.
+I360, Splat, other notebook profiles, and the CVAT semantic frontend remain outside this
+catalog. Those builds need external archives, source preparation, or separate context
+contracts.
+
+Tags use `inputs-<sha256>`. The hash includes context paths, bytes, modes, links, builder
+recipes, native Job templates, runtime image defaults, and supported builder overrides. Archive
+timestamps and entry order do not affect it. An existing authenticated manifest skips the
+build. Only an authenticated manifest 404 permits a new build. Missing tags also repair an
+absent publication without relying on the previous push's success. External package indexes and
+mutable base tags can change without a source change. The input tag identifies the build
+request. The returned registry digest identifies the resulting image.
+
+The pipeline serializes builds across images and pushes with one GitLab resource group. It
+uploads contexts with the AWS CLI and retains the native build resource bounds. Receipts remain
+`pending` if publication or digest readback fails. Each receipt records the source commit,
+input hash, review tag, and immutable image reference.
+
+`image_build_lifecycle.py` owns interruption and overlap checks. The planner records each CI
+build name before submission. All five builders accept that name through
+`IHV_IMAGE_BUILD_JOB_NAME`. Operator builds retain their existing default names.
+
+CI cleanup captures recent native logs, checks the Job UID, and sets an unfinished build's
+deadline to one second. It requires a terminal Job and no active owned Pods before recording
+settlement. The Job and receipt remain available. A failed read does not count as settlement.
+The CI script deadline leaves time for cleanup and artifacts. A hard runner failure can prevent
+cleanup. Each new publication therefore checks previous project builds and their owned Pods
+before submitting another build. An unfinished build blocks publication. Registry reuse does
+not submit another build.
+
+Set `REVIEW_IMAGE_FILTER` through a per-push CI variable to select one catalog image. Omit the
+filter for the full 26-image catalog. Content tags still determine which images need a build.
+
+The pipeline selects the project-owned `ihv-review-images` runner. See
+[the runner configuration](../k8s/ci/README.md) for its two namespace identities and
+installation steps. CI job Pods use the `ihv-image-builder` service account and mounted
+credentials. The pipeline does not need a stored kubeconfig variable. The runner must reach the
+Kubernetes API, registry, and public S3 endpoint. The pinned job image supplies Python, Bash,
+Git, kubectl, tar, and the AWS CLI. The registration accepts this project's tagged jobs on
+protected refs only.
+
+Prepare one context without publication:
+
+```sh
+PYTHONPATH=.:mcp/src python3 -m dev.image_push_pipeline \
+  --image operations --report tmp/image-review/operations.json
+```
+
+Add `--publish` to run the native publication path with the current tenant kubeconfig. Review
+the receipt's `immutable_image` before a separate deployment. See the
+[qualification record](../tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md) for
+the original validation. The
+[completion record](../tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md) tracks
+default-branch activation and live interruption checks.
+
 ## GitLab HTTPS Push Helper
 
 Use `gitlab_push_https.sh` to push this repo to the NRP GitLab project over HTTPS. It uses a

@@ -72,11 +72,7 @@ decode_b64() {
 	if [[ -z "${value}" ]]; then
 		return 0
 	fi
-	if base64 --decode >/dev/null 2>&1 <<<"${value}"; then
-		base64 --decode <<<"${value}"
-	else
-		base64 -D <<<"${value}"
-	fi
+	base64 -d <<<"${value}"
 }
 
 get_s3_secret_field() {

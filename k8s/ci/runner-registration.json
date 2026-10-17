@@ -1,0 +1,11 @@
+{
+  "runner_type": "project_type",
+  "project_id": 6066,
+  "description": "ihv-review-images",
+  "tag_list": ["ihv-review-images"],
+  "run_untagged": false,
+  "locked": true,
+  "access_level": "ref_protected",
+  "maximum_timeout": 14400,
+  "paused": true
+}

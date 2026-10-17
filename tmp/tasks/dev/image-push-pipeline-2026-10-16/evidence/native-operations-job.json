@@ -1,0 +1,421 @@
+{
+    "apiVersion": "batch/v1",
+    "kind": "Job",
+    "metadata": {
+        "annotations": {
+            "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"batch/v1\",\"kind\":\"Job\",\"metadata\":{\"annotations\":{},\"name\":\"build-ihv-operations-inputs-e62403aeeaddda18a-2249759899-160148\",\"namespace\":\"ihv-cenic\"},\"spec\":{\"activeDeadlineSeconds\":14400,\"backoffLimit\":1,\"template\":{\"spec\":{\"affinity\":{\"nodeAffinity\":{\"requiredDuringSchedulingIgnoredDuringExecution\":{\"nodeSelectorTerms\":[{\"matchExpressions\":[{\"key\":\"nvidia.com/gpu.present\",\"operator\":\"DoesNotExist\"}]}]}}},\"containers\":[{\"command\":[\"/usr/local/bin/publish-image-archive\"],\"env\":[{\"name\":\"IMAGE_ARCHIVE_PATH\",\"value\":\"/workspace/image.tar\"},{\"name\":\"IMAGE_ARCHIVE_REFERENCE\",\"value\":\"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations:inputs-e62403aeeaddda18adb220c51563015e10582c9d67702f43a830150ad4fcc55a\"},{\"name\":\"DESTINATION_IMAGE\",\"value\":\"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations:inputs-e62403aeeaddda18adb220c51563015e10582c9d67702f43a830150ad4fcc55a\"},{\"name\":\"REGISTRY_AUTH_FILE\",\"value\":\"/kaniko/.docker/config.json\"},{\"name\":\"IMAGE_PUBLISH_ATTEMPT_TIMEOUT\",\"value\":\"2h\"},{\"name\":\"IMAGE_PUBLISH_PARALLEL_COPIES\",\"value\":\"1\"}],\"image\":\"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:dc76ab8fc0fce33431476a1b431e1456f6b153758f50ae019a61fa91659a8707\",\"imagePullPolicy\":\"IfNotPresent\",\"name\":\"image-publish\",\"resources\":{\"limits\":{\"cpu\":\"2\",\"memory\":\"4Gi\"},\"requests\":{\"cpu\":\"2\",\"memory\":\"4Gi\"}},\"volumeMounts\":[{\"mountPath\":\"/kaniko/.docker\",\"name\":\"docker-config\"},{\"mountPath\":\"/workspace\",\"name\":\"src\"},{\"mountPath\":\"/image-tar\",\"name\":\"image-tar\"}]}],\"initContainers\":[{\"args\":[\"set -eu\\nif [ -z \\\"${S3_CONTEXT_BUCKET}\\\" ] || [ -z \\\"${S3_CONTEXT_KEY}\\\" ]; then\\n  echo \\\"No S3 build context configured; skipping\\\"\\n  exit 0\\nfi\\nendpoint_args=\\\"\\\"\\nif [ -n \\\"${S3_ENDPOINT_URL:-}\\\" ]; then\\n  endpoint_args=\\\"--endpoint-url ${S3_ENDPOINT_URL}\\\"\\nfi\\naws ${endpoint_args} s3 cp \\\"s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}\\\" /src/context.tgz\\n\"],\"command\":[\"sh\",\"-c\"],\"env\":[{\"name\":\"S3_ENDPOINT_URL\",\"valueFrom\":{\"secretKeyRef\":{\"key\":\"S3_ENDPOINT_URL\",\"name\":\"s3-credentials\"}}},{\"name\":\"AWS_ACCESS_KEY_ID\",\"valueFrom\":{\"secretKeyRef\":{\"key\":\"AWS_ACCESS_KEY_ID\",\"name\":\"s3-credentials\"}}},{\"name\":\"AWS_SECRET_ACCESS_KEY\",\"valueFrom\":{\"secretKeyRef\":{\"key\":\"AWS_SECRET_ACCESS_KEY\",\"name\":\"s3-credentials\"}}},{\"name\":\"AWS_EC2_METADATA_DISABLED\",\"value\":\"true\"},{\"name\":\"S3_CONTEXT_BUCKET\",\"value\":\"ihv-cenic\"},{\"name\":\"S3_CONTEXT_KEY\",\"value\":\"buildctx/ihv-operations-inputs-e62403aeeaddda18adb220c51563015e10582c9d67702f43a830150ad4fcc55a.tgz\"},{\"name\":\"NVIDIA_VISIBLE_DEVICES\",\"value\":\"none\"}],\"image\":\"public.ecr.aws/aws-cli/aws-cli:2.36.25\",\"imagePullPolicy\":\"IfNotPresent\",\"name\":\"fetch-context\",\"resources\":{\"limits\":{\"cpu\":\"200m\",\"memory\":\"2Gi\"},\"requests\":{\"cpu\":\"200m\",\"memory\":\"2Gi\"}},\"volumeMounts\":[{\"mountPath\":\"/src\",\"name\":\"src\"}]},{\"args\":[\"set -eu\\nif [ ! -f /src/context.tgz ]; then\\n  echo \\\"No S3 build context tarball present; skipping\\\"\\n  exit 0\\nfi\\ntar -xzf /src/context.tgz -C /src\\n\"],\"command\":[\"sh\",\"-c\"],\"env\":[{\"name\":\"NVIDIA_VISIBLE_DEVICES\",\"value\":\"none\"}],\"image\":\"alpine:3.24\",\"imagePullPolicy\":\"IfNotPresent\",\"name\":\"extract-context\",\"resources\":{\"limits\":{\"cpu\":\"200m\",\"memory\":\"4Gi\"},\"requests\":{\"cpu\":\"200m\",\"memory\":\"4Gi\"}},\"volumeMounts\":[{\"mountPath\":\"/src\",\"name\":\"src\"}]},{\"args\":[\"set -eu\\nif [ -z \\\"${GIT_CLONE_URL}\\\" ]; then\\n  echo \\\"No git clone URL configured; skipping\\\"\\n  exit 0\\nfi\\nif [ -n \\\"${GIT_PASSWORD:-}\\\" ] || [ -n \\\"${GIT_USERNAME:-}\\\" ]; then\\n  askpass=\\\"/tmp/git-askpass.sh\\\"\\n  printf '%s\\\\n' '#!/bin/sh' 'case \\\"$1\\\" in' '  Username*) echo \\\"${GIT_USERNAME:-oauth2}\\\" ;;' '  Password*) echo \\\"${GIT_PASSWORD:-}\\\" ;;' '  *) echo \\\"\\\" ;;' 'esac' \\u003e \\\"${askpass}\\\"\\n  chmod 700 \\\"${askpass}\\\"\\n  GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=\\\"${askpass}\\\" git -c credential.helper= -c core.askpass=\\\"${askpass}\\\" clone --depth 1 \\\"${GIT_CLONE_URL}\\\" /src\\n  rm -f \\\"${askpass}\\\"\\nelse\\n  git clone --depth 1 \\\"${GIT_CLONE_URL}\\\" /src\\nfi\\nif [ -n \\\"${GIT_CLONE_REF:-}\\\" ]; then\\n  cd /src\\n  git fetch --depth 1 origin \\\"${GIT_CLONE_REF}\\\" || true\\n  git checkout \\\"${GIT_CLONE_REF}\\\" || true\\nfi\\n\"],\"command\":[\"sh\",\"-c\"],\"env\":[{\"name\":\"GIT_CLONE_URL\",\"value\":\"\"},{\"name\":\"GIT_CLONE_REF\",\"value\":\"\"},{\"name\":\"NVIDIA_VISIBLE_DEVICES\",\"value\":\"none\"}],\"image\":\"alpine/git:2.54.0@sha256:a299a963fbe31628ab481ca42907bcf0691d004f86734c02638abdf513691d42\",\"imagePullPolicy\":\"IfNotPresent\",\"name\":\"git-clone\",\"resources\":{\"limits\":{\"cpu\":\"200m\",\"memory\":\"4Gi\"},\"requests\":{\"cpu\":\"200m\",\"memory\":\"4Gi\"}},\"volumeMounts\":[{\"mountPath\":\"/src\",\"name\":\"src\"}]},{\"args\":[\"set -eu\\nmkdir -p \\\"$(dirname \\\"/image-tar/build-ihv-operations-inputs-e62403aeeaddda18a-2249759899-160148/image.tar\\\")\\\"\\nln -sfn \\\"/image-tar/build-ihv-operations-inputs-e62403aeeaddda18a-2249759899-160148/image.tar\\\" /src/image.tar\\n\"],\"command\":[\"sh\",\"-c\"],\"env\":[{\"name\":\"NVIDIA_VISIBLE_DEVICES\",\"value\":\"none\"}],\"image\":\"alpine:3.24\",\"imagePullPolicy\":\"IfNotPresent\",\"name\":\"prepare-image-tar\",\"resources\":{\"limits\":{\"cpu\":\"100m\",\"memory\":\"128Mi\"},\"requests\":{\"cpu\":\"100m\",\"memory\":\"128Mi\"}},\"volumeMounts\":[{\"mountPath\":\"/src\",\"name\":\"src\"},{\"mountPath\":\"/image-tar\",\"name\":\"image-tar\"}]},{\"args\":[\"--dockerfile=/workspace/k8s/images/Dockerfile.operations\",\"--context=/workspace\",\"--destination=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations:inputs-e62403aeeaddda18adb220c51563015e10582c9d67702f43a830150ad4fcc55a\",\"--tarPath=/workspace/image.tar\",\"--no-push\",\"--registry-mirror=mirror.gcr.io\",\"--image-download-retry=3\",\"--snapshot-mode=redo\",\"--use-new-run\",\"--reproducible\",\"--verbosity=info\"],\"image\":\"gcr.io/kaniko-project/executor:v1.24.0-slim\",\"imagePullPolicy\":\"IfNotPresent\",\"name\":\"kaniko-build\",\"resources\":{\"limits\":{\"cpu\":\"4\",\"memory\":\"48Gi\"},\"requests\":{\"cpu\":\"4\",\"memory\":\"48Gi\"}},\"volumeMounts\":[{\"mountPath\":\"/kaniko/.docker\",\"name\":\"docker-config\"},{\"mountPath\":\"/workspace\",\"name\":\"src\"},{\"mountPath\":\"/image-tar\",\"name\":\"image-tar\"}]}],\"restartPolicy\":\"Never\",\"volumes\":[{\"name\":\"docker-config\",\"secret\":{\"items\":[{\"key\":\".dockerconfigjson\",\"path\":\"config.json\"}],\"secretName\":\"gitlab-registry-push\"}},{\"emptyDir\":{},\"name\":\"src\"},{\"emptyDir\":{},\"name\":\"image-tar\"}]}}}}\n",
+            "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+        },
+        "creationTimestamp": "2026-10-16T23:01:59Z",
+        "generation": 1,
+        "labels": {
+            "batch.kubernetes.io/controller-uid": "45a19080-e2f0-447a-81d7-34da6f7e9739",
+            "batch.kubernetes.io/job-name": "build-ihv-operations-inputs-e62403aeeaddda18a-2249759899-160148",
+            "controller-uid": "45a19080-e2f0-447a-81d7-34da6f7e9739",
+            "job-name": "build-ihv-operations-inputs-e62403aeeaddda18a-2249759899-160148"
+        },
+        "name": "build-ihv-operations-inputs-e62403aeeaddda18a-2249759899-160148",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "15183103975",
+        "uid": "45a19080-e2f0-447a-81d7-34da6f7e9739"
+    },
+    "spec": {
+        "activeDeadlineSeconds": 14400,
+        "backoffLimit": 1,
+        "completionMode": "NonIndexed",
+        "completions": 1,
+        "manualSelector": false,
+        "parallelism": 1,
+        "podReplacementPolicy": "TerminatingOrFailed",
+        "selector": {
+            "matchLabels": {
+                "batch.kubernetes.io/controller-uid": "45a19080-e2f0-447a-81d7-34da6f7e9739"
+            }
+        },
+        "suspend": false,
+        "template": {
+            "metadata": {
+                "labels": {
+                    "batch.kubernetes.io/controller-uid": "45a19080-e2f0-447a-81d7-34da6f7e9739",
+                    "batch.kubernetes.io/job-name": "build-ihv-operations-inputs-e62403aeeaddda18a-2249759899-160148",
+                    "controller-uid": "45a19080-e2f0-447a-81d7-34da6f7e9739",
+                    "job-name": "build-ihv-operations-inputs-e62403aeeaddda18a-2249759899-160148"
+                }
+            },
+            "spec": {
+                "affinity": {
+                    "nodeAffinity": {
+                        "requiredDuringSchedulingIgnoredDuringExecution": {
+                            "nodeSelectorTerms": [
+                                {
+                                    "matchExpressions": [
+                                        {
+                                            "key": "nvidia.com/gpu.present",
+                                            "operator": "DoesNotExist"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                "containers": [
+                    {
+                        "command": [
+                            "/usr/local/bin/publish-image-archive"
+                        ],
+                        "env": [
+                            {
+                                "name": "IMAGE_ARCHIVE_PATH",
+                                "value": "/workspace/image.tar"
+                            },
+                            {
+                                "name": "IMAGE_ARCHIVE_REFERENCE",
+                                "value": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations:inputs-e62403aeeaddda18adb220c51563015e10582c9d67702f43a830150ad4fcc55a"
+                            },
+                            {
+                                "name": "DESTINATION_IMAGE",
+                                "value": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations:inputs-e62403aeeaddda18adb220c51563015e10582c9d67702f43a830150ad4fcc55a"
+                            },
+                            {
+                                "name": "REGISTRY_AUTH_FILE",
+                                "value": "/kaniko/.docker/config.json"
+                            },
+                            {
+                                "name": "IMAGE_PUBLISH_ATTEMPT_TIMEOUT",
+                                "value": "2h"
+                            },
+                            {
+                                "name": "IMAGE_PUBLISH_PARALLEL_COPIES",
+                                "value": "1"
+                            }
+                        ],
+                        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:dc76ab8fc0fce33431476a1b431e1456f6b153758f50ae019a61fa91659a8707",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "image-publish",
+                        "resources": {
+                            "limits": {
+                                "cpu": "2",
+                                "memory": "4Gi"
+                            },
+                            "requests": {
+                                "cpu": "2",
+                                "memory": "4Gi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/kaniko/.docker",
+                                "name": "docker-config"
+                            },
+                            {
+                                "mountPath": "/workspace",
+                                "name": "src"
+                            },
+                            {
+                                "mountPath": "/image-tar",
+                                "name": "image-tar"
+                            }
+                        ]
+                    }
+                ],
+                "dnsPolicy": "ClusterFirst",
+                "initContainers": [
+                    {
+                        "args": [
+                            "set -eu\nif [ -z \"${S3_CONTEXT_BUCKET}\" ] || [ -z \"${S3_CONTEXT_KEY}\" ]; then\n  echo \"No S3 build context configured; skipping\"\n  exit 0\nfi\nendpoint_args=\"\"\nif [ -n \"${S3_ENDPOINT_URL:-}\" ]; then\n  endpoint_args=\"--endpoint-url ${S3_ENDPOINT_URL}\"\nfi\naws ${endpoint_args} s3 cp \"s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}\" /src/context.tgz\n"
+                        ],
+                        "command": [
+                            "sh",
+                            "-c"
+                        ],
+                        "env": [
+                            {
+                                "name": "S3_ENDPOINT_URL",
+                                "valueFrom": {
+                                    "secretKeyRef": {
+                                        "key": "S3_ENDPOINT_URL",
+                                        "name": "s3-credentials"
+                                    }
+                                }
+                            },
+                            {
+                                "name": "AWS_ACCESS_KEY_ID",
+                                "valueFrom": {
+                                    "secretKeyRef": {
+                                        "key": "AWS_ACCESS_KEY_ID",
+                                        "name": "s3-credentials"
+                                    }
+                                }
+                            },
+                            {
+                                "name": "AWS_SECRET_ACCESS_KEY",
+                                "valueFrom": {
+                                    "secretKeyRef": {
+                                        "key": "AWS_SECRET_ACCESS_KEY",
+                                        "name": "s3-credentials"
+                                    }
+                                }
+                            },
+                            {
+                                "name": "AWS_EC2_METADATA_DISABLED",
+                                "value": "true"
+                            },
+                            {
+                                "name": "S3_CONTEXT_BUCKET",
+                                "value": "ihv-cenic"
+                            },
+                            {
+                                "name": "S3_CONTEXT_KEY",
+                                "value": "buildctx/ihv-operations-inputs-e62403aeeaddda18adb220c51563015e10582c9d67702f43a830150ad4fcc55a.tgz"
+                            },
+                            {
+                                "name": "NVIDIA_VISIBLE_DEVICES",
+                                "value": "none"
+                            }
+                        ],
+                        "image": "public.ecr.aws/aws-cli/aws-cli:2.36.25",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "fetch-context",
+                        "resources": {
+                            "limits": {
+                                "cpu": "200m",
+                                "memory": "2Gi"
+                            },
+                            "requests": {
+                                "cpu": "200m",
+                                "memory": "2Gi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/src",
+                                "name": "src"
+                            }
+                        ]
+                    },
+                    {
+                        "args": [
+                            "set -eu\nif [ ! -f /src/context.tgz ]; then\n  echo \"No S3 build context tarball present; skipping\"\n  exit 0\nfi\ntar -xzf /src/context.tgz -C /src\n"
+                        ],
+                        "command": [
+                            "sh",
+                            "-c"
+                        ],
+                        "env": [
+                            {
+                                "name": "NVIDIA_VISIBLE_DEVICES",
+                                "value": "none"
+                            }
+                        ],
+                        "image": "alpine:3.24",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "extract-context",
+                        "resources": {
+                            "limits": {
+                                "cpu": "200m",
+                                "memory": "4Gi"
+                            },
+                            "requests": {
+                                "cpu": "200m",
+                                "memory": "4Gi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/src",
+                                "name": "src"
+                            }
+                        ]
+                    },
+                    {
+                        "args": [
+                            "set -eu\nif [ -z \"${GIT_CLONE_URL}\" ]; then\n  echo \"No git clone URL configured; skipping\"\n  exit 0\nfi\nif [ -n \"${GIT_PASSWORD:-}\" ] || [ -n \"${GIT_USERNAME:-}\" ]; then\n  askpass=\"/tmp/git-askpass.sh\"\n  printf '%s\\n' '#!/bin/sh' 'case \"$1\" in' '  Username*) echo \"${GIT_USERNAME:-oauth2}\" ;;' '  Password*) echo \"${GIT_PASSWORD:-}\" ;;' '  *) echo \"\" ;;' 'esac' \u003e \"${askpass}\"\n  chmod 700 \"${askpass}\"\n  GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=\"${askpass}\" git -c credential.helper= -c core.askpass=\"${askpass}\" clone --depth 1 \"${GIT_CLONE_URL}\" /src\n  rm -f \"${askpass}\"\nelse\n  git clone --depth 1 \"${GIT_CLONE_URL}\" /src\nfi\nif [ -n \"${GIT_CLONE_REF:-}\" ]; then\n  cd /src\n  git fetch --depth 1 origin \"${GIT_CLONE_REF}\" || true\n  git checkout \"${GIT_CLONE_REF}\" || true\nfi\n"
+                        ],
+                        "command": [
+                            "sh",
+                            "-c"
+                        ],
+                        "env": [
+                            {
+                                "name": "GIT_CLONE_URL"
+                            },
+                            {
+                                "name": "GIT_CLONE_REF"
+                            },
+                            {
+                                "name": "NVIDIA_VISIBLE_DEVICES",
+                                "value": "none"
+                            }
+                        ],
+                        "image": "alpine/git:2.54.0@sha256:a299a963fbe31628ab481ca42907bcf0691d004f86734c02638abdf513691d42",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "git-clone",
+                        "resources": {
+                            "limits": {
+                                "cpu": "200m",
+                                "memory": "4Gi"
+                            },
+                            "requests": {
+                                "cpu": "200m",
+                                "memory": "4Gi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/src",
+                                "name": "src"
+                            }
+                        ]
+                    },
+                    {
+                        "args": [
+                            "set -eu\nmkdir -p \"$(dirname \"/image-tar/build-ihv-operations-inputs-e62403aeeaddda18a-2249759899-160148/image.tar\")\"\nln -sfn \"/image-tar/build-ihv-operations-inputs-e62403aeeaddda18a-2249759899-160148/image.tar\" /src/image.tar\n"
+                        ],
+                        "command": [
+                            "sh",
+                            "-c"
+                        ],
+                        "env": [
+                            {
+                                "name": "NVIDIA_VISIBLE_DEVICES",
+                                "value": "none"
+                            }
+                        ],
+                        "image": "alpine:3.24",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "prepare-image-tar",
+                        "resources": {
+                            "limits": {
+                                "cpu": "100m",
+                                "memory": "128Mi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "memory": "128Mi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/src",
+                                "name": "src"
+                            },
+                            {
+                                "mountPath": "/image-tar",
+                                "name": "image-tar"
+                            }
+                        ]
+                    },
+                    {
+                        "args": [
+                            "--dockerfile=/workspace/k8s/images/Dockerfile.operations",
+                            "--context=/workspace",
+                            "--destination=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations:inputs-e62403aeeaddda18adb220c51563015e10582c9d67702f43a830150ad4fcc55a",
+                            "--tarPath=/workspace/image.tar",
+                            "--no-push",
+                            "--registry-mirror=mirror.gcr.io",
+                            "--image-download-retry=3",
+                            "--snapshot-mode=redo",
+                            "--use-new-run",
+                            "--reproducible",
+                            "--verbosity=info"
+                        ],
+                        "image": "gcr.io/kaniko-project/executor:v1.24.0-slim",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "kaniko-build",
+                        "resources": {
+                            "limits": {
+                                "cpu": "4",
+                                "memory": "48Gi"
+                            },
+                            "requests": {
+                                "cpu": "4",
+                                "memory": "48Gi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/kaniko/.docker",
+                                "name": "docker-config"
+                            },
+                            {
+                                "mountPath": "/workspace",
+                                "name": "src"
+                            },
+                            {
+                                "mountPath": "/image-tar",
+                                "name": "image-tar"
+                            }
+                        ]
+                    }
+                ],
+                "restartPolicy": "Never",
+                "schedulerName": "default-scheduler",
+                "securityContext": {},
+                "terminationGracePeriodSeconds": 30,
+                "volumes": [
+                    {
+                        "name": "docker-config",
+                        "secret": {
+                            "defaultMode": 420,
+                            "items": [
+                                {
+                                    "key": ".dockerconfigjson",
+                                    "path": "config.json"
+                                }
+                            ],
+                            "secretName": "gitlab-registry-push"
+                        }
+                    },
+                    {
+                        "emptyDir": {},
+                        "name": "src"
+                    },
+                    {
+                        "emptyDir": {},
+                        "name": "image-tar"
+                    }
+                ]
+            }
+        },
+        "ttlSecondsAfterFinished": 86400
+    },
+    "status": {
+        "completionTime": "2026-10-16T23:06:29Z",
+        "conditions": [
+            {
+                "lastProbeTime": "2026-10-16T23:06:29Z",
+                "lastTransitionTime": "2026-10-16T23:06:29Z",
+                "message": "Reached expected number of succeeded pods",
+                "reason": "CompletionsReached",
+                "status": "True",
+                "type": "SuccessCriteriaMet"
+            },
+            {
+                "lastProbeTime": "2026-10-16T23:06:29Z",
+                "lastTransitionTime": "2026-10-16T23:06:29Z",
+                "message": "Reached expected number of succeeded pods",
+                "reason": "CompletionsReached",
+                "status": "True",
+                "type": "Complete"
+            }
+        ],
+        "ready": 0,
+        "startTime": "2026-10-16T23:01:59Z",
+        "succeeded": 1,
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+    }
+}

@@ -1,0 +1,92 @@
+# Project image runner
+
+This configuration defines one project-owned runner in `ihv-cenic`. It uses the official GitLab
+Runner chart 0.90.2 and a pinned Runner 19.1.2 image. The chart archive hash is recorded in the
+[task evidence](../../tmp/tasks/dev/image-push-pipeline-2026-10-16/evidence/runner-chart.json).
+The instance runs GitLab 19.1.8. Its KAS service is disabled.
+
+Runner 2458 is installed and enabled in project 6066. Helm release `ihv-image-runner` owns its
+manager Deployment. See the
+[deployment record](../../tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md#runner-deployment).
+
+## Ownership and access
+
+`ihv-image-runner` manages CI job Pods and their temporary Secrets. `ihv-image-builder` submits
+native build Jobs and reads their status and logs. The build identity reads the named S3 and
+registry Secrets. Neither Role grants application Deployment, persistent volume, or
+cluster-wide API operations. The runner disables namespace and service-account overrides. It
+permits the pinned CI job image and uses one job slot.
+
+The runner registration belongs to project 6066, `ihv-cenic1/ihv`. Its tag is
+`ihv-review-images`. It accepts tagged jobs from protected refs only. The registration request
+creates the runner paused and locks it to this project. The default branch must be protected
+before publication can start.
+
+The manager requests 100m CPU and 512Mi memory. Each CI job requests 500m CPU and 1Gi memory
+for its build container. Its helper requests 100m CPU and 256Mi memory. Limits match requests.
+The native image-build Jobs retain their existing resource settings.
+
+## Trust boundary
+
+Use this runner only when protected-branch maintainers are trusted to operate the `ihv-cenic`
+namespace. Job templates can select other service accounts in the namespace. They can mount
+namespace Secrets or PVCs. The manager can also create Pods and manage namespace Secrets.
+
+The two Roles separate direct API permissions. They do not isolate effective access to
+publication resources. The named Secret rule restricts direct Secret reads by the build
+identity. It does not restrict the Secrets that a submitted Job can mount. Stronger isolation
+requires a separate build namespace or enforced admission policy. Neither is included in this
+prepared configuration.
+
+## Install
+
+Installation creates a runner registration, namespace RBAC, and a persistent runner Deployment.
+The prepared files do not install these resources automatically.
+
+1. Confirm project ownership and default-branch protection.
+2. Submit `runner-registration.json` to the instance's `POST /api/v4/user/runners` endpoint
+   with an authorized project-maintainer credential.
+3. Store the returned authentication token in the `ihv-image-runner-auth` Secret.
+4. Apply `runner-rbac.yaml` in `ihv-cenic`.
+5. Install chart 0.90.2 with `runner-values.yaml`.
+
+The Secret must contain `runner-token` and an empty `runner-registration-token` entry. Keep the
+token out of Git, CI variables, terminal output, and task evidence. Use stdin or a private
+token file when creating the Secret.
+
+```sh
+kubectl -n ihv-cenic apply -f k8s/ci/runner-rbac.yaml
+helm upgrade --install ihv-image-runner gitlab-runner \
+  --repo https://charts.gitlab.io --version 0.90.2 \
+  --namespace ihv-cenic --values k8s/ci/runner-values.yaml
+```
+
+Verify the runner's project ID, tag, protected access, lock, and online state before enabling
+it. Unpause only the new runner registration after those checks. Do not change existing shared
+runners.
+
+## Qualify and maintain
+
+Qualify a controlled default-branch push before closing the pipeline task. Verify the job
+service account, native Job success, registry digest, and review artifact. Repeat with
+unchanged inputs and require tag reuse. Check cancellation and timeout behavior against the
+original native Job before retrying it.
+
+Each CI build records its native Job name before submission. The cleanup step captures recent
+logs, checks the Job UID, and sets an unfinished build's deadline to one second. It retains the
+Job and receipt. Both cleanup and admission require a terminal Job and no active owned Pods.
+If cleanup cannot finish, later publication stays blocked. Registry reuse does not create a
+build. See the [completion record](../../tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).
+
+Pause the project runner before maintenance. Wait for its active CI job and native build Job to
+stop before replacing the runner. Helm upgrades do not prove that a detached native build has
+stopped. Retain original build Jobs and their evidence after an observer failure.
+
+To remove an unused runner, first pause its registration and verify that it has no active jobs.
+Remove only this Helm release and its two Roles. Remove only its two RoleBindings and two
+service accounts. Remove the authentication Secret and project registration after verifying
+that no runner manager uses them.
+
+See GitLab's
+[runner creation workflow](https://docs.gitlab.com/tutorials/automate_runner_creation/) and
+[Kubernetes executor](https://docs.gitlab.com/runner/executors/kubernetes/).

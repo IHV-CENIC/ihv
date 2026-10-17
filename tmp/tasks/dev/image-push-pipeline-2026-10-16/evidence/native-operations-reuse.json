@@ -1,0 +1,7 @@
+{
+  "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations:inputs-e62403aeeaddda18adb220c51563015e10582c9d67702f43a830150ad4fcc55a",
+  "inputs_sha256": "e62403aeeaddda18adb220c51563015e10582c9d67702f43a830150ad4fcc55a",
+  "status": "reused",
+  "commit": "",
+  "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:72f19ba34353d6ead6c3b1ced0e55118cc9f4ffb5e4c16850d7760dc99e111d2"
+}

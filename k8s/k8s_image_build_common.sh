@@ -53,6 +53,16 @@ k8s_image_sanitize_k8s_name() {
 	printf '%s\n' "${raw}"
 }
 
+# Return an explicit build identity or retain the caller's existing default name.
+k8s_image_build_job_name() {
+	local name="${IHV_IMAGE_BUILD_JOB_NAME:-$1}"
+	if [[ ${#name} -gt 63 || ! "${name}" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]]; then
+		echo "Invalid image build Job name." >&2
+		return 2
+	fi
+	printf '%s\n' "${name}"
+}
+
 # k8s_image_sanitize_tag converts a raw value into a Docker tag-safe value.
 # Args:
 #   $1: raw tag value

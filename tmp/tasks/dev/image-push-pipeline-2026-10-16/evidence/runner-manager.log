@@ -1,0 +1,25 @@
+Registration attempt 1 of 30
+Runtime platform                                  [0;m  arch[0;m=amd64 os[0;m=linux pid[0;m=14 revision[0;m=f448231c version[0;m=19.1.2
+[0;33mWARNING: Running in user-mode.                    [0;m 
+[0;33mWARNING: The user-mode requires you to manually start builds processing:[0;m 
+[0;33mWARNING: $ gitlab-runner run                      [0;m 
+[0;33mWARNING: Use sudo for system-mode:                [0;m 
+[0;33mWARNING: $ sudo gitlab-runner...                  [0;m 
+                                                  [0;m 
+Merging configuration from template file "/configmaps/config.template.toml"[0;m 
+Created missing unique system ID                  [0;m  system_id[0;m=r_r8pECgyIoZQ1
+Verifying runner... is valid                      [0;m  correlation_id[0;m=01M53JVT65SBRZAV1XQKZ2CS3N runner[0;m=qBbmO3vs- runner_name[0;m=ihv-image-runner-gitlab-runner-85bffd4bdc-2cr2w
+Runner registered successfully. Feel free to start it, but if it's running already the config should be automatically reloaded!
+[0;m 
+Configuration (with the authentication token) was saved in "/home/gitlab-runner/.gitlab-runner/config.toml"[0;m 
+Runtime platform                                  [0;m  arch[0;m=amd64 os[0;m=linux pid[0;m=7 revision[0;m=f448231c version[0;m=19.1.2
+Starting multi-runner from /home/gitlab-runner/.gitlab-runner/config.toml...[0;m  builds[0;m=0 max_builds[0;m=0
+[0;33mWARNING: Running in user-mode.                    [0;m 
+[0;33mWARNING: Use sudo for system-mode:                [0;m 
+[0;33mWARNING: $ sudo gitlab-runner...                  [0;m 
+                                                  [0;m 
+Usage logger disabled                             [0;m  builds[0;m=0 max_builds[0;m=2
+Configuration loaded                              [0;m  builds[0;m=0 max_builds[0;m=2
+listen_address not defined, metrics & debug endpoints disabled[0;m  builds[0;m=0 max_builds[0;m=2
+[session_server].listen_address not defined, session endpoints disabled[0;m  builds[0;m=0 max_builds[0;m=2
+Initializing executor providers                   [0;m  builds[0;m=0 max_builds[0;m=2

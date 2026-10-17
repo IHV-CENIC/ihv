@@ -91,6 +91,7 @@ destination_image="${REGISTRY_REPO}/${image_name}:${TAG}"
 job_name="$(k8s_image_sanitize_k8s_name "build-${image_name}-${TAG}-$(date +%H%M%S)")"
 job_name="${job_name:0:63}"
 job_name="${job_name%-}"
+job_name="$(k8s_image_build_job_name "${job_name}")"
 s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${image_name}-${TAG}.tgz"
 
 tmpdir="$(mktemp -d)"
@@ -141,6 +142,11 @@ find "${tmpdir}/context" -type f -name '*.pyc' -delete
 
 archive_path="${tmpdir}/${image_name}-context.tgz"
 tar -czf "${archive_path}" -C "${tmpdir}/context" .
+if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
+    k8s_image_export_build_context "${archive_path}" "${BUILD_CONTEXT_OUTPUT}"
+    exit 0
+fi
+
 ARCHIVE_PATH="${archive_path}" \
 K8S_NAMESPACE="${K8S_NAMESPACE}" \
 S3_SECRET_NAME="${S3_SECRET_NAME}" \
