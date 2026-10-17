@@ -1,0 +1,12 @@
+{
+  "primary_head": "486716fad6ae404e57afba33cc97ae70240ffd91",
+  "isolated_head": "fc1379fe98eb99c68ab27aefed4db56329fca701",
+  "depends_on": "reviewed tenant-profile slice; aggregate pending",
+  "sha256": {
+    "splat/images/build_images_in_k8s.sh": "805b4d8b3511779b682bf03035739c11c6c611812129f3712cc7abc0f8c2785a",
+    "splat/configs/image_build.yaml": "fa0f6b9eadbd15d8be60f914e51a89795e464012d48d2eba2e58ff04b391d47f",
+    "tests/test_splat_image_build_configuration.py": "cf71f5077e5ff8312406fa1e01ffa7416a0aacbba4281dae5e12db2ecc0da801",
+    "splat/scripts/README.md": "7174ad8a457de79a287d5b2f75aadc91af03f9254bcdd380cff64d774550b6bb",
+    "tests/test_splat_common_k8s_helpers.py": "704c2f7b4df429683730527211e3898fa16f9c2dc8c05c01d1ab89ed6d77d39e"
+  }
+}

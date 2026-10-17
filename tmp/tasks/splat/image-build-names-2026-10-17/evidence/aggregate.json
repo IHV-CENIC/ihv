@@ -1,0 +1,9 @@
+{
+  "command": "INFLUX_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin direnv exec . make all",
+  "exit_code": 0,
+  "tests": "5465 passed, 8 skipped in324.41s",
+  "dagster": "148 passed in6.31s",
+  "format_lint_types_build": "passed",
+  "combined": "99 passed in8.48s",
+  "native_qualification": "open in broader refactor"
+}

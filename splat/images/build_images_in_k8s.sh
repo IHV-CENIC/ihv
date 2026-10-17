@@ -22,6 +22,12 @@ set -euo pipefail
 # Optional env vars:
 #   SPLAT_IMAGE_BUILD_CONFIG_PATH  partial YAML profile; exported environment values take precedence
 #   TAG                        image tag (default: yyyymmdd-hhmmss)
+#   COLMAP_IMAGE_NAME          image name under REGISTRY_REPO (default: colmap-runner)
+#   TRAIN_BASE_IMAGE_NAME      image name under REGISTRY_REPO (default: splat-trainer-base)
+#   TRAIN_IMAGE_NAME           image name under REGISTRY_REPO (default: splat-trainer)
+#   COLMAP_JOB_PREFIX          prefix before the unique run ID (default: build-colmap)
+#   TRAIN_BASE_JOB_PREFIX      prefix before the unique run ID (default: build-train-base)
+#   TRAIN_JOB_PREFIX           prefix before the unique run ID (default: build-train)
 #   BUILD_COLMAP               set to 0 to skip building colmap-runner (default: 1)
 #   BUILD_TRAIN                set to 0 to skip building the trainer base + final images (default: 1)
 #   BUILD_TRAIN_BASE           override the base-image stage independently (default: BUILD_TRAIN)
@@ -135,13 +141,20 @@ fi
 TAG="$(k8s_image_sanitize_tag "$TAG")"
 run_id="$(date +%Y%m%d-%H%M%S)"
 
-colmap_image="${REGISTRY_REPO}/colmap-runner:${TAG}"
-train_base_image="${REGISTRY_REPO}/splat-trainer-base:${TAG}"
-train_image="${REGISTRY_REPO}/splat-trainer:${TAG}"
+colmap_image="${REGISTRY_REPO}/${COLMAP_IMAGE_NAME}:${TAG}"
+train_base_image="${REGISTRY_REPO}/${TRAIN_BASE_IMAGE_NAME}:${TAG}"
+train_image="${REGISTRY_REPO}/${TRAIN_IMAGE_NAME}:${TAG}"
 
-colmap_job="$(k8s_image_sanitize_k8s_name "build-colmap-${run_id}")"
-train_base_job="$(k8s_image_sanitize_k8s_name "build-train-base-${run_id}")"
-train_job="$(k8s_image_sanitize_k8s_name "build-train-${run_id}")"
+colmap_job="$(k8s_image_sanitize_k8s_name "${COLMAP_JOB_PREFIX}-${run_id}")"
+train_base_job="$(k8s_image_sanitize_k8s_name "${TRAIN_BASE_JOB_PREFIX}-${run_id}")"
+train_job="$(k8s_image_sanitize_k8s_name "${TRAIN_JOB_PREFIX}-${run_id}")"
+
+if [[ "${BUILD_COLMAP}" == "1" && "${BUILD_TRAIN_BASE}" == "1" && "${colmap_job}" == "${train_base_job}" ]] ||
+	[[ "${BUILD_COLMAP}" == "1" && "${BUILD_TRAIN_FINAL}" == "1" && "${colmap_job}" == "${train_job}" ]] ||
+	[[ "${BUILD_TRAIN_BASE}" == "1" && "${BUILD_TRAIN_FINAL}" == "1" && "${train_base_job}" == "${train_job}" ]]; then
+	echo "Enabled image build Job names must be distinct." >&2
+	exit 2
+fi
 
 train_base_build_args_block=""
 if [[ -n "${NERFSTUDIO_GIT_REF:-}" ]]; then

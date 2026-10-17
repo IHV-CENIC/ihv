@@ -151,6 +151,14 @@ Without a profile, missing required values retain the existing errors. The profi
 selection and stage order stay the same. Use quoted `"true"` or `"false"` for
 `KUBECTL_VALIDATE` in YAML profiles. Other toggles use `0` or `1`.
 
+The profile also selects image names under `REGISTRY_REPO`: `COLMAP_IMAGE_NAME`,
+`TRAIN_BASE_IMAGE_NAME`, and `TRAIN_IMAGE_NAME`. Set `COLMAP_JOB_PREFIX`,
+`TRAIN_BASE_JOB_PREFIX`, and `TRAIN_JOB_PREFIX` to scope the three Job names. Each prefix keeps
+the existing run ID and name normalization. The final trainer build uses the selected base
+image. The checked-in defaults retain the existing image and Job names. Enabled stages must
+have distinct Job names after normalization. A collision stops before submission. Disabled
+stages do not participate in that check.
+
 - `configs/scene.yaml`: scene/run defaults, loaded by `scene_env.sh` for the `submit_scene*.sh`
   flow
 - `configs/storage.yaml`: storage defaults, loaded by `storage_env.sh` and

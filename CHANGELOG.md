@@ -2,6 +2,12 @@
 
 ## 2026-10-17
 
+- Parameterize the three Splat image names and Job prefixes through shared configuration.
+  Preserve existing defaults, normalized run identities, and trainer base-image links. Reject
+  enabled Job-name collisions before submission. Verify long prefixes, both review axes, and
+  the full gate. See the
+  [naming record](tmp/tasks/splat/image-build-names-2026-10-17/README.md).
+
 - Move 16 Splat image-build defaults into shared configuration. Accept partial tenant profiles
   and exported overrides through the public builder. Preserve required-input errors, context
   selection, and stage order. Verify two tenant profiles, both review axes, and the full gate.

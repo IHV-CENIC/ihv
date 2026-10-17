@@ -86,6 +86,12 @@ def test_public_builders_propagate_executor_before_cluster_apply(
         "IHV_IMAGE_BUILD_ROOT",
         "BUILD_CONTEXT_CONFIG_PATH",
         "SPLAT_IMAGE_BUILD_CONFIG_PATH",
+        "COLMAP_IMAGE_NAME",
+        "TRAIN_BASE_IMAGE_NAME",
+        "TRAIN_IMAGE_NAME",
+        "COLMAP_JOB_PREFIX",
+        "TRAIN_BASE_JOB_PREFIX",
+        "TRAIN_JOB_PREFIX",
     ):
         env.pop(name, None)
     env.update(

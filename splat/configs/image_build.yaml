@@ -11,6 +11,12 @@ env:
   KUBECTL_VALIDATE: "true"
   BUILD_COLMAP: "1"
   BUILD_TRAIN: "1"
+  COLMAP_IMAGE_NAME: colmap-runner
+  TRAIN_BASE_IMAGE_NAME: splat-trainer-base
+  TRAIN_IMAGE_NAME: splat-trainer
+  COLMAP_JOB_PREFIX: build-colmap
+  TRAIN_BASE_JOB_PREFIX: build-train-base
+  TRAIN_JOB_PREFIX: build-train
   WAIT_FOR_COMPLETION: "1"
   WAIT_TIMEOUT: 2h
   TRAIN_CONTEXT_SUBPATH: splat/images/splat-trainer

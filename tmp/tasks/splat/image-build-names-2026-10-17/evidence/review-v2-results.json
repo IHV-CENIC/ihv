@@ -1,0 +1,13 @@
+{
+  "snapshot_sha256": "9640e92d0de60bb5c5a517f71c6233235419b9bf5708fd1304604b78ef47c8f1",
+  "standards": {
+    "accepted": true,
+    "blockers": []
+  },
+  "intent": {
+    "accepted": true,
+    "blockers": []
+  },
+  "aggregate": "queued behind CI inventory correction full gate",
+  "native_qualification": "open in broader refactor"
+}

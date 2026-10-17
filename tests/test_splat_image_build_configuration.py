@@ -69,6 +69,12 @@ def test_splat_image_profile_controls_public_submission(
         "BUILD_CONTEXT_OUTPUT",
         "IMAGE_TAR_PVC_NAME",
         "SPLAT_IMAGE_BUILD_CONFIG_PATH",
+        "COLMAP_IMAGE_NAME",
+        "TRAIN_BASE_IMAGE_NAME",
+        "TRAIN_IMAGE_NAME",
+        "COLMAP_JOB_PREFIX",
+        "TRAIN_BASE_JOB_PREFIX",
+        "TRAIN_JOB_PREFIX",
     }:
         env.pop(key, None)
     env.update(
