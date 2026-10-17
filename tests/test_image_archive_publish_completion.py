@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
+import subprocess
 
 
 PUBLISH_TEMPLATES = (
@@ -100,6 +102,25 @@ def test_chunked_publisher_uses_distribution_resumable_uploads() -> None:
     assert "publish_image_directory_chunks.sh" in mcp_builder
 
 
+def _render_build_template(path: Path) -> str:
+    """Resolve canonical resource defaults before checking native pressure guards."""
+    root = Path(__file__).resolve().parents[1]
+    return subprocess.check_output(
+        [
+            "bash",
+            "-c",
+            'source "$1/splat/scripts/manifest_rendering.sh"\n'
+            'render_kaniko_job_template "$2" guard result:tag Dockerfile',
+            "render",
+            str(root),
+            str(root / path),
+        ],
+        env={k: v for k, v in os.environ.items() if not k.startswith("IMAGE_BUILD_RESOURCE_")},
+        text=True,
+        timeout=10,
+    )
+
+
 def test_cuda_image_publishers_have_cpu_for_layer_recompression() -> None:
     """Keep large CUDA archive publishers off the obsolete 200m CPU profile."""
 
@@ -107,7 +128,7 @@ def test_cuda_image_publishers_have_cpu_for_layer_recompression() -> None:
         Path("splat/k8s/jobs/build-train-image.job.yaml"),
         Path("splat/k8s/jobs/build-colmap-image.job.yaml"),
     ):
-        publisher = template_path.read_text(encoding="utf-8").split(
+        publisher = _render_build_template(template_path).split(
             "- name: image-publish", maxsplit=1
         )[1]
 
@@ -118,7 +139,7 @@ def test_cuda_image_publishers_have_cpu_for_layer_recompression() -> None:
 def test_splat_train_builder_has_memory_for_cuda_layer_snapshots() -> None:
     """Keep Kaniko above the observed OOM boundary for the CUDA trainer base."""
 
-    template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(encoding="utf-8")
+    template = _render_build_template(Path("splat/k8s/jobs/build-train-image.job.yaml"))
     builder = template.split("- name: kaniko-build", maxsplit=1)[1].split(
         "      containers:", maxsplit=1
     )[0]

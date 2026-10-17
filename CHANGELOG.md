@@ -2,6 +2,12 @@
 
 ## 2026-10-17
 
+- Move native image-build CPU and memory defaults into shared resource configuration. Accept
+  tenant profile and exported values through the existing renderer. Preserve default manifests,
+  equal requests and limits, legacy templates, and builder cleanup. Include consumed resource
+  inputs in publication tags. Native Splat qualification remains open. See the
+  [resource record](tmp/tasks/splat/image-build-resources-2026-10-17/README.md).
+
 - Parameterize the three Splat image names and Job prefixes through shared configuration.
   Preserve existing defaults, normalized run identities, and trainer base-image links. Reject
   enabled Job-name collisions before submission. Verify long prefixes, both review axes, and
@@ -24,6 +30,7 @@
   Verify two tenant profiles with native uploads and S3 checksum readback. Keep the broader
   Splat refactor open. See the
   [upload slice record](tmp/tasks/splat/build-context-parameterization-2026-10-17/README.md).
+
 - Correct the Alert Audit Backup age package revision after both native build attempts reject
   the unavailable exact pin. Verify the package arguments against the pinned base repositories.
   Keep every other Dockerfile byte. Native publication remains open. See the

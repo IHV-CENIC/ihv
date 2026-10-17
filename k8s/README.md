@@ -16,6 +16,12 @@ outside this directory.
   share its package-based probe, digest validation, and failure handling while retaining their
   own build sequences and image exports.
 
+- `k8s_image_build_resources.sh`: owns CPU and memory defaults for the shared COLMAP and
+  trainer build templates. The manifest renderer loads the defaults locally when a selected
+  template uses resource variables. Existing exports and Splat profile values take precedence.
+  The image pipeline hashes this file and consumed overrides for those templates. See the
+  [profile settings](../splat/scripts/README.md#configs).
+
 ## Failure Logging Entry Points
 
 - `persist_k8s_failure_logs.sh`: captures one pod/job/deployment/statefulset triage bundle and

@@ -1,0 +1,10 @@
+{
+  "colmap": {
+    "all_parsed_fields_identical": true,
+    "containers": 7
+  },
+  "train": {
+    "all_parsed_fields_identical": true,
+    "containers": 6
+  }
+}

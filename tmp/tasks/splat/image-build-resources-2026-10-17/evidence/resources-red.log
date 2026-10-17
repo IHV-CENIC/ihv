@@ -1,0 +1,223 @@
+..FFFFF.F                                                                [100%]
+=================================== FAILURES ===================================
+________ test_native_resource_defaults_and_tenant_choices[alpha-colmap] ________
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1994/test_native_resource_defaults_2')
+kind = 'colmap', tenant = 'alpha'
+
+    @pytest.mark.parametrize("kind", ["colmap", "train"])
+    @pytest.mark.parametrize("tenant", [None, "alpha", "beta"])
+    def test_native_resource_defaults_and_tenant_choices(tmp_path, kind, tenant):
+        """Preserve every default and keep all role bindings independent across two tenants."""
+        overrides = {}
+        if tenant:
+            for index, role in enumerate([*ROLES.values(), "COLMAP_KANIKO", "TRAIN_KANIKO"], 1):
+                index += 10 if tenant == "beta" else 0
+                overrides[f"IMAGE_BUILD_RESOURCE_{role}_CPU"] = f"{index * 100}m"
+                overrides[f"IMAGE_BUILD_RESOURCE_{role}_MEMORY"] = f"{index * 256}Mi"
+        result = _render(ROOT / f"splat/k8s/jobs/build-{kind}-image.job.yaml", overrides)
+        assert result.returncode == 0, result.stderr
+        spec = yaml.safe_load(result.stdout)["spec"]["template"]["spec"]
+        for group, containers in DEFAULTS[kind].items():
+            actual = {c["name"]: c["resources"] for c in spec[group]}
+            expected = containers
+            if tenant:
+                expected = {}
+                for name in containers:
+                    role = f"{kind.upper()}_KANIKO" if name == "kaniko-build" else ROLES[name]
+                    quantities = {
+                        metric: overrides[f"IMAGE_BUILD_RESOURCE_{role}_{metric.upper()}"]
+                        for metric in ["cpu", "memory"]
+                    }
+                    expected[name] = {"requests": quantities, "limits": quantities}
+>           assert actual == expected
+E           AssertionError: assert {'fetch-conte... '4Gi'}}, ...} == {'fetch-conte...024Mi'}}, ...}
+E             
+E             Differing items:
+E             {'prepare-image-tar': {'requests': {'cpu': '100m', 'memory': '128Mi'}, 'limits': {'cpu': '100m', 'memory': '128Mi'}}} != {'prepare-image-tar': {'requests': {'cpu': '500m', 'memory': '1280Mi'}, 'limits': {'cpu': '500m', 'memory': '1280Mi'}}}
+E             {'git-clone': {'requests': {'cpu': '200m', 'memory': '4Gi'}, 'limits': {'cpu': '200m', 'memory': '4Gi'}}} != {'git-clone': {'requests': {'cpu': '300m', 'memory': '768Mi'}, 'limits': {'cpu': '300m', 'memory': '768Mi'}}}
+E             {'fetch-context': {'requests': {'cpu': '200m', 'memory': '2Gi'}, 'limits': {'cpu': '200m', 'memory': '...
+E             
+E             ...Full output truncated (5 lines hidden), use '-vv' to show
+
+tests/test_splat_image_build_resources.py:73: AssertionError
+________ test_native_resource_defaults_and_tenant_choices[alpha-train] _________
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1994/test_native_resource_defaults_3')
+kind = 'train', tenant = 'alpha'
+
+    @pytest.mark.parametrize("kind", ["colmap", "train"])
+    @pytest.mark.parametrize("tenant", [None, "alpha", "beta"])
+    def test_native_resource_defaults_and_tenant_choices(tmp_path, kind, tenant):
+        """Preserve every default and keep all role bindings independent across two tenants."""
+        overrides = {}
+        if tenant:
+            for index, role in enumerate([*ROLES.values(), "COLMAP_KANIKO", "TRAIN_KANIKO"], 1):
+                index += 10 if tenant == "beta" else 0
+                overrides[f"IMAGE_BUILD_RESOURCE_{role}_CPU"] = f"{index * 100}m"
+                overrides[f"IMAGE_BUILD_RESOURCE_{role}_MEMORY"] = f"{index * 256}Mi"
+        result = _render(ROOT / f"splat/k8s/jobs/build-{kind}-image.job.yaml", overrides)
+        assert result.returncode == 0, result.stderr
+        spec = yaml.safe_load(result.stdout)["spec"]["template"]["spec"]
+        for group, containers in DEFAULTS[kind].items():
+            actual = {c["name"]: c["resources"] for c in spec[group]}
+            expected = containers
+            if tenant:
+                expected = {}
+                for name in containers:
+                    role = f"{kind.upper()}_KANIKO" if name == "kaniko-build" else ROLES[name]
+                    quantities = {
+                        metric: overrides[f"IMAGE_BUILD_RESOURCE_{role}_{metric.upper()}"]
+                        for metric in ["cpu", "memory"]
+                    }
+                    expected[name] = {"requests": quantities, "limits": quantities}
+>           assert actual == expected
+E           AssertionError: assert {'fetch-conte...128Mi'}}, ...} == {'fetch-conte...280Mi'}}, ...}
+E             
+E             Differing items:
+E             {'prepare-image-tar': {'requests': {'cpu': '100m', 'memory': '128Mi'}, 'limits': {'cpu': '100m', 'memory': '128Mi'}}} != {'prepare-image-tar': {'requests': {'cpu': '500m', 'memory': '1280Mi'}, 'limits': {'cpu': '500m', 'memory': '1280Mi'}}}
+E             {'git-clone': {'requests': {'cpu': '200m', 'memory': '4Gi'}, 'limits': {'cpu': '200m', 'memory': '4Gi'}}} != {'git-clone': {'requests': {'cpu': '300m', 'memory': '768Mi'}, 'limits': {'cpu': '300m', 'memory': '768Mi'}}}
+E             {'fetch-context': {'requests': {'cpu': '200m', 'memory': '2Gi'}, 'limits': {'cpu': '200m', 'memory': '...
+E             
+E             ...Full output truncated (4 lines hidden), use '-vv' to show
+
+tests/test_splat_image_build_resources.py:73: AssertionError
+________ test_native_resource_defaults_and_tenant_choices[beta-colmap] _________
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1994/test_native_resource_defaults_4')
+kind = 'colmap', tenant = 'beta'
+
+    @pytest.mark.parametrize("kind", ["colmap", "train"])
+    @pytest.mark.parametrize("tenant", [None, "alpha", "beta"])
+    def test_native_resource_defaults_and_tenant_choices(tmp_path, kind, tenant):
+        """Preserve every default and keep all role bindings independent across two tenants."""
+        overrides = {}
+        if tenant:
+            for index, role in enumerate([*ROLES.values(), "COLMAP_KANIKO", "TRAIN_KANIKO"], 1):
+                index += 10 if tenant == "beta" else 0
+                overrides[f"IMAGE_BUILD_RESOURCE_{role}_CPU"] = f"{index * 100}m"
+                overrides[f"IMAGE_BUILD_RESOURCE_{role}_MEMORY"] = f"{index * 256}Mi"
+        result = _render(ROOT / f"splat/k8s/jobs/build-{kind}-image.job.yaml", overrides)
+        assert result.returncode == 0, result.stderr
+        spec = yaml.safe_load(result.stdout)["spec"]["template"]["spec"]
+        for group, containers in DEFAULTS[kind].items():
+            actual = {c["name"]: c["resources"] for c in spec[group]}
+            expected = containers
+            if tenant:
+                expected = {}
+                for name in containers:
+                    role = f"{kind.upper()}_KANIKO" if name == "kaniko-build" else ROLES[name]
+                    quantities = {
+                        metric: overrides[f"IMAGE_BUILD_RESOURCE_{role}_{metric.upper()}"]
+                        for metric in ["cpu", "memory"]
+                    }
+                    expected[name] = {"requests": quantities, "limits": quantities}
+>           assert actual == expected
+E           AssertionError: assert {'fetch-conte... '4Gi'}}, ...} == {'fetch-conte...584Mi'}}, ...}
+E             
+E             Differing items:
+E             {'prepare-image-tar': {'requests': {'cpu': '100m', 'memory': '128Mi'}, 'limits': {'cpu': '100m', 'memory': '128Mi'}}} != {'prepare-image-tar': {'requests': {'cpu': '1500m', 'memory': '3840Mi'}, 'limits': {'cpu': '1500m', 'memory': '3840Mi'}}}
+E             {'git-clone': {'requests': {'cpu': '200m', 'memory': '4Gi'}, 'limits': {'cpu': '200m', 'memory': '4Gi'}}} != {'git-clone': {'requests': {'cpu': '1300m', 'memory': '3328Mi'}, 'limits': {'cpu': '1300m', 'memory': '3328Mi'}}}
+E             {'fetch-context': {'requests': {'cpu': '200m', 'memory': '2Gi'}, 'limits': {'cpu': '200m', 'memo...
+E             
+E             ...Full output truncated (5 lines hidden), use '-vv' to show
+
+tests/test_splat_image_build_resources.py:73: AssertionError
+_________ test_native_resource_defaults_and_tenant_choices[beta-train] _________
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1994/test_native_resource_defaults_5')
+kind = 'train', tenant = 'beta'
+
+    @pytest.mark.parametrize("kind", ["colmap", "train"])
+    @pytest.mark.parametrize("tenant", [None, "alpha", "beta"])
+    def test_native_resource_defaults_and_tenant_choices(tmp_path, kind, tenant):
+        """Preserve every default and keep all role bindings independent across two tenants."""
+        overrides = {}
+        if tenant:
+            for index, role in enumerate([*ROLES.values(), "COLMAP_KANIKO", "TRAIN_KANIKO"], 1):
+                index += 10 if tenant == "beta" else 0
+                overrides[f"IMAGE_BUILD_RESOURCE_{role}_CPU"] = f"{index * 100}m"
+                overrides[f"IMAGE_BUILD_RESOURCE_{role}_MEMORY"] = f"{index * 256}Mi"
+        result = _render(ROOT / f"splat/k8s/jobs/build-{kind}-image.job.yaml", overrides)
+        assert result.returncode == 0, result.stderr
+        spec = yaml.safe_load(result.stdout)["spec"]["template"]["spec"]
+        for group, containers in DEFAULTS[kind].items():
+            actual = {c["name"]: c["resources"] for c in spec[group]}
+            expected = containers
+            if tenant:
+                expected = {}
+                for name in containers:
+                    role = f"{kind.upper()}_KANIKO" if name == "kaniko-build" else ROLES[name]
+                    quantities = {
+                        metric: overrides[f"IMAGE_BUILD_RESOURCE_{role}_{metric.upper()}"]
+                        for metric in ["cpu", "memory"]
+                    }
+                    expected[name] = {"requests": quantities, "limits": quantities}
+>           assert actual == expected
+E           AssertionError: assert {'fetch-conte...128Mi'}}, ...} == {'fetch-conte...840Mi'}}, ...}
+E             
+E             Differing items:
+E             {'prepare-image-tar': {'requests': {'cpu': '100m', 'memory': '128Mi'}, 'limits': {'cpu': '100m', 'memory': '128Mi'}}} != {'prepare-image-tar': {'requests': {'cpu': '1500m', 'memory': '3840Mi'}, 'limits': {'cpu': '1500m', 'memory': '3840Mi'}}}
+E             {'git-clone': {'requests': {'cpu': '200m', 'memory': '4Gi'}, 'limits': {'cpu': '200m', 'memory': '4Gi'}}} != {'git-clone': {'requests': {'cpu': '1300m', 'memory': '3328Mi'}, 'limits': {'cpu': '1300m', 'memory': '3328Mi'}}}
+E             {'fetch-context': {'requests': {'cpu': '200m', 'memory': '2Gi'}, 'limits': {'cpu': '200m', 'memo...
+E             
+E             ...Full output truncated (4 lines hidden), use '-vv' to show
+
+tests/test_splat_image_build_resources.py:73: AssertionError
+__________ test_renderer_resource_defaults_do_not_leak_between_calls ___________
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1994/test_renderer_resource_default0')
+
+    def test_renderer_resource_defaults_do_not_leak_between_calls(tmp_path):
+        """Keep lazy defaults local to each render, including calls after a directory change."""
+        template = ROOT / "splat/k8s/jobs/build-train-image.job.yaml"
+        after = (
+            'test -z "${IMAGE_BUILD_RESOURCE_PUBLISH_CPU+x}"\n'
+            'export IMAGE_BUILD_RESOURCE_PUBLISH_CPU=700m\n'
+            'cd /\nprintf "\\n---\\n"\n'
+            'render_kaniko_job_template "$2" resource-proof result:tag Dockerfile\n'
+        )
+        result = _render(template, after=after)
+        assert result.returncode == 0, result.stderr
+        documents = list(yaml.safe_load_all(result.stdout))
+        publishers = [
+            doc["spec"]["template"]["spec"]["containers"][0]["resources"]["requests"]["cpu"]
+            for doc in documents
+            if doc and "spec" in doc
+        ]
+>       assert publishers == ["2", "700m"]
+E       AssertionError: assert ['2', '2'] == ['2', '700m']
+E         
+E         At index 1 diff: '2' != '700m'
+E         Use -v to get more diff
+
+tests/test_splat_image_build_resources.py:96: AssertionError
+_______ test_renderer_requires_policy_only_for_resource_templates[True] ________
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1994/test_renderer_requires_policy_1')
+uses_resources = True
+
+    @pytest.mark.parametrize("uses_resources", [False, True])
+    def test_renderer_requires_policy_only_for_resource_templates(tmp_path, uses_resources):
+        """A copied legacy renderer stays usable without the optional resource owner."""
+        renderer = tmp_path / "splat/scripts/manifest_rendering.sh"
+        renderer.parent.mkdir(parents=True)
+        shutil.copyfile(RENDERER, renderer)
+        template = tmp_path / "template.yaml"
+        token = "__IMAGE_BUILD_RESOURCE_PUBLISH_CPU__" if uses_resources else "100m"
+        template.write_text(f'cpu: "{token}"\n')
+        result = _render(template, renderer=renderer)
+        if uses_resources:
+>           assert result.returncode == 2
+E           assert 0 == 2
+E            +  where 0 = CompletedProcess(args=['bash', '-c', 'set -euo pipefail\nsource "$1"\nrender_kaniko_job_template "$2" resource-proof r...rer_requires_policy_1/template.yaml'], returncode=0, stdout='cpu: "__IMAGE_BUILD_RESOURCE_PUBLISH_CPU__"\n', stderr='').returncode
+
+tests/test_splat_image_build_resources.py:110: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_splat_image_build_resources.py::test_native_resource_defaults_and_tenant_choices[alpha-colmap]
+FAILED tests/test_splat_image_build_resources.py::test_native_resource_defaults_and_tenant_choices[alpha-train]
+FAILED tests/test_splat_image_build_resources.py::test_native_resource_defaults_and_tenant_choices[beta-colmap]
+FAILED tests/test_splat_image_build_resources.py::test_native_resource_defaults_and_tenant_choices[beta-train]
+FAILED tests/test_splat_image_build_resources.py::test_renderer_resource_defaults_do_not_leak_between_calls
+FAILED tests/test_splat_image_build_resources.py::test_renderer_requires_policy_only_for_resource_templates[True]
+6 failed, 3 passed in 2.95s

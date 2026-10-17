@@ -1,0 +1,144 @@
+{
+  "colmap": {
+    "initContainers": {
+      "fetch-context": {
+        "requests": {
+          "cpu": "200m",
+          "memory": "2Gi"
+        },
+        "limits": {
+          "cpu": "200m",
+          "memory": "2Gi"
+        }
+      },
+      "extract-context": {
+        "requests": {
+          "cpu": "200m",
+          "memory": "4Gi"
+        },
+        "limits": {
+          "cpu": "200m",
+          "memory": "4Gi"
+        }
+      },
+      "git-clone": {
+        "requests": {
+          "cpu": "200m",
+          "memory": "4Gi"
+        },
+        "limits": {
+          "cpu": "200m",
+          "memory": "4Gi"
+        }
+      },
+      "stage-context": {
+        "requests": {
+          "cpu": "200m",
+          "memory": "4Gi"
+        },
+        "limits": {
+          "cpu": "200m",
+          "memory": "4Gi"
+        }
+      },
+      "prepare-image-tar": {
+        "requests": {
+          "cpu": "100m",
+          "memory": "128Mi"
+        },
+        "limits": {
+          "cpu": "100m",
+          "memory": "128Mi"
+        }
+      },
+      "kaniko-build": {
+        "requests": {
+          "cpu": "2",
+          "memory": "4Gi"
+        },
+        "limits": {
+          "cpu": "2",
+          "memory": "4Gi"
+        }
+      }
+    },
+    "containers": {
+      "image-publish": {
+        "requests": {
+          "cpu": "2",
+          "memory": "4Gi"
+        },
+        "limits": {
+          "cpu": "2",
+          "memory": "4Gi"
+        }
+      }
+    }
+  },
+  "train": {
+    "initContainers": {
+      "fetch-context": {
+        "requests": {
+          "cpu": "200m",
+          "memory": "2Gi"
+        },
+        "limits": {
+          "cpu": "200m",
+          "memory": "2Gi"
+        }
+      },
+      "extract-context": {
+        "requests": {
+          "cpu": "200m",
+          "memory": "4Gi"
+        },
+        "limits": {
+          "cpu": "200m",
+          "memory": "4Gi"
+        }
+      },
+      "git-clone": {
+        "requests": {
+          "cpu": "200m",
+          "memory": "4Gi"
+        },
+        "limits": {
+          "cpu": "200m",
+          "memory": "4Gi"
+        }
+      },
+      "prepare-image-tar": {
+        "requests": {
+          "cpu": "100m",
+          "memory": "128Mi"
+        },
+        "limits": {
+          "cpu": "100m",
+          "memory": "128Mi"
+        }
+      },
+      "kaniko-build": {
+        "requests": {
+          "cpu": "4",
+          "memory": "48Gi"
+        },
+        "limits": {
+          "cpu": "4",
+          "memory": "48Gi"
+        }
+      }
+    },
+    "containers": {
+      "image-publish": {
+        "requests": {
+          "cpu": "2",
+          "memory": "4Gi"
+        },
+        "limits": {
+          "cpu": "2",
+          "memory": "4Gi"
+        }
+      }
+    }
+  }
+}

@@ -43,6 +43,8 @@ def test_splat_image_profile_controls_public_submission(
         "WAIT_FOR_COMPLETION": "0",
         "KUBECTL_VALIDATE": "false",
         "TAG": f"profile-{tenant}",
+        "IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_MEMORY": "3Gi",
+        "IMAGE_BUILD_RESOURCE_PUBLISH_CPU": "700m",
     }
     profile = tmp_path / "profile.yaml"
     profile.write_text(yaml.safe_dump({"env": values}))
@@ -90,6 +92,8 @@ def test_splat_image_profile_controls_public_submission(
             "REGISTRY_REPO": f"registry.example/override-{tenant}",
             "KANIKO_IMAGE": f"registry.example/override-{tenant}/executor:custom",
             "COLMAP_S3_CONTEXT_KEY": f"override-{tenant}/colmap.tgz",
+            "IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_MEMORY": "5Gi",
+            "IMAGE_BUILD_RESOURCE_PUBLISH_CPU": "900m",
         }
         env.update(overrides)
         expected.update(overrides)
@@ -106,6 +110,15 @@ def test_splat_image_profile_controls_public_submission(
     spec = yaml.safe_load((capture / "0.yaml").read_text())["spec"]["template"]["spec"]
     stages = {c["name"]: c for c in spec["initContainers"]}
     assert stages["kaniko-build"]["image"] == expected["KANIKO_IMAGE"]
+    for section in ["requests", "limits"]:
+        assert (
+            stages["kaniko-build"]["resources"][section]["memory"]
+            == (expected["IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_MEMORY"])
+        )
+        assert (
+            spec["containers"][0]["resources"][section]["cpu"]
+            == (expected["IMAGE_BUILD_RESOURCE_PUBLISH_CPU"])
+        )
     destination = f"{expected['REGISTRY_REPO']}/colmap-runner:{expected['TAG']}"
     assert f"--destination={destination}" in stages["kaniko-build"]["args"]
     assert (

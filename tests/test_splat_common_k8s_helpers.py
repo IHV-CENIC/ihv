@@ -113,6 +113,9 @@ def test_public_builders_propagate_executor_before_cluster_apply(
         WAIT_FOR_COMPLETION="0",
         SKIP_CONTEXT_UPLOAD="1",
         TAG="qualification",
+        IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_MEMORY="3Gi",
+        IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY="40Gi",
+        IMAGE_BUILD_RESOURCE_PUBLISH_CPU="700m",
     )
     if custom_image:
         env["KANIKO_IMAGE"] = custom_image
@@ -127,6 +130,14 @@ def test_public_builders_propagate_executor_before_cluster_apply(
     spec = yaml.safe_load(manifest.read_text())["spec"]["template"]["spec"]
     builder = next(c for c in spec["initContainers"] if c["name"] == "kaniko-build")
     assert builder["image"] == (custom_image or "gcr.io/kaniko-project/executor:v1.24.0-slim")
+    for section in ["requests", "limits"]:
+        assert spec["containers"][0]["resources"][section]["cpu"] == (
+            "2" if entrypoint.startswith("mcp/") else "700m"
+        )
+        if not entrypoint.startswith("mcp/"):
+            assert builder["resources"][section]["memory"] == (
+                "3Gi" if entrypoint.startswith("splat/") else "40Gi"
+            )
 
 
 def test_kaniko_renderer_injects_the_shared_git_clone_image(tmp_path: Path) -> None:

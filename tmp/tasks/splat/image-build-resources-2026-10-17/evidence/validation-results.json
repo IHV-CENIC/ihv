@@ -1,0 +1,44 @@
+{
+  "aggregate": {
+    "command": "INFLUX_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin direnv exec . make all",
+    "exit_code": 0,
+    "tests_passed": 5484,
+    "tests_skipped": 8,
+    "tests_seconds": 356.02,
+    "dagster_passed": 148,
+    "dagster_seconds": 5.75,
+    "format_lint_types_build": "passed"
+  },
+  "focused": [
+    {
+      "log": "focused-green.log",
+      "passed": 75
+    },
+    {
+      "log": "owner-guards.log",
+      "passed": 29
+    },
+    {
+      "log": "resource-and-guards-green.log",
+      "passed": 17
+    },
+    {
+      "log": "resources-final-green.log",
+      "passed": 9
+    }
+  ],
+  "original_source_controls": [
+    {
+      "log": "resources-red.log",
+      "failed": 6,
+      "passed": 3
+    },
+    {
+      "log": "hash-red.log",
+      "failed": 1,
+      "passed": 1
+    }
+  ],
+  "full_default_manifest_parity": "all parsed fields identical for both templates",
+  "native_qualification": "open; no native Job applied"
+}

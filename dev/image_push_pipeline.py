@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 import os
+import re
 from pathlib import Path, PurePosixPath
 import subprocess
 import tarfile
@@ -121,6 +122,21 @@ def prepare(root: Path, image: Image, archive: Path) -> str:
         "k8s/k8s_runtime_images.sh",
         "k8s/k8s_image_build_common.sh",
     ]
+    override_keys: tuple[str, ...] = (
+        "KANIKO_IMAGE",
+        "KANIKO_REGISTRY_MIRROR",
+        "KANIKO_IMAGE_DOWNLOAD_RETRY",
+        "IMAGE_ARCHIVE_PUBLISHER_IMAGE",
+        "K8S_GIT_CLONE_IMAGE",
+    )
+    resource_keys = sorted(
+        set(
+            re.findall(r"__(IMAGE_BUILD_RESOURCE_[A-Z0-9_]+)__", (root / template).read_text())
+        )
+    )
+    if resource_keys:
+        recipes.append("k8s/k8s_image_build_resources.sh")
+        override_keys += tuple(resource_keys)
     inputs = {
         "version": 1,
         "context": context_digest(archive),
@@ -129,17 +145,7 @@ def prepare(root: Path, image: Image, archive: Path) -> str:
         "recipes": {
             path: hashlib.sha256((root / path).read_bytes()).hexdigest() for path in recipes
         },
-        "overrides": {
-            key: os.environ[key]
-            for key in (
-                "KANIKO_IMAGE",
-                "KANIKO_REGISTRY_MIRROR",
-                "KANIKO_IMAGE_DOWNLOAD_RETRY",
-                "IMAGE_ARCHIVE_PUBLISHER_IMAGE",
-                "K8S_GIT_CLONE_IMAGE",
-            )
-            if key in os.environ
-        },
+        "overrides": {key: os.environ[key] for key in override_keys if key in os.environ},
     }
     return hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
 

@@ -1,0 +1,6 @@
+{
+  "main": "b30ce520f6cc2b5e546c501b1148fe31371ba196",
+  "resource_owned_hashes_preserved": 13,
+  "incoming_runtime_files_exact": 3,
+  "conflicts": "Additive TODO and CHANGELOG hunks; retained both sides."
+}

@@ -65,11 +65,11 @@ spec:
               mountPath: /src
           resources:
             requests:
-              cpu: "200m"
-              memory: "2Gi"
+              cpu: "__IMAGE_BUILD_RESOURCE_FETCH_CONTEXT_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_FETCH_CONTEXT_MEMORY__"
             limits:
-              cpu: "200m"
-              memory: "2Gi"
+              cpu: "__IMAGE_BUILD_RESOURCE_FETCH_CONTEXT_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_FETCH_CONTEXT_MEMORY__"
 
         - name: extract-context
           image: alpine:3.24
@@ -91,11 +91,11 @@ spec:
               mountPath: /src
           resources:
             requests:
-              cpu: "200m"
-              memory: "4Gi"
+              cpu: "__IMAGE_BUILD_RESOURCE_EXTRACT_CONTEXT_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_EXTRACT_CONTEXT_MEMORY__"
             limits:
-              cpu: "200m"
-              memory: "4Gi"
+              cpu: "__IMAGE_BUILD_RESOURCE_EXTRACT_CONTEXT_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_EXTRACT_CONTEXT_MEMORY__"
 
         - name: git-clone
           image: __K8S_GIT_CLONE_IMAGE__
@@ -137,11 +137,11 @@ spec:
             # __GIT_SSH_VOLUME_MOUNT_BLOCK__
           resources:
             requests:
-              cpu: "200m"
-              memory: "4Gi"
+              cpu: "__IMAGE_BUILD_RESOURCE_GIT_CLONE_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_GIT_CLONE_MEMORY__"
             limits:
-              cpu: "200m"
-              memory: "4Gi"
+              cpu: "__IMAGE_BUILD_RESOURCE_GIT_CLONE_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_GIT_CLONE_MEMORY__"
 
         - name: stage-context
           image: alpine:3.24
@@ -173,11 +173,11 @@ spec:
               mountPath: /src
           resources:
             requests:
-              cpu: "200m"
-              memory: "4Gi"
+              cpu: "__IMAGE_BUILD_RESOURCE_STAGE_CONTEXT_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_STAGE_CONTEXT_MEMORY__"
             limits:
-              cpu: "200m"
-              memory: "4Gi"
+              cpu: "__IMAGE_BUILD_RESOURCE_STAGE_CONTEXT_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_STAGE_CONTEXT_MEMORY__"
 
         - name: prepare-image-tar
           image: alpine:3.24
@@ -198,11 +198,11 @@ spec:
               mountPath: /image-tar
           resources:
             requests:
-              cpu: "100m"
-              memory: "128Mi"
+              cpu: "__IMAGE_BUILD_RESOURCE_PREPARE_IMAGE_TAR_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_PREPARE_IMAGE_TAR_MEMORY__"
             limits:
-              cpu: "100m"
-              memory: "128Mi"
+              cpu: "__IMAGE_BUILD_RESOURCE_PREPARE_IMAGE_TAR_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_PREPARE_IMAGE_TAR_MEMORY__"
 
         - name: kaniko-build
           image: __KANIKO_IMAGE__
@@ -228,11 +228,11 @@ spec:
               mountPath: /image-tar
           resources:
             requests:
-              cpu: "2"
-              memory: "4Gi"
+              cpu: "__IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_MEMORY__"
             limits:
-              cpu: "2"
-              memory: "4Gi"
+              cpu: "__IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_MEMORY__"
       containers:
         - name: image-publish
           image: __IMAGE_ARCHIVE_PUBLISHER_IMAGE__
@@ -260,11 +260,11 @@ spec:
               mountPath: /image-tar
           resources:
             requests:
-              cpu: "2"
-              memory: "4Gi"
+              cpu: "__IMAGE_BUILD_RESOURCE_PUBLISH_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_PUBLISH_MEMORY__"
             limits:
-              cpu: "2"
-              memory: "4Gi"
+              cpu: "__IMAGE_BUILD_RESOURCE_PUBLISH_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_PUBLISH_MEMORY__"
       volumes:
         - name: docker-config
           secret:

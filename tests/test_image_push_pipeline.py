@@ -97,6 +97,54 @@ def test_recipe_and_builder_override_changes_change_the_input_tag(tmp_path, monk
     assert pipeline.prepare(tmp_path, image, output) != changed
 
 
+@pytest.mark.parametrize("image_key", ["api", "mcp"])
+def test_resource_inputs_only_affect_templates_that_consume_them(
+    tmp_path, monkeypatch, image_key
+):
+    """Hash the shared policy and consumed overrides without changing legacy templates."""
+    image = pipeline.IMAGES[image_key]
+    template = (
+        "mcp/k8s/build-mcp-image.kaniko.job.yaml"
+        if image_key == "mcp"
+        else "splat/k8s/jobs/build-train-image.job.yaml"
+    )
+    for name in [
+        image.builder,
+        template,
+        "splat/scripts/manifest_rendering.sh",
+        "k8s/k8s_runtime_images.sh",
+        "k8s/k8s_image_build_common.sh",
+        "k8s/k8s_image_build_resources.sh",
+    ]:
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("recipe")
+    if image_key != "mcp":
+        (tmp_path / template).write_text("__IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY__")
+
+    def stage(*args, **kwargs):
+        archive(Path(kwargs["env"]["BUILD_CONTEXT_OUTPUT"]), [("a", b"a", 0o644, 1)])
+
+    monkeypatch.setattr(pipeline.subprocess, "run", stage)
+    output = tmp_path / "context.tgz"
+    original = pipeline.prepare(tmp_path, image, output)
+    policy = tmp_path / "k8s/k8s_image_build_resources.sh"
+    policy.write_text("changed resource defaults")
+    changed = pipeline.prepare(tmp_path, image, output)
+    assert (changed != original) == (image_key != "mcp")
+    monkeypatch.setenv("IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY", "40Gi")
+    selected = pipeline.prepare(tmp_path, image, output)
+    assert (selected != changed) == (image_key != "mcp")
+    monkeypatch.setenv("IMAGE_BUILD_RESOURCE_UNUSED_MEMORY", "20Gi")
+    assert pipeline.prepare(tmp_path, image, output) == selected
+    assert pipeline.builder_environment(image)["IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY"] == (
+        "40Gi"
+    )
+    if image_key == "mcp":
+        policy.unlink()
+        assert pipeline.prepare(tmp_path, image, output) == selected
+
+
 @pytest.mark.parametrize("key", pipeline.IMAGES)
 def test_canonical_context_is_available_without_cluster_calls(tmp_path, monkeypatch, key):
     bin_dir = tmp_path / "bin"

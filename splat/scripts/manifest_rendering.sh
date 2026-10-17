@@ -2,13 +2,15 @@
 
 # Purpose: Render placeholder and Kaniko Kubernetes manifests without changing cluster state.
 # Usage: Source this file from operator entrypoints that need manifest text generation.
-# Environment: KANIKO_*, registry, Git, S3, and image-tar block variables configure Kaniko
-#   template expansion.
+# Environment: KANIKO_*, IMAGE_BUILD_RESOURCE_*, registry, Git, S3, and image-tar block
+#   variables configure Kaniko template expansion.
 # Inputs/outputs: Reads caller-selected templates and writes rendered manifest text to stdout.
 # Side effects: Reads template files and environment values; performs no Kubernetes mutations.
 # Exit behavior: Fails for invalid placeholder pairs or template-read/rendering errors.
 # Notes: ConfigMap, apply, delete, and Job-wait lifecycle belongs to
 #   kubernetes_manifest_jobs.sh.
+
+_IHV_MANIFEST_RENDERING_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 # escape_sed_replacement escapes replacement text for sed ``s|||`` expressions.
 # Args:
@@ -51,12 +53,23 @@ render_placeholder_template() {
 #   $3: destination image
 #   $4: dockerfile path relative to the selected Kaniko context
 render_kaniko_job_template() {
-	local template_path="$1"
-	local job_name="$2"
-	local destination_image="$3"
-	local dockerfile="$4"
+	(
+		local template_path="$1"
+		local job_name="$2"
+		local destination_image="$3"
+		local dockerfile="$4"
 
-	python3 - "${template_path}" "${job_name}" "${destination_image}" "${dockerfile}" <<'PY'
+		if grep -q '__IMAGE_BUILD_RESOURCE_' "${template_path}"; then
+			local resource_defaults="${_IHV_MANIFEST_RENDERING_ROOT}/k8s/k8s_image_build_resources.sh"
+			if [[ ! -r "${resource_defaults}" ]]; then
+				echo "Missing image build resource defaults: ${resource_defaults}" >&2
+				return 2
+			fi
+			# shellcheck source=../../k8s/k8s_image_build_resources.sh
+			source "${resource_defaults}"
+		fi
+
+		python3 - "${template_path}" "${job_name}" "${destination_image}" "${dockerfile}" <<'PY'
 import os
 import sys
 
@@ -82,6 +95,10 @@ repls = {
     "__DOCKERFILE__": dockerfile,
     "__IMAGE_TAR_PATH__": os.environ.get("IMAGE_TAR_PATH", ""),
 }
+repls.update(
+    {f"__{key}__": value for key, value in os.environ.items()
+     if key.startswith("IMAGE_BUILD_RESOURCE_")}
+)
 
 for key, value in repls.items():
     text = text.replace(key, value)
@@ -113,4 +130,5 @@ text = text.replace(
 
 sys.stdout.write(text)
 PY
+	)
 }

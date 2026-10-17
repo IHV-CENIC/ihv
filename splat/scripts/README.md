@@ -159,6 +159,33 @@ image. The checked-in defaults retain the existing image and Job names. Enabled 
 have distinct Job names after normalization. A collision stops before submission. Disabled
 stages do not participate in that check.
 
+Build resources use `IMAGE_BUILD_RESOURCE_<ROLE>_CPU` and `IMAGE_BUILD_RESOURCE_<ROLE>_MEMORY`.
+Set them in the same profile or export them directly. Each quantity applies to both requests
+and limits. The shared [resource defaults](../../k8s/k8s_image_build_resources.sh) retain these
+values:
+
+| Role                | CPU    | Memory  |
+| ------------------- | ------ | ------- |
+| `FETCH_CONTEXT`     | `200m` | `2Gi`   |
+| `EXTRACT_CONTEXT`   | `200m` | `4Gi`   |
+| `GIT_CLONE`         | `200m` | `4Gi`   |
+| `STAGE_CONTEXT`     | `200m` | `4Gi`   |
+| `PREPARE_IMAGE_TAR` | `100m` | `128Mi` |
+| `COLMAP_KANIKO`     | `2`    | `4Gi`   |
+| `TRAIN_KANIKO`      | `4`    | `48Gi`  |
+| `PUBLISH`           | `2`    | `4Gi`   |
+
+A partial tenant profile can select larger trainer memory:
+
+```yaml
+env:
+  IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY: 56Gi
+```
+
+The renderer loads these defaults for each resource template. Profile values are available
+before that load. Defaults stay local to the render. The image pipeline includes the shared
+resource file and consumed exported overrides in its input tag.
+
 - `configs/scene.yaml`: scene/run defaults, loaded by `scene_env.sh` for the `submit_scene*.sh`
   flow
 - `configs/storage.yaml`: storage defaults, loaded by `storage_env.sh` and
