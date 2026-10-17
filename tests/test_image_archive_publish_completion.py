@@ -140,4 +140,6 @@ def test_mcp_builder_uses_kaniko_without_rootless_user_namespaces() -> None:
     assert "--reproducible" in template
     assert "build" + "kit" not in template.lower()
     assert "moby/" + "build" + "kit" not in build_script
-    assert "gcr.io/kaniko-project/executor:v1.24.0-slim" in build_script
+    assert 'source "${root}/k8s/k8s_runtime_images.sh"' in build_script
+    runtime_images = Path("k8s/k8s_runtime_images.sh").read_text(encoding="utf-8")
+    assert "gcr.io/kaniko-project/executor:v1.24.0-slim" in runtime_images

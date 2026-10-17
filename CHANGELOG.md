@@ -2,6 +2,12 @@
 
 ## 2026-10-17
 
+- Honor the configured Kaniko executor image in both Splat build templates. Keep the existing
+  default in the shared Kubernetes image owner and reuse it from MCP. Verify public builder
+  paths, dependency pins, and the full repository gate. Keep the broader Splat refactor open.
+  See the
+  [executor slice record](tmp/tasks/splat/executor-image-parameterization-2026-10-17/README.md).
+
 - Parameterize Splat archive uploads and both scene upload modes through shared configuration.
   Preserve legacy name overrides, stage ordering, resource guards, and scoped Job operations.
   Verify two tenant profiles with native uploads and S3 checksum readback. Keep the broader

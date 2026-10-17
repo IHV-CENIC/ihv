@@ -74,6 +74,7 @@ repls = {
     "__S3_SECRET_NAME__": os.environ.get("S3_SECRET_NAME", ""),
     "__S3_CONTEXT_BUCKET__": os.environ.get("S3_CONTEXT_BUCKET", ""),
     "__S3_CONTEXT_KEY__": os.environ.get("S3_CONTEXT_KEY", ""),
+    "__KANIKO_IMAGE__": os.environ.get("KANIKO_IMAGE", ""),
     "__KANIKO_REGISTRY_MIRROR__": os.environ.get("KANIKO_REGISTRY_MIRROR", ""),
     "__KANIKO_IMAGE_DOWNLOAD_RETRY__": os.environ.get("KANIKO_IMAGE_DOWNLOAD_RETRY", ""),
     "__IMAGE_ARCHIVE_PUBLISHER_IMAGE__": os.environ.get("IMAGE_ARCHIVE_PUBLISHER_IMAGE", ""),

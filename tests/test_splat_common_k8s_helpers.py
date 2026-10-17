@@ -4,6 +4,11 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+import yaml
 
 from shell_script_test_support import (
     read_lines,
@@ -17,6 +22,104 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SCENE_IDENTITY_SH = REPO_ROOT / "splat" / "scripts" / "scene_identity.sh"
 MANIFEST_RENDERING_SH = REPO_ROOT / "splat" / "scripts" / "manifest_rendering.sh"
 KUBERNETES_MANIFEST_JOBS_SH = REPO_ROOT / "splat" / "scripts" / "kubernetes_manifest_jobs.sh"
+RUNTIME_IMAGES_SH = REPO_ROOT / "k8s" / "k8s_runtime_images.sh"
+
+
+@pytest.mark.parametrize("template", ["build-colmap-image", "build-train-image"])
+@pytest.mark.parametrize("custom_image", [None, "registry.example/tenant/executor:custom"])
+def test_splat_build_templates_select_configured_executor(template, custom_image) -> None:
+    """Apply an operator's executor choice to the real image-build templates."""
+    env = os.environ.copy()
+    env.pop("KANIKO_IMAGE", None)
+    if custom_image:
+        env["KANIKO_IMAGE"] = custom_image
+    template_path = REPO_ROOT / "splat/k8s/jobs" / f"{template}.job.yaml"
+    proc = run_shell(
+        f"set -euo pipefail\nsource '{RUNTIME_IMAGES_SH}'\n"
+        f"source '{MANIFEST_RENDERING_SH}'\n"
+        f"render_kaniko_job_template '{template_path}' build-job result:tag Dockerfile\n",
+        env,
+    )
+    assert proc.returncode == 0, proc.stderr
+    spec = yaml.safe_load(proc.stdout)["spec"]["template"]["spec"]
+    builder = next(c for c in spec["initContainers"] if c["name"] == "kaniko-build")
+    assert builder["image"] == (custom_image or "gcr.io/kaniko-project/executor:v1.24.0-slim")
+
+
+@pytest.mark.parametrize(
+    "entrypoint",
+    [
+        "splat/images/build_images_in_k8s.sh",
+        "k8s/build_runtime_image_in_k8s.sh",
+        "mcp/scripts/build_mcp_image_in_k8s.sh",
+    ],
+)
+@pytest.mark.parametrize("custom_image", [None, "registry.example/tenant/executor:custom"])
+def test_public_builders_propagate_executor_before_cluster_apply(
+    tmp_path, entrypoint, custom_image
+) -> None:
+    """Capture the public entrypoints' actual manifests without cluster or registry writes."""
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    manifest = tmp_path / "manifest.yaml"
+    write_executable(
+        fake_bin / "kubectl",
+        f"#!{sys.executable}\n"
+        "import base64, os, shutil, sys\n"
+        "if 'apply' in sys.argv:\n"
+        "    shutil.copyfile(sys.argv[sys.argv.index('-f') + 1], "
+        "os.environ['CAPTURE_MANIFEST'])\n"
+        "    raise SystemExit(73)\n"
+        "if 'get' in sys.argv and 'secret' in sys.argv:\n"
+        "    value = ('https://s3.example.invalid' "
+        "if 'S3_ENDPOINT_URL' in sys.argv[-1] else 'fixture')\n"
+        "    print(base64.b64encode(value.encode()).decode(), end='')\n"
+        "    raise SystemExit(0)\n"
+        "raise SystemExit('Unexpected kubectl call: ' + repr(sys.argv[1:]))\n",
+    )
+    write_executable(fake_bin / "aws", "#!/bin/sh\nexit 0\n")
+    env = os.environ.copy()
+    for name in (
+        "KANIKO_IMAGE",
+        "BUILD_CONTEXT_OUTPUT",
+        "IHV_IMAGE_BUILD_SNAPSHOT",
+        "IHV_IMAGE_BUILD_ROOT",
+        "BUILD_CONTEXT_CONFIG_PATH",
+    ):
+        env.pop(name, None)
+    env.update(
+        PATH=f"{fake_bin}:{env['PATH']}",
+        CAPTURE_MANIFEST=str(manifest),
+        PYTHON_BIN=sys.executable,
+        K8S_NAMESPACE="executor-test",
+        REGISTRY_REPO="registry.example/test",
+        S3_SECRET_NAME="test-s3",
+        S3_CONTEXT_BUCKET="test-context",
+        S3_CONTEXT_KEY="context.tgz",
+        BUILD_CONTEXT_UPLOAD_MODE="local",
+        BUILD_CONTEXT_SOURCE="s3",
+        BUILD_COLMAP="1",
+        BUILD_TRAIN="0",
+        BUILD_TRAIN_BASE="0",
+        BUILD_TRAIN_FINAL="0",
+        FIELD_CAPTURE_COMPONENT="api",
+        WAIT_FOR_COMPLETION="0",
+        SKIP_CONTEXT_UPLOAD="1",
+        TAG="qualification",
+    )
+    if custom_image:
+        env["KANIKO_IMAGE"] = custom_image
+    proc = subprocess.run(
+        ["bash", str(REPO_ROOT / entrypoint)],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert proc.returncode == 73, proc.stderr
+    spec = yaml.safe_load(manifest.read_text())["spec"]["template"]["spec"]
+    builder = next(c for c in spec["initContainers"] if c["name"] == "kaniko-build")
+    assert builder["image"] == (custom_image or "gcr.io/kaniko-project/executor:v1.24.0-slim")
 
 
 def test_kaniko_renderer_injects_the_shared_git_clone_image(tmp_path: Path) -> None:

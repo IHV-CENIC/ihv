@@ -47,6 +47,7 @@ set -euo pipefail
 #   IMAGE_TAR_PVC_NAME         optional PVC name used to store `/workspace/image.tar` off the
 #                              build context volume while preserving the same in-pod path for
 #                              publishing and relay recovery
+#   KANIKO_IMAGE               executor image from the shared Kubernetes runtime-image configuration
 #   KANIKO_REGISTRY_MIRROR     registry mirror for Docker Hub pulls (default: mirror.gcr.io)
 #   KANIKO_IMAGE_DOWNLOAD_RETRY retry count for base image pulls (default: 3)
 #   IMAGE_ARCHIVE_PUBLISHER_IMAGE  immutable repo-owned image used for the registry push step

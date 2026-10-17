@@ -205,7 +205,7 @@ spec:
               memory: "128Mi"
 
         - name: kaniko-build
-          image: gcr.io/kaniko-project/executor:v1.24.0-slim
+          image: __KANIKO_IMAGE__
           imagePullPolicy: IfNotPresent
           args:
             - --dockerfile=__DOCKERFILE__

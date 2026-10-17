@@ -1,0 +1,38 @@
+..F
+=================================== FAILURES ===================================
+_ test_splat_build_templates_select_configured_executor[registry.example/tenant/executor:custom-build-colmap-image] _
+
+template = 'build-colmap-image'
+custom_image = 'registry.example/tenant/executor:custom'
+
+    @pytest.mark.parametrize("template", ["build-colmap-image", "build-train-image"])
+    @pytest.mark.parametrize("custom_image", [None, "registry.example/tenant/executor:custom"])
+    def test_splat_build_templates_select_configured_executor(template, custom_image) -> None:
+        """Apply an operator's executor choice to the real image-build templates."""
+        env = os.environ.copy()
+        env.pop("KANIKO_IMAGE", None)
+        if custom_image:
+            env["KANIKO_IMAGE"] = custom_image
+        template_path = REPO_ROOT / "splat/k8s/jobs" / f"{template}.job.yaml"
+        proc = run_shell(
+            f"set -euo pipefail\nsource '{RUNTIME_IMAGES_SH}'\n"
+            f"source '{MANIFEST_RENDERING_SH}'\n"
+            f"render_kaniko_job_template '{template_path}' build-job result:tag Dockerfile\n",
+            env,
+        )
+        assert proc.returncode == 0, proc.stderr
+        spec = yaml.safe_load(proc.stdout)["spec"]["template"]["spec"]
+        builder = next(c for c in spec["initContainers"] if c["name"] == "kaniko-build")
+>       assert builder["image"] == (
+            custom_image or "gcr.io/kaniko-project/executor:v1.24.0-slim"
+        )
+E       AssertionError: assert 'gcr.io/kanik...:v1.24.0-slim' == 'registry.exa...ecutor:custom'
+E         
+E         - registry.example/tenant/executor:custom
+E         + gcr.io/kaniko-project/executor:v1.24.0-slim
+
+tests/test_splat_common_k8s_helpers.py:44: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_splat_common_k8s_helpers.py::test_splat_build_templates_select_configured_executor[registry.example/tenant/executor:custom-build-colmap-image]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 2 passed, 4 deselected in 1.33s

@@ -104,16 +104,20 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             ),
         ),
         (
-            "mcp/scripts/build_mcp_image_in_k8s.sh",
+            "k8s/k8s_runtime_images.sh",
             ("gcr.io/kaniko-project/executor:v1.24.0-slim",),
         ),
         (
+            "mcp/scripts/build_mcp_image_in_k8s.sh",
+            ('source "${root}/k8s/k8s_runtime_images.sh"',),
+        ),
+        (
             "splat/k8s/jobs/build-colmap-image.job.yaml",
-            ("__K8S_GIT_CLONE_IMAGE__", "gcr.io/kaniko-project/executor:v1.24.0-slim"),
+            ("__K8S_GIT_CLONE_IMAGE__", "__KANIKO_IMAGE__"),
         ),
         (
             "splat/k8s/jobs/build-train-image.job.yaml",
-            ("__K8S_GIT_CLONE_IMAGE__", "gcr.io/kaniko-project/executor:v1.24.0-slim"),
+            ("__K8S_GIT_CLONE_IMAGE__", "__KANIKO_IMAGE__"),
         ),
         (
             "splat/k8s/jobs/debug/debug-pvc.pod.yaml",

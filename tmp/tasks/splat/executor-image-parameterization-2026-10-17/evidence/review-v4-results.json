@@ -1,0 +1,25 @@
+{
+  "snapshot_sha256": "a5dfcc5e3e76cd1f84e2ae6068d595851df7ef50f07e06fdf0277b7199a25b98",
+  "standards": {
+    "accepted": true,
+    "blockers": []
+  },
+  "intent": {
+    "accepted": true,
+    "blockers": []
+  },
+  "focused_result": "119 passed in16.43s",
+  "aggregate_result": {
+    "exit_code": 0,
+    "main_passed": 5449,
+    "main_skipped": 8,
+    "dagster_passed": 148,
+    "format_lint_types_build": "passed",
+    "log": "aggregate-v3.log"
+  },
+  "closed_review_followups": [
+    "Actual public-entrypoint propagation controls",
+    "Fixture line lengths",
+    "Dependency-pin guards at canonical owner"
+  ]
+}

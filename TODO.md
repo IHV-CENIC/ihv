@@ -138,11 +138,12 @@ current service blocker.
   behavior, resource guards, diagnostics, and cancellation semantics. Test multiple
   configurations and prove that scoped operations preserve unrelated resources. The
   review-image pipeline uses direct AWS CLI uploads while this refactor remains open.
-  - Continue shared configuration ownership through context preparation, native image builds,
-    and scene resource values. Apply `KANIKO_IMAGE` through the canonical image owner and both
-    native build templates. The current templates ignore that override. Preserve the contracts
-    in the
-    [upload slice record](tmp/tasks/splat/build-context-parameterization-2026-10-17/README.md).
+  - Continue shared configuration ownership through context preparation, native image defaults,
+    and scene resource values. Support tenant profiles and exported overrides without changing
+    required-input failures or stage ordering. Preserve the contracts in the
+    [upload slice record](tmp/tasks/splat/build-context-parameterization-2026-10-17/README.md)
+    and
+    [executor slice record](tmp/tasks/splat/executor-image-parameterization-2026-10-17/README.md).
 
 - [ ] Verify all paths and links in [the firmware guide](sensors/FIRMWARE.md). Confirm the S3
       app prefix contains the complete rebuilt bundle. Check vendor download targets, document
