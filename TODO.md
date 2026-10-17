@@ -88,6 +88,9 @@ current service blocker.
       and assertions. Capture watcher startup and cleanup timings under failing conditions
       before claiming repair. See the
       [verification record](tmp/tasks/k8s/terminal-pod-waiting-alerts-2026-10-16/README.md).
+  - The pipeline finish check also fails in the `observer-killed` case, then passes unchanged.
+    Retain both logs in the
+    [pipeline record](tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).
 
 - [x] Skip deployment of the terminal-Pod waiting-alert change at the user's request on
       October 16. Retain the tested candidate and evidence for reference. The shared live rule
