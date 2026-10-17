@@ -11,17 +11,23 @@ concrete. Its original CVAT Job remains Complete with no active owned Pods. See 
 [budget](../mcp-publish-budget-2026-10-17/README.md) and
 [inventory](../ci-inventory-timeout-2026-10-17/README.md) records.
 
-Pipeline 89473 retains fourteen successful receipts and three failures. STT fails on an
+Pipeline 89473 retains fifteen successful receipts and three failures. STT fails on an
 incompatible dependency graph. Alert Audit Backup fails on an unavailable package revision.
 Reviewed fixes are on main. Collectors publishes successfully, then its manifest read times
 out. A later successful read does not establish a repair. Original receipts and native failure
 history remain unchanged.
 
 Only the eight old queued jobs were canceled after all 26 replacement jobs existed. Those
-queued jobs had no native Jobs. The healthy GPU job `187066` retains its original native UID
-while it uploads. The replacement waits behind that job. At 20:32 UTC, all 77 baseline
-controller UIDs and specifications remain unchanged. Retain this partial proof under
-`evidence/89475-kickoff/`. It does not qualify the full matrix.
+queued jobs had no native Jobs. The healthy GPU job `187066` completes at 21:03:52 UTC with its
+original native UID. Its publisher takes 3,669 seconds. The old one-hour attempt bound would
+expire before that successful upload. The reviewed two-hour bound allows completion. The
+replacement GPU job `187095` then reuses the same input tag and immutable digest.
+
+The replacement has ten successful jobs and no failed jobs at this checkpoint. All ten
+available receipts pass identity and digest checks. The full 26-image matrix remains open. All
+77 baseline controller identities and specifications still match. Retain this partial proof
+under `evidence/89475-midpoint/` and the earlier kickoff proof under `evidence/89475-kickoff/`.
+Neither checkpoint qualifies the full matrix.
 
 Require successful jobs and immutable image receipts for all 26 images at the intended source
 commit. Published receipts must match native Job UIDs and Complete status. No active owned Pods

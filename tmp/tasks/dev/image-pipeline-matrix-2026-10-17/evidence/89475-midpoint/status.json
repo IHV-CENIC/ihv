@@ -1,0 +1,298 @@
+{
+  "commit": "b30ce520f6cc2b5e546c501b1148fe31371ba196",
+  "pipeline": {
+    "id": 89475,
+    "status": "running",
+    "ref": "main",
+    "source": "push",
+    "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/pipelines/89475"
+  },
+  "jobs": [
+    {
+      "id": 187103,
+      "name": "publish-review-image: [cvat-semantic-launcher]",
+      "status": "success",
+      "failure_reason": null,
+      "duration": 662.799357,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187103",
+      "started_at": "2026-10-17T14:29:29.767-07:00",
+      "finished_at": "2026-10-17T14:40:32.567-07:00",
+      "runner_id": 2458
+    },
+    {
+      "id": 187102,
+      "name": "publish-review-image: [cvat-gateway]",
+      "status": "success",
+      "failure_reason": null,
+      "duration": 239.884805,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187102",
+      "started_at": "2026-10-17T14:25:24.838-07:00",
+      "finished_at": "2026-10-17T14:29:24.723-07:00",
+      "runner_id": 2458
+    },
+    {
+      "id": 187101,
+      "name": "publish-review-image: [cvat-yolo26]",
+      "status": "waiting_for_resource",
+      "failure_reason": null,
+      "duration": null,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187101",
+      "started_at": null,
+      "finished_at": null,
+      "runner_id": null
+    },
+    {
+      "id": 187100,
+      "name": "publish-review-image: [cvat-sam3]",
+      "status": "waiting_for_resource",
+      "failure_reason": null,
+      "duration": null,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187100",
+      "started_at": null,
+      "finished_at": null,
+      "runner_id": null
+    },
+    {
+      "id": 187099,
+      "name": "publish-review-image: [cvat-server]",
+      "status": "running",
+      "failure_reason": null,
+      "duration": 61.448964141,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187099",
+      "started_at": "2026-10-17T14:55:34.905-07:00",
+      "finished_at": null,
+      "runner_id": 2458
+    },
+    {
+      "id": 187098,
+      "name": "publish-review-image: [publisher]",
+      "status": "success",
+      "failure_reason": null,
+      "duration": 447.22345,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187098",
+      "started_at": "2026-10-17T14:47:59.833-07:00",
+      "finished_at": "2026-10-17T14:55:27.056-07:00",
+      "runner_id": 2458
+    },
+    {
+      "id": 187097,
+      "name": "publish-review-image: [sorter]",
+      "status": "waiting_for_resource",
+      "failure_reason": null,
+      "duration": null,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187097",
+      "started_at": null,
+      "finished_at": null,
+      "runner_id": null
+    },
+    {
+      "id": 187096,
+      "name": "publish-review-image: [mcp-combined]",
+      "status": "success",
+      "failure_reason": null,
+      "duration": 484.498215,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187096",
+      "started_at": "2026-10-17T14:17:14.633-07:00",
+      "finished_at": "2026-10-17T14:25:19.131-07:00",
+      "runner_id": 2458
+    },
+    {
+      "id": 187095,
+      "name": "publish-review-image: [mcp-gpu]",
+      "status": "success",
+      "failure_reason": null,
+      "duration": 440.441037,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187095",
+      "started_at": "2026-10-17T14:40:34.982-07:00",
+      "finished_at": "2026-10-17T14:47:55.423-07:00",
+      "runner_id": 2458
+    },
+    {
+      "id": 187094,
+      "name": "publish-review-image: [mcp]",
+      "status": "waiting_for_resource",
+      "failure_reason": null,
+      "duration": null,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187094",
+      "started_at": null,
+      "finished_at": null,
+      "runner_id": null
+    },
+    {
+      "id": 187093,
+      "name": "publish-review-image: [frontend]",
+      "status": "success",
+      "failure_reason": null,
+      "duration": 224.103257,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187093",
+      "started_at": "2026-10-17T14:13:29.572-07:00",
+      "finished_at": "2026-10-17T14:17:13.675-07:00",
+      "runner_id": 2458
+    },
+    {
+      "id": 187092,
+      "name": "publish-review-image: [dagster]",
+      "status": "waiting_for_resource",
+      "failure_reason": null,
+      "duration": null,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187092",
+      "started_at": null,
+      "finished_at": null,
+      "runner_id": null
+    },
+    {
+      "id": 187091,
+      "name": "publish-review-image: [sensor-reconciliation]",
+      "status": "waiting_for_resource",
+      "failure_reason": null,
+      "duration": null,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187091",
+      "started_at": null,
+      "finished_at": null,
+      "runner_id": null
+    },
+    {
+      "id": 187090,
+      "name": "publish-review-image: [cvat-postgres]",
+      "status": "waiting_for_resource",
+      "failure_reason": null,
+      "duration": null,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187090",
+      "started_at": null,
+      "finished_at": null,
+      "runner_id": null
+    },
+    {
+      "id": 187089,
+      "name": "publish-review-image: [postgres-tls]",
+      "status": "waiting_for_resource",
+      "failure_reason": null,
+      "duration": null,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187089",
+      "started_at": null,
+      "finished_at": null,
+      "runner_id": null
+    },
+    {
+      "id": 187088,
+      "name": "publish-review-image: [influx-restore]",
+      "status": "waiting_for_resource",
+      "failure_reason": null,
+      "duration": null,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187088",
+      "started_at": null,
+      "finished_at": null,
+      "runner_id": null
+    },
+    {
+      "id": 187087,
+      "name": "publish-review-image: [influx-runtime]",
+      "status": "waiting_for_resource",
+      "failure_reason": null,
+      "duration": null,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187087",
+      "started_at": null,
+      "finished_at": null,
+      "runner_id": null
+    },
+    {
+      "id": 187086,
+      "name": "publish-review-image: [failure-runtime]",
+      "status": "success",
+      "failure_reason": null,
+      "duration": 118.226777,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187086",
+      "started_at": "2026-10-17T14:11:29.567-07:00",
+      "finished_at": "2026-10-17T14:13:27.794-07:00",
+      "runner_id": 2458
+    },
+    {
+      "id": 187085,
+      "name": "publish-review-image: [alert-audit-backup]",
+      "status": "waiting_for_resource",
+      "failure_reason": null,
+      "duration": null,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187085",
+      "started_at": null,
+      "finished_at": null,
+      "runner_id": null
+    },
+    {
+      "id": 187084,
+      "name": "publish-review-image: [operations]",
+      "status": "success",
+      "failure_reason": null,
+      "duration": 140.139836,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187084",
+      "started_at": "2026-10-17T14:09:04.462-07:00",
+      "finished_at": "2026-10-17T14:11:24.602-07:00",
+      "runner_id": 2458
+    },
+    {
+      "id": 187083,
+      "name": "publish-review-image: [collectors]",
+      "status": "waiting_for_resource",
+      "failure_reason": null,
+      "duration": null,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187083",
+      "started_at": null,
+      "finished_at": null,
+      "runner_id": null
+    },
+    {
+      "id": 187082,
+      "name": "publish-review-image: [sensor-notebook]",
+      "status": "success",
+      "failure_reason": null,
+      "duration": 122.288577,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187082",
+      "started_at": "2026-10-17T14:06:59.446-07:00",
+      "finished_at": "2026-10-17T14:09:01.735-07:00",
+      "runner_id": 2458
+    },
+    {
+      "id": 187081,
+      "name": "publish-review-image: [sensor]",
+      "status": "waiting_for_resource",
+      "failure_reason": null,
+      "duration": null,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187081",
+      "started_at": null,
+      "finished_at": null,
+      "runner_id": null
+    },
+    {
+      "id": 187080,
+      "name": "publish-review-image: [auth]",
+      "status": "success",
+      "failure_reason": null,
+      "duration": 159.5872,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187080",
+      "started_at": "2026-10-17T14:04:14.428-07:00",
+      "finished_at": "2026-10-17T14:06:54.015-07:00",
+      "runner_id": 2458
+    },
+    {
+      "id": 187079,
+      "name": "publish-review-image: [stt]",
+      "status": "waiting_for_resource",
+      "failure_reason": null,
+      "duration": null,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187079",
+      "started_at": null,
+      "finished_at": null,
+      "runner_id": null
+    },
+    {
+      "id": 187078,
+      "name": "publish-review-image: [api]",
+      "status": "waiting_for_resource",
+      "failure_reason": null,
+      "duration": null,
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/187078",
+      "started_at": null,
+      "finished_at": null,
+      "runner_id": null
+    }
+  ]
+}

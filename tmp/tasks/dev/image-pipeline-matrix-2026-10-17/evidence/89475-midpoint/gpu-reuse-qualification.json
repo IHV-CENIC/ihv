@@ -1,0 +1,10 @@
+{
+  "pipeline": 89475,
+  "ci_job_id": 187095,
+  "ci_status": "success",
+  "commit": "b30ce520f6cc2b5e546c501b1148fe31371ba196",
+  "receipt_status": "reused",
+  "same_qualified_gpu_input_digest": true,
+  "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-mcp-gpu@sha256:b6eb1b52b8f551e1604139f72ef9d1664bbaa41c305e22b2fd53c1dfbd5d0fd1",
+  "full_matrix_qualification": false
+}

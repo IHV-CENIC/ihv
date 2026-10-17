@@ -1,0 +1,255 @@
+{
+  "commit": "b30ce520f6cc2b5e546c501b1148fe31371ba196",
+  "images": {
+    "api": {
+      "name": "ihv-map-field-capture",
+      "builder": "k8s/build_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "FIELD_CAPTURE_COMPONENT",
+          "api"
+        ]
+      ]
+    },
+    "stt": {
+      "name": "ihv-map-field-capture-stt",
+      "builder": "k8s/build_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "FIELD_CAPTURE_COMPONENT",
+          "stt"
+        ]
+      ]
+    },
+    "auth": {
+      "name": "ihv-map-better-auth",
+      "builder": "k8s/build_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "FIELD_CAPTURE_COMPONENT",
+          "auth"
+        ]
+      ]
+    },
+    "sensor": {
+      "name": "ihv-map-sensor-ingestion",
+      "builder": "k8s/build_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "FIELD_CAPTURE_COMPONENT",
+          "sensor"
+        ]
+      ]
+    },
+    "sensor-notebook": {
+      "name": "ihv-sensor-jupyterhub",
+      "builder": "k8s/build_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "FIELD_CAPTURE_COMPONENT",
+          "sensor-notebook"
+        ]
+      ]
+    },
+    "collectors": {
+      "name": "ihv-environmental-collectors",
+      "builder": "k8s/build_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "FIELD_CAPTURE_COMPONENT",
+          "collectors"
+        ]
+      ]
+    },
+    "operations": {
+      "name": "ihv-operations",
+      "builder": "k8s/build_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "FIELD_CAPTURE_COMPONENT",
+          "operations"
+        ]
+      ]
+    },
+    "alert-audit-backup": {
+      "name": "ihv-alert-audit-backup",
+      "builder": "k8s/build_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "FIELD_CAPTURE_COMPONENT",
+          "alert-audit-backup"
+        ]
+      ]
+    },
+    "failure-runtime": {
+      "name": "ihv-failure-runtime",
+      "builder": "k8s/build_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "FIELD_CAPTURE_COMPONENT",
+          "failure-runtime"
+        ]
+      ]
+    },
+    "influx-runtime": {
+      "name": "ihv-influx-runtime",
+      "builder": "k8s/build_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "FIELD_CAPTURE_COMPONENT",
+          "influx-runtime"
+        ]
+      ]
+    },
+    "influx-restore": {
+      "name": "ihv-influx-restore",
+      "builder": "k8s/build_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "FIELD_CAPTURE_COMPONENT",
+          "influx-restore"
+        ]
+      ]
+    },
+    "postgres-tls": {
+      "name": "ihv-map-postgres-tls",
+      "builder": "k8s/build_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "FIELD_CAPTURE_COMPONENT",
+          "postgres-tls"
+        ]
+      ]
+    },
+    "cvat-postgres": {
+      "name": "ihv-cvat-postgres",
+      "builder": "k8s/build_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "FIELD_CAPTURE_COMPONENT",
+          "cvat-postgres"
+        ]
+      ]
+    },
+    "sensor-reconciliation": {
+      "name": "ihv-sensor-store-reconciliation",
+      "builder": "k8s/build_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "FIELD_CAPTURE_COMPONENT",
+          "sensor-reconciliation"
+        ]
+      ]
+    },
+    "dagster": {
+      "name": "ihv-map-dagster",
+      "builder": "ingestion/dagster/build_dagster_image_in_k8s.sh",
+      "environment": []
+    },
+    "frontend": {
+      "name": "ihv-map-frontend",
+      "builder": "map/scripts/build_frontend_image_in_k8s.sh",
+      "environment": []
+    },
+    "mcp": {
+      "name": "ihv-mcp",
+      "builder": "mcp/scripts/build_mcp_image_in_k8s.sh",
+      "environment": [
+        [
+          "DOCKERFILE",
+          "mcp/Dockerfile"
+        ]
+      ]
+    },
+    "mcp-gpu": {
+      "name": "ihv-mcp-gpu",
+      "builder": "mcp/scripts/build_mcp_image_in_k8s.sh",
+      "environment": [
+        [
+          "DOCKERFILE",
+          "mcp/Dockerfile.gpu"
+        ]
+      ]
+    },
+    "mcp-combined": {
+      "name": "ihv-mcp-combined",
+      "builder": "mcp/scripts/build_mcp_image_in_k8s.sh",
+      "environment": [
+        [
+          "DOCKERFILE",
+          "mcp/Dockerfile.combined"
+        ]
+      ]
+    },
+    "sorter": {
+      "name": "ihv-sort-unsorted",
+      "builder": "mcp/scripts/build_mcp_image_in_k8s.sh",
+      "environment": [
+        [
+          "DOCKERFILE",
+          "mcp/Dockerfile.sort-unsorted"
+        ]
+      ]
+    },
+    "publisher": {
+      "name": "ihv-image-archive-publisher",
+      "builder": "mcp/scripts/build_mcp_image_in_k8s.sh",
+      "environment": [
+        [
+          "DOCKERFILE",
+          "k8s/images/Dockerfile.image-archive-publisher"
+        ]
+      ]
+    },
+    "cvat-server": {
+      "name": "cvat-server-ihv",
+      "builder": "yolo/scripts/build_cvat_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "CVAT_COMPONENT",
+          "server"
+        ]
+      ]
+    },
+    "cvat-sam3": {
+      "name": "cvat-sam3-shim",
+      "builder": "yolo/scripts/build_cvat_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "CVAT_COMPONENT",
+          "sam3"
+        ]
+      ]
+    },
+    "cvat-yolo26": {
+      "name": "cvat-yolo26-shim",
+      "builder": "yolo/scripts/build_cvat_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "CVAT_COMPONENT",
+          "yolo26"
+        ]
+      ]
+    },
+    "cvat-gateway": {
+      "name": "cvat-serverless-gateway",
+      "builder": "yolo/scripts/build_cvat_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "CVAT_COMPONENT",
+          "gateway"
+        ]
+      ]
+    },
+    "cvat-semantic-launcher": {
+      "name": "cvat-semantic-launcher",
+      "builder": "yolo/scripts/build_cvat_runtime_image_in_k8s.sh",
+      "environment": [
+        [
+          "CVAT_COMPONENT",
+          "semantic-launcher"
+        ]
+      ]
+    }
+  }
+}

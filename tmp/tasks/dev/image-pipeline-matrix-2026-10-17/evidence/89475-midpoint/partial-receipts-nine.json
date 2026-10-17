@@ -1,0 +1,235 @@
+{
+  "pipeline": {
+    "id": 89475,
+    "status": "running",
+    "ref": "main",
+    "source": "push",
+    "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/pipelines/89475"
+  },
+  "commit": "b30ce520f6cc2b5e546c501b1148fe31371ba196",
+  "is_full_qualification": false,
+  "jobs": [
+    {
+      "image": "cvat-semantic-launcher",
+      "ci_job_id": 187103,
+      "ci_status": "success",
+      "receipt": {
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher:inputs-5ccc3e5c224f7acae84fa136efa784b3a32fdd2a5f4573ea33063c7aab329695",
+        "inputs_sha256": "5ccc3e5c224f7acae84fa136efa784b3a32fdd2a5f4573ea33063c7aab329695",
+        "status": "published",
+        "commit": "b30ce520f6cc2b5e546c501b1148fe31371ba196",
+        "native_job": {
+          "project_id": "6066",
+          "ci_job_id": "187103",
+          "namespace": "ihv-cenic",
+          "name": "ihv-review-6066-187103"
+        },
+        "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:273c0118cf9f6b994f42a1143a81a4f9c0180b67a48f778c32e45df50096ec75",
+        "native_job_uid": "c476be00-9bea-4153-8600-7914157ed8e1",
+        "native_job_status": {
+          "completionTime": "2026-10-17T21:40:05Z",
+          "conditions": [
+            {
+              "lastProbeTime": "2026-10-17T21:40:05Z",
+              "lastTransitionTime": "2026-10-17T21:40:05Z",
+              "message": "Reached expected number of succeeded pods",
+              "reason": "CompletionsReached",
+              "status": "True",
+              "type": "SuccessCriteriaMet"
+            },
+            {
+              "lastProbeTime": "2026-10-17T21:40:05Z",
+              "lastTransitionTime": "2026-10-17T21:40:05Z",
+              "message": "Reached expected number of succeeded pods",
+              "reason": "CompletionsReached",
+              "status": "True",
+              "type": "Complete"
+            }
+          ],
+          "ready": 0,
+          "startTime": "2026-10-17T21:32:02Z",
+          "succeeded": 1,
+          "terminating": 0,
+          "uncountedTerminatedPods": {}
+        },
+        "native_active_pods": [],
+        "native_job_state": "terminal"
+      },
+      "observed_job_uid": "c476be00-9bea-4153-8600-7914157ed8e1"
+    },
+    {
+      "image": "cvat-gateway",
+      "ci_job_id": 187102,
+      "ci_status": "success",
+      "receipt": {
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-serverless-gateway:inputs-49f6334cc3a4c56e46980692b175951bb07bbae2eae3a07f89591e78adb8f43e",
+        "inputs_sha256": "49f6334cc3a4c56e46980692b175951bb07bbae2eae3a07f89591e78adb8f43e",
+        "status": "published",
+        "commit": "b30ce520f6cc2b5e546c501b1148fe31371ba196",
+        "native_job": {
+          "project_id": "6066",
+          "ci_job_id": "187102",
+          "namespace": "ihv-cenic",
+          "name": "ihv-review-6066-187102"
+        },
+        "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-serverless-gateway@sha256:01be38a6d7b0b82fdda2321dab1cdf0c137aa5da828ad13d20808b590ba6bec8",
+        "native_job_uid": "da615a6c-03e1-43c8-9521-23eb19f0ad8b",
+        "native_job_status": {
+          "completionTime": "2026-10-17T21:29:02Z",
+          "conditions": [
+            {
+              "lastProbeTime": "2026-10-17T21:29:02Z",
+              "lastTransitionTime": "2026-10-17T21:29:02Z",
+              "message": "Reached expected number of succeeded pods",
+              "reason": "CompletionsReached",
+              "status": "True",
+              "type": "SuccessCriteriaMet"
+            },
+            {
+              "lastProbeTime": "2026-10-17T21:29:03Z",
+              "lastTransitionTime": "2026-10-17T21:29:03Z",
+              "message": "Reached expected number of succeeded pods",
+              "reason": "CompletionsReached",
+              "status": "True",
+              "type": "Complete"
+            }
+          ],
+          "ready": 0,
+          "startTime": "2026-10-17T21:28:00Z",
+          "succeeded": 1,
+          "terminating": 0,
+          "uncountedTerminatedPods": {}
+        },
+        "native_active_pods": [],
+        "native_job_state": "terminal"
+      },
+      "observed_job_uid": "da615a6c-03e1-43c8-9521-23eb19f0ad8b"
+    },
+    {
+      "image": "mcp-combined",
+      "ci_job_id": 187096,
+      "ci_status": "success",
+      "receipt": {
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-mcp-combined:inputs-40c6ccdc76ec6e6783873cd3b42b0b94b35ca7ae8f9d98cf58f71b2782a31841",
+        "inputs_sha256": "40c6ccdc76ec6e6783873cd3b42b0b94b35ca7ae8f9d98cf58f71b2782a31841",
+        "status": "published",
+        "commit": "b30ce520f6cc2b5e546c501b1148fe31371ba196",
+        "native_job": {
+          "project_id": "6066",
+          "ci_job_id": "187096",
+          "namespace": "ihv-cenic",
+          "name": "ihv-review-6066-187096"
+        },
+        "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-mcp-combined@sha256:6eb335b403f000c14d83d95348c5e34dce5d86325ff45b998752d3368661fcfa",
+        "native_job_uid": "2b8f1b54-1bd5-4e66-bd2c-89a58c01558a",
+        "native_job_status": {
+          "completionTime": "2026-10-17T21:24:30Z",
+          "conditions": [
+            {
+              "lastProbeTime": "2026-10-17T21:24:30Z",
+              "lastTransitionTime": "2026-10-17T21:24:30Z",
+              "message": "Reached expected number of succeeded pods",
+              "reason": "CompletionsReached",
+              "status": "True",
+              "type": "SuccessCriteriaMet"
+            },
+            {
+              "lastProbeTime": "2026-10-17T21:24:30Z",
+              "lastTransitionTime": "2026-10-17T21:24:30Z",
+              "message": "Reached expected number of succeeded pods",
+              "reason": "CompletionsReached",
+              "status": "True",
+              "type": "Complete"
+            }
+          ],
+          "ready": 0,
+          "startTime": "2026-10-17T21:20:14Z",
+          "succeeded": 1,
+          "terminating": 0,
+          "uncountedTerminatedPods": {}
+        },
+        "native_active_pods": [],
+        "native_job_state": "terminal"
+      },
+      "observed_job_uid": "2b8f1b54-1bd5-4e66-bd2c-89a58c01558a"
+    },
+    {
+      "image": "mcp-gpu",
+      "ci_job_id": 187095,
+      "ci_status": "success",
+      "receipt": {
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-mcp-gpu:inputs-9811e17bf802b11fbe372d02087a7f1ae304d63240bfc6b1f8a420644fb17032",
+        "inputs_sha256": "9811e17bf802b11fbe372d02087a7f1ae304d63240bfc6b1f8a420644fb17032",
+        "status": "reused",
+        "commit": "b30ce520f6cc2b5e546c501b1148fe31371ba196",
+        "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-mcp-gpu@sha256:b6eb1b52b8f551e1604139f72ef9d1664bbaa41c305e22b2fd53c1dfbd5d0fd1"
+      },
+      "observed_job_uid": null
+    },
+    {
+      "image": "frontend",
+      "ci_job_id": 187093,
+      "ci_status": "success",
+      "receipt": {
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-frontend:inputs-aeab7f163b3e048b1511c16ca95a95b079c025ddff2d01a197d6e476288d9582",
+        "inputs_sha256": "aeab7f163b3e048b1511c16ca95a95b079c025ddff2d01a197d6e476288d9582",
+        "status": "reused",
+        "commit": "b30ce520f6cc2b5e546c501b1148fe31371ba196",
+        "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-frontend@sha256:075bbeb46ffd9ce49fd546dc0370e20aa102b0bfb710dd279a2f98c3d861d497"
+      },
+      "observed_job_uid": null
+    },
+    {
+      "image": "failure-runtime",
+      "ci_job_id": 187086,
+      "ci_status": "success",
+      "receipt": {
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime:inputs-babc7d2c89c7bd3d78106ea995aab08ca1aec11ef0e62e29a05e65320d0dff0d",
+        "inputs_sha256": "babc7d2c89c7bd3d78106ea995aab08ca1aec11ef0e62e29a05e65320d0dff0d",
+        "status": "reused",
+        "commit": "b30ce520f6cc2b5e546c501b1148fe31371ba196",
+        "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:750d12f496dafa05ff4488b72cc4f2fcee0bc6a98ddd77f6af885cc7c657fe54"
+      },
+      "observed_job_uid": null
+    },
+    {
+      "image": "operations",
+      "ci_job_id": 187084,
+      "ci_status": "success",
+      "receipt": {
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations:inputs-757add0b443f77fe3d16efef262626344520ed96791ad81a4f2fd2c91e836b9a",
+        "inputs_sha256": "757add0b443f77fe3d16efef262626344520ed96791ad81a4f2fd2c91e836b9a",
+        "status": "reused",
+        "commit": "b30ce520f6cc2b5e546c501b1148fe31371ba196",
+        "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:104aa23ee93abd514f5c092babc2bf7e68280039989ae118de1645b1ba74d707"
+      },
+      "observed_job_uid": null
+    },
+    {
+      "image": "sensor-notebook",
+      "ci_job_id": 187082,
+      "ci_status": "success",
+      "receipt": {
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sensor-jupyterhub:inputs-630bcca291bd5e89f3bc363d79596a9fbd8a8f1e644b1c09247427b198ed8ee6",
+        "inputs_sha256": "630bcca291bd5e89f3bc363d79596a9fbd8a8f1e644b1c09247427b198ed8ee6",
+        "status": "reused",
+        "commit": "b30ce520f6cc2b5e546c501b1148fe31371ba196",
+        "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sensor-jupyterhub@sha256:8736b92bda122670a052b68c024e3e3577bbefaad070e2e4ca5820bc7f8f45f2"
+      },
+      "observed_job_uid": null
+    },
+    {
+      "image": "auth",
+      "ci_job_id": 187080,
+      "ci_status": "success",
+      "receipt": {
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth:inputs-fd1eaf469aa11f67c3794d646aa950676f055dbde4586bf2bd492d41ce0cfc69",
+        "inputs_sha256": "fd1eaf469aa11f67c3794d646aa950676f055dbde4586bf2bd492d41ce0cfc69",
+        "status": "reused",
+        "commit": "b30ce520f6cc2b5e546c501b1148fe31371ba196",
+        "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth@sha256:85f4f4854f18d6bedf6659a6edb5b7cbb00c7bdddcdbb42b35d794c9be9fe588"
+      },
+      "observed_job_uid": null
+    }
+  ]
+}
