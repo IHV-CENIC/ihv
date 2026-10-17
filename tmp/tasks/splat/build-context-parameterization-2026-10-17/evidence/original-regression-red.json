@@ -1,0 +1,8 @@
+{
+  "exit_code": 1,
+  "original_sources": [
+    "splat/scripts/upload_buildctx_from_archive.sh",
+    "splat/k8s/jobs/upload-buildctx.job.yaml"
+  ],
+  "isolated_copy": "/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/ihv-splat-upload-original-gynrppcy"
+}

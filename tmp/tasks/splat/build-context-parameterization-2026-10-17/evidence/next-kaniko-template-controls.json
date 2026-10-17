@@ -1,0 +1,14 @@
+[
+  {
+    "template": "splat/k8s/jobs/build-colmap-image.job.yaml",
+    "configured": "example.invalid/tenant/executor:qualification",
+    "actual": "gcr.io/kaniko-project/executor:v1.24.0-slim",
+    "override_applied": false
+  },
+  {
+    "template": "splat/k8s/jobs/build-train-image.job.yaml",
+    "configured": "example.invalid/tenant/executor:qualification",
+    "actual": "gcr.io/kaniko-project/executor:v1.24.0-slim",
+    "override_applied": false
+  }
+]

@@ -59,6 +59,10 @@ else
 fi
 load_scene_config
 load_storage_config
+if [[ -n "${BUILD_CONTEXT_CONFIG_PATH:-}" ]]; then
+	load_yaml_env "$BUILD_CONTEXT_CONFIG_PATH"
+fi
+load_yaml_env "${root}/configs/build_context.yaml"
 
 MODE="local"
 if [[ "${1:-}" == "--server" ]]; then

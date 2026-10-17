@@ -2,7 +2,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: upload-buildctx
+  name: __BUILD_CONTEXT_JOB_NAME__
 spec:
   backoffLimit: 0
   template:
@@ -10,14 +10,14 @@ spec:
       restartPolicy: Never
       containers:
         - name: upload
-          image: amazon/aws-cli:2.36.25
+          image: __BUILD_CONTEXT_UPLOAD_IMAGE__
           resources:
             requests:
-              cpu: "200m"
-              memory: "512Mi"
+              cpu: "__BUILD_CONTEXT_UPLOAD_CPU__"
+              memory: "__BUILD_CONTEXT_UPLOAD_MEMORY__"
             limits:
-              cpu: "200m"
-              memory: "512Mi"
+              cpu: "__BUILD_CONTEXT_UPLOAD_CPU__"
+              memory: "__BUILD_CONTEXT_UPLOAD_MEMORY__"
           envFrom:
             - secretRef:
                 name: __S3_SECRET_NAME__
@@ -26,6 +26,8 @@ spec:
               value: __S3_CONTEXT_BUCKET__
             - name: S3_CONTEXT_KEY
               value: __S3_CONTEXT_KEY__
+            - name: BUILD_CONTEXT_ARCHIVE_PATH
+              value: "__BUILD_CONTEXT_MOUNT_PATH__/__BUILD_CONTEXT_ARCHIVE_KEY__"
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
           command: ["sh", "-c"]
@@ -34,16 +36,16 @@ spec:
               set -eu;
               endpoint_args="";
               if [ -n "${S3_ENDPOINT_URL:-}" ]; then endpoint_args="--endpoint-url ${S3_ENDPOINT_URL}"; fi;
-              aws ${endpoint_args} s3 cp /context/context.tgz "s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}";
+              aws ${endpoint_args} s3 cp "${BUILD_CONTEXT_ARCHIVE_PATH}" "s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}";
               echo OK >&2
           volumeMounts:
             - name: context
-              mountPath: /context
+              mountPath: __BUILD_CONTEXT_MOUNT_PATH__
               readOnly: true
       volumes:
         - name: context
           configMap:
-            name: buildctx-latest
+            name: __BUILD_CONTEXT_CONFIGMAP_NAME__
             items:
-              - key: context.tgz
-                path: context.tgz
+              - key: __BUILD_CONTEXT_ARCHIVE_KEY__
+                path: __BUILD_CONTEXT_ARCHIVE_KEY__

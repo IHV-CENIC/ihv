@@ -1,0 +1,45 @@
+{
+  "sha256": "a17d0bf82c082e9c8f55d9e27c819b25c55620270110ca695b458fe145f762b2",
+  "selection": "Task baseline fc1379fe, owned working-tree changes plus three owned new files. No unrelated dirty files at baseline.",
+  "files": [
+    "TODO.md",
+    "splat/k8s/jobs/upload-buildctx.job.yaml",
+    "splat/scripts/README.md",
+    "splat/scripts/submit_scene.sh",
+    "splat/scripts/submit_scene_build_context.sh",
+    "splat/scripts/submit_scene_local_execution.sh",
+    "splat/scripts/submit_scene_rendering.sh",
+    "splat/scripts/upload_buildctx_from_archive.sh",
+    "tests/test_splat_buildctx_upload_scripts.py",
+    "tests/test_submit_scene_execution.py",
+    "tests/test_submit_scene_rendering.py",
+    "splat/configs/build_context.yaml",
+    "splat/configs/build_context_archive.yaml",
+    "tmp/tasks/splat/build-context-parameterization-2026-10-17/README.md"
+  ],
+  "source_hashes": {
+    "TODO.md": "982dae2f907ca87e371866050a82c4c2f84f6509615899f110650a611cfc00f8",
+    "splat/k8s/jobs/upload-buildctx.job.yaml": "4695a86b914f97c8adba1aa7e45118ce66e39aad185c77f99d9d046531b4fa9a",
+    "splat/scripts/README.md": "11e20077ba1d987e43f65b5067878b384ffc6d94cbe3f86f9a37156adfda12ff",
+    "splat/scripts/submit_scene.sh": "cfca24f1cd4c1005fc5989eb65fd214b46003502affe92de0f91c7dee4206598",
+    "splat/scripts/submit_scene_build_context.sh": "80fedece6591b1f9bd2e18c64f9b0e759f50aa1b3c9e62e768aca2fca4b32e29",
+    "splat/scripts/submit_scene_local_execution.sh": "ca697ccb436dd905a73339b50b4f055ad5a73336df6975c591d8d3a6215096c2",
+    "splat/scripts/submit_scene_rendering.sh": "e72925c1c7da450b84e156b479e22a702078e956d865da777574ec5ffa0fad65",
+    "splat/scripts/upload_buildctx_from_archive.sh": "8147ace0f4c48769c25a1aaf29fbdf814ef3b73673cacc767db147b3ed826332",
+    "tests/test_splat_buildctx_upload_scripts.py": "b63e4502cd33c2dd829433f2887f20962866d6e713657ebef4138e4a3e358235",
+    "tests/test_submit_scene_execution.py": "42c10782643d23d9900ea18e5c01296a696ff2d86f8e660e04c399882dd2ace0",
+    "tests/test_submit_scene_rendering.py": "c5044b853c3d1d8ae92c6b80ee1c348919ae79d4980e8beb03de7681a06fff2e",
+    "splat/configs/build_context.yaml": "7a0bf344ef4d50d052b6242c5a8b6faa7e88ba8a33bbfef96ca5dabed0ddda38",
+    "splat/configs/build_context_archive.yaml": "92850b44beb3193a3c644c5849bea72ad06be405877c65ab4cba5ea3d1b97555",
+    "tmp/tasks/splat/build-context-parameterization-2026-10-17/README.md": "fee1a1389d9b8d8d0c96aa19d79a41de758002eaf1bef8bb15fbbaf044450443"
+  },
+  "standards": {
+    "findings": 0,
+    "current_slice_blockers": 0
+  },
+  "intent": {
+    "findings": 0,
+    "current_slice_blockers": 0,
+    "broader_refactor_stays_open": true
+  }
+}

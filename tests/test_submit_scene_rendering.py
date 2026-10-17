@@ -7,6 +7,9 @@ import subprocess
 import textwrap
 from pathlib import Path
 
+import pytest
+import yaml
+
 from shell_script_test_support import write_executable
 
 
@@ -15,9 +18,12 @@ SUBMIT_SCENE = REPO_ROOT / "splat" / "scripts" / "submit_scene.sh"
 COLMAP_TEMPLATE = REPO_ROOT / "splat" / "k8s" / "jobs" / "colmap-sfm.job.yaml"
 TRAIN_TEMPLATE = REPO_ROOT / "splat" / "k8s" / "jobs" / "train-3dgs.job.yaml"
 RUNNER_TEMPLATE = REPO_ROOT / "splat" / "k8s" / "jobs" / "scene-runner.job.yaml"
+UPLOAD_TEMPLATE = REPO_ROOT / "splat/k8s/jobs/upload-buildctx.job.yaml"
 
 
-def render_submit_scene_templates(tmp_path: Path) -> tuple[str, str, str]:
+def render_submit_scene_templates(
+    tmp_path: Path, build_context_profile: Path | None = None
+) -> tuple[str, str, str]:
     """Render local and server submit_scene templates through the live shell helpers."""
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
@@ -46,6 +52,11 @@ def render_submit_scene_templates(tmp_path: Path) -> tuple[str, str, str]:
         render_scene_manifest_for_mode local "{TRAIN_TEMPLATE}" >"{train_output}"
         render_scene_manifest_for_mode local "{COLMAP_TEMPLATE}" >"{colmap_output}"
         render_scene_manifest_for_mode server "{RUNNER_TEMPLATE}" >"{runner_output}"
+        context_template="{UPLOAD_TEMPLATE}"
+        context_local="{tmp_path}/context-local.yaml"
+        context_server="{tmp_path}/context-server.yaml"
+        render_scene_manifest_for_mode local "$context_template" >"$context_local"
+        render_scene_manifest_for_mode server "$context_template" >"$context_server"
         """
     ).strip()
 
@@ -77,6 +88,9 @@ def render_submit_scene_templates(tmp_path: Path) -> tuple[str, str, str]:
             "KUBECTL_IMAGE": "bitnami/kubectl:1.31.0",
         }
     )
+
+    if build_context_profile is not None:
+        env["BUILD_CONTEXT_CONFIG_PATH"] = str(build_context_profile)
 
     proc = subprocess.run(
         ["/bin/bash", "--noprofile", "--norc", "-lc", command],
@@ -122,3 +136,41 @@ def test_submit_scene_rendering_keeps_local_and_server_placeholders_in_sync(
     assert 'value: "demo-ns"' in runner_output
     assert "__KUBECTL_IMAGE__" not in runner_output
     assert "__K8S_NAMESPACE__" not in runner_output
+
+
+@pytest.mark.parametrize("tenant", ["alpha", "beta"])
+def test_scene_context_upload_uses_profile_in_both_modes(tmp_path: Path, tenant: str) -> None:
+    """Render the same configured upload identity and resources for local and server paths."""
+    profile = tmp_path / "context-profile.yaml"
+    profile.write_text(
+        yaml.safe_dump(
+            {
+                "env": {
+                    "BUILD_CONTEXT_JOB_NAME": f"{tenant}-context",
+                    "BUILD_CONTEXT_CONFIGMAP_NAME": f"{tenant}-archive",
+                    "BUILD_CONTEXT_UPLOAD_IMAGE": f"example.invalid/{tenant}/upload:test",
+                    "BUILD_CONTEXT_UPLOAD_CPU": "100m",
+                    "BUILD_CONTEXT_UPLOAD_MEMORY": "128Mi",
+                    "BUILD_CONTEXT_MOUNT_PATH": "/staged",
+                    "BUILD_CONTEXT_ARCHIVE_KEY": "bundle.tgz",
+                }
+            }
+        )
+    )
+    render_submit_scene_templates(tmp_path, profile)
+    local = yaml.safe_load((tmp_path / "context-local.yaml").read_text())
+    server = yaml.safe_load((tmp_path / "context-server.yaml").read_text())
+    assert local == server
+    assert local["metadata"]["name"] == f"{tenant}-context"
+    assert "__" not in (tmp_path / "context-local.yaml").read_text()
+    pod = local["spec"]["template"]["spec"]
+    assert pod["volumes"][0]["configMap"]["name"] == f"{tenant}-archive"
+    container = pod["containers"][0]
+    assert container["image"] == f"example.invalid/{tenant}/upload:test"
+    assert container["resources"] == {
+        "requests": {"cpu": "100m", "memory": "128Mi"},
+        "limits": {"cpu": "100m", "memory": "128Mi"},
+    }
+    assert {item["name"]: item["value"] for item in container["env"]}[
+        "BUILD_CONTEXT_ARCHIVE_PATH"
+    ] == "/staged/bundle.tgz"

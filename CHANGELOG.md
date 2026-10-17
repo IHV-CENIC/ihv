@@ -2,6 +2,12 @@
 
 ## 2026-10-17
 
+- Parameterize Splat archive uploads and both scene upload modes through shared configuration.
+  Preserve legacy name overrides, stage ordering, resource guards, and scoped Job operations.
+  Verify two tenant profiles with native uploads and S3 checksum readback. Keep the broader
+  Splat refactor open. See the
+  [upload slice record](tmp/tasks/splat/build-context-parameterization-2026-10-17/README.md).
+
 - Activate the protected default-branch image pipeline for 26 native-builder images. Verify
   Operations publication, unchanged-image reuse, cancellation, and timeout cleanup. Retain
   receipts and failure history. Deploy no application image. See the

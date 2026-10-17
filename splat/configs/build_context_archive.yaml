@@ -1,0 +1,6 @@
+# Archive-uploader defaults. Scene submission keeps its own required storage selection.
+env:
+  K8S_NAMESPACE: ihv-cenic
+  S3_SECRET_NAME: s3-credentials
+  S3_CONTEXT_BUCKET: ihv-cenic
+  S3_CONTEXT_KEY: buildctx/splat-buildctx-latest.tgz

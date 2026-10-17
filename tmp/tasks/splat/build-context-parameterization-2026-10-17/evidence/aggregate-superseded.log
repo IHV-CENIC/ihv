@@ -1,0 +1,1509 @@
+direnv: loading ~/Downloads/ihv/.envrc
+/Applications/Xcode.app/Contents/Developer/usr/bin/make --no-print-directory format
+npm run format
+
+> format
+> prettier --write .
+
+.gitlab-ci.yml 16ms (unchanged)
+.hadolint.yaml 1ms (unchanged)
+.markdownlint.json 10ms (unchanged)
+.prettierrc.json 1ms (unchanged)
+.vscode/extensions.json 1ms (unchanged)
+.vscode/settings.json 3ms (unchanged)
+ACCESS.md 32ms (unchanged)
+ARCHITECTURE.md 8ms (unchanged)
+CHANGELOG.md 326ms (unchanged)
+coder/k8s/postgres.yaml 1ms (unchanged)
+coder/README.md 6ms (unchanged)
+coder/values-wildcard.yaml 1ms (unchanged)
+coder/values.yaml 1ms (unchanged)
+common/README.md 6ms (unchanged)
+dev/_vendor/asd_ste100/README.md 2ms (unchanged)
+dev/README.md 8ms (unchanged)
+dev/regressions/frontend/verify_account_copy.cjs 11ms (unchanged)
+dev/regressions/frontend/verify_dataset_updates.cjs 7ms (unchanged)
+dev/regressions/frontend/verify_ui_records.cjs 3ms (unchanged)
+dev/regressions/README.md 2ms (unchanged)
+GIS/_archive/Field Capture Schedule.md 15ms (unchanged)
+GIS/field_capture/drone_schedule_inputs.json 6ms (unchanged)
+GIS/field_capture/metadata_dumps/VID_20260107_120100_00_022.ffprobe.json 2ms (unchanged)
+GIS/field_capture/metadata_dumps/VID_20260107_120100_00_023.ffprobe.json 1ms (unchanged)
+GIS/field_capture/README.md 3ms (unchanged)
+GIS/GATEWAY_SITING.md 3ms (unchanged)
+GIS/README.md 16ms (unchanged)
+GIS/ugcs-export-2026-06-24-boundaries/manifest.json 1ms (unchanged)
+GIS/ugcs-export-2026-06-24-boundaries/route-summary-manifest.json 1ms (unchanged)
+ingestion/boundary_aliases.json 0ms (unchanged)
+ingestion/capture_coverage_policy.json 0ms (unchanged)
+ingestion/dagster/diagnostics/README.md 3ms (unchanged)
+ingestion/dagster/k8s/dagster-data-v6-migrate.yaml 3ms (unchanged)
+ingestion/dagster/k8s/dagster-pvc-webdav.yaml 4ms (unchanged)
+ingestion/dagster/k8s/dagster-restart.yaml 5ms (unchanged)
+ingestion/dagster/k8s/dagster-run-pod-health.yaml 6ms (unchanged)
+ingestion/dagster/k8s/dagster-webdav-restart.yaml 3ms (unchanged)
+ingestion/dagster/k8s/dagster.yaml 12ms (unchanged)
+ingestion/dagster/README.md 4ms (unchanged)
+ingestion/README.md 7ms (unchanged)
+ingestion/reviewed_capture_scans.json 5ms (unchanged)
+ingestion/sensors/k8s/sensor-ingestion.yaml 6ms (unchanged)
+ingestion/sensors/k8s/sensor-schema-migration.yaml 2ms (unchanged)
+ingestion/sorter/ihv-sort-unsorted-nightly.logging.patch.yaml 2ms (unchanged)
+ingestion/sorter/README.md 18ms (unchanged)
+k8s/ci/README.md 6ms (unchanged)
+k8s/ci/runner-rbac.yaml 3ms (unchanged)
+k8s/ci/runner-registration.json 0ms (unchanged)
+k8s/ci/runner-values.yaml 1ms (unchanged)
+k8s/config/cluster-node-exclusions.json 4ms (unchanged)
+k8s/config/README.md 5ms (unchanged)
+k8s/dev/debug_skopeo_inspect.yaml 1ms (unchanged)
+k8s/diagnostics/README.md 3ms (unchanged)
+k8s/FAILURE_LOGGING_IMPLEMENTATION.md 19ms (unchanged)
+k8s/monitoring/alert-audit-api.yaml 5ms (unchanged)
+k8s/monitoring/alert-audit-backup.yaml 10ms (unchanged)
+k8s/monitoring/alert-audit-connection.yaml 1ms (unchanged)
+k8s/monitoring/alert-audit-failover.md 9ms (unchanged)
+k8s/monitoring/alert-audit-monitoring.yaml 3ms (unchanged)
+k8s/monitoring/alert-audit-postgres-east.yaml 2ms (unchanged)
+k8s/monitoring/alert-audit-postgres.yaml 2ms (unchanged)
+k8s/monitoring/alert-audit-public.yaml 1ms (unchanged)
+k8s/monitoring/alert-audit-schema.yaml 2ms (unchanged)
+k8s/monitoring/chirpstack-archive-backup-deadman.yaml 3ms (unchanged)
+k8s/monitoring/chirpstack-archive-deadman.yaml 3ms (unchanged)
+k8s/monitoring/cluster-node-review.yaml 2ms (unchanged)
+k8s/monitoring/ihv-cronjob-alerts.yaml 2ms (unchanged)
+k8s/monitoring/incidents/2026-09-09-memory-deadman.md 4ms (unchanged)
+k8s/monitoring/incidents/2026-09-09-resource-sizing.md 5ms (unchanged)
+k8s/monitoring/incidents/2026-09-10-alert-causes.md 7ms (unchanged)
+k8s/monitoring/incidents/2026-09-10-namespace-cleanup.md 4ms (unchanged)
+k8s/monitoring/incidents/2026-09-10-platform-followup.md 10ms (unchanged)
+k8s/monitoring/incidents/2026-09-11-alert-recovery.md 6ms (unchanged)
+k8s/monitoring/incidents/2026-09-12-alert-investigation.md 10ms (unchanged)
+k8s/monitoring/incidents/2026-09-13-alert-investigation.md 3ms (unchanged)
+k8s/monitoring/incidents/2026-09-14-alert-investigation.md 5ms (unchanged)
+k8s/monitoring/incidents/2026-09-15-health-and-alert-reconciliation.md 6ms (unchanged)
+k8s/monitoring/incidents/2026-09-16-health-and-alert-review.md 12ms (unchanged)
+k8s/monitoring/incidents/2026-09-16-node-review-evidence.md 6ms (unchanged)
+k8s/monitoring/incidents/2026-09-17-archive-delivery-backlog.md 3ms (unchanged)
+k8s/monitoring/incidents/2026-09-17-influx-standby-reconcile.md 2ms (unchanged)
+k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md 12ms (unchanged)
+k8s/monitoring/incidents/2026-09-17-node-qualification.md 9ms (unchanged)
+k8s/monitoring/incidents/2026-09-17-request-floor-audit.md 18ms (unchanged)
+k8s/monitoring/incidents/2026-09-17-west-node-interruption.md 6ms (unchanged)
+k8s/monitoring/incidents/2026-09-28-archive-health-recurrence.md 7ms (unchanged)
+k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md 70ms (unchanged)
+k8s/monitoring/incidents/2026-09-28-patternlab-start-errors.md 4ms (unchanged)
+k8s/monitoring/incidents/2026-09-29-influx-snapshot-mount.md 3ms (unchanged)
+k8s/monitoring/incidents/2026-09-30-sam3-node-exclusions.md 1ms (unchanged)
+k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md 26ms (unchanged)
+k8s/monitoring/incidents/2026-10-02-media-worker-recovery.md 7ms (unchanged)
+k8s/monitoring/incidents/2026-10-02-odm-backup-recovery.md 3ms (unchanged)
+k8s/monitoring/incidents/2026-10-02-pacific-cephfs-read.md 4ms (unchanged)
+k8s/monitoring/incidents/2026-10-02-studio-packet-replay.md 7ms (unchanged)
+k8s/monitoring/incidents/2026-10-02-system-health-audit.md 8ms (unchanged)
+k8s/monitoring/incidents/2026-10-02-west-service-recovery.md 7ms (unchanged)
+k8s/monitoring/incidents/2026-10-03-alert-audit-recovery.md 21ms (unchanged)
+k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md 5ms (unchanged)
+k8s/monitoring/incidents/2026-10-04-completed-suspended-cleanup.md 5ms (unchanged)
+k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md 11ms (unchanged)
+k8s/monitoring/incidents/2026-10-04-nightly-job-recovery.md 4ms (unchanged)
+k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md 5ms (unchanged)
+k8s/monitoring/incidents/2026-10-04-pod-job-triage.md 18ms (unchanged)
+k8s/monitoring/incidents/2026-10-04-qdrant-mcp-recovery.md 6ms (unchanged)
+k8s/monitoring/incidents/2026-10-04-remaining-pods.md 6ms (unchanged)
+k8s/monitoring/incidents/2026-10-05-laccd-monitoring-placement.md 3ms (unchanged)
+k8s/monitoring/incidents/2026-10-05-native-replica-reseed.md 4ms (unchanged)
+k8s/monitoring/incidents/2026-10-05-node-review.md 5ms (unchanged)
+k8s/monitoring/incidents/2026-10-05-purpleair-node-review.md 4ms (unchanged)
+k8s/monitoring/incidents/2026-10-05-shore-backup-review.md 4ms (unchanged)
+k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md 4ms (unchanged)
+k8s/monitoring/incidents/2026-10-06-flux-reader-release.md 4ms (unchanged)
+k8s/monitoring/incidents/2026-10-06-purpleair-dns-diagnosis.md 3ms (unchanged)
+k8s/monitoring/incidents/2026-10-06-purpleair-startup-failure.md 3ms (unchanged)
+k8s/monitoring/incidents/2026-10-07-application-field-monitoring.md 8ms (unchanged)
+k8s/monitoring/incidents/2026-10-07-notebook-hub-response.md 2ms (unchanged)
+k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md 8ms (unchanged)
+k8s/monitoring/influx-public-api.yaml 1ms (unchanged)
+k8s/monitoring/MONITOR_COVERAGE.md 16ms (unchanged)
+k8s/monitoring/patches/kube-container-waiting.rules.yaml 1ms (unchanged)
+k8s/monitoring/pod-resource-alerts.yaml 2ms (unchanged)
+k8s/monitoring/prometheus-email-bridge.yaml 4ms (unchanged)
+k8s/monitoring/README.md 21ms (unchanged)
+k8s/monitoring/thingsboard-influxdb-alerts.yaml 4ms (unchanged)
+k8s/rbac/dashboard-access.yaml 1ms (unchanged)
+k8s/rbac/ihv-cenic-admin-binding.yaml 0ms (unchanged)
+k8s/rbac/nerfstudio-notebook-access.yaml 1ms (unchanged)
+k8s/README.md 9ms (unchanged)
+k8s/upload_buildctx_latest.yaml 1ms (unchanged)
+map/ARCHITECTURE.md 42ms (unchanged)
+map/ASSET_SOURCES.md 11ms (unchanged)
+map/better_auth/package-lock.json 2ms (unchanged)
+map/better_auth/package.json 0ms (unchanged)
+map/better_auth/src/account_issuer_migration.js 1ms (unchanged)
+map/better_auth/src/auth.js 2ms (unchanged)
+map/better_auth/src/config.js 2ms (unchanged)
+map/better_auth/src/email_url.js 1ms (unchanged)
+map/better_auth/src/email.js 1ms (unchanged)
+map/better_auth/src/migrate.js 0ms (unchanged)
+map/better_auth/src/oauth_callback.js 1ms (unchanged)
+map/better_auth/src/server.js 1ms (unchanged)
+map/better_auth/test/account_issuer_migration.test.js 1ms (unchanged)
+map/better_auth/test/email_url.test.js 1ms (unchanged)
+map/better_auth/test/oauth_callback.test.js 1ms (unchanged)
+map/CLASSIFICATION.md 8ms (unchanged)
+map/docker-compose.yml 2ms (unchanged)
+map/EXTRACTION.md 21ms (unchanged)
+map/fixtures/datasets/derived_rgb_20260601_orthomosaic.json 1ms (unchanged)
+map/fixtures/datasets/drone_multispectral_p_20260318.json 0ms (unchanged)
+map/fixtures/datasets/drone_rgb_p_20260318.json 0ms (unchanged)
+map/fixtures/datasets/i360_h4_20260107.json 0ms (unchanged)
+map/fixtures/datasets/needs_review_unknown_block.json 0ms (unchanged)
+map/fixtures/datasets/sensor_b_north_202604.json 0ms (unchanged)
+map/flight_plans/july24-f-recovery-aoi.geojson 0ms (unchanged)
+map/frontend/components.json 0ms (unchanged)
+map/frontend/index.html 9ms (unchanged)
+map/frontend/package-lock.json 13ms (unchanged)
+map/frontend/package.json 0ms (unchanged)
+map/frontend/public/boundaries.geojson 19ms (unchanged)
+map/frontend/public/sensors.geojson 3ms (unchanged)
+map/frontend/public/sources/gallery.js 3ms (unchanged)
+map/frontend/public/sources/index.html 15ms (unchanged)
+map/frontend/src/authClient.ts 14ms (unchanged)
+map/frontend/src/catalog/mapCatalogRecords.ts 12ms (unchanged)
+map/frontend/src/catalog/mapCatalogRequests.ts 4ms (unchanged)
+map/frontend/src/components/ActiveLayerStack.tsx 9ms (unchanged)
+map/frontend/src/components/BoundaryControls.tsx 7ms (unchanged)
+map/frontend/src/components/DatasetSelectionList.tsx 7ms (unchanged)
+map/frontend/src/components/FeatureSelectionActions.tsx 1ms (unchanged)
+map/frontend/src/components/FieldCaptureAccountCard.tsx 5ms (unchanged)
+map/frontend/src/components/FieldCaptureSubmissionForm.tsx 5ms (unchanged)
+map/frontend/src/components/GpsCoordinatePicker.tsx 6ms (unchanged)
+map/frontend/src/components/ImageryControls.tsx 5ms (unchanged)
+map/frontend/src/components/MapControlPanel.tsx 2ms (unchanged)
+map/frontend/src/components/MapOverlayCard.tsx 5ms (unchanged)
+map/frontend/src/components/ScoutModeControls.tsx 2ms (unchanged)
+map/frontend/src/components/ScoutPublicMapControls.tsx 3ms (unchanged)
+map/frontend/src/components/ScoutRecordBrowser.tsx 4ms (unchanged)
+map/frontend/src/components/ScoutRecordRevisionControls.tsx 8ms (unchanged)
+map/frontend/src/components/ScoutRecordsPanel.tsx 3ms (unchanged)
+map/frontend/src/components/ScoutRouteContext.tsx 3ms (unchanged)
+map/frontend/src/components/SensorControls.tsx 10ms (unchanged)
+map/frontend/src/components/TimelineControl.tsx 4ms (unchanged)
+map/frontend/src/components/ui/accordion.tsx 2ms (unchanged)
+map/frontend/src/components/ui/button-group.tsx 2ms (unchanged)
+map/frontend/src/components/ui/button.tsx 1ms (unchanged)
+map/frontend/src/components/ui/card.tsx 1ms (unchanged)
+map/frontend/src/components/ui/checkbox.tsx 1ms (unchanged)
+map/frontend/src/components/ui/collapsible.tsx 1ms (unchanged)
+map/frontend/src/components/ui/label.tsx 1ms (unchanged)
+map/frontend/src/components/ui/separator.tsx 1ms (unchanged)
+map/frontend/src/components/ui/switch.tsx 1ms (unchanged)
+map/frontend/src/components/ui/tooltip.tsx 1ms (unchanged)
+map/frontend/src/components/VegetationIndexHelpDialog.tsx 2ms (unchanged)
+map/frontend/src/components/WorkspaceSection.tsx 1ms (unchanged)
+map/frontend/src/fieldCaptureCaptureApi.ts 2ms (unchanged)
+map/frontend/src/fieldCaptureContracts.ts 2ms (unchanged)
+map/frontend/src/fieldCaptureScoutApi.ts 3ms (unchanged)
+map/frontend/src/fieldCaptureTransport.ts 2ms (unchanged)
+map/frontend/src/FieldCaptureWorkspace.tsx 5ms (unchanged)
+map/frontend/src/hooks/useActiveLayerDisplay.ts 2ms (unchanged)
+map/frontend/src/hooks/useFieldCaptureAccount.ts 3ms (unchanged)
+map/frontend/src/hooks/useFieldCaptureLocation.ts 1ms (unchanged)
+map/frontend/src/hooks/useFieldCaptureSubmission.ts 2ms (unchanged)
+map/frontend/src/hooks/useFieldCaptureUploads.ts 2ms (unchanged)
+map/frontend/src/hooks/useInitialMapFit.ts 2ms (unchanged)
+map/frontend/src/hooks/useMapAppState.ts 3ms (unchanged)
+map/frontend/src/hooks/useMapCatalogData.ts 3ms (unchanged)
+map/frontend/src/hooks/useMapCatalogLayerSync.ts 2ms (unchanged)
+map/frontend/src/hooks/useMapReferenceLayerSync.ts 3ms (unchanged)
+map/frontend/src/hooks/useMapRuntime.ts 2ms (unchanged)
+map/frontend/src/hooks/useMapVegetationScaleControl.ts 3ms (unchanged)
+map/frontend/src/hooks/useScoutMediaRecording.ts 4ms (unchanged)
+map/frontend/src/hooks/useScoutMode.ts 3ms (unchanged)
+map/frontend/src/hooks/useScoutPrivateRecords.ts 4ms (unchanged)
+map/frontend/src/hooks/useScoutPublicMapLayer.ts 4ms (unchanged)
+map/frontend/src/hooks/useScoutPublicRecords.ts 4ms (unchanged)
+map/frontend/src/lib/utils.ts 1ms (unchanged)
+map/frontend/src/main.tsx 1ms (unchanged)
+map/frontend/src/MapApp.tsx 5ms (unchanged)
+map/frontend/src/mapBasemap.ts 1ms (unchanged)
+map/frontend/src/mapBoundaryGeometry.ts 2ms (unchanged)
+map/frontend/src/mapBoundaryPresentation.ts 3ms (unchanged)
+map/frontend/src/mapCatalogRaster.ts 1ms (unchanged)
+map/frontend/src/mapDatasetBrowsing.ts 4ms (unchanged)
+map/frontend/src/mapDatasetMetadata.ts 8ms (unchanged)
+map/frontend/src/mapDatasetOrdering.ts 1ms (unchanged)
+map/frontend/src/mapFeatureSources.ts 1ms (unchanged)
+map/frontend/src/mapFeatureState.ts 1ms (unchanged)
+map/frontend/src/mapPublicSources.ts 0ms (unchanged)
+map/frontend/src/mapRasterRendering.ts 2ms (unchanged)
+map/frontend/src/mapReferenceLayers.ts 3ms (unchanged)
+map/frontend/src/mapScoutLayers.ts 1ms (unchanged)
+map/frontend/src/mapSensorPresentation.ts 1ms (unchanged)
+map/frontend/src/mapUgcsLabels.ts 6ms (unchanged)
+map/frontend/src/scoutRecordPresentation.ts 1ms (unchanged)
+map/frontend/src/styles.css 1ms (unchanged)
+map/frontend/src/styles/app-shell.css 5ms (unchanged)
+map/frontend/src/styles/auth.css 4ms (unchanged)
+map/frontend/src/styles/base.css 3ms (unchanged)
+map/frontend/src/styles/capture.css 6ms (unchanged)
+map/frontend/src/styles/control-panel.css 13ms (unchanged)
+map/frontend/src/styles/map-surface.css 7ms (unchanged)
+map/frontend/src/styles/responsive.css 2ms (unchanged)
+map/frontend/src/styles/scout.css 5ms (unchanged)
+map/frontend/src/styles/theme.css 3ms (unchanged)
+map/frontend/src/styles/timeline.css 4ms (unchanged)
+map/frontend/src/types.ts 2ms (unchanged)
+map/frontend/src/uiStateSchema.ts 4ms (unchanged)
+map/frontend/src/uiStateSnapshot.ts 3ms (unchanged)
+map/frontend/src/uiStateStorage.ts 1ms (unchanged)
+map/frontend/src/vite-env.d.ts 1ms (unchanged)
+map/frontend/tsconfig.json 0ms (unchanged)
+map/frontend/vite.config.ts 4ms (unchanged)
+map/k8s/better-auth.yaml 3ms (unchanged)
+map/k8s/direct-odm-resize-rbac.yaml 1ms (unchanged)
+map/k8s/direct-odm-scratch.yaml 1ms (unchanged)
+map/k8s/field-capture-public-readonly.yaml 3ms (unchanged)
+map/k8s/field-capture-schema-migration.yaml 2ms (unchanged)
+map/k8s/field-capture-stt.yaml 4ms (unchanged)
+map/k8s/field-capture.yaml 2ms (unchanged)
+map/k8s/map-frontend.yaml 2ms (unchanged)
+map/k8s/map-gis-import-pod.yaml 1ms (unchanged)
+map/k8s/nodeodm.yaml 2ms (unchanged)
+map/k8s/postgis-pgstac.yaml 8ms (unchanged)
+map/k8s/postgis-readonly-roles.job.yaml 3ms (unchanged)
+map/k8s/postgis-regional-alerts.yaml 2ms (unchanged)
+map/k8s/postgis-regional-auth.yaml 0ms (unchanged)
+map/k8s/postgis-regional-certificates.yaml 1ms (unchanged)
+map/k8s/postgis-regional-monitoring.yaml 1ms (unchanged)
+map/k8s/postgis-regional-recovery-20261012.yaml 8ms (unchanged)
+map/k8s/postgis-regional-replicas.yaml 5ms (unchanged)
+map/k8s/postgis-regional-server-certificates.yaml 1ms (unchanged)
+map/k8s/postgis-restart.yaml 2ms (unchanged)
+map/k8s/postgis-source-monitoring.yaml 1ms (unchanged)
+map/k8s/postgis-tls-health.yaml 2ms (unchanged)
+map/k8s/postgis-west-client-quarantine.yaml 0ms (unchanged)
+map/k8s/postgis-west-recovery-20261002.yaml 3ms (unchanged)
+map/k8s/postgis-west-replica.yaml 3ms (unchanged)
+map/k8s/postgis-writer-guard.yaml 0ms (unchanged)
+map/k8s/scaleodm-direct-odm-ca-202602081133.yaml 2ms (unchanged)
+map/k8s/scaleodm-direct-odm-f-202607031233.yaml 2ms (unchanged)
+map/k8s/scaleodm-direct-odm-job.yaml 2ms (unchanged)
+map/k8s/scaleodm-fullres-cog-ca-202602081133.yaml 1ms (unchanged)
+map/k8s/scaleodm-fullres-cog-f-202607031233.yaml 2ms (unchanged)
+map/k8s/scaleodm-fullres-cog-job.yaml 1ms (unchanged)
+map/k8s/scaleodm-values.ihv-cenic.yaml 1ms (unchanged)
+map/k8s/scaleodm-values.scaleodm-existing-argo.yaml 0ms (unchanged)
+map/k8s/scaleodm-workflowtaskresults-rbac.yaml 1ms (unchanged)
+map/k8s/stac-api-restart.yaml 2ms (unchanged)
+map/k8s/titiler.yaml 2ms (unchanged)
+map/MAP.md 33ms (unchanged)
+map/ODM_QUALITY.md 25ms (unchanged)
+map/QGIS.md 8ms (unchanged)
+map/README.md 110ms (unchanged)
+map/SCALEODM.md 7ms (unchanged)
+map/SCHEMA.md 20ms (unchanged)
+map/SORTING.md 33ms (unchanged)
+map/TODO.md 39ms (unchanged)
+map/WEBAPP.md 12ms (unchanged)
+mcp/IHV Background Research Overview.md 33ms (unchanged)
+mcp/k8s/build-mcp-image.kaniko.job.yaml 3ms (unchanged)
+mcp/k8s/ingress.yaml 1ms (unchanged)
+mcp/k8s/mcp-gpu.yaml 6ms (unchanged)
+mcp/k8s/qdrant.yaml 5ms (unchanged)
+mcp/k8s/reference-ingest-cronjob.yaml 3ms (unchanged)
+mcp/k8s/sort-unsorted-cronjob.yaml 3ms (unchanged)
+mcp/k8s/sort-unsorted-job.yaml 2ms (unchanged)
+mcp/README.md 21ms (unchanged)
+metadata/glasses/README.md 0ms (unchanged)
+metadata/README.md 2ms (unchanged)
+notebooks/config.yaml 7ms (unchanged)
+notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml 2ms (unchanged)
+notebooks/k8s/build-sam3-jupyterhub.job.yaml 2ms (unchanged)
+notebooks/k8s/build-yolo-jupyterhub.job.yaml 2ms (unchanged)
+notebooks/k8s/check-nerfstudio-jupyterhub-env.pod.yaml 1ms (unchanged)
+notebooks/k8s/check-sam3-jupyterhub-env.pod.yaml 1ms (unchanged)
+notebooks/k8s/check-yolo-jupyterhub-env.pod.yaml 1ms (unchanged)
+notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml 3ms (unchanged)
+notebooks/k8s/failure-log-validation-restart.job.yaml 2ms (unchanged)
+notebooks/k8s/failure-log-validation.rbac.yaml 1ms (unchanged)
+notebooks/k8s/jhub-hub-restart.yaml 2ms (unchanged)
+notebooks/k8s/jhub-proxy-restart.yaml 2ms (unchanged)
+notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml 6ms (unchanged)
+notebooks/k8s/README.failure-logging.md 15ms (unchanged)
+notebooks/notebook-cephfs-pvc.yaml 0ms (unchanged)
+notebooks/pvc_stage/README.md 1ms (unchanged)
+notebooks/README.md 22ms (unchanged)
+notebooks/sensor-notebooks/README.md 6ms (unchanged)
+package-lock.json 2ms (unchanged)
+package.json 0ms (unchanged)
+pyrightconfig.json 0ms (unchanged)
+README.md 12ms (unchanged)
+sage/ihv_chirpstack_forwarder/job.yaml 1ms (unchanged)
+sage/ihv_chirpstack_forwarder/README.md 4ms (unchanged)
+sage/ihv_chirpstack_forwarder/sage.yaml 0ms (unchanged)
+SECURITY.md 6ms (unchanged)
+security/operations/credential_containment/README.md 3ms (unchanged)
+sensors/CHIRPSTACK.md 57ms (unchanged)
+sensors/chirpstack/adr_plugins/default_dr2_cap.js 2ms (unchanged)
+sensors/chirpstack/k8s/reconciliation-rbac.yaml 1ms (unchanged)
+sensors/chirpstack/k8s/sensor-history-backfill.job.yaml 1ms (unchanged)
+sensors/chirpstack/k8s/sensor-store-reconciliation.job.yaml 2ms (unchanged)
+sensors/chirpstack/k8s/sync-thingsboard-postgres-secret.job.yaml 1ms (unchanged)
+sensors/chirpstack/local_archive/docker-compose.local-archive.yml 1ms (unchanged)
+sensors/chirpstack/server-patches/README.md 2ms (unchanged)
+sensors/dashboard/DASHBOARD.md 10ms (unchanged)
+sensors/dashboard/README.md 89ms (unchanged)
+sensors/dashboard/thingsboard/block_growing_degree_days.json 24ms (unchanged)
+sensors/dashboard/thingsboard/co2_by_block.json 11ms (unchanged)
+sensors/dashboard/thingsboard/device_health.json 78ms (unchanged)
+sensors/dashboard/thingsboard/growing_degree_days.json 7ms (unchanged)
+sensors/dashboard/thingsboard/matric_sensors_by_block.json 8ms (unchanged)
+sensors/dashboard/thingsboard/purpleair.json 16ms (unchanged)
+sensors/dashboard/thingsboard/soil_sensors_by_block_slope.json 28ms (unchanged)
+sensors/dashboard/thingsboard/soil_sensors_by_block.json 29ms (unchanged)
+sensors/dashboard/thingsboard/soil_sensors_live.json 21ms (unchanged)
+sensors/dashboard/thingsboard/weather_station.json 19ms (unchanged)
+sensors/device_block_map.json 7ms (unchanged)
+sensors/diagnostics/packet_defects/README.md 1ms (unchanged)
+sensors/diagnostics/packet_permanent/README.md 2ms (unchanged)
+sensors/dragino-gateway/README.md 3ms (unchanged)
+sensors/dragino-gateway/SOLAR-POWER-CALCULATIONS.md 17ms (unchanged)
+sensors/FIRMWARE.md 27ms (unchanged)
+sensors/influxdb/engine/README.md 8ms (unchanged)
+sensors/influxdb/full-backup.yaml 3ms (unchanged)
+sensors/influxdb/influx-read-proxy-west.patch.yaml 1ms (unchanged)
+sensors/influxdb/influx-read-proxy.configmap.yaml 0ms (unchanged)
+sensors/influxdb/influxdb-metadata-snapshot-patch.yaml 1ms (unchanged)
+sensors/influxdb/influxdb-primary-resource-patch.yaml 1ms (unchanged)
+sensors/influxdb/influxdb-standby-reconcile-patch.yaml 0ms (unchanged)
+sensors/influxdb/influxdb-standby-resource-patch.yaml 1ms (unchanged)
+sensors/influxdb/influxdb-timescaledb-bridge-patch.yaml 0ms (unchanged)
+sensors/influxdb/influxdb-watchdog-patch.yaml 0ms (unchanged)
+sensors/influxdb/k8s/engine-upgrade.patch.yaml 0ms (unchanged)
+sensors/influxdb/public_api/deployment.yaml 3ms (unchanged)
+sensors/influxdb/public_api/README.md 8ms (unchanged)
+sensors/influxdb/README.md 1ms (unchanged)
+sensors/influxdb/runtime/influxdb-metadata-snapshot-central.yaml 1ms (unchanged)
+sensors/influxdb/runtime/influxdb-metadata-snapshot.yaml 1ms (unchanged)
+sensors/influxdb/runtime/influxdb-restore-drill-central.yaml 1ms (unchanged)
+sensors/influxdb/runtime/influxdb-restore-drill.yaml 1ms (unchanged)
+sensors/influxdb/runtime/influxdb-snapshot-check-central.yaml 1ms (unchanged)
+sensors/influxdb/runtime/influxdb-snapshot-check-west.yaml 1ms (unchanged)
+sensors/influxdb/runtime/influxdb-standby-reconcile.yaml 1ms (unchanged)
+sensors/influxdb/runtime/influxdb-timescaledb-bridge.yaml 1ms (unchanged)
+sensors/influxdb/runtime/influxdb-watchdog.yaml 1ms (unchanged)
+sensors/influxdb/runtime/README.md 39ms (unchanged)
+sensors/influxdb/runtime/remove-bridge-code-mount.patch.yaml 0ms (unchanged)
+sensors/influxdb/runtime/timescaledb-alerts.yaml 2ms (unchanged)
+sensors/influxdb/runtime/timescaledb-certificates.yaml 1ms (unchanged)
+sensors/influxdb/runtime/timescaledb-east.yaml 1ms (unchanged)
+sensors/influxdb/runtime/timescaledb-monitoring.yaml 1ms (unchanged)
+sensors/influxdb/runtime/timescaledb-pacific.yaml 1ms (unchanged)
+sensors/influxdb/runtime/timescaledb-patroni-tls-startup.yaml 0ms (unchanged)
+sensors/influxdb/runtime/timescaledb-readiness.patch.yaml 1ms (unchanged)
+sensors/influxdb/runtime/timescaledb-ready-service.yaml 0ms (unchanged)
+sensors/influxdb/runtime/timescaledb-replication-source.patch.yaml 0ms (unchanged)
+sensors/influxdb/runtime/timescaledb-resources.patch.yaml 0ms (unchanged)
+sensors/influxdb/runtime/timescaledb-west.patch.yaml 0ms (unchanged)
+sensors/purpleair/k8s/purpleair-sync.yaml 1ms (unchanged)
+sensors/purpleair/README.md 12ms (unchanged)
+sensors/thingsboard/atmos41_telemetry_normalizer.js 2ms (unchanged)
+sensors/thingsboard/k8s/native/00-postgres.yaml 1ms (unchanged)
+sensors/thingsboard/k8s/native/01-coordination.yaml 4ms (unchanged)
+sensors/thingsboard/k8s/native/02-kafka.yaml 3ms (unchanged)
+sensors/thingsboard/k8s/native/03-config.yaml 1ms (unchanged)
+sensors/thingsboard/k8s/native/04-application.yaml 13ms (unchanged)
+sensors/thingsboard/k8s/native/05-autoscaling.yaml 2ms (unchanged)
+sensors/thingsboard/k8s/native/06-database-migration-job.yaml 1ms (unchanged)
+sensors/thingsboard/k8s/native/07-backup.yaml 1ms (unchanged)
+sensors/thingsboard/k8s/native/README.md 8ms (unchanged)
+sensors/thingsboard/k8s/regional/postgres-alerts.yaml 1ms (unchanged)
+sensors/thingsboard/k8s/regional/postgres-monitoring.yaml 1ms (unchanged)
+sensors/thingsboard/k8s/regional/postgres-replicas.yaml 4ms (unchanged)
+sensors/thingsboard/k8s/regional/postgres-west-recovery.yaml 1ms (unchanged)
+sensors/thingsboard/k8s/weather-gov-observation-sync.yaml 1ms (unchanged)
+sensors/thingsboard/README.md 1ms (unchanged)
+sensors/thingsboard/sensor_telemetry_sanitizer.js 3ms (unchanged)
+sensors/thingsboard/thingsboard_telemetry_keys.json 4ms (unchanged)
+sensors/thingsboard/UPGRADE.md 16ms (unchanged)
+splat/_wip/argo/colmap-train.workflow.yaml 4ms (unchanged)
+splat/_wip/argo/gpu-semaphore.configmap.yaml 0ms (unchanged)
+splat/_wip/helm/splat-argo/Chart.yaml 0ms (unchanged)
+splat/_wip/helm/splat-argo/templates/gpu-semaphore.configmap.yaml 1ms (unchanged)
+splat/_wip/helm/splat-argo/templates/workflowtemplate.yaml 4ms (unchanged)
+splat/_wip/helm/splat-argo/values.yaml 1ms (unchanged)
+splat/_wip/kustomization.yaml 0ms (unchanged)
+splat/_wip/overlays/example-scene/colmap-train.workflow.yaml 3ms (unchanged)
+splat/_wip/overlays/example-scene/kustomization.yaml 0ms (unchanged)
+splat/configs/build_context_archive.yaml 0ms (unchanged)
+splat/configs/build_context.yaml 0ms (unchanged)
+splat/configs/colmap.yaml 1ms (unchanged)
+splat/configs/pvc.yaml 0ms (unchanged)
+splat/configs/scene.yaml 1ms (unchanged)
+splat/configs/scenes/example-scene-multisource.yaml 1ms (unchanged)
+splat/configs/scenes/example-scene.yaml 0ms (unchanged)
+splat/configs/scenes/h4-20260107-multisource.yaml 0ms (unchanged)
+splat/configs/scenes/h4-20260107.yaml 0ms (unchanged)
+splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml 0ms (unchanged)
+splat/configs/storage.yaml 0ms (unchanged)
+splat/k8s/jobs/build-colmap-image.job.yaml 4ms (unchanged)
+splat/k8s/jobs/build-train-image.job.yaml 3ms (unchanged)
+splat/k8s/jobs/colmap-sfm.job.yaml 2ms (unchanged)
+splat/k8s/jobs/debug/debug-pvc.pod.yaml 0ms (unchanged)
+splat/k8s/jobs/debug/gpu-smoke.job.yaml 1ms (unchanged)
+splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml 1ms (unchanged)
+splat/k8s/jobs/export-splat.job.yaml 1ms (unchanged)
+splat/k8s/jobs/nerfstudio-config-viewer.job.yaml 2ms (unchanged)
+splat/k8s/jobs/nerfstudio-standalone.job.yaml 2ms (unchanged)
+splat/k8s/jobs/push-image-from-pod.job.yaml 1ms (unchanged)
+splat/k8s/jobs/s3-mkbucket.job.yaml 1ms (unchanged)
+splat/k8s/jobs/s3-public-read-policy.job.yaml 1ms (unchanged)
+splat/k8s/jobs/s3-sync.job.yaml 1ms (unchanged)
+splat/k8s/jobs/scene-runner.job.yaml 1ms (unchanged)
+splat/k8s/jobs/train-3dgs.job.yaml 2ms (unchanged)
+splat/k8s/jobs/upload-buildctx.job.yaml 1ms (unchanged)
+splat/k8s/jobs/upload.job.yaml 1ms (unchanged)
+splat/k8s/networking/nerfstudio-viewer.yaml 0ms (unchanged)
+splat/k8s/rbac/gitlab-rolebinding.yaml 0ms (unchanged)
+splat/k8s/rbac/gitlab-serviceaccount-token.yaml 0ms (unchanged)
+splat/k8s/rbac/push-image-from-pod.rbac.yaml 1ms (unchanged)
+splat/k8s/rbac/scene-runner.rbac.yaml 1ms (unchanged)
+splat/README.md 48ms (unchanged)
+splat/scripts/README.md 8ms (unchanged)
+splat/TODO.md 11ms (unchanged)
+storage/cvat-postgres-regional-replication.md 19ms (unchanged)
+storage/ihv-public-read-policy.json 0ms (unchanged)
+storage/k8s/cephfs-webdav-restart.yaml 2ms (unchanged)
+storage/k8s/cephfs-webdav.yaml 2ms (unchanged)
+storage/k8s/check-s3-mirror.job.yaml 1ms (unchanged)
+storage/k8s/chirpstack-archive-backup-east-readback.job.yaml 1ms (unchanged)
+storage/k8s/chirpstack-archive-backup-east.yaml 2ms (unchanged)
+storage/k8s/cvat-backend-backup.yaml 6ms (unchanged)
+storage/k8s/cvat-backend-data-west-pvc.yaml 1ms (unchanged)
+storage/k8s/cvat-coordinated-backup.yaml 5ms (unchanged)
+storage/k8s/dagster-artifacts-east-readback.job.yaml 1ms (unchanged)
+storage/k8s/dagster-artifacts-east.yaml 2ms (unchanged)
+storage/k8s/ihv-data-cephfs-pvc.yaml 1ms (unchanged)
+storage/k8s/ihv-data-cephfs-west-pvc.yaml 0ms (unchanged)
+storage/k8s/notebook-cephfs-pvc.yaml 0ms (unchanged)
+storage/k8s/notebook-cephfs-transfer-pod.yaml 1ms (unchanged)
+storage/k8s/qdrant-snapshot-east-restore-drill.yaml 2ms (unchanged)
+storage/k8s/qdrant-snapshot-east.yaml 1ms (unchanged)
+storage/k8s/regional-s3-artifacts-readback.job.yaml 2ms (unchanged)
+storage/k8s/regional-s3-artifacts.yaml 3ms (unchanged)
+storage/k8s/regional-s3-report-batches.job.yaml 2ms (unchanged)
+storage/k8s/regional-s3-report-copy.job.yaml 3ms (unchanged)
+storage/k8s/regional-s3-report-readback.job.yaml 2ms (unchanged)
+storage/k8s/regional-s3-report-resume.job.yaml 2ms (unchanged)
+storage/k8s/s3-to-cephfs-cronjob.yaml 6ms (unchanged)
+storage/k8s/seed-ihv-data-cephfs-from-s3.job.yaml 1ms (unchanged)
+storage/k8s/storage-copy-pod.yaml 1ms (unchanged)
+storage/k8s/timescaledb-handoff-east.yaml 1ms (unchanged)
+storage/k8s/timescaledb-handoff-west-return.yaml 1ms (unchanged)
+storage/k8s/west-shared-media-reconcile.job.yaml 2ms (unchanged)
+storage/k8s/west-shared-media-stage.job.yaml 1ms (unchanged)
+storage/map-postgis-regional-replication.md 36ms (unchanged)
+storage/qdrant-east-snapshot-recovery.md 6ms (unchanged)
+storage/README.md 34ms (unchanged)
+storage/recovery/chirpstack-archive-backup.md 13ms (unchanged)
+storage/recovery/chirpstack-core-backup.md 6ms (unchanged)
+storage/recovery/chirpstack-service-state-backup.md 7ms (unchanged)
+storage/recovery/cvat-backend-backup.md 10ms (unchanged)
+storage/recovery/cvat-cloud-recovery.md 8ms (unchanged)
+storage/recovery/odm-state-backup.md 6ms (unchanged)
+storage/recovery/odm-state-backup.yaml 4ms (unchanged)
+storage/recovery/README.md 2ms (unchanged)
+storage/regional-s3-artifacts.md 13ms (unchanged)
+storage/regional-storage-policy.md 6ms (unchanged)
+storage/s3-write-contracts.md 5ms (unchanged)
+storage/thingsboard-regional-postgres.md 24ms (unchanged)
+storage/windows/README.md 2ms (unchanged)
+STUDIO.md 4ms (unchanged)
+tests/fixtures/containment_storage_queries.json 1ms (unchanged)
+tests/fixtures/nightly-upload-wheels/manifest.json 1ms (unchanged)
+tests/fixtures/nightly-upload-wheels/README.md 2ms (unchanged)
+tests/fixtures/numeric-conversion-outcomes.json 6ms (unchanged)
+tests/fixtures/packet_storage_traces.json 8ms (unchanged)
+tests/README.md 46ms (unchanged)
+tmp/README.md 3ms (unchanged)
+tmp/tasks/dev/cropmind-prose-gate-closeout-2026-10-10.md 1ms (unchanged)
+tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md 8ms (unchanged)
+tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md 6ms (unchanged)
+tmp/tasks/dev/legacy-changelog-links-2026-10-10.md 2ms (unchanged)
+tmp/tasks/dev/odm-source-fixtures-2026-10-10.md 2ms (unchanged)
+tmp/tasks/dev/prose-rename-closeout-2026-10-10.md 2ms (unchanged)
+tmp/tasks/documentation-cleanup-2026-10-09.md 2ms (unchanged)
+tmp/tasks/documentation-evidence-cleanup-2026-10-10/README.md 3ms (unchanged)
+tmp/tasks/k8s/alert-reconciliation-2026-10-12.md 4ms (unchanged)
+tmp/tasks/k8s/cvat-node-review-2026-10-13.md 1ms (unchanged)
+tmp/tasks/k8s/four-service-recovery-2026-10-12.md 5ms (unchanged)
+tmp/tasks/k8s/monitoring/alert-audit-continued-2026-10-09.md 5ms (unchanged)
+tmp/tasks/k8s/monitoring/alert-audit-fresh-restore-2026-10-10.md 3ms (unchanged)
+tmp/tasks/k8s/monitoring/alert-audit-history-2026-10-09.md 4ms (unchanged)
+tmp/tasks/k8s/monitoring/alert-audit-history-repair-2026-10-10.md 3ms (unchanged)
+tmp/tasks/k8s/monitoring/alert-audit-natural-2026-10-09.md 2ms (unchanged)
+tmp/tasks/k8s/monitoring/ceph-incident-closeout-2026-10-10.md 4ms (unchanged)
+tmp/tasks/k8s/monitoring/cvat-investigations-closeout-2026-10-10.md 2ms (unchanged)
+tmp/tasks/k8s/monitoring/cvat-tls-investigation-closeout-2026-10-10.md 3ms (unchanged)
+tmp/tasks/k8s/monitoring/media-report-queue-read-2026-10-10.md 3ms (unchanged)
+tmp/tasks/k8s/monitoring/node-review-config-closeout-2026-10-10.md 3ms (unchanged)
+tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.md 3ms (unchanged)
+tmp/tasks/k8s/sdk-tls-qualification-2026-10-10.md 3ms (unchanged)
+tmp/tasks/k8s/stack-repair-2026-10-13/README.md 3ms (unchanged)
+tmp/tasks/k8s/terminal-pod-waiting-alerts-2026-10-16/README.md 3ms (unchanged)
+tmp/tasks/map/AUG11_DUPLICATE_PRODUCT_REVIEW.md 4ms (unchanged)
+tmp/tasks/map/AUG4_NESTED_GALLERY_REFRESH.md 1ms (unchanged)
+tmp/tasks/map/BNORTH_COVERAGE_PROVENANCE.md 2ms (unchanged)
+tmp/tasks/map/BNORTH_INPUT_FAMILIES.md 2ms (unchanged)
+tmp/tasks/map/BNORTH_ODM_RECOVERY.md 1ms (unchanged)
+tmp/tasks/map/CD_H5_IMAGES_RECONCILIATION.md 2ms (unchanged)
+tmp/tasks/map/COMBINED_MISSION_RASTER_AUDIT.md 13ms (unchanged)
+tmp/tasks/map/DAGSTER_MANIFEST_RECONCILIATION.md 2ms (unchanged)
+tmp/tasks/map/DAGSTER_RUN_POD_HEALTH_ROLLOUT.md 2ms (unchanged)
+tmp/tasks/map/DAGSTER_STARTUP_STALL.md 2ms (unchanged)
+tmp/tasks/map/DEC16_H4_COG_RECONCILIATION.md 10ms (unchanged)
+tmp/tasks/map/DEFERRED_M3M_MOVE_RECONCILIATION.md 2ms (unchanged)
+tmp/tasks/map/FRONTEND_IMAGE_PULL_RECHECK.md 2ms (unchanged)
+tmp/tasks/map/JAN17_COMPANION_ORIENTATION.md 2ms (unchanged)
+tmp/tasks/map/JAN7_DEC13_SOURCE_AUDIT.md 5ms (unchanged)
+tmp/tasks/map/JULY24_F_RECOVERY.md 22ms (unchanged)
+tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md 41ms (unchanged)
+tmp/tasks/map/JULY27_H4_FLIGHT_SETTINGS.md 3ms (unchanged)
+tmp/tasks/map/JULY3_P_RECOVERY.md 5ms (unchanged)
+tmp/tasks/map/JUNE17_BIG2_COMPARISON.md 4ms (unchanged)
+tmp/tasks/map/LOCAL_KUBERNETES_TLS_2026-10-15.md 4ms (unchanged)
+tmp/tasks/map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md 13ms (unchanged)
+tmp/tasks/map/MARCH25_F_ORIENTATION_REVIEW.md 2ms (unchanged)
+tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md 3ms (unchanged)
+tmp/tasks/map/MARCH3_GN_NATIVE_COVERAGE_HOLD.md 14ms (unchanged)
+tmp/tasks/map/MAY25_BIG3_FRAME_EXPORT_AUDIT.md 12ms (unchanged)
+tmp/tasks/map/MAY29_CB_VIDEO_FOLLOWUP.md 28ms (unchanged)
+tmp/tasks/map/MAY29_H4_VIDEO_REVIEW.md 5ms (unchanged)
+tmp/tasks/map/MISSION_CONTINUATION_REVIEW.md 18ms (unchanged)
+tmp/tasks/map/ODM_BAND_ALIGNMENT_REVIEW.md 3ms (unchanged)
+tmp/tasks/map/ODM_CANONICAL_SOURCE_BINDING_2026-10-15.md 3ms (unchanged)
+tmp/tasks/map/ODM_COG_COVERAGE_GATE.md 4ms (unchanged)
+tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md 7ms (unchanged)
+tmp/tasks/map/ODM_DELAY_REVIEW.md 4ms (unchanged)
+tmp/tasks/map/ODM_IDENTITY_ROLLOUT_2026-10-15.md 4ms (unchanged)
+tmp/tasks/map/ODM_JOB_UID_CONTRACT_2026-10-15.md 5ms (unchanged)
+tmp/tasks/map/ODM_METADATA_STAGE_RETRY_2026-10-14.md 4ms (unchanged)
+tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md 18ms (unchanged)
+tmp/tasks/map/ODM_PLAN_ROLLOUT_2026-10-14.md 3ms (unchanged)
+tmp/tasks/map/ODM_RGB_CONTINUATION_2026-10-15.md 6ms (unchanged)
+tmp/tasks/map/ODM_RGB_RASTER_REVIEW_2026-10-15.md 5ms (unchanged)
+tmp/tasks/map/ODM_RTK_GCP_AUDIT.md 10ms (unchanged)
+tmp/tasks/map/ODM_RTK_RECORD_ONLY_ROLLOUT_2026-10-16.md 6ms (unchanged)
+tmp/tasks/map/ODM_SHOT_COMPLETENESS_GATE.md 2ms (unchanged)
+tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md 17ms (unchanged)
+tmp/tasks/map/odm-independent-profile-2026-10-16/README.md 8ms (unchanged)
+tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md 25ms (unchanged)
+tmp/tasks/map/ORTHO_SOURCE_LINKS.md 8ms (unchanged)
+tmp/tasks/map/RETURN_FLIGHT_COVERAGE.md 5ms (unchanged)
+tmp/tasks/map/rgb-depth-surface-test-2026-10-16/README.md 10ms (unchanged)
+tmp/tasks/map/rgb-photographic-support-2026-10-16/README.md 7ms (unchanged)
+tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md 6ms (unchanged)
+tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md 14ms (unchanged)
+tmp/tasks/map/scout-fallback-retirement-2026-10-09.md 2ms (unchanged)
+tmp/tasks/map/SEPTEMBER_ACCEPTANCE_LIVE_SCREEN.md 1ms (unchanged)
+tmp/tasks/map/SORTED_SET_CONTAMINATION_AUDIT_2026-09-25.md 3ms (unchanged)
+tmp/tasks/map/SORTED_SET_DETECTOR_ROLLOUT.md 1ms (unchanged)
+tmp/tasks/mcp/reference-extraction-2026-10-10.md 9ms (unchanged)
+tmp/tasks/mcp/search-latency-closeout-2026-10-09.md 2ms (unchanged)
+tmp/tasks/notebooks/checkpoint-access-2026-10-10.md 3ms (unchanged)
+tmp/tasks/notebooks/hub-checkout-ownership-2026-10-10.md 2ms (unchanged)
+tmp/tasks/notebooks/sensor-analysis-cache-2026-10-11.md 4ms (unchanged)
+tmp/tasks/notebooks/sensor-analysis-csv-selection-2026-10-10.md 2ms (unchanged)
+tmp/tasks/notebooks/sensor-analysis-explanations-2026-10-11.md 1ms (unchanged)
+tmp/tasks/notebooks/sensor-analysis-explanations-2026-10-11/explanations.md 15ms (unchanged)
+tmp/tasks/notebooks/sensor-analysis-hub-2026-10-10.md 2ms (unchanged)
+tmp/tasks/notebooks/sensor-analysis-kernel-state-2026-10-10.md 1ms (unchanged)
+tmp/tasks/notebooks/sensor-analysis-rerun-2026-10-10.md 1ms (unchanged)
+tmp/tasks/notebooks/sensor-analysis-stage-messages-2026-10-10.md 1ms (unchanged)
+tmp/tasks/notebooks/sensor-data-analysis-2026-10-10.md 4ms (unchanged)
+tmp/tasks/notebooks/sensor-export-explanations-2026-10-11.md 1ms (unchanged)
+tmp/tasks/notebooks/sensor-export-explanations-2026-10-11/explanations.md 14ms (unchanged)
+tmp/tasks/notebooks/sensor-export-native-2026-10-10.md 3ms (unchanged)
+tmp/tasks/notebooks/sensor-export-progress-2026-10-10.md 2ms (unchanged)
+tmp/tasks/notebooks/sensor-notebook-tools-2026-10-11.md 2ms (unchanged)
+tmp/tasks/notebooks/sensor-notebook-tools-2026-10-11/analysis-prose.md 17ms (unchanged)
+tmp/tasks/notebooks/sensor-notebook-tools-2026-10-11/export-prose.md 14ms (unchanged)
+tmp/tasks/notebooks/sensor-table-recipes-2026-10-11.md 3ms (unchanged)
+tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/analysis-cleaning.md 3ms (unchanged)
+tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/analysis-manipulation.md 3ms (unchanged)
+tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/analysis-prose.md 6ms (unchanged)
+tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/analysis-split.md 3ms (unchanged)
+tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/export-cleaning.md 3ms (unchanged)
+tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/export-manipulation.md 2ms (unchanged)
+tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/export-prose.md 5ms (unchanged)
+tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/export-split.md 3ms (unchanged)
+tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/split-response.md 2ms (unchanged)
+tmp/tasks/notebooks/yolo-home-export-2026-10-10.md 4ms (unchanged)
+tmp/tasks/README.md 6ms (unchanged)
+tmp/tasks/security/collector-token-resume-2026-10-10.md 3ms (unchanged)
+tmp/tasks/security/credential-inventory-closeout-2026-10-10.md 2ms (unchanged)
+tmp/tasks/sensors/chirpstack/credential-transport-review-2026-09-09.md 6ms (unchanged)
+tmp/tasks/sensors/chirpstack/dlos8n-dlos8nr-hardware-research-2026-09-18.md 7ms (unchanged)
+tmp/tasks/sensors/chirpstack/dragino-history-disposition-2026-10-11.md 3ms (unchanged)
+tmp/tasks/sensors/chirpstack/packet-processing-defects-2026-09-09.md 6ms (unchanged)
+tmp/tasks/sensors/chirpstack/se01-fport3-archive-audit-2026-09-29.md 7ms (unchanged)
+tmp/tasks/sensors/chirpstack/sensor-rf-summary-2026-09-09.md 11ms (unchanged)
+tmp/tasks/sensors/chirpstack/thingsboard-verifier-deliveries-2026-10-11.md 3ms (unchanged)
+tmp/tasks/sensors/dragino-device-list-2026-10-16/README.md 1ms (unchanged)
+tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md 5ms (unchanged)
+tmp/tasks/sensors/dragino-firmware-releases-2026-10-16.md 5ms (unchanged)
+tmp/tasks/sensors/dragino-gateway/collection-2026-09-18.md 2ms (unchanged)
+tmp/tasks/sensors/dragino-gateway/research/component-follow-up.md 2ms (unchanged)
+tmp/tasks/sensors/dragino-gateway/research/dlos8n-dlos8nr-hardware-research-2026-09-18.md 8ms (unchanged)
+tmp/tasks/sensors/dragino-gateway/research/power-budget.md 0ms (unchanged)
+tmp/tasks/sensors/dragino-gateway/research/wifi-directional-antenna.md 9ms (unchanged)
+tmp/tasks/sensors/dragino-ota-macos-launch-2026-10-16/README.md 2ms (unchanged)
+tmp/tasks/sensors/dragino-source-fork-2026-10-16/PLAN.md 4ms (unchanged)
+tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-forwarder.md 2ms (unchanged)
+tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-la66-mobile-app.md 2ms (unchanged)
+tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-la66.md 2ms (unchanged)
+tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-openwrt-lede-18-06.md 2ms (unchanged)
+tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-packages.md 2ms (unchanged)
+tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-sensor-manager.md 3ms (unchanged)
+tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md 9ms (unchanged)
+tmp/tasks/sensors/influxdb/backup-tools-2026-10-11.md 5ms (unchanged)
+tmp/tasks/sensors/influxdb/count-interval-disposition-2026-10-11.md 4ms (unchanged)
+tmp/tasks/sensors/influxdb/engine-candidate-2026-10-11.md 11ms (unchanged)
+tmp/tasks/sensors/influxdb/flux-qualification-2026-10-13.md 5ms (unchanged)
+tmp/tasks/sensors/influxdb/flux-reproduction-admission-2026-10-12.md 3ms (unchanged)
+tmp/tasks/sensors/influxdb/flux-reproduction-retry-2026-10-12.md 4ms (unchanged)
+tmp/tasks/sensors/influxdb/primary-health-2026-10-12.md 5ms (unchanged)
+tmp/tasks/sensors/influxdb/production-upgrade-2026-10-11.md 5ms (unchanged)
+tmp/tasks/sensors/la66-ota-runbook-2026-10-16/README.md 3ms (unchanged)
+tmp/tasks/sensors/NOTEBOOK_EXECUTION_TIMEOUT_2026-10-16.md 2ms (unchanged)
+tmp/tasks/sensors/notebook-execution-timeout-2026-10-17/README.md 2ms (unchanged)
+tmp/tasks/sensors/packet-storage-payload-2026-10-10.md 3ms (unchanged)
+tmp/tasks/sensors/purpleair-dns-closeout-2026-10-10.md 3ms (unchanged)
+tmp/tasks/sensors/sensor-summary-prose-closeout-2026-10-10.md 1ms (unchanged)
+tmp/tasks/splat/build-context-parameterization-2026-10-17/README.md 2ms (unchanged)
+tmp/tasks/storage/central-dagster-history-2026-10-10.md 4ms (unchanged)
+tmp/tasks/storage/CHECKSUM_AUDIT_20260927.md 5ms (unchanged)
+tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md 14ms (unchanged)
+tmp/tasks/storage/dagster-instance-selection-2026-10-10.md 3ms (unchanged)
+tmp/tasks/storage/dagster-report-mirroring-retired-2026-10-11.md 3ms (unchanged)
+tmp/tasks/storage/dagster-startup-isolation.md 15ms (unchanged)
+tmp/tasks/storage/influx-central-full-qualification-2026-10-10.md 10ms (unchanged)
+tmp/tasks/storage/influx-central-metadata-recovery-2026-10-10.md 7ms (unchanged)
+tmp/tasks/storage/influx-full-backup-restore-2026-09-28.md 28ms (unchanged)
+tmp/tasks/storage/local-s3-cephfs-cutover-runbook.md 6ms (unchanged)
+tmp/tasks/storage/local-s3-cephfs-migration-plan.md 5ms (unchanged)
+tmp/tasks/storage/map-complete-logical-recovery-2026-10-10.md 7ms (unchanged)
+tmp/tasks/storage/map-complete-parallel-recovery-2026-10-11.md 3ms (unchanged)
+tmp/tasks/storage/map-complete-streaming-verification-2026-10-11.md 3ms (unchanged)
+tmp/tasks/storage/map-pgstac-catalog-rehearsal-2026-10-10.md 3ms (unchanged)
+tmp/tasks/storage/map-postgis-controlled-cutover.md 8ms (unchanged)
+tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md 10ms (unchanged)
+tmp/tasks/storage/map-sequence-complete-recovery-2026-10-11.md 6ms (unchanged)
+tmp/tasks/storage/map-stac-latest-qualification-2026-10-10.md 10ms (unchanged)
+tmp/tasks/storage/nightly-offline-install-2026-10-10.md 2ms (unchanged)
+tmp/tasks/storage/operational-status-2026-09-15.md 10ms (unchanged)
+tmp/tasks/storage/qdrant-east-durable-staging-2026-10-09.md 4ms (unchanged)
+tmp/tasks/storage/qdrant-east-loopback-parity-2026-10-10.md 2ms (unchanged)
+tmp/tasks/storage/qdrant-east-restart-parity-2026-10-10.md 3ms (unchanged)
+tmp/tasks/storage/recovery/backlog-closeout-2026-10-09.md 13ms (unchanged)
+tmp/tasks/storage/recovery/backlog-closeout-2026-10-10.md 2ms (unchanged)
+tmp/tasks/storage/recovery/backlog-followups-2026-10-10.md 1ms (unchanged)
+tmp/tasks/storage/recovery/backlog-reset-2026-10-10.md 7ms (unchanged)
+tmp/tasks/storage/recovery/cephfs-webdav-recovery-2026-10-08.md 5ms (unchanged)
+tmp/tasks/storage/recovery/chirpstack-4192-deployment-2026-10-11.md 2ms (unchanged)
+tmp/tasks/storage/recovery/chirpstack-application-recovery-2026-09-29.md 4ms (unchanged)
+tmp/tasks/storage/recovery/chirpstack-archive-restore-2026-09-28.md 4ms (unchanged)
+tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md 2ms (unchanged)
+tmp/tasks/storage/recovery/chirpstack-mqtt-persistence-2026-10-11.md 3ms (unchanged)
+tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md 4ms (unchanged)
+tmp/tasks/storage/recovery/chirpstack-postgres18-upgrade-2026-10-11.md 4ms (unchanged)
+tmp/tasks/storage/recovery/chirpstack-pruner-natural-2026-10-10.md 2ms (unchanged)
+tmp/tasks/storage/recovery/chirpstack-pruner-natural-qualified-2026-10-10.md 2ms (unchanged)
+tmp/tasks/storage/recovery/chirpstack-session-recovery-2026-10-11.md 3ms (unchanged)
+tmp/tasks/storage/recovery/cvat-application-restore-2026-10-09.md 4ms (unchanged)
+tmp/tasks/storage/recovery/cvat-central-coordinated-recovery-2026-10-11.md 5ms (unchanged)
+tmp/tasks/storage/recovery/cvat-central-copy-2026-10-10.md 3ms (unchanged)
+tmp/tasks/storage/recovery/cvat-central-qualified-copy-2026-10-11.md 2ms (unchanged)
+tmp/tasks/storage/recovery/cvat-central-write-reconciliation-2026-10-10.md 2ms (unchanged)
+tmp/tasks/storage/recovery/cvat-cloud-copy-review-2026-10-10.md 2ms (unchanged)
+tmp/tasks/storage/recovery/cvat-cloud-recovery-2026-10-09.md 5ms (unchanged)
+tmp/tasks/storage/recovery/cvat-monitoring-closeout-2026-10-10.md 1ms (unchanged)
+tmp/tasks/storage/recovery/cvat-natural-capture-closeout-2026-10-12.md 3ms (unchanged)
+tmp/tasks/storage/recovery/cvat-recurring-capture-2026-10-11.md 3ms (unchanged)
+tmp/tasks/storage/recovery/cvat-worker-mounts-2026-10-08.md 4ms (unchanged)
+tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md 4ms (unchanged)
+tmp/tasks/storage/recovery/odm-catalog-reconciliation-2026-10-07.md 4ms (unchanged)
+tmp/tasks/storage/recovery/quarantined-controller-retirement-2026-10-11.md 3ms (unchanged)
+tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md 3ms (unchanged)
+tmp/tasks/storage/recovery/regional-s3-read-drill-2026-10-09.md 4ms (unchanged)
+tmp/tasks/storage/recovery/s3-conditional-write-audit-2026-10-10.md 2ms (unchanged)
+tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md 3ms (unchanged)
+tmp/tasks/storage/recovery/task-status-verification-2026-10-09.md 4ms (unchanged)
+tmp/tasks/storage/recovery/timescale-controller-identities-2026-10-10.md 2ms (unchanged)
+tmp/tasks/storage/regional-s3-report-batches-2026-10-10.md 9ms (unchanged)
+tmp/tasks/storage/regional-s3-report-copy-2026-10-09.md 4ms (unchanged)
+tmp/tasks/storage/regional-s3-report-east-complete-readback-2026-10-11.md 3ms (unchanged)
+tmp/tasks/storage/regional-s3-report-range-readback-2026-10-11.md 3ms (unchanged)
+tmp/tasks/storage/regional-s3-report-readback-2026-10-10.md 6ms (unchanged)
+tmp/tasks/storage/regional-s3-report-remaining-readback-2026-10-11.md 1ms (unchanged)
+tmp/tasks/storage/regional-s3-report-resumable-readback-2026-10-11.md 5ms (unchanged)
+tmp/tasks/storage/regional-s3-report-resume-2026-10-10.md 5ms (unchanged)
+tmp/tasks/storage/regional-workload-inventory.md 5ms (unchanged)
+tmp/tasks/storage/s3-mirror-natural-2026-10-16/README.md 2ms (unchanged)
+tmp/tasks/storage/s3-mirror-recovery-2026-10-15/README.md 4ms (unchanged)
+tmp/tasks/storage/thingsboard-isolated-recovery-2026-10-07.md 9ms (unchanged)
+tmp/tasks/storage/timescaledb-handoff-drill-2026-09-30.md 6ms (unchanged)
+tmp/tasks/storage/west-compute-preference-2026-10-01.md 18ms (unchanged)
+tmp/tasks/storage/west-primary-file-migration.md 40ms (unchanged)
+tmp/tasks/yolo/CROPMIND_MEETING_2026-10-09.md 12ms (unchanged)
+tmp/tasks/yolo/CROPMIND_METHODOLOGY_2026-10-09.md 18ms (unchanged)
+tmp/tasks/yolo/cvat-deployment-guards-2026-10-10.md 2ms (unchanged)
+tmp/tasks/yolo/REFERENCE_DATASETS_TRAINING_OVERVIEW_2026-10-09.md 10ms (unchanged)
+tmp/tasks/yolo/SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.md 4ms (unchanged)
+TODO.md 13ms (unchanged)
+yolo/k8s/cvat-i360-transcode-benchmark.yaml 1ms (unchanged)
+yolo/k8s/cvat-import-worker-autoscaler.yaml 2ms (unchanged)
+yolo/k8s/cvat-import-worker-liveness-patch.yaml 0ms (unchanged)
+yolo/k8s/cvat-ingress.yaml 1ms (unchanged)
+yolo/k8s/cvat-postgres-regional-alerts.yaml 1ms (unchanged)
+yolo/k8s/cvat-postgres-regional-certificates.yaml 1ms (unchanged)
+yolo/k8s/cvat-postgres-regional-monitoring.yaml 1ms (unchanged)
+yolo/k8s/cvat-postgres-regional-replicas.yaml 3ms (unchanged)
+yolo/k8s/cvat-postgres-regional-server-certificates.yaml 1ms (unchanged)
+yolo/k8s/cvat-postgres-regional-source-values.yaml 2ms (unchanged)
+yolo/k8s/cvat-postgres-tls-health.yaml 1ms (unchanged)
+yolo/k8s/cvat-sam3-shim.yaml 3ms (unchanged)
+yolo/k8s/cvat-semantic-launcher.yaml 2ms (unchanged)
+yolo/k8s/cvat-serverless-gateway.yaml 1ms (unchanged)
+yolo/k8s/cvat-values.yaml 4ms (unchanged)
+yolo/k8s/cvat-yolo26-semantic-trial-train.yaml 1ms (unchanged)
+yolo/k8s/cvat-yolo26-shims.yaml 4ms (unchanged)
+yolo/k8s/i360-fisheye-frame-sampler.yaml 2ms (unchanged)
+yolo/k8s/i360-two-stream-transcode.yaml 2ms (unchanged)
+yolo/k8s/sam3-i360-p-20260724-dense.yaml 2ms (unchanged)
+yolo/k8s/sam3-i360-p-20260724-prepare.yaml 2ms (unchanged)
+yolo/k8s/sam3-i360-p-20260724-refine.yaml 1ms (unchanged)
+yolo/k8s/sam3-i360-p-20260724-segment0-stream0.yaml 1ms (unchanged)
+yolo/k8s/sam3-i360-p-20260724-segment0-stream1.yaml 2ms (unchanged)
+yolo/k8s/sam3-i360-p-20260724-stream-publish.yaml 1ms (unchanged)
+yolo/k8s/sam3-i360-p-20260724-v2-dense.yaml 2ms (unchanged)
+yolo/k8s/sam3-i360-p-20260724-v2-dirt.yaml 1ms (unchanged)
+yolo/k8s/sam3-i360-p-20260724-v2-pilot.yaml 1ms (unchanged)
+yolo/k8s/sam3-i360-p-20260724-v2-prompt-tune.yaml 1ms (unchanged)
+yolo/k8s/sam3-i360-p-20260724-v2-segment29-pilot.yaml 2ms (unchanged)
+yolo/k8s/sam3-i360-p-20260724-v2-trunk-oom-pilot.yaml 2ms (unchanged)
+yolo/k8s/sam3-mirror-job.yaml 1ms (unchanged)
+yolo/README.md 34ms (unchanged)
+yolo/semantic_launcher/cvat-plugin.js 1ms (unchanged)
+yolo/semantic_launcher/index.html 13ms (unchanged)
+yolo/semantic_launcher/yolo.html 5ms (unchanged)
+yolo/TODO.md 17ms (unchanged)
+yolo/vineyard-semantic-launcher.prompts.json 0ms (unchanged)
+yolo/vineyard-semantic-v2-pilot.prompts.json 0ms (unchanged)
+yolo/vineyard-semantic-v2-prompt-tune.json 0ms (unchanged)
+yolo/vineyard-semantic-v2-trunk-only.prompts.json 0ms (unchanged)
+yolo/vineyard-semantic-v2.cvat-labels.json 0ms (unchanged)
+yolo/vineyard-semantic-v2.dataset.yaml 0ms (unchanged)
+yolo/vineyard-semantic-v2.prompts.json 0ms (unchanged)
+yolo/vineyard-semantic.cvat-labels.json 0ms (unchanged)
+yolo/vineyard-semantic.dataset.yaml 0ms (unchanged)
+yolo/WORKFLOW_PLAN.md 18ms (unchanged)
+git ls-files -z -- '*.md.bak' | \
+		xargs -0 ./node_modules/.bin/prettier --write --parser markdown
+CHANGELOG.md.bak 753ms (unchanged)
+git ls-files -z -- '*.md' '*.md.bak' | xargs -0 ./node_modules/.bin/markdownlint-cli2 --fix
+markdownlint-cli2 v0.23.2 (markdownlint v0.41.1)
+Finding: ACCESS.md ARCHITECTURE.md CHANGELOG.md CHANGELOG.md.bak GIS/GATEWAY_SITING.md GIS/README.md GIS/_archive/Field Capture Schedule.md GIS/field_capture/README.md README.md SECURITY.md TODO.md coder/README.md common/README.md dev/README.md dev/_vendor/asd_ste100/README.md dev/regressions/README.md ingestion/README.md ingestion/dagster/README.md ingestion/dagster/diagnostics/README.md ingestion/sorter/README.md k8s/FAILURE_LOGGING_IMPLEMENTATION.md k8s/README.md k8s/ci/README.md k8s/config/README.md k8s/diagnostics/README.md k8s/monitoring/MONITOR_COVERAGE.md k8s/monitoring/README.md k8s/monitoring/alert-audit-failover.md k8s/monitoring/incidents/2026-09-09-memory-deadman.md k8s/monitoring/incidents/2026-09-09-resource-sizing.md k8s/monitoring/incidents/2026-09-10-alert-causes.md k8s/monitoring/incidents/2026-09-10-namespace-cleanup.md k8s/monitoring/incidents/2026-09-10-platform-followup.md k8s/monitoring/incidents/2026-09-11-alert-recovery.md k8s/monitoring/incidents/2026-09-12-alert-investigation.md k8s/monitoring/incidents/2026-09-13-alert-investigation.md k8s/monitoring/incidents/2026-09-14-alert-investigation.md k8s/monitoring/incidents/2026-09-15-health-and-alert-reconciliation.md k8s/monitoring/incidents/2026-09-16-health-and-alert-review.md k8s/monitoring/incidents/2026-09-16-node-review-evidence.md k8s/monitoring/incidents/2026-09-17-archive-delivery-backlog.md k8s/monitoring/incidents/2026-09-17-influx-standby-reconcile.md k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md k8s/monitoring/incidents/2026-09-17-node-qualification.md k8s/monitoring/incidents/2026-09-17-request-floor-audit.md k8s/monitoring/incidents/2026-09-17-west-node-interruption.md k8s/monitoring/incidents/2026-09-28-archive-health-recurrence.md k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md k8s/monitoring/incidents/2026-09-28-patternlab-start-errors.md k8s/monitoring/incidents/2026-09-29-influx-snapshot-mount.md k8s/monitoring/incidents/2026-09-30-sam3-node-exclusions.md k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md k8s/monitoring/incidents/2026-10-02-media-worker-recovery.md k8s/monitoring/incidents/2026-10-02-odm-backup-recovery.md k8s/monitoring/incidents/2026-10-02-pacific-cephfs-read.md k8s/monitoring/incidents/2026-10-02-studio-packet-replay.md k8s/monitoring/incidents/2026-10-02-system-health-audit.md k8s/monitoring/incidents/2026-10-02-west-service-recovery.md k8s/monitoring/incidents/2026-10-03-alert-audit-recovery.md k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md k8s/monitoring/incidents/2026-10-04-completed-suspended-cleanup.md k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md k8s/monitoring/incidents/2026-10-04-nightly-job-recovery.md k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md k8s/monitoring/incidents/2026-10-04-pod-job-triage.md k8s/monitoring/incidents/2026-10-04-qdrant-mcp-recovery.md k8s/monitoring/incidents/2026-10-04-remaining-pods.md k8s/monitoring/incidents/2026-10-05-laccd-monitoring-placement.md k8s/monitoring/incidents/2026-10-05-native-replica-reseed.md k8s/monitoring/incidents/2026-10-05-node-review.md k8s/monitoring/incidents/2026-10-05-purpleair-node-review.md k8s/monitoring/incidents/2026-10-05-shore-backup-review.md k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md k8s/monitoring/incidents/2026-10-06-flux-reader-release.md k8s/monitoring/incidents/2026-10-06-purpleair-dns-diagnosis.md k8s/monitoring/incidents/2026-10-06-purpleair-startup-failure.md k8s/monitoring/incidents/2026-10-07-application-field-monitoring.md k8s/monitoring/incidents/2026-10-07-notebook-hub-response.md k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md map/ARCHITECTURE.md map/ASSET_SOURCES.md map/CLASSIFICATION.md map/EXTRACTION.md map/MAP.md map/ODM_QUALITY.md map/QGIS.md map/README.md map/SCALEODM.md map/SCHEMA.md map/SORTING.md map/TODO.md map/WEBAPP.md mcp/IHV Background Research Overview.md mcp/README.md metadata/README.md metadata/glasses/README.md notebooks/README.md notebooks/k8s/README.failure-logging.md notebooks/pvc_stage/README.md notebooks/sensor-notebooks/README.md sage/ihv_chirpstack_forwarder/README.md security/operations/credential_containment/README.md sensors/CHIRPSTACK.md sensors/FIRMWARE.md sensors/chirpstack/server-patches/README.md sensors/dashboard/DASHBOARD.md sensors/dashboard/README.md sensors/diagnostics/packet_defects/README.md sensors/diagnostics/packet_permanent/README.md sensors/dragino-gateway/README.md sensors/dragino-gateway/SOLAR-POWER-CALCULATIONS.md sensors/influxdb/README.md sensors/influxdb/engine/README.md sensors/influxdb/public_api/README.md sensors/influxdb/runtime/README.md sensors/purpleair/README.md sensors/thingsboard/README.md sensors/thingsboard/UPGRADE.md sensors/thingsboard/k8s/native/README.md splat/README.md splat/TODO.md splat/scripts/README.md storage/README.md storage/cvat-postgres-regional-replication.md storage/map-postgis-regional-replication.md storage/qdrant-east-snapshot-recovery.md storage/recovery/README.md storage/recovery/chirpstack-archive-backup.md storage/recovery/chirpstack-core-backup.md storage/recovery/chirpstack-service-state-backup.md storage/recovery/cvat-backend-backup.md storage/recovery/cvat-cloud-recovery.md storage/recovery/odm-state-backup.md storage/regional-s3-artifacts.md storage/regional-storage-policy.md storage/s3-write-contracts.md storage/thingsboard-regional-postgres.md storage/windows/README.md tests/README.md tests/fixtures/nightly-upload-wheels/README.md tmp/README.md tmp/tasks/README.md tmp/tasks/dev/cropmind-prose-gate-closeout-2026-10-10.md tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md tmp/tasks/dev/legacy-changelog-links-2026-10-10.md tmp/tasks/dev/odm-source-fixtures-2026-10-10.md tmp/tasks/dev/prose-rename-closeout-2026-10-10.md tmp/tasks/documentation-cleanup-2026-10-09.md tmp/tasks/documentation-evidence-cleanup-2026-10-10/README.md tmp/tasks/k8s/alert-reconciliation-2026-10-12.md tmp/tasks/k8s/cvat-node-review-2026-10-13.md tmp/tasks/k8s/four-service-recovery-2026-10-12.md tmp/tasks/k8s/monitoring/alert-audit-continued-2026-10-09.md tmp/tasks/k8s/monitoring/alert-audit-fresh-restore-2026-10-10.md tmp/tasks/k8s/monitoring/alert-audit-history-2026-10-09.md tmp/tasks/k8s/monitoring/alert-audit-history-repair-2026-10-10.md tmp/tasks/k8s/monitoring/alert-audit-natural-2026-10-09.md tmp/tasks/k8s/monitoring/ceph-incident-closeout-2026-10-10.md tmp/tasks/k8s/monitoring/cvat-investigations-closeout-2026-10-10.md tmp/tasks/k8s/monitoring/cvat-tls-investigation-closeout-2026-10-10.md tmp/tasks/k8s/monitoring/media-report-queue-read-2026-10-10.md tmp/tasks/k8s/monitoring/node-review-config-closeout-2026-10-10.md tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.md tmp/tasks/k8s/sdk-tls-qualification-2026-10-10.md tmp/tasks/k8s/stack-repair-2026-10-13/README.md tmp/tasks/k8s/terminal-pod-waiting-alerts-2026-10-16/README.md tmp/tasks/map/AUG11_DUPLICATE_PRODUCT_REVIEW.md tmp/tasks/map/AUG4_NESTED_GALLERY_REFRESH.md tmp/tasks/map/BNORTH_COVERAGE_PROVENANCE.md tmp/tasks/map/BNORTH_INPUT_FAMILIES.md tmp/tasks/map/BNORTH_ODM_RECOVERY.md tmp/tasks/map/CD_H5_IMAGES_RECONCILIATION.md tmp/tasks/map/COMBINED_MISSION_RASTER_AUDIT.md tmp/tasks/map/DAGSTER_MANIFEST_RECONCILIATION.md tmp/tasks/map/DAGSTER_RUN_POD_HEALTH_ROLLOUT.md tmp/tasks/map/DAGSTER_STARTUP_STALL.md tmp/tasks/map/DEC16_H4_COG_RECONCILIATION.md tmp/tasks/map/DEFERRED_M3M_MOVE_RECONCILIATION.md tmp/tasks/map/FRONTEND_IMAGE_PULL_RECHECK.md tmp/tasks/map/JAN17_COMPANION_ORIENTATION.md tmp/tasks/map/JAN7_DEC13_SOURCE_AUDIT.md tmp/tasks/map/JULY24_F_RECOVERY.md tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md tmp/tasks/map/JULY27_H4_FLIGHT_SETTINGS.md tmp/tasks/map/JULY3_P_RECOVERY.md tmp/tasks/map/JUNE17_BIG2_COMPARISON.md tmp/tasks/map/LOCAL_KUBERNETES_TLS_2026-10-15.md tmp/tasks/map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md tmp/tasks/map/MARCH25_F_ORIENTATION_REVIEW.md tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md tmp/tasks/map/MARCH3_GN_NATIVE_COVERAGE_HOLD.md tmp/tasks/map/MAY25_BIG3_FRAME_EXPORT_AUDIT.md tmp/tasks/map/MAY29_CB_VIDEO_FOLLOWUP.md tmp/tasks/map/MAY29_H4_VIDEO_REVIEW.md tmp/tasks/map/MISSION_CONTINUATION_REVIEW.md tmp/tasks/map/ODM_BAND_ALIGNMENT_REVIEW.md tmp/tasks/map/ODM_CANONICAL_SOURCE_BINDING_2026-10-15.md tmp/tasks/map/ODM_COG_COVERAGE_GATE.md tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md tmp/tasks/map/ODM_DELAY_REVIEW.md tmp/tasks/map/ODM_IDENTITY_ROLLOUT_2026-10-15.md tmp/tasks/map/ODM_JOB_UID_CONTRACT_2026-10-15.md tmp/tasks/map/ODM_METADATA_STAGE_RETRY_2026-10-14.md tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md tmp/tasks/map/ODM_PLAN_ROLLOUT_2026-10-14.md tmp/tasks/map/ODM_RGB_CONTINUATION_2026-10-15.md tmp/tasks/map/ODM_RGB_RASTER_REVIEW_2026-10-15.md tmp/tasks/map/ODM_RTK_GCP_AUDIT.md tmp/tasks/map/ODM_RTK_RECORD_ONLY_ROLLOUT_2026-10-16.md tmp/tasks/map/ODM_SHOT_COMPLETENESS_GATE.md tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md tmp/tasks/map/ORTHO_SOURCE_LINKS.md tmp/tasks/map/RETURN_FLIGHT_COVERAGE.md tmp/tasks/map/SEPTEMBER_ACCEPTANCE_LIVE_SCREEN.md tmp/tasks/map/SORTED_SET_CONTAMINATION_AUDIT_2026-09-25.md tmp/tasks/map/SORTED_SET_DETECTOR_ROLLOUT.md tmp/tasks/map/odm-independent-profile-2026-10-16/README.md tmp/tasks/map/rgb-depth-surface-test-2026-10-16/README.md tmp/tasks/map/rgb-photographic-support-2026-10-16/README.md tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md tmp/tasks/map/scout-fallback-retirement-2026-10-09.md tmp/tasks/mcp/reference-extraction-2026-10-10.md tmp/tasks/mcp/search-latency-closeout-2026-10-09.md tmp/tasks/notebooks/checkpoint-access-2026-10-10.md tmp/tasks/notebooks/hub-checkout-ownership-2026-10-10.md tmp/tasks/notebooks/sensor-analysis-cache-2026-10-11.md tmp/tasks/notebooks/sensor-analysis-csv-selection-2026-10-10.md tmp/tasks/notebooks/sensor-analysis-explanations-2026-10-11.md tmp/tasks/notebooks/sensor-analysis-explanations-2026-10-11/explanations.md tmp/tasks/notebooks/sensor-analysis-hub-2026-10-10.md tmp/tasks/notebooks/sensor-analysis-kernel-state-2026-10-10.md tmp/tasks/notebooks/sensor-analysis-rerun-2026-10-10.md tmp/tasks/notebooks/sensor-analysis-stage-messages-2026-10-10.md tmp/tasks/notebooks/sensor-data-analysis-2026-10-10.md tmp/tasks/notebooks/sensor-export-explanations-2026-10-11.md tmp/tasks/notebooks/sensor-export-explanations-2026-10-11/explanations.md tmp/tasks/notebooks/sensor-export-native-2026-10-10.md tmp/tasks/notebooks/sensor-export-progress-2026-10-10.md tmp/tasks/notebooks/sensor-notebook-tools-2026-10-11.md tmp/tasks/notebooks/sensor-notebook-tools-2026-10-11/analysis-prose.md tmp/tasks/notebooks/sensor-notebook-tools-2026-10-11/export-prose.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/analysis-cleaning.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/analysis-manipulation.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/analysis-prose.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/analysis-split.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/export-cleaning.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/export-manipulation.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/export-prose.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/export-split.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/split-response.md tmp/tasks/notebooks/yolo-home-export-2026-10-10.md tmp/tasks/security/collector-token-resume-2026-10-10.md tmp/tasks/security/credential-inventory-closeout-2026-10-10.md tmp/tasks/sensors/NOTEBOOK_EXECUTION_TIMEOUT_2026-10-16.md tmp/tasks/sensors/chirpstack/credential-transport-review-2026-09-09.md tmp/tasks/sensors/chirpstack/dlos8n-dlos8nr-hardware-research-2026-09-18.md tmp/tasks/sensors/chirpstack/dragino-history-disposition-2026-10-11.md tmp/tasks/sensors/chirpstack/packet-processing-defects-2026-09-09.md tmp/tasks/sensors/chirpstack/se01-fport3-archive-audit-2026-09-29.md tmp/tasks/sensors/chirpstack/sensor-rf-summary-2026-09-09.md tmp/tasks/sensors/chirpstack/thingsboard-verifier-deliveries-2026-10-11.md tmp/tasks/sensors/dragino-device-list-2026-10-16/README.md tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md tmp/tasks/sensors/dragino-firmware-releases-2026-10-16.md tmp/tasks/sensors/dragino-gateway/collection-2026-09-18.md tmp/tasks/sensors/dragino-gateway/research/component-follow-up.md tmp/tasks/sensors/dragino-gateway/research/dlos8n-dlos8nr-hardware-research-2026-09-18.md tmp/tasks/sensors/dragino-gateway/research/power-budget.md tmp/tasks/sensors/dragino-gateway/research/wifi-directional-antenna.md tmp/tasks/sensors/dragino-ota-macos-launch-2026-10-16/README.md tmp/tasks/sensors/dragino-source-fork-2026-10-16/PLAN.md tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-forwarder.md tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-la66-mobile-app.md tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-la66.md tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-openwrt-lede-18-06.md tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-packages.md tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-sensor-manager.md tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md tmp/tasks/sensors/influxdb/backup-tools-2026-10-11.md tmp/tasks/sensors/influxdb/count-interval-disposition-2026-10-11.md tmp/tasks/sensors/influxdb/engine-candidate-2026-10-11.md tmp/tasks/sensors/influxdb/flux-qualification-2026-10-13.md tmp/tasks/sensors/influxdb/flux-reproduction-admission-2026-10-12.md tmp/tasks/sensors/influxdb/flux-reproduction-retry-2026-10-12.md tmp/tasks/sensors/influxdb/primary-health-2026-10-12.md tmp/tasks/sensors/influxdb/production-upgrade-2026-10-11.md tmp/tasks/sensors/la66-ota-runbook-2026-10-16/README.md tmp/tasks/sensors/notebook-execution-timeout-2026-10-17/README.md tmp/tasks/sensors/packet-storage-payload-2026-10-10.md tmp/tasks/sensors/purpleair-dns-closeout-2026-10-10.md tmp/tasks/sensors/sensor-summary-prose-closeout-2026-10-10.md tmp/tasks/storage/CHECKSUM_AUDIT_20260927.md tmp/tasks/storage/central-dagster-history-2026-10-10.md tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md tmp/tasks/storage/dagster-instance-selection-2026-10-10.md tmp/tasks/storage/dagster-report-mirroring-retired-2026-10-11.md tmp/tasks/storage/dagster-startup-isolation.md tmp/tasks/storage/influx-central-full-qualification-2026-10-10.md tmp/tasks/storage/influx-central-metadata-recovery-2026-10-10.md tmp/tasks/storage/influx-full-backup-restore-2026-09-28.md tmp/tasks/storage/local-s3-cephfs-cutover-runbook.md tmp/tasks/storage/local-s3-cephfs-migration-plan.md tmp/tasks/storage/map-complete-logical-recovery-2026-10-10.md tmp/tasks/storage/map-complete-parallel-recovery-2026-10-11.md tmp/tasks/storage/map-complete-streaming-verification-2026-10-11.md tmp/tasks/storage/map-pgstac-catalog-rehearsal-2026-10-10.md tmp/tasks/storage/map-postgis-controlled-cutover.md tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md tmp/tasks/storage/map-sequence-complete-recovery-2026-10-11.md tmp/tasks/storage/map-stac-latest-qualification-2026-10-10.md tmp/tasks/storage/nightly-offline-install-2026-10-10.md tmp/tasks/storage/operational-status-2026-09-15.md tmp/tasks/storage/qdrant-east-durable-staging-2026-10-09.md tmp/tasks/storage/qdrant-east-loopback-parity-2026-10-10.md tmp/tasks/storage/qdrant-east-restart-parity-2026-10-10.md tmp/tasks/storage/recovery/backlog-closeout-2026-10-09.md tmp/tasks/storage/recovery/backlog-closeout-2026-10-10.md tmp/tasks/storage/recovery/backlog-followups-2026-10-10.md tmp/tasks/storage/recovery/backlog-reset-2026-10-10.md tmp/tasks/storage/recovery/cephfs-webdav-recovery-2026-10-08.md tmp/tasks/storage/recovery/chirpstack-4192-deployment-2026-10-11.md tmp/tasks/storage/recovery/chirpstack-application-recovery-2026-09-29.md tmp/tasks/storage/recovery/chirpstack-archive-restore-2026-09-28.md tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md tmp/tasks/storage/recovery/chirpstack-mqtt-persistence-2026-10-11.md tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md tmp/tasks/storage/recovery/chirpstack-postgres18-upgrade-2026-10-11.md tmp/tasks/storage/recovery/chirpstack-pruner-natural-2026-10-10.md tmp/tasks/storage/recovery/chirpstack-pruner-natural-qualified-2026-10-10.md tmp/tasks/storage/recovery/chirpstack-session-recovery-2026-10-11.md tmp/tasks/storage/recovery/cvat-application-restore-2026-10-09.md tmp/tasks/storage/recovery/cvat-central-coordinated-recovery-2026-10-11.md tmp/tasks/storage/recovery/cvat-central-copy-2026-10-10.md tmp/tasks/storage/recovery/cvat-central-qualified-copy-2026-10-11.md tmp/tasks/storage/recovery/cvat-central-write-reconciliation-2026-10-10.md tmp/tasks/storage/recovery/cvat-cloud-copy-review-2026-10-10.md tmp/tasks/storage/recovery/cvat-cloud-recovery-2026-10-09.md tmp/tasks/storage/recovery/cvat-monitoring-closeout-2026-10-10.md tmp/tasks/storage/recovery/cvat-natural-capture-closeout-2026-10-12.md tmp/tasks/storage/recovery/cvat-recurring-capture-2026-10-11.md tmp/tasks/storage/recovery/cvat-worker-mounts-2026-10-08.md tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md tmp/tasks/storage/recovery/odm-catalog-reconciliation-2026-10-07.md tmp/tasks/storage/recovery/quarantined-controller-retirement-2026-10-11.md tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md tmp/tasks/storage/recovery/regional-s3-read-drill-2026-10-09.md tmp/tasks/storage/recovery/s3-conditional-write-audit-2026-10-10.md tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md tmp/tasks/storage/recovery/task-status-verification-2026-10-09.md tmp/tasks/storage/recovery/timescale-controller-identities-2026-10-10.md tmp/tasks/storage/regional-s3-report-batches-2026-10-10.md tmp/tasks/storage/regional-s3-report-copy-2026-10-09.md tmp/tasks/storage/regional-s3-report-east-complete-readback-2026-10-11.md tmp/tasks/storage/regional-s3-report-range-readback-2026-10-11.md tmp/tasks/storage/regional-s3-report-readback-2026-10-10.md tmp/tasks/storage/regional-s3-report-remaining-readback-2026-10-11.md tmp/tasks/storage/regional-s3-report-resumable-readback-2026-10-11.md tmp/tasks/storage/regional-s3-report-resume-2026-10-10.md tmp/tasks/storage/regional-workload-inventory.md tmp/tasks/storage/s3-mirror-natural-2026-10-16/README.md tmp/tasks/storage/s3-mirror-recovery-2026-10-15/README.md tmp/tasks/storage/thingsboard-isolated-recovery-2026-10-07.md tmp/tasks/storage/timescaledb-handoff-drill-2026-09-30.md tmp/tasks/storage/west-compute-preference-2026-10-01.md tmp/tasks/storage/west-primary-file-migration.md tmp/tasks/yolo/CROPMIND_MEETING_2026-10-09.md tmp/tasks/yolo/CROPMIND_METHODOLOGY_2026-10-09.md tmp/tasks/yolo/REFERENCE_DATASETS_TRAINING_OVERVIEW_2026-10-09.md tmp/tasks/yolo/SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.md tmp/tasks/yolo/cvat-deployment-guards-2026-10-10.md yolo/README.md yolo/TODO.md yolo/WORKFLOW_PLAN.md
+Linting: 377 files
+Summary: 0 issues in 0 files
+git ls-files -z -- '*.ps1' | \
+		xargs -0 pwsh -NoProfile -NonInteractive -File dev/check_powershell.ps1 -Write
+./.venv/bin/python -m ruff format .
+2524 files left unchanged
+/Applications/Xcode.app/Contents/Developer/usr/bin/make --no-print-directory lint
+./.venv/bin/python -m k8s.cluster_node_exclusions check
+npm run format:check
+
+> format:check
+> prettier --check .
+
+Checking formatting...
+All matched files use Prettier code style!
+actionlint: no tracked GitHub Actions workflows
+git ls-files -z -- '*.md.bak' | \
+		xargs -0 ./node_modules/.bin/prettier --check --parser markdown
+Checking formatting...
+All matched files use Prettier code style!
+./.venv/bin/python -m ruff format --check .
+2524 files already formatted
+./.venv/bin/python -m ruff check .
+All checks passed!
+git ls-files -z -- '*.md' '*.md.bak' | xargs -0 ./node_modules/.bin/markdownlint-cli2
+markdownlint-cli2 v0.23.2 (markdownlint v0.41.1)
+Finding: ACCESS.md ARCHITECTURE.md CHANGELOG.md CHANGELOG.md.bak GIS/GATEWAY_SITING.md GIS/README.md GIS/_archive/Field Capture Schedule.md GIS/field_capture/README.md README.md SECURITY.md TODO.md coder/README.md common/README.md dev/README.md dev/_vendor/asd_ste100/README.md dev/regressions/README.md ingestion/README.md ingestion/dagster/README.md ingestion/dagster/diagnostics/README.md ingestion/sorter/README.md k8s/FAILURE_LOGGING_IMPLEMENTATION.md k8s/README.md k8s/ci/README.md k8s/config/README.md k8s/diagnostics/README.md k8s/monitoring/MONITOR_COVERAGE.md k8s/monitoring/README.md k8s/monitoring/alert-audit-failover.md k8s/monitoring/incidents/2026-09-09-memory-deadman.md k8s/monitoring/incidents/2026-09-09-resource-sizing.md k8s/monitoring/incidents/2026-09-10-alert-causes.md k8s/monitoring/incidents/2026-09-10-namespace-cleanup.md k8s/monitoring/incidents/2026-09-10-platform-followup.md k8s/monitoring/incidents/2026-09-11-alert-recovery.md k8s/monitoring/incidents/2026-09-12-alert-investigation.md k8s/monitoring/incidents/2026-09-13-alert-investigation.md k8s/monitoring/incidents/2026-09-14-alert-investigation.md k8s/monitoring/incidents/2026-09-15-health-and-alert-reconciliation.md k8s/monitoring/incidents/2026-09-16-health-and-alert-review.md k8s/monitoring/incidents/2026-09-16-node-review-evidence.md k8s/monitoring/incidents/2026-09-17-archive-delivery-backlog.md k8s/monitoring/incidents/2026-09-17-influx-standby-reconcile.md k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md k8s/monitoring/incidents/2026-09-17-node-qualification.md k8s/monitoring/incidents/2026-09-17-request-floor-audit.md k8s/monitoring/incidents/2026-09-17-west-node-interruption.md k8s/monitoring/incidents/2026-09-28-archive-health-recurrence.md k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md k8s/monitoring/incidents/2026-09-28-patternlab-start-errors.md k8s/monitoring/incidents/2026-09-29-influx-snapshot-mount.md k8s/monitoring/incidents/2026-09-30-sam3-node-exclusions.md k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md k8s/monitoring/incidents/2026-10-02-media-worker-recovery.md k8s/monitoring/incidents/2026-10-02-odm-backup-recovery.md k8s/monitoring/incidents/2026-10-02-pacific-cephfs-read.md k8s/monitoring/incidents/2026-10-02-studio-packet-replay.md k8s/monitoring/incidents/2026-10-02-system-health-audit.md k8s/monitoring/incidents/2026-10-02-west-service-recovery.md k8s/monitoring/incidents/2026-10-03-alert-audit-recovery.md k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md k8s/monitoring/incidents/2026-10-04-completed-suspended-cleanup.md k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md k8s/monitoring/incidents/2026-10-04-nightly-job-recovery.md k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md k8s/monitoring/incidents/2026-10-04-pod-job-triage.md k8s/monitoring/incidents/2026-10-04-qdrant-mcp-recovery.md k8s/monitoring/incidents/2026-10-04-remaining-pods.md k8s/monitoring/incidents/2026-10-05-laccd-monitoring-placement.md k8s/monitoring/incidents/2026-10-05-native-replica-reseed.md k8s/monitoring/incidents/2026-10-05-node-review.md k8s/monitoring/incidents/2026-10-05-purpleair-node-review.md k8s/monitoring/incidents/2026-10-05-shore-backup-review.md k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md k8s/monitoring/incidents/2026-10-06-flux-reader-release.md k8s/monitoring/incidents/2026-10-06-purpleair-dns-diagnosis.md k8s/monitoring/incidents/2026-10-06-purpleair-startup-failure.md k8s/monitoring/incidents/2026-10-07-application-field-monitoring.md k8s/monitoring/incidents/2026-10-07-notebook-hub-response.md k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md map/ARCHITECTURE.md map/ASSET_SOURCES.md map/CLASSIFICATION.md map/EXTRACTION.md map/MAP.md map/ODM_QUALITY.md map/QGIS.md map/README.md map/SCALEODM.md map/SCHEMA.md map/SORTING.md map/TODO.md map/WEBAPP.md mcp/IHV Background Research Overview.md mcp/README.md metadata/README.md metadata/glasses/README.md notebooks/README.md notebooks/k8s/README.failure-logging.md notebooks/pvc_stage/README.md notebooks/sensor-notebooks/README.md sage/ihv_chirpstack_forwarder/README.md security/operations/credential_containment/README.md sensors/CHIRPSTACK.md sensors/FIRMWARE.md sensors/chirpstack/server-patches/README.md sensors/dashboard/DASHBOARD.md sensors/dashboard/README.md sensors/diagnostics/packet_defects/README.md sensors/diagnostics/packet_permanent/README.md sensors/dragino-gateway/README.md sensors/dragino-gateway/SOLAR-POWER-CALCULATIONS.md sensors/influxdb/README.md sensors/influxdb/engine/README.md sensors/influxdb/public_api/README.md sensors/influxdb/runtime/README.md sensors/purpleair/README.md sensors/thingsboard/README.md sensors/thingsboard/UPGRADE.md sensors/thingsboard/k8s/native/README.md splat/README.md splat/TODO.md splat/scripts/README.md storage/README.md storage/cvat-postgres-regional-replication.md storage/map-postgis-regional-replication.md storage/qdrant-east-snapshot-recovery.md storage/recovery/README.md storage/recovery/chirpstack-archive-backup.md storage/recovery/chirpstack-core-backup.md storage/recovery/chirpstack-service-state-backup.md storage/recovery/cvat-backend-backup.md storage/recovery/cvat-cloud-recovery.md storage/recovery/odm-state-backup.md storage/regional-s3-artifacts.md storage/regional-storage-policy.md storage/s3-write-contracts.md storage/thingsboard-regional-postgres.md storage/windows/README.md tests/README.md tests/fixtures/nightly-upload-wheels/README.md tmp/README.md tmp/tasks/README.md tmp/tasks/dev/cropmind-prose-gate-closeout-2026-10-10.md tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md tmp/tasks/dev/legacy-changelog-links-2026-10-10.md tmp/tasks/dev/odm-source-fixtures-2026-10-10.md tmp/tasks/dev/prose-rename-closeout-2026-10-10.md tmp/tasks/documentation-cleanup-2026-10-09.md tmp/tasks/documentation-evidence-cleanup-2026-10-10/README.md tmp/tasks/k8s/alert-reconciliation-2026-10-12.md tmp/tasks/k8s/cvat-node-review-2026-10-13.md tmp/tasks/k8s/four-service-recovery-2026-10-12.md tmp/tasks/k8s/monitoring/alert-audit-continued-2026-10-09.md tmp/tasks/k8s/monitoring/alert-audit-fresh-restore-2026-10-10.md tmp/tasks/k8s/monitoring/alert-audit-history-2026-10-09.md tmp/tasks/k8s/monitoring/alert-audit-history-repair-2026-10-10.md tmp/tasks/k8s/monitoring/alert-audit-natural-2026-10-09.md tmp/tasks/k8s/monitoring/ceph-incident-closeout-2026-10-10.md tmp/tasks/k8s/monitoring/cvat-investigations-closeout-2026-10-10.md tmp/tasks/k8s/monitoring/cvat-tls-investigation-closeout-2026-10-10.md tmp/tasks/k8s/monitoring/media-report-queue-read-2026-10-10.md tmp/tasks/k8s/monitoring/node-review-config-closeout-2026-10-10.md tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.md tmp/tasks/k8s/sdk-tls-qualification-2026-10-10.md tmp/tasks/k8s/stack-repair-2026-10-13/README.md tmp/tasks/k8s/terminal-pod-waiting-alerts-2026-10-16/README.md tmp/tasks/map/AUG11_DUPLICATE_PRODUCT_REVIEW.md tmp/tasks/map/AUG4_NESTED_GALLERY_REFRESH.md tmp/tasks/map/BNORTH_COVERAGE_PROVENANCE.md tmp/tasks/map/BNORTH_INPUT_FAMILIES.md tmp/tasks/map/BNORTH_ODM_RECOVERY.md tmp/tasks/map/CD_H5_IMAGES_RECONCILIATION.md tmp/tasks/map/COMBINED_MISSION_RASTER_AUDIT.md tmp/tasks/map/DAGSTER_MANIFEST_RECONCILIATION.md tmp/tasks/map/DAGSTER_RUN_POD_HEALTH_ROLLOUT.md tmp/tasks/map/DAGSTER_STARTUP_STALL.md tmp/tasks/map/DEC16_H4_COG_RECONCILIATION.md tmp/tasks/map/DEFERRED_M3M_MOVE_RECONCILIATION.md tmp/tasks/map/FRONTEND_IMAGE_PULL_RECHECK.md tmp/tasks/map/JAN17_COMPANION_ORIENTATION.md tmp/tasks/map/JAN7_DEC13_SOURCE_AUDIT.md tmp/tasks/map/JULY24_F_RECOVERY.md tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md tmp/tasks/map/JULY27_H4_FLIGHT_SETTINGS.md tmp/tasks/map/JULY3_P_RECOVERY.md tmp/tasks/map/JUNE17_BIG2_COMPARISON.md tmp/tasks/map/LOCAL_KUBERNETES_TLS_2026-10-15.md tmp/tasks/map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md tmp/tasks/map/MARCH25_F_ORIENTATION_REVIEW.md tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md tmp/tasks/map/MARCH3_GN_NATIVE_COVERAGE_HOLD.md tmp/tasks/map/MAY25_BIG3_FRAME_EXPORT_AUDIT.md tmp/tasks/map/MAY29_CB_VIDEO_FOLLOWUP.md tmp/tasks/map/MAY29_H4_VIDEO_REVIEW.md tmp/tasks/map/MISSION_CONTINUATION_REVIEW.md tmp/tasks/map/ODM_BAND_ALIGNMENT_REVIEW.md tmp/tasks/map/ODM_CANONICAL_SOURCE_BINDING_2026-10-15.md tmp/tasks/map/ODM_COG_COVERAGE_GATE.md tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md tmp/tasks/map/ODM_DELAY_REVIEW.md tmp/tasks/map/ODM_IDENTITY_ROLLOUT_2026-10-15.md tmp/tasks/map/ODM_JOB_UID_CONTRACT_2026-10-15.md tmp/tasks/map/ODM_METADATA_STAGE_RETRY_2026-10-14.md tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md tmp/tasks/map/ODM_PLAN_ROLLOUT_2026-10-14.md tmp/tasks/map/ODM_RGB_CONTINUATION_2026-10-15.md tmp/tasks/map/ODM_RGB_RASTER_REVIEW_2026-10-15.md tmp/tasks/map/ODM_RTK_GCP_AUDIT.md tmp/tasks/map/ODM_RTK_RECORD_ONLY_ROLLOUT_2026-10-16.md tmp/tasks/map/ODM_SHOT_COMPLETENESS_GATE.md tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md tmp/tasks/map/ORTHO_SOURCE_LINKS.md tmp/tasks/map/RETURN_FLIGHT_COVERAGE.md tmp/tasks/map/SEPTEMBER_ACCEPTANCE_LIVE_SCREEN.md tmp/tasks/map/SORTED_SET_CONTAMINATION_AUDIT_2026-09-25.md tmp/tasks/map/SORTED_SET_DETECTOR_ROLLOUT.md tmp/tasks/map/odm-independent-profile-2026-10-16/README.md tmp/tasks/map/rgb-depth-surface-test-2026-10-16/README.md tmp/tasks/map/rgb-photographic-support-2026-10-16/README.md tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md tmp/tasks/map/scout-fallback-retirement-2026-10-09.md tmp/tasks/mcp/reference-extraction-2026-10-10.md tmp/tasks/mcp/search-latency-closeout-2026-10-09.md tmp/tasks/notebooks/checkpoint-access-2026-10-10.md tmp/tasks/notebooks/hub-checkout-ownership-2026-10-10.md tmp/tasks/notebooks/sensor-analysis-cache-2026-10-11.md tmp/tasks/notebooks/sensor-analysis-csv-selection-2026-10-10.md tmp/tasks/notebooks/sensor-analysis-explanations-2026-10-11.md tmp/tasks/notebooks/sensor-analysis-explanations-2026-10-11/explanations.md tmp/tasks/notebooks/sensor-analysis-hub-2026-10-10.md tmp/tasks/notebooks/sensor-analysis-kernel-state-2026-10-10.md tmp/tasks/notebooks/sensor-analysis-rerun-2026-10-10.md tmp/tasks/notebooks/sensor-analysis-stage-messages-2026-10-10.md tmp/tasks/notebooks/sensor-data-analysis-2026-10-10.md tmp/tasks/notebooks/sensor-export-explanations-2026-10-11.md tmp/tasks/notebooks/sensor-export-explanations-2026-10-11/explanations.md tmp/tasks/notebooks/sensor-export-native-2026-10-10.md tmp/tasks/notebooks/sensor-export-progress-2026-10-10.md tmp/tasks/notebooks/sensor-notebook-tools-2026-10-11.md tmp/tasks/notebooks/sensor-notebook-tools-2026-10-11/analysis-prose.md tmp/tasks/notebooks/sensor-notebook-tools-2026-10-11/export-prose.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/analysis-cleaning.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/analysis-manipulation.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/analysis-prose.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/analysis-split.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/export-cleaning.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/export-manipulation.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/export-prose.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/export-split.md tmp/tasks/notebooks/sensor-table-recipes-2026-10-11/split-response.md tmp/tasks/notebooks/yolo-home-export-2026-10-10.md tmp/tasks/security/collector-token-resume-2026-10-10.md tmp/tasks/security/credential-inventory-closeout-2026-10-10.md tmp/tasks/sensors/NOTEBOOK_EXECUTION_TIMEOUT_2026-10-16.md tmp/tasks/sensors/chirpstack/credential-transport-review-2026-09-09.md tmp/tasks/sensors/chirpstack/dlos8n-dlos8nr-hardware-research-2026-09-18.md tmp/tasks/sensors/chirpstack/dragino-history-disposition-2026-10-11.md tmp/tasks/sensors/chirpstack/packet-processing-defects-2026-09-09.md tmp/tasks/sensors/chirpstack/se01-fport3-archive-audit-2026-09-29.md tmp/tasks/sensors/chirpstack/sensor-rf-summary-2026-09-09.md tmp/tasks/sensors/chirpstack/thingsboard-verifier-deliveries-2026-10-11.md tmp/tasks/sensors/dragino-device-list-2026-10-16/README.md tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md tmp/tasks/sensors/dragino-firmware-releases-2026-10-16.md tmp/tasks/sensors/dragino-gateway/collection-2026-09-18.md tmp/tasks/sensors/dragino-gateway/research/component-follow-up.md tmp/tasks/sensors/dragino-gateway/research/dlos8n-dlos8nr-hardware-research-2026-09-18.md tmp/tasks/sensors/dragino-gateway/research/power-budget.md tmp/tasks/sensors/dragino-gateway/research/wifi-directional-antenna.md tmp/tasks/sensors/dragino-ota-macos-launch-2026-10-16/README.md tmp/tasks/sensors/dragino-source-fork-2026-10-16/PLAN.md tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-forwarder.md tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-la66-mobile-app.md tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-la66.md tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-openwrt-lede-18-06.md tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-packages.md tmp/tasks/sensors/dragino-source-fork-2026-10-16/plans/dragino-sensor-manager.md tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md tmp/tasks/sensors/influxdb/backup-tools-2026-10-11.md tmp/tasks/sensors/influxdb/count-interval-disposition-2026-10-11.md tmp/tasks/sensors/influxdb/engine-candidate-2026-10-11.md tmp/tasks/sensors/influxdb/flux-qualification-2026-10-13.md tmp/tasks/sensors/influxdb/flux-reproduction-admission-2026-10-12.md tmp/tasks/sensors/influxdb/flux-reproduction-retry-2026-10-12.md tmp/tasks/sensors/influxdb/primary-health-2026-10-12.md tmp/tasks/sensors/influxdb/production-upgrade-2026-10-11.md tmp/tasks/sensors/la66-ota-runbook-2026-10-16/README.md tmp/tasks/sensors/notebook-execution-timeout-2026-10-17/README.md tmp/tasks/sensors/packet-storage-payload-2026-10-10.md tmp/tasks/sensors/purpleair-dns-closeout-2026-10-10.md tmp/tasks/sensors/sensor-summary-prose-closeout-2026-10-10.md tmp/tasks/storage/CHECKSUM_AUDIT_20260927.md tmp/tasks/storage/central-dagster-history-2026-10-10.md tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md tmp/tasks/storage/dagster-instance-selection-2026-10-10.md tmp/tasks/storage/dagster-report-mirroring-retired-2026-10-11.md tmp/tasks/storage/dagster-startup-isolation.md tmp/tasks/storage/influx-central-full-qualification-2026-10-10.md tmp/tasks/storage/influx-central-metadata-recovery-2026-10-10.md tmp/tasks/storage/influx-full-backup-restore-2026-09-28.md tmp/tasks/storage/local-s3-cephfs-cutover-runbook.md tmp/tasks/storage/local-s3-cephfs-migration-plan.md tmp/tasks/storage/map-complete-logical-recovery-2026-10-10.md tmp/tasks/storage/map-complete-parallel-recovery-2026-10-11.md tmp/tasks/storage/map-complete-streaming-verification-2026-10-11.md tmp/tasks/storage/map-pgstac-catalog-rehearsal-2026-10-10.md tmp/tasks/storage/map-postgis-controlled-cutover.md tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md tmp/tasks/storage/map-sequence-complete-recovery-2026-10-11.md tmp/tasks/storage/map-stac-latest-qualification-2026-10-10.md tmp/tasks/storage/nightly-offline-install-2026-10-10.md tmp/tasks/storage/operational-status-2026-09-15.md tmp/tasks/storage/qdrant-east-durable-staging-2026-10-09.md tmp/tasks/storage/qdrant-east-loopback-parity-2026-10-10.md tmp/tasks/storage/qdrant-east-restart-parity-2026-10-10.md tmp/tasks/storage/recovery/backlog-closeout-2026-10-09.md tmp/tasks/storage/recovery/backlog-closeout-2026-10-10.md tmp/tasks/storage/recovery/backlog-followups-2026-10-10.md tmp/tasks/storage/recovery/backlog-reset-2026-10-10.md tmp/tasks/storage/recovery/cephfs-webdav-recovery-2026-10-08.md tmp/tasks/storage/recovery/chirpstack-4192-deployment-2026-10-11.md tmp/tasks/storage/recovery/chirpstack-application-recovery-2026-09-29.md tmp/tasks/storage/recovery/chirpstack-archive-restore-2026-09-28.md tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md tmp/tasks/storage/recovery/chirpstack-mqtt-persistence-2026-10-11.md tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md tmp/tasks/storage/recovery/chirpstack-postgres18-upgrade-2026-10-11.md tmp/tasks/storage/recovery/chirpstack-pruner-natural-2026-10-10.md tmp/tasks/storage/recovery/chirpstack-pruner-natural-qualified-2026-10-10.md tmp/tasks/storage/recovery/chirpstack-session-recovery-2026-10-11.md tmp/tasks/storage/recovery/cvat-application-restore-2026-10-09.md tmp/tasks/storage/recovery/cvat-central-coordinated-recovery-2026-10-11.md tmp/tasks/storage/recovery/cvat-central-copy-2026-10-10.md tmp/tasks/storage/recovery/cvat-central-qualified-copy-2026-10-11.md tmp/tasks/storage/recovery/cvat-central-write-reconciliation-2026-10-10.md tmp/tasks/storage/recovery/cvat-cloud-copy-review-2026-10-10.md tmp/tasks/storage/recovery/cvat-cloud-recovery-2026-10-09.md tmp/tasks/storage/recovery/cvat-monitoring-closeout-2026-10-10.md tmp/tasks/storage/recovery/cvat-natural-capture-closeout-2026-10-12.md tmp/tasks/storage/recovery/cvat-recurring-capture-2026-10-11.md tmp/tasks/storage/recovery/cvat-worker-mounts-2026-10-08.md tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md tmp/tasks/storage/recovery/odm-catalog-reconciliation-2026-10-07.md tmp/tasks/storage/recovery/quarantined-controller-retirement-2026-10-11.md tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md tmp/tasks/storage/recovery/regional-s3-read-drill-2026-10-09.md tmp/tasks/storage/recovery/s3-conditional-write-audit-2026-10-10.md tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md tmp/tasks/storage/recovery/task-status-verification-2026-10-09.md tmp/tasks/storage/recovery/timescale-controller-identities-2026-10-10.md tmp/tasks/storage/regional-s3-report-batches-2026-10-10.md tmp/tasks/storage/regional-s3-report-copy-2026-10-09.md tmp/tasks/storage/regional-s3-report-east-complete-readback-2026-10-11.md tmp/tasks/storage/regional-s3-report-range-readback-2026-10-11.md tmp/tasks/storage/regional-s3-report-readback-2026-10-10.md tmp/tasks/storage/regional-s3-report-remaining-readback-2026-10-11.md tmp/tasks/storage/regional-s3-report-resumable-readback-2026-10-11.md tmp/tasks/storage/regional-s3-report-resume-2026-10-10.md tmp/tasks/storage/regional-workload-inventory.md tmp/tasks/storage/s3-mirror-natural-2026-10-16/README.md tmp/tasks/storage/s3-mirror-recovery-2026-10-15/README.md tmp/tasks/storage/thingsboard-isolated-recovery-2026-10-07.md tmp/tasks/storage/timescaledb-handoff-drill-2026-09-30.md tmp/tasks/storage/west-compute-preference-2026-10-01.md tmp/tasks/storage/west-primary-file-migration.md tmp/tasks/yolo/CROPMIND_MEETING_2026-10-09.md tmp/tasks/yolo/CROPMIND_METHODOLOGY_2026-10-09.md tmp/tasks/yolo/REFERENCE_DATASETS_TRAINING_OVERVIEW_2026-10-09.md tmp/tasks/yolo/SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.md tmp/tasks/yolo/cvat-deployment-guards-2026-10-10.md yolo/README.md yolo/TODO.md yolo/WORKFLOW_PLAN.md
+Linting: 377 files
+Summary: 0 issues in 0 files
+git ls-files -z -- '*.js' | xargs -0 -n1 node --check
+git ls-files -z -- ':(glob)**/Dockerfile*' ':(exclude,glob)**/*.dockerignore' ':(exclude,glob)**/Dockerfile*.patch' | xargs -0 hadolint
+git ls-files -z -- '*.ps1' | \
+		xargs -0 pwsh -NoProfile -NonInteractive -File dev/check_powershell.ps1
+git ls-files -z -- '*.qgs' '*.qlr' '*.qmd' | xargs -0 xmllint --noout
+git ls-files -z -- '*.plist.tpl' | \
+		xargs -0 sh -c 'for path; do [ ! -e "$path" ] || plutil -lint "$path" || exit; done' sh
+storage/macos/com.ihv.cephfs-mount.plist.tpl: OK
+storage/macos/com.ihv.checksum-audit.plist.tpl: OK
+storage/macos/com.ihv.chirpstack-archive-backup.plist.tpl: OK
+storage/macos/com.ihv.chirpstack-core-backup.plist.tpl: OK
+storage/macos/com.ihv.chirpstack-service-state-backup.plist.tpl: OK
+storage/macos/com.ihv.ihv-upload-bisync.plist.tpl: OK
+storage/macos/com.ihv.nightly-upload.plist.tpl: OK
+storage/macos/com.ihv.s3-mount.plist.tpl: OK
+storage/macos/com.ihv.s3-mountpoint.plist.tpl: OK
+./.venv/bin/python -m dev.check_ini_files mypy.ini setup.cfg mcp/supervisord.conf
+PYTHONPATH=mcp/src ./.venv/bin/python -m dev.check_nginx_config map/frontend/nginx.conf
+git ls-files -z -- '*.sh' ':(glob)**/.envrc' ':(exclude)reference/**' ':(exclude)splat/_vendor/**' ':(exclude)metadata/iOS_v1.9.2/**' ':(exclude)metadata/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1/**' ':(exclude)metadata/sdk_demo_1.9.11/**' | \
+		xargs -0 sh -c 'for path; do [ ! -e "$path" ] || shellcheck -x -P SCRIPTDIR --severity=warning "$path" || exit; done' sh
+git diff --check
+/Applications/Xcode.app/Contents/Developer/usr/bin/make --no-print-directory mypy
+./.venv/bin/python -m dev.check_mypy
+Success: no issues found in 1380 source files
+Success: no issues found in 9 source files
+Success: no issues found in 1 source file
+/Applications/Xcode.app/Contents/Developer/usr/bin/make --no-print-directory prose
+./.venv/bin/python dev/_vendor/asd_ste100/check-prose.py \
+		--base HEAD --fail-over 2.5 --forbid-em-dash 
+PASS CHANGELOG.md: 1.64 (base 1.64, within threshold)
+PASS TODO.md: 2.08 (base 2.13, within threshold)
+PASS splat/scripts/README.md: 0.30 (base 0.11, within threshold)
+PASS tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md: 1.39 (base 1.39, within threshold)
+PASS tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md: 1.45 (base 1.45, within threshold)
+PASS tmp/tasks/sensors/notebook-execution-timeout-2026-10-17/README.md: 1.41 (base 1.41, within threshold)
+PASS tmp/tasks/splat/build-context-parameterization-2026-10-17/README.md: 1.47 (base new, within threshold)
+/Applications/Xcode.app/Contents/Developer/usr/bin/make --no-print-directory build
+/Applications/Xcode.app/Contents/Developer/usr/bin/make --no-print-directory map-typecheck
+npm run map:typecheck
+
+> map:typecheck
+> npm --prefix map/frontend run typecheck
+
+
+> typecheck
+> tsc --noEmit --project tsconfig.json
+
+/Applications/Xcode.app/Contents/Developer/usr/bin/make --no-print-directory map-build
+npm run map:build
+
+> map:build
+> npm --prefix map/frontend run build
+
+
+> build
+> vite build
+
+vite v8.2.1 building client environment for production...
+[2Ktransforming...✓ 2502 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                       1.70 kB │ gzip:   0.59 kB
+dist/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB
+dist/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB
+dist/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB
+dist/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB
+dist/maplibre-gl-worker.mjs                          18.59 kB
+dist/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB
+dist/maplibre-gl-shared.mjs                         482.03 kB
+dist/index-BgOoPdLJ.css                              67.53 kB │ gzip:  13.46 kB
+dist/maplibre-CKRTiAqP.css                           82.86 kB │ gzip:  10.71 kB
+dist/maplibre-Bv90iwVH.js                             0.09 kB │ gzip:   0.11 kB
+dist/maplibre-a9Ol8C__.js                             0.64 kB │ gzip:   0.42 kB
+dist/rolldown-runtime-D2aABDIb.js                     0.68 kB │ gzip:   0.41 kB
+dist/maplibre-D3qpNwYt.js                             1.69 kB │ gzip:   0.57 kB
+dist/maplibre-CJoc7RQc.js                             3.55 kB │ gzip:   1.60 kB
+dist/maplibre-BceKIQt-.js                             4.14 kB │ gzip:   1.35 kB
+dist/maplibre-C7fGPbPu.js                           158.50 kB │ gzip:  41.77 kB
+dist/maplibre-d6o1I7O6.js                           235.42 kB │ gzip:  62.26 kB
+dist/maplibre-DXl9FfPb.js                           261.32 kB │ gzip:  73.89 kB
+dist/maplibre-DG2qr-L-.js                           331.85 kB │ gzip:  83.98 kB
+dist/index-C45JVOhc.js                              459.09 kB │ gzip: 144.53 kB
+
+✓ built in 349ms
+/Applications/Xcode.app/Contents/Developer/usr/bin/make --no-print-directory test
+npm --prefix map/better_auth test
+
+> test
+> node --test
+
+✔ backfills the Better Auth 1.7 issuer for legacy account providers (0.64075ms)
+✔ fails closed for an unmapped legacy provider (0.210209ms)
+✔ keeps Better Auth email actions at the public proxy path (0.363625ms)
+✔ collapses a repeated public proxy path from a Better Auth action (0.06425ms)
+✔ prefixes an unproxied email action exactly once (0.052958ms)
+✔ rejects email actions for an unexpected origin (0.496125ms)
+✔ keeps the externally registered CILogon callback stable (0.455042ms)
+✔ redirects the registered callback to Better Auth's core route (0.109708ms)
+✔ rejects callback paths that are outside the registered route (0.190959ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 112.208792
+macOS installer summary checks passed
+macOS S3 mount health checks passed
+Detected unhealthy S3 mount at /Volumes/ihv-s3: FUSE mount reports zero or invalid capacity
+Stopping stale S3 mount agent: gui/501/com.ihv.s3-mount
+Starting S3 mount agent: gui/501/com.ihv.s3-mount
+Starting S3 mount agent: gui/501/com.ihv.s3-mount
+macOS S3 stale-mount recovery checks passed
+./.venv/bin/python -m pytest -W error --ignore-glob='tests/test_map_ingestion_dagster_*.py'
+============================= test session starts ==============================
+platform darwin -- Python 3.14.8, pytest-9.1.1, pluggy-1.6.0
+rootdir: /Users/josephording/Downloads/ihv
+configfile: pyproject.toml
+testpaths: tests
+plugins: xdist-3.8.0, anyio-4.14.2
+collected 5441 items
+
+tests/test_add_block_labels_to_kmz.py ...                                [  0%]
+tests/test_alert_audit_backup.py ............................            [  0%]
+tests/test_alert_audit_backup_manifest.py .............                  [  0%]
+tests/test_alert_audit_recovery.py ..................................... [  1%]
+..................                                                       [  1%]
+tests/test_alert_delivery_audit_query.py ............................... [  2%]
+                                                                         [  2%]
+tests/test_align_local_sorted_to_s3_execution.py ..                      [  2%]
+tests/test_align_local_sorted_to_s3_folder_structure.py ...              [  2%]
+tests/test_align_local_sorted_to_s3_inventory.py ....                    [  2%]
+tests/test_align_local_sorted_to_s3_matching.py ....                     [  2%]
+tests/test_align_local_sorted_to_s3_planning.py ......                   [  2%]
+tests/test_align_local_sorted_to_s3_report.py ..........                 [  2%]
+tests/test_align_local_sorted_to_s3_shell.py ..                          [  2%]
+tests/test_analysis_source_discovery.py ....                             [  3%]
+tests/test_analyze_drone_schedule_inputs.py ........                     [  3%]
+tests/test_apogee_uv_backfill.py .........                               [  3%]
+tests/test_atmos41_influx_backfill.py .....                              [  3%]
+tests/test_atmos41_telemetry_normalizer.py .......                       [  3%]
+tests/test_atmos_telemetry_comparison.py ......................          [  3%]
+tests/test_audit_cluster.py ......                                       [  4%]
+tests/test_block_gdd.py ..............                                   [  4%]
+tests/test_block_gdd_command.py ......                                   [  4%]
+tests/test_block_gdd_dashboard.py ........                               [  4%]
+tests/test_build_i360_embedded_table.py ...                              [  4%]
+tests/test_capture_coverage_estimate.py ........                         [  4%]
+tests/test_capture_date_scope.py ...                                     [  4%]
+tests/test_capture_gallery.py .........                                  [  5%]
+tests/test_capture_telemetry_time.py ..                                  [  5%]
+tests/test_check_emojis.py ...                                           [  5%]
+tests/test_check_job_failure_logging.py ..                               [  5%]
+tests/test_check_k8s_resource_ratio.py .........                         [  5%]
+tests/test_check_mypy.py ..                                              [  5%]
+tests/test_checksum_audit_wrapper.py ...                                 [  5%]
+tests/test_chirpstack_apogee_uv_codec.py .....                           [  5%]
+tests/test_chirpstack_archive_deadman.py ......................          [  5%]
+tests/test_chirpstack_archive_east_backup.py ...                         [  5%]
+tests/test_chirpstack_archive_installation_runtime.py ...                [  6%]
+tests/test_chirpstack_archive_integration_repository.py ...              [  6%]
+tests/test_chirpstack_archive_persistence_repositories.py ......         [  6%]
+tests/test_chirpstack_archive_schema_lifecycle.py .....                  [  6%]
+tests/test_chirpstack_archive_watchdog_checks.py ........                [  6%]
+tests/test_chirpstack_archive_watchdog_compose.py ............           [  6%]
+tests/test_chirpstack_archive_watchdog_runtime.py ..........             [  6%]
+tests/test_chirpstack_archive_watchdog_state.py .....................    [  7%]
+tests/test_chirpstack_concurrent_targets.py ...                          [  7%]
+tests/test_chirpstack_core_backup.py ..                                  [  7%]
+tests/test_chirpstack_em300_di_audit.py .....                            [  7%]
+tests/test_chirpstack_em300_di_profile.py .                              [  7%]
+tests/test_chirpstack_em500_pp_profile.py ..                             [  7%]
+tests/test_chirpstack_history_probe.py ...                               [  7%]
+tests/test_chirpstack_history_recovery.py .............................  [  8%]
+tests/test_chirpstack_influx_token_sync.py ............                  [  8%]
+tests/test_chirpstack_local_archive_contracts.py ......                  [  8%]
+tests/test_chirpstack_local_archive_cutover.py ......                    [  8%]
+tests/test_chirpstack_local_archive_installation.py .....                [  8%]
+tests/test_chirpstack_local_archive_mqtt.py ..                           [  8%]
+tests/test_chirpstack_local_archive_replay.py .................          [  8%]
+tests/test_chirpstack_local_retention.py ..                              [  8%]
+tests/test_chirpstack_milesight_dr2_pilot.py .......                     [  9%]
+tests/test_chirpstack_milesight_profile_cli.py ......                    [  9%]
+tests/test_chirpstack_milesight_profile_sync.py ....................     [  9%]
+tests/test_chirpstack_milesight_reliability.py ..........                [  9%]
+tests/test_chirpstack_profile_rollout_evidence.py ..                     [  9%]
+tests/test_chirpstack_reconciliation_proofs.py .........                 [  9%]
+tests/test_chirpstack_reconciliation_test_support.py ..                  [  9%]
+tests/test_chirpstack_retained_uplinks.py .....                          [ 10%]
+tests/test_chirpstack_service_state_backup.py ..                         [ 10%]
+tests/test_chirpstack_storage_verification.py ...............            [ 10%]
+tests/test_chirpstack_west_retention.py ...                              [ 10%]
+tests/test_chunk_owners.py .....                                         [ 10%]
+tests/test_chunk_windowing.py ..                                         [ 10%]
+tests/test_classify_sensor_store_payload_mismatches.py ................. [ 10%]
+.                                                                        [ 10%]
+tests/test_cluster_node_exclusions.py ..............                     [ 11%]
+tests/test_code_extraction.py ....                                       [ 11%]
+tests/test_coder_shell_helpers.py .........                              [ 11%]
+tests/test_collector_token_resume.py ................................... [ 12%]
+                                                                         [ 12%]
+tests/test_colmap_helper_ownership.py ....                               [ 12%]
+tests/test_colmap_reconstruction_helpers.py ...                          [ 12%]
+tests/test_common_sh_helpers.py .......                                  [ 12%]
+tests/test_compare_s3_inventories.py .............                       [ 12%]
+tests/test_compare_sensor_locations.py ....                              [ 12%]
+tests/test_compare_thingsboard_dashboard_exports.py ..                   [ 12%]
+tests/test_container_build_contracts.py ..............                   [ 12%]
+tests/test_container_dependency_pins.py ................................ [ 13%]
+........                                                                 [ 13%]
+tests/test_container_waiting_alert.py .                                  [ 13%]
+tests/test_containment_diagnostic_sources.py ....                        [ 13%]
+tests/test_containment_review_snapshot.py .                              [ 13%]
+tests/test_containment_rotation_errors.py .............                  [ 13%]
+tests/test_containment_ssh_arguments.py ............                     [ 14%]
+tests/test_containment_storage_launchers.py ..................           [ 14%]
+tests/test_containment_storage_payload.py ...........................    [ 15%]
+tests/test_create_sensor_block_kmz.py ...                                [ 15%]
+tests/test_create_sensor_label_kmz.py ....                               [ 15%]
+tests/test_credential_health_assurance.py .............................. [ 15%]
+....                                                                     [ 15%]
+tests/test_cron_alert_diagnostics.py ..........                          [ 15%]
+tests/test_cvat_backend_backup.py .......................                [ 16%]
+tests/test_cvat_backend_storage.py ............                          [ 16%]
+tests/test_cvat_cloud_copy.py .......................................... [ 17%]
+...................................                                      [ 18%]
+tests/test_cvat_cloud_fixture_gateway.py .                               [ 18%]
+tests/test_cvat_coordinated_backup.py ..............                     [ 18%]
+tests/test_cvat_postgres_deployment.py .......................           [ 18%]
+tests/test_cvat_postgres_monitoring.py ........                          [ 18%]
+tests/test_cvat_postgres_regional_replicas.py ...                        [ 18%]
+tests/test_cvat_postgres_tls_monitor.py ..                               [ 18%]
+tests/test_cvat_shim_http.py ........                                    [ 19%]
+tests/test_cvat_shim_support.py ....                                     [ 19%]
+tests/test_dagster_application_health.py ..................              [ 19%]
+tests/test_dagster_artifacts_east_copy.py ..                             [ 19%]
+tests/test_dagster_diagnostic_instance_configmap.py .................... [ 19%]
+..........                                                               [ 20%]
+tests/test_dagster_run_pod_health_analysis.py ........                   [ 20%]
+tests/test_dashboard_http_transport.py .......                           [ 20%]
+tests/test_dashboard_kubectl_transport.py ...                            [ 20%]
+tests/test_dashboard_package_entrypoints.py .                            [ 20%]
+tests/test_dashboard_probe_influxdb_buckets.py ....                      [ 20%]
+tests/test_dashboard_probe_influxdb_flux.py ...                          [ 20%]
+tests/test_dashboard_probe_influxdb_operator_token.py .....              [ 20%]
+tests/test_dashboard_probe_influxdb_transport.py ......                  [ 20%]
+tests/test_dashboard_probe_influxdb_variables.py ...                     [ 20%]
+tests/test_dashboard_probe_services.py ..                                [ 20%]
+tests/test_dashboard_probe_thingsboard_commands.py ....                  [ 20%]
+tests/test_dashboard_probe_thingsboard_dashboards.py ..                  [ 20%]
+tests/test_dashboard_probe_thingsboard_inventory.py ...                  [ 21%]
+tests/test_dashboard_probe_thingsboard_transport.py .....                [ 21%]
+tests/test_dashboard_thingsboard_inventory_reporting.py ..               [ 21%]
+tests/test_dashboard_variable_inventory_command.py ....                  [ 21%]
+tests/test_dev_package_entrypoints.py .                                  [ 21%]
+tests/test_dev_validation_gates.py ........                              [ 21%]
+tests/test_device_block_map_collection.py .                              [ 21%]
+tests/test_device_block_map_resolution.py .....                          [ 21%]
+tests/test_device_block_map_wrappers.py .......                          [ 21%]
+tests/test_document_python_definitions.py ......                         [ 21%]
+tests/test_dragino_codec_safety.py ..........                            [ 21%]
+tests/test_dragino_history_codec.py ........                             [ 22%]
+tests/test_dragino_numeric_codec_types.py ...                            [ 22%]
+tests/test_dragino_numeric_history_rebuild.py ........                   [ 22%]
+tests/test_dragino_numeric_sources.py ..                                 [ 22%]
+tests/test_dragino_replay_sinks.py .....                                 [ 22%]
+tests/test_dragino_se01_replay_plan.py ....                              [ 22%]
+tests/test_em500_co2_local_history.py ....                               [ 22%]
+tests/test_em500_co2_reconciliation_proofs.py ......                     [ 22%]
+tests/test_em500_co2_rf_audit.py ......                                  [ 22%]
+tests/test_em500_co2_status_probe.py ....                                [ 22%]
+tests/test_em500_co2_toolbox_calibration.py ...                          [ 22%]
+tests/test_embeddings.py ....                                            [ 22%]
+tests/test_emoji_scan.py ....                                            [ 23%]
+tests/test_enrich_sensor_sheet.py ...............                        [ 23%]
+tests/test_enrich_sensor_sheet_inventory.py ......                       [ 23%]
+tests/test_enrich_sensor_sheet_postgis.py ......                         [ 23%]
+tests/test_environmental_collector_image.py ..                           [ 23%]
+tests/test_exception_handler_comparison.py ............                  [ 23%]
+tests/test_external_cluster_monitor.py .......                           [ 23%]
+tests/test_extract_ugcs_route_boundaries.py ...                          [ 24%]
+tests/test_extract_ugcs_route_sources.py .....                           [ 24%]
+tests/test_extract_ugcs_route_summaries.py ....                          [ 24%]
+tests/test_failure_log_endpoint_contract.py .....                        [ 24%]
+tests/test_failure_log_maintenance.py ...........                        [ 24%]
+tests/test_failure_log_upload.py .............                           [ 24%]
+tests/test_failure_runtime_images.py .....                               [ 24%]
+tests/test_field_capture_configuration.py ..........                     [ 24%]
+tests/test_field_capture_deployment.py ..............                    [ 25%]
+tests/test_field_capture_http_errors.py ..........................       [ 25%]
+tests/test_field_capture_media_upload_pipeline.py .....                  [ 25%]
+tests/test_field_capture_media_workflows.py ...                          [ 25%]
+tests/test_field_capture_migration_release.py .............              [ 26%]
+tests/test_field_capture_persistence.py .......                          [ 26%]
+tests/test_field_capture_readonly_recovery.py ..                         [ 26%]
+tests/test_field_capture_record_owners.py ......                         [ 26%]
+tests/test_field_capture_revisions_db.py ss                              [ 26%]
+tests/test_field_capture_scout_admin.py .                                [ 26%]
+tests/test_field_capture_scout_route_owner.py ...                        [ 26%]
+tests/test_field_capture_stt_audio.py ..........                         [ 26%]
+tests/test_field_capture_worker_entrypoint.py ..                         [ 26%]
+tests/test_format_python_literals.py ....                                [ 26%]
+tests/test_gateway_siting.py .......                                     [ 26%]
+tests/test_gdd_cli_dates.py ......                                       [ 27%]
+tests/test_gdd_dashboard_series.py .......                               [ 27%]
+tests/test_gdd_multi_year_widget.py .....                                [ 27%]
+tests/test_gdd_timewindows.py .....                                      [ 27%]
+tests/test_gdd_year_selector_widget.py ...                               [ 27%]
+tests/test_gen_nerfstudio_notebook.py ......                             [ 27%]
+tests/test_generate_device_health_dashboard.py ..                        [ 27%]
+tests/test_generate_dragino_device_list.py ........                      [ 27%]
+tests/test_generate_soil_matric_co2_by_block_slope_dashboard.py .....    [ 27%]
+tests/test_generate_soil_sensors_by_block_dashboard.py ......            [ 27%]
+tests/test_geographic_distance.py ..                                     [ 27%]
+tests/test_gis_package_entrypoints.py ...                                [ 27%]
+tests/test_gitlab_registry_diagnose.py ....                              [ 28%]
+tests/test_gitlab_registry_v2_probe.py ..........                        [ 28%]
+tests/test_gps_exiftool.py ................                              [ 28%]
+tests/test_gps_exiftool_parsing.py ....                                  [ 28%]
+tests/test_gps_sampling.py ....                                          [ 28%]
+tests/test_gps_seam_detection.py .................                       [ 28%]
+tests/test_gps_sidecar.py ..............                                 [ 29%]
+tests/test_growing_degree_days_dashboard.py .........                    [ 29%]
+tests/test_h4_native_validity_mask.py ....                               [ 29%]
+tests/test_historical_numeric_conversion.py .                            [ 29%]
+tests/test_hybrid_gdd_backfill.py .............                          [ 29%]
+tests/test_i360_stitch_validation.py .....                               [ 29%]
+tests/test_ihv_cronjob_monitoring.py ........................            [ 30%]
+tests/test_image_archive_publish_completion.py ......                    [ 30%]
+tests/test_image_archive_publisher.py ..                                 [ 30%]
+tests/test_image_build_lifecycle.py .........................            [ 30%]
+tests/test_image_metadata.py ...                                         [ 30%]
+tests/test_image_push_pipeline.py ...................................... [ 31%]
+.......                                                                  [ 31%]
+tests/test_image_registry_digest.py ..................................   [ 32%]
+tests/test_image_text.py ....                                            [ 32%]
+tests/test_incluster_production_operations.py .......                    [ 32%]
+tests/test_indexer_cli_arguments.py .                                    [ 32%]
+tests/test_indexer_cli_parser.py ..                                      [ 32%]
+tests/test_indexer_cli_runner.py .......                                 [ 32%]
+tests/test_indexer_cli_summary.py ...                                    [ 32%]
+tests/test_indexer_entrypoint_helpers.py ...                             [ 32%]
+tests/test_indexing_progress.py ...                                      [ 32%]
+tests/test_indexing_runtime.py ...                                       [ 32%]
+tests/test_indexing_state.py .....                                       [ 33%]
+tests/test_influx_device_replica_replay.py ........                      [ 33%]
+tests/test_influx_engine_rehearsal.py ..........                         [ 33%]
+tests/test_influx_field_freshness.py ..................                  [ 33%]
+tests/test_influx_full_backup_isolation.py .....                         [ 33%]
+tests/test_influx_hourly_counts.py ..                                    [ 33%]
+tests/test_influx_line_protocol.py ................                      [ 34%]
+tests/test_influx_public_api.py .......................                  [ 34%]
+tests/test_influx_public_decoded_measurements.py ....................    [ 34%]
+tests/test_influx_public_monitoring.py ..                                [ 34%]
+tests/test_influx_public_uv_purpleair.py .........                       [ 35%]
+tests/test_influx_query_transport.py ........                            [ 35%]
+tests/test_influx_runtime_images.py ...........                          [ 35%]
+tests/test_influx_runtime_metadata.py ...............                    [ 35%]
+tests/test_influx_runtime_recovery.py ....................               [ 36%]
+tests/test_influx_runtime_support.py ..........                          [ 36%]
+tests/test_influx_snapshot_isolation.py .                                [ 36%]
+tests/test_influx_watchdog_isolation.py ...........                      [ 36%]
+tests/test_influx_write_transport.py .......                             [ 36%]
+tests/test_influxdb_resource_tuning.py ......                            [ 36%]
+tests/test_job_failure_logging_common.py .....                           [ 36%]
+tests/test_json_helper_adoption.py .............                         [ 37%]
+tests/test_json_helpers_decoding.py .......                              [ 37%]
+tests/test_json_helpers_files.py ..........                              [ 37%]
+tests/test_json_helpers_reporting.py ......                              [ 37%]
+tests/test_jsonl_records.py ..                                           [ 37%]
+tests/test_k8s_failure_alert_audit.py ......                             [ 37%]
+tests/test_k8s_failure_alert_smtp.py ......                              [ 37%]
+tests/test_k8s_failure_alert_state_kubernetes.py ............            [ 38%]
+tests/test_k8s_failure_alert_webhook.py .........                        [ 38%]
+tests/test_k8s_image_build_common.py ..........                          [ 38%]
+tests/test_k8s_service_account.py ......                                 [ 38%]
+tests/test_kafka_topic_durability.py ...............                     [ 38%]
+tests/test_kml_polygon_geometry.py .......                               [ 38%]
+tests/test_kmz_command.py ...............                                [ 39%]
+tests/test_kmz_io.py .....                                               [ 39%]
+tests/test_ksts_archive_owners.py .......                                [ 39%]
+tests/test_ksts_daily_summary_gap_command.py .......                     [ 39%]
+tests/test_ksts_daily_summary_gaps.py .....                              [ 39%]
+tests/test_kubectl_job_commands.py .                                     [ 39%]
+tests/test_live_payload_readback.py ............                         [ 39%]
+tests/test_load_yaml_env.py ..                                           [ 39%]
+tests/test_local_operation_lock.py .                                     [ 39%]
+tests/test_lock_contract_probe.py ...                                    [ 39%]
+tests/test_macos_ihv_upload_bisync.py ...                                [ 40%]
+tests/test_macos_install_ownership.py ....                               [ 40%]
+tests/test_makefile_s3_targets.py ....                                   [ 40%]
+tests/test_manual_cronjob_trigger.py ..                                  [ 40%]
+tests/test_map_boundary_clip_cog.py ...                                  [ 40%]
+tests/test_map_boundary_clip_publication.py ..                           [ 40%]
+tests/test_map_dagster_restart_manifest.py ............                  [ 40%]
+tests/test_map_dagster_run_pod_health.py ........                        [ 40%]
+tests/test_map_dagster_run_pod_health_auth.py ......                     [ 40%]
+tests/test_map_dagster_run_pod_health_manifest.py .                      [ 40%]
+tests/test_map_direct_odm_scratch_manifest.py .                          [ 40%]
+tests/test_map_environment_contract.py .............                     [ 41%]
+tests/test_map_frontend_catalog.py ...........                           [ 41%]
+tests/test_map_frontend_deployment.py .......                            [ 41%]
+tests/test_map_frontend_field_capture.py .......                         [ 41%]
+tests/test_map_frontend_interactions.py .......                          [ 41%]
+tests/test_map_i360_media_sdk_image_build.py ..                          [ 41%]
+tests/test_map_ingestion_altitude_metadata.py ......                     [ 41%]
+tests/test_map_ingestion_asset_organizer.py ...                          [ 41%]
+tests/test_map_ingestion_catalog_boundaries.py ..........                [ 42%]
+tests/test_map_ingestion_catalog_cli.py .....                            [ 42%]
+tests/test_map_ingestion_catalog_contracts.py ........                   [ 42%]
+tests/test_map_ingestion_catalog_store.py .......                        [ 42%]
+tests/test_map_ingestion_cli_owners.py ...                               [ 42%]
+tests/test_map_ingestion_derivative_generator.py .....                   [ 42%]
+tests/test_map_ingestion_derivative_products.py ...                      [ 42%]
+tests/test_map_ingestion_direct_odm_batch_approval.py .................. [ 42%]
+......                                                                   [ 43%]
+tests/test_map_ingestion_direct_odm_batch_boundaries.py ..........       [ 43%]
+tests/test_map_ingestion_direct_odm_batch_jobs.py .............          [ 43%]
+tests/test_map_ingestion_direct_odm_batch_lifecycle.py ...               [ 43%]
+tests/test_map_ingestion_direct_odm_batch_retries.py .........           [ 43%]
+tests/test_map_ingestion_direct_odm_cog_coverage_review.py ...........   [ 43%]
+tests/test_map_ingestion_direct_odm_diagnostics.py .                     [ 43%]
+tests/test_map_ingestion_direct_odm_geometry_guard.py ..........         [ 44%]
+tests/test_map_ingestion_direct_odm_geometry_review.py ..............    [ 44%]
+tests/test_map_ingestion_direct_odm_job_uid.py ......................... [ 44%]
+......                                                                   [ 44%]
+tests/test_map_ingestion_direct_odm_local_job.py ....................... [ 45%]
+......................                                                   [ 45%]
+tests/test_map_ingestion_direct_odm_metadata_failure_retries.py ........ [ 45%]
+................                                                         [ 46%]
+tests/test_map_ingestion_direct_odm_metadata_job.py ..................   [ 46%]
+tests/test_map_ingestion_direct_odm_orthophoto_recovery.py ......        [ 46%]
+tests/test_map_ingestion_direct_odm_preflight_retries.py ......          [ 46%]
+tests/test_map_ingestion_direct_odm_rtk_registration.py .                [ 46%]
+tests/test_map_ingestion_direct_odm_transfer_jobs.py ................... [ 47%]
+........                                                                 [ 47%]
+tests/test_map_ingestion_embedded_gps.py ................                [ 47%]
+tests/test_map_ingestion_embedded_gps_exiftool.py ....                   [ 47%]
+tests/test_map_ingestion_embedded_gps_insv_range.py ...........          [ 47%]
+tests/test_map_ingestion_embedded_gps_s3.py .............                [ 48%]
+tests/test_map_ingestion_extractor_outputs.py .........                  [ 48%]
+tests/test_map_ingestion_filename_metadata.py ....                       [ 48%]
+tests/test_map_ingestion_fullres_cog_jobs.py .....                       [ 48%]
+tests/test_map_ingestion_gis_reference_archive.py .....                  [ 48%]
+tests/test_map_ingestion_gis_reference_feature_records.py ...            [ 48%]
+tests/test_map_ingestion_gis_reference_geometry.py ....                  [ 48%]
+tests/test_map_ingestion_glasses_i360_matching.py ...................... [ 48%]
+.....                                                                    [ 49%]
+tests/test_map_ingestion_i360_media_sdk_adapter.py ........              [ 49%]
+tests/test_map_ingestion_i360_metadata_attachment.py ....                [ 49%]
+tests/test_map_ingestion_i360_stitch_jobs.py ...........                 [ 49%]
+tests/test_map_ingestion_i360_stitch_runner.py ...........               [ 49%]
+tests/test_map_ingestion_kubernetes_job_owners.py .....                  [ 49%]
+tests/test_map_ingestion_live_catalog_owners.py ...                      [ 49%]
+tests/test_map_ingestion_live_catalog_schema.py ....                     [ 49%]
+tests/test_map_ingestion_live_catalog_sources.py ......                  [ 50%]
+tests/test_map_ingestion_live_catalog_sql_params.py .....                [ 50%]
+tests/test_map_ingestion_live_catalog_store.py ............              [ 50%]
+tests/test_map_ingestion_media_inspection_options.py ....                [ 50%]
+tests/test_map_ingestion_office_destination.py .......                   [ 50%]
+tests/test_map_ingestion_pipeline_states.py .....                        [ 50%]
+tests/test_map_ingestion_postgis_reference.py ....                       [ 50%]
+tests/test_map_ingestion_publish_service.py ..                           [ 50%]
+tests/test_map_ingestion_report_sets.py .........                        [ 50%]
+tests/test_map_ingestion_report_update_helpers.py ..                     [ 50%]
+tests/test_map_ingestion_review_action_alignment.py ....                 [ 51%]
+tests/test_map_ingestion_review_action_copy_groups.py ...                [ 51%]
+tests/test_map_ingestion_review_action_copy_report.py .....              [ 51%]
+tests/test_map_ingestion_review_action_parsing.py ...................    [ 51%]
+tests/test_map_ingestion_review_action_s3_destinations.py ...........    [ 51%]
+tests/test_map_ingestion_review_action_s3_execution.py .........         [ 51%]
+tests/test_map_ingestion_review_action_s3_transport.py ......            [ 52%]
+tests/test_map_ingestion_review_actions.py ........                      [ 52%]
+tests/test_map_ingestion_review_table_artifacts.py .......               [ 52%]
+tests/test_map_ingestion_review_table_boundaries.py ....                 [ 52%]
+tests/test_map_ingestion_review_table_rendering.py ..                    [ 52%]
+tests/test_map_ingestion_review_table_split_cells.py ...                 [ 52%]
+tests/test_map_ingestion_review_table_split_policy.py ......             [ 52%]
+tests/test_map_ingestion_reviewed_video_scope.py ...                     [ 52%]
+tests/test_map_ingestion_s3_cli.py ..............                        [ 52%]
+tests/test_map_ingestion_s3_media_objects.py ..                          [ 52%]
+tests/test_map_ingestion_set_quality_flags.py .......                    [ 53%]
+tests/test_map_ingestion_set_relation_candidates.py .....                [ 53%]
+tests/test_map_ingestion_single_block_source_grouping.py .               [ 53%]
+tests/test_map_ingestion_sorted_datasets.py ................             [ 53%]
+tests/test_map_ingestion_sorted_duplicate_planning.py ...                [ 53%]
+tests/test_map_ingestion_sorted_extractor.py ...                         [ 53%]
+tests/test_map_ingestion_sorted_extractor_resources.py ...               [ 53%]
+tests/test_map_ingestion_sorted_media_set_relations.py ..                [ 53%]
+tests/test_map_ingestion_sorted_media_tag_mismatch_rows.py ...           [ 53%]
+tests/test_map_ingestion_sorted_metadata_cache.py .....                  [ 53%]
+tests/test_map_ingestion_sorted_metadata_gps.py .......                  [ 53%]
+tests/test_map_ingestion_sorted_metadata_mismatches.py ......            [ 54%]
+tests/test_map_ingestion_sorted_metadata_report.py ......                [ 54%]
+tests/test_map_ingestion_sorted_metadata_report_inventory.py ...         [ 54%]
+tests/test_map_ingestion_sorted_metadata_report_merge.py .....           [ 54%]
+tests/test_map_ingestion_sorted_metadata_report_owners.py ....           [ 54%]
+tests/test_map_ingestion_sorted_metadata_report_payload.py ....          [ 54%]
+tests/test_map_ingestion_sorted_mismatch_corrections.py .......          [ 54%]
+tests/test_map_ingestion_sorted_mismatch_planning.py .......             [ 54%]
+tests/test_map_ingestion_sorted_mismatch_preflight.py ......             [ 54%]
+tests/test_map_ingestion_sorted_odm_pipeline.py ........................ [ 55%]
+..........                                                               [ 55%]
+tests/test_map_ingestion_sorted_odm_rtk_gate.py .................s       [ 55%]
+tests/test_map_ingestion_sorted_scan.py .....                            [ 55%]
+tests/test_map_ingestion_sorted_set_duplicate_lineage.py .....           [ 55%]
+tests/test_map_ingestion_sorted_set_findings.py ....                     [ 56%]
+tests/test_map_ingestion_sorted_split_candidate_plan.py ...              [ 56%]
+tests/test_map_ingestion_sorting_approval.py ......                      [ 56%]
+tests/test_map_ingestion_sorting_candidates.py ....                      [ 56%]
+tests/test_map_ingestion_source_grouping_policy.py .....                 [ 56%]
+tests/test_map_ingestion_spatial_assignment.py ......                    [ 56%]
+tests/test_map_ingestion_spatial_assignment_footprints.py .....          [ 56%]
+tests/test_map_ingestion_spatial_assignment_outliers.py ......           [ 56%]
+tests/test_map_ingestion_spatial_assignment_owners.py ..                 [ 56%]
+tests/test_map_ingestion_spatial_assignment_routes.py .......            [ 56%]
+tests/test_map_ingestion_spatial_best_fit.py ....                        [ 56%]
+tests/test_map_ingestion_spatial_boundary_fit.py ........                [ 57%]
+tests/test_map_ingestion_spatial_boundary_source.py ....                 [ 57%]
+tests/test_map_ingestion_spatial_capture_context.py ..                   [ 57%]
+tests/test_map_ingestion_spatial_classifier.py ....                      [ 57%]
+tests/test_map_ingestion_spatial_kml.py .....                            [ 57%]
+tests/test_map_ingestion_spatial_route_boundaries.py ...                 [ 57%]
+tests/test_map_ingestion_spatial_route_continuations.py ......           [ 57%]
+tests/test_map_ingestion_spatial_set_relations.py ..                     [ 57%]
+tests/test_map_ingestion_split_candidate_analysis.py ...                 [ 57%]
+tests/test_map_ingestion_split_candidate_policy.py ....                  [ 57%]
+tests/test_map_ingestion_split_candidate_routes.py ...                   [ 57%]
+tests/test_map_ingestion_split_candidate_sections.py ...                 [ 57%]
+tests/test_map_ingestion_split_candidates.py .........                   [ 57%]
+tests/test_map_ingestion_stac_dataset_metadata.py ......                 [ 58%]
+tests/test_map_ingestion_stac_items.py .......                           [ 58%]
+tests/test_map_ingestion_stac_query.py ..                                [ 58%]
+tests/test_map_ingestion_stac_registrar.py ....                          [ 58%]
+tests/test_map_ingestion_storage_locations.py ....                       [ 58%]
+tests/test_map_ingestion_ugcs_destinations.py .......................... [ 58%]
+......                                                                   [ 58%]
+tests/test_map_ingestion_unsorted_embedded_gps.py ......                 [ 59%]
+tests/test_map_ingestion_unsorted_embedded_gps_cache.py .....            [ 59%]
+tests/test_map_ingestion_unsorted_intake.py .....                        [ 59%]
+tests/test_map_ingestion_unsorted_intake_cache.py ....                   [ 59%]
+tests/test_map_ingestion_unsorted_intake_embedded_gps_report.py .....    [ 59%]
+tests/test_map_ingestion_unsorted_intake_filtering.py .......            [ 59%]
+tests/test_map_ingestion_unsorted_intake_grouping.py ..........          [ 59%]
+tests/test_map_ingestion_unsorted_intake_metadata.py ..........          [ 59%]
+tests/test_map_ingestion_unsorted_intake_paths.py ...............        [ 60%]
+tests/test_map_ingestion_unsorted_intake_report.py ......                [ 60%]
+tests/test_map_ingestion_unsorted_intake_report_payload.py ...           [ 60%]
+tests/test_map_ingestion_unsorted_intake_set_record_owners.py ...        [ 60%]
+tests/test_map_ingestion_unsorted_intake_sidecar_altitude.py ...         [ 60%]
+tests/test_map_ingestion_unsorted_intake_sidecar_gps.py ........         [ 60%]
+tests/test_map_ingestion_unsorted_sorting_candidate.py ...               [ 60%]
+tests/test_map_ingestion_xmp_capture_date.py ....                        [ 60%]
+tests/test_map_nodeodm_manifest.py ..                                    [ 60%]
+tests/test_map_pgstac_migration.py ....                                  [ 60%]
+tests/test_map_postgis_controlled_cutover.py .                           [ 60%]
+tests/test_map_postgis_outage_recovery.py ...                            [ 60%]
+tests/test_map_postgis_regional_certificates.py ..                       [ 60%]
+tests/test_map_postgis_regional_monitoring.py .......................... [ 61%]
+............................................                             [ 62%]
+tests/test_map_postgis_regional_replicas.py ...                          [ 62%]
+tests/test_map_postgis_regional_roles.py ....                            [ 62%]
+tests/test_map_postgis_regional_serving_tls.py ...                       [ 62%]
+tests/test_map_postgis_source_monitoring.py ..                           [ 62%]
+tests/test_map_postgis_tls_integration.py ...                            [ 62%]
+tests/test_map_postgis_west_replica.py .                                 [ 62%]
+tests/test_map_postgis_writer_guard.py ..........                        [ 62%]
+tests/test_map_postgres_json.py .                                        [ 62%]
+tests/test_map_postgres_runtime.py ..........                            [ 62%]
+tests/test_map_postgres_source_metrics.py .......                        [ 63%]
+tests/test_map_postgres_tls_probe.py ...................                 [ 63%]
+tests/test_map_postgres_tls_service.py .......                           [ 63%]
+tests/test_map_scaleodm_f_manifests.py ...                               [ 63%]
+tests/test_map_titiler_alpha.py sssss                                    [ 63%]
+tests/test_map_upload_watcher.py .......                                 [ 63%]
+tests/test_mcp_runtime_resources.py ............                         [ 64%]
+tests/test_mcp_script_entrypoints.py .......                             [ 64%]
+tests/test_mcp_server.py ...                                             [ 64%]
+tests/test_mcp_server_http.py .......                                    [ 64%]
+tests/test_media_storage_paths.py ................                       [ 64%]
+tests/test_mirror_backup_volume_script.py .                              [ 64%]
+tests/test_monitor_delivery_validation.py ..                             [ 64%]
+tests/test_namespace_cleanup_journal.py ......                           [ 64%]
+tests/test_namespace_cleanup_selection.py .................              [ 65%]
+tests/test_negative_type_contracts.py ...                                [ 65%]
+tests/test_nerfstudio_checkpoint_args.py ...                             [ 65%]
+tests/test_nerfstudio_dataset_helpers.py ...                             [ 65%]
+tests/test_nerfstudio_helper_ownership.py ...                            [ 65%]
+tests/test_nerfstudio_helpers_entrypoints.py ........                    [ 65%]
+tests/test_nerfstudio_viewer_lifecycle.py ..                             [ 65%]
+tests/test_nextcloud_temp_audit.py ..                                    [ 65%]
+tests/test_nightly_upload_policy.py .......                              [ 65%]
+tests/test_normalize_ihv_kmz.py .........                                [ 65%]
+tests/test_numeric_values.py ........................................... [ 66%]
+................                                                         [ 66%]
+tests/test_odm_state_backup.py ...............                           [ 67%]
+tests/test_operator_script_entrypoints.py ....                           [ 67%]
+tests/test_organize_ihv_kmz_photos.py ..                                 [ 67%]
+tests/test_packet_progress_readback.py ............                      [ 67%]
+tests/test_packet_storage_payload.py ................................    [ 68%]
+tests/test_paper_indexer_chunk_metadata.py ........                      [ 68%]
+tests/test_payload_scalars.py ...                                        [ 68%]
+tests/test_pdf_extract.py .....                                          [ 68%]
+tests/test_persist_k8s_failure_logs_statefulset.py ..                    [ 68%]
+tests/test_pod_resource_alerts.py .                                      [ 68%]
+tests/test_postgis_boundaries.py ......                                  [ 68%]
+tests/test_postgres_table_fingerprint.py .................               [ 68%]
+tests/test_preupload_reconcile_reports.py ....                           [ 68%]
+tests/test_preupload_reconcile_sorted.py ...                             [ 69%]
+tests/test_preupload_reconcile_unsorted.py .........                     [ 69%]
+tests/test_profile_sync_arguments.py ...........                         [ 69%]
+tests/test_prometheus_alert_bridge_deployment.py ....                    [ 69%]
+tests/test_prometheus_alert_email_bridge.py .............                [ 69%]
+tests/test_prometheus_alert_query.py ..                                  [ 69%]
+tests/test_prometheus_diagnostic_query.py ....                           [ 69%]
+tests/test_prose_rename.py ......                                        [ 69%]
+tests/test_purpleair_atmos41_comparison.py .....                         [ 70%]
+tests/test_purpleair_backfill.py .............                           [ 70%]
+tests/test_purpleair_collection.py ...............                       [ 70%]
+tests/test_purpleair_dashboard.py .........                              [ 70%]
+tests/test_purpleair_deployment.py ..                                    [ 70%]
+tests/test_purpleair_provisioning.py ..............                      [ 70%]
+tests/test_purpleair_request_contract.py ..                              [ 71%]
+tests/test_python_maintainability.py ...                                 [ 71%]
+tests/test_python_sources.py ...                                         [ 71%]
+tests/test_qdrant_counts.py ..                                           [ 71%]
+tests/test_qdrant_east_snapshot.py ..                                    [ 71%]
+tests/test_qdrant_owners.py ...                                          [ 71%]
+tests/test_qdrant_payloads.py .......                                    [ 71%]
+tests/test_qgis_project.py .....                                         [ 71%]
+tests/test_reconcile_backup_before_upload.py ..................          [ 71%]
+tests/test_reconcile_postgres_payload_fields.py .....                    [ 71%]
+tests/test_reconcile_postgres_payload_orchestration.py .........         [ 72%]
+tests/test_reconcile_sensor_store_parity.py .                            [ 72%]
+tests/test_reconcile_thingsboard_only_frames.py ....                     [ 72%]
+tests/test_reconcile_thingsboard_payload_fields.py .............         [ 72%]
+tests/test_recovery_aws_cli_json.py ................                     [ 72%]
+tests/test_recovery_byte_samples.py ............                         [ 72%]
+tests/test_recovery_report_files.py ......................               [ 73%]
+tests/test_reference_ingest_cronjob.py ....                              [ 73%]
+tests/test_regional_s3_report_batch.py ................                  [ 73%]
+tests/test_regional_s3_report_copy.py ....                               [ 73%]
+tests/test_regional_s3_report_resume.py ...............                  [ 74%]
+tests/test_remote_candidate_scan.py ............                         [ 74%]
+tests/test_reorganize_kmz_presentation.py ...                            [ 74%]
+tests/test_repair_value_readback.py ..............                       [ 74%]
+tests/test_report_readback.py .......................................... [ 75%]
+.................................                                        [ 75%]
+tests/test_result_formatting.py ...                                      [ 75%]
+tests/test_retrieval_bm25.py ...                                         [ 76%]
+tests/test_retrieval_candidates.py .....                                 [ 76%]
+tests/test_retrieval_filters.py ....                                     [ 76%]
+tests/test_retrieval_payloads.py ..                                      [ 76%]
+tests/test_retrieval_ranking.py ....                                     [ 76%]
+tests/test_retrieval_search.py ......                                    [ 76%]
+tests/test_retry_direct_odm_batch.py ...                                 [ 76%]
+tests/test_rolling_rainfall_calculated_field.py .......                  [ 76%]
+tests/test_run_nerfstudio_standalone_assets.py ..                        [ 76%]
+tests/test_run_with_python_failure_logging.py .......                    [ 76%]
+tests/test_run_with_rclone_failure_logging.py ...                        [ 76%]
+tests/test_runtime_build_contexts.py ..........make[1]: *** [test] Terminated: 15
+make: *** [all] Terminated: 15

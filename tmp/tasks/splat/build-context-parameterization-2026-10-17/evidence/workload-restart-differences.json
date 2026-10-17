@@ -1,0 +1,117 @@
+[
+  {
+    "workload": "Deployment/ihv-cephfs-webdav",
+    "uid_preserved": true,
+    "historical_template_annotation_matches": [
+      {
+        "replicaset": "ihv-cephfs-webdav-67b99cc94f",
+        "changed_annotation_keys": [
+          "kubectl.kubernetes.io/restartedAt"
+        ]
+      }
+    ],
+    "current_restart_at": "2026-10-17T04:00:29Z"
+  },
+  {
+    "workload": "Deployment/ihv-dagster-webdav",
+    "uid_preserved": true,
+    "historical_template_annotation_matches": [
+      {
+        "replicaset": "ihv-dagster-webdav-594d9c8c59",
+        "changed_annotation_keys": [
+          "kubectl.kubernetes.io/restartedAt"
+        ]
+      }
+    ],
+    "current_restart_at": "2026-10-17T04:30:30Z"
+  },
+  {
+    "workload": "Deployment/ihv-mcp",
+    "uid_preserved": true,
+    "historical_template_annotation_matches": [
+      {
+        "replicaset": "ihv-mcp-b8d88d48c",
+        "changed_annotation_keys": [
+          "kubectl.kubernetes.io/restartedAt"
+        ]
+      }
+    ],
+    "current_restart_at": "2026-10-17T02:00:19Z"
+  },
+  {
+    "workload": "Deployment/map-dagster-daemon",
+    "uid_preserved": true,
+    "historical_template_annotation_matches": [
+      {
+        "replicaset": "map-dagster-daemon-5f5c48696",
+        "changed_annotation_keys": [
+          "kubectl.kubernetes.io/restartedAt"
+        ]
+      },
+      {
+        "replicaset": "map-dagster-daemon-6566ffddf",
+        "changed_annotation_keys": [
+          "kubectl.kubernetes.io/restartedAt"
+        ]
+      },
+      {
+        "replicaset": "map-dagster-daemon-65769f4cc8",
+        "changed_annotation_keys": [
+          "kubectl.kubernetes.io/restartedAt"
+        ]
+      }
+    ],
+    "current_restart_at": "2026-10-17T05:01:46Z"
+  },
+  {
+    "workload": "Deployment/map-dagster-webserver",
+    "uid_preserved": true,
+    "historical_template_annotation_matches": [
+      {
+        "replicaset": "map-dagster-webserver-764bb8c46c",
+        "changed_annotation_keys": [
+          "kubectl.kubernetes.io/restartedAt"
+        ]
+      },
+      {
+        "replicaset": "map-dagster-webserver-795f86ccfd",
+        "changed_annotation_keys": [
+          "kubectl.kubernetes.io/restartedAt"
+        ]
+      },
+      {
+        "replicaset": "map-dagster-webserver-84cc67f944",
+        "changed_annotation_keys": [
+          "kubectl.kubernetes.io/restartedAt"
+        ]
+      }
+    ],
+    "current_restart_at": "2026-10-17T05:00:20Z"
+  },
+  {
+    "workload": "Deployment/map-stac-api",
+    "uid_preserved": true,
+    "historical_template_annotation_matches": [
+      {
+        "replicaset": "map-stac-api-5f8cb886d4",
+        "changed_annotation_keys": [
+          "kubectl.kubernetes.io/restartedAt"
+        ]
+      }
+    ],
+    "current_restart_at": "2026-10-17T05:00:26Z"
+  },
+  {
+    "workload": "Deployment/proxy",
+    "uid_preserved": true,
+    "historical_template_annotation_matches": [
+      {
+        "replicaset": "proxy-776f544dc8",
+        "changed_annotation_keys": [
+          "kubectl.kubernetes.io/restartedAt"
+        ]
+      }
+    ],
+    "current_restart_at": "2026-10-17T02:00:35Z"
+  }
+]

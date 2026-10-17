@@ -1,0 +1,23 @@
+{
+  "head": "fc1379fe98eb99c68ab27aefed4db56329fca701",
+  "owned_existing_files": [
+    "splat/scripts/upload_buildctx_from_archive.sh",
+    "splat/k8s/jobs/upload-buildctx.job.yaml",
+    "splat/scripts/scene_env.sh",
+    "splat/scripts/submit_scene_rendering.sh",
+    "splat/scripts/submit_scene_local_execution.sh",
+    "splat/scripts/submit_scene_build_context.sh",
+    "splat/scripts/submit_scene_server_execution.sh",
+    "tests/test_splat_buildctx_upload_scripts.py",
+    "tests/test_submit_scene_execution.py",
+    "tests/test_submit_scene_rendering.py",
+    "splat/scripts/README.md",
+    "TODO.md",
+    "CHANGELOG.md"
+  ],
+  "planned_new_files": [
+    "splat/configs/build_context.yaml"
+  ],
+  "intent": "Parameterize the build-context uploader and all template consumers with shared configuration; preserve current defaults, local/auto behavior, resource ratios, stage ordering, failures, and unrelated cluster resources. Broader Splat refactor remains open.",
+  "new_config_loader": "Reuse load_yaml_env and its exported-environment precedence."
+}

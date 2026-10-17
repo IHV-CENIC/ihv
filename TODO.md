@@ -1,3 +1,4 @@
+<!-- working-on: Refactor the Splat scripts, templates, and related code to be fully parameterized and reusable. -->
 
 # IHV - TODO Tasklist
 
@@ -58,25 +59,25 @@ resources in Cleanup and Recovery. Return an investigation to Priority Tasks if 
 current service blocker.
 
 - [x] add a push pipeline that builds images whose build inputs changed, using any existing
-  native Nautilus workflow and content-based tags. publish images without deploying them, so
-  they can be reviewed
+      native Nautilus workflow and content-based tags. publish images without deploying them,
+      so they can be reviewed
   - The protected default-branch pipeline is active for 26 native-builder images on project
     runner 2458. Operations publication and separate unchanged-input reuse pass. Cancellation
-    and timeout checks leave the original native Jobs terminal with no active owned Pods.
-    Both review axes and the full repository gate pass. No application image is deployed.
-    See the [completion record](tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).
+    and timeout checks leave the original native Jobs terminal with no active owned Pods. Both
+    review axes and the full repository gate pass. No application image is deployed. See the
+    [completion record](tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).
 
 ### Notebook Tasks
 
 - [ ] Diagnose the intermittent 60-second notebook execution timeout in the full test gate. The
-  October 16 gate fails `test_notebook_runs_all_cells_and_writes_charts[True]` after 4,297
-  passes and thirty skips. The exact unchanged case then passes in 40.13 seconds. Host load is
-  high, but its causal role is unproved. Keep the deadline and assertions. Capture stage
-  timings and a repeatable failure before claiming repair. See the
-  [timeout record](tmp/tasks/sensors/NOTEBOOK_EXECUTION_TIMEOUT_2026-10-16.md).
-  - October 17 normal-access controls pass in 15.73 and 16.90 seconds. Retain the new
-    cell timings and reviewed scratch-tool patch. Restricted font-cache timeouts do not explain
-    the original gate failure. Keep this investigation open. See the
+      October 16 gate fails `test_notebook_runs_all_cells_and_writes_charts[True]` after 4,297
+      passes and thirty skips. The exact unchanged case then passes in 40.13 seconds. Host load
+      is high, but its causal role is unproved. Keep the deadline and assertions. Capture stage
+      timings and a repeatable failure before claiming repair. See the
+      [timeout record](tmp/tasks/sensors/NOTEBOOK_EXECUTION_TIMEOUT_2026-10-16.md).
+  - October 17 normal-access controls pass in 15.73 and 16.90 seconds. Retain the new cell
+    timings and reviewed scratch-tool patch. Restricted font-cache timeouts do not explain the
+    original gate failure. Keep this investigation open. See the
     [timing record](tmp/tasks/sensors/notebook-execution-timeout-2026-10-17/README.md).
 
 ### Maintenance Tasks
@@ -128,16 +129,20 @@ current service blocker.
       and the separate permission-drift prevention task. See the
       [capacity and recovery record](tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md).
 
-- [ ] Refactor the Splat scripts, templates, and related code to be fully parameterized and
-      reusable. Remove hard-coded project, deployment, storage, image, path, and resource
-      values. Pass those inputs through explicit parameters and shared configuration. Reuse
-      canonical helpers and align module ownership, naming, and caller interfaces with the
-      current codebase. Cover context preparation, archive uploads, scene submission, image
-      builds, and their callers. Include the uploader's configured Job and ConfigMap names.
-      Preserve existing behavior, resource guards, diagnostics, and cancellation semantics.
-      Test multiple configurations and prove that scoped operations preserve unrelated
-      resources. The review-image pipeline uses direct AWS CLI uploads while this refactor
-      remains open.
+- [/] Refactor the Splat scripts, templates, and related code to be fully parameterized and
+  reusable. Remove hard-coded project, deployment, storage, image, path, and resource values.
+  Pass those inputs through explicit parameters and shared configuration. Reuse canonical
+  helpers and align module ownership, naming, and caller interfaces with the current codebase.
+  Cover context preparation, archive uploads, scene submission, image builds, and their
+  callers. Include the uploader's configured Job and ConfigMap names. Preserve existing
+  behavior, resource guards, diagnostics, and cancellation semantics. Test multiple
+  configurations and prove that scoped operations preserve unrelated resources. The
+  review-image pipeline uses direct AWS CLI uploads while this refactor remains open.
+  - Continue shared configuration ownership through context preparation, native image builds,
+    and scene resource values. Apply `KANIKO_IMAGE` through the canonical image owner and both
+    native build templates. The current templates ignore that override. Preserve the contracts
+    in the
+    [upload slice record](tmp/tasks/splat/build-context-parameterization-2026-10-17/README.md).
 
 - [ ] Verify all paths and links in [the firmware guide](sensors/FIRMWARE.md). Confirm the S3
       app prefix contains the complete rebuilt bundle. Check vendor download targets, document

@@ -1,0 +1,7 @@
+{
+  "workload_uids_preserved": 76,
+  "exact_spec_matches": 69,
+  "restart_annotation_only_differences": 7,
+  "restart_changes_predate_current_pipeline": true,
+  "unexplained_changes": 0
+}

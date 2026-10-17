@@ -1,0 +1,1367 @@
+{
+  "scope": "Follow-up discovery only; candidate locations require owner and behavior review before changes. Config/default data is intentionally excluded.",
+  "rows": [
+    {
+      "file": "splat/images/build_images_in_k8s.sh",
+      "line": 105,
+      "categories": [
+        "tenant_or_storage_literal"
+      ],
+      "source": "GIT_CLONE_URL=\"${GIT_CLONE_URL:-git@gitlab.nrp-nautilus.io:ihv-cenic1/ihv.git}\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 62,
+      "categories": [
+        "fixed_archive_path"
+      ],
+      "source": "aws ${endpoint_args} s3 cp \"s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}\" /src/context.tgz"
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 68,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"200m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 69,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"2Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 71,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"200m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 72,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"2Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 84,
+      "categories": [
+        "fixed_archive_path"
+      ],
+      "source": "if [ ! -f /src/context.tgz ]; then"
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 88,
+      "categories": [
+        "fixed_archive_path"
+      ],
+      "source": "tar -xzf /src/context.tgz -C /src"
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 94,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"200m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 95,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 97,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"200m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 98,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 140,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"200m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 141,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 143,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"200m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 144,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 176,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"200m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 177,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 179,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"200m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 180,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 201,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"100m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 202,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"128Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 204,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"100m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 205,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"128Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 214,
+      "categories": [
+        "fixed_archive_path"
+      ],
+      "source": "- --tarPath=/workspace/image.tar"
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 231,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"2\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 232,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 234,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"2\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 235,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 243,
+      "categories": [
+        "fixed_archive_path"
+      ],
+      "source": "value: /workspace/image.tar"
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 263,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"2\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 264,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 266,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"2\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-colmap-image.job.yaml",
+      "line": 267,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 62,
+      "categories": [
+        "fixed_archive_path"
+      ],
+      "source": "aws ${endpoint_args} s3 cp \"s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}\" /src/context.tgz"
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 68,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"200m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 69,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"2Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 71,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"200m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 72,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"2Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 84,
+      "categories": [
+        "fixed_archive_path"
+      ],
+      "source": "if [ ! -f /src/context.tgz ]; then"
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 88,
+      "categories": [
+        "fixed_archive_path"
+      ],
+      "source": "tar -xzf /src/context.tgz -C /src"
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 94,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"200m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 95,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 97,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"200m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 98,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 140,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"200m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 141,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 143,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"200m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 144,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 165,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"100m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 166,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"128Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 168,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"100m\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 169,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"128Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 178,
+      "categories": [
+        "fixed_archive_path"
+      ],
+      "source": "- --tarPath=/workspace/image.tar"
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 196,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"4\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 197,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"48Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 199,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"4\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 200,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"48Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 208,
+      "categories": [
+        "fixed_archive_path"
+      ],
+      "source": "value: /workspace/image.tar"
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 228,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"2\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 229,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 231,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"2\""
+    },
+    {
+      "file": "splat/k8s/jobs/build-train-image.job.yaml",
+      "line": 232,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/colmap-sfm.job.yaml",
+      "line": 99,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"8\""
+    },
+    {
+      "file": "splat/k8s/jobs/colmap-sfm.job.yaml",
+      "line": 100,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"32Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/colmap-sfm.job.yaml",
+      "line": 101,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "ephemeral-storage: \"200Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/colmap-sfm.job.yaml",
+      "line": 104,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"9.6\""
+    },
+    {
+      "file": "splat/k8s/jobs/colmap-sfm.job.yaml",
+      "line": 105,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"39320Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/colmap-sfm.job.yaml",
+      "line": 106,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "ephemeral-storage: \"200Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/debug/gpu-smoke.job.yaml",
+      "line": 42,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"1\""
+    },
+    {
+      "file": "splat/k8s/jobs/debug/gpu-smoke.job.yaml",
+      "line": 43,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"2Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/debug/gpu-smoke.job.yaml",
+      "line": 46,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"1.2\""
+    },
+    {
+      "file": "splat/k8s/jobs/debug/gpu-smoke.job.yaml",
+      "line": 47,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"2.4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml",
+      "line": 17,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"250m\""
+    },
+    {
+      "file": "splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml",
+      "line": 18,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"512Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml",
+      "line": 20,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"300m\""
+    },
+    {
+      "file": "splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml",
+      "line": 21,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"614Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml",
+      "line": 68,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"6\""
+    },
+    {
+      "file": "splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml",
+      "line": 69,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"32Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml",
+      "line": 70,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "ephemeral-storage: \"50Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml",
+      "line": 72,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"6\""
+    },
+    {
+      "file": "splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml",
+      "line": 73,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"32Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml",
+      "line": 74,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "ephemeral-storage: \"50Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/export-splat.job.yaml",
+      "line": 50,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"2\""
+    },
+    {
+      "file": "splat/k8s/jobs/export-splat.job.yaml",
+      "line": 51,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"8Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/export-splat.job.yaml",
+      "line": 54,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"2.4\""
+    },
+    {
+      "file": "splat/k8s/jobs/export-splat.job.yaml",
+      "line": 55,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"9.6Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/nerfstudio-config-viewer.job.yaml",
+      "line": 17,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"250m\""
+    },
+    {
+      "file": "splat/k8s/jobs/nerfstudio-config-viewer.job.yaml",
+      "line": 18,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"512Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/nerfstudio-config-viewer.job.yaml",
+      "line": 20,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"300m\""
+    },
+    {
+      "file": "splat/k8s/jobs/nerfstudio-config-viewer.job.yaml",
+      "line": 21,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"614Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/nerfstudio-config-viewer.job.yaml",
+      "line": 62,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"250m\""
+    },
+    {
+      "file": "splat/k8s/jobs/nerfstudio-config-viewer.job.yaml",
+      "line": 63,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"512Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/nerfstudio-config-viewer.job.yaml",
+      "line": 65,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"300m\""
+    },
+    {
+      "file": "splat/k8s/jobs/nerfstudio-config-viewer.job.yaml",
+      "line": 66,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"614Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/nerfstudio-standalone.job.yaml",
+      "line": 17,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"250m\""
+    },
+    {
+      "file": "splat/k8s/jobs/nerfstudio-standalone.job.yaml",
+      "line": 18,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"512Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/nerfstudio-standalone.job.yaml",
+      "line": 20,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"300m\""
+    },
+    {
+      "file": "splat/k8s/jobs/nerfstudio-standalone.job.yaml",
+      "line": 21,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"614Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/nerfstudio-standalone.job.yaml",
+      "line": 140,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"250m\""
+    },
+    {
+      "file": "splat/k8s/jobs/nerfstudio-standalone.job.yaml",
+      "line": 141,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"512Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/nerfstudio-standalone.job.yaml",
+      "line": 143,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"300m\""
+    },
+    {
+      "file": "splat/k8s/jobs/nerfstudio-standalone.job.yaml",
+      "line": 144,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"614Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 59,
+      "categories": [
+        "fixed_archive_path"
+      ],
+      "source": "rm -f /workspace/image.tar.partial"
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 62,
+      "categories": [
+        "fixed_archive_path"
+      ],
+      "source": "cat \"${SOURCE_IMAGE_TAR_PATH}\" > /workspace/image.tar.partial || true"
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 65,
+      "categories": [
+        "fixed_archive_path"
+      ],
+      "source": "cat \"${SOURCE_IMAGE_TAR_PATH}\" > /workspace/image.tar.partial || true"
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 67,
+      "categories": [
+        "fixed_archive_path"
+      ],
+      "source": "if [ \"$(sha256sum /workspace/image.tar.partial | awk '{print $1}')\" = \"${source_checksum}\" ]; then"
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 68,
+      "categories": [
+        "fixed_archive_path"
+      ],
+      "source": "mv /workspace/image.tar.partial /workspace/image.tar"
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 90,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"500m\""
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 91,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 92,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "ephemeral-storage: \"50Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 94,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"500m\""
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 95,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 96,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "ephemeral-storage: \"50Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 104,
+      "categories": [
+        "fixed_archive_path"
+      ],
+      "source": "value: /workspace/image.tar"
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 122,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"500m\""
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 123,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 124,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "ephemeral-storage: \"50Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 126,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"500m\""
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 127,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"4Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/push-image-from-pod.job.yaml",
+      "line": 128,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "ephemeral-storage: \"50Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/s3-mkbucket.job.yaml",
+      "line": 49,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"100m\""
+    },
+    {
+      "file": "splat/k8s/jobs/s3-mkbucket.job.yaml",
+      "line": 50,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"128Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/s3-mkbucket.job.yaml",
+      "line": 52,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"120m\""
+    },
+    {
+      "file": "splat/k8s/jobs/s3-mkbucket.job.yaml",
+      "line": 53,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"153Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/s3-public-read-policy.job.yaml",
+      "line": 97,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"100m\""
+    },
+    {
+      "file": "splat/k8s/jobs/s3-public-read-policy.job.yaml",
+      "line": 98,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"128Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/s3-public-read-policy.job.yaml",
+      "line": 100,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"120m\""
+    },
+    {
+      "file": "splat/k8s/jobs/s3-public-read-policy.job.yaml",
+      "line": 101,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"153Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/s3-sync.job.yaml",
+      "line": 49,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"250m\""
+    },
+    {
+      "file": "splat/k8s/jobs/s3-sync.job.yaml",
+      "line": 50,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"256Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/s3-sync.job.yaml",
+      "line": 52,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"300m\""
+    },
+    {
+      "file": "splat/k8s/jobs/s3-sync.job.yaml",
+      "line": 53,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"307Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/scene-runner.job.yaml",
+      "line": 21,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"500m\""
+    },
+    {
+      "file": "splat/k8s/jobs/scene-runner.job.yaml",
+      "line": 22,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"512Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/scene-runner.job.yaml",
+      "line": 24,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"500m\""
+    },
+    {
+      "file": "splat/k8s/jobs/scene-runner.job.yaml",
+      "line": 25,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"512Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/scene-runner.job.yaml",
+      "line": 207,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"8\""
+    },
+    {
+      "file": "splat/k8s/jobs/scene-runner.job.yaml",
+      "line": 208,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"32Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/scene-runner.job.yaml",
+      "line": 210,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"9.6\""
+    },
+    {
+      "file": "splat/k8s/jobs/scene-runner.job.yaml",
+      "line": 211,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"39320Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/scene-runner.job.yaml",
+      "line": 286,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"8\""
+    },
+    {
+      "file": "splat/k8s/jobs/scene-runner.job.yaml",
+      "line": 287,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"48Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/scene-runner.job.yaml",
+      "line": 290,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"9.6\""
+    },
+    {
+      "file": "splat/k8s/jobs/scene-runner.job.yaml",
+      "line": 291,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"58982Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/train-3dgs.job.yaml",
+      "line": 114,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"8\""
+    },
+    {
+      "file": "splat/k8s/jobs/train-3dgs.job.yaml",
+      "line": 115,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"48Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/train-3dgs.job.yaml",
+      "line": 116,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "ephemeral-storage: \"200Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/train-3dgs.job.yaml",
+      "line": 119,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"9.6\""
+    },
+    {
+      "file": "splat/k8s/jobs/train-3dgs.job.yaml",
+      "line": 120,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"58982Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/train-3dgs.job.yaml",
+      "line": 121,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "ephemeral-storage: \"200Gi\""
+    },
+    {
+      "file": "splat/k8s/jobs/upload.job.yaml",
+      "line": 69,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"1\""
+    },
+    {
+      "file": "splat/k8s/jobs/upload.job.yaml",
+      "line": 70,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"1229Mi\""
+    },
+    {
+      "file": "splat/k8s/jobs/upload.job.yaml",
+      "line": 72,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"1.2\""
+    },
+    {
+      "file": "splat/k8s/jobs/upload.job.yaml",
+      "line": 73,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"1229Mi\""
+    },
+    {
+      "file": "splat/k8s/rbac/gitlab-rolebinding.yaml",
+      "line": 5,
+      "categories": [
+        "tenant_or_storage_literal"
+      ],
+      "source": "namespace: ihv-cenic"
+    },
+    {
+      "file": "splat/k8s/rbac/gitlab-rolebinding.yaml",
+      "line": 13,
+      "categories": [
+        "tenant_or_storage_literal"
+      ],
+      "source": "namespace: ihv-cenic"
+    },
+    {
+      "file": "splat/k8s/rbac/gitlab-serviceaccount-token.yaml",
+      "line": 5,
+      "categories": [
+        "tenant_or_storage_literal"
+      ],
+      "source": "namespace: ihv-cenic"
+    },
+    {
+      "file": "splat/scripts/cleanup_scene.sh",
+      "line": 25,
+      "categories": [
+        "tenant_or_storage_literal"
+      ],
+      "source": "namespace=\"${K8S_NAMESPACE:-ihv-cenic}\""
+    },
+    {
+      "file": "splat/scripts/expose_nerfstudio_viewer.sh",
+      "line": 33,
+      "categories": [
+        "tenant_or_storage_literal"
+      ],
+      "source": ": \"${K8S_NAMESPACE:=ihv-cenic}\""
+    },
+    {
+      "file": "splat/scripts/scene_env.sh",
+      "line": 73,
+      "categories": [
+        "tenant_or_storage_literal"
+      ],
+      "source": "export K8S_NAMESPACE=\"${K8S_NAMESPACE:-ihv-cenic}\""
+    },
+    {
+      "file": "splat/scripts/scene_env.sh",
+      "line": 74,
+      "categories": [
+        "tenant_or_storage_literal"
+      ],
+      "source": "export PVC_NAME=\"${PVC_NAME:-splat-work}\""
+    },
+    {
+      "file": "splat/scripts/scene_gpu_preflight_manifest.sh",
+      "line": 166,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"250m\""
+    },
+    {
+      "file": "splat/scripts/scene_gpu_preflight_manifest.sh",
+      "line": 167,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"512Mi\""
+    },
+    {
+      "file": "splat/scripts/scene_gpu_preflight_manifest.sh",
+      "line": 170,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "cpu: \"250m\""
+    },
+    {
+      "file": "splat/scripts/scene_gpu_preflight_manifest.sh",
+      "line": 171,
+      "categories": [
+        "resource_literal"
+      ],
+      "source": "memory: \"512Mi\""
+    },
+    {
+      "file": "splat/scripts/storage_env.sh",
+      "line": 86,
+      "categories": [
+        "tenant_or_storage_literal"
+      ],
+      "source": "export S3_ENDPOINT_URL=\"${S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}\""
+    },
+    {
+      "file": "splat/scripts/submit_nerfstudio_job.sh",
+      "line": 34,
+      "categories": [
+        "tenant_or_storage_literal"
+      ],
+      "source": ": \"${K8S_NAMESPACE:=ihv-cenic}\""
+    },
+    {
+      "file": "splat/scripts/submit_nerfstudio_viewer_job.sh",
+      "line": 39,
+      "categories": [
+        "tenant_or_storage_literal"
+      ],
+      "source": ": \"${K8S_NAMESPACE:=ihv-cenic}\""
+    },
+    {
+      "file": "splat/scripts/verify_run.sh",
+      "line": 73,
+      "categories": [
+        "tenant_or_storage_literal"
+      ],
+      "source": "namespace=\"${3:-${K8S_NAMESPACE:-ihv-cenic}}\""
+    }
+  ],
+  "candidate_count": 170,
+  "files": 26
+}

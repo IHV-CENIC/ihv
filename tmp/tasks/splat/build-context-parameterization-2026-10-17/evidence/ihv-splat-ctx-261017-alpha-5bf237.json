@@ -1,0 +1,41 @@
+{
+  "case": "alpha",
+  "namespace": "ihv-cenic",
+  "name": "ihv-splat-ctx-261017-alpha-5bf237",
+  "started_utc": "2026-10-17T14:37:42.989307+00:00",
+  "folder": "/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/ihv-splat-ctx-261017-alpha-5bf237-zlpul0oz",
+  "per_upload_deadline_seconds": 180,
+  "readback_deadline_seconds": 120,
+  "archive_sha256": "997ba42c70afdcd7977b4320b525e20d08c8964b9ae3c9a257f0d277b6002d19",
+  "configuration": {
+    "K8S_NAMESPACE": "ihv-cenic",
+    "S3_SECRET_NAME": "s3-credentials",
+    "S3_CONTEXT_BUCKET": "ihv-cenic",
+    "S3_CONTEXT_KEY": "buildctx/qualification/splat-config-20261017/ihv-splat-ctx-261017-alpha-5bf237.tgz",
+    "BUILD_CONTEXT_JOB_NAME": "ihv-splat-ctx-261017-alpha-5bf237",
+    "BUILD_CONTEXT_CONFIGMAP_NAME": "ihv-splat-ctx-261017-alpha-5bf237-cm",
+    "BUILD_CONTEXT_UPLOAD_MODE": "k8s",
+    "BUILD_CONTEXT_UPLOAD_CPU": "200m",
+    "BUILD_CONTEXT_UPLOAD_MEMORY": "512Mi",
+    "BUILD_CONTEXT_UPLOAD_TIMEOUT": "180s",
+    "BUILD_CONTEXT_ARCHIVE_KEY": "bundle.tgz",
+    "BUILD_CONTEXT_MOUNT_PATH": "/input"
+  },
+  "default_refs_before": {
+    "job": null,
+    "configmap": "40819de6-fd0e-4071-8eef-a1c0d596a9ac 14483505438"
+  },
+  "upload_uid": "75b44924-5d33-44c8-8302-36af9d4f492c",
+  "uploader_exit_code": 0,
+  "upload_terminal_complete": true,
+  "upload_active_pods": [],
+  "readback_name": "ihv-splat-ctx-261017-alpha-5bf237-read",
+  "readback_uid": "5a995523-e78d-49ac-b276-d4bcbdfe86a5",
+  "readback_verified": true,
+  "default_refs_after": {
+    "job": null,
+    "configmap": "40819de6-fd0e-4071-8eef-a1c0d596a9ac 14483505438"
+  },
+  "success": true,
+  "finished_utc": "2026-10-17T14:38:37.479617+00:00"
+}

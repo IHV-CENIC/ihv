@@ -1,0 +1,13 @@
+{
+  "scope": "Read-only discovery for the next Splat slice; no native build or source change.",
+  "configuration": "KANIKO_IMAGE=example.invalid/tenant/executor:qualification",
+  "expected": "image: example.invalid/tenant/executor:qualification",
+  "actual": "image: __KANIKO_IMAGE__",
+  "override_applied": false,
+  "notes": [
+    "The pipeline includes KANIKO_IMAGE in its input hash.",
+    "The shared Kaniko renderer has no KANIKO_IMAGE replacement.",
+    "Both Splat build templates embed the executor image directly.",
+    "MCP uses its own builder replacement and must retain its existing behavior."
+  ]
+}

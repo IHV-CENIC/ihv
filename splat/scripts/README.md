@@ -106,6 +106,25 @@ COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
 - `upload_buildctx_from_archive.sh`: upload a caller-supplied tarball with the checked-in
   `k8s/jobs/upload-buildctx.job.yaml` flow. Set `ARCHIVE_PATH` to that tarball
 
+Archive uploads and scene submission share defaults from `../configs/build_context.yaml`. Set
+`BUILD_CONTEXT_CONFIG_PATH` to a partial YAML profile with an `env` mapping. Exported values
+take precedence over that profile and the checked-in defaults. The archive uploader also reads
+`../configs/build_context_archive.yaml` for its historical namespace and S3 defaults. Scene
+submission keeps its existing scene and storage selection. A missing scene destination still
+fails before upload.
+
+| Settings                                                                                | Effect                                                          |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `BUILD_CONTEXT_JOB_NAME`, `BUILD_CONTEXT_CONFIGMAP_NAME`                                | Select the upload Job and archive ConfigMap.                    |
+| `BUILD_CONTEXT_UPLOAD_IMAGE`, `BUILD_CONTEXT_UPLOAD_CPU`, `BUILD_CONTEXT_UPLOAD_MEMORY` | Select the upload image and equal resource requests and limits. |
+| `BUILD_CONTEXT_ARCHIVE_KEY`, `BUILD_CONTEXT_MOUNT_PATH`                                 | Select the mounted archive name and directory.                  |
+| `BUILD_CONTEXT_UPLOAD_TIMEOUT`                                                          | Set the archive uploader's Kubernetes wait deadline.            |
+| `LOCAL_S3_ENDPOINT_URL`, `AWS_DEFAULT_REGION`                                           | Set local AWS endpoint fallback and region.                     |
+| `BUILD_CONTEXT_MULTIPART_THRESHOLD`, `BUILD_CONTEXT_MULTIPART_CHUNKSIZE`                | Set local AWS multipart sizes.                                  |
+
+The archive uploader retains `JOB_NAME` and `CONFIGMAP_NAME` as resource-name overrides. Scene
+submission uses the shared `BUILD_CONTEXT_*` names in both local and server modes.
+
 ## Image build helpers
 
 Image build helpers live under `splat/images/`, not here:
