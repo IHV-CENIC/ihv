@@ -58,6 +58,8 @@ source "${here}/load_yaml_env.sh"
 SCENE_CONFIG_PATH="${SCENE_CONFIG_PATH:-${root}/configs/scene.yaml}"
 SCENE_CONFIG_OVERRIDE="${SCENE_CONFIG_OVERRIDE:-0}"
 load_yaml_env_if_present "${SCENE_CONFIG_PATH}" "${SCENE_CONFIG_OVERRIDE}" "scene"
+# Load only resource defaults so partial scenes retain their existing path and image fallbacks.
+load_yaml_env "${root}/configs/scene_resources.yaml"
 
 # Multi-source scene configs intentionally leave S3_PREFIX_IN empty and populate
 # S3_PREFIX_IN_SOURCES instead. Clear any stale single-source export so the job

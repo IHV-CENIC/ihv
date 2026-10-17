@@ -1,0 +1,19 @@
+{
+  "local/colmap": {
+    "all_parsed_fields_identical": true
+  },
+  "local/train": {
+    "all_parsed_fields_identical": true
+  },
+  "server/runner": {
+    "legacy_parsed_fields_identical": true,
+    "new_environment_fields": 8,
+    "only_program_change": "Read those eight environment values instead of literals; emitted children match originals"
+  },
+  "server/colmap": {
+    "all_parsed_fields_identical": true
+  },
+  "server/train": {
+    "all_parsed_fields_identical": true
+  }
+}

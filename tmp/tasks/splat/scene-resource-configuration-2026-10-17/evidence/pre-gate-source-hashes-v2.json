@@ -1,0 +1,10 @@
+{
+  "splat/configs/scene_resources.yaml": "c16a2954186f320970cd9465c81b5bbc424aad0400ba5fe643181978fe64dc2f",
+  "splat/scripts/scene_env.sh": "dc7a1755d01503e21e37a2c7dbdd17de82bd38f9d9195ab3484c3b06648315d5",
+  "splat/scripts/submit_scene_rendering.sh": "1a0c4368fc8bbee5b009b65b7226f8959a5e0847ce59fa7adc2102764c6c9298",
+  "splat/k8s/jobs/colmap-sfm.job.yaml": "3d71e0c3c4a6817728d5ba4a6b52f77cd3b373d021f63ea583211575e32295ce",
+  "splat/k8s/jobs/train-3dgs.job.yaml": "fa46b65a1057d69d41d683e365b4e35d7b0d30516d695141f15d88de59dfea24",
+  "splat/k8s/jobs/scene-runner.job.yaml": "7fa4c370cd50e02a1468ead6597e225d5b24ffbc0157d66bae6e21cc3cfdb55f",
+  "tests/test_splat_scene_resources.py": "8d80b2b0c7ad54517d46fc3e09b74821b1238f3f18910b7c38ab5af275fe1874",
+  "tests/fixtures/splat-scene-resources.json": "845530e2c7f86c634ece9af10bd254e98df9cabc2a787e76cfecddc7096dcfee"
+}

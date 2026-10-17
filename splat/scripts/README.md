@@ -198,6 +198,29 @@ resource file and consumed exported overrides in its input tag.
   `upload_local_images.sh`
 - `configs/scenes/example-scene.yaml`: per-scene template, copy and modify it for new scenes
 
+## Scene resource settings
+
+Scene profiles also select CPU and memory for COLMAP, training, and the server runner.
+[Scene resource defaults](../configs/scene_resources.yaml) load after the selected scene file.
+`SCENE_CONFIG_OVERRIDE` retains its existing precedence rule for profile and exported values.
+Partial scenes keep their existing path and image fallbacks.
+
+| Request setting         | Limit setting         | Default request | Default limit |
+| ----------------------- | --------------------- | --------------- | ------------- |
+| `COLMAP_CPU_REQUEST`    | `COLMAP_CPU_LIMIT`    | `8`             | `9.6`         |
+| `COLMAP_MEMORY_REQUEST` | `COLMAP_MEMORY_LIMIT` | `32Gi`          | `39320Mi`     |
+| `TRAIN_CPU_REQUEST`     | `TRAIN_CPU_LIMIT`     | `8`             | `9.6`         |
+| `TRAIN_MEMORY_REQUEST`  | `TRAIN_MEMORY_LIMIT`  | `48Gi`          | `58982Mi`     |
+
+`SCENE_RUNNER_CPU` and `SCENE_RUNNER_MEMORY` apply to both requests and limits. Their defaults
+stay `500m` and `512Mi`. The server runner passes child CPU and memory values through its
+environment. Both submission modes retain their existing GPU resource behavior.
+
+`LOCAL_COLMAP_EPHEMERAL_STORAGE` and `LOCAL_TRAIN_EPHEMERAL_STORAGE` select equal
+scratch-storage requests and limits in the local templates. Both defaults stay `200Gi`. These
+settings apply only to local submission. Server child Jobs retain their existing absence of
+scratch-storage requests.
+
 ## Namespace and Secret behavior
 
 - `K8S_NAMESPACE` defaults to `ihv-cenic` in scene/storage configs.

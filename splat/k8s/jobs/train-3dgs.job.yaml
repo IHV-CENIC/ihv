@@ -111,14 +111,14 @@ spec:
               mountPath: /scratch
           resources:
             requests:
-              cpu: "8"
-              memory: "48Gi"
-              ephemeral-storage: "200Gi"
+              cpu: "__TRAIN_CPU_REQUEST__"
+              memory: "__TRAIN_MEMORY_REQUEST__"
+              ephemeral-storage: "__LOCAL_TRAIN_EPHEMERAL_STORAGE__"
               nvidia.com/gpu: "__TRAIN_GPU_COUNT__"
             limits:
-              cpu: "9.6"
-              memory: "58982Mi"
-              ephemeral-storage: "200Gi"
+              cpu: "__TRAIN_CPU_LIMIT__"
+              memory: "__TRAIN_MEMORY_LIMIT__"
+              ephemeral-storage: "__LOCAL_TRAIN_EPHEMERAL_STORAGE__"
               nvidia.com/gpu: "__TRAIN_GPU_COUNT__"
       volumes:
         - name: work

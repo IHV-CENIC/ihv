@@ -1,0 +1,4 @@
+{
+  "only_lint_repair": "Split two adjacent string literals; normalized AST unchanged",
+  "focused_checks_before_format": 31
+}

@@ -17,6 +17,18 @@ build_scene_render_placeholder_pairs_common() {
 		PVC_NAME "${PVC_NAME}"
 		COLMAP_IMAGE "${COLMAP_IMAGE}"
 		TRAIN_IMAGE "${TRAIN_IMAGE}"
+		COLMAP_CPU_REQUEST "${COLMAP_CPU_REQUEST}"
+		COLMAP_CPU_LIMIT "${COLMAP_CPU_LIMIT}"
+		COLMAP_MEMORY_REQUEST "${COLMAP_MEMORY_REQUEST}"
+		COLMAP_MEMORY_LIMIT "${COLMAP_MEMORY_LIMIT}"
+		TRAIN_CPU_REQUEST "${TRAIN_CPU_REQUEST}"
+		TRAIN_CPU_LIMIT "${TRAIN_CPU_LIMIT}"
+		TRAIN_MEMORY_REQUEST "${TRAIN_MEMORY_REQUEST}"
+		TRAIN_MEMORY_LIMIT "${TRAIN_MEMORY_LIMIT}"
+		SCENE_RUNNER_CPU "${SCENE_RUNNER_CPU}"
+		SCENE_RUNNER_MEMORY "${SCENE_RUNNER_MEMORY}"
+		LOCAL_COLMAP_EPHEMERAL_STORAGE "${LOCAL_COLMAP_EPHEMERAL_STORAGE}"
+		LOCAL_TRAIN_EPHEMERAL_STORAGE "${LOCAL_TRAIN_EPHEMERAL_STORAGE}"
 		SCENE_ID "${SCENE_ID}"
 		SCENE_ID_K8S "${SCENE_ID_K8S}"
 		RUN_ID "${RUN_ID}"
@@ -68,26 +80,26 @@ append_scene_render_placeholder_pairs_for_mode() {
 	local mode_pairs=()
 
 	case "$mode" in
-		local)
-			# Local mode renders the direct COLMAP/TRAIN/upload Jobs that the operator shell applies.
-			mode_pairs=(
-				TRAIN_UPLOAD_S3 "${TRAIN_UPLOAD_S3}"
-				NS_PROCESS_ARGS "${NS_PROCESS_ARGS:-}"
-				NS_TRAIN_ARGS "${NS_TRAIN_ARGS:-}"
-			)
-			;;
-		server)
-			# Server mode renders only the scene-runner wrapper so the in-cluster job performs the
-			# downstream submission steps on behalf of the operator workstation.
-			mode_pairs=(
-				K8S_NAMESPACE "${K8S_NAMESPACE}"
-				KUBECTL_IMAGE "${KUBECTL_IMAGE:-alpine/k8s:1.34.9}"
-			)
-			;;
-		*)
-			echo "append_scene_render_placeholder_pairs_for_mode: unsupported mode '${mode}'" >&2
-			return 2
-			;;
+	local)
+		# Local mode renders the direct COLMAP/TRAIN/upload Jobs that the operator shell applies.
+		mode_pairs=(
+			TRAIN_UPLOAD_S3 "${TRAIN_UPLOAD_S3}"
+			NS_PROCESS_ARGS "${NS_PROCESS_ARGS:-}"
+			NS_TRAIN_ARGS "${NS_TRAIN_ARGS:-}"
+		)
+		;;
+	server)
+		# Server mode renders only the scene-runner wrapper so the in-cluster job performs the
+		# downstream submission steps on behalf of the operator workstation.
+		mode_pairs=(
+			K8S_NAMESPACE "${K8S_NAMESPACE}"
+			KUBECTL_IMAGE "${KUBECTL_IMAGE:-alpine/k8s:1.34.9}"
+		)
+		;;
+	*)
+		echo "append_scene_render_placeholder_pairs_for_mode: unsupported mode '${mode}'" >&2
+		return 2
+		;;
 	esac
 
 	SCENE_RENDER_PLACEHOLDER_PAIRS+=("${mode_pairs[@]}")
@@ -99,15 +111,15 @@ build_scene_render_perl_script() {
 	local prefix=""
 
 	case "$mode" in
-		local)
-			prefix='s/^[ 	]*# __IMAGE_PULL_SECRETS_BLOCK__\n/$ENV{IMAGE_PULL_SECRETS_BLOCK}/m; '
-			;;
-		server)
-			;;
-		*)
-			echo "build_scene_render_perl_script: unsupported mode '${mode}'" >&2
-			return 2
-			;;
+	local)
+		prefix='s/^[ 	]*# __IMAGE_PULL_SECRETS_BLOCK__\n/$ENV{IMAGE_PULL_SECRETS_BLOCK}/m; '
+		;;
+	server)
+		;;
+	*)
+		echo "build_scene_render_perl_script: unsupported mode '${mode}'" >&2
+		return 2
+		;;
 	esac
 
 	printf '%s%s' "$prefix" "$common_script"
@@ -144,14 +156,14 @@ stage_submit_scene_manifests() {
 	local mode="$1"
 	shift
 
-	if (( $# % 2 != 0 )); then
+	if (($# % 2 != 0)); then
 		echo "stage_submit_scene_manifests: expected template/output pairs" >&2
 		return 2
 	fi
 
 	local src=""
 	local staged_name=""
-	while (( $# > 0 )); do
+	while (($# > 0)); do
 		src="$1"
 		staged_name="$2"
 		shift 2
@@ -166,30 +178,30 @@ stage_submit_scene_manifests_for_mode() {
 	local manifest_pairs=()
 
 	case "$mode" in
-		local)
-			# The parent submitter resolves the repository root before sourcing this helper.
-			# shellcheck disable=SC2154
-			manifest_pairs=(
-				"${root}/configs/pvc.yaml" "pvc.yaml"
-				"${root}/k8s/jobs/colmap-sfm.job.yaml" "colmap-sfm.job.yaml"
-				"${root}/k8s/jobs/train-3dgs.job.yaml" "train-3dgs.job.yaml"
-				"${root}/k8s/jobs/upload.job.yaml" "upload.job.yaml"
-				"${root}/k8s/jobs/upload-buildctx.job.yaml" "upload-buildctx.job.yaml"
-			)
-			;;
-		server)
-			# The parent submitter resolves the repository root before sourcing this helper.
-			# shellcheck disable=SC2154
-			manifest_pairs=(
-				"${root}/k8s/rbac/scene-runner.rbac.yaml" "rbac.yaml"
-				"${root}/k8s/jobs/scene-runner.job.yaml" "runner.yaml"
-				"${root}/k8s/jobs/upload-buildctx.job.yaml" "upload-buildctx.job.yaml"
-			)
-			;;
-		*)
-			echo "stage_submit_scene_manifests_for_mode: unsupported mode '${mode}'" >&2
-			return 2
-			;;
+	local)
+		# The parent submitter resolves the repository root before sourcing this helper.
+		# shellcheck disable=SC2154
+		manifest_pairs=(
+			"${root}/configs/pvc.yaml" "pvc.yaml"
+			"${root}/k8s/jobs/colmap-sfm.job.yaml" "colmap-sfm.job.yaml"
+			"${root}/k8s/jobs/train-3dgs.job.yaml" "train-3dgs.job.yaml"
+			"${root}/k8s/jobs/upload.job.yaml" "upload.job.yaml"
+			"${root}/k8s/jobs/upload-buildctx.job.yaml" "upload-buildctx.job.yaml"
+		)
+		;;
+	server)
+		# The parent submitter resolves the repository root before sourcing this helper.
+		# shellcheck disable=SC2154
+		manifest_pairs=(
+			"${root}/k8s/rbac/scene-runner.rbac.yaml" "rbac.yaml"
+			"${root}/k8s/jobs/scene-runner.job.yaml" "runner.yaml"
+			"${root}/k8s/jobs/upload-buildctx.job.yaml" "upload-buildctx.job.yaml"
+		)
+		;;
+	*)
+		echo "stage_submit_scene_manifests_for_mode: unsupported mode '${mode}'" >&2
+		return 2
+		;;
 	esac
 
 	stage_submit_scene_manifests "$mode" "${manifest_pairs[@]}"

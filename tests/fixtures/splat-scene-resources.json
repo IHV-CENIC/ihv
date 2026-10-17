@@ -1,0 +1,66 @@
+{
+  "local": {
+    "colmap": {
+      "requests": {
+        "cpu": "8",
+        "memory": "32Gi",
+        "ephemeral-storage": "200Gi",
+        "nvidia.com/gpu": "1"
+      },
+      "limits": {
+        "cpu": "9.6",
+        "memory": "39320Mi",
+        "ephemeral-storage": "200Gi",
+        "nvidia.com/gpu": "1"
+      }
+    },
+    "train": {
+      "requests": {
+        "cpu": "8",
+        "memory": "48Gi",
+        "ephemeral-storage": "200Gi",
+        "nvidia.com/gpu": "1"
+      },
+      "limits": {
+        "cpu": "9.6",
+        "memory": "58982Mi",
+        "ephemeral-storage": "200Gi",
+        "nvidia.com/gpu": "1"
+      }
+    }
+  },
+  "server": {
+    "runner": {
+      "requests": {
+        "cpu": "500m",
+        "memory": "512Mi"
+      },
+      "limits": {
+        "cpu": "500m",
+        "memory": "512Mi"
+      }
+    },
+    "colmap": {
+      "requests": {
+        "cpu": "8",
+        "memory": "32Gi"
+      },
+      "limits": {
+        "cpu": "9.6",
+        "memory": "39320Mi"
+      }
+    },
+    "train": {
+      "requests": {
+        "cpu": "8",
+        "memory": "48Gi",
+        "nvidia.com/gpu": "1"
+      },
+      "limits": {
+        "cpu": "9.6",
+        "memory": "58982Mi",
+        "nvidia.com/gpu": "1"
+      }
+    }
+  }
+}

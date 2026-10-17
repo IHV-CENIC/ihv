@@ -2,6 +2,12 @@
 
 ## 2026-10-17
 
+- Share scene CPU and memory defaults across local templates and server child Jobs. Select
+  local scratch storage and runner resources through the same scene configuration. Preserve
+  default manifests, GPU behavior, profile precedence, and submission order. Native scene
+  qualification remains open. See the
+  [scene resource record](tmp/tasks/splat/scene-resource-configuration-2026-10-17/README.md).
+
 - Select native build helper images through the shared runtime-image owner. Remove the AWS CLI
   and build-tools image literals from both Splat build templates. Preserve the current defaults
   and stage commands. Include consumed overrides in publication tags. Native qualification

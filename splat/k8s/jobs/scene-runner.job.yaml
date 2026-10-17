@@ -18,11 +18,11 @@ spec:
           imagePullPolicy: IfNotPresent
           resources:
             requests:
-              cpu: "500m"
-              memory: "512Mi"
+              cpu: "__SCENE_RUNNER_CPU__"
+              memory: "__SCENE_RUNNER_MEMORY__"
             limits:
-              cpu: "500m"
-              memory: "512Mi"
+              cpu: "__SCENE_RUNNER_CPU__"
+              memory: "__SCENE_RUNNER_MEMORY__"
           env:
             - name: K8S_NAMESPACE
               value: "__K8S_NAMESPACE__"
@@ -70,6 +70,22 @@ spec:
               value: "__COLMAP_DOWNSCALE_JPEG_QUALITY__"
             - name: TRAIN_GPU_COUNT
               value: "__TRAIN_GPU_COUNT__"
+            - name: COLMAP_CPU_REQUEST
+              value: "__COLMAP_CPU_REQUEST__"
+            - name: COLMAP_CPU_LIMIT
+              value: "__COLMAP_CPU_LIMIT__"
+            - name: COLMAP_MEMORY_REQUEST
+              value: "__COLMAP_MEMORY_REQUEST__"
+            - name: COLMAP_MEMORY_LIMIT
+              value: "__COLMAP_MEMORY_LIMIT__"
+            - name: TRAIN_CPU_REQUEST
+              value: "__TRAIN_CPU_REQUEST__"
+            - name: TRAIN_CPU_LIMIT
+              value: "__TRAIN_CPU_LIMIT__"
+            - name: TRAIN_MEMORY_REQUEST
+              value: "__TRAIN_MEMORY_REQUEST__"
+            - name: TRAIN_MEMORY_LIMIT
+              value: "__TRAIN_MEMORY_LIMIT__"
             - name: TRAIN_S3_CHECKPOINT_EVERY_SECONDS
               value: "__TRAIN_S3_CHECKPOINT_EVERY_SECONDS__"
             - name: IMAGE_PULL_SECRET_NAME
@@ -204,11 +220,11 @@ spec:
                             mountPath: /work
                         resources:
                           requests:
-                            cpu: "8"
-                            memory: "32Gi"
+                            cpu: "${COLMAP_CPU_REQUEST}"
+                            memory: "${COLMAP_MEMORY_REQUEST}"
                           limits:
-                            cpu: "9.6"
-                            memory: "39320Mi"
+                            cpu: "${COLMAP_CPU_LIMIT}"
+                            memory: "${COLMAP_MEMORY_LIMIT}"
                     volumes:
                       - name: work
                         persistentVolumeClaim:
@@ -283,12 +299,12 @@ spec:
                             mountPath: /work
                         resources:
                           requests:
-                            cpu: "8"
-                            memory: "48Gi"
+                            cpu: "${TRAIN_CPU_REQUEST}"
+                            memory: "${TRAIN_MEMORY_REQUEST}"
                             nvidia.com/gpu: "${TRAIN_GPU_COUNT}"
                           limits:
-                            cpu: "9.6"
-                            memory: "58982Mi"
+                            cpu: "${TRAIN_CPU_LIMIT}"
+                            memory: "${TRAIN_MEMORY_LIMIT}"
                             nvidia.com/gpu: "${TRAIN_GPU_COUNT}"
                     volumes:
                       - name: work

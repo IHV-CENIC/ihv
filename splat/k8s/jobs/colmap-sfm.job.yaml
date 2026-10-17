@@ -96,14 +96,14 @@ spec:
               readOnly: true
           resources:
             requests:
-              cpu: "8"
-              memory: "32Gi"
-              ephemeral-storage: "200Gi"
+              cpu: "__COLMAP_CPU_REQUEST__"
+              memory: "__COLMAP_MEMORY_REQUEST__"
+              ephemeral-storage: "__LOCAL_COLMAP_EPHEMERAL_STORAGE__"
               # __COLMAP_GPU_RESOURCES__
             limits:
-              cpu: "9.6"
-              memory: "39320Mi"
-              ephemeral-storage: "200Gi"
+              cpu: "__COLMAP_CPU_LIMIT__"
+              memory: "__COLMAP_MEMORY_LIMIT__"
+              ephemeral-storage: "__LOCAL_COLMAP_EPHEMERAL_STORAGE__"
               # __COLMAP_GPU_RESOURCES__
       volumes:
         - name: work

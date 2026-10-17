@@ -1,0 +1,205 @@
+"""Exercise scene resource settings through both submitters and the server runner program."""
+
+import copy
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+import yaml
+
+from k8s.dev.k8s_resource_ratio import find_ratio_violations
+
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURE = ROOT / "tests/fixtures/splat-scene-resources.json"
+PROFILES = {
+    "alpha": {
+        "COLMAP_CPU_REQUEST": "2",
+        "COLMAP_CPU_LIMIT": "2.2",
+        "COLMAP_MEMORY_REQUEST": "1000Mi",
+        "COLMAP_MEMORY_LIMIT": "1100Mi",
+        "TRAIN_CPU_REQUEST": "3",
+        "TRAIN_CPU_LIMIT": "3.3",
+        "TRAIN_MEMORY_REQUEST": "2000Mi",
+        "TRAIN_MEMORY_LIMIT": "2200Mi",
+        "SCENE_RUNNER_CPU": "300m",
+        "SCENE_RUNNER_MEMORY": "384Mi",
+        "LOCAL_COLMAP_EPHEMERAL_STORAGE": "50Gi",
+        "LOCAL_TRAIN_EPHEMERAL_STORAGE": "75Gi",
+    },
+    "beta": {
+        "COLMAP_CPU_REQUEST": "4",
+        "COLMAP_CPU_LIMIT": "4.4",
+        "COLMAP_MEMORY_REQUEST": "3000Mi",
+        "COLMAP_MEMORY_LIMIT": "3300Mi",
+        "TRAIN_CPU_REQUEST": "5",
+        "TRAIN_CPU_LIMIT": "5.5",
+        "TRAIN_MEMORY_REQUEST": "4000Mi",
+        "TRAIN_MEMORY_LIMIT": "4400Mi",
+        "SCENE_RUNNER_CPU": "400m",
+        "SCENE_RUNNER_MEMORY": "768Mi",
+        "LOCAL_COLMAP_EPHEMERAL_STORAGE": "100Gi",
+        "LOCAL_TRAIN_EPHEMERAL_STORAGE": "125Gi",
+    },
+}
+
+
+def capture_scene(tmp_path, mode, resources=None, overrides=None, profile_override=1):
+    """Run the real submitter with a strict kubectl fake, then execute the server program."""
+    settings = {
+        "K8S_NAMESPACE": "scene-resource-test",
+        "PVC_NAME": "scene-resource-pvc",
+        "SCENE_ID": "resource-proof",
+        "RUN_ID": "run-proof",
+        "S3_BUCKET": "scene-bucket",
+        "S3_PREFIX_IN": "inputs/",
+        "S3_PREFIX_OUT": "outputs/",
+        "S3_SECRET_NAME": "scene-s3",
+        "COLMAP_IMAGE": "registry.example/colmap:proof",
+        "TRAIN_IMAGE": "registry.example/train:proof",
+        "COLMAP_GPU_COUNT": "1",
+        "TRAIN_GPU_COUNT": "1",
+        "COLMAP_NODE_SELECTOR": "",
+        "TRAIN_NODE_SELECTOR": "",
+        "IMAGE_PULL_SECRET_NAME": "scene-registry",
+        "RUN_COLMAP": "1",
+        "RUN_TRAIN": "1",
+        "WAIT_FOR_JOBS": "0",
+        "RENDER_ONLY": "0",
+    }
+    config = tmp_path / "scene.yaml"
+    config.write_text(yaml.safe_dump({"env": settings | (resources or {})}))
+    storage = tmp_path / "storage.yaml"
+    storage.write_text("env: {}\n")
+    captured = tmp_path / "captured"
+    captured.mkdir()
+    fake = tmp_path / "bin/kubectl"
+    fake.parent.mkdir()
+    fake.write_text(
+        f"#!{sys.executable}\n"
+        "import os, pathlib, sys\n"
+        "args = sys.argv[1:]\n"
+        "assert args[:2] == ['-n', 'scene-resource-test'], args\n"
+        "if args[2:4] == ['apply', '-f'] and len(args) == 5:\n"
+        "    body = sys.stdin.read() if args[4] == '-' "
+        "else pathlib.Path(args[4]).read_text()\n"
+        "    target = pathlib.Path(os.environ['SCENE_CAPTURE_DIRECTORY'])\n"
+        "    (target / f'{len(list(target.glob(\"*.yaml\")))}.yaml').write_text(body)\n"
+        "elif args[2:4] == ['get', 'pvc'] and args[4:] == ['scene-resource-pvc']:\n"
+        "    pass\n"
+        "elif args[2:4] == ['get', 'job'] and len(args) == 7 and args[5] == '-o':\n"
+        "    assert args[6] in ['jsonpath={.status.succeeded}', "
+        "'jsonpath={.status.failed}'], args\n"
+        "    print('1' if args[6].endswith('succeeded}') else '0')\n"
+        "else:\n"
+        "    raise SystemExit('Unexpected Kubernetes operation: ' + repr(args))\n"
+    )
+    fake.chmod(0o755)
+    keys = (
+        set(settings)
+        | set(PROFILES["alpha"])
+        | {
+            "SCENE_CONFIG_LOADED",
+            "STORAGE_CONFIG_LOADED",
+            "BUILD_CONTEXT_CONFIG_PATH",
+        }
+    )
+    env = {k: v for k, v in os.environ.items() if k not in keys}
+    env.update(
+        PATH=f"{fake.parent}:{env['PATH']}",
+        PYTHON_BIN=sys.executable,
+        SCENE_CONFIG_PATH=str(config),
+        SCENE_CONFIG_OVERRIDE=str(profile_override),
+        STORAGE_CONFIG_PATH=str(storage),
+        STORAGE_LOAD_K8S_SECRET="0",
+        SECRET_SOURCE_NAMESPACE="scene-resource-test",
+        GPU_PREFLIGHT_ENABLED="0",
+        SUBMIT_BUILDCTX_UPLOAD_JOB="0",
+        SCENE_CAPTURE_DIRECTORY=str(captured),
+    )
+    env.update(overrides or {})
+    result = subprocess.run(
+        ["bash", str(ROOT / "splat/scripts/submit_scene.sh")]
+        + (["--server"] if mode == "server" else []),
+        env=env,
+        text=True,
+        capture_output=True,
+        timeout=20,
+    )
+    assert result.returncode == 0, result.stderr
+
+    def jobs():
+        return [
+            doc
+            for path in sorted(captured.glob("*.yaml"))
+            for doc in yaml.safe_load_all(path.read_text())
+            if doc and doc.get("kind") == "Job"
+        ]
+
+    if mode == "server":
+        runner = jobs()[0]["spec"]["template"]["spec"]["containers"][0]
+        runner_env = env | {entry["name"]: entry["value"] for entry in runner["env"]}
+        result = subprocess.run(
+            runner["command"] + runner["args"],
+            env=runner_env,
+            text=True,
+            capture_output=True,
+            timeout=10,
+        )
+        assert result.returncode == 0, result.stderr
+    result_jobs = {}
+    for job in jobs():
+        prefix = job["metadata"]["name"].split("-resource-proof-", 1)[0]
+        role = {"colmap-sfm": "colmap", "train-3dgs": "train", "scene-runner": "runner"}[
+            prefix
+        ]
+        assert role not in result_jobs
+        result_jobs[role] = job
+    assert set(result_jobs) == (
+        {"colmap", "train", "runner"} if mode == "server" else {"colmap", "train"}
+    )
+    return result_jobs
+
+
+@pytest.mark.parametrize("mode", ["local", "server"])
+@pytest.mark.parametrize("scenario", ["default", "alpha", "beta", "export", "force-profile"])
+def test_scene_resource_defaults_profiles_and_precedence(tmp_path, mode, scenario):
+    """Keep default resources and carry tenant selections through local and server children."""
+    profile = PROFILES.get(scenario, PROFILES["alpha"]) if scenario != "default" else None
+    overrides = PROFILES["beta"] if scenario in {"export", "force-profile"} else None
+    selected = overrides if scenario == "export" else profile
+    jobs = capture_scene(
+        tmp_path,
+        mode,
+        profile,
+        overrides,
+        profile_override=0 if scenario == "export" else 1,
+    )
+    expected = copy.deepcopy(json.loads(FIXTURE.read_text())[mode])
+    if selected:
+        for role in ["colmap", "train"]:
+            for section, suffix in [("requests", "REQUEST"), ("limits", "LIMIT")]:
+                for metric in ["cpu", "memory"]:
+                    expected[role][section][metric] = selected[
+                        f"{role.upper()}_{metric.upper()}_{suffix}"
+                    ]
+                if mode == "local":
+                    expected[role][section]["ephemeral-storage"] = selected[
+                        f"LOCAL_{role.upper()}_EPHEMERAL_STORAGE"
+                    ]
+        if mode == "server":
+            quantities = {
+                "cpu": selected["SCENE_RUNNER_CPU"],
+                "memory": selected["SCENE_RUNNER_MEMORY"],
+            }
+            expected["runner"] = {"requests": quantities, "limits": quantities}
+    actual = {
+        role: job["spec"]["template"]["spec"]["containers"][0]["resources"]
+        for role, job in jobs.items()
+    }
+    assert actual == expected
+    assert find_ratio_violations(tmp_path, 1.2, ["captured"]) == []
+    assert find_ratio_violations(tmp_path, 1.0, ["captured"])

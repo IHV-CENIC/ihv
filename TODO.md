@@ -164,9 +164,11 @@ current service blocker.
   configurations and prove that scoped operations preserve unrelated resources. The
   review-image pipeline uses direct AWS CLI uploads while this refactor remains open.
   - Continue shared configuration ownership through context preparation, remaining native Job
-    policy, scene resource values, and remaining callers. Qualify configured native image
-    builds and scene operations before closing the refactor. Preserve required-input failures
-    and stage ordering. Retain the helper-image controls in the
+    policy, remaining scene settings, upload resources, and remaining callers. Qualify
+    configured native image builds and scene operations before closing the refactor. Preserve
+    required-input failures and stage ordering. Retain the scene resource controls in the
+    [scene record](tmp/tasks/splat/scene-resource-configuration-2026-10-17/README.md),
+    helper-image controls in the
     [helper record](tmp/tasks/splat/image-build-helper-images-2026-10-17/README.md), resource
     controls in the
     [resource record](tmp/tasks/splat/image-build-resources-2026-10-17/README.md) and naming

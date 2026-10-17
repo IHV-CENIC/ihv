@@ -1,0 +1,494 @@
+FFFFFFFFFF                                                               [100%]
+=================================== FAILURES ===================================
+_____ test_scene_resource_defaults_profiles_and_precedence[default-local] ______
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p0')
+mode = 'local', scenario = 'default'
+
+    @pytest.mark.parametrize("mode", ["local", "server"])
+    @pytest.mark.parametrize("scenario", ["default", "alpha", "beta", "export", "force-profile"])
+    def test_scene_resource_defaults_profiles_and_precedence(tmp_path, mode, scenario):
+        """Keep default resources and carry tenant selections through local and server children."""
+        profile = PROFILES.get(scenario, PROFILES["alpha"]) if scenario != "default" else None
+        overrides = PROFILES["beta"] if scenario in {"export", "force-profile"} else None
+        selected = overrides if scenario == "export" else profile
+        jobs = capture_scene(
+            tmp_path,
+            mode,
+            profile,
+            overrides,
+            profile_override=0 if scenario == "export" else 1,
+        )
+        expected = copy.deepcopy(json.loads(FIXTURE.read_text())[mode])
+        if selected:
+            for role in ["colmap", "train"]:
+                for section, suffix in [("requests", "REQUEST"), ("limits", "LIMIT")]:
+                    for metric in ["cpu", "memory"]:
+                        expected[role][section][metric] = selected[
+                            f"{role.upper()}_{metric.upper()}_{suffix}"
+                        ]
+                    if mode == "local":
+                        expected[role][section]["ephemeral-storage"] = selected[
+                            f"LOCAL_{role.upper()}_EPHEMERAL_STORAGE"
+                        ]
+            if mode == "server":
+                quantities = {
+                    "cpu": selected["SCENE_RUNNER_CPU"],
+                    "memory": selected["SCENE_RUNNER_MEMORY"],
+                }
+                expected["runner"] = {"requests": quantities, "limits": quantities}
+        actual = {
+            role: job["spec"]["template"]["spec"]["containers"][0]["resources"]
+            for role, job in jobs.items()
+        }
+        assert actual == expected
+        assert find_ratio_violations(tmp_path, 1.2, [], ["captured/*.yaml"]) == []
+>       assert find_ratio_violations(tmp_path, 1.0, [], ["captured/*.yaml"])
+E       AssertionError: assert []
+E        +  where [] = find_ratio_violations(PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p0'), 1.0, [], ['captured/*.yaml'])
+
+tests/test_splat_scene_resources.py:205: AssertionError
+_____ test_scene_resource_defaults_profiles_and_precedence[default-server] _____
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p1')
+mode = 'server', scenario = 'default'
+
+    @pytest.mark.parametrize("mode", ["local", "server"])
+    @pytest.mark.parametrize("scenario", ["default", "alpha", "beta", "export", "force-profile"])
+    def test_scene_resource_defaults_profiles_and_precedence(tmp_path, mode, scenario):
+        """Keep default resources and carry tenant selections through local and server children."""
+        profile = PROFILES.get(scenario, PROFILES["alpha"]) if scenario != "default" else None
+        overrides = PROFILES["beta"] if scenario in {"export", "force-profile"} else None
+        selected = overrides if scenario == "export" else profile
+        jobs = capture_scene(
+            tmp_path,
+            mode,
+            profile,
+            overrides,
+            profile_override=0 if scenario == "export" else 1,
+        )
+        expected = copy.deepcopy(json.loads(FIXTURE.read_text())[mode])
+        if selected:
+            for role in ["colmap", "train"]:
+                for section, suffix in [("requests", "REQUEST"), ("limits", "LIMIT")]:
+                    for metric in ["cpu", "memory"]:
+                        expected[role][section][metric] = selected[
+                            f"{role.upper()}_{metric.upper()}_{suffix}"
+                        ]
+                    if mode == "local":
+                        expected[role][section]["ephemeral-storage"] = selected[
+                            f"LOCAL_{role.upper()}_EPHEMERAL_STORAGE"
+                        ]
+            if mode == "server":
+                quantities = {
+                    "cpu": selected["SCENE_RUNNER_CPU"],
+                    "memory": selected["SCENE_RUNNER_MEMORY"],
+                }
+                expected["runner"] = {"requests": quantities, "limits": quantities}
+        actual = {
+            role: job["spec"]["template"]["spec"]["containers"][0]["resources"]
+            for role, job in jobs.items()
+        }
+        assert actual == expected
+        assert find_ratio_violations(tmp_path, 1.2, [], ["captured/*.yaml"]) == []
+>       assert find_ratio_violations(tmp_path, 1.0, [], ["captured/*.yaml"])
+E       AssertionError: assert []
+E        +  where [] = find_ratio_violations(PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p1'), 1.0, [], ['captured/*.yaml'])
+
+tests/test_splat_scene_resources.py:205: AssertionError
+______ test_scene_resource_defaults_profiles_and_precedence[alpha-local] _______
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p2')
+mode = 'local', scenario = 'alpha'
+
+    @pytest.mark.parametrize("mode", ["local", "server"])
+    @pytest.mark.parametrize("scenario", ["default", "alpha", "beta", "export", "force-profile"])
+    def test_scene_resource_defaults_profiles_and_precedence(tmp_path, mode, scenario):
+        """Keep default resources and carry tenant selections through local and server children."""
+        profile = PROFILES.get(scenario, PROFILES["alpha"]) if scenario != "default" else None
+        overrides = PROFILES["beta"] if scenario in {"export", "force-profile"} else None
+        selected = overrides if scenario == "export" else profile
+        jobs = capture_scene(
+            tmp_path,
+            mode,
+            profile,
+            overrides,
+            profile_override=0 if scenario == "export" else 1,
+        )
+        expected = copy.deepcopy(json.loads(FIXTURE.read_text())[mode])
+        if selected:
+            for role in ["colmap", "train"]:
+                for section, suffix in [("requests", "REQUEST"), ("limits", "LIMIT")]:
+                    for metric in ["cpu", "memory"]:
+                        expected[role][section][metric] = selected[
+                            f"{role.upper()}_{metric.upper()}_{suffix}"
+                        ]
+                    if mode == "local":
+                        expected[role][section]["ephemeral-storage"] = selected[
+                            f"LOCAL_{role.upper()}_EPHEMERAL_STORAGE"
+                        ]
+            if mode == "server":
+                quantities = {
+                    "cpu": selected["SCENE_RUNNER_CPU"],
+                    "memory": selected["SCENE_RUNNER_MEMORY"],
+                }
+                expected["runner"] = {"requests": quantities, "limits": quantities}
+        actual = {
+            role: job["spec"]["template"]["spec"]["containers"][0]["resources"]
+            for role, job in jobs.items()
+        }
+        assert actual == expected
+        assert find_ratio_violations(tmp_path, 1.2, [], ["captured/*.yaml"]) == []
+>       assert find_ratio_violations(tmp_path, 1.0, [], ["captured/*.yaml"])
+E       AssertionError: assert []
+E        +  where [] = find_ratio_violations(PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p2'), 1.0, [], ['captured/*.yaml'])
+
+tests/test_splat_scene_resources.py:205: AssertionError
+______ test_scene_resource_defaults_profiles_and_precedence[alpha-server] ______
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p3')
+mode = 'server', scenario = 'alpha'
+
+    @pytest.mark.parametrize("mode", ["local", "server"])
+    @pytest.mark.parametrize("scenario", ["default", "alpha", "beta", "export", "force-profile"])
+    def test_scene_resource_defaults_profiles_and_precedence(tmp_path, mode, scenario):
+        """Keep default resources and carry tenant selections through local and server children."""
+        profile = PROFILES.get(scenario, PROFILES["alpha"]) if scenario != "default" else None
+        overrides = PROFILES["beta"] if scenario in {"export", "force-profile"} else None
+        selected = overrides if scenario == "export" else profile
+        jobs = capture_scene(
+            tmp_path,
+            mode,
+            profile,
+            overrides,
+            profile_override=0 if scenario == "export" else 1,
+        )
+        expected = copy.deepcopy(json.loads(FIXTURE.read_text())[mode])
+        if selected:
+            for role in ["colmap", "train"]:
+                for section, suffix in [("requests", "REQUEST"), ("limits", "LIMIT")]:
+                    for metric in ["cpu", "memory"]:
+                        expected[role][section][metric] = selected[
+                            f"{role.upper()}_{metric.upper()}_{suffix}"
+                        ]
+                    if mode == "local":
+                        expected[role][section]["ephemeral-storage"] = selected[
+                            f"LOCAL_{role.upper()}_EPHEMERAL_STORAGE"
+                        ]
+            if mode == "server":
+                quantities = {
+                    "cpu": selected["SCENE_RUNNER_CPU"],
+                    "memory": selected["SCENE_RUNNER_MEMORY"],
+                }
+                expected["runner"] = {"requests": quantities, "limits": quantities}
+        actual = {
+            role: job["spec"]["template"]["spec"]["containers"][0]["resources"]
+            for role, job in jobs.items()
+        }
+        assert actual == expected
+        assert find_ratio_violations(tmp_path, 1.2, [], ["captured/*.yaml"]) == []
+>       assert find_ratio_violations(tmp_path, 1.0, [], ["captured/*.yaml"])
+E       AssertionError: assert []
+E        +  where [] = find_ratio_violations(PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p3'), 1.0, [], ['captured/*.yaml'])
+
+tests/test_splat_scene_resources.py:205: AssertionError
+_______ test_scene_resource_defaults_profiles_and_precedence[beta-local] _______
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p4')
+mode = 'local', scenario = 'beta'
+
+    @pytest.mark.parametrize("mode", ["local", "server"])
+    @pytest.mark.parametrize("scenario", ["default", "alpha", "beta", "export", "force-profile"])
+    def test_scene_resource_defaults_profiles_and_precedence(tmp_path, mode, scenario):
+        """Keep default resources and carry tenant selections through local and server children."""
+        profile = PROFILES.get(scenario, PROFILES["alpha"]) if scenario != "default" else None
+        overrides = PROFILES["beta"] if scenario in {"export", "force-profile"} else None
+        selected = overrides if scenario == "export" else profile
+        jobs = capture_scene(
+            tmp_path,
+            mode,
+            profile,
+            overrides,
+            profile_override=0 if scenario == "export" else 1,
+        )
+        expected = copy.deepcopy(json.loads(FIXTURE.read_text())[mode])
+        if selected:
+            for role in ["colmap", "train"]:
+                for section, suffix in [("requests", "REQUEST"), ("limits", "LIMIT")]:
+                    for metric in ["cpu", "memory"]:
+                        expected[role][section][metric] = selected[
+                            f"{role.upper()}_{metric.upper()}_{suffix}"
+                        ]
+                    if mode == "local":
+                        expected[role][section]["ephemeral-storage"] = selected[
+                            f"LOCAL_{role.upper()}_EPHEMERAL_STORAGE"
+                        ]
+            if mode == "server":
+                quantities = {
+                    "cpu": selected["SCENE_RUNNER_CPU"],
+                    "memory": selected["SCENE_RUNNER_MEMORY"],
+                }
+                expected["runner"] = {"requests": quantities, "limits": quantities}
+        actual = {
+            role: job["spec"]["template"]["spec"]["containers"][0]["resources"]
+            for role, job in jobs.items()
+        }
+        assert actual == expected
+        assert find_ratio_violations(tmp_path, 1.2, [], ["captured/*.yaml"]) == []
+>       assert find_ratio_violations(tmp_path, 1.0, [], ["captured/*.yaml"])
+E       AssertionError: assert []
+E        +  where [] = find_ratio_violations(PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p4'), 1.0, [], ['captured/*.yaml'])
+
+tests/test_splat_scene_resources.py:205: AssertionError
+______ test_scene_resource_defaults_profiles_and_precedence[beta-server] _______
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p5')
+mode = 'server', scenario = 'beta'
+
+    @pytest.mark.parametrize("mode", ["local", "server"])
+    @pytest.mark.parametrize("scenario", ["default", "alpha", "beta", "export", "force-profile"])
+    def test_scene_resource_defaults_profiles_and_precedence(tmp_path, mode, scenario):
+        """Keep default resources and carry tenant selections through local and server children."""
+        profile = PROFILES.get(scenario, PROFILES["alpha"]) if scenario != "default" else None
+        overrides = PROFILES["beta"] if scenario in {"export", "force-profile"} else None
+        selected = overrides if scenario == "export" else profile
+        jobs = capture_scene(
+            tmp_path,
+            mode,
+            profile,
+            overrides,
+            profile_override=0 if scenario == "export" else 1,
+        )
+        expected = copy.deepcopy(json.loads(FIXTURE.read_text())[mode])
+        if selected:
+            for role in ["colmap", "train"]:
+                for section, suffix in [("requests", "REQUEST"), ("limits", "LIMIT")]:
+                    for metric in ["cpu", "memory"]:
+                        expected[role][section][metric] = selected[
+                            f"{role.upper()}_{metric.upper()}_{suffix}"
+                        ]
+                    if mode == "local":
+                        expected[role][section]["ephemeral-storage"] = selected[
+                            f"LOCAL_{role.upper()}_EPHEMERAL_STORAGE"
+                        ]
+            if mode == "server":
+                quantities = {
+                    "cpu": selected["SCENE_RUNNER_CPU"],
+                    "memory": selected["SCENE_RUNNER_MEMORY"],
+                }
+                expected["runner"] = {"requests": quantities, "limits": quantities}
+        actual = {
+            role: job["spec"]["template"]["spec"]["containers"][0]["resources"]
+            for role, job in jobs.items()
+        }
+        assert actual == expected
+        assert find_ratio_violations(tmp_path, 1.2, [], ["captured/*.yaml"]) == []
+>       assert find_ratio_violations(tmp_path, 1.0, [], ["captured/*.yaml"])
+E       AssertionError: assert []
+E        +  where [] = find_ratio_violations(PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p5'), 1.0, [], ['captured/*.yaml'])
+
+tests/test_splat_scene_resources.py:205: AssertionError
+______ test_scene_resource_defaults_profiles_and_precedence[export-local] ______
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p6')
+mode = 'local', scenario = 'export'
+
+    @pytest.mark.parametrize("mode", ["local", "server"])
+    @pytest.mark.parametrize("scenario", ["default", "alpha", "beta", "export", "force-profile"])
+    def test_scene_resource_defaults_profiles_and_precedence(tmp_path, mode, scenario):
+        """Keep default resources and carry tenant selections through local and server children."""
+        profile = PROFILES.get(scenario, PROFILES["alpha"]) if scenario != "default" else None
+        overrides = PROFILES["beta"] if scenario in {"export", "force-profile"} else None
+        selected = overrides if scenario == "export" else profile
+        jobs = capture_scene(
+            tmp_path,
+            mode,
+            profile,
+            overrides,
+            profile_override=0 if scenario == "export" else 1,
+        )
+        expected = copy.deepcopy(json.loads(FIXTURE.read_text())[mode])
+        if selected:
+            for role in ["colmap", "train"]:
+                for section, suffix in [("requests", "REQUEST"), ("limits", "LIMIT")]:
+                    for metric in ["cpu", "memory"]:
+                        expected[role][section][metric] = selected[
+                            f"{role.upper()}_{metric.upper()}_{suffix}"
+                        ]
+                    if mode == "local":
+                        expected[role][section]["ephemeral-storage"] = selected[
+                            f"LOCAL_{role.upper()}_EPHEMERAL_STORAGE"
+                        ]
+            if mode == "server":
+                quantities = {
+                    "cpu": selected["SCENE_RUNNER_CPU"],
+                    "memory": selected["SCENE_RUNNER_MEMORY"],
+                }
+                expected["runner"] = {"requests": quantities, "limits": quantities}
+        actual = {
+            role: job["spec"]["template"]["spec"]["containers"][0]["resources"]
+            for role, job in jobs.items()
+        }
+        assert actual == expected
+        assert find_ratio_violations(tmp_path, 1.2, [], ["captured/*.yaml"]) == []
+>       assert find_ratio_violations(tmp_path, 1.0, [], ["captured/*.yaml"])
+E       AssertionError: assert []
+E        +  where [] = find_ratio_violations(PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p6'), 1.0, [], ['captured/*.yaml'])
+
+tests/test_splat_scene_resources.py:205: AssertionError
+_____ test_scene_resource_defaults_profiles_and_precedence[export-server] ______
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p7')
+mode = 'server', scenario = 'export'
+
+    @pytest.mark.parametrize("mode", ["local", "server"])
+    @pytest.mark.parametrize("scenario", ["default", "alpha", "beta", "export", "force-profile"])
+    def test_scene_resource_defaults_profiles_and_precedence(tmp_path, mode, scenario):
+        """Keep default resources and carry tenant selections through local and server children."""
+        profile = PROFILES.get(scenario, PROFILES["alpha"]) if scenario != "default" else None
+        overrides = PROFILES["beta"] if scenario in {"export", "force-profile"} else None
+        selected = overrides if scenario == "export" else profile
+        jobs = capture_scene(
+            tmp_path,
+            mode,
+            profile,
+            overrides,
+            profile_override=0 if scenario == "export" else 1,
+        )
+        expected = copy.deepcopy(json.loads(FIXTURE.read_text())[mode])
+        if selected:
+            for role in ["colmap", "train"]:
+                for section, suffix in [("requests", "REQUEST"), ("limits", "LIMIT")]:
+                    for metric in ["cpu", "memory"]:
+                        expected[role][section][metric] = selected[
+                            f"{role.upper()}_{metric.upper()}_{suffix}"
+                        ]
+                    if mode == "local":
+                        expected[role][section]["ephemeral-storage"] = selected[
+                            f"LOCAL_{role.upper()}_EPHEMERAL_STORAGE"
+                        ]
+            if mode == "server":
+                quantities = {
+                    "cpu": selected["SCENE_RUNNER_CPU"],
+                    "memory": selected["SCENE_RUNNER_MEMORY"],
+                }
+                expected["runner"] = {"requests": quantities, "limits": quantities}
+        actual = {
+            role: job["spec"]["template"]["spec"]["containers"][0]["resources"]
+            for role, job in jobs.items()
+        }
+        assert actual == expected
+        assert find_ratio_violations(tmp_path, 1.2, [], ["captured/*.yaml"]) == []
+>       assert find_ratio_violations(tmp_path, 1.0, [], ["captured/*.yaml"])
+E       AssertionError: assert []
+E        +  where [] = find_ratio_violations(PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p7'), 1.0, [], ['captured/*.yaml'])
+
+tests/test_splat_scene_resources.py:205: AssertionError
+__ test_scene_resource_defaults_profiles_and_precedence[force-profile-local] ___
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p8')
+mode = 'local', scenario = 'force-profile'
+
+    @pytest.mark.parametrize("mode", ["local", "server"])
+    @pytest.mark.parametrize("scenario", ["default", "alpha", "beta", "export", "force-profile"])
+    def test_scene_resource_defaults_profiles_and_precedence(tmp_path, mode, scenario):
+        """Keep default resources and carry tenant selections through local and server children."""
+        profile = PROFILES.get(scenario, PROFILES["alpha"]) if scenario != "default" else None
+        overrides = PROFILES["beta"] if scenario in {"export", "force-profile"} else None
+        selected = overrides if scenario == "export" else profile
+        jobs = capture_scene(
+            tmp_path,
+            mode,
+            profile,
+            overrides,
+            profile_override=0 if scenario == "export" else 1,
+        )
+        expected = copy.deepcopy(json.loads(FIXTURE.read_text())[mode])
+        if selected:
+            for role in ["colmap", "train"]:
+                for section, suffix in [("requests", "REQUEST"), ("limits", "LIMIT")]:
+                    for metric in ["cpu", "memory"]:
+                        expected[role][section][metric] = selected[
+                            f"{role.upper()}_{metric.upper()}_{suffix}"
+                        ]
+                    if mode == "local":
+                        expected[role][section]["ephemeral-storage"] = selected[
+                            f"LOCAL_{role.upper()}_EPHEMERAL_STORAGE"
+                        ]
+            if mode == "server":
+                quantities = {
+                    "cpu": selected["SCENE_RUNNER_CPU"],
+                    "memory": selected["SCENE_RUNNER_MEMORY"],
+                }
+                expected["runner"] = {"requests": quantities, "limits": quantities}
+        actual = {
+            role: job["spec"]["template"]["spec"]["containers"][0]["resources"]
+            for role, job in jobs.items()
+        }
+        assert actual == expected
+        assert find_ratio_violations(tmp_path, 1.2, [], ["captured/*.yaml"]) == []
+>       assert find_ratio_violations(tmp_path, 1.0, [], ["captured/*.yaml"])
+E       AssertionError: assert []
+E        +  where [] = find_ratio_violations(PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p8'), 1.0, [], ['captured/*.yaml'])
+
+tests/test_splat_scene_resources.py:205: AssertionError
+__ test_scene_resource_defaults_profiles_and_precedence[force-profile-server] __
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p9')
+mode = 'server', scenario = 'force-profile'
+
+    @pytest.mark.parametrize("mode", ["local", "server"])
+    @pytest.mark.parametrize("scenario", ["default", "alpha", "beta", "export", "force-profile"])
+    def test_scene_resource_defaults_profiles_and_precedence(tmp_path, mode, scenario):
+        """Keep default resources and carry tenant selections through local and server children."""
+        profile = PROFILES.get(scenario, PROFILES["alpha"]) if scenario != "default" else None
+        overrides = PROFILES["beta"] if scenario in {"export", "force-profile"} else None
+        selected = overrides if scenario == "export" else profile
+        jobs = capture_scene(
+            tmp_path,
+            mode,
+            profile,
+            overrides,
+            profile_override=0 if scenario == "export" else 1,
+        )
+        expected = copy.deepcopy(json.loads(FIXTURE.read_text())[mode])
+        if selected:
+            for role in ["colmap", "train"]:
+                for section, suffix in [("requests", "REQUEST"), ("limits", "LIMIT")]:
+                    for metric in ["cpu", "memory"]:
+                        expected[role][section][metric] = selected[
+                            f"{role.upper()}_{metric.upper()}_{suffix}"
+                        ]
+                    if mode == "local":
+                        expected[role][section]["ephemeral-storage"] = selected[
+                            f"LOCAL_{role.upper()}_EPHEMERAL_STORAGE"
+                        ]
+            if mode == "server":
+                quantities = {
+                    "cpu": selected["SCENE_RUNNER_CPU"],
+                    "memory": selected["SCENE_RUNNER_MEMORY"],
+                }
+                expected["runner"] = {"requests": quantities, "limits": quantities}
+        actual = {
+            role: job["spec"]["template"]["spec"]["containers"][0]["resources"]
+            for role, job in jobs.items()
+        }
+        assert actual == expected
+        assert find_ratio_violations(tmp_path, 1.2, [], ["captured/*.yaml"]) == []
+>       assert find_ratio_violations(tmp_path, 1.0, [], ["captured/*.yaml"])
+E       AssertionError: assert []
+E        +  where [] = find_ratio_violations(PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2055/test_scene_resource_defaults_p9'), 1.0, [], ['captured/*.yaml'])
+
+tests/test_splat_scene_resources.py:205: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_splat_scene_resources.py::test_scene_resource_defaults_profiles_and_precedence[default-local]
+FAILED tests/test_splat_scene_resources.py::test_scene_resource_defaults_profiles_and_precedence[default-server]
+FAILED tests/test_splat_scene_resources.py::test_scene_resource_defaults_profiles_and_precedence[alpha-local]
+FAILED tests/test_splat_scene_resources.py::test_scene_resource_defaults_profiles_and_precedence[alpha-server]
+FAILED tests/test_splat_scene_resources.py::test_scene_resource_defaults_profiles_and_precedence[beta-local]
+FAILED tests/test_splat_scene_resources.py::test_scene_resource_defaults_profiles_and_precedence[beta-server]
+FAILED tests/test_splat_scene_resources.py::test_scene_resource_defaults_profiles_and_precedence[export-local]
+FAILED tests/test_splat_scene_resources.py::test_scene_resource_defaults_profiles_and_precedence[export-server]
+FAILED tests/test_splat_scene_resources.py::test_scene_resource_defaults_profiles_and_precedence[force-profile-local]
+FAILED tests/test_splat_scene_resources.py::test_scene_resource_defaults_profiles_and_precedence[force-profile-server]
+10 failed in 33.30s
