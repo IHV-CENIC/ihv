@@ -2,6 +2,11 @@
 
 ## 2026-10-17
 
+- Resolve the STT NeMo and adapter pins together after separate installs create an incompatible
+  dependency graph. Preserve the direct pins and final dependency check. Retain the original
+  native failures and an offline regression. Native publication remains open. See the
+  [STT record](tmp/tasks/dev/stt-dependency-resolution-2026-10-17/README.md).
+
 - Give pre-build namespace inventories sixty seconds after the full response exceeds twenty
   seconds in CI. Retain per-request and cancellation bounds. Verify expiry still blocks new
   builds and retain the original failures. Full publication remains open. See the

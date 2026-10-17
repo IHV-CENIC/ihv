@@ -58,6 +58,14 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   cancellation cleanup, failure history, and application capacity. Replace a superseded run
   only after the reviewed fix and replacement pipeline are concrete. See the
   [publication budget record](tmp/tasks/dev/mcp-publish-budget-2026-10-17/README.md).
+  - Verify native STT publication after resolving NeMo and adapter pins together. Preserve the
+    original dependency conflict. See the
+    [STT record](tmp/tasks/dev/stt-dependency-resolution-2026-10-17/README.md).
+  - Correct the unavailable Alpine age package revision in the Alert Audit Backup image.
+    Preserve both original native build failures and verify the rebuilt image.
+  - Diagnose the Collectors manifest read timeout after successful native publication. Retain
+    the original completed Job and registry probe failure before claiming repair. See the
+    [manifest timeout record](tmp/tasks/dev/collectors-manifest-timeout-2026-10-17/README.md).
   - Complete the namespace inventory budget correction and verify it through the full matrix.
     Preserve the original inventory failures, full ownership checks, and cancellation bounds.
     See the [inventory record](tmp/tasks/dev/ci-inventory-timeout-2026-10-17/README.md).
