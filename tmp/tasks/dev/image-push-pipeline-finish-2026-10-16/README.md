@@ -3,8 +3,8 @@
 ## Status
 
 The pipeline is active on protected `main`. Default-branch publication and unchanged-image
-reuse pass on runner 2458. Cancellation and timeout cleanup also pass. No application image
-is deployed. The 26-image matrix passes GitLab simulation. Operations is the live end-to-end
+reuse pass on runner 2458. Cancellation and timeout cleanup also pass. No application image is
+deployed. The 26-image matrix passes GitLab simulation. Operations is the live end-to-end
 qualification image.
 
 Activation commit `b325031b7ed4737510fdad1b853e36600bc0a91e` starts from remote
@@ -34,23 +34,24 @@ images need a build. Push options keep qualification settings local to each push
 
 ## Default-branch acceptance
 
-| Check | Result |
-| --- | --- |
-| First protected `main` push | Pipeline 89459 succeeds and publishes Operations. |
-| Separate unchanged push | Pipeline 89460 succeeds and reuses the same input hash and digest. |
-| Native publication Job | UID `78714ef5-950a-4f10-a25a-5e4bee3e358c`, Complete, no active owned Pods. |
-| Reuse Job | No native build Job exists for CI job 186976. |
-| Full catalog | GitLab simulates all 26 jobs without errors or warnings. |
+| Check                       | Result                                                                      |
+| --------------------------- | --------------------------------------------------------------------------- |
+| First protected `main` push | Pipeline 89459 succeeds and publishes Operations.                           |
+| Separate unchanged push     | Pipeline 89460 succeeds and reuses the same input hash and digest.          |
+| Native publication Job      | UID `78714ef5-950a-4f10-a25a-5e4bee3e358c`, Complete, no active owned Pods. |
+| Reuse Job                   | No native build Job exists for CI job 186976.                               |
+| Full catalog                | GitLab simulates all 26 jobs without errors or warnings.                    |
 
 The [publication and reuse proof](evidence/publication-reuse-acceptance.json) records the
-immutable image. The [publication pipeline](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/pipelines/89459)
-and [reuse pipeline](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/pipelines/89460) retain their
+immutable image. The
+[publication pipeline](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/pipelines/89459) and
+[reuse pipeline](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/pipelines/89460) retain their
 receipts and traces. The successful Jobs have receipt artifacts. They do not produce the
 interruption-only native log artifact.
 
-Only the qualification branch contains the slow-build fixture. The activation check proves
-that the Operations Dockerfile on `main` matches the initial remote branch byte for byte.
-No application controller or claim is changed for these checks.
+Only the qualification branch contains the slow-build fixture. The activation check proves that
+the Operations Dockerfile on `main` matches the initial remote branch byte for byte. No
+application controller or claim is changed for these checks.
 
 ## Evidence
 

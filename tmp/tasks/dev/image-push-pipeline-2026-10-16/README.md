@@ -98,7 +98,8 @@ retain their UIDs and specs. The old `gitlab` service account remains absent.
 
 Protected default-branch publication and unchanged-image reuse pass. Cancellation and timeout
 checks leave their original native Jobs terminal, with no active owned Pods. The completion
-record retains the final review, repository gate, receipts, and application preservation checks.
+record retains the final review, repository gate, receipts, and application preservation
+checks.
 
 ## Agent option
 

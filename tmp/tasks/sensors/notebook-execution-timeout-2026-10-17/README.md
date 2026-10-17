@@ -13,19 +13,19 @@ The unchanged normal-access control passes with a 15.73-second test call. A norm
 with cell markers passes in 16.90 seconds. Imports take 2.38 seconds, preprocessing takes 2.28
 seconds, and the main chart cell takes 6.37 seconds. The whole subprocess uses 16.89 seconds of
 wall time and 8.67 seconds of parent-process CPU time. Worker CPU time is separate. Two more
-normal-access runs through the scratch harness also pass in 21.75 and 21.60 seconds. Passing controls do not prove
-repair.
+normal-access runs through the scratch harness also pass in 21.75 and 21.60 seconds. Passing
+controls do not prove repair.
 
 ## Retained probe
 
-The scratch tools are outside the repository in `/private/tmp/ihv-notebook-diagnostics/`.
-Their retained review patch can reconstruct them. They add markers to a disposable generated
-script. They preserve the code-cell order, original 60-second deadline, and result
-assertions. The outer runner stops after 90 seconds and cleans up only its own process group.
-Each run retains a new log, timing record, and synthetic-fixture directory.
-The cleanup control starts a leader that exits before its child. The child ignores SIGTERM.
-The old cleanup leaves that child running. The corrected cleanup sends SIGKILL after its grace
-period and stops the child. See the [control](evidence/process-group-cleanup-red-green.json).
+The scratch tools are outside the repository in `/private/tmp/ihv-notebook-diagnostics/`. Their
+retained review patch can reconstruct them. They add markers to a disposable generated script.
+They preserve the code-cell order, original 60-second deadline, and result assertions. The
+outer runner stops after 90 seconds and cleans up only its own process group. Each run retains
+a new log, timing record, and synthetic-fixture directory. The cleanup control starts a leader
+that exits before its child. The child ignores SIGTERM. The old cleanup leaves that child
+running. The corrected cleanup sends SIGKILL after its grace period and stops the child. See
+the [control](evidence/process-group-cleanup-red-green.json).
 
 Run from the repository root with the same normal access as the aggregate gate:
 
@@ -41,8 +41,9 @@ checkout. No temporary marker enters the maintained notebook or runtime modules.
 
 The actual gate also passes the notebook cases. Its one-second OS sampling attempt returns
 metadata and binary images without a call graph. That artifact provides no stage evidence. The
-monitor stops after the notebook tests finish. The cell-timing probe provides the usable measurements. Both review axes accept the corrected
-scratch tools with no blockers. See the [review record](evidence/review-v2.json).
+monitor stops after the notebook tests finish. The cell-timing probe provides the usable
+measurements. Both review axes accept the corrected scratch tools with no blockers. See the
+[review record](evidence/review-v2.json).
 
 ## Remaining work
 
