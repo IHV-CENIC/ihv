@@ -1,0 +1,27 @@
+{
+  "base": "53886876730ccb83c372a9c4169e82f004bab18c",
+  "sha256": "ebae2308422992fe4e9ad6cc467c2f9c73c65524d8458282d592eb15f6df4067",
+  "files": [
+    "CHANGELOG.md",
+    "TODO.md",
+    "dev/image_build_lifecycle.py",
+    "tests/test_image_build_lifecycle.py",
+    "tests/test_image_build_inventory_budget.py",
+    "tmp/tasks/dev/ci-inventory-timeout-2026-10-17/README.md",
+    "tmp/tasks/dev/mcp-publish-budget-2026-10-17/README.md"
+  ],
+  "source_hashes": {
+    "CHANGELOG.md": "ea6f56965bf33597c4d66fe886dd496e5fd4074d9480ea86b3f07830d8a68690",
+    "TODO.md": "f5230d4d87f206d3537acdfc948ab073b0f7fe1e138fa067698844085578caea",
+    "dev/image_build_lifecycle.py": "ca7ce8213692e2952037179d08eeb45950a3fb8be4b529d8f9f4b0fab102da5b",
+    "tests/test_image_build_lifecycle.py": "c4a2c14b5cd574e0d67ba8893da005d1909fa66aacbe24fa9b21ac7cac6c4f5c",
+    "tests/test_image_build_inventory_budget.py": "1067ea7c44b1b1b12a948d2e0cb013cf756035020b36f26c0a34c196935c7aa9",
+    "tmp/tasks/dev/ci-inventory-timeout-2026-10-17/README.md": "fdfe41a4b2588d0cde99b63ab351b65f51ffb2facd45a8d8485aa4492afa2555",
+    "tmp/tasks/dev/mcp-publish-budget-2026-10-17/README.md": "3398a0d84b4fa64551d3fd9ebb60fad9962e386e5eaac8aadf0e86e22ad0d37f"
+  },
+  "prior_budget_record": "formatter only; normalized words identical",
+  "focused": "75 passed in27.77s",
+  "aggregate": "running",
+  "native_read": "original budget timeout reproduced; 60-second budget returns in22.092s",
+  "full_matrix": "pending"
+}

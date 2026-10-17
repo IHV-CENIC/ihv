@@ -2,6 +2,11 @@
 
 ## 2026-10-17
 
+- Give pre-build namespace inventories sixty seconds after the full response exceeds twenty
+  seconds in CI. Retain per-request and cancellation bounds. Verify expiry still blocks new
+  builds and retain the original failures. Full publication remains open. See the
+  [inventory record](tmp/tasks/dev/ci-inventory-timeout-2026-10-17/README.md).
+
 - Extend the MCP image upload attempt budget from one hour to two hours after a healthy GPU
   transfer reaches the old limit. Add scaled positive and negative controls. Keep the outer
   builder wait, Job deadline, and cancellation owners. Full native publication remains open.

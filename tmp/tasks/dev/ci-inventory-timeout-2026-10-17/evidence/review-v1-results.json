@@ -1,0 +1,15 @@
+{
+  "snapshot_sha256": "ebae2308422992fe4e9ad6cc467c2f9c73c65524d8458282d592eb15f6df4067",
+  "standards": {
+    "accepted": true,
+    "blockers": 0
+  },
+  "intent": {
+    "accepted": true,
+    "blockers": 0
+  },
+  "conditions": [
+    "Complete aggregate validation.",
+    "Verify all 26 intended publication receipts and native identities."
+  ]
+}

@@ -23,9 +23,8 @@ request timeouts, retry policy, and cancellation owners remain unchanged. The pu
 also stays the same. Hash checks retain those boundaries in `evidence/`.
 
 All 35 focused publication and lifecycle checks pass. Both independent review axes accept the
-frozen patch. The full repository gate passes with 5,417 tests and 148 Dagster tests. Eight tests are
-skipped under their existing conditions. Formatting, lint, types, and builds pass. The new
-commit and full 26-image pipeline remain open.
-The outer builder wait includes build time and publication. The publisher can thus receive
-less than its full attempt budget. A local green control does not qualify the live GPU image.
-Keep the original run and failure evidence.
+frozen patch. The full repository gate passes with 5,417 tests and 148 Dagster tests. Eight
+tests are skipped under their existing conditions. Formatting, lint, types, and builds pass.
+The new commit and full 26-image pipeline remain open. The outer builder wait includes build
+time and publication. The publisher can thus receive less than its full attempt budget. A local
+green control does not qualify the live GPU image. Keep the original run and failure evidence.

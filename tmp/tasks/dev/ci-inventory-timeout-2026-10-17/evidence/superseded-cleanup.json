@@ -1,0 +1,35 @@
+{
+  "at": "2026-10-17T16:05:01.260496+00:00",
+  "pipeline": 89463,
+  "pipeline_status": "canceled",
+  "native_job": "ihv-review-6066-186998",
+  "native_uid": "453c8d1f-6ddc-4d87-960c-9010f04a6c24",
+  "native_status": {
+    "conditions": [
+      {
+        "lastProbeTime": "2026-10-17T16:03:47Z",
+        "lastTransitionTime": "2026-10-17T16:03:47Z",
+        "message": "Job was active longer than specified deadline",
+        "reason": "DeadlineExceeded",
+        "status": "True",
+        "type": "FailureTarget"
+      },
+      {
+        "lastProbeTime": "2026-10-17T16:04:21Z",
+        "lastTransitionTime": "2026-10-17T16:04:21Z",
+        "message": "Job was active longer than specified deadline",
+        "reason": "DeadlineExceeded",
+        "status": "True",
+        "type": "Failed"
+      }
+    ],
+    "failed": 1,
+    "ready": 0,
+    "startTime": "2026-10-17T14:12:15Z",
+    "terminating": 0,
+    "uncountedTerminatedPods": {}
+  },
+  "active_owned_pods": [],
+  "receipt_identity_matches": true,
+  "failure_history_retained": true
+}

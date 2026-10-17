@@ -38,7 +38,7 @@ def receipt(tmp_path, build):
 def test_detached_build_blocks_a_new_publication(monkeypatch, tmp_path, build, state):
     monkeypatch.setattr(pipeline, "registry_digest", lambda ref: None)
     monkeypatch.setattr(
-        lifecycle, "_kubectl", lambda *args: {"items": [job(build, state=state)]}
+        lifecycle, "_kubectl", lambda *args, **kwargs: {"items": [job(build, state=state)]}
     )
     monkeypatch.setattr(pipeline.subprocess, "run", lambda *a, **k: pytest.fail("New build"))
     report = tmp_path / "review.json"
@@ -53,7 +53,7 @@ def test_terminal_and_other_project_jobs_do_not_block(monkeypatch, build):
     monkeypatch.setattr(
         lifecycle,
         "_kubectl",
-        lambda *args: {
+        lambda *args, **kwargs: {
             "items": [old, job(build, state="Complete"), job(build, state="Failed")]
         },
     )
@@ -61,7 +61,7 @@ def test_terminal_and_other_project_jobs_do_not_block(monkeypatch, build):
 
 
 def test_terminal_job_with_a_running_owned_pod_still_blocks(monkeypatch, build):
-    def kubectl(namespace, *args):
+    def kubectl(namespace, *args, **kwargs):
         if args[1] == "jobs":
             return {"items": [job(build, state="Failed")]}
         return {
@@ -84,7 +84,7 @@ def test_terminal_job_with_a_running_owned_pod_still_blocks(monkeypatch, build):
 def test_publication_records_identity_before_the_builder(monkeypatch, tmp_path, build):
     responses = iter([None, "sha256:" + "b" * 64])
     monkeypatch.setattr(pipeline, "registry_digest", lambda ref: next(responses))
-    monkeypatch.setattr(lifecycle, "_kubectl", lambda *args: {"items": []})
+    monkeypatch.setattr(lifecycle, "_kubectl", lambda *args, **kwargs: {"items": []})
     report = tmp_path / "review.json"
 
     def run(*args, **kwargs):

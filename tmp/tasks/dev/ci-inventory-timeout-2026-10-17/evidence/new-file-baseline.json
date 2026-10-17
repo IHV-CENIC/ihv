@@ -1,0 +1,6 @@
+{
+  "base": "53886876730ccb83c372a9c4169e82f004bab18c",
+  "absent": [
+    "tests/test_image_build_inventory_budget.py"
+  ]
+}

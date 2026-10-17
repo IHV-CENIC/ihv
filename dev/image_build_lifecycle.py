@@ -12,19 +12,19 @@ import time
 from typing import Any
 
 
-def _command(namespace: str, *arguments: str) -> str:
+def _command(namespace: str, *arguments: str, timeout: float = 20) -> str:
     result = subprocess.run(
         ["kubectl", "--request-timeout=15s", "-n", namespace, *arguments],
         check=True,
         capture_output=True,
         text=True,
-        timeout=20,
+        timeout=timeout,
     )
     return result.stdout
 
 
-def _kubectl(namespace: str, *arguments: str) -> dict[str, Any] | None:
-    output = _command(namespace, *arguments)
+def _kubectl(namespace: str, *arguments: str, timeout: float = 20) -> dict[str, Any] | None:
+    output = _command(namespace, *arguments, timeout=timeout)
     if not output.strip():
         return None
     payload = json.loads(output)
@@ -101,13 +101,18 @@ class NativeBuild:
 
     def require_idle(self) -> None:
         """Refuse another native build while an earlier CI build is unfinished."""
-        payload = _kubectl(self.namespace, "get", "jobs", "-o", "json")
+        # Namespace inventories can span multiple bounded API requests and large responses.
+        payload = _kubectl(self.namespace, "get", "jobs", "-o", "json", timeout=60)
         if payload is None or not isinstance(payload.get("items"), list):
             raise ValueError("Native build Job inventory is missing")
         owned = [
             row for row in payload["items"] if row["metadata"]["name"].startswith(self.prefix)
         ]
-        pods = _kubectl(self.namespace, "get", "pods", "-o", "json") if owned else None
+        pods = (
+            _kubectl(self.namespace, "get", "pods", "-o", "json", timeout=60)
+            if owned
+            else None
+        )
         active = [
             row["metadata"]["name"]
             for row in owned
