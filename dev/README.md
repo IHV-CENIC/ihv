@@ -126,8 +126,8 @@ PYTHONPATH=.:mcp/src python3 -m dev.image_push_pipeline \
 
 Add `--publish` to run the native publication path with the current tenant kubeconfig. Review
 the receipt's `immutable_image` before a separate deployment. See the
-[qualification record](../tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md) for
-the original validation. The
+[qualification record](../tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md) for the
+original validation. The
 [completion record](../tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md) tracks
 default-branch activation and live interruption checks.
 

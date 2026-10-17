@@ -1,0 +1,15 @@
+{
+  "clone": "/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/ihv-pipeline-activation-am_uffbe",
+  "initial_main": "44e35d269269620b202ac816680ddc862db3cccb",
+  "qualification_branch": "ci/pipeline-lifecycle-20261017",
+  "branch_prepared": true,
+  "cancel_sha": "1786036a4f3633cd3d75a9bd94f835944d14447f",
+  "failed_attempts": [
+    {
+      "sha": "1786036a4f3633cd3d75a9bd94f835944d14447f",
+      "pipeline_id": 89454,
+      "job_id": 186967,
+      "cause": "Timed kubectl call lacks explicit in-cluster context; no native Job was created."
+    }
+  ]
+}

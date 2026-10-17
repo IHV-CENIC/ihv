@@ -1,0 +1,26 @@
+{
+  "cancel_sha": {
+    "id": 89454,
+    "sha": "1786036a4f3633cd3d75a9bd94f835944d14447f",
+    "ref": "ci/pipeline-lifecycle-20261017",
+    "source": "push",
+    "status": "running",
+    "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/pipelines/89454",
+    "jobs": [
+      {
+        "id": 186967,
+        "name": "qualify-lifecycle",
+        "status": "running",
+        "failure_reason": null,
+        "duration": 192.478754805,
+        "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/186967",
+        "artifacts_file": {
+          "filename": "artifacts.zip",
+          "size": 600
+        },
+        "runner_id": 2458,
+        "native": null
+      }
+    ]
+  }
+}

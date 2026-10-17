@@ -16,9 +16,9 @@ frontend, MCP, and CVAT builders. Each builder owns its context selection and na
 build sequence.
 
 `dev/image_build_lifecycle.py` owns CI build identity and interruption checks. It records a
-native Job name before submission. Cleanup checks the Job UID, captures recent logs, and
-ends an unfinished build through its deadline. Admission and cleanup both require terminal
-Jobs and no active owned Pods. A failed read blocks another build. The original Job remains.
+native Job name before submission. Cleanup checks the Job UID, captures recent logs, and ends
+an unfinished build through its deadline. Admission and cleanup both require terminal Jobs and
+no active owned Pods. A failed read blocks another build. The original Job remains.
 
 The planner exports the canonical context before it selects a content tag. It hashes context
 paths, bytes, modes, links, builder recipes, native templates, and supported overrides. An
@@ -29,7 +29,7 @@ leaves application deployment to the existing project deployment commands.
 
 The project-owned runner uses two namespace service accounts. Its manager creates CI job Pods.
 Those Pods submit native build Jobs with mounted credentials. The builders use the namespace's
-existing S3 and registry Secrets. The installed [runner configuration](k8s/ci/README.md)
-uses namespace Roles and the protected project registration. See
+existing S3 and registry Secrets. The installed [runner configuration](k8s/ci/README.md) uses
+namespace Roles and the protected project registration. See
 [setup and catalog limits](dev/README.md#review-image-pipeline) and
 [the qualification record](tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md).

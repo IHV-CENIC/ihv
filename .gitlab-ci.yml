@@ -30,6 +30,10 @@
       "RUNNER_AFTER_SCRIPT_TIMEOUT": "2m",
       "REVIEW_IMAGE": "operations"
     },
+    "before_script": [
+      "source splat/scripts/kubectl_runtime.sh",
+      "ensure_kubectl_incluster_config"
+    ],
     "script": [
       "test -r /var/run/secrets/kubernetes.io/serviceaccount/token",
       "test \"$(kubectl auth whoami -o jsonpath='{.status.userInfo.username}')\" = \"system:serviceaccount:${K8S_NAMESPACE}:ihv-image-builder\"",
@@ -37,6 +41,8 @@
       "python3 -m dev.image_push_pipeline --image \"$REVIEW_IMAGE\" --publish --report \"image-review/$REVIEW_IMAGE.json\""
     ],
     "after_script": [
+      "source splat/scripts/kubectl_runtime.sh",
+      "ensure_kubectl_incluster_config",
       "python3 -m dev.image_push_pipeline --reconcile --report \"image-review/$REVIEW_IMAGE.json\""
     ],
     "artifacts": {
