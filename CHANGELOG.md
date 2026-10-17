@@ -2,6 +2,11 @@
 
 ## 2026-10-17
 
+- Extend the MCP image upload attempt budget from one hour to two hours after a healthy GPU
+  transfer reaches the old limit. Add scaled positive and negative controls. Keep the outer
+  builder wait, Job deadline, and cancellation owners. Full native publication remains open.
+  See the [budget record](tmp/tasks/dev/mcp-publish-budget-2026-10-17/README.md).
+
 - Activate the protected default-branch image pipeline for 26 native-builder images. Verify
   Operations publication, unchanged-image reuse, cancellation, and timeout cleanup. Retain
   receipts and failure history. Deploy no application image. See the

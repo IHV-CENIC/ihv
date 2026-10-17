@@ -1,0 +1,12 @@
+{
+  "pod_uid": "5c6e0ab6-07e7-4309-9a2f-231a8bcd802d",
+  "publisher_attempt_timeout": "60m",
+  "publisher_restarts": 0,
+  "publisher_state": {
+    "running": {
+      "startedAt": "2026-10-17T14:32:02Z"
+    }
+  },
+  "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:dc76ab8fc0fce33431476a1b431e1456f6b153758f50ae019a61fa91659a8707",
+  "phase": "Running"
+}

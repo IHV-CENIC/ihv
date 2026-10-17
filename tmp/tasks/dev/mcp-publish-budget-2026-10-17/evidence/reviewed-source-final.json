@@ -1,0 +1,12 @@
+{
+  "snapshot_sha256": "650837d1ac77cd7ab43f0a423ec3e2374cc041ed68c2e17a7d1d29ad43aea348",
+  "source_hash_matches": {
+    "mcp/k8s/build-mcp-image.kaniko.job.yaml": true,
+    "tests/test_image_archive_publisher.py": true,
+    "tests/test_image_archive_publish_completion.py": true
+  },
+  "record_changes_only_after_review": [
+    "CHANGELOG.md",
+    "README.md"
+  ]
+}

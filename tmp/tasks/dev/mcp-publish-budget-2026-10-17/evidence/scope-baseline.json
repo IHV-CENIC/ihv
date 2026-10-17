@@ -1,0 +1,19 @@
+{
+  "head": "fc1379fe98eb99c68ab27aefed4db56329fca701",
+  "owned_existing_files": [
+    "mcp/k8s/build-mcp-image.kaniko.job.yaml",
+    "tests/test_image_archive_publisher.py",
+    "tests/test_image_archive_publish_completion.py",
+    "TODO.md",
+    "CHANGELOG.md"
+  ],
+  "hashes": {
+    "mcp/k8s/build-mcp-image.kaniko.job.yaml": "83139047524206d42ce0305447a0f6d172513ac08f4cf37a1c997859e8b0601a",
+    "tests/test_image_archive_publisher.py": "5bd9188df3b40321678bb8f8061c1807506d83600ff8f90b0fea1457f180b3a4",
+    "tests/test_image_archive_publish_completion.py": "9fc7351e6125dc49faf239458f4871a9720c840ea0aaa664c6fbe89522a9afba",
+    "TODO.md": "038d8a96420467803d7b8f0e7c743dc2747a1b7b293dc9cba8b29aa8da3d6e09",
+    "CHANGELOG.md": "10c3e54f7c44ab63bb083fa75a460bd5416209e6350e87adb710e25b25afb059"
+  },
+  "symptom": "MCP GPU publisher reached its60-minute whole-upload attempt limit while making progress and restarted a partially uploaded2.47GB blob.",
+  "intent": "Qualify and correct the publication-attempt budget while retaining native Job, CI, retry, and cancellation bounds. Preserve Splat work and unrelated application state."
+}

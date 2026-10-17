@@ -1,0 +1,7 @@
+{
+  ".gitlab-ci.yml": true,
+  "mcp/scripts/build_mcp_image_in_k8s.sh": true,
+  "dev/image_push_pipeline.py": true,
+  "k8s/images/publish_image_archive.sh": true,
+  "k8s/images/publish_image_directory_chunks.sh": true
+}
