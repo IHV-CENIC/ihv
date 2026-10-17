@@ -85,6 +85,7 @@ def test_public_builders_propagate_executor_before_cluster_apply(
         "IHV_IMAGE_BUILD_SNAPSHOT",
         "IHV_IMAGE_BUILD_ROOT",
         "BUILD_CONTEXT_CONFIG_PATH",
+        "SPLAT_IMAGE_BUILD_CONFIG_PATH",
     ):
         env.pop(name, None)
     env.update(

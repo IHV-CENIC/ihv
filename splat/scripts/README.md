@@ -143,6 +143,14 @@ Image build helpers live under `splat/images/`, not here:
 
 ## Configs
 
+`images/build_images_in_k8s.sh` accepts `SPLAT_IMAGE_BUILD_CONFIG_PATH` as a partial YAML
+profile. Exported environment values take precedence, then the profile, then
+`configs/image_build.yaml`. A profile can supply the required namespace and registry repo.
+Without a profile, missing required values retain the existing errors. The profile can select
+`KANIKO_IMAGE`. The canonical runtime-image owner supplies its default. Git/S3 context
+selection and stage order stay the same. Use quoted `"true"` or `"false"` for
+`KUBECTL_VALIDATE` in YAML profiles. Other toggles use `0` or `1`.
+
 - `configs/scene.yaml`: scene/run defaults, loaded by `scene_env.sh` for the `submit_scene*.sh`
   flow
 - `configs/storage.yaml`: storage defaults, loaded by `storage_env.sh` and

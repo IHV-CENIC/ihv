@@ -1,0 +1,18 @@
+# Splat native image-build defaults. Explicit profiles load first; exported values win.
+env:
+  REGISTRY_SECRET_NAME: gitlab-registry-push
+  BUILD_CONTEXT_SOURCE: auto
+  GIT_CLONE_URL: git@gitlab.nrp-nautilus.io:ihv-cenic1/ihv.git
+  GIT_CLONE_REF: main
+  GIT_CLONE_SSH_PORT: "30622"
+  S3_SECRET_NAME: s3-credentials
+  KANIKO_REGISTRY_MIRROR: mirror.gcr.io
+  KANIKO_IMAGE_DOWNLOAD_RETRY: "3"
+  KUBECTL_VALIDATE: "true"
+  BUILD_COLMAP: "1"
+  BUILD_TRAIN: "1"
+  WAIT_FOR_COMPLETION: "1"
+  WAIT_TIMEOUT: 2h
+  TRAIN_CONTEXT_SUBPATH: splat/images/splat-trainer
+  TRAIN_BASE_DOCKERFILE: Dockerfile
+  TRAIN_DOCKERFILE: Dockerfile.patch

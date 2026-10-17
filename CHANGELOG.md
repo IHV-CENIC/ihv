@@ -2,6 +2,11 @@
 
 ## 2026-10-17
 
+- Move 16 Splat image-build defaults into shared configuration. Accept partial tenant profiles
+  and exported overrides through the public builder. Preserve required-input errors, context
+  selection, and stage order. Verify two tenant profiles, both review axes, and the full gate.
+  See the [profile record](tmp/tasks/splat/image-build-configuration-2026-10-17/README.md).
+
 - Honor the configured Kaniko executor image in both Splat build templates. Keep the existing
   default in the shared Kubernetes image owner and reuse it from MCP. Verify public builder
   paths, dependency pins, and the full repository gate. Keep the broader Splat refactor open.

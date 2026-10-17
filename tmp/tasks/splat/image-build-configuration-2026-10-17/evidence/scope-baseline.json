@@ -1,0 +1,26 @@
+{
+  "base_head": "80d635b411fca31901ca20eb93a514224d4df490",
+  "prior_executor_patch_sha256": "44f8f5100852fee9a6ee39307a976974f0d0e5eafe7c3dc6eb584ccd88fafbde",
+  "selection": "File baselines captured after prior executor patch; all selected files match frozen primary worktree. The isolated README was first updated to the validated upload commit.",
+  "owned_existing_files": [
+    "splat/images/build_images_in_k8s.sh",
+    "tests/test_k8s_image_build_common.py",
+    "tests/test_splat_common_k8s_helpers.py",
+    "splat/scripts/README.md"
+  ],
+  "hashes": {
+    "splat/images/build_images_in_k8s.sh": "ba7fd9b90dc1738b29d80dcfb2d0f4a2865c1328d94530a20fe1b9343c833256",
+    "tests/test_k8s_image_build_common.py": "90f1dce365a3b31a94e8d1f241114dfb9880fd6d890d9dea7046596f105793a8",
+    "tests/test_splat_common_k8s_helpers.py": "84cbf91a9971ee6bce5cea995961bfd6104be1c47934ea50bd88af45328acc07",
+    "splat/scripts/README.md": "11e20077ba1d987e43f65b5067878b384ffc6d94cbe3f86f9a37156adfda12ff"
+  },
+  "intent": "Move Splat image-build policy defaults into shared YAML and support explicit profiles with exported-environment precedence; preserve missing required inputs, context selection, stage order, and defaults. Keep resources and broader Splat scope open.",
+  "planned_new_files": [
+    "splat/configs/image_build.yaml",
+    "tests/test_splat_image_build_configuration.py"
+  ],
+  "scope_note": "The existing executor entrypoint fixture now clears the new profile input. Its extended baseline was captured after the executor Ruff-only correction and before this third-slice edit.",
+  "baseline_file_overrides": {
+    "tests/test_splat_common_k8s_helpers.py": "extended__tests__test_splat_common_k8s_helpers.py"
+  }
+}

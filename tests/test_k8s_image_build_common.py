@@ -117,7 +117,8 @@ def test_splat_image_builder_composes_direct_build_owners() -> None:
     assert "render_splat_image_build_job" in source
     assert 'BUILD_TRAIN_BASE="${BUILD_TRAIN_BASE:-${BUILD_TRAIN}}"' in source
     assert 'BUILD_TRAIN_FINAL="${BUILD_TRAIN_FINAL:-${BUILD_TRAIN}}"' in source
-    assert 'WAIT_TIMEOUT="${WAIT_TIMEOUT:-2h}"' in source
+    assert 'load_yaml_env "${SPLAT_IMAGE_BUILD_CONFIG_PATH:-}"' in source
+    assert 'load_yaml_env "${root}/configs/image_build.yaml"' in source
     assert source.count('WAIT_TIMEOUT="${WAIT_TIMEOUT}" "${wait_job_helper}"') == 3
     assert "\nconfigure_splat_image_build_context() {" in context_source
     assert "\nrender_splat_image_build_job() {" in manifest_source
@@ -235,6 +236,7 @@ def test_splat_image_builder_preserves_required_environment_failure() -> None:
     env = os.environ.copy()
     env.pop("K8S_NAMESPACE", None)
     env.pop("REGISTRY_REPO", None)
+    env.pop("SPLAT_IMAGE_BUILD_CONFIG_PATH", None)
     proc = subprocess.run(
         ["bash", str(SPLAT_IMAGE_BUILDER)],
         check=False,

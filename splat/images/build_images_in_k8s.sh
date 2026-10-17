@@ -13,13 +13,14 @@ set -euo pipefail
 # Notes: This is the preferred Nautilus path because Docker stays off the operator laptop and
 #   the build uses the cluster-side registry access pattern validated by prior COLMAP/trainer runs.
 #
-# Required env vars:
+# Required env vars or explicit profile values:
 #   K8S_NAMESPACE
-#   REGISTRY_REPO              e.g. ghcr.io/joeording3 or registry.example.com/myteam
+#   REGISTRY_REPO              e.g. registry.example.com/myteam
 #   REGISTRY_SECRET_NAME       registry secret with .dockerconfigjson for Kaniko build auth and image publishing
 #                              (GitLab registry auth exchanges these creds at /jwt/auth)
 #                              (default: gitlab-registry-push)
 # Optional env vars:
+#   SPLAT_IMAGE_BUILD_CONFIG_PATH  partial YAML profile; exported environment values take precedence
 #   TAG                        image tag (default: yyyymmdd-hhmmss)
 #   BUILD_COLMAP               set to 0 to skip building colmap-runner (default: 1)
 #   BUILD_TRAIN                set to 0 to skip building the trainer base + final images (default: 1)
@@ -31,7 +32,7 @@ set -euo pipefail
 #   TRAIN_CONTEXT_SUBPATH       trainer build context subdir (default: splat/images/splat-trainer)
 #   TRAIN_BASE_DOCKERFILE       trainer base Dockerfile under TRAIN_CONTEXT_SUBPATH (default: Dockerfile)
 #   TRAIN_DOCKERFILE            thin trainer Dockerfile under TRAIN_CONTEXT_SUBPATH (default: Dockerfile.patch)
-#   GIT_CLONE_URL              repo URL to clone inside the cluster (default: git@gitlab.nrp-nautilus.io:ihv-cenic1/ihv.git)
+#   GIT_CLONE_URL              repo URL to clone inside the cluster (default from configs/image_build.yaml)
 #   GIT_CLONE_REF              git ref (branch/tag/commit) to checkout (default: main)
 #   GIT_CLONE_SECRET_NAME      secret with keys: username, password for HTTPS clone auth
 #   GIT_CLONE_SSH_SECRET_NAME  secret with key: id_ed25519 for SSH clone auth
@@ -65,6 +66,7 @@ image_build_common_sh="${root}/../k8s/k8s_image_build_common.sh"
 k8s_runtime_images_sh="${root}/../k8s/k8s_runtime_images.sh"
 build_context_sh="${here}/splat_image_build_context.sh"
 build_manifest_sh="${here}/splat_image_build_manifest.sh"
+config_loader_sh="${root}/scripts/load_yaml_env.sh"
 
 if [[ ! -f "${manifest_rendering_sh}" ]]; then
 	echo "Missing manifest-rendering helper: ${manifest_rendering_sh}" >&2
@@ -87,45 +89,41 @@ if [[ ! -f "${build_manifest_sh}" ]]; then
 	exit 2
 fi
 
+if [[ ! -f "${config_loader_sh}" ]]; then
+	echo "Missing configuration loader: ${config_loader_sh}" >&2
+	exit 2
+fi
+
 # shellcheck source=../scripts/manifest_rendering.sh
 source "${manifest_rendering_sh}"
 # shellcheck source=../../k8s/k8s_image_build_common.sh
 source "${image_build_common_sh}"
-# shellcheck source=../../k8s/k8s_runtime_images.sh
-source "${k8s_runtime_images_sh}"
 # shellcheck source=./splat_image_build_context.sh
 source "${build_context_sh}"
 # shellcheck source=./splat_image_build_manifest.sh
 source "${build_manifest_sh}"
 
+# shellcheck source=../scripts/load_yaml_env.sh
+source "${config_loader_sh}"
+load_yaml_env "${SPLAT_IMAGE_BUILD_CONFIG_PATH:-}"
+
 k8s_image_require_env K8S_NAMESPACE
 k8s_image_require_env REGISTRY_REPO
 
-REGISTRY_SECRET_NAME="${REGISTRY_SECRET_NAME:-gitlab-registry-push}"
-BUILD_CONTEXT_SOURCE="${BUILD_CONTEXT_SOURCE:-auto}"
-GIT_CLONE_URL="${GIT_CLONE_URL:-git@gitlab.nrp-nautilus.io:ihv-cenic1/ihv.git}"
-GIT_CLONE_REF="${GIT_CLONE_REF:-main}"
+load_yaml_env "${root}/configs/image_build.yaml"
+# Load shared image defaults after the explicit profile so profile image choices stay authoritative.
+# shellcheck source=../../k8s/k8s_runtime_images.sh
+source "${k8s_runtime_images_sh}"
+
 GIT_CLONE_SECRET_NAME="${GIT_CLONE_SECRET_NAME:-}"
 GIT_CLONE_SSH_SECRET_NAME="${GIT_CLONE_SSH_SECRET_NAME:-}"
-GIT_CLONE_SSH_PORT="${GIT_CLONE_SSH_PORT:-30622}"
-S3_SECRET_NAME="${S3_SECRET_NAME:-s3-credentials}"
 S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET:-}"
 S3_CONTEXT_KEY="${S3_CONTEXT_KEY:-}"
 COLMAP_S3_CONTEXT_KEY="${COLMAP_S3_CONTEXT_KEY:-}"
-KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR:-mirror.gcr.io}"
-KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY:-3}"
 IMAGE_ARCHIVE_PUBLISHER_IMAGE="${IMAGE_ARCHIVE_PUBLISHER_IMAGE:-$(image_archive_publisher_default_image)}"
-KUBECTL_VALIDATE="${KUBECTL_VALIDATE:-true}"
 TAG="${TAG:-$(date +%Y%m%d-%H%M%S)}"
-BUILD_COLMAP="${BUILD_COLMAP:-1}"
-BUILD_TRAIN="${BUILD_TRAIN:-1}"
 BUILD_TRAIN_BASE="${BUILD_TRAIN_BASE:-${BUILD_TRAIN}}"
 BUILD_TRAIN_FINAL="${BUILD_TRAIN_FINAL:-${BUILD_TRAIN}}"
-WAIT_FOR_COMPLETION="${WAIT_FOR_COMPLETION:-1}"
-WAIT_TIMEOUT="${WAIT_TIMEOUT:-2h}"
-TRAIN_CONTEXT_SUBPATH="${TRAIN_CONTEXT_SUBPATH:-splat/images/splat-trainer}"
-TRAIN_BASE_DOCKERFILE="${TRAIN_BASE_DOCKERFILE:-Dockerfile}"
-TRAIN_DOCKERFILE="${TRAIN_DOCKERFILE:-Dockerfile.patch}"
 IMAGE_TAR_PVC_NAME="${IMAGE_TAR_PVC_NAME:-}"
 
 configure_splat_image_build_context
