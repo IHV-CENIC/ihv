@@ -1,0 +1,17 @@
+{
+  "base": "4078b952",
+  "scope": [
+    "TODO.md",
+    "CHANGELOG.md",
+    "tmp/tasks/storage/recovery/cvat-backup-recovery-2026-10-17/README.md",
+    "tmp/tasks/storage/recovery/cvat-backup-recovery-2026-10-17/evidence/qualification.json"
+  ],
+  "unrelated": [
+    "GIS/IHV Sensors.csv",
+    "GIS/IHV-LoRaWAN Devices.xlsx",
+    "GIS/scripts/sensor_inventory_names.py",
+    "map/frontend/public/sensors.geojson",
+    "sensors/device_block_map.json"
+  ],
+  "records_only": true
+}

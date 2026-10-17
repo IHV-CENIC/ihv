@@ -2,6 +2,12 @@
 
 ## 2026-10-17
 
+- Restore a fresh East CVAT coordinated backup with one guarded retry of the unchanged Job
+  template. Verify the writer identity, source interval, exact encrypted object versions, and
+  private ACLs. Both custom backup alerts clear. All 77 controller identities and
+  specifications remain unchanged. Retain the original failure and its open diagnosis. See the
+  [recovery record](tmp/tasks/storage/recovery/cvat-backup-recovery-2026-10-17/README.md).
+
 - Share scene CPU and memory defaults across local templates and server child Jobs. Select
   local scratch storage and runner resources through the same scene configuration. Preserve
   default manifests, GPU behavior, profile precedence, and submission order. Native scene

@@ -154,6 +154,13 @@ current service blocker.
       and the separate permission-drift prevention task. See the
       [capacity and recovery record](tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md).
 
+- [ ] Add safe database connection diagnostics to the scheduled CVAT coordinated backup. Record
+      the error category, SQLSTATE, node, and timestamps without raw connection details or
+      credentials. Preserve verified TLS, expected writer identity, idle queues, read-only
+      source mounts, source-change checks, and the original failed Job. A successful retry does
+      not prove the cause or repair of the October 17 connection error. See the
+      [recovery record](tmp/tasks/storage/recovery/cvat-backup-recovery-2026-10-17/README.md).
+
 - [/] Refactor the Splat scripts, templates, and related code to be fully parameterized and
   reusable. Remove hard-coded project, deployment, storage, image, path, and resource values.
   Pass those inputs through explicit parameters and shared configuration. Reuse canonical
