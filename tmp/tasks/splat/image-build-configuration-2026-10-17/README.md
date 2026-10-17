@@ -23,5 +23,6 @@ The isolated focused suite has 90 passes. The combined feature-branch suite has 
 Ruff and ShellCheck pass. Both independent review axes accept the frozen patch. Transfer hashes
 match. The full gate passes with 5,454 tests and 148 Dagster tests. Eight tests retain their
 existing skip conditions. The unchanged gate needs normal access for the existing Nginx check.
-The first sandbox failure is retained. Formatting, lint, types, and builds pass. Native builds, resource
-parameterization, and the remaining Splat callers remain outside this slice's completion claim.
+The first sandbox failure is retained. Formatting, lint, types, and builds pass. Native builds,
+resource parameterization, and the remaining Splat callers remain outside this slice's
+completion claim.
