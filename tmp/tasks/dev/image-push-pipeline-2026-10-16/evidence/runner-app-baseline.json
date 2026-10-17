@@ -1,0 +1,306 @@
+{
+  "Deployment/cvat-backend-server": {
+    "uid": "b709615e-f153-4154-83fd-76ca7bbd8363",
+    "spec_sha256": "183737d252bdef36cd7d5b8a62caa6eb3e231111ca553a539efee7849a62470d"
+  },
+  "Deployment/cvat-backend-worker-annotation": {
+    "uid": "c96190a3-20e5-45eb-828e-e88822f3c3e0",
+    "spec_sha256": "c3e3cbaed55e61d51c1697639c3b8e100095a9174e484463363a65884f2ed660"
+  },
+  "Deployment/cvat-backend-worker-chunks": {
+    "uid": "91f83295-a77d-4fd5-bd7d-0426a9521c66",
+    "spec_sha256": "25ddb5fdb97b918388aea0d9f5d632724eeef98079b4bda5eddc600ebe97ac69"
+  },
+  "Deployment/cvat-backend-worker-consensus": {
+    "uid": "f4922a49-a682-48f2-9229-9171f5620263",
+    "spec_sha256": "08287fb317cba9eed72ee1b5faf235dd3e0ae63f8e679094ccc41497fe892ab2"
+  },
+  "Deployment/cvat-backend-worker-export": {
+    "uid": "5a9c137b-caee-4cfc-be74-106670bfa2d0",
+    "spec_sha256": "1f1e5e3c7834dd3dfb4094f381336c6af694ca6eff2ed23ba15153bb17e2a21d"
+  },
+  "Deployment/cvat-backend-worker-import": {
+    "uid": "a3a6f756-3e1e-4e94-a58c-e3a265ce309e",
+    "spec_sha256": "6ba0d3068d276be6182c2ce91f08899f8fa0c200ba09832dbc47a20af6551186"
+  },
+  "Deployment/cvat-backend-worker-qualityreports": {
+    "uid": "221ae21f-a582-49b1-b799-1130d97012b3",
+    "spec_sha256": "bc8c3d2c2933d712386996cbb68f2bf0a35816b58e5a44c05daaa5f6b637f1c8"
+  },
+  "Deployment/cvat-backend-worker-utils": {
+    "uid": "1ba27b14-faa9-4a63-8cb2-45637f918f81",
+    "spec_sha256": "995b137cfe30513012a4a986178fc1d50e6e3c76c0e6c3cac30879234f5df001"
+  },
+  "Deployment/cvat-backend-worker-webhooks": {
+    "uid": "38cf3814-1136-41eb-8161-ab769d81120d",
+    "spec_sha256": "bff187f108b351cb397230758e412e6ce39e1a92ff40291603aa81764df9bd6b"
+  },
+  "Deployment/cvat-frontend": {
+    "uid": "77d46ddb-67cc-41d0-9953-f86fe487e872",
+    "spec_sha256": "57934e2074f958c3085f8da4a624d739eedb6d9f6849eedf8eaed569025c446e"
+  },
+  "Deployment/cvat-nuclio-controller": {
+    "uid": "be07f9c3-4107-4e90-8927-4c5eb0bfc72b",
+    "spec_sha256": "5fa77cc34d2122ea2c8533f92321aa7a60eb13b9e4ef67fd0ec46e3016dcc2c1"
+  },
+  "Deployment/cvat-nuclio-dashboard": {
+    "uid": "50721f38-e27f-47b8-a4aa-3e5a6d8e3c48",
+    "spec_sha256": "e21b20cacac08d225a5e217ad40a0133f7f6bc4a6a903f8c999824dcebd62492"
+  },
+  "Deployment/cvat-opa": {
+    "uid": "7af75925-e531-4c1f-a1ca-9a0bf741c3f3",
+    "spec_sha256": "678946e17b13827339c724b9d6c60b727b06db1602545d659c50943f59058bc6"
+  },
+  "Deployment/cvat-sam3-shim": {
+    "uid": "321e7af4-f31c-4681-bd7c-f79ee4ccb078",
+    "spec_sha256": "b5e260a8509d28632fa948bdc2273217c097754798ef26deab761056ce8905aa"
+  },
+  "Deployment/cvat-semantic-launcher": {
+    "uid": "f1e12f5d-7bd1-4c5a-b770-75b2e9fbb003",
+    "spec_sha256": "c36fce3a1b4433d6fe04a4afe78f5bc023ff0f07104c94aed28aa5f182be9792"
+  },
+  "Deployment/cvat-serverless-gateway": {
+    "uid": "2b9959e8-3130-4af5-ba97-058f6cfee58e",
+    "spec_sha256": "6a0cbb70867f78e70523dd4ac6240bfb2c10109917b307130a901493a806d194"
+  },
+  "Deployment/cvat-yolo26-seg-shim": {
+    "uid": "4818497f-aec0-48e4-adbf-c206638cc069",
+    "spec_sha256": "2a8db16539316e572b7f7f004d4df55eac112d2d57e7e677ba16c84fcdd95db7"
+  },
+  "Deployment/cvat-yolo26-sem-shim": {
+    "uid": "96e6390e-465b-4cbf-bd3c-5ff3e4c4d642",
+    "spec_sha256": "0dc86a9e5db3edba292cd607974f4ee9022e4a2cfe2886353c1bb01db331b5f1"
+  },
+  "Deployment/hub": {
+    "uid": "4e9e5202-c51e-4966-9b5f-27db4d6721da",
+    "spec_sha256": "78a086573c7173607d5bed491358552960e29e7542a57cb50040644cb15810df"
+  },
+  "Deployment/ihv-alert-audit": {
+    "uid": "ad3da972-b7be-4e91-b9c1-9bc8b1d0601a",
+    "spec_sha256": "35ae33607c48fb9496223497d689822a5df24d176eaf918aa0d5bdcba51cecf5"
+  },
+  "Deployment/ihv-cephfs-webdav": {
+    "uid": "50ba188c-1f9f-4d1e-9feb-32c803778943",
+    "spec_sha256": "b36c3e1bcbb33ecfca103afbca6a312c50b1e8151d5208bcc63a818af476f375"
+  },
+  "Deployment/ihv-dagster-webdav": {
+    "uid": "f346a7fc-a303-481a-8b05-2f331b264f78",
+    "spec_sha256": "ac97c998175b719d69df8262a5af03f5f3b8f72ace4ace78767f88360140972c"
+  },
+  "Deployment/ihv-mcp": {
+    "uid": "846f385c-a657-4cba-a5de-db6fc95924db",
+    "spec_sha256": "61c047938dd4e640a6326748dd3f8ba3df732dd8a76999a6b6037785be1afc81"
+  },
+  "Deployment/map-better-auth": {
+    "uid": "c49a8363-2549-4917-83c3-5003017e2f91",
+    "spec_sha256": "fea1622edf12414ddc333916e918f0d359fc744be84ceb1daa2efea5412c5248"
+  },
+  "Deployment/map-dagster-daemon": {
+    "uid": "a5fe0a72-7de6-4fe5-b1d0-cbfa520ba862",
+    "spec_sha256": "42c018bd3c001532400e3682fcc73dc5300bbbe9e8f630ce9d9e9cfa999bbf9e"
+  },
+  "Deployment/map-dagster-webserver": {
+    "uid": "854583f3-2a59-4f90-8be8-c11604db9d63",
+    "spec_sha256": "2c385cabef6c0ce471069b9a39ebfe1608f134baa7e36369d4f95cd657caebaf"
+  },
+  "Deployment/map-field-capture-api": {
+    "uid": "a7fec864-8f1c-4db2-82d7-3912c47ff74e",
+    "spec_sha256": "6f6cf772d832134ec94c7589411935c2744454dbee12c78e59a65957f033f244"
+  },
+  "Deployment/map-field-capture-media-worker": {
+    "uid": "f65691ee-d2cc-4d3e-988c-5151ad7279b5",
+    "spec_sha256": "3badb7d94e3776fabfcef1f60270b9b273e34c1756caa144c119f311be44b328"
+  },
+  "Deployment/map-field-capture-stt": {
+    "uid": "130511d3-0cf4-407a-8f05-7b150be0104d",
+    "spec_sha256": "ebb46c885e8a0e29c33a481f728e4c54474478bd4a4fdd289d824098d65dfd9f"
+  },
+  "Deployment/map-frontend": {
+    "uid": "9e0a0a20-4503-4d44-bde6-7dfee7dcc556",
+    "spec_sha256": "95f138a9b48cb78c9d7547ce972334665da8b8bc74ada5907f6d06766d7b6e14"
+  },
+  "Deployment/map-sensor-ingestion": {
+    "uid": "96a9d07f-3f1a-48c2-844f-57973bdf40c1",
+    "spec_sha256": "92bb225c0627a8a2474be35a2d4ea25dd9c048333824920e9f0b2c34d229477b"
+  },
+  "Deployment/map-stac-api": {
+    "uid": "621d09f6-ca57-4649-ab4e-c2d66ae72752",
+    "spec_sha256": "ee68b855bb0c7b4ef17d4314f09af34faa8ed55c69159adb20de9242baf8584e"
+  },
+  "Deployment/map-titiler": {
+    "uid": "460d3907-6e03-4ba5-a11d-34ca9ad012e4",
+    "spec_sha256": "522cc289006fa31224a9c69611291080709f046388cf5878d8746366085bc314"
+  },
+  "Deployment/nodeodm": {
+    "uid": "41cff39c-e11f-45d9-b52a-703b08d8ef1b",
+    "spec_sha256": "7eba00d4e8fd6d5cd82a5473898d42b899b8ec9f76e62c228b39f5a9bf85928d"
+  },
+  "Deployment/proxy": {
+    "uid": "2be2ca3b-7ba7-4130-b9cb-1dfaf9c790d1",
+    "spec_sha256": "c87b1339973e56e4da483fee67b87edb967e299545299d4705db332742de4cda"
+  },
+  "StatefulSet/cvat-clickhouse-shard0": {
+    "uid": "46c1d34c-5ea3-4b13-8c4e-f00b58ac6f02",
+    "spec_sha256": "2349d333d197be9b778d568233e5fdef3d80a4c4475adf31ee2a2d18033e3b30"
+  },
+  "StatefulSet/cvat-kvrocks": {
+    "uid": "7a3a2292-8263-49a7-bb87-0cf755f5a202",
+    "spec_sha256": "b9a5bd8e16acc1332100cad4d614e7ff599af6ddf30d65baf4060842c431f6c6"
+  },
+  "StatefulSet/cvat-postgresql": {
+    "uid": "99059333-b746-4b66-8899-e7d32fa014b0",
+    "spec_sha256": "b6b3b73d5fdc73c51e29d3dfefc8ec1691cc94c04fb4cfb22605353d2298a739"
+  },
+  "StatefulSet/cvat-redis-master": {
+    "uid": "92fa0c6a-94a7-414d-9f3f-ccef33ee56f1",
+    "spec_sha256": "da1553f66f762c87627a5fd808b0f8ad6982c76b040471f94fcea07482445cb2"
+  },
+  "StatefulSet/map-postgis": {
+    "uid": "55440772-b5ff-4120-8f16-455d1c7e10e8",
+    "spec_sha256": "1fbc65af059f2f8500096502e555e99d5264a90ae571a83dae453380c0f80875"
+  },
+  "StatefulSet/qdrant": {
+    "uid": "24d0ee48-dc32-4638-a6b9-05829a1c8153",
+    "spec_sha256": "6145ce9ec19bf44a76ee9840a756a02c920cfdce6dc7c1058f8f3a941b619773"
+  },
+  "CronJob/cephfs-webdav-restart": {
+    "uid": "9ba1d1be-460d-4685-911b-d73d3ed968a5",
+    "spec_sha256": "eba8873d3471491e92bd9f709f0f803563939d121d218753b2751b466ec89672"
+  },
+  "CronJob/chirpstack-archive-backup-east": {
+    "uid": "f7d86681-6e44-47da-9d98-80f8b3a89669",
+    "spec_sha256": "e6b541ed3ffa1eef906dfa442c988b44c5d5773663cdd562e964d9ee3843ac30"
+  },
+  "CronJob/cvat-backend-backup-central": {
+    "uid": "87e2ed75-0934-4bf0-b46d-11d2387c8f34",
+    "spec_sha256": "0db78a4d9ac2a3ee7d3edac44c96aa4f8f8635b883728c53c1286169a6aaa0d6"
+  },
+  "CronJob/cvat-backend-backup-east": {
+    "uid": "c2066f53-c098-409f-888f-b889dca7531e",
+    "spec_sha256": "9502bba38d7e1bf599875500d2c5b3f79f4558e9fa9f8712015ee98515859882"
+  },
+  "CronJob/cvat-backend-backup-west": {
+    "uid": "0a2a8852-469b-4e88-869b-95936977470a",
+    "spec_sha256": "86de066c9cf0d4dd6ded623bd274dd30e3fc87eb8db6ea1a6717d98f9b60b55d"
+  },
+  "CronJob/cvat-coordinated-backup-east": {
+    "uid": "cd041d28-fc76-4010-b14f-fb43540d42e1",
+    "spec_sha256": "950cfbe4ec33656880cc7b07d9c310467631267b0018b655c9a3d03cf5a6b097"
+  },
+  "CronJob/cvat-import-worker-autoscaler": {
+    "uid": "e32c1700-e037-4331-bcc3-0d2fd574780a",
+    "spec_sha256": "d15aa8e13fbbc6786306e581173addf91cfb31f1a856237bbe95796070330df0"
+  },
+  "CronJob/cvat-postgres-tls-health": {
+    "uid": "4534c511-e8fd-4a43-a749-79c9a9513050",
+    "spec_sha256": "b9a88eb86341cae2e47d15e1bfce11dd915c314067fc5101b4ec8af6d2137e34"
+  },
+  "CronJob/dagster-webdav-restart": {
+    "uid": "a80eb7f2-42fc-41f0-a1be-f6057babd320",
+    "spec_sha256": "12908848b788d1d5cd59e8c74cab9f976e9db1b14663527fb8cfa801406a5c23"
+  },
+  "CronJob/direct-odm-state-backup-east": {
+    "uid": "a2b1ebf6-db3f-4953-9c62-a95c317f4e1d",
+    "spec_sha256": "d605d70478647cbacd404a7a2f64cc2757f5c834ebb449041478739ffa9cbf35"
+  },
+  "CronJob/direct-odm-state-backup-pacific": {
+    "uid": "c038ed00-3685-432f-be50-d2286dbb9d5c",
+    "spec_sha256": "f166a2ab17287dac2d54c13c4dac15785844694194426949af578f20ee25d8c7"
+  },
+  "CronJob/direct-odm-state-backup-s3": {
+    "uid": "133b61eb-8d1a-4e56-bcbc-f0f2547631ad",
+    "spec_sha256": "9956ae3c91f24f253291da526067490d22c97f004bcf8768e5cab1c2e4d8ae56"
+  },
+  "CronJob/ihv-alert-audit-backup-central": {
+    "uid": "df8596fc-d603-44e8-8066-af656c547fb6",
+    "spec_sha256": "0745faa557df225fb808161779c0bdd194f221c84cece6f0cd92b9e044b48198"
+  },
+  "CronJob/ihv-alert-audit-backup-east": {
+    "uid": "7be23fe5-2ae7-41af-a7fb-52b99b1f494f",
+    "spec_sha256": "ab82b7fa4bebdb5d5d74dc4065fea4c971118d18ac9d56d5e7dcf0f5bd83e610"
+  },
+  "CronJob/ihv-alert-audit-backup-west": {
+    "uid": "d19ab3f2-49c9-47d1-8c04-fa0215cb5b40",
+    "spec_sha256": "d567e0f2427ccbb057fe41dbf4a43778b1056d280de4a4b665c7b0872f16e43a"
+  },
+  "CronJob/ihv-cephfs-free-space-health": {
+    "uid": "0c072344-e045-4518-a5b9-89fa604f9320",
+    "spec_sha256": "3b38c04eb7dfd814a2c07977045253290dab5e874e600b0d6e7007c3edfa032c"
+  },
+  "CronJob/ihv-mcp-restart": {
+    "uid": "6996c425-4266-4242-b8a6-7aeb31b1b6c4",
+    "spec_sha256": "a65286fd168634575611633025dbc35af2dceae0d5188c7631f3e956266a9366"
+  },
+  "CronJob/ihv-purpleair-sync": {
+    "uid": "1ca3e304-31e4-40c4-b565-ed0b01db75b1",
+    "spec_sha256": "0cef9d97d222fc0d8fc7ce645dcc891c9aab7e4b8ec9be2cca9741ce1ef6d91b"
+  },
+  "CronJob/ihv-reference-ingest-nightly": {
+    "uid": "73e3031e-cff9-4b50-b8d2-e866d9ef2dc1",
+    "spec_sha256": "3ef923621a2f3b5ca36f05762bc7bb6094d2fbc6edd7ab4d9cb2311d192207ee"
+  },
+  "CronJob/ihv-s3-to-cephfs-nightly": {
+    "uid": "19d3b369-d755-475c-a4fd-2e00bac46d7d",
+    "spec_sha256": "4b1bec18ba77fd8b6f94a3eaeca900a558b504c45646b3bb529e02875c08b856"
+  },
+  "CronJob/ihv-sort-unsorted-nightly": {
+    "uid": "9037bfcc-d0de-4e1d-9264-48d68f8acc99",
+    "spec_sha256": "521b49e811479dc9befe38d94973783662028c9fbf7a429c17807e467d5bd919"
+  },
+  "CronJob/ihv-weather-gov-observation-sync": {
+    "uid": "fbc9932d-0887-45ed-a725-25cac9615b8f",
+    "spec_sha256": "367911b9bbd8ec383dc6f0c8beed14be1ec10bcc2d56e379d45e786b8064670b"
+  },
+  "CronJob/jhub-hub-restart": {
+    "uid": "12645b06-4e66-4014-80ce-db4f5c0b1a5c",
+    "spec_sha256": "ba813b7b8e3ad70d0c8557f3f5dbcdbb6008278c19577002e3848e0d9bf9ed41"
+  },
+  "CronJob/jhub-proxy-restart": {
+    "uid": "15b12edf-8db1-4159-94ff-07e9f0a2a762",
+    "spec_sha256": "beb53905794485972036efee45458b074d2b76d12e9de0243d6b532ef037f6a7"
+  },
+  "CronJob/map-dagster-artifacts-east": {
+    "uid": "ebc4e8e3-f25f-46d6-9fde-dc6d237d25e4",
+    "spec_sha256": "3b201aba61b75ebe25314b077d2f36dad9c8029e061e479f8ac57900cb304a92"
+  },
+  "CronJob/map-dagster-restart": {
+    "uid": "1c72daa1-9919-4d00-a51d-5e594babe0d4",
+    "spec_sha256": "a26bf8f5af453b0b9cbfee1395e7036cd32e93bf2b613bb7162789458e4544be"
+  },
+  "CronJob/map-dagster-run-pod-health": {
+    "uid": "5ccbf252-ce29-4f3c-8fd0-6fdc3a8ff344",
+    "spec_sha256": "d5ab550b005bfbfb249889eccd395649f57677d16686e933b492b7f76968ea47"
+  },
+  "CronJob/map-postgis-native-reload-health": {
+    "uid": "e4b4b57b-0e8a-42b0-ac99-8a70b967fbef",
+    "spec_sha256": "ca2ce427cffe61f1ec871910da38708cb52f2198cc7897213bfc80288fca9400"
+  },
+  "CronJob/map-postgis-restart": {
+    "uid": "9e5b79ee-c443-4955-ab6f-4b372fb6d620",
+    "spec_sha256": "b5a3a35f5efa11fda199ff2d929b1149f67936e2fb52cf8bae5d03eec6ba52a7"
+  },
+  "CronJob/map-postgis-tls-health": {
+    "uid": "37f78561-b38d-44e4-8600-58dc2a98e5fe",
+    "spec_sha256": "47c72a4741f5c4771852e4901ba81aa6d565383a61dac60c7c2fb52581d0f04c"
+  },
+  "CronJob/map-stac-api-restart": {
+    "uid": "a38d2785-4aa0-45d7-ad7f-edc1b925a6b1",
+    "spec_sha256": "018aa2d29131c7d76fd5c14761f813c12c50d4d56b67cf58214125b308ea6ba8"
+  },
+  "CronJob/qdrant-restart": {
+    "uid": "76f2ebf9-1919-4be1-adc5-143f47eeb7c2",
+    "spec_sha256": "8b0c0bfec78d383e1b832a3886d5353af9a476ae0ca8b7aa3cee9cbefd758576"
+  },
+  "CronJob/qdrant-snapshot-east": {
+    "uid": "6cfc80ec-94ad-48ad-b387-ee3c96e2e05d",
+    "spec_sha256": "d69096e550732a3fd627856e66539c3179d148aa7d5849598c27c1d82ba67a05"
+  },
+  "CronJob/regional-s3-artifacts-central": {
+    "uid": "fcbcf130-1fef-4084-889b-fcdfabfc1fc6",
+    "spec_sha256": "6c530bf73f20c7e27b3db28fed8366002f8bcdea980c60552a7f3c7f7f1f8ec2"
+  },
+  "CronJob/regional-s3-artifacts-east": {
+    "uid": "b598d7b7-1874-4a84-9639-a5ad679ca1a9",
+    "spec_sha256": "7c95d8f4780efe9effe4044cd136a3682e05713d081b298c47805b4007ff106f"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "focused": {
+    "pipeline_tests": 45,
+    "canonical_contexts": 26,
+    "behavior_and_policy_tests": 19,
+    "planner_line_coverage_percent": 96.53,
+    "gitlab_ci_lint": "valid, no errors or warnings",
+    "helm_chart": "0.90.2",
+    "helm_render_lint": "passed",
+    "resource_ratios": "passed",
+    "native_publication": "passed",
+    "native_unchanged_input_reuse": "passed",
+    "native_ci_toolchain": "passed",
+    "busybox_decoder_tests": 3,
+    "final_runner_policy": 1
+  },
+  "dry_run": {
+    "deployment_configmap_serviceaccounts_roles": "passed",
+    "rolebindings": "Installed and verified with all 26 positive/negative direct service-account API checks."
+  },
+  "review": {
+    "standards": "No remaining current-slice blockers",
+    "intent": "No remaining current-slice blockers after explicit namespace trust documentation",
+    "snapshot_sha256": "aaa128e04ff8ffebcdee4faa9bc4afad09d9f7d6b68746bdc2acaf53821a88f0"
+  },
+  "remaining": [
+    "Qualify protected default-branch push without publishing unrelated local commits or staged work",
+    "Qualify cancellation and observer-timeout handling before native Job retries"
+  ],
+  "previous_aggregate": {
+    "command": "INFLUX_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin direnv exec . make all",
+    "exit_code": 0,
+    "main_python": {
+      "passed": 5378,
+      "skipped": 8,
+      "seconds": 625.5
+    },
+    "dagster_python": {
+      "passed": 148,
+      "seconds": 11.62
+    },
+    "javascript": {
+      "passed": 9
+    },
+    "shell_checks": 3,
+    "format_lint_type_prose_frontend_build": "passed"
+  },
+  "aggregate": {
+    "command": "INFLUX_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin direnv exec . make all",
+    "exit_code": 0,
+    "main_python": {
+      "passed": 5387,
+      "skipped": 8,
+      "seconds": 2067.3
+    },
+    "dagster_python": {
+      "passed": 148,
+      "seconds": 29.84
+    },
+    "javascript": {
+      "passed": 9
+    },
+    "shell_checks": 3,
+    "format_lint_type_prose_frontend_build": "passed",
+    "log": "make-all-final.log.gz"
+  }
+}

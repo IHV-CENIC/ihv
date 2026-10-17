@@ -1,0 +1,7 @@
+{
+  "main_commit": "44e35d269269620b202ac816680ddc862db3cccb",
+  "local_head": "9d060a4d1a71735cb1c84b2eefeb27b16fa37ae5",
+  "same_commit": false,
+  "can_push": true,
+  "remote_ci_status": "GitLab HTTP 404: /projects/6066/repository/files/.gitlab-ci.yml?ref=main"
+}

@@ -76,6 +76,7 @@ TAG="$(k8s_image_sanitize_tag "${TAG}")"
 
 destination_image="${REGISTRY_REPO}/${IMAGE_NAME}:${TAG}"
 job_name="$(k8s_image_sanitize_k8s_name "build-${IMAGE_NAME}-${TAG}-$(date +%H%M%S)")"
+job_name="$(k8s_image_build_job_name "${job_name}")"
 s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${IMAGE_NAME}-${TAG}.tgz"
 
 tmpdir="$(mktemp -d)"
@@ -90,6 +91,11 @@ tar \
 	-czf "${tmpdir}/map-frontend-context.tgz" \
 	-C "${root}" \
 	map/frontend map/k8s/Dockerfile.frontend ingestion/boundary_aliases.json
+
+if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
+    k8s_image_export_build_context "${tmpdir}/map-frontend-context.tgz" "${BUILD_CONTEXT_OUTPUT}"
+    exit 0
+fi
 
 ARCHIVE_PATH="${tmpdir}/map-frontend-context.tgz" \
 K8S_NAMESPACE="${K8S_NAMESPACE}" \

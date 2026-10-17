@@ -1,0 +1,950 @@
+{
+  "ihv-cenic": {
+    "Deployment/cvat-backend-server": {
+      "uid": "b709615e-f153-4154-83fd-76ca7bbd8363",
+      "spec_sha256": "183737d252bdef36cd7d5b8a62caa6eb3e231111ca553a539efee7849a62470d"
+    },
+    "Deployment/cvat-backend-worker-annotation": {
+      "uid": "c96190a3-20e5-45eb-828e-e88822f3c3e0",
+      "spec_sha256": "c3e3cbaed55e61d51c1697639c3b8e100095a9174e484463363a65884f2ed660"
+    },
+    "Deployment/cvat-backend-worker-chunks": {
+      "uid": "91f83295-a77d-4fd5-bd7d-0426a9521c66",
+      "spec_sha256": "25ddb5fdb97b918388aea0d9f5d632724eeef98079b4bda5eddc600ebe97ac69"
+    },
+    "Deployment/cvat-backend-worker-consensus": {
+      "uid": "f4922a49-a682-48f2-9229-9171f5620263",
+      "spec_sha256": "08287fb317cba9eed72ee1b5faf235dd3e0ae63f8e679094ccc41497fe892ab2"
+    },
+    "Deployment/cvat-backend-worker-export": {
+      "uid": "5a9c137b-caee-4cfc-be74-106670bfa2d0",
+      "spec_sha256": "1f1e5e3c7834dd3dfb4094f381336c6af694ca6eff2ed23ba15153bb17e2a21d"
+    },
+    "Deployment/cvat-backend-worker-import": {
+      "uid": "a3a6f756-3e1e-4e94-a58c-e3a265ce309e",
+      "spec_sha256": "6ba0d3068d276be6182c2ce91f08899f8fa0c200ba09832dbc47a20af6551186"
+    },
+    "Deployment/cvat-backend-worker-qualityreports": {
+      "uid": "221ae21f-a582-49b1-b799-1130d97012b3",
+      "spec_sha256": "bc8c3d2c2933d712386996cbb68f2bf0a35816b58e5a44c05daaa5f6b637f1c8"
+    },
+    "Deployment/cvat-backend-worker-utils": {
+      "uid": "1ba27b14-faa9-4a63-8cb2-45637f918f81",
+      "spec_sha256": "995b137cfe30513012a4a986178fc1d50e6e3c76c0e6c3cac30879234f5df001"
+    },
+    "Deployment/cvat-backend-worker-webhooks": {
+      "uid": "38cf3814-1136-41eb-8161-ab769d81120d",
+      "spec_sha256": "bff187f108b351cb397230758e412e6ce39e1a92ff40291603aa81764df9bd6b"
+    },
+    "Deployment/cvat-frontend": {
+      "uid": "77d46ddb-67cc-41d0-9953-f86fe487e872",
+      "spec_sha256": "57934e2074f958c3085f8da4a624d739eedb6d9f6849eedf8eaed569025c446e"
+    },
+    "Deployment/cvat-nuclio-controller": {
+      "uid": "be07f9c3-4107-4e90-8927-4c5eb0bfc72b",
+      "spec_sha256": "5fa77cc34d2122ea2c8533f92321aa7a60eb13b9e4ef67fd0ec46e3016dcc2c1"
+    },
+    "Deployment/cvat-nuclio-dashboard": {
+      "uid": "50721f38-e27f-47b8-a4aa-3e5a6d8e3c48",
+      "spec_sha256": "e21b20cacac08d225a5e217ad40a0133f7f6bc4a6a903f8c999824dcebd62492"
+    },
+    "Deployment/cvat-opa": {
+      "uid": "7af75925-e531-4c1f-a1ca-9a0bf741c3f3",
+      "spec_sha256": "678946e17b13827339c724b9d6c60b727b06db1602545d659c50943f59058bc6"
+    },
+    "Deployment/cvat-sam3-shim": {
+      "uid": "321e7af4-f31c-4681-bd7c-f79ee4ccb078",
+      "spec_sha256": "b5e260a8509d28632fa948bdc2273217c097754798ef26deab761056ce8905aa"
+    },
+    "Deployment/cvat-semantic-launcher": {
+      "uid": "f1e12f5d-7bd1-4c5a-b770-75b2e9fbb003",
+      "spec_sha256": "c36fce3a1b4433d6fe04a4afe78f5bc023ff0f07104c94aed28aa5f182be9792"
+    },
+    "Deployment/cvat-serverless-gateway": {
+      "uid": "2b9959e8-3130-4af5-ba97-058f6cfee58e",
+      "spec_sha256": "6a0cbb70867f78e70523dd4ac6240bfb2c10109917b307130a901493a806d194"
+    },
+    "Deployment/cvat-yolo26-seg-shim": {
+      "uid": "4818497f-aec0-48e4-adbf-c206638cc069",
+      "spec_sha256": "2a8db16539316e572b7f7f004d4df55eac112d2d57e7e677ba16c84fcdd95db7"
+    },
+    "Deployment/cvat-yolo26-sem-shim": {
+      "uid": "96e6390e-465b-4cbf-bd3c-5ff3e4c4d642",
+      "spec_sha256": "0dc86a9e5db3edba292cd607974f4ee9022e4a2cfe2886353c1bb01db331b5f1"
+    },
+    "Deployment/hub": {
+      "uid": "4e9e5202-c51e-4966-9b5f-27db4d6721da",
+      "spec_sha256": "78a086573c7173607d5bed491358552960e29e7542a57cb50040644cb15810df"
+    },
+    "Deployment/ihv-alert-audit": {
+      "uid": "ad3da972-b7be-4e91-b9c1-9bc8b1d0601a",
+      "spec_sha256": "35ae33607c48fb9496223497d689822a5df24d176eaf918aa0d5bdcba51cecf5"
+    },
+    "Deployment/ihv-cephfs-webdav": {
+      "uid": "50ba188c-1f9f-4d1e-9feb-32c803778943",
+      "spec_sha256": "09b9d341c011f802911915db7238cf676e31578f76cb4c01911818f0711964f9"
+    },
+    "Deployment/ihv-dagster-webdav": {
+      "uid": "f346a7fc-a303-481a-8b05-2f331b264f78",
+      "spec_sha256": "54d388d2149e9f6402a8d486caf06d8db59e435b0758574fa6d237086eee3afd"
+    },
+    "Deployment/ihv-image-runner-gitlab-runner": {
+      "uid": "99d98a7c-8405-4eb4-9764-ec420679c312",
+      "spec_sha256": "f1bd2b05f6cb936c1c8bfe9d3f35df38c036d041c3504c6fa680ce5e2f3447d6"
+    },
+    "Deployment/ihv-mcp": {
+      "uid": "846f385c-a657-4cba-a5de-db6fc95924db",
+      "spec_sha256": "cd18500b6f67a88e939d2243afa17b0ed511de37a25bb87e3478e908273606a7"
+    },
+    "Deployment/map-better-auth": {
+      "uid": "c49a8363-2549-4917-83c3-5003017e2f91",
+      "spec_sha256": "fea1622edf12414ddc333916e918f0d359fc744be84ceb1daa2efea5412c5248"
+    },
+    "Deployment/map-dagster-daemon": {
+      "uid": "a5fe0a72-7de6-4fe5-b1d0-cbfa520ba862",
+      "spec_sha256": "71bb26c05b8612a01d915b1f129bd7e5fb54c402a5d827a384d21ec4180c9cd6"
+    },
+    "Deployment/map-dagster-webserver": {
+      "uid": "854583f3-2a59-4f90-8be8-c11604db9d63",
+      "spec_sha256": "18e6197e5595d8431ea8e3994c4773d8369e03e425a4c7a17b4e8fd7232801e4"
+    },
+    "Deployment/map-field-capture-api": {
+      "uid": "a7fec864-8f1c-4db2-82d7-3912c47ff74e",
+      "spec_sha256": "6f6cf772d832134ec94c7589411935c2744454dbee12c78e59a65957f033f244"
+    },
+    "Deployment/map-field-capture-media-worker": {
+      "uid": "f65691ee-d2cc-4d3e-988c-5151ad7279b5",
+      "spec_sha256": "3badb7d94e3776fabfcef1f60270b9b273e34c1756caa144c119f311be44b328"
+    },
+    "Deployment/map-field-capture-stt": {
+      "uid": "130511d3-0cf4-407a-8f05-7b150be0104d",
+      "spec_sha256": "ebb46c885e8a0e29c33a481f728e4c54474478bd4a4fdd289d824098d65dfd9f"
+    },
+    "Deployment/map-frontend": {
+      "uid": "9e0a0a20-4503-4d44-bde6-7dfee7dcc556",
+      "spec_sha256": "95f138a9b48cb78c9d7547ce972334665da8b8bc74ada5907f6d06766d7b6e14"
+    },
+    "Deployment/map-sensor-ingestion": {
+      "uid": "96a9d07f-3f1a-48c2-844f-57973bdf40c1",
+      "spec_sha256": "92bb225c0627a8a2474be35a2d4ea25dd9c048333824920e9f0b2c34d229477b"
+    },
+    "Deployment/map-stac-api": {
+      "uid": "621d09f6-ca57-4649-ab4e-c2d66ae72752",
+      "spec_sha256": "625074f583c214e52f911032d74f9c1dc3c26ebe268c107f388c5ddec8df563a"
+    },
+    "Deployment/map-titiler": {
+      "uid": "460d3907-6e03-4ba5-a11d-34ca9ad012e4",
+      "spec_sha256": "522cc289006fa31224a9c69611291080709f046388cf5878d8746366085bc314"
+    },
+    "Deployment/nodeodm": {
+      "uid": "41cff39c-e11f-45d9-b52a-703b08d8ef1b",
+      "spec_sha256": "7eba00d4e8fd6d5cd82a5473898d42b899b8ec9f76e62c228b39f5a9bf85928d"
+    },
+    "Deployment/proxy": {
+      "uid": "2be2ca3b-7ba7-4130-b9cb-1dfaf9c790d1",
+      "spec_sha256": "47d148b54188b94f365a50cb652cd6168e72cd9c0296f53b0d6ec01f7caf1f30"
+    },
+    "StatefulSet/cvat-clickhouse-shard0": {
+      "uid": "46c1d34c-5ea3-4b13-8c4e-f00b58ac6f02",
+      "spec_sha256": "2349d333d197be9b778d568233e5fdef3d80a4c4475adf31ee2a2d18033e3b30"
+    },
+    "StatefulSet/cvat-kvrocks": {
+      "uid": "7a3a2292-8263-49a7-bb87-0cf755f5a202",
+      "spec_sha256": "b9a5bd8e16acc1332100cad4d614e7ff599af6ddf30d65baf4060842c431f6c6"
+    },
+    "StatefulSet/cvat-postgresql": {
+      "uid": "99059333-b746-4b66-8899-e7d32fa014b0",
+      "spec_sha256": "b6b3b73d5fdc73c51e29d3dfefc8ec1691cc94c04fb4cfb22605353d2298a739"
+    },
+    "StatefulSet/cvat-redis-master": {
+      "uid": "92fa0c6a-94a7-414d-9f3f-ccef33ee56f1",
+      "spec_sha256": "da1553f66f762c87627a5fd808b0f8ad6982c76b040471f94fcea07482445cb2"
+    },
+    "StatefulSet/map-postgis": {
+      "uid": "55440772-b5ff-4120-8f16-455d1c7e10e8",
+      "spec_sha256": "1fbc65af059f2f8500096502e555e99d5264a90ae571a83dae453380c0f80875"
+    },
+    "StatefulSet/qdrant": {
+      "uid": "24d0ee48-dc32-4638-a6b9-05829a1c8153",
+      "spec_sha256": "6145ce9ec19bf44a76ee9840a756a02c920cfdce6dc7c1058f8f3a941b619773"
+    },
+    "CronJob/cephfs-webdav-restart": {
+      "uid": "9ba1d1be-460d-4685-911b-d73d3ed968a5",
+      "spec_sha256": "eba8873d3471491e92bd9f709f0f803563939d121d218753b2751b466ec89672"
+    },
+    "CronJob/chirpstack-archive-backup-east": {
+      "uid": "f7d86681-6e44-47da-9d98-80f8b3a89669",
+      "spec_sha256": "e6b541ed3ffa1eef906dfa442c988b44c5d5773663cdd562e964d9ee3843ac30"
+    },
+    "CronJob/cvat-backend-backup-central": {
+      "uid": "87e2ed75-0934-4bf0-b46d-11d2387c8f34",
+      "spec_sha256": "0db78a4d9ac2a3ee7d3edac44c96aa4f8f8635b883728c53c1286169a6aaa0d6"
+    },
+    "CronJob/cvat-backend-backup-east": {
+      "uid": "c2066f53-c098-409f-888f-b889dca7531e",
+      "spec_sha256": "9502bba38d7e1bf599875500d2c5b3f79f4558e9fa9f8712015ee98515859882"
+    },
+    "CronJob/cvat-backend-backup-west": {
+      "uid": "0a2a8852-469b-4e88-869b-95936977470a",
+      "spec_sha256": "86de066c9cf0d4dd6ded623bd274dd30e3fc87eb8db6ea1a6717d98f9b60b55d"
+    },
+    "CronJob/cvat-coordinated-backup-east": {
+      "uid": "cd041d28-fc76-4010-b14f-fb43540d42e1",
+      "spec_sha256": "950cfbe4ec33656880cc7b07d9c310467631267b0018b655c9a3d03cf5a6b097"
+    },
+    "CronJob/cvat-import-worker-autoscaler": {
+      "uid": "e32c1700-e037-4331-bcc3-0d2fd574780a",
+      "spec_sha256": "d15aa8e13fbbc6786306e581173addf91cfb31f1a856237bbe95796070330df0"
+    },
+    "CronJob/cvat-postgres-tls-health": {
+      "uid": "4534c511-e8fd-4a43-a749-79c9a9513050",
+      "spec_sha256": "b9a88eb86341cae2e47d15e1bfce11dd915c314067fc5101b4ec8af6d2137e34"
+    },
+    "CronJob/dagster-webdav-restart": {
+      "uid": "a80eb7f2-42fc-41f0-a1be-f6057babd320",
+      "spec_sha256": "12908848b788d1d5cd59e8c74cab9f976e9db1b14663527fb8cfa801406a5c23"
+    },
+    "CronJob/direct-odm-state-backup-east": {
+      "uid": "a2b1ebf6-db3f-4953-9c62-a95c317f4e1d",
+      "spec_sha256": "d605d70478647cbacd404a7a2f64cc2757f5c834ebb449041478739ffa9cbf35"
+    },
+    "CronJob/direct-odm-state-backup-pacific": {
+      "uid": "c038ed00-3685-432f-be50-d2286dbb9d5c",
+      "spec_sha256": "f166a2ab17287dac2d54c13c4dac15785844694194426949af578f20ee25d8c7"
+    },
+    "CronJob/direct-odm-state-backup-s3": {
+      "uid": "133b61eb-8d1a-4e56-bcbc-f0f2547631ad",
+      "spec_sha256": "9956ae3c91f24f253291da526067490d22c97f004bcf8768e5cab1c2e4d8ae56"
+    },
+    "CronJob/ihv-alert-audit-backup-central": {
+      "uid": "df8596fc-d603-44e8-8066-af656c547fb6",
+      "spec_sha256": "0745faa557df225fb808161779c0bdd194f221c84cece6f0cd92b9e044b48198"
+    },
+    "CronJob/ihv-alert-audit-backup-east": {
+      "uid": "7be23fe5-2ae7-41af-a7fb-52b99b1f494f",
+      "spec_sha256": "ab82b7fa4bebdb5d5d74dc4065fea4c971118d18ac9d56d5e7dcf0f5bd83e610"
+    },
+    "CronJob/ihv-alert-audit-backup-west": {
+      "uid": "d19ab3f2-49c9-47d1-8c04-fa0215cb5b40",
+      "spec_sha256": "d567e0f2427ccbb057fe41dbf4a43778b1056d280de4a4b665c7b0872f16e43a"
+    },
+    "CronJob/ihv-cephfs-free-space-health": {
+      "uid": "0c072344-e045-4518-a5b9-89fa604f9320",
+      "spec_sha256": "3b38c04eb7dfd814a2c07977045253290dab5e874e600b0d6e7007c3edfa032c"
+    },
+    "CronJob/ihv-mcp-restart": {
+      "uid": "6996c425-4266-4242-b8a6-7aeb31b1b6c4",
+      "spec_sha256": "a65286fd168634575611633025dbc35af2dceae0d5188c7631f3e956266a9366"
+    },
+    "CronJob/ihv-purpleair-sync": {
+      "uid": "1ca3e304-31e4-40c4-b565-ed0b01db75b1",
+      "spec_sha256": "0cef9d97d222fc0d8fc7ce645dcc891c9aab7e4b8ec9be2cca9741ce1ef6d91b"
+    },
+    "CronJob/ihv-reference-ingest-nightly": {
+      "uid": "73e3031e-cff9-4b50-b8d2-e866d9ef2dc1",
+      "spec_sha256": "3ef923621a2f3b5ca36f05762bc7bb6094d2fbc6edd7ab4d9cb2311d192207ee"
+    },
+    "CronJob/ihv-s3-to-cephfs-nightly": {
+      "uid": "19d3b369-d755-475c-a4fd-2e00bac46d7d",
+      "spec_sha256": "4b1bec18ba77fd8b6f94a3eaeca900a558b504c45646b3bb529e02875c08b856"
+    },
+    "CronJob/ihv-sort-unsorted-nightly": {
+      "uid": "9037bfcc-d0de-4e1d-9264-48d68f8acc99",
+      "spec_sha256": "521b49e811479dc9befe38d94973783662028c9fbf7a429c17807e467d5bd919"
+    },
+    "CronJob/ihv-weather-gov-observation-sync": {
+      "uid": "fbc9932d-0887-45ed-a725-25cac9615b8f",
+      "spec_sha256": "367911b9bbd8ec383dc6f0c8beed14be1ec10bcc2d56e379d45e786b8064670b"
+    },
+    "CronJob/jhub-hub-restart": {
+      "uid": "12645b06-4e66-4014-80ce-db4f5c0b1a5c",
+      "spec_sha256": "ba813b7b8e3ad70d0c8557f3f5dbcdbb6008278c19577002e3848e0d9bf9ed41"
+    },
+    "CronJob/jhub-proxy-restart": {
+      "uid": "15b12edf-8db1-4159-94ff-07e9f0a2a762",
+      "spec_sha256": "beb53905794485972036efee45458b074d2b76d12e9de0243d6b532ef037f6a7"
+    },
+    "CronJob/map-dagster-artifacts-east": {
+      "uid": "ebc4e8e3-f25f-46d6-9fde-dc6d237d25e4",
+      "spec_sha256": "3b201aba61b75ebe25314b077d2f36dad9c8029e061e479f8ac57900cb304a92"
+    },
+    "CronJob/map-dagster-restart": {
+      "uid": "1c72daa1-9919-4d00-a51d-5e594babe0d4",
+      "spec_sha256": "a26bf8f5af453b0b9cbfee1395e7036cd32e93bf2b613bb7162789458e4544be"
+    },
+    "CronJob/map-dagster-run-pod-health": {
+      "uid": "5ccbf252-ce29-4f3c-8fd0-6fdc3a8ff344",
+      "spec_sha256": "d5ab550b005bfbfb249889eccd395649f57677d16686e933b492b7f76968ea47"
+    },
+    "CronJob/map-postgis-native-reload-health": {
+      "uid": "e4b4b57b-0e8a-42b0-ac99-8a70b967fbef",
+      "spec_sha256": "ca2ce427cffe61f1ec871910da38708cb52f2198cc7897213bfc80288fca9400"
+    },
+    "CronJob/map-postgis-restart": {
+      "uid": "9e5b79ee-c443-4955-ab6f-4b372fb6d620",
+      "spec_sha256": "b5a3a35f5efa11fda199ff2d929b1149f67936e2fb52cf8bae5d03eec6ba52a7"
+    },
+    "CronJob/map-postgis-tls-health": {
+      "uid": "37f78561-b38d-44e4-8600-58dc2a98e5fe",
+      "spec_sha256": "47c72a4741f5c4771852e4901ba81aa6d565383a61dac60c7c2fb52581d0f04c"
+    },
+    "CronJob/map-stac-api-restart": {
+      "uid": "a38d2785-4aa0-45d7-ad7f-edc1b925a6b1",
+      "spec_sha256": "018aa2d29131c7d76fd5c14761f813c12c50d4d56b67cf58214125b308ea6ba8"
+    },
+    "CronJob/qdrant-restart": {
+      "uid": "76f2ebf9-1919-4be1-adc5-143f47eeb7c2",
+      "spec_sha256": "8b0c0bfec78d383e1b832a3886d5353af9a476ae0ca8b7aa3cee9cbefd758576"
+    },
+    "CronJob/qdrant-snapshot-east": {
+      "uid": "6cfc80ec-94ad-48ad-b387-ee3c96e2e05d",
+      "spec_sha256": "d69096e550732a3fd627856e66539c3179d148aa7d5849598c27c1d82ba67a05"
+    },
+    "CronJob/regional-s3-artifacts-central": {
+      "uid": "fcbcf130-1fef-4084-889b-fcdfabfc1fc6",
+      "spec_sha256": "6c530bf73f20c7e27b3db28fed8366002f8bcdea980c60552a7f3c7f7f1f8ec2"
+    },
+    "CronJob/regional-s3-artifacts-east": {
+      "uid": "b598d7b7-1874-4a84-9639-a5ad679ca1a9",
+      "spec_sha256": "7c95d8f4780efe9effe4044cd136a3682e05713d081b298c47805b4007ff106f"
+    },
+    "PersistentVolumeClaim/chirpstack-archive-backup-east": {
+      "uid": "6b0f29d7-f09d-408a-9759-e2b17e952acd",
+      "spec_sha256": "f3afaf5515b47bbfa8a65f15201235be09233e4f54ca90839a1fdc969bfb6527"
+    },
+    "PersistentVolumeClaim/claim-grumich-sonoma-edu---f4b4e1a5": {
+      "uid": "03e41cb8-52aa-41d2-bb15-985787af96f9",
+      "spec_sha256": "e8d9299ec8988c3ada71b1f2576dbd57e35722a5ced31d5b0b7b2bf06d5156c9"
+    },
+    "PersistentVolumeClaim/claim-meyerw-sonoma-edu---00086621": {
+      "uid": "84d9ee1d-304b-406e-b94a-7997da331c1e",
+      "spec_sha256": "c4fc79350a279b3b2c84c06739193ab13f33b17d587571b24d437f7213ef7224"
+    },
+    "PersistentVolumeClaim/claim-ordingj-sonoma-edu---f72270f9": {
+      "uid": "dea32f38-1d6e-4c9f-94c0-da850bb4e5c2",
+      "spec_sha256": "5e8feaae5e3c5f246d81fc3a0a39aeeb7c56b0571be8c1aa9dbcd8a1b927fde2"
+    },
+    "PersistentVolumeClaim/claim-pulidoma-sonoma-edu---c62765b4": {
+      "uid": "cee2e7ac-cfe0-4037-832b-6b745162c0ae",
+      "spec_sha256": "8a6c381df93cd250ffb1f05d102320d2bd9c205711691193a8a85e15b1a14bf1"
+    },
+    "PersistentVolumeClaim/claim-strongcor-sonoma-edu---b037ac69": {
+      "uid": "0db970fe-8bf4-4ae9-98e2-e5ffccad7f49",
+      "spec_sha256": "ab3f5f3c4289086f8d094e82f0a3785db133f5cfb098ff1e4b25f3b77732ddff"
+    },
+    "PersistentVolumeClaim/cvat-backend-data": {
+      "uid": "e5b1041f-1eae-48d4-bce4-13ec240f662d",
+      "spec_sha256": "b130dc51f84f2bc02218d162cc95e121304d396ef339af4b3d5db50dcc609d47"
+    },
+    "PersistentVolumeClaim/cvat-backend-data-west-v1": {
+      "uid": "9cf390ae-7661-4ad2-88d9-732193c9c76a",
+      "spec_sha256": "2fa01ae27c21310a75c8de0b546b30846adfd436e2a27e8752ae3c307e16c8b1"
+    },
+    "PersistentVolumeClaim/cvat-kvrocks-data-cvat-kvrocks-0": {
+      "uid": "dd368c29-b8cc-49c2-ae88-dddb911a4535",
+      "spec_sha256": "e5f3f99e03d181e77a754fa6b4e50d1d307180cb573a69ca4cfa50845759cdce"
+    },
+    "PersistentVolumeClaim/cvat-postgres-east-1": {
+      "uid": "58e56267-3a0e-42d7-8b25-13d999ea91e1",
+      "spec_sha256": "3d6d62a026f44140f5518728e662a039cf785d0e133b6e28a17f4bbce4a7e258"
+    },
+    "PersistentVolumeClaim/cvat-postgres-east-1-wal": {
+      "uid": "a50ccc50-f7f8-4a3a-8538-5ccb9f3bc758",
+      "spec_sha256": "4b09981e072e53a2d326cd9b248502da3bbec11eb792e16d37875149f5d8de5c"
+    },
+    "PersistentVolumeClaim/cvat-postgres-pacific-1": {
+      "uid": "4fadc91c-7589-4d0a-8bfe-332d5081af8a",
+      "spec_sha256": "d0c08f7fe61cbb40289d525da86f606ea99e7fc66c644c04f99c800a32bd61fb"
+    },
+    "PersistentVolumeClaim/cvat-postgres-pacific-1-wal": {
+      "uid": "99bef7c6-3eb9-4b05-93ac-3c1d68dae7f0",
+      "spec_sha256": "86402b1fe3e9dd2dd9eddec9cdf0438d0d98acc2b12efc0b560f3a1d56678809"
+    },
+    "PersistentVolumeClaim/cvat-postgres18-east-1": {
+      "uid": "853ba75c-8b9e-47e6-931d-8454ba24f8a2",
+      "spec_sha256": "bacf6428f74d762c6fa685b46d5cc24d715ad5da89bdb43e407652b4da8c1aab"
+    },
+    "PersistentVolumeClaim/cvat-postgres18-east-1-wal": {
+      "uid": "de848e98-8e38-4592-85c5-23145732fbc2",
+      "spec_sha256": "656fb8457963b3e2925221ece4a389c3d05b282afa5686d5de54b38befbc4b95"
+    },
+    "PersistentVolumeClaim/cvat-postgres18-pacific-1": {
+      "uid": "452589c7-0788-48b2-b7c1-4b4bd33c50d8",
+      "spec_sha256": "95ec443b36ba45154710e727b9081e0fd8ac57e5dc1f59e8862ae11d257ef3f8"
+    },
+    "PersistentVolumeClaim/cvat-postgres18-pacific-1-wal": {
+      "uid": "1a2c9cdc-06de-4d95-afa3-2371270718f3",
+      "spec_sha256": "1655649760151bbf37924500ebad12024d8b58da53c1ff2476a0adedb4d71641"
+    },
+    "PersistentVolumeClaim/data-cvat-clickhouse-shard0-0": {
+      "uid": "81c859d0-1be7-4e28-9a0e-7a56d861cab1",
+      "spec_sha256": "1a7e0ac170bd7c647cd81ac58618ade5c7812fabd63e6d688dba473a783c5b0e"
+    },
+    "PersistentVolumeClaim/data-cvat-postgresql-0": {
+      "uid": "29db0939-f73e-4f31-976b-e5673ff814bf",
+      "spec_sha256": "0688d72464d3c075db70ec272606937e3f0c59ab6eb1d92dd5bf40ef02af57b5"
+    },
+    "PersistentVolumeClaim/direct-odm-backup-east-v1": {
+      "uid": "08297b96-331b-439e-b8ab-4b9d1d6f43cf",
+      "spec_sha256": "7ed3049ba808887952698c2aa900a89c222d67c2828a286306be63dcde34f8ca"
+    },
+    "PersistentVolumeClaim/direct-odm-backup-pacific-v1": {
+      "uid": "182eb371-c936-4693-8a7b-581df3b1ef98",
+      "spec_sha256": "9e8dbfa901762da6d7618bb8608e942794d646bf7b46cc51f0440a3b596a3745"
+    },
+    "PersistentVolumeClaim/hub-db-dir": {
+      "uid": "b5d2b930-5073-4fd6-99b2-2788da10908c",
+      "spec_sha256": "1c128db76dead3b8a02a2e0ab72ba6a5facae2a0361820370b9e73341d532d06"
+    },
+    "PersistentVolumeClaim/ihv-alert-audit-postgres-1": {
+      "uid": "043149a8-57af-48c3-92e1-46d586d6da10",
+      "spec_sha256": "a9df4fdb7fe4aba7d817269ab1181c1270c26c3b00cfdeaa9164850340ce7eaa"
+    },
+    "PersistentVolumeClaim/ihv-alert-audit-postgres-1-wal": {
+      "uid": "d3a9983b-991b-4a8e-b3aa-eb408d837fd9",
+      "spec_sha256": "1f26d8e85d118075eb9c640d56dc757919a9b481d7a36aff2ada59cc26a9a9b9"
+    },
+    "PersistentVolumeClaim/ihv-alert-audit-postgres-east-1": {
+      "uid": "4d5dd318-c406-4504-b033-19fbc9b4ac03",
+      "spec_sha256": "d3aed78b7a853fbca1fa6ec4da4a662609b594b8cc87a3ce44add5a4907bc4c3"
+    },
+    "PersistentVolumeClaim/ihv-alert-audit-postgres-east-1-wal": {
+      "uid": "1301029b-c71b-4451-b09a-14d846f4e212",
+      "spec_sha256": "5fdea3f00187c9626a57e07f00973e57458db0cb781668433a9c48a7e59a62c0"
+    },
+    "PersistentVolumeClaim/ihv-data-cephfs": {
+      "uid": "359ec60e-d453-43ad-81b5-1006a3d36ee3",
+      "spec_sha256": "cd21fbdc4e57d82d0b7b9111719f6a409649f0dca005146b62d61d6b794d7606"
+    },
+    "PersistentVolumeClaim/ihv-data-cephfs-west-v1": {
+      "uid": "6cbe0c17-f03c-49fb-a5dd-699b3b641fe1",
+      "spec_sha256": "580da1133af66d34cacbd55dcfe837cae2d4b8dd5380255081677517d4a21084"
+    },
+    "PersistentVolumeClaim/ihv-index-state": {
+      "uid": "d7c75c82-fb2c-4417-970a-f52f22eef2b0",
+      "spec_sha256": "2c33d71cd27eaae83bcf6c7ac5c1a393e8a7ce593b68817f725897b86a9419fc"
+    },
+    "PersistentVolumeClaim/ihv-mcp-data": {
+      "uid": "3b9aa548-bc1b-4ac3-8f1d-3dd4ecc9c3fa",
+      "spec_sha256": "13fac76bdd25dd6a1f32d01b294617405991174690c1af1e0918a8044dd7ab75"
+    },
+    "PersistentVolumeClaim/ihv-notebook-cephfs": {
+      "uid": "f7cd7bce-3441-4b1d-93f3-abda8f8fab54",
+      "spec_sha256": "d8f3d3f7f1e73c6dc14cda7943193a3897f9477ccfc9ec78419a395adad0365a"
+    },
+    "PersistentVolumeClaim/ihv-papers": {
+      "uid": "e4c1fc9d-5bcf-4d1c-9a13-d60db90032ba",
+      "spec_sha256": "dbf27c024811ce39ad1e1662293749251f5f08d8008e2fe8b11914aa6ed449e7"
+    },
+    "PersistentVolumeClaim/images": {
+      "uid": "113bfadf-d14f-4398-9f40-987f474c5d98",
+      "spec_sha256": "6865d5b702b05c8e8f48ec4e20be41722d8540bb208e3add5f8ccf02b25e9729"
+    },
+    "PersistentVolumeClaim/map-dagster-artifacts-east-v1": {
+      "uid": "ec1e99ff-1104-43b1-8431-3ffca4b2b2a9",
+      "spec_sha256": "64c63012f2cabdf90af561e93af41089581d6ff1618ea49265cdc35319a18dd9"
+    },
+    "PersistentVolumeClaim/map-dagster-data-v5": {
+      "uid": "414af8a3-6a54-4e27-b336-f30b11b51221",
+      "spec_sha256": "6cc8037d3370b5797938eb5a79c7b9f9fa0993da5055c190848e41ff70a6d29f"
+    },
+    "PersistentVolumeClaim/map-dagster-data-v6": {
+      "uid": "20153166-c094-4f68-8aa4-11c2c39e798d",
+      "spec_sha256": "e77a6afce6b520ed3bf991f33a8ff72c9e816da3ab06a6f2b4ebbad5d336d317"
+    },
+    "PersistentVolumeClaim/map-dagster-data-west-v1": {
+      "uid": "2900ce8f-3f25-4839-a26d-900329152d2d",
+      "spec_sha256": "af925cef159cd6bf24659e90a5c64b334d5ff253e2315f28fb4717a8cd66ba66"
+    },
+    "PersistentVolumeClaim/map-direct-odm-scratch": {
+      "uid": "2095e416-3991-405f-92fe-e003041e1b25",
+      "spec_sha256": "33bf9d029a3723f647e1c1bab5266c9cd20c527b826851121127103e4bf7c500"
+    },
+    "PersistentVolumeClaim/map-postgis-data": {
+      "uid": "b94b804a-99de-481c-bd4e-fecfcd9214af",
+      "spec_sha256": "445086069dd243442ccd6a67c9cb900738cbfdf99c9d00b83d11f2a53aac1139"
+    },
+    "PersistentVolumeClaim/map-postgis-east-1": {
+      "uid": "5378adb5-7720-4e5f-a122-32a129febe2a",
+      "spec_sha256": "33fa7780c6a02d8fa22f5a9b7af68f276a4156273835cd488fd0c2d25dfe04ca"
+    },
+    "PersistentVolumeClaim/map-postgis-east-1-wal": {
+      "uid": "56ff2aff-f3aa-4f69-8ee6-5865ef6f473a",
+      "spec_sha256": "8ad27ee24601a3e088813eba87dcae38ec7a27807833b9dbac01725f96abe29c"
+    },
+    "PersistentVolumeClaim/map-postgis-east-recovery-20261012-1": {
+      "uid": "84b5b985-5ea0-4c0e-96e5-1ea3494c6dcf",
+      "spec_sha256": "7fcc1a3fbb83af56802bc15cc3ad074837a7520df6828cf1f161feca9186f17e"
+    },
+    "PersistentVolumeClaim/map-postgis-east-recovery-20261012-1-wal": {
+      "uid": "1b78efd4-bacf-430b-8eff-d4ed1c612813",
+      "spec_sha256": "c12170fe14d6b6ec2096939d674e26a87a5b20e2bef54988d715b2110171fa39"
+    },
+    "PersistentVolumeClaim/map-postgis-pacific-1": {
+      "uid": "e465c63c-14c2-401a-895a-f1db8a37bf6a",
+      "spec_sha256": "ed5ad780aee3314021427d3e08623d96b409a48d9e55f9a20178776496054a5e"
+    },
+    "PersistentVolumeClaim/map-postgis-pacific-1-wal": {
+      "uid": "b4165615-f3a7-4b06-8eff-1d632824a842",
+      "spec_sha256": "d10753f76a5b85280af6d904c98c9a2fb7cb3310a8e460386bff80815c74a887"
+    },
+    "PersistentVolumeClaim/map-postgis-pacific-recovery-20261012-1": {
+      "uid": "ec046893-b90f-4782-8c02-413e0c421f67",
+      "spec_sha256": "62e50c7a5f071b4c437f833f908ab89aaadbacf1ceceac56d4396202abb2aa40"
+    },
+    "PersistentVolumeClaim/map-postgis-pacific-recovery-20261012-1-wal": {
+      "uid": "b2f92393-1231-4233-843f-9e5570834b4f",
+      "spec_sha256": "a22e19ff202ff2a7a8beb1e06f072ba3174f148e580229170837720c35d35077"
+    },
+    "PersistentVolumeClaim/map-postgis-west-1": {
+      "uid": "c75824f8-f8e1-4d42-ad2a-43edeb964518",
+      "spec_sha256": "b191683ae41274614201c92feb37686eb72173be70061e9112df325e51fbbf9b"
+    },
+    "PersistentVolumeClaim/map-postgis-west-1-wal": {
+      "uid": "796667e2-07f4-4efb-8297-c12446f09fa9",
+      "spec_sha256": "76e44461aa19f5227d4a40d5cd9d7e079ca72e403a01df0f520240c523d05589"
+    },
+    "PersistentVolumeClaim/map-postgis-west-recovery-20261002-1": {
+      "uid": "0192fbeb-642b-40c1-be88-c15fec857d00",
+      "spec_sha256": "412b5de6f9c316971a04e4b95ec49d794ff08d216f48beb5ead22cf08ec131c0"
+    },
+    "PersistentVolumeClaim/map-postgis-west-recovery-20261002-1-wal": {
+      "uid": "0463bb1f-f05a-44e8-827e-92e702e371b1",
+      "spec_sha256": "162155f1ec6e57db1d9fb736b760d24eae11e628029924ebd66b6414f3f41ccc"
+    },
+    "PersistentVolumeClaim/map-postgis-west-recovery-20261002-2": {
+      "uid": "bab7d4e9-bd9e-47e4-923f-48ec75a7f323",
+      "spec_sha256": "03cf0b2983dd55fe9b581fce87e0864281d5a09e12f9455b795a409b33a6b9b5"
+    },
+    "PersistentVolumeClaim/map-postgis-west-recovery-20261002-2-wal": {
+      "uid": "b182b9ee-5445-40ca-8281-215e90a22cf8",
+      "spec_sha256": "3424fb9c982ec9325149a4d1b3680017f93996a1c80202989f917c85a77a412d"
+    },
+    "PersistentVolumeClaim/nodeodm-images-pvc": {
+      "uid": "1a9a01f6-71c4-4f58-a0d3-4ec1584b14dd",
+      "spec_sha256": "f6906d0b1d3f63ae2cca0bcf97d7d188de4cf07944a824b0a613acbebd4d8ace"
+    },
+    "PersistentVolumeClaim/nodeodm-results-pvc": {
+      "uid": "d757c0ab-1e78-4b60-8bb0-e1f6f697c469",
+      "spec_sha256": "602f9855fae01957fb6872483cd3923800b528d2cd7faaa2b741eed1b2d6665a"
+    },
+    "PersistentVolumeClaim/qdrant-recovery-east-v1": {
+      "uid": "1828baf7-d748-426c-b326-4291b63369fc",
+      "spec_sha256": "15243281e76ea92b718ca7932fa0b520a6a7ef77a21dd916d1ef237b29b0424b"
+    },
+    "PersistentVolumeClaim/qdrant-snapshot-east": {
+      "uid": "3b98f303-dd2d-49eb-9f63-7fc6bb48c2df",
+      "spec_sha256": "2210f76d5995b648deeea8dfedebb62bbd3f822b10b088a809a67e959397a14c"
+    },
+    "PersistentVolumeClaim/qdrant-storage-qdrant-0": {
+      "uid": "9804c4d6-89c5-44f9-9310-aea263b56e45",
+      "spec_sha256": "97562b131936d4320a0f6ba71b580ef7ec210bfe9b2957d89e85633a48d607bd"
+    },
+    "PersistentVolumeClaim/redis-data-cvat-redis-master-0": {
+      "uid": "788d56dd-7b42-47bf-b0d1-46622de960cf",
+      "spec_sha256": "e9be080f2df8bef9cbb00bd33b4c4735d6c65c2958c08f774813e4671c39921b"
+    },
+    "PersistentVolumeClaim/sam3-model-cache": {
+      "uid": "cc9d0bab-cda2-4f32-a5d9-fde28b4c75bb",
+      "spec_sha256": "206937df007c6e764dc22af008ed4adffa1b2e3214825bc6136691e41e3f0b2c"
+    }
+  },
+  "nrp-thingsboard": {
+    "Deployment/ihv-influx-public-api": {
+      "uid": "cf11dc38-6007-4589-b734-ffdd61beff6e",
+      "spec_sha256": "574ef91bcb3cb45617478f923f0fa286bdb816e6c888153b9f1e1d7f50477e0a"
+    },
+    "Deployment/influx-read-proxy": {
+      "uid": "fecc755c-b592-45b7-b4ec-ca734ee9109c",
+      "spec_sha256": "c1a5367da13e1123428cb8a4761d35d5c2badbfa867d4637c2a0f6e5044e79a0"
+    },
+    "Deployment/influxdb-timescaledb-bridge": {
+      "uid": "82d3fce6-e64d-4415-bfad-ad1a8e092261",
+      "spec_sha256": "6cd9fbcdce4926a826c733cd2b36ed605f510da83b43b595ab6df69fcc55434f"
+    },
+    "Deployment/thingsboard-native-coap": {
+      "uid": "0dac2141-7e68-4512-8eb1-88df1156daf9",
+      "spec_sha256": "70c3c20ebc68e25862fa2c8afc2adc92ab3cb285cebedd54c0b266181162f0c5"
+    },
+    "Deployment/thingsboard-native-core": {
+      "uid": "b76fb671-8779-47c4-abd3-b9f85908a214",
+      "spec_sha256": "c7a4b3bc2e54ad28648ac953c0a7629644a5ef96ef0c87cd1a3480c986ad65e5"
+    },
+    "Deployment/thingsboard-native-gateway": {
+      "uid": "74d767d3-525a-4743-bd8b-72267e52526d",
+      "spec_sha256": "72ea672264509c38b881760264384ae5c1f05e18f56ac59c5a8f045bcccf96a7"
+    },
+    "Deployment/thingsboard-native-http": {
+      "uid": "d75fd567-f4ac-4368-8afe-c84834b9d7ba",
+      "spec_sha256": "19658213bba545f728341cc3c6c3739c6e23b72b072bdb27e2c20ef78bb46b10"
+    },
+    "Deployment/thingsboard-native-js": {
+      "uid": "7c61cdbe-3c18-4f44-8ddd-b69afa7a0d41",
+      "spec_sha256": "fc8635e9088c0726a1414f998d0f20c8b3e01d92139fad2df17d12598af4e856"
+    },
+    "Deployment/thingsboard-native-mqtt": {
+      "uid": "643db3b7-01c6-4939-b50d-3d7d104ecc4f",
+      "spec_sha256": "9687eb7be15f485c5c4d2376f200566c9d17067f4e09e354ebfa6c74bc914727"
+    },
+    "Deployment/thingsboard-native-rule-engine": {
+      "uid": "7d1d4a6a-c509-40c4-9bfc-76503df0666c",
+      "spec_sha256": "840edeb95d2e92d25d6eef105f3a68e51130e457d1cae5388a036d40963d843b"
+    },
+    "Deployment/thingsboard-native-web-ui": {
+      "uid": "5f98ce73-22ed-4315-9327-28d066dbd8df",
+      "spec_sha256": "2963fbb01237d3041cd4c77135be1abb631335361033d77a17859b772ebc2250"
+    },
+    "StatefulSet/influxdb-standby": {
+      "uid": "63493a35-2c39-4695-90ea-432247ee8ba4",
+      "spec_sha256": "f9e93fd2acc5fc68f02fda07b5096ed5b944e83808ac1d2129f02340e08f9e9c"
+    },
+    "StatefulSet/nrp-thingsboard-influxdb-influxdb2": {
+      "uid": "aaef156d-0f93-473f-8781-bee71c25db83",
+      "spec_sha256": "aa85f2464eb89eb29a3e674f2d8d512c5f46d259ca7efcc6652228df4f32ca28"
+    },
+    "StatefulSet/thingsboard-native-kafka": {
+      "uid": "d72ff040-114c-4d09-aaa7-cbded0c8cb1e",
+      "spec_sha256": "7dd66122199f31fd5a6afafb6fa5bdcadce892430a48a54ca6446a8f1a22ba05"
+    },
+    "StatefulSet/thingsboard-native-valkey-v2": {
+      "uid": "39c9a720-0fdc-4e47-befa-c4ff3ef2bc06",
+      "spec_sha256": "532c5e313f527c6473338a51dd41096684a706e6599c02982bbb75f29808d1d3"
+    },
+    "StatefulSet/thingsboard-native-valkey-v3": {
+      "uid": "758ebc41-f619-47a5-914e-9933baba00c9",
+      "spec_sha256": "43e3ee13fefdb062c9cabbf8b8a9f673b7188f981976cbb99b9a83888068abb4"
+    },
+    "StatefulSet/thingsboard-native-zookeeper": {
+      "uid": "edea08ec-8a55-4e10-ba83-6414530ee735",
+      "spec_sha256": "afc71ce047aaadfd0d61316f994e361869795e7cc5dc1c20dbb33e36d872455a"
+    },
+    "StatefulSet/thingsboard-timescaledb": {
+      "uid": "d1aff53c-9962-4fff-8831-a70b46ca8caf",
+      "spec_sha256": "2fa23e8eb92efd2b641b2f7d1d6b2e885fdd00cfb7fccb5f99b172c04fc1d2b7"
+    },
+    "StatefulSet/thingsboard-timescaledb-east": {
+      "uid": "26ed79a3-cc8e-4052-9753-692cdc570e06",
+      "spec_sha256": "09de739554d6aa978c05e67c9c64df9c73d6a41e741c92207ccae6a173d13128"
+    },
+    "StatefulSet/thingsboard-timescaledb-pacific": {
+      "uid": "04669d1f-c1bb-43b6-85a0-95ea9e70e99e",
+      "spec_sha256": "68926f8611efd211690b9b984795ace3cf5e7b846cc800e5f52d92879f45df83"
+    },
+    "StatefulSet/thingsboard-ts-handoff-916-east": {
+      "uid": "a173f5c0-b720-4522-95c3-54594f4826d3",
+      "spec_sha256": "8c8cb25b35d69179958e4e238040426f27920a1aaa458b35709c723554beb2f8"
+    },
+    "StatefulSet/thingsboard-ts-handoff-916-west": {
+      "uid": "f7374c15-67e2-46e1-a420-dccd6c71783a",
+      "spec_sha256": "6992c6bdbd9cdd2fdda9deb9f601ef0288528e0e6c4b78857af81432f16af44b"
+    },
+    "StatefulSet/thingsboard-ts-handoff-930-west-return": {
+      "uid": "df1c5b02-8572-4951-bc96-537da129574f",
+      "spec_sha256": "9cca78760caf61e6897341f17a1f652dbfeb017d0fd56a59f105f25b12e30e42"
+    },
+    "CronJob/ihv-chirpstack-archive-backup-deadman": {
+      "uid": "02d0aa47-b287-4ec0-b4ee-477e77221f48",
+      "spec_sha256": "9efbbb5a9e0d204394558fe8acc04f842949111c34530979f6013d625f827eed"
+    },
+    "CronJob/ihv-chirpstack-archive-deadman": {
+      "uid": "99ac6dfe-65a1-4230-a592-709e6f28df8c",
+      "spec_sha256": "3465141afff65622f1be80986e46f17b130de4a8a145b0a061544c9961f1877b"
+    },
+    "CronJob/ihv-cluster-node-review": {
+      "uid": "c9a0179b-c715-47ae-a315-8806b1ef10b4",
+      "spec_sha256": "fc54f56c8f442fd66cc0a1cf522c6121d4b2334dd79d1e35c31a476d3bd088ab"
+    },
+    "CronJob/ihv-prometheus-alert-email": {
+      "uid": "34dd9800-951d-4155-87c3-8d4ed31392dc",
+      "spec_sha256": "dd049c1c1e81b191094437c15c1af252135604372b2e44c23073323660380e42"
+    },
+    "CronJob/influxdb-backup": {
+      "uid": "3ed0363e-b111-479b-92be-0bcc471788b6",
+      "spec_sha256": "953aebcc37a80b6a65fe0fb2c659db0c5eef38c55f077d1b7181f51d902fe150"
+    },
+    "CronJob/influxdb-backup-central": {
+      "uid": "2be621dc-860a-414b-aa4f-49086911aeed",
+      "spec_sha256": "8924882a3b80284f2547a706a5b3116cec40c30caabb2f95ca994b7ecb607833"
+    },
+    "CronJob/influxdb-metadata-snapshot": {
+      "uid": "a932eb3a-2d34-40e2-9a06-360cf17accb2",
+      "spec_sha256": "5841401b291f4ef1ad8651711bb2cea47a50b907bb62a5930c9eaf5b953a8e9a"
+    },
+    "CronJob/influxdb-metadata-snapshot-central": {
+      "uid": "17dffe7a-d9aa-4fd4-b846-eacd1352aeae",
+      "spec_sha256": "faad4bf32c8af5d1ac4c906ac5346fbda0a0ae6d7c1fc9d1a5da036056494ca6"
+    },
+    "CronJob/influxdb-restore-drill": {
+      "uid": "6075a38d-ce55-4a49-a7f2-276b11b3428c",
+      "spec_sha256": "d06102ed4fff558b2c1d3af67b088592ce662b1355b66b2cab96fafc37ad3fbc"
+    },
+    "CronJob/influxdb-restore-drill-central": {
+      "uid": "883cbe7e-8ff4-419c-be2c-47294d466e54",
+      "spec_sha256": "b5effedb67e558a25e2ecef0fda9ef40880767ccf2d23e88fd026e306be956bf"
+    },
+    "CronJob/influxdb-snapshot-check-central": {
+      "uid": "1e72170f-46e5-48e2-8d91-0b367546f943",
+      "spec_sha256": "e201571924c98c9bfdcf7c3a6a4517204d23d4d6f892e729f173f486901cc922"
+    },
+    "CronJob/influxdb-snapshot-check-west": {
+      "uid": "5b160dab-1fcb-4dc4-b218-8d7ceec1d142",
+      "spec_sha256": "816e69e245d99770d66a22b0f1dabb65c9af58d55c093895a99861e4f263e142"
+    },
+    "CronJob/influxdb-standby-reconcile": {
+      "uid": "e82a4616-3ca5-41c0-9b78-89ff889bd4f4",
+      "spec_sha256": "d6ad2f2044e9c02a5e688e6391d4c89fe7a552c6f83d473a53007d7e4ea9bb4d"
+    },
+    "CronJob/influxdb-watchdog": {
+      "uid": "cfefba16-1ee0-4180-8bea-e3003b6be55d",
+      "spec_sha256": "d29a160de74e48a480efdd378017d5bab889ac39ab4a4cd7d578dd5b08b0eff0"
+    },
+    "CronJob/thingsboard-native-postgres-backup": {
+      "uid": "fa97a97d-6903-47ec-844a-9267aa57f014",
+      "spec_sha256": "f45324ef1b0e28790e4fb36c9979ef38cc35c78e983526add97c0886ef0e408c"
+    },
+    "PersistentVolumeClaim/data-thingsboard-cassandra-0": {
+      "uid": "0988ad70-04ed-47c4-872d-390d80edd4a7",
+      "spec_sha256": "be20b8e1299038078526b2b0cd35a1374c15246a6f66c651885fd551bedf5943"
+    },
+    "PersistentVolumeClaim/data-thingsboard-kafka-0": {
+      "uid": "a099a5f7-0534-46fe-88e2-9ac22a293e74",
+      "spec_sha256": "8249a949b74dfb2f6bbe062ed0ea47741b635e4f1b8bedeebccaa7d95ae6e647"
+    },
+    "PersistentVolumeClaim/data-thingsboard-native-kafka-0": {
+      "uid": "6e183206-018c-42bc-b969-47ed36441846",
+      "spec_sha256": "8c81383c8b6384e65123dad99c1dec1e164efbb422dc80bb4da29045c4e3dc8d"
+    },
+    "PersistentVolumeClaim/data-thingsboard-native-kafka-1": {
+      "uid": "b664cfb4-8048-4ee5-9655-e6f86aae9d54",
+      "spec_sha256": "507349a69929f4873dfd48c72318a514f53ef7f317de6b57555dd5e89ae148d1"
+    },
+    "PersistentVolumeClaim/data-thingsboard-native-kafka-2": {
+      "uid": "88ce9858-b263-4855-9699-32fffd634426",
+      "spec_sha256": "1af9606c4c8311420a99047fe22bdb59d625a40292de2a33dc5f30e7e46c6941"
+    },
+    "PersistentVolumeClaim/data-thingsboard-native-valkey-0": {
+      "uid": "a1dba4af-6eee-4a3a-afeb-68a052b1d5c1",
+      "spec_sha256": "96ff80404a3f538caf56c36b11a773cf7ebfc16d2d1ae4e1585f5ecd2d6cab19"
+    },
+    "PersistentVolumeClaim/data-thingsboard-native-valkey-v2-0": {
+      "uid": "f6ace752-dc7e-47d7-91ee-43716823ee56",
+      "spec_sha256": "ae010141534dbb7bb8df2e792ae4e93a70c25edaee16f061d494ae29491e772c"
+    },
+    "PersistentVolumeClaim/data-thingsboard-native-valkey-v3-0": {
+      "uid": "939cfdf3-32c5-4b89-a4e6-39262b70982a",
+      "spec_sha256": "f4ff41a4ed84b5b6a2d97df5e3c94dd34dcacce7573b028fb3554d3cb99254f5"
+    },
+    "PersistentVolumeClaim/data-thingsboard-native-zookeeper-0": {
+      "uid": "f62a04c1-5827-4731-9329-cf56cbe9e78d",
+      "spec_sha256": "c1f8d3f58b9b4ea2454e849f30d91c9106b99f8f449d583a661eb77f0ffc6a35"
+    },
+    "PersistentVolumeClaim/data-thingsboard-native-zookeeper-1": {
+      "uid": "5a93c391-5d1d-4302-bec9-85ea1dc16699",
+      "spec_sha256": "ac191200678701adca7865351d136ae236dc9c5e52ede1165eb2867afe5ea636"
+    },
+    "PersistentVolumeClaim/data-thingsboard-native-zookeeper-2": {
+      "uid": "f5c1bdf4-9af4-43e3-8d72-4e5765f1546e",
+      "spec_sha256": "6de73dc9450e0b40797ce81816a168ca8d55ea64330c64febd44c1571618958f"
+    },
+    "PersistentVolumeClaim/data-thingsboard-pg-postgresql-0": {
+      "uid": "2ed9a876-5034-4733-960e-711697014b20",
+      "spec_sha256": "a1d26af4e59a4c4e4b59357ce293508543e57528c48aaaacb93098dbee45c95c"
+    },
+    "PersistentVolumeClaim/datalog-thingsboard-native-zookeeper-0": {
+      "uid": "094f2135-ba41-4c4c-8951-c316d462df8a",
+      "spec_sha256": "5c3b136be36694ea2ca1c096af1a6ac30e0a0cede7c38be9ad56a134ae3459e4"
+    },
+    "PersistentVolumeClaim/datalog-thingsboard-native-zookeeper-1": {
+      "uid": "3ace5a5f-b33d-4aea-845c-a727361495d5",
+      "spec_sha256": "3c6270211f6efc990bdd7501039bce57db86ce10dd8a6a8e0dc6c414d62c2c5e"
+    },
+    "PersistentVolumeClaim/datalog-thingsboard-native-zookeeper-2": {
+      "uid": "c9fa187c-eb82-473c-987d-c104d6e8da24",
+      "spec_sha256": "4f8472c49fa7e76a7e83cc179d22fe34e3cb39bcd2082a87e51f057cb739e7d4"
+    },
+    "PersistentVolumeClaim/influx-backup": {
+      "uid": "2451ed94-c494-4179-a9a0-651344a23690",
+      "spec_sha256": "db64e6cdad9ba0dca495989544e40739374b2c6304b1517ae38c29a5f1a4afd4"
+    },
+    "PersistentVolumeClaim/influx-backup-central": {
+      "uid": "8a0b78bf-45c1-48b1-b245-b110fefaceb9",
+      "spec_sha256": "e7fc3b6cc2f2f5b4be7d8e4b70de779789b4888aa13c27be110ac0212a747df8"
+    },
+    "PersistentVolumeClaim/influxdb-data-block": {
+      "uid": "4749c4a0-c6f7-4205-9802-d5efeb08bbec",
+      "spec_sha256": "32cf500a1c12511dcce404e7b3a3f105a66566bec979ed19d1f33596b7336e7a"
+    },
+    "PersistentVolumeClaim/influxdb-standby-data": {
+      "uid": "f4b56b3e-ffce-43df-9308-ef2511e6b3d1",
+      "spec_sha256": "9e1cef28793b8c304931639dfd4466b05810a088a8afdd67fb61293dceb14f34"
+    },
+    "PersistentVolumeClaim/nrp-thingsboard-influxdb-influxdb2": {
+      "uid": "56f0950a-32fe-4bce-a5ee-aebf428c4e13",
+      "spec_sha256": "62059660d459ac321fbc002baeb239a030605bfb661bef582c097c483903db37"
+    },
+    "PersistentVolumeClaim/pgdata-thingsboard-timescaledb-0": {
+      "uid": "be8eec65-4fd4-455a-a74b-8e20f6de1f8c",
+      "spec_sha256": "397aeebfaf498b88b4722bc47bd40113cd633a0d609801922a85be466cee2893"
+    },
+    "PersistentVolumeClaim/pgdata-thingsboard-timescaledb-east-0": {
+      "uid": "947417d7-5147-4c2c-9af5-0861b312183d",
+      "spec_sha256": "badbf4cfda63177bc342317283143dd390c9139f5886459d115b74c00c53a359"
+    },
+    "PersistentVolumeClaim/pgdata-thingsboard-timescaledb-pacific-0": {
+      "uid": "340007a7-914f-47c8-8628-072d58cd1d2d",
+      "spec_sha256": "62395aec04a353f5ff0524517b06d1a24df7384da3861add7474ce9420cc0809"
+    },
+    "PersistentVolumeClaim/pgdata-thingsboard-ts-handoff-916-east-0": {
+      "uid": "099c24d6-c236-4d12-b297-c33071611eb1",
+      "spec_sha256": "c4ff0fef2e1914184b2bc98ba78e9db779c1b65d6149f39c18013704222ad6f3"
+    },
+    "PersistentVolumeClaim/pgdata-thingsboard-ts-handoff-916-west-0": {
+      "uid": "e18dd30f-8ab4-45b2-83f4-eb91acf1645c",
+      "spec_sha256": "ae0e1db3ff7171d5c7edea8e8e17020bbbc06dc43b094f36eb03f94f02a5d154"
+    },
+    "PersistentVolumeClaim/pgdata-thingsboard-ts-handoff-930-west-return-0": {
+      "uid": "1337954b-5ef9-4e83-bec9-e8fe2bf4696c",
+      "spec_sha256": "134b476f274463e6af070bad80eb0bc1d72c0a389be22e7723095c195f60b695"
+    },
+    "PersistentVolumeClaim/redis-data-thingsboard-redis-master-0": {
+      "uid": "21a6d6c2-4880-4d18-8947-d56ae045f09e",
+      "spec_sha256": "5c3a3670b315b41ccfa73b890ae11b0691faae108950d5209b08313c99fc2c16"
+    },
+    "PersistentVolumeClaim/tb-core1-logs": {
+      "uid": "149d72bc-38f1-40a4-a94d-715b19eb5231",
+      "spec_sha256": "b7e425d24066b95581100e73e4aad37cc27caea0ac88d6de789b9a91617062ad"
+    },
+    "PersistentVolumeClaim/thingsboard-dind-docker": {
+      "uid": "69e49a6d-2055-4cc4-8fab-fa6906c284af",
+      "spec_sha256": "ce8155f8219f9d123577d782e40823315ab4f1cb77f34dff386782811f53b1e0"
+    },
+    "PersistentVolumeClaim/thingsboard-dind-docker-backup": {
+      "uid": "2772d1ed-9ab6-44eb-a335-b5aa49a30395",
+      "spec_sha256": "abcd4e364d66dc56450ff1909913c3a7155e1687195f4b3e0119f45a87fee47c"
+    },
+    "PersistentVolumeClaim/thingsboard-dind-kafka": {
+      "uid": "b7ccf0b0-1285-4b07-8470-d8b9f22074c9",
+      "spec_sha256": "3d6ddf2cbc2c35e928a8a84d038ea70bb38293eb4902364aca0fff7014ff02b7"
+    },
+    "PersistentVolumeClaim/thingsboard-dind-kafka-backup": {
+      "uid": "215d4b1c-deb3-42f2-b2b7-581e54349a50",
+      "spec_sha256": "ad5803e1daea7e15599ea9cc0f1bcd95ca493427cbb8cdd30f04dd8a296bff55"
+    },
+    "PersistentVolumeClaim/thingsboard-dind-postgres": {
+      "uid": "47dbe1df-5580-4648-b035-7460349ef32d",
+      "spec_sha256": "8c1198e27e0dbcbf00d706bb7d6d2ef928b998145773b322004fe3e8a2f562fc"
+    },
+    "PersistentVolumeClaim/thingsboard-dind-postgres-backup": {
+      "uid": "87289fc8-671d-4f23-be73-20269d111b90",
+      "spec_sha256": "ea5445d369bce9b2f5f559b9d8cbe075498fe64dacb15a71cde6ea3fc54fbcd5"
+    },
+    "PersistentVolumeClaim/thingsboard-native-backups": {
+      "uid": "e8c21682-78f7-4525-9dd6-022730578072",
+      "spec_sha256": "321c7f647feb28beb8dfb4be7b55864bf401027f71609364d92144d2d8cc8cc9"
+    },
+    "PersistentVolumeClaim/thingsboard-native-postgres-1": {
+      "uid": "17416ac8-4383-44b2-9e99-8bc00da57006",
+      "spec_sha256": "690dba4d1d6e21352294b832cb825debd3ea047fc5f2e6790893689f0aef5721"
+    },
+    "PersistentVolumeClaim/thingsboard-native-postgres-1-wal": {
+      "uid": "b7cc9970-b689-4407-bc29-5c3fa772d1f3",
+      "spec_sha256": "a2268d7ed6fd4aca3b5b5034d13c182da0fe007c7d6ad03e5659e0faef274b89"
+    },
+    "PersistentVolumeClaim/thingsboard-native-postgres-2": {
+      "uid": "6c86242b-f59b-462b-a235-adc6a98fe392",
+      "spec_sha256": "31ac5b033f1ae88dcc56a1f11c40c6b51bc5578f26d4991e5ac2ef9b46f23438"
+    },
+    "PersistentVolumeClaim/thingsboard-native-postgres-2-wal": {
+      "uid": "34f0c242-1738-4361-b8d0-13565fa509bb",
+      "spec_sha256": "c5fbf99ffd11ddcb6b50afa9acf57ff93a5aa43b580466940ca729c734b9600b"
+    },
+    "PersistentVolumeClaim/thingsboard-native-postgres-3": {
+      "uid": "2face7ce-5cac-4690-9361-190c92773477",
+      "spec_sha256": "452ecadabc68e26c7419224e8e8dfc63e946b80e6d2e8220eb12cfa9d673a1eb"
+    },
+    "PersistentVolumeClaim/thingsboard-native-postgres-3-wal": {
+      "uid": "274558e0-53f0-4621-82fa-2dd47618df46",
+      "spec_sha256": "cfd5dcbf1c7c01d2ff69069400c8ca0de506b06eff0c8970b3f35387d04f8615"
+    },
+    "PersistentVolumeClaim/thingsboard-native-postgres-4": {
+      "uid": "b25c95c4-2004-4711-9918-490eff7061d4",
+      "spec_sha256": "e9ba2e146bd73804ee22f3d1e6805e76df28448f8fda080532fe7aaf914ead41"
+    },
+    "PersistentVolumeClaim/thingsboard-native-postgres-4-wal": {
+      "uid": "8a80bc8e-8582-48c0-8089-ad6652235507",
+      "spec_sha256": "899537d8b18e2d8041976e0ddfb21fd86dca4308c53ff12cfcd6907cfa67ec25"
+    },
+    "PersistentVolumeClaim/thingsboard-native-postgres-5": {
+      "uid": "dd560a95-2ce9-49c7-b022-3f33457f065d",
+      "spec_sha256": "af50f15fbbc07a120c7ddd662d65509b30783b1aeb58b00f07bab3ef701b8623"
+    },
+    "PersistentVolumeClaim/thingsboard-native-postgres-5-wal": {
+      "uid": "40b228ac-bede-4ca5-accd-86c611b47be7",
+      "spec_sha256": "ca8558b42cfbde1383c7bf4f17ff45a681bcd57fd786c3c07d981d7363be1455"
+    },
+    "PersistentVolumeClaim/thingsboard-node-data-thingsboard-core-0": {
+      "uid": "856cbe1e-f34b-450a-9828-7a6591745151",
+      "spec_sha256": "61278f7fad144850e45d54dce0872ad82559e12c5816dcb3db1b2fb1197b0161"
+    },
+    "PersistentVolumeClaim/thingsboard-node-data-thingsboard-rule-engine-0": {
+      "uid": "d6fc934c-5ef3-45fd-80ce-184b1fb88fff",
+      "spec_sha256": "1f7182e8e91f8eb9090530ca98cf6a6f5d2833f592ff6ed1d975378e496d5552"
+    },
+    "PersistentVolumeClaim/thingsboard-postgres-east-1": {
+      "uid": "8012dfce-979b-4fba-baaa-978b5e53d573",
+      "spec_sha256": "1b3f2c5e596a80ee9c6be002b8549a7907980c4c43000a75c4a55a80fde6ce79"
+    },
+    "PersistentVolumeClaim/thingsboard-postgres-east-1-wal": {
+      "uid": "e6d0b722-c698-4ffd-a7dd-31f9a79ac1f4",
+      "spec_sha256": "bb91163862cab0f4938527665139c1af882422168251ce5d38ea31b09c84029a"
+    },
+    "PersistentVolumeClaim/thingsboard-postgres-east-expiry-drill-1": {
+      "uid": "81bc8446-524d-419d-bc62-edb044286f28",
+      "spec_sha256": "d200feea03471b3fe5160003cd41e3b7882e25d3494ef2fd7c65edfc8a209208"
+    },
+    "PersistentVolumeClaim/thingsboard-postgres-east-expiry-drill-1-wal": {
+      "uid": "368f30b5-d7fa-4e31-9ca7-ca17e38ad7d4",
+      "spec_sha256": "c3974cf32dc5a37c5280b082759410cea0a563b019de1e33c6e9ee06172fa0c6"
+    },
+    "PersistentVolumeClaim/thingsboard-postgres-pacific-1": {
+      "uid": "a639525c-03a3-49b3-84e8-3adc63435df5",
+      "spec_sha256": "6402719e84583707b840059b6230af50230afc2417239c82c714fb6f10d56e7c"
+    },
+    "PersistentVolumeClaim/thingsboard-postgres-pacific-1-wal": {
+      "uid": "38f35f2e-34b4-40c0-965e-cd11c1e069c1",
+      "spec_sha256": "fa187a67cd5d7c7e05e4d80ac5b21c33c5959b96cbd32eb6d4b93c6e5e4847d3"
+    },
+    "PersistentVolumeClaim/thingsboard-postgres-south-east-1": {
+      "uid": "40e205f7-cdac-4389-b1ee-56c3400f1c75",
+      "spec_sha256": "c135ad8b7c5baba0b63672beaf5577a7c19080725d85c0c3673e376641dc1b06"
+    },
+    "PersistentVolumeClaim/thingsboard-postgres-south-east-1-wal": {
+      "uid": "5a56db8c-c6e8-4bbd-a819-db6ce5db3a60",
+      "spec_sha256": "df94c35f576db2d4fc8e20302c9b8a194b7a3460c2628eb60b5470746148fc11"
+    },
+    "PersistentVolumeClaim/thingsboard-postgres-west-recovery-1": {
+      "uid": "ee517345-33d1-43f2-8926-c4da338a89bf",
+      "spec_sha256": "5286bf831c319b454c047ccd705c5ff6a40d6f3e56152917829da0d20c7e4e25"
+    },
+    "PersistentVolumeClaim/thingsboard-postgres-west-recovery-1-wal": {
+      "uid": "5401c5a6-e781-4039-afbf-9a0fc3b813cc",
+      "spec_sha256": "382df8c72a6d4b222b0aae3cc34f11f12a689253c6c6268034608e7e2af9eb81"
+    },
+    "PersistentVolumeClaim/ubuntu-2204": {
+      "uid": "c5ef5187-fb0e-45b7-9426-2197f7d391ab",
+      "spec_sha256": "fdcb748532fdabc1224091af277342bb19bdca9868fc7476f96b003d3b3a71ff"
+    },
+    "PersistentVolumeClaim/ubuntu-2204-recovery": {
+      "uid": "0faed0aa-bda4-4213-bd92-6bcdc13303ba",
+      "spec_sha256": "6a7bd594ef574097ed5b1f9e14ad0bb0b543476159cd92fcfdbbd9251ce36e4d"
+    },
+    "PersistentVolumeClaim/ubuntu-24-04-iso": {
+      "uid": "6f5cbae3-b184-466d-8376-8d240f24b9c5",
+      "spec_sha256": "aa5da66d9833815962834705d3b580f398741684247f37f3d13fbfeba61d123e"
+    },
+    "PersistentVolumeClaim/ubuntu-50gb-recovery": {
+      "uid": "ed5311e7-585c-4d1d-a9cd-604969d49453",
+      "spec_sha256": "8fdbcf46f578b46ef82786247406ecc9e1c0fd70ddf00caeeae7752f8183b2fa"
+    }
+  }
+}

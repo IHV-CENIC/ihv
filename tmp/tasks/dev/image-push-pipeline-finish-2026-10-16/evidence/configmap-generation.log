@@ -1,0 +1,4 @@
+Generated ConfigMap manifest: /Users/josephording/Downloads/ihv/notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml
+To apply, run:
+  kubectl -n ihv-cenic apply -f /Users/josephording/Downloads/ihv/notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml
+Or re-run with --apply flag

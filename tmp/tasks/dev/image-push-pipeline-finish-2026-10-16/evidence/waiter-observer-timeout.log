@@ -1,0 +1,107 @@
+..........F
+=================================== FAILURES ===================================
+__ test_wait_job_finishes_and_reaps_both_condition_watchers[observer-killed] ___
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1738/test_wait_job_finishes_and_rea5')
+outcome = 'observer-killed'
+
+    @pytest.mark.parametrize(
+        "outcome",
+        ["failed", "complete", "observer-error", "timeout", "cancelled", "observer-killed"],
+    )
+    def test_wait_job_finishes_and_reaps_both_condition_watchers(tmp_path, outcome):
+        """A terminal failure ends the success wait; observer errors do not invent failure."""
+        fake_bin = tmp_path / "bin"
+        fake_bin.mkdir()
+        fake = fake_bin / "kubectl"
+        fake.write_text(
+            "#!/usr/bin/env python3\n"
+            "import os, signal, sys, time\n"
+            "from pathlib import Path\n"
+            "condition = next((x.split('=')[-1] for x in sys.argv\n"
+            "                  if x.startswith('--for=')), None)\n"
+            "if condition is None: raise SystemExit(0)\n"
+            "Path(os.environ['WAIT_TEST_DIR'], condition + '.pid').write_text(str(os.getpid()))\n"
+            "outcome = os.environ['WAIT_TEST_OUTCOME']\n"
+            "if condition == 'failed':\n"
+            " if outcome == 'failed':\n"
+            "  time.sleep(0.1); print('failed:0', flush=True); raise SystemExit(0)\n"
+            " if outcome == 'observer-error': raise SystemExit(1)\n"
+            " time.sleep(30); raise SystemExit(1)\n"
+            "if outcome == 'observer-killed': os.kill(os.getpid(), signal.SIGKILL)\n"
+            "if outcome in ('complete', 'observer-error'):\n"
+            " time.sleep(0.2); print('complete:0', flush=True); raise SystemExit(0)\n"
+            "if outcome == 'timeout': time.sleep(0.2); raise SystemExit(1)\n"
+            "time.sleep(30); raise SystemExit(1)\n"
+        )
+        fake.chmod(0o755)
+        env = {
+            **os.environ,
+            "PATH": str(fake_bin) + os.pathsep + os.environ["PATH"],
+            "WAIT_TEST_DIR": str(tmp_path),
+            "TMPDIR": str(tmp_path),
+            "WAIT_TEST_OUTCOME": outcome,
+            "WAIT_TIMEOUT": "20m",
+            "PERSIST_FAILURE_LOGS": "0",
+        }
+        try:
+            command = ["bash", str(REPO_ROOT / "k8s/wait_job.sh"), "demo-job", "demo-ns"]
+            if outcome == "cancelled":
+                process = subprocess.Popen(
+                    command, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+                )
+                try:
+                    deadline = time.monotonic() + 2
+                    while len(list(tmp_path.glob("*.pid"))) != 2:
+                        assert time.monotonic() < deadline, "Both condition watchers must start"
+                        time.sleep(0.01)
+                    process.terminate()
+                    process.communicate(timeout=3)
+                    assert process.returncode == 143
+                finally:
+                    if process.poll() is None:
+                        process.kill()
+                        process.communicate(timeout=3)
+            else:
+>               result = subprocess.run(
+                    command,
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    timeout=3,
+                    check=False,
+                )
+
+tests/test_wait_job_failure_logging.py:78: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.14/3.14.8_2/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py:557: in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.8_2/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py:1221: in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.8_2/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py:2154: in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Popen: returncode: -9 args: ['bash', '/Users/josephording/Downloads/ihv/k8s...>
+endtime = 246264.2609965, orig_timeout = 3, stdout_seq = [], stderr_seq = []
+skip_check_and_raise = False
+
+    def _check_timeout(self, endtime, orig_timeout, stdout_seq, stderr_seq,
+                       skip_check_and_raise=False):
+        """Convenience for checking if a timeout has expired."""
+        if endtime is None:
+            return
+        if skip_check_and_raise or _time() > endtime:
+>           raise TimeoutExpired(
+                    self.args, orig_timeout,
+                    output=b''.join(stdout_seq) if stdout_seq else None,
+                    stderr=b''.join(stderr_seq) if stderr_seq else None)
+E           subprocess.TimeoutExpired: Command '['bash', '/Users/josephording/Downloads/ihv/k8s/wait_job.sh', 'demo-job', 'demo-ns']' timed out after 3 seconds
+
+/opt/homebrew/Cellar/python@3.14/3.14.8_2/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py:1268: TimeoutExpired
+=========================== short test summary info ============================
+FAILED tests/test_wait_job_failure_logging.py::test_wait_job_finishes_and_reaps_both_condition_watchers[observer-killed]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 10 passed in 20.81s

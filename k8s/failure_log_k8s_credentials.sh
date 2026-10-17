@@ -9,11 +9,7 @@ _failure_log_decode_base64() {
     local value="$1"
 
     [[ -z "${value}" ]] && return 0
-    if base64 --decode >/dev/null 2>&1 <<<"${value}"; then
-        base64 --decode <<<"${value}"
-    else
-        base64 -D <<<"${value}"
-    fi
+    base64 -d <<<"${value}"
 }
 
 failure_log_load_k8s_s3_credentials() {
