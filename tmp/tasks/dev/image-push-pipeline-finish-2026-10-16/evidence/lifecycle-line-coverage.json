@@ -1,0 +1,17 @@
+{
+  "source": "dev/image_build_lifecycle.py",
+  "method": "Python standard-library line tracing; not branch coverage",
+  "executed_lines": 139,
+  "executable_lines": 145,
+  "percent": 95.86,
+  "unexecuted_lines": [
+    29,
+    33,
+    57,
+    79,
+    106,
+    183
+  ],
+  "test_exit_code": 0,
+  "measurement_note": "Exclude synthetic Python 3.14 line 0. Unit-only line coverage. Live CI separately exercises transport and cleanup polling."
+}

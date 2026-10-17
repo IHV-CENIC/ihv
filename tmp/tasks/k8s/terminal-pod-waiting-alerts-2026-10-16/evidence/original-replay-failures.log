@@ -1,0 +1,22 @@
+
+
+
+
+
+
+  FAILED:
+    expr: "count(ALERTS{alertname=\"KubeContainerWaiting\",alertstate=\"firing\"}) or vector(0)", time: 1h1m,
+        exp: {} 0E+00
+        got: {} 1E+00
+    expr: "count(ALERTS{alertname=\"KubeContainerWaiting\",alertstate=\"firing\"}) or vector(0)", time: 1h1m,
+        exp: {} 0E+00
+        got: {} 1E+00
+    expr: "count(ALERTS{alertname=\"KubeContainerWaiting\",alertstate=\"firing\"}) or vector(0)", time: 1h1m,
+        exp: {} 0E+00
+        got: {} 1E+00
+    expr: "count(ALERTS{alertname=\"KubeContainerWaiting\",alertstate=\"firing\"}) or vector(0)", time: 1h1m,
+        exp: {} 0E+00
+        got: {} 1E+00
+    expr: "count(ALERTS{alertname=\"KubeContainerWaiting\",alertstate=\"firing\"}) or vector(0)", time: 1h3m,
+        exp: {} 0E+00
+        got: {} 1E+00

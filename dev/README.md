@@ -94,13 +94,31 @@ uploads contexts with the AWS CLI and retains the native build resource bounds. 
 `pending` if publication or digest readback fails. Each receipt records the source commit,
 input hash, review tag, and immutable image reference.
 
+`image_build_lifecycle.py` owns interruption and overlap checks. The planner records each CI
+build name before submission. All five builders accept that name through
+`IHV_IMAGE_BUILD_JOB_NAME`. Operator builds retain their existing default names.
+
+CI cleanup captures recent native logs, checks the Job UID, and sets an unfinished build's
+deadline to one second. It requires a terminal Job and no active owned Pods before recording
+settlement. The Job and receipt remain available. A failed read does not count as settlement.
+The CI script deadline leaves time for cleanup and artifacts. A hard runner failure can prevent
+cleanup. Each new publication therefore checks previous project builds and their owned Pods
+before submitting another build. An unfinished build blocks publication. Registry reuse does
+not submit another build.
+
+Set `REVIEW_IMAGE_FILTER` through a per-push CI variable to select one catalog image. Omit the
+filter for the full 26-image catalog. Content tags still determine which images need a build.
+
 The pipeline selects the project-owned `ihv-review-images` runner. See
 [the runner configuration](../k8s/ci/README.md) for its two namespace identities and
 installation steps. CI job Pods use the `ihv-image-builder` service account and mounted
-credentials. The pipeline does not need a stored kubeconfig variable. The runner must reach the
-Kubernetes API, registry, and public S3 endpoint. The pinned job image supplies Python, Bash,
-Git, kubectl, tar, and the AWS CLI. The registration accepts this project's tagged jobs on
-protected refs only.
+credentials. Both CI shells initialize kubectl with the existing `kubectl_runtime.sh` helper.
+The main script and cleanup run in separate shells. Each shell uses the mounted service-account
+token and CA to create its own runtime configuration. No stored CI kubeconfig is required.
+
+The runner must reach the Kubernetes API, registry, and public S3 endpoint. The pinned job
+image supplies Python, Bash, Git, kubectl, tar, and the AWS CLI. The registration accepts this
+project's tagged jobs on protected refs only.
 
 Prepare one context without publication:
 
@@ -111,8 +129,10 @@ PYTHONPATH=.:mcp/src python3 -m dev.image_push_pipeline \
 
 Add `--publish` to run the native publication path with the current tenant kubeconfig. Review
 the receipt's `immutable_image` before a separate deployment. See the
-[qualification record](../tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md) for
-validation and the remaining runner installation and live push checks.
+[qualification record](../tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md) for the
+original validation. The
+[completion record](../tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md) tracks
+default-branch activation and live interruption checks.
 
 ## GitLab HTTPS Push Helper
 

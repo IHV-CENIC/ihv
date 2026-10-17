@@ -1,0 +1,17 @@
+{
+  ".gitlab-ci.yml": "f156e3d01a31248d742cbc3cffb9e2ddf871c7e5a1243c598a3a64c8a315b2b7",
+  "dev/image_push_pipeline.py": "98922a0e8efd3f96b9a7b66e4b1a9e59f23173d7b89e39e68a34c38fcdf1d83b",
+  "ingestion/dagster/build_dagster_image_in_k8s.sh": "555afc7834116f76e403ba7cdb4ce45bda7cd4e3b6faf2a57198f30bca2f5888",
+  "k8s/build_runtime_image_in_k8s.sh": "5c303dc3aeaa78f27742ea5f6d149c9510c7c1140accdaea1f23e5f66435e480",
+  "k8s/k8s_image_build_common.sh": "ea0dc1621835aa5b76b3ec42ddd8099ef4a26dd885d5d7436d935a405a9b370e",
+  "map/scripts/build_frontend_image_in_k8s.sh": "ffc9a989f991a98f2125ae83d416942b08d6abc8f8b7ecf6c8c491b852546dda",
+  "mcp/scripts/build_mcp_image_in_k8s.sh": "b37ab12e67570a2b20d26fa150a6260702f2674db09b74aba411ce1a60909dbe",
+  "tests/test_image_push_pipeline.py": "0c749e415701d3206669334962845c2276202ccfa5000b4c0970c175e3d18366",
+  "tests/test_k8s_image_build_common.py": "90f1dce365a3b31a94e8d1f241114dfb9880fd6d890d9dea7046596f105793a8",
+  "yolo/scripts/build_cvat_runtime_image_in_k8s.sh": "3b4e1260b93739c653c7c2df9e3a1e9e99a4747e9306dfe571c974b603306460",
+  "dev/image_build_lifecycle.py": "be2efaed0da3537b01c4c6e827c040687a9042a2ec2f87b52f07ac76aa2ae444",
+  "tests/test_image_build_lifecycle.py": "c7fd92557fd31c772c3aae0cf661dd945da3cbf126fbbd78f071de5d096a0c84",
+  "k8s/failure_log_k8s_credentials.sh": "8fc5574b10584ea9b68c166b11af9438eef2e2544063eb73a4e2a22d4c3da230",
+  "tests/test_failure_log_endpoint_contract.py": "c7ae2e29a89421eeb44b3b79d92c0f5fe119c73d356556e3cf8734aaac7364fa",
+  "notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml": "bf60546493490051f6b79ad051502543fa7c28a68066399debf18a3d5264e101"
+}

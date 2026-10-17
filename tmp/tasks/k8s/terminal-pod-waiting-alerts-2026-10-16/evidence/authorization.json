@@ -1,0 +1,7 @@
+{
+  "command": "kubectl --request-timeout=15s -n monitoring auth can-i patch prometheusrules.monitoring.coreos.com/kubernetes-monitoring-rules",
+  "stdout": "no",
+  "exit_code": 1,
+  "deployment_attempted": false,
+  "operator_contacted": false
+}

@@ -16,6 +16,23 @@ SPLAT_BUILD_CONTEXT = REPO_ROOT / "splat" / "images" / "splat_image_build_contex
 SPLAT_BUILD_MANIFEST = REPO_ROOT / "splat" / "images" / "splat_image_build_manifest.sh"
 
 
+def test_explicit_native_build_identity_preserves_defaults_and_rejects_invalid_names():
+    """Accept a valid CI identity without silently changing a supplied name."""
+    proc = run_shell(
+        f"set -euo pipefail\nsource '{COMMON_SH}'\n"
+        "k8s_image_build_job_name default-name\n"
+        "IHV_IMAGE_BUILD_JOB_NAME=ihv-review-6066-123 k8s_image_build_job_name default-name\n"
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.splitlines() == ["default-name", "ihv-review-6066-123"]
+    for value in ("invalid.Name", "-bad", "bad-", "x" * 64):
+        proc = run_shell(
+            f"source '{COMMON_SH}'\n"
+            f"IHV_IMAGE_BUILD_JOB_NAME='{value}' k8s_image_build_job_name default-name\n"
+        )
+        assert proc.returncode == 2
+
+
 def test_k8s_image_build_common_sanitizes_tags_and_job_names() -> None:
     """Normalize registry tags and Kubernetes names through the shared helper."""
 

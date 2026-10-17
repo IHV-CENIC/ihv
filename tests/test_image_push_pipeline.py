@@ -189,6 +189,21 @@ def test_pipeline_covers_catalog_and_only_publishes_on_default_branch_pushes():
     assert job["resource_group"] == "review-image-builds"
     assert job["tags"] == ["ihv-review-images"]
     assert job["variables"]["BUILD_CONTEXT_UPLOAD_MODE"] == "local"
+    assert job["variables"]["RUNNER_SCRIPT_TIMEOUT"] == "2h50m"
+    assert job["variables"]["RUNNER_AFTER_SCRIPT_TIMEOUT"] == "2m"
+    assert job["before_script"] == [
+        "source splat/scripts/kubectl_runtime.sh",
+        "ensure_kubectl_incluster_config",
+    ]
+    assert job["after_script"][:2] == job["before_script"]
+    assert "--reconcile" in job["after_script"][-1]
+    assert job["rules"] == [
+        {
+            "if": "$REVIEW_IMAGE_FILTER && $REVIEW_IMAGE != $REVIEW_IMAGE_FILTER",
+            "when": "never",
+        },
+        {"when": "on_success"},
+    ]
     assert "--publish" in job["script"][-1]
     assert set(config["stages"]) == {"publish"}
 

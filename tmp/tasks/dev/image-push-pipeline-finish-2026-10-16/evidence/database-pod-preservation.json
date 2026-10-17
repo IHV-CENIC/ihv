@@ -1,0 +1,86 @@
+[
+  {
+    "name": "thingsboard-timescaledb-0",
+    "uid": "863a71be-bc44-4f4a-b73c-6483edc74580",
+    "created": "2026-10-17T00:54:52Z",
+    "owners": [
+      {
+        "apiVersion": "apps/v1",
+        "blockOwnerDeletion": true,
+        "controller": true,
+        "kind": "StatefulSet",
+        "name": "thingsboard-timescaledb",
+        "uid": "a806b78e-92ff-4b8e-a542-9586a26e924d"
+      }
+    ],
+    "phase": "Running",
+    "containers": [
+      {
+        "name": "postgres",
+        "ready": true,
+        "restartCount": 0,
+        "state": {
+          "running": {
+            "startedAt": "2026-10-17T00:55:29Z"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "thingsboard-timescaledb-east-0",
+    "uid": "e947ddb6-2589-47a1-b243-24a35ce80029",
+    "created": "2026-09-16T18:19:19Z",
+    "owners": [
+      {
+        "apiVersion": "apps/v1",
+        "blockOwnerDeletion": true,
+        "controller": true,
+        "kind": "StatefulSet",
+        "name": "thingsboard-timescaledb-east",
+        "uid": "ba429bfa-aef4-4e27-8267-1efd358ce602"
+      }
+    ],
+    "phase": "Running",
+    "containers": [
+      {
+        "name": "postgres",
+        "ready": true,
+        "restartCount": 4,
+        "state": {
+          "running": {
+            "startedAt": "2026-10-12T17:36:08Z"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "thingsboard-timescaledb-pacific-0",
+    "uid": "bd618395-1f39-4d1b-b516-dc5b95ba0842",
+    "created": "2026-10-05T22:15:53Z",
+    "owners": [
+      {
+        "apiVersion": "apps/v1",
+        "blockOwnerDeletion": true,
+        "controller": true,
+        "kind": "StatefulSet",
+        "name": "thingsboard-timescaledb-pacific",
+        "uid": "2d0858d4-7918-4b81-bb32-1c0a55f06ca9"
+      }
+    ],
+    "phase": "Running",
+    "containers": [
+      {
+        "name": "postgres",
+        "ready": true,
+        "restartCount": 3,
+        "state": {
+          "running": {
+            "startedAt": "2026-10-12T17:35:11Z"
+          }
+        }
+      }
+    ]
+  }
+]

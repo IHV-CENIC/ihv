@@ -72,6 +72,13 @@ service account, native Job success, registry digest, and review artifact. Repea
 unchanged inputs and require tag reuse. Check cancellation and timeout behavior against the
 original native Job before retrying it.
 
+Each CI build records its native Job name before submission. The cleanup step captures recent
+logs, checks the Job UID, and sets an unfinished build's deadline to one second. It retains the
+Job and receipt. Both cleanup and admission require a terminal Job and no active owned Pods. If
+cleanup cannot finish, later publication stays blocked. Registry reuse does not create a build.
+See the
+[completion record](../../tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).
+
 Pause the project runner before maintenance. Wait for its active CI job and native build Job to
 stop before replacing the runner. Helm upgrades do not prove that a detached native build has
 stopped. Retain original build Jobs and their evidence after an observer failure.

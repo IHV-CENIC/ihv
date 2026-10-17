@@ -80,6 +80,19 @@ current service blocker.
 
 ### Maintenance Tasks
 
+- [ ] Diagnose the intermittent three-second Job-watcher test timeout in the full repository
+      gate. The October 16 gate fails
+      `test_wait_job_finishes_and_reaps_both_condition_watchers[failed]` after 5,217 passes and
+      38 skips. The exact unchanged case then passes alone in 0.38 seconds. Keep its deadline
+      and assertions. Capture watcher startup and cleanup timings under failing conditions
+      before claiming repair. See the
+      [verification record](tmp/tasks/k8s/terminal-pod-waiting-alerts-2026-10-16/README.md).
+
+- [x] Skip deployment of the terminal-Pod waiting-alert change at the user's request on
+      October 16. Retain the tested candidate and evidence for reference. The shared live rule
+      remains unchanged. No deployment or operator request is pending. See the
+      [verification record](tmp/tasks/k8s/terminal-pod-waiting-alerts-2026-10-16/README.md).
+
 - [ ] Diagnose intermittent tenant `kubectl exec` timeouts during the October 16 closeout.
       Initial calls exceed 40-60 seconds while API reads, logs, and public HTTP reads pass.
       Later default and alternate transport controls both pass SQL checks. The cause remains

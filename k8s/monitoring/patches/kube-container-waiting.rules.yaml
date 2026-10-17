@@ -1,0 +1,17 @@
+# Candidate replacement for the existing shared rule, not an additional tenant rule.
+# Deployment is blocked by tenant RBAC. See the monitoring README before use.
+groups:
+  - name: kubernetes-apps
+    rules:
+      - alert: KubeContainerWaiting
+        expr: |
+          (kube_pod_container_status_waiting_reason{job="kube-state-metrics",reason!="CrashLoopBackOff"} > 0)
+          unless on (cluster, namespace, pod, uid)
+          (kube_pod_status_phase{job="kube-state-metrics",namespace=~"ihv-cenic|nrp-thingsboard",phase=~"Succeeded|Failed"} == 1)
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          description: 'pod/{{ $labels.pod }} in namespace {{ $labels.namespace }} on container {{ $labels.container}} has been in waiting state for longer than 1 hour. (reason: "{{ $labels.reason }}") on cluster {{ $labels.cluster }}.'
+          runbook_url: https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubecontainerwaiting
+          summary: Pod container waiting longer than 1 hour

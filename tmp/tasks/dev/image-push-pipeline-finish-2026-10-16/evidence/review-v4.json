@@ -1,0 +1,16 @@
+{
+  "sha256": "2a748583627ae794482f9a5322440994ac3317892beddf19e00ce34f665d1ede",
+  "standards": {
+    "current_slice_blockers": 0,
+    "result": "Accepted. Decoder repair stays with shared credential owner and adds no credential logging."
+  },
+  "intent": {
+    "current_slice_blockers": 0,
+    "result": "Accepted. Portable decoder supports native failure-evidence retention. Live qualification and final validation required."
+  },
+  "new_scope": [
+    "k8s/failure_log_k8s_credentials.sh",
+    "tests/test_failure_log_endpoint_contract.py"
+  ],
+  "prior_review": "review-v3.json"
+}

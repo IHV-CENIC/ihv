@@ -453,3 +453,26 @@ last-termination reason alone does not show a recent kill. Pair each reason with
 before taking the historical maximum. A later ordinary exit cannot refresh an old OOM, and a
 recent OOM stays visible until its own window expires. The rule retains its namespace, workload
 scope, severity, and time window. A recent kill still triggers the alert.
+
+## Terminal Pod waiting alerts
+
+The shared `KubeContainerWaiting` rule can alert on a retained terminal Pod whose regular
+container remains in `PodInitializing`. Its owner is `monitoring/kubernetes-monitoring-rules`,
+outside tenant write permissions.
+
+[The tested replacement](patches/kube-container-waiting.rules.yaml) excludes active `Failed`
+and `Succeeded` phase samples for `ihv-cenic` and `nrp-thingsboard`. It matches cluster,
+namespace, Pod name, and UID. Missing phase metrics retain the alert. Other namespaces keep the
+original behavior. The original one-hour delay and CrashLoopBackOff exclusion remain.
+
+This file is a candidate fragment for the existing shared rule. It is not an additional rule or
+a Kubernetes manifest. The tenant reconciler does not deploy it. Failed Jobs, Pods, logs, and
+historical metrics remain available. See the
+[verification record](../../tmp/tasks/k8s/terminal-pod-waiting-alerts-2026-10-16/README.md).
+The user skipped deployment on October 16. Retain the candidate for reference.
+
+Replay the candidate with `promtool` on `PATH`:
+
+```bash
+.venv/bin/python -m pytest -q tests/test_container_waiting_alert.py
+```

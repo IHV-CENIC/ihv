@@ -2,6 +2,11 @@
 
 ## 2026-10-16
 
+- Prepare and replay a terminal-Pod exclusion for the shared waiting alert. Preserve failure
+  history and other tenants' behavior. Skip deployment at the user's request after confirming
+  the tenant RBAC restriction. Retain the candidate and evidence. See the
+  [verification record](tmp/tasks/k8s/terminal-pod-waiting-alerts-2026-10-16/README.md).
+
 - Release 3 CPUs and 4032 MiB from excess public Influx API and SQL probe reservations. Retain
   every replica and the database cache. Restore the Timescale writer after invalid PGDATA
   permissions block SQL, bridge progress, and regional streaming. Apply the approved writer

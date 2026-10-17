@@ -1,0 +1,14 @@
+{
+  "selection": "Recorded owned-slice baseline, source files only",
+  "sha256": "5652c5e70999551d5ecc2e4ad406c9e590b6a8179f7bd60a228ac9ce116f5a36",
+  "standards": {
+    "current_slice_blockers": 0,
+    "result": "Accepted; both CI shells reuse the existing credential initializer and retain exact service-account validation."
+  },
+  "intent": {
+    "current_slice_blockers": 0,
+    "result": "Accepted; final live qualification and aggregate validation remain required."
+  },
+  "prior_finding": "Both reviewers required checking active owned Pods even after a terminal Job. Fixed and covered by regression tests.",
+  "excluded": "Unrelated alert edits, root TODO/CHANGELOG, application deployment changes"
+}

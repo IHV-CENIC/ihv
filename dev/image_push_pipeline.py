@@ -13,6 +13,8 @@ import tarfile
 import tempfile
 import urllib.error
 
+from dev.image_build_lifecycle import NativeBuild, reconcile
+
 
 @dataclass(frozen=True)
 class Image:
@@ -156,6 +158,7 @@ def builder_environment(image: Image) -> dict[str, str]:
         "TAG",
         "SKIP_CONTEXT_UPLOAD",
         "WAIT_FOR_COMPLETION",
+        "IHV_IMAGE_BUILD_JOB_NAME",
     ):
         env.pop(key, None)
     return {
@@ -194,14 +197,14 @@ def registry_digest(reference: str) -> str | None:
             return None
 
 
-def publish(root: Path, image: Image, digest: str, report: Path) -> dict[str, str]:
+def publish(root: Path, image: Image, digest: str, report: Path) -> dict[str, object]:
     """Reuse a published content tag or build it, then record its registry digest."""
     tag = f"inputs-{digest}"
     repository = os.environ.get(
         "REGISTRY_REPO", "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv"
     ).rstrip("/")
     reference = f"{repository}/{image.name}:{tag}"
-    receipt = {
+    receipt: dict[str, object] = {
         "image": reference,
         "inputs_sha256": digest,
         "status": "pending",
@@ -210,10 +213,17 @@ def publish(root: Path, image: Image, digest: str, report: Path) -> dict[str, st
     report.write_text(json.dumps(receipt, indent=2) + "\n")
     existing = registry_digest(reference)
     if existing is None:
+        build = NativeBuild.from_environment()
+        environment = builder_environment(image)
+        if build is not None:
+            build.require_idle()
+            receipt["native_job"] = build.identity()
+            report.write_text(json.dumps(receipt, indent=2) + "\n")
+            environment["IHV_IMAGE_BUILD_JOB_NAME"] = build.name
         subprocess.run(
             ["bash", image.builder],
             cwd=root,
-            env={**builder_environment(image), "TAG": tag},
+            env={**environment, "TAG": tag},
             check=True,
         )
         existing = registry_digest(reference)
@@ -230,10 +240,17 @@ def publish(root: Path, image: Image, digest: str, report: Path) -> dict[str, st
 def main(argv: list[str] | None = None) -> int:
     """Prepare one image and optionally publish it for review."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--image", choices=IMAGES, required=True)
-    parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--image", choices=IMAGES)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--publish", action="store_true")
+    mode.add_argument("--reconcile", action="store_true")
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.reconcile:
+        reconcile(args.report)
+        return 0
+    if args.image is None:
+        parser.error("--image is required for planning or publication")
     root = Path(__file__).resolve().parents[1]
     args.report.parent.mkdir(parents=True, exist_ok=True)
     image = IMAGES[args.image]

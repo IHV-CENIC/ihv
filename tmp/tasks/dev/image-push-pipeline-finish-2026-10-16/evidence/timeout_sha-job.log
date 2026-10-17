@@ -1,0 +1,309 @@
+2026-10-17T07:18:47.364785Z 00O Running with gitlab-runner 19.1.2 (f448231c)
+2026-10-17T07:18:47.364803Z 00O   on ihv-image-runner-gitlab-runner-85bffd4bdc-2cr2w qBbmO3vs-, system ID: r_r8pECgyIoZQ1
+2026-10-17T07:18:47.364835Z 00O section_start:1792221527:prepare_executor
+2026-10-17T07:18:47.364840Z 00O+Preparing the "kubernetes" executor
+2026-10-17T07:18:47.364894Z 00O Using Kubernetes namespace: ihv-cenic
+2026-10-17T07:18:47.365131Z 00O Using Kubernetes executor with image gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/alpine-k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3 ...
+2026-10-17T07:18:47.365134Z 00O Using attach strategy to execute scripts...
+2026-10-17T07:18:47.365143Z 00O Using effective pull policy of [] for container build
+2026-10-17T07:18:47.365146Z 00O Using effective pull policy of [] for container helper
+2026-10-17T07:18:47.365148Z 00O Using effective pull policy of [] for container init-permissions
+2026-10-17T07:18:48.005527Z 00O section_end:1792221528:prepare_executor
+2026-10-17T07:18:48.005771Z 00O+section_start:1792221528:prepare_script
+2026-10-17T07:18:48.005777Z 00O+Preparing environment
+2026-10-17T07:18:48.226455Z 00O Using FF_USE_POD_ACTIVE_DEADLINE_SECONDS, the Pod activeDeadlineSeconds will be set to the job timeout: 10m0s...
+2026-10-17T07:18:48.931953Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-0zwa6to1 to be running on the node nautilus-it-cpu09.fullerton.edu, status is Pending
+2026-10-17T07:18:48.931966Z 00E 	ContainersNotInitialized: "containers with incomplete status: [init-permissions]"
+2026-10-17T07:18:48.931968Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T07:18:48.931970Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T07:18:51.998573Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-0zwa6to1 to be running on the node nautilus-it-cpu09.fullerton.edu, status is Pending
+2026-10-17T07:18:51.998585Z 00E 	ContainersNotInitialized: "containers with incomplete status: [init-permissions]"
+2026-10-17T07:18:51.998588Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T07:18:51.998589Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T07:18:55.064369Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-0zwa6to1 to be running on the node nautilus-it-cpu09.fullerton.edu, status is Pending
+2026-10-17T07:18:55.064383Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T07:18:55.064385Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T07:18:58.165990Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-0zwa6to1 to be running on the node nautilus-it-cpu09.fullerton.edu, status is Pending
+2026-10-17T07:18:58.166003Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T07:18:58.166005Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T07:19:01.231079Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-0zwa6to1 to be running on the node nautilus-it-cpu09.fullerton.edu, status is Pending
+2026-10-17T07:19:01.231091Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T07:19:01.231094Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T07:19:04.297570Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-0zwa6to1 to be running on the node nautilus-it-cpu09.fullerton.edu, status is Pending
+2026-10-17T07:19:04.297584Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T07:19:04.297586Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T07:19:07.362747Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-0zwa6to1 to be running on the node nautilus-it-cpu09.fullerton.edu, status is Pending
+2026-10-17T07:19:07.362760Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T07:19:07.362762Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T07:19:13.247741Z 01O Running on runner-qbbmo3vs--project-6066-concurrent-0-0zwa6to1 via ihv-image-runner-gitlab-runner-85bffd4bdc-2cr2w...
+2026-10-17T07:19:13.247755Z 01O 
+2026-10-17T07:19:13.247789Z 00O section_end:1792221553:prepare_script
+2026-10-17T07:19:13.248202Z 00O+section_start:1792221553:get_sources
+2026-10-17T07:19:13.248207Z 00O+Getting source from Git repository
+2026-10-17T07:19:15.750765Z 01O Gitaly correlation ID: 01M54BMD81ZZ91HXWCD79N56NZ
+2026-10-17T07:19:15.750779Z 01O Fetching changes with git depth set to 20...
+2026-10-17T07:19:15.750784Z 01O Initialized empty Git repository in /builds/ihv-cenic1/ihv/.git/
+2026-10-17T07:19:15.750788Z 01O Created fresh repository.
+2026-10-17T07:20:54.851843Z 01O Checking out 199b54cf as detached HEAD (ref is ci/pipeline-lifecycle-20261017)...
+2026-10-17T07:21:18.545977Z 01O 
+2026-10-17T07:21:18.545997Z 01O Skipping Git submodules setup
+2026-10-17T07:21:18.546001Z 01O 
+2026-10-17T07:21:18.546057Z 00O section_end:1792221678:get_sources
+2026-10-17T07:21:18.546842Z 00O+section_start:1792221678:step_script
+2026-10-17T07:21:18.546851Z 00O+Executing "step_script" stage of the job script
+2026-10-17T07:21:20.047900Z 01O $ source splat/scripts/kubectl_runtime.sh
+2026-10-17T07:21:20.047914Z 01O $ ensure_kubectl_incluster_config
+2026-10-17T07:21:20.548437Z 01O $ test -r /var/run/secrets/kubernetes.io/serviceaccount/token
+2026-10-17T07:21:20.548449Z 01O $ test "$(kubectl auth whoami -o jsonpath='{.status.userInfo.username}')" = "system:serviceaccount:${K8S_NAMESPACE}:ihv-image-builder"
+2026-10-17T07:21:21.049021Z 01O $ kubectl -n "$K8S_NAMESPACE" auth can-i create jobs
+2026-10-17T07:21:21.771644Z 01O yes
+2026-10-17T07:21:21.771669Z 01O $ python3 -m dev.image_push_pipeline --image "$REVIEW_IMAGE" --publish --report "image-review/$REVIEW_IMAGE.json"
+2026-10-17T07:21:22.050444Z 01O Build context: /tmp/tmp06trz3ik/context.tgz
+2026-10-17T07:21:48.582626Z 01O upload: ../../../tmp/tmp.FfAphN/ihv-operations-context.tgz to s3://ihv-cenic/buildctx/ihv-operations-inputs-0b3b986a5dccaabf233bb0e4d23cc282115e2d4022d3b75db05022f5bfcea69f.tgz
+2026-10-17T07:21:48.582640Z 01O Uploaded /tmp/tmp.FfAphN/ihv-operations-context.tgz to s3://ihv-cenic/buildctx/ihv-operations-inputs-0b3b986a5dccaabf233bb0e4d23cc282115e2d4022d3b75db05022f5bfcea69f.tgz
+2026-10-17T07:21:49.583815Z 01O job.batch/ihv-review-6066-186970 created
+2026-10-17T07:22:19.128900Z 00O section_end:1792221739:step_script
+2026-10-17T07:22:19.128917Z 00O+WARNING: step_script could not run to completion because the timeout was exceeded. For more control over job and script timeouts see: https://docs.gitlab.com/ci/runners/configure_runners/#set-script-and-after_script-timeouts
+2026-10-17T07:22:19.129234Z 00O section_start:1792221739:after_script
+2026-10-17T07:22:19.129239Z 00O+Running after_script
+2026-10-17T07:22:19.619451Z 01O Terminated                 python3 -m dev.image_push_pipeline --image "$REVIEW_IMAGE" --publish --report "image-review/$REVIEW_IMAGE.json"
+2026-10-17T07:22:19.619466Z 01O 
+2026-10-17T07:22:20.620582Z 01O Running after script...
+2026-10-17T07:22:20.620598Z 01O $ source splat/scripts/kubectl_runtime.sh
+2026-10-17T07:22:20.620607Z 01O $ ensure_kubectl_incluster_config
+2026-10-17T07:22:21.120867Z 01O $ python3 -m dev.image_push_pipeline --reconcile --report "image-review/$REVIEW_IMAGE.json"
+2026-10-17T07:22:27.127780Z 01O Job did not complete: ihv-review-6066-186970
+2026-10-17T07:22:28.139609Z 01O Name:                        ihv-review-6066-186970
+2026-10-17T07:22:28.139624Z 01O Namespace:                   ihv-cenic
+2026-10-17T07:22:28.139628Z 01O Selector:                    batch.kubernetes.io/controller-uid=8848e256-a5d7-4130-9591-c7f332e9d3e4
+2026-10-17T07:22:28.139632Z 01O Labels:                      batch.kubernetes.io/controller-uid=8848e256-a5d7-4130-9591-c7f332e9d3e4
+2026-10-17T07:22:28.139635Z 01O                              batch.kubernetes.io/job-name=ihv-review-6066-186970
+2026-10-17T07:22:28.139637Z 01O                              controller-uid=8848e256-a5d7-4130-9591-c7f332e9d3e4
+2026-10-17T07:22:28.139641Z 01O                              job-name=ihv-review-6066-186970
+2026-10-17T07:22:28.139643Z 01O Annotations:                 nrp.ai/username: system:serviceaccount:ihv-cenic:ihv-image-builder
+2026-10-17T07:22:28.139646Z 01O Parallelism:                 1
+2026-10-17T07:22:28.139649Z 01O Completions:                 1
+2026-10-17T07:22:28.139650Z 01O Completion Mode:             NonIndexed
+2026-10-17T07:22:28.139652Z 01O Suspend:                     false
+2026-10-17T07:22:28.139655Z 01O Backoff Limit:               1
+2026-10-17T07:22:28.139656Z 01O TTL Seconds After Finished:  86400
+2026-10-17T07:22:28.139658Z 01O Start Time:                  Sat, 17 Oct 2026 07:21:49 +0000
+2026-10-17T07:22:28.139670Z 01O Active Deadline Seconds:     1s
+2026-10-17T07:22:28.139673Z 01O Pods Statuses:               0 Active (0 Ready) / 0 Succeeded / 1 Failed
+2026-10-17T07:22:28.139675Z 01O Pod Template:
+2026-10-17T07:22:28.139684Z 01O   Labels:  batch.kubernetes.io/controller-uid=8848e256-a5d7-4130-9591-c7f332e9d3e4
+2026-10-17T07:22:28.139686Z 01O            batch.kubernetes.io/job-name=ihv-review-6066-186970
+2026-10-17T07:22:28.139688Z 01O            controller-uid=8848e256-a5d7-4130-9591-c7f332e9d3e4
+2026-10-17T07:22:28.139693Z 01O            job-name=ihv-review-6066-186970
+2026-10-17T07:22:28.139694Z 01O   Init Containers:
+2026-10-17T07:22:28.139696Z 01O    fetch-context:
+2026-10-17T07:22:28.139699Z 01O     Image:      public.ecr.aws/aws-cli/aws-cli:2.36.25
+2026-10-17T07:22:28.139700Z 01O     Port:       <none>
+2026-10-17T07:22:28.139702Z 01O     Host Port:  <none>
+2026-10-17T07:22:28.139704Z 01O     Command:
+2026-10-17T07:22:28.139706Z 01O       sh
+2026-10-17T07:22:28.139707Z 01O       -c
+2026-10-17T07:22:28.139713Z 01O     Args:
+2026-10-17T07:22:28.139715Z 01O       set -eu
+2026-10-17T07:22:28.139717Z 01O       if [ -z "${S3_CONTEXT_BUCKET}" ] || [ -z "${S3_CONTEXT_KEY}" ]; then
+2026-10-17T07:22:28.139720Z 01O         echo "No S3 build context configured; skipping"
+2026-10-17T07:22:28.139723Z 01O         exit 0
+2026-10-17T07:22:28.139724Z 01O       fi
+2026-10-17T07:22:28.139729Z 01O       endpoint_args=""
+2026-10-17T07:22:28.139730Z 01O       if [ -n "${S3_ENDPOINT_URL:-}" ]; then
+2026-10-17T07:22:28.139733Z 01O         endpoint_args="--endpoint-url ${S3_ENDPOINT_URL}"
+2026-10-17T07:22:28.139781Z 01O       fi
+2026-10-17T07:22:28.139783Z 01O       aws ${endpoint_args} s3 cp "s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}" /src/context.tgz
+2026-10-17T07:22:28.139785Z 01O       
+2026-10-17T07:22:28.139787Z 01O     Limits:
+2026-10-17T07:22:28.139791Z 01O       cpu:     200m
+2026-10-17T07:22:28.139792Z 01O       memory:  2Gi
+2026-10-17T07:22:28.139794Z 01O     Requests:
+2026-10-17T07:22:28.139796Z 01O       cpu:     200m
+2026-10-17T07:22:28.139798Z 01O       memory:  2Gi
+2026-10-17T07:22:28.139799Z 01O     Environment:
+2026-10-17T07:22:28.139803Z 01O       S3_ENDPOINT_URL:            <set to the key 'S3_ENDPOINT_URL' in secret 's3-credentials'>        Optional: false
+2026-10-17T07:22:28.139804Z 01O       AWS_ACCESS_KEY_ID:          <set to the key 'AWS_ACCESS_KEY_ID' in secret 's3-credentials'>      Optional: false
+2026-10-17T07:22:28.139806Z 01O       AWS_SECRET_ACCESS_KEY:      <set to the key 'AWS_SECRET_ACCESS_KEY' in secret 's3-credentials'>  Optional: false
+2026-10-17T07:22:28.139810Z 01O       AWS_EC2_METADATA_DISABLED:  true
+2026-10-17T07:22:28.139812Z 01O       S3_CONTEXT_BUCKET:          ihv-cenic
+2026-10-17T07:22:28.139815Z 01O       S3_CONTEXT_KEY:             buildctx/ihv-operations-inputs-0b3b986a5dccaabf233bb0e4d23cc282115e2d4022d3b75db05022f5bfcea69f.tgz
+2026-10-17T07:22:28.139818Z 01O       NVIDIA_VISIBLE_DEVICES:     none
+2026-10-17T07:22:28.139819Z 01O     Mounts:
+2026-10-17T07:22:28.139821Z 01O       /src from src (rw)
+2026-10-17T07:22:28.139823Z 01O    extract-context:
+2026-10-17T07:22:28.139825Z 01O     Image:      alpine:3.24
+2026-10-17T07:22:28.139826Z 01O     Port:       <none>
+2026-10-17T07:22:28.139829Z 01O     Host Port:  <none>
+2026-10-17T07:22:28.139830Z 01O     Command:
+2026-10-17T07:22:28.139832Z 01O       sh
+2026-10-17T07:22:28.139834Z 01O       -c
+2026-10-17T07:22:28.139835Z 01O     Args:
+2026-10-17T07:22:28.139837Z 01O       set -eu
+2026-10-17T07:22:28.139867Z 01O       if [ ! -f /src/context.tgz ]; then
+2026-10-17T07:22:28.139869Z 01O         echo "No S3 build context tarball present; skipping"
+2026-10-17T07:22:28.139871Z 01O         exit 0
+2026-10-17T07:22:28.139873Z 01O       fi
+2026-10-17T07:22:28.139875Z 01O       tar -xzf /src/context.tgz -C /src
+2026-10-17T07:22:28.139876Z 01O       
+2026-10-17T07:22:28.139879Z 01O     Limits:
+2026-10-17T07:22:28.139880Z 01O       cpu:     200m
+2026-10-17T07:22:28.139882Z 01O       memory:  4Gi
+2026-10-17T07:22:28.139885Z 01O     Requests:
+2026-10-17T07:22:28.139887Z 01O       cpu:     200m
+2026-10-17T07:22:28.139889Z 01O       memory:  4Gi
+2026-10-17T07:22:28.139892Z 01O     Environment:
+2026-10-17T07:22:28.139893Z 01O       NVIDIA_VISIBLE_DEVICES:  none
+2026-10-17T07:22:28.139895Z 01O     Mounts:
+2026-10-17T07:22:28.139897Z 01O       /src from src (rw)
+2026-10-17T07:22:28.139898Z 01O    git-clone:
+2026-10-17T07:22:28.139901Z 01O     Image:      alpine/git:2.54.0@sha256:a299a963fbe31628ab481ca42907bcf0691d004f86734c02638abdf513691d42
+2026-10-17T07:22:28.139903Z 01O     Port:       <none>
+2026-10-17T07:22:28.139905Z 01O     Host Port:  <none>
+2026-10-17T07:22:28.139907Z 01O     Command:
+2026-10-17T07:22:28.139909Z 01O       sh
+2026-10-17T07:22:28.140322Z 01O       -c
+2026-10-17T07:22:28.140328Z 01O     Args:
+2026-10-17T07:22:28.140330Z 01O       set -eu
+2026-10-17T07:22:28.140334Z 01O       if [ -z "${GIT_CLONE_URL}" ]; then
+2026-10-17T07:22:28.140336Z 01O         echo "No git clone URL configured; skipping"
+2026-10-17T07:22:28.140338Z 01O         exit 0
+2026-10-17T07:22:28.140341Z 01O       fi
+2026-10-17T07:22:28.140343Z 01O       if [ -n "${GIT_PASSWORD:-}" ] || [ -n "${GIT_USERNAME:-}" ]; then
+2026-10-17T07:22:28.140345Z 01O         askpass="/tmp/git-askpass.sh"
+2026-10-17T07:22:28.140351Z 01O         printf '%s\n' '#!/bin/sh' 'case "$1" in' '  Username*) echo "${GIT_USERNAME:-oauth2}" ;;' '  Password*) echo "${GIT_PASSWORD:-}" ;;' '  *) echo "" ;;' 'esac' > "${askpass}"
+2026-10-17T07:22:28.140355Z 01O         chmod 700 "${askpass}"
+2026-10-17T07:22:28.140358Z 01O         GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="${askpass}" git -c credential.helper= -c core.askpass="${askpass}" clone --depth 1 "${GIT_CLONE_URL}" /src
+2026-10-17T07:22:28.140377Z 01O         rm -f "${askpass}"
+2026-10-17T07:22:28.140378Z 01O       else
+2026-10-17T07:22:28.140380Z 01O         git clone --depth 1 "${GIT_CLONE_URL}" /src
+2026-10-17T07:22:28.140383Z 01O       fi
+2026-10-17T07:22:28.140384Z 01O       if [ -n "${GIT_CLONE_REF:-}" ]; then
+2026-10-17T07:22:28.140386Z 01O         cd /src
+2026-10-17T07:22:28.140391Z 01O         git fetch --depth 1 origin "${GIT_CLONE_REF}" || true
+2026-10-17T07:22:28.140392Z 01O         git checkout "${GIT_CLONE_REF}" || true
+2026-10-17T07:22:28.140395Z 01O       fi
+2026-10-17T07:22:28.140396Z 01O       
+2026-10-17T07:22:28.140398Z 01O     Limits:
+2026-10-17T07:22:28.140400Z 01O       cpu:     200m
+2026-10-17T07:22:28.140401Z 01O       memory:  4Gi
+2026-10-17T07:22:28.140403Z 01O     Requests:
+2026-10-17T07:22:28.140405Z 01O       cpu:     200m
+2026-10-17T07:22:28.140406Z 01O       memory:  4Gi
+2026-10-17T07:22:28.140409Z 01O     Environment:
+2026-10-17T07:22:28.140412Z 01O       GIT_CLONE_URL:           
+2026-10-17T07:22:28.140415Z 01O       GIT_CLONE_REF:           
+2026-10-17T07:22:28.140418Z 01O       NVIDIA_VISIBLE_DEVICES:  none
+2026-10-17T07:22:28.140421Z 01O     Mounts:
+2026-10-17T07:22:28.140423Z 01O       /src from src (rw)
+2026-10-17T07:22:28.140427Z 01O    prepare-image-tar:
+2026-10-17T07:22:28.140429Z 01O     Image:      alpine:3.24
+2026-10-17T07:22:28.140432Z 01O     Port:       <none>
+2026-10-17T07:22:28.140434Z 01O     Host Port:  <none>
+2026-10-17T07:22:28.140435Z 01O     Command:
+2026-10-17T07:22:28.140437Z 01O       sh
+2026-10-17T07:22:28.140439Z 01O       -c
+2026-10-17T07:22:28.140441Z 01O     Args:
+2026-10-17T07:22:28.140442Z 01O       set -eu
+2026-10-17T07:22:28.140446Z 01O       mkdir -p "$(dirname "/image-tar/ihv-review-6066-186970/image.tar")"
+2026-10-17T07:22:28.140447Z 01O       ln -sfn "/image-tar/ihv-review-6066-186970/image.tar" /src/image.tar
+2026-10-17T07:22:28.140449Z 01O       
+2026-10-17T07:22:28.140452Z 01O     Limits:
+2026-10-17T07:22:28.140453Z 01O       cpu:     100m
+2026-10-17T07:22:28.140455Z 01O       memory:  128Mi
+2026-10-17T07:22:28.140457Z 01O     Requests:
+2026-10-17T07:22:28.140458Z 01O       cpu:     100m
+2026-10-17T07:22:28.140460Z 01O       memory:  128Mi
+2026-10-17T07:22:28.140462Z 01O     Environment:
+2026-10-17T07:22:28.140463Z 01O       NVIDIA_VISIBLE_DEVICES:  none
+2026-10-17T07:22:28.140465Z 01O     Mounts:
+2026-10-17T07:22:28.140468Z 01O       /image-tar from image-tar (rw)
+2026-10-17T07:22:28.140469Z 01O       /src from src (rw)
+2026-10-17T07:22:28.140470Z 01O    kaniko-build:
+2026-10-17T07:22:28.140473Z 01O     Image:      gcr.io/kaniko-project/executor:v1.24.0-slim
+2026-10-17T07:22:28.140474Z 01O     Port:       <none>
+2026-10-17T07:22:28.140476Z 01O     Host Port:  <none>
+2026-10-17T07:22:28.140478Z 01O     Args:
+2026-10-17T07:22:28.140479Z 01O       --dockerfile=/workspace/k8s/images/Dockerfile.operations
+2026-10-17T07:22:28.140481Z 01O       --context=/workspace
+2026-10-17T07:22:28.140485Z 01O       --destination=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations:inputs-0b3b986a5dccaabf233bb0e4d23cc282115e2d4022d3b75db05022f5bfcea69f
+2026-10-17T07:22:28.140487Z 01O       --tarPath=/workspace/image.tar
+2026-10-17T07:22:28.140489Z 01O       --no-push
+2026-10-17T07:22:28.140494Z 01O       --registry-mirror=mirror.gcr.io
+2026-10-17T07:22:28.140495Z 01O       --image-download-retry=3
+2026-10-17T07:22:28.140496Z 01O       --snapshot-mode=redo
+2026-10-17T07:22:28.140499Z 01O       --use-new-run
+2026-10-17T07:22:28.140501Z 01O       --reproducible
+2026-10-17T07:22:28.140503Z 01O       --verbosity=info
+2026-10-17T07:22:28.140525Z 01O     Limits:
+2026-10-17T07:22:28.140531Z 01O       cpu:     4
+2026-10-17T07:22:28.140535Z 01O       memory:  48Gi
+2026-10-17T07:22:28.140540Z 01O     Requests:
+2026-10-17T07:22:28.140541Z 01O       cpu:        4
+2026-10-17T07:22:28.140928Z 01O       memory:     48Gi
+2026-10-17T07:22:28.140930Z 01O     Environment:  <none>
+2026-10-17T07:22:28.140932Z 01O     Mounts:
+2026-10-17T07:22:28.140946Z 01O       /image-tar from image-tar (rw)
+2026-10-17T07:22:28.140948Z 01O       /kaniko/.docker from docker-config (rw)
+2026-10-17T07:22:28.140952Z 01O       /workspace from src (rw)
+2026-10-17T07:22:28.140954Z 01O   Containers:
+2026-10-17T07:22:28.140957Z 01O    image-publish:
+2026-10-17T07:22:28.140965Z 01O     Image:      gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:dc76ab8fc0fce33431476a1b431e1456f6b153758f50ae019a61fa91659a8707
+2026-10-17T07:22:28.140967Z 01O     Port:       <none>
+2026-10-17T07:22:28.140971Z 01O     Host Port:  <none>
+2026-10-17T07:22:28.140975Z 01O     Command:
+2026-10-17T07:22:28.140977Z 01O       /usr/local/bin/publish-image-archive
+2026-10-17T07:22:28.140980Z 01O     Limits:
+2026-10-17T07:22:28.140983Z 01O       cpu:     2
+2026-10-17T07:22:28.140985Z 01O       memory:  4Gi
+2026-10-17T07:22:28.140988Z 01O     Requests:
+2026-10-17T07:22:28.140991Z 01O       cpu:     2
+2026-10-17T07:22:28.140993Z 01O       memory:  4Gi
+2026-10-17T07:22:28.140995Z 01O     Environment:
+2026-10-17T07:22:28.141000Z 01O       IMAGE_ARCHIVE_PATH:             /workspace/image.tar
+2026-10-17T07:22:28.141002Z 01O       IMAGE_ARCHIVE_REFERENCE:        gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations:inputs-0b3b986a5dccaabf233bb0e4d23cc282115e2d4022d3b75db05022f5bfcea69f
+2026-10-17T07:22:28.141006Z 01O       DESTINATION_IMAGE:              gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations:inputs-0b3b986a5dccaabf233bb0e4d23cc282115e2d4022d3b75db05022f5bfcea69f
+2026-10-17T07:22:28.141011Z 01O       REGISTRY_AUTH_FILE:             /kaniko/.docker/config.json
+2026-10-17T07:22:28.141013Z 01O       IMAGE_PUBLISH_ATTEMPT_TIMEOUT:  2h
+2026-10-17T07:22:28.141016Z 01O       IMAGE_PUBLISH_PARALLEL_COPIES:  1
+2026-10-17T07:22:28.141020Z 01O     Mounts:
+2026-10-17T07:22:28.141022Z 01O       /image-tar from image-tar (rw)
+2026-10-17T07:22:28.141025Z 01O       /kaniko/.docker from docker-config (rw)
+2026-10-17T07:22:28.141029Z 01O       /workspace from src (rw)
+2026-10-17T07:22:28.141031Z 01O   Volumes:
+2026-10-17T07:22:28.141033Z 01O    docker-config:
+2026-10-17T07:22:28.141039Z 01O     Type:        Secret (a volume populated by a Secret)
+2026-10-17T07:22:28.141042Z 01O     SecretName:  gitlab-registry-push
+2026-10-17T07:22:28.141044Z 01O     Optional:    false
+2026-10-17T07:22:28.141049Z 01O    src:
+2026-10-17T07:22:28.141050Z 01O     Type:       EmptyDir (a temporary directory that shares a pod's lifetime)
+2026-10-17T07:22:28.141053Z 01O     Medium:     
+2026-10-17T07:22:28.141057Z 01O     SizeLimit:  <unset>
+2026-10-17T07:22:28.141059Z 01O    image-tar:
+2026-10-17T07:22:28.141063Z 01O     Type:          EmptyDir (a temporary directory that shares a pod's lifetime)
+2026-10-17T07:22:28.141066Z 01O     Medium:        
+2026-10-17T07:22:28.141069Z 01O     SizeLimit:     <unset>
+2026-10-17T07:22:28.141073Z 01O   Node-Selectors:  <none>
+2026-10-17T07:22:28.141074Z 01O   Tolerations:     <none>
+2026-10-17T07:22:28.141077Z 01O Events:
+2026-10-17T07:22:28.141081Z 01O   Type     Reason            Age   From            Message
+2026-10-17T07:22:28.141083Z 01O   ----     ------            ----  ----            -------
+2026-10-17T07:22:28.141086Z 01O   Normal   SuccessfulCreate  38s   job-controller  Created pod: ihv-review-6066-186970-xb948
+2026-10-17T07:22:28.141091Z 01O   Normal   SuccessfulDelete  4s    job-controller  Deleted pod: ihv-review-6066-186970-xb948
+2026-10-17T07:22:28.141093Z 01O   Warning  DeadlineExceeded  1s    job-controller  Job was active longer than specified deadline
+2026-10-17T07:22:28.630017Z 01O 
+2026-10-17T07:22:28.630082Z 00O section_end:1792221748:after_script
+2026-10-17T07:22:28.630098Z 01O No resources found in ihv-cenic namespace.
+2026-10-17T07:22:28.630577Z 00O+section_start:1792221748:upload_artifacts_on_failure
+2026-10-17T07:22:28.630583Z 00O+Uploading artifacts for failed job
+2026-10-17T07:22:31.145287Z 01O Uploading artifacts...
+2026-10-17T07:22:32.146626Z 01O image-review/: found 3 matching artifact files and directories 
+2026-10-17T07:22:34.149132Z 01O Uploading artifacts as "archive" to coordinator... 201 Created  correlation_id=01M54BVBBX52GKX8Q083190RBH id=186970 status=201 token=[REDACTED]
+2026-10-17T07:22:34.149148Z 01O 
+2026-10-17T07:22:34.149202Z 00O section_end:1792221754:upload_artifacts_on_failure
+2026-10-17T07:22:34.149306Z 00O+section_start:1792221754:cleanup_file_variables
+2026-10-17T07:22:34.149311Z 00O+Cleaning up project directory and file based variables
+2026-10-17T07:22:35.150292Z 01O Persisted failure logs to s3://ihv-cenic/_logs/job/ihv-cenic/ihv-review-6066-186970/20261017T072230Z/
+2026-10-17T07:22:35.744850Z 01O 
+2026-10-17T07:22:35.744893Z 00O section_end:1792221755:cleanup_file_variables
+2026-10-17T07:22:35.949054Z 00O ERROR: Job failed: script timeout: context deadline exceeded

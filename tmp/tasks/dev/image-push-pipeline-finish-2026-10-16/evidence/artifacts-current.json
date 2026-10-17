@@ -1,0 +1,140 @@
+{
+  "cancel_sha": {
+    "pipeline": {
+      "id": 89455,
+      "sha": "026c1d46873114a0b898af749881ed0d23cee2bc",
+      "ref": "ci/pipeline-lifecycle-20261017",
+      "source": "push",
+      "status": "canceled",
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/pipelines/89455",
+      "jobs": [
+        {
+          "id": 186968,
+          "name": "qualify-lifecycle",
+          "status": "canceled",
+          "failure_reason": null,
+          "duration": 214.118005,
+          "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/186968",
+          "artifacts_file": {
+            "filename": "artifacts.zip",
+            "size": 1221
+          },
+          "runner_id": 2458
+        }
+      ]
+    },
+    "operations.json": {
+      "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations:inputs-0b3b986a5dccaabf233bb0e4d23cc282115e2d4022d3b75db05022f5bfcea69f",
+      "inputs_sha256": "0b3b986a5dccaabf233bb0e4d23cc282115e2d4022d3b75db05022f5bfcea69f",
+      "status": "pending",
+      "commit": "026c1d46873114a0b898af749881ed0d23cee2bc",
+      "native_job": {
+        "project_id": "6066",
+        "ci_job_id": "186968",
+        "namespace": "ihv-cenic",
+        "name": "ihv-review-6066-186968"
+      },
+      "native_job_uid": "6f77b7bc-9adb-41a4-b966-d779b76d4a48",
+      "native_job_status": {
+        "conditions": [
+          {
+            "lastProbeTime": "2026-10-17T07:15:42Z",
+            "lastTransitionTime": "2026-10-17T07:15:42Z",
+            "message": "Job was active longer than specified deadline",
+            "reason": "DeadlineExceeded",
+            "status": "True",
+            "type": "FailureTarget"
+          },
+          {
+            "lastProbeTime": "2026-10-17T07:15:46Z",
+            "lastTransitionTime": "2026-10-17T07:15:46Z",
+            "message": "Job was active longer than specified deadline",
+            "reason": "DeadlineExceeded",
+            "status": "True",
+            "type": "Failed"
+          }
+        ],
+        "failed": 1,
+        "ready": 0,
+        "startTime": "2026-10-17T07:14:35Z",
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "native_log": "operations.native.log",
+      "native_active_pods": [],
+      "native_job_state": "terminal"
+    },
+    "operations.native.log": {
+      "bytes": 44
+    }
+  },
+  "timeout_sha": {
+    "pipeline": {
+      "id": 89456,
+      "sha": "199b54cf893bff38f181b2aaacf73b65c8f4475f",
+      "ref": "ci/pipeline-lifecycle-20261017",
+      "source": "push",
+      "status": "failed",
+      "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/pipelines/89456",
+      "jobs": [
+        {
+          "id": 186970,
+          "name": "qualify-lifecycle",
+          "status": "failed",
+          "failure_reason": "job_execution_timeout",
+          "duration": 231.675338,
+          "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/186970",
+          "artifacts_file": {
+            "filename": "artifacts.zip",
+            "size": 1222
+          },
+          "runner_id": 2458
+        }
+      ]
+    },
+    "operations.json": {
+      "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations:inputs-0b3b986a5dccaabf233bb0e4d23cc282115e2d4022d3b75db05022f5bfcea69f",
+      "inputs_sha256": "0b3b986a5dccaabf233bb0e4d23cc282115e2d4022d3b75db05022f5bfcea69f",
+      "status": "pending",
+      "commit": "199b54cf893bff38f181b2aaacf73b65c8f4475f",
+      "native_job": {
+        "project_id": "6066",
+        "ci_job_id": "186970",
+        "namespace": "ihv-cenic",
+        "name": "ihv-review-6066-186970"
+      },
+      "native_job_uid": "8848e256-a5d7-4130-9591-c7f332e9d3e4",
+      "native_job_status": {
+        "conditions": [
+          {
+            "lastProbeTime": "2026-10-17T07:22:23Z",
+            "lastTransitionTime": "2026-10-17T07:22:23Z",
+            "message": "Job was active longer than specified deadline",
+            "reason": "DeadlineExceeded",
+            "status": "True",
+            "type": "FailureTarget"
+          },
+          {
+            "lastProbeTime": "2026-10-17T07:22:26Z",
+            "lastTransitionTime": "2026-10-17T07:22:26Z",
+            "message": "Job was active longer than specified deadline",
+            "reason": "DeadlineExceeded",
+            "status": "True",
+            "type": "Failed"
+          }
+        ],
+        "failed": 1,
+        "ready": 0,
+        "startTime": "2026-10-17T07:21:49Z",
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "native_log": "operations.native.log",
+      "native_active_pods": [],
+      "native_job_state": "terminal"
+    },
+    "operations.native.log": {
+      "bytes": 44
+    }
+  }
+}

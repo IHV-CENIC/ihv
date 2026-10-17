@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import re
 import subprocess
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 
+import pytest
 import yaml
 
 from shell_script_test_support import write_executable
@@ -104,8 +106,10 @@ def test_manual_failure_log_inspection_reuses_the_shared_credential_owner() -> N
     assert "_b64dec()" not in source
 
 
+@pytest.mark.parametrize("busybox_flags", [False, True])
 def test_shared_credential_owner_maps_the_secret_endpoint_to_the_log_setting(
     tmp_path: Path,
+    busybox_flags: bool,
 ) -> None:
     """Load the Secret endpoint into the failure-log namespace, not the generic one."""
 
@@ -120,6 +124,15 @@ def test_shared_credential_owner_maps_the_secret_endpoint_to_the_log_setting(
         "  *S3_ENDPOINT_URL*) printf 'aHR0cHM6Ly9sb2dzLmV4YW1wbGUudGVzdA==' ;;\n"
         "esac\n",
     )
+    if busybox_flags:
+        write_executable(
+            fake_bin / "base64",
+            f"#!{sys.executable}\n"
+            "import base64, sys\n"
+            "if sys.argv[1:] != ['-d']:\n"
+            "    raise SystemExit(2)\n"
+            "sys.stdout.buffer.write(base64.b64decode(sys.stdin.buffer.read()))\n",
+        )
     credentials = REPO_ROOT / "k8s/failure_log_k8s_credentials.sh"
     env = {"PATH": f"{fake_bin}:/usr/bin:/bin"}
 
