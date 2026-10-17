@@ -26,5 +26,8 @@
   },
   "cancel_job_id": 186968,
   "cancel_requested": true,
-  "timeout_sha": "199b54cf893bff38f181b2aaacf73b65c8f4475f"
+  "timeout_sha": "199b54cf893bff38f181b2aaacf73b65c8f4475f",
+  "activation_sha": "b325031b7ed4737510fdad1b853e36600bc0a91e",
+  "reuse_sha": "9cfe48007a0098897fa8d9ebada69cb550bf6fad",
+  "closeout_sha": "9fc0920abf419fcfce140a3e1c9ec15669b3b50d"
 }

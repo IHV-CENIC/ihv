@@ -1,0 +1,10 @@
+{
+  "pipeline_id": 89461,
+  "commit": "9fc0920abf419fcfce140a3e1c9ec15669b3b50d",
+  "status": "success",
+  "receipt_status": "reused",
+  "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:104aa23ee93abd514f5c092babc2bf7e68280039989ae118de1645b1ba74d707",
+  "native_job_created": false,
+  "source_matches_review": true,
+  "application_images_deployed": false
+}

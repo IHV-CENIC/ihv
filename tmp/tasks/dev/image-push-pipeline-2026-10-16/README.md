@@ -5,7 +5,8 @@
 The implementation passes focused checks. GitLab accepts the pipeline syntax without warnings.
 Project runner 2458 is installed, healthy, and enabled in `ihv-cenic`. Both service accounts
 pass all 26 direct API permission checks. Controlled publication, artifact retrieval, and
-cross-push reuse pass. Keep the priority TODO open until the remaining pipeline checks pass.
+cross-push reuse pass. The default-branch publication, reuse, cancellation, and timeout checks
+also pass. See the [completion record](../image-push-pipeline-finish-2026-10-16/README.md).
 
 ## Scope and design
 
@@ -71,7 +72,7 @@ retain their UIDs and specs. The old `gitlab` service account remains absent.
   skips, and 148 Dagster test passes. See the [final log](evidence/make-all-final.log.gz).
 - Standards and Intent reviews have no remaining current-slice blockers. The architecture,
   stale runner-status wording, and namespace trust-boundary findings are resolved. Installation
-  is complete. Live pipeline qualification remains open.
+  is complete. The later completion record closes live pipeline qualification.
 - The aggregate formatter reflows one existing Dragino OTA record without changing its facts.
 - The first native smoke attempt rejects the unsupported upload mode `job` before creating a
   build. The successful smoke uses the AWS CLI upload path. CI now selects that supported
@@ -93,12 +94,11 @@ retain their UIDs and specs. The old `gitlab` service account remains absent.
 - The default branch is already protected. The runner registration request is paused,
   project-locked, tagged, and limited to protected refs.
 
-## Remaining acceptance
+## Final acceptance
 
-Publish the reviewed CI configuration on the default branch separately from unrelated local
-commits and staged work. Qualify its default-branch push and an unchanged-input push that
-reuses the tag. Preserve deployed service images throughout those checks. Qualify cancellation
-and timeout handling before retrying a native Job.
+Protected default-branch publication and unchanged-image reuse pass. Cancellation and timeout
+checks leave their original native Jobs terminal, with no active owned Pods. The completion
+record retains the final review, repository gate, receipts, and application preservation checks.
 
 ## Agent option
 

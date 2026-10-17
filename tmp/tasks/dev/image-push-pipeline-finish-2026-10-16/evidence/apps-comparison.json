@@ -10,14 +10,14 @@
   "changes": {
     "ihv-cenic": {},
     "nrp-thingsboard": {
-      "StatefulSet/thingsboard-timescaledb-pacific": {
+      "StatefulSet/thingsboard-timescaledb-east": {
         "before": {
-          "uid": "04669d1f-c1bb-43b6-85a0-95ea9e70e99e",
-          "spec_sha256": "68926f8611efd211690b9b984795ace3cf5e7b846cc800e5f52d92879f45df83"
+          "uid": "26ed79a3-cc8e-4052-9753-692cdc570e06",
+          "spec_sha256": "09de739554d6aa978c05e67c9c64df9c73d6a41e741c92207ccae6a173d13128"
         },
         "after": {
-          "uid": "2d0858d4-7918-4b81-bb32-1c0a55f06ca9",
-          "spec_sha256": "68926f8611efd211690b9b984795ace3cf5e7b846cc800e5f52d92879f45df83"
+          "uid": "c3a74871-1143-4bd3-8402-5f96b798877b",
+          "spec_sha256": "09de739554d6aa978c05e67c9c64df9c73d6a41e741c92207ccae6a173d13128"
         }
       },
       "StatefulSet/thingsboard-ts-handoff-930-west-return": {
@@ -26,18 +26,8 @@
           "spec_sha256": "9cca78760caf61e6897341f17a1f652dbfeb017d0fd56a59f105f25b12e30e42"
         },
         "after": {
-          "uid": "938d5b9a-c49f-4015-9de6-e84efc3edebf",
+          "uid": "23550f77-865e-4300-8262-cf93e90b8f33",
           "spec_sha256": "9cca78760caf61e6897341f17a1f652dbfeb017d0fd56a59f105f25b12e30e42"
-        }
-      },
-      "StatefulSet/thingsboard-ts-handoff-916-east": {
-        "before": {
-          "uid": "a173f5c0-b720-4522-95c3-54594f4826d3",
-          "spec_sha256": "8c8cb25b35d69179958e4e238040426f27920a1aaa458b35709c723554beb2f8"
-        },
-        "after": {
-          "uid": "c026ff21-8848-4870-8127-6733fbe94077",
-          "spec_sha256": "8c8cb25b35d69179958e4e238040426f27920a1aaa458b35709c723554beb2f8"
         }
       },
       "StatefulSet/thingsboard-ts-handoff-916-west": {
@@ -46,18 +36,18 @@
           "spec_sha256": "6992c6bdbd9cdd2fdda9deb9f601ef0288528e0e6c4b78857af81432f16af44b"
         },
         "after": {
-          "uid": "71e59830-869e-466b-ab08-ed2ca114903e",
+          "uid": "896df6ca-13a1-4d41-aa44-5f00c5294a6b",
           "spec_sha256": "6992c6bdbd9cdd2fdda9deb9f601ef0288528e0e6c4b78857af81432f16af44b"
         }
       },
-      "StatefulSet/thingsboard-timescaledb-east": {
+      "StatefulSet/thingsboard-ts-handoff-916-east": {
         "before": {
-          "uid": "26ed79a3-cc8e-4052-9753-692cdc570e06",
-          "spec_sha256": "09de739554d6aa978c05e67c9c64df9c73d6a41e741c92207ccae6a173d13128"
+          "uid": "a173f5c0-b720-4522-95c3-54594f4826d3",
+          "spec_sha256": "8c8cb25b35d69179958e4e238040426f27920a1aaa458b35709c723554beb2f8"
         },
         "after": {
-          "uid": "ba429bfa-aef4-4e27-8267-1efd358ce602",
-          "spec_sha256": "09de739554d6aa978c05e67c9c64df9c73d6a41e741c92207ccae6a173d13128"
+          "uid": "c23b5dce-f4ae-4ec8-b4fb-6eae1f791bb1",
+          "spec_sha256": "8c8cb25b35d69179958e4e238040426f27920a1aaa458b35709c723554beb2f8"
         }
       },
       "StatefulSet/thingsboard-timescaledb": {
@@ -66,8 +56,18 @@
           "spec_sha256": "2fa23e8eb92efd2b641b2f7d1d6b2e885fdd00cfb7fccb5f99b172c04fc1d2b7"
         },
         "after": {
-          "uid": "a806b78e-92ff-4b8e-a542-9586a26e924d",
+          "uid": "45eaa88d-46fb-4f73-b3ef-af2230c430d2",
           "spec_sha256": "2fa23e8eb92efd2b641b2f7d1d6b2e885fdd00cfb7fccb5f99b172c04fc1d2b7"
+        }
+      },
+      "StatefulSet/thingsboard-timescaledb-pacific": {
+        "before": {
+          "uid": "04669d1f-c1bb-43b6-85a0-95ea9e70e99e",
+          "spec_sha256": "68926f8611efd211690b9b984795ace3cf5e7b846cc800e5f52d92879f45df83"
+        },
+        "after": {
+          "uid": "05cf651a-c99b-4900-ab5f-5c679aa59606",
+          "spec_sha256": "68926f8611efd211690b9b984795ace3cf5e7b846cc800e5f52d92879f45df83"
         }
       }
     }

@@ -1,0 +1,68 @@
+2026-10-17T08:25:34.475507Z 00O Running with gitlab-runner 19.1.2 (f448231c)
+2026-10-17T08:25:34.475523Z 00O   on ihv-image-runner-gitlab-runner-85bffd4bdc-2cr2w qBbmO3vs-, system ID: r_r8pECgyIoZQ1
+2026-10-17T08:25:34.475550Z 00O section_start:1792225534:prepare_executor
+2026-10-17T08:25:34.475554Z 00O+Preparing the "kubernetes" executor
+2026-10-17T08:25:34.475590Z 00O Using Kubernetes namespace: ihv-cenic
+2026-10-17T08:25:34.475810Z 00O Using Kubernetes executor with image gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/alpine-k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3 ...
+2026-10-17T08:25:34.475812Z 00O Using attach strategy to execute scripts...
+2026-10-17T08:25:34.475820Z 00O Using effective pull policy of [] for container helper
+2026-10-17T08:25:34.475823Z 00O Using effective pull policy of [] for container init-permissions
+2026-10-17T08:25:34.475825Z 00O Using effective pull policy of [] for container build
+2026-10-17T08:25:35.013674Z 00O section_end:1792225535:prepare_executor
+2026-10-17T08:25:35.013882Z 00O+section_start:1792225535:prepare_script
+2026-10-17T08:25:35.013887Z 00O+Preparing environment
+2026-10-17T08:25:35.233731Z 00O Using FF_USE_POD_ACTIVE_DEADLINE_SECONDS, the Pod activeDeadlineSeconds will be set to the job timeout: 3h0m0s...
+2026-10-17T08:25:35.735833Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-q0aon17z to be running on the node usra-sti-02.uah.edu, status is Pending
+2026-10-17T08:25:35.735845Z 00E 	ContainersNotInitialized: "containers with incomplete status: [init-permissions]"
+2026-10-17T08:25:35.735847Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T08:25:35.735848Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T08:25:38.798513Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-q0aon17z to be running on the node usra-sti-02.uah.edu, status is Pending
+2026-10-17T08:25:38.798525Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T08:25:38.798527Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T08:25:45.200075Z 01O Running on runner-qbbmo3vs--project-6066-concurrent-0-q0aon17z via ihv-image-runner-gitlab-runner-85bffd4bdc-2cr2w...
+2026-10-17T08:25:45.200088Z 01O 
+2026-10-17T08:25:45.200122Z 00O section_end:1792225545:prepare_script
+2026-10-17T08:25:45.200446Z 00O+section_start:1792225545:get_sources
+2026-10-17T08:25:45.200450Z 00O+Getting source from Git repository
+2026-10-17T08:25:47.201996Z 01O Gitaly correlation ID: 01M54FEN64HZAX5F8ZQQBCZ2J2
+2026-10-17T08:25:47.702639Z 01O Fetching changes with git depth set to 20...
+2026-10-17T08:25:47.702653Z 01O Initialized empty Git repository in /builds/ihv-cenic1/ihv/.git/
+2026-10-17T08:25:47.702658Z 01O Created fresh repository.
+2026-10-17T08:26:26.700771Z 01O Checking out 9fc0920a as detached HEAD (ref is main)...
+2026-10-17T08:26:38.803705Z 01O 
+2026-10-17T08:26:38.803722Z 01O Skipping Git submodules setup
+2026-10-17T08:26:38.803726Z 01O 
+2026-10-17T08:26:38.803784Z 00O section_end:1792225598:get_sources
+2026-10-17T08:26:38.805663Z 00O+section_start:1792225598:step_script
+2026-10-17T08:26:38.805671Z 00O+Executing "step_script" stage of the job script
+2026-10-17T08:26:40.805495Z 01O $ source splat/scripts/kubectl_runtime.sh
+2026-10-17T08:26:40.805508Z 01O $ ensure_kubectl_incluster_config
+2026-10-17T08:26:41.306018Z 01O $ test -r /var/run/secrets/kubernetes.io/serviceaccount/token
+2026-10-17T08:26:41.306033Z 01O $ test "$(kubectl auth whoami -o jsonpath='{.status.userInfo.username}')" = "system:serviceaccount:${K8S_NAMESPACE}:ihv-image-builder"
+2026-10-17T08:26:41.306036Z 01O $ kubectl -n "$K8S_NAMESPACE" auth can-i create jobs
+2026-10-17T08:26:41.806655Z 01O yes
+2026-10-17T08:26:41.806675Z 01O $ python3 -m dev.image_push_pipeline --image "$REVIEW_IMAGE" --publish --report "image-review/$REVIEW_IMAGE.json"
+2026-10-17T08:26:42.307306Z 01O Build context: /tmp/tmps0k0pt3g/context.tgz
+2026-10-17T08:26:44.309821Z 01O {"image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations:inputs-757add0b443f77fe3d16efef262626344520ed96791ad81a4f2fd2c91e836b9a", "inputs_sha256": "757add0b443f77fe3d16efef262626344520ed96791ad81a4f2fd2c91e836b9a", "status": "reused", "commit": "9fc0920abf419fcfce140a3e1c9ec15669b3b50d", "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:104aa23ee93abd514f5c092babc2bf7e68280039989ae118de1645b1ba74d707"}
+2026-10-17T08:26:44.309837Z 01O 
+2026-10-17T08:26:44.309890Z 00O section_end:1792225604:step_script
+2026-10-17T08:26:44.310283Z 00O+section_start:1792225604:after_script
+2026-10-17T08:26:44.310290Z 00O+Running after_script
+2026-10-17T08:26:46.312491Z 01O Running after script...
+2026-10-17T08:26:46.312505Z 01O $ source splat/scripts/kubectl_runtime.sh
+2026-10-17T08:26:46.312510Z 01O $ ensure_kubectl_incluster_config
+2026-10-17T08:26:46.812252Z 01O $ python3 -m dev.image_push_pipeline --reconcile --report "image-review/$REVIEW_IMAGE.json"
+2026-10-17T08:26:46.812265Z 01O 
+2026-10-17T08:26:46.812317Z 00O section_end:1792225606:after_script
+2026-10-17T08:26:46.812740Z 00O+section_start:1792225606:upload_artifacts_on_success
+2026-10-17T08:26:46.812746Z 00O+Uploading artifacts for successful job
+2026-10-17T08:26:49.315302Z 01O Uploading artifacts...
+2026-10-17T08:26:49.815962Z 01O image-review/: found 2 matching artifact files and directories 
+2026-10-17T08:26:52.318859Z 01O Uploading artifacts as "archive" to coordinator... 201 Created  correlation_id=01M54FH23PTJVZDFSFVCNF8S4C id=186977 status=201 token=[REDACTED]
+2026-10-17T08:26:52.318874Z 01O 
+2026-10-17T08:26:52.318925Z 00O section_end:1792225612:upload_artifacts_on_success
+2026-10-17T08:26:52.319019Z 00O+section_start:1792225612:cleanup_file_variables
+2026-10-17T08:26:52.319024Z 00O+Cleaning up project directory and file based variables
+2026-10-17T08:26:54.321124Z 01O 
+2026-10-17T08:26:54.321172Z 00O section_end:1792225614:cleanup_file_variables
+2026-10-17T08:26:54.488052Z 00O Job succeeded

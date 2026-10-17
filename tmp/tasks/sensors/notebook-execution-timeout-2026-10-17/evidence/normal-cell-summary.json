@@ -1,0 +1,80 @@
+[
+  {
+    "cell": 0,
+    "elapsed_seconds": 2.479564,
+    "finished_seconds": 2.479564,
+    "process_cpu_seconds_total": 1.833417
+  },
+  {
+    "cell": 1,
+    "elapsed_seconds": 0.000436,
+    "finished_seconds": 2.48,
+    "process_cpu_seconds_total": 1.83375
+  },
+  {
+    "cell": 2,
+    "elapsed_seconds": 0.002526,
+    "finished_seconds": 2.482526,
+    "process_cpu_seconds_total": 1.835578
+  },
+  {
+    "cell": 3,
+    "elapsed_seconds": 2.27969,
+    "finished_seconds": 4.762217,
+    "process_cpu_seconds_total": 1.908453
+  },
+  {
+    "cell": 4,
+    "elapsed_seconds": 0.03724,
+    "finished_seconds": 4.799457,
+    "process_cpu_seconds_total": 1.94501
+  },
+  {
+    "cell": 5,
+    "elapsed_seconds": 0.343955,
+    "finished_seconds": 5.143412,
+    "process_cpu_seconds_total": 2.240067
+  },
+  {
+    "cell": 6,
+    "elapsed_seconds": 6.374548,
+    "finished_seconds": 11.517959,
+    "process_cpu_seconds_total": 5.814277
+  },
+  {
+    "cell": 7,
+    "elapsed_seconds": 0.687692,
+    "finished_seconds": 12.205651,
+    "process_cpu_seconds_total": 6.280358
+  },
+  {
+    "cell": 8,
+    "elapsed_seconds": 0.037127,
+    "finished_seconds": 12.242778,
+    "process_cpu_seconds_total": 6.307826
+  },
+  {
+    "cell": 9,
+    "elapsed_seconds": 0.615108,
+    "finished_seconds": 12.857886,
+    "process_cpu_seconds_total": 6.759745
+  },
+  {
+    "cell": 10,
+    "elapsed_seconds": 0.96745,
+    "finished_seconds": 13.825337,
+    "process_cpu_seconds_total": 7.318859
+  },
+  {
+    "cell": 11,
+    "elapsed_seconds": 1.608794,
+    "finished_seconds": 15.434131,
+    "process_cpu_seconds_total": 8.376309
+  },
+  {
+    "cell": 12,
+    "elapsed_seconds": 0.407456,
+    "finished_seconds": 15.841587,
+    "process_cpu_seconds_total": 8.674573
+  }
+]

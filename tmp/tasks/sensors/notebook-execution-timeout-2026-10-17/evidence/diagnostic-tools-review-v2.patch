@@ -1,0 +1,267 @@
+--- /dev/null
++++ scratch/run_probe.py
+@@ -0,0 +1,117 @@
++"""Run one bounded notebook timing probe and retain its synthetic-fixture artifacts."""
++
++import argparse
++from datetime import datetime, timezone
++import json
++import os
++from pathlib import Path
++import signal
++import subprocess
++import sys
++import tempfile
++from time import monotonic, sleep
++from uuid import uuid4
++
++
++def stop_owned_group(process, grace=2):
++    """Stop descendants even when the process-group leader has already exited."""
++
++    def exists():
++        try:
++            os.killpg(process.pid, 0)
++        except ProcessLookupError:
++            return False
++        return True
++
++    actions = []
++    for sig in (signal.SIGTERM, signal.SIGKILL):
++        try:
++            os.killpg(process.pid, sig)
++        except ProcessLookupError:
++            break
++        actions.append(sig.name)
++        deadline = monotonic() + grace
++        while monotonic() < deadline:
++            process.poll()
++            if not exists():
++                break
++            sleep(0.05)
++        if not exists():
++            break
++    process.wait(timeout=grace)
++    if exists():
++        raise RuntimeError("The owned process group remains after cleanup")
++    return actions
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--root", type=Path, required=True)
++    parser.add_argument("--evidence", type=Path, required=True)
++    options = parser.parse_args()
++    root = options.root.resolve()
++    evidence = options.evidence.resolve()
++    evidence.mkdir(exist_ok=True)
++    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8]
++    folder = Path(tempfile.mkdtemp(prefix="ihv-notebook-probe-"))
++    command = [
++        sys.executable,
++        "-m",
++        "pytest",
++        "-q",
++        "-W",
++        "error",
++        "-p",
++        "ihv_notebook_timing_probe",
++        "--basetemp=" + str(folder),
++        "--durations=3",
++        "tests/test_sensor_csv_analysis.py::test_notebook_runs_all_cells_and_writes_charts[True]",
++    ]
++    env = {
++        **os.environ,
++        "PYTHONPATH": str(Path(__file__).parent)
++        + os.pathsep
++        + os.environ.get("PYTHONPATH", ""),
++        "IHV_NB_DIAG_OUTPUT": str(evidence / (run_id + "-cells.json")),
++    }
++    record = {
++        "command": command,
++        "basetemp": str(folder),
++        "outer_limit_seconds": 90,
++        "access_note": "Run with the same normal access as the aggregate gate.",
++        "started_utc": datetime.now(timezone.utc).isoformat(),
++    }
++    started = monotonic()
++    with (evidence / (run_id + ".log")).open("w") as output:
++        process = subprocess.Popen(
++            command,
++            cwd=root,
++            env=env,
++            stdout=output,
++            stderr=subprocess.STDOUT,
++            start_new_session=True,
++        )
++        record["owned_process_group"] = process.pid
++        try:
++            record["exit_code"] = process.wait(timeout=90)
++        except subprocess.TimeoutExpired:
++            record["outer_timeout"] = True
++            record["exit_code"] = 124
++        finally:
++            record["cleanup_signals"] = stop_owned_group(process)
++    record["wall_seconds"] = round(monotonic() - started, 3)
++    (evidence / (run_id + "-run.json")).write_text(json.dumps(record, indent=2) + "\n")
++    print(
++        json.dumps(
++            {
++                "run_id": run_id,
++                "exit_code": record["exit_code"],
++                "wall_seconds": record["wall_seconds"],
++            }
++        )
++    )
++    raise SystemExit(record["exit_code"])
++
++
++if __name__ == "__main__":
++    main()
+--- /dev/null
++++ scratch/ihv_notebook_timing_probe.py
+@@ -0,0 +1,81 @@
++"""Time generated notebook cell boundaries without changing repository sources."""
++
++import hashlib
++import json
++import os
++from pathlib import Path
++import subprocess
++import time
++
++import pytest
++
++
++@pytest.fixture(autouse=True)
++def record_notebook_cells(monkeypatch):
++    original_run = subprocess.run
++
++    def run(arguments, *args, **kwargs):
++        if not (
++            isinstance(arguments, list)
++            and len(arguments) == 2
++            and str(arguments[1]).endswith("/execute.py")
++        ):
++            return original_run(arguments, *args, **kwargs)
++        script = Path(arguments[1])
++        source = script.read_text()
++        parts = source.split("# cell\n")
++        chunks = [
++            "import sys as _ihv_probe_sys, time as _ihv_probe_clock\n"
++            'print("[DEBUG-nb-20261017] program start", '
++            "_ihv_probe_clock.perf_counter(), _ihv_probe_clock.process_time(), "
++            "file=_ihv_probe_sys.stderr, flush=True)\n"
++        ]
++        for index, cell in enumerate(parts[1:]):
++            chunks.append("# cell\n" + cell)
++            if index == 0:
++                chunks.append("\nimport sys as _ihv_probe_sys, time as _ihv_probe_clock\n")
++            chunks.append(
++                f'\nprint("[DEBUG-nb-20261017] cell={index} done", '
++                "_ihv_probe_clock.perf_counter(), _ihv_probe_clock.process_time(), "
++                "file=_ihv_probe_sys.stderr, flush=True)\n"
++            )
++        instrumented = parts[0] + "".join(chunks)
++        script.with_name("execute.original.py").write_text(source)
++        script.write_text(instrumented)
++        record = {
++            "original_sha256": hashlib.sha256(source.encode()).hexdigest(),
++            "instrumented_sha256": hashlib.sha256(script.read_bytes()).hexdigest(),
++            "cell_count": len(parts) - 1,
++            "subprocess_timeout": kwargs.get("timeout"),
++            "script": str(script),
++            "selected_environment": {
++                name: kwargs.get("env", {}).get(name)
++                for name in ["MPLCONFIGDIR", "XDG_CACHE_HOME", "HOME", "MATPLOTLIBRC"]
++            },
++        }
++        assert record["original_sha256"] != record["instrumented_sha256"]
++        started = time.perf_counter()
++        record["started_monotonic"] = started
++        stderr = ""
++        try:
++            result = original_run(arguments, *args, **kwargs)
++            stderr = result.stderr
++            record["exit_code"] = result.returncode
++            return result
++        except subprocess.TimeoutExpired as error:
++            stderr = error.stderr or b""
++            record["timeout"] = True
++            raise
++        finally:
++            record["wall_seconds"] = time.perf_counter() - started
++            if isinstance(stderr, bytes):
++                stderr = stderr.decode(errors="replace")
++            record["stderr_tail"] = stderr.splitlines()[-8:]
++            record["cell_boundaries"] = [
++                line for line in stderr.splitlines() if "[DEBUG-nb-20261017]" in line
++            ]
++            Path(os.environ["IHV_NB_DIAG_OUTPUT"]).write_text(
++                json.dumps(record, indent=2) + "\n"
++            )
++
++    monkeypatch.setattr(subprocess, "run", run)
+--- /dev/null
++++ scratch/check_cleanup.py
+@@ -0,0 +1,60 @@
++import importlib.util
++import json
++import os
++from pathlib import Path
++import signal
++import subprocess
++import sys
++import tempfile
++import time
++
++spec = importlib.util.spec_from_file_location('probe', Path(__file__).with_name('run_probe.py'))
++module = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(module)
++
++
++def old_cleanup(process):
++    try:
++        os.killpg(process.pid, signal.SIGTERM)
++    except ProcessLookupError:
++        pass
++    try:
++        process.wait(timeout=2)
++    except subprocess.TimeoutExpired:
++        os.killpg(process.pid, signal.SIGKILL)
++        process.wait(timeout=2)
++
++
++def alive(pid):
++    try:
++        os.kill(pid, 0)
++    except ProcessLookupError:
++        return False
++    return True
++
++
++results = []
++with tempfile.TemporaryDirectory(prefix='ihv-owned-group-control-') as folder:
++    for label, cleanup in [('old', old_cleanup), ('fixed', module.stop_owned_group)]:
++        path = Path(folder) / label
++        child = 'import os,signal,time; from pathlib import Path; signal.signal(signal.SIGTERM, signal.SIG_IGN); Path(' + repr(str(path)) + ').write_text(str(os.getpid())); time.sleep(30)'
++        leader = 'import subprocess,sys; subprocess.Popen([sys.executable,"-c",' + repr(child) + '])'
++        process = subprocess.Popen([sys.executable, '-c', leader], start_new_session=True)
++        try:
++            process.wait(timeout=3)
++            deadline = time.monotonic() + 3
++            while not path.exists() and time.monotonic() < deadline:
++                time.sleep(.02)
++            pid = int(path.read_text())
++            started = time.monotonic()
++            signals = cleanup(process)
++            survivor = alive(pid)
++            results.append({'variant': label, 'leader_exited_before_cleanup': True, 'child_ignored_sigterm': True, 'descendant_survived': survivor, 'cleanup_seconds': round(time.monotonic()-started, 3), 'signals': signals})
++            assert survivor == (label == 'old'), results
++        finally:
++            try:
++                os.killpg(process.pid, signal.SIGKILL)
++            except ProcessLookupError:
++                pass
++            process.wait(timeout=2)
++print(json.dumps(results, indent=2))

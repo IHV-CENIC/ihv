@@ -1,0 +1,158 @@
+[
+  {
+    "cell": 0,
+    "first_lines": [
+      "# Standard-library tools handle paths, timestamps, settings, and JSON receipts.",
+      "from dataclasses import asdict",
+      "from datetime import datetime, timezone",
+      "from pathlib import Path",
+      "from uuid import uuid4"
+    ],
+    "characters": 1432,
+    "sha256": "e42f4846b762a44d8c0fc4b40101dfabb36f01915e2b793f3ca2a72523d4d86d"
+  },
+  {
+    "cell": 1,
+    "first_lines": [
+      "# The Hub sets this environment variable. A nonempty value becomes True.",
+      "IN_JUPYTERHUB = bool(os.environ.get(\"JUPYTERHUB_SERVICE_PREFIX\"))",
+      "# Expand ~ to your home folder and resolve the folder to an absolute path.",
+      "EXPORT_DIR = (",
+      "    Path(os.environ.get(\"IHV_SENSOR_EXPORT_DIR\", Path.home() / \"sensor-exports\"))"
+    ],
+    "characters": 989,
+    "sha256": "f0c2f071d8067af53c292a8ce32f73c8bc8396756a9015e9840aa889f36e52b4"
+  },
+  {
+    "cell": 2,
+    "first_lines": [
+      "CSV_FILE = \"\"  # EDIT THIS: copy a relative filename from 1a, or use an absolute path.",
+      "# Remove surrounding spaces. Use the environment choice only if CSV_FILE is empty.",
+      "csv_choice = CSV_FILE.strip() or os.environ.get(\"IHV_SENSOR_CSV\", \"\").strip()",
+      "if not csv_choice:",
+      "    if IN_JUPYTERHUB:"
+    ],
+    "characters": 2948,
+    "sha256": "704f41c91f8061c16234a05281fa793fb4e4bf584200bb3f5074428f56aae744"
+  },
+  {
+    "cell": 3,
+    "first_lines": [
+      "# Fail early if setup variables are missing in this kernel.",
+      "if any(name not in globals() for name in (\"CSV_PATH\", \"selection\", \"cache\", \"analysis\")):",
+      "    raise RuntimeError(",
+      "        \"Setup is missing in this kernel. Run the imports, CSV list, and configuration \"",
+      "        \"cells (2, 4, and 6), then rerun this inventory cell (8). Saved notebook \""
+    ],
+    "characters": 1489,
+    "sha256": "629b17cd45a160dc2591593180bc77740ba6593ab95de479f401b51250c17811"
+  },
+  {
+    "cell": 4,
+    "first_lines": [
+      "# Saved output is not kernel state. Check that inventory setup exists first.",
+      "if any(name not in globals() for name in (\"cache\", \"dataset\", \"analysis\", \"pl\")):",
+      "    raise RuntimeError(",
+      "        \"Setup and inventory are missing in this kernel. Run cells 2, 4, 6, and 8 \"",
+      "        \"in order (Run > Run All Above Cells), wait for the inventory completion \""
+    ],
+    "characters": 1298,
+    "sha256": "de83b4761be44abc18a760437e95409f6bd96b3ceb2e1a9c68923d5836697872"
+  },
+  {
+    "cell": 5,
+    "first_lines": [
+      "# Restore summary tables. The assignment unpacks four returned objects.",
+      "hourly, daily, daily_hours, metadata = cache.aggregate(",
+      "    observations, decoded_paths, selection, minimum_daily_hours=MINIMUM_DAILY_HOURS",
+      ")",
+      "# Report runs of at least two missing hourly bins for each series."
+    ],
+    "characters": 870,
+    "sha256": "a938fbf1a8b3a8786ce1274934608bf59cbbdb3a82decfe460acc87a64a09495"
+  },
+  {
+    "cell": 6,
+    "first_lines": [
+      "# Record each chart path for the final manifest.",
+      "figures = {}",
+      "# Define one reusable save/display step for every Matplotlib figure.",
+      "def save_chart(name, figure):",
+      "    # PNG is a raster image. SVG preserves vector lines and text for later editing."
+    ],
+    "characters": 2062,
+    "sha256": "95d52ef2b0d169774e79eed5d7219169321fc89a8c87d3b294dd5c1699ef0c69"
+  },
+  {
+    "cell": 7,
+    "first_lines": [
+      "# Accumulate one pair-comparison table per block that has at least two probes.",
+      "comparison_tables = []",
+      "for block in BLOCKS_TO_PLOT:",
+      "    columns = metadata.index[",
+      "        metadata.block.eq(block) & metadata.channel.str.startswith(\"soil_water\")"
+    ],
+    "characters": 1033,
+    "sha256": "2daaad08b024cb29c502333614cab49994802e81fdb4bfc1f336110653166e5e"
+  },
+  {
+    "cell": 8,
+    "first_lines": [
+      "# Compare two possible interpretations of the raw second field with nearby soil probes.",
+      "temperature_checks = []",
+      "for column in metadata.index[metadata.channel.eq(\"temperature_second_field_raw\")]:",
+      "    block = metadata.loc[column, \"block\"]",
+      "    soil_columns = metadata.index["
+    ],
+    "characters": 1970,
+    "sha256": "3c42b1352c65443c1066be74beeaeb4c6fc7b145c788ff41d8f697e67df29f73"
+  },
+  {
+    "cell": 9,
+    "first_lines": [
+      "# Use explicit timezone offsets for this local interval. Stop remains exclusive.",
+      "zoom_start = pd.Timestamp(\"2026-03-20T00:00:00-07:00\")",
+      "zoom_stop = pd.Timestamp(\"2026-03-30T00:00:00-07:00\")",
+      "# Filter the lazy decoded data before collecting this short interval into memory.",
+      "zoom = analysis.to_pandas("
+    ],
+    "characters": 1499,
+    "sha256": "c9440a2ba280a220eef2ad399945c49a97844f6ddf327d00a34dba1b3a97b376"
+  },
+  {
+    "cell": 10,
+    "first_lines": [
+      "# Summarize observed hours at or below each reference threshold.",
+      "thresholds = analysis.threshold_summary(hourly)",
+      "display(thresholds)",
+      "matric_columns = metadata.index[metadata.channel.eq(\"matric_potential_kpa\")].tolist()",
+      "# Use the same hourly index so computed slopes and projections stay time-aligned."
+    ],
+    "characters": 1170,
+    "sha256": "56fe65168a8581cd0267fee02227c9e82fee1470806b345af20aeb64e02556f7"
+  },
+  {
+    "cell": 11,
+    "first_lines": [
+      "# Select rainfall channels from the metadata rather than guessing device names.",
+      "rain_columns = metadata.index[metadata.channel.eq(\"precipitation_mm\")].tolist()",
+      "if matric_columns and rain_columns:",
+      "    # Two stacked axes share the time scale, while retaining different y-axis units.",
+      "    fig, axes = plt.subplots(2, 1, figsize=(13, 7), sharex=True, layout=\"constrained\")"
+    ],
+    "characters": 1085,
+    "sha256": "55dee19cd8c69e9cbc76e3b6d32a31c835f465aba73efb92313e6f79fe288d58"
+  },
+  {
+    "cell": 12,
+    "first_lines": [
+      "# Pair output filenames with tables, then save each table with its time/series index.",
+      "for name, frame in {",
+      "    \"channel_inventory\": dataset.inventory,",
+      "    \"quality\": quality,",
+      "    \"series_coverage\": coverage,"
+    ],
+    "characters": 2356,
+    "sha256": "b621b4b7ed50937d27e49f09cbe7e1f42a35968f052dddc248efdf9abdb2cd68"
+  }
+]

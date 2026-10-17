@@ -1,0 +1,42 @@
+{
+  "original_sha256": "ded458efef96c65c44bf0347b6f81fe67b07de95af136f40f06173aa47602421",
+  "instrumented_sha256": "2411d1b61e45baf3dd34cc4be159c446fb8c8c3d6d6ef9854d667aac3e6c83ef",
+  "cell_count": 13,
+  "subprocess_timeout": 60,
+  "script": "/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/ihv-notebook-probe-3cqp42iw/test_notebook_runs_all_cells_a0/execute.py",
+  "selected_environment": {
+    "MPLCONFIGDIR": null,
+    "XDG_CACHE_HOME": null,
+    "HOME": "/Users/josephording",
+    "MATPLOTLIBRC": null
+  },
+  "started_monotonic": 249233.554384,
+  "exit_code": 0,
+  "wall_seconds": 15.861711625009775,
+  "stderr_tail": [
+    "[DEBUG-nb-20261017] cell=5 done 249239.034462375 2.123033",
+    "[DEBUG-nb-20261017] cell=6 done 249244.414706875 5.851186",
+    "[DEBUG-nb-20261017] cell=7 done 249245.014311875 6.335539",
+    "[DEBUG-nb-20261017] cell=8 done 249245.057156541 6.365751",
+    "[DEBUG-nb-20261017] cell=9 done 249245.906426041 6.867193",
+    "[DEBUG-nb-20261017] cell=10 done 249246.461823458 7.353368",
+    "[DEBUG-nb-20261017] cell=11 done 249248.322731125 8.48221",
+    "[DEBUG-nb-20261017] cell=12 done 249248.935996625 8.808633"
+  ],
+  "cell_boundaries": [
+    "[DEBUG-nb-20261017] program start 249233.687310333 0.077424",
+    "[DEBUG-nb-20261017] cell=0 done 249235.845544833 1.716379",
+    "[DEBUG-nb-20261017] cell=1 done 249235.846456083 1.716854",
+    "[DEBUG-nb-20261017] cell=2 done 249235.849753583 1.719102",
+    "[DEBUG-nb-20261017] cell=3 done 249238.654382125 1.783028",
+    "[DEBUG-nb-20261017] cell=4 done 249238.692757166 1.82367",
+    "[DEBUG-nb-20261017] cell=5 done 249239.034462375 2.123033",
+    "[DEBUG-nb-20261017] cell=6 done 249244.414706875 5.851186",
+    "[DEBUG-nb-20261017] cell=7 done 249245.014311875 6.335539",
+    "[DEBUG-nb-20261017] cell=8 done 249245.057156541 6.365751",
+    "[DEBUG-nb-20261017] cell=9 done 249245.906426041 6.867193",
+    "[DEBUG-nb-20261017] cell=10 done 249246.461823458 7.353368",
+    "[DEBUG-nb-20261017] cell=11 done 249248.322731125 8.48221",
+    "[DEBUG-nb-20261017] cell=12 done 249248.935996625 8.808633"
+  ]
+}

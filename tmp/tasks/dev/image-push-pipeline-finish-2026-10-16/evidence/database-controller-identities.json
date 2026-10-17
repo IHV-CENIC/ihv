@@ -1,0 +1,50 @@
+[
+  {
+    "namespace": "nrp-thingsboard",
+    "name": "thingsboard-timescaledb",
+    "uid": "45eaa88d-46fb-4f73-b3ef-af2230c430d2",
+    "created": "2026-10-17T08:16:59Z",
+    "replicas": 1,
+    "readyReplicas": 1
+  },
+  {
+    "namespace": "nrp-thingsboard",
+    "name": "thingsboard-timescaledb-east",
+    "uid": "c3a74871-1143-4bd3-8402-5f96b798877b",
+    "created": "2026-10-17T08:17:00Z",
+    "replicas": 1,
+    "readyReplicas": 1
+  },
+  {
+    "namespace": "nrp-thingsboard",
+    "name": "thingsboard-timescaledb-pacific",
+    "uid": "05cf651a-c99b-4900-ab5f-5c679aa59606",
+    "created": "2026-10-17T08:17:12Z",
+    "replicas": 1,
+    "readyReplicas": 1
+  },
+  {
+    "namespace": "nrp-thingsboard",
+    "name": "thingsboard-ts-handoff-916-east",
+    "uid": "c23b5dce-f4ae-4ec8-b4fb-6eae1f791bb1",
+    "created": "2026-10-17T08:17:03Z",
+    "replicas": 0,
+    "readyReplicas": null
+  },
+  {
+    "namespace": "nrp-thingsboard",
+    "name": "thingsboard-ts-handoff-916-west",
+    "uid": "896df6ca-13a1-4d41-aa44-5f00c5294a6b",
+    "created": "2026-10-17T08:17:00Z",
+    "replicas": 0,
+    "readyReplicas": null
+  },
+  {
+    "namespace": "nrp-thingsboard",
+    "name": "thingsboard-ts-handoff-930-west-return",
+    "uid": "23550f77-865e-4300-8262-cf93e90b8f33",
+    "created": "2026-10-17T08:17:26Z",
+    "replicas": 0,
+    "readyReplicas": null
+  }
+]

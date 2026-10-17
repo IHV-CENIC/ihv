@@ -57,17 +57,151 @@
     "sha": "199b54cf893bff38f181b2aaacf73b65c8f4475f",
     "ref": "ci/pipeline-lifecycle-20261017",
     "source": "push",
-    "status": "running",
+    "status": "failed",
     "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/pipelines/89456",
     "jobs": [
       {
         "id": 186970,
         "name": "qualify-lifecycle",
-        "status": "running",
-        "failure_reason": null,
-        "duration": 47.442624406,
+        "status": "failed",
+        "failure_reason": "job_execution_timeout",
+        "duration": 231.675338,
         "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/186970",
-        "artifacts_file": null,
+        "artifacts_file": {
+          "filename": "artifacts.zip",
+          "size": 1222
+        },
+        "runner_id": 2458,
+        "native": {
+          "name": "ihv-review-6066-186970",
+          "uid": "8848e256-a5d7-4130-9591-c7f332e9d3e4",
+          "activeDeadlineSeconds": 1,
+          "status": {
+            "conditions": [
+              {
+                "lastProbeTime": "2026-10-17T07:22:23Z",
+                "lastTransitionTime": "2026-10-17T07:22:23Z",
+                "message": "Job was active longer than specified deadline",
+                "reason": "DeadlineExceeded",
+                "status": "True",
+                "type": "FailureTarget"
+              },
+              {
+                "lastProbeTime": "2026-10-17T07:22:26Z",
+                "lastTransitionTime": "2026-10-17T07:22:26Z",
+                "message": "Job was active longer than specified deadline",
+                "reason": "DeadlineExceeded",
+                "status": "True",
+                "type": "Failed"
+              }
+            ],
+            "failed": 1,
+            "ready": 0,
+            "startTime": "2026-10-17T07:21:49Z",
+            "terminating": 0,
+            "uncountedTerminatedPods": {}
+          }
+        }
+      }
+    ]
+  },
+  "activation_sha": {
+    "id": 89459,
+    "sha": "b325031b7ed4737510fdad1b853e36600bc0a91e",
+    "ref": "main",
+    "source": "push",
+    "status": "success",
+    "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/pipelines/89459",
+    "jobs": [
+      {
+        "id": 186975,
+        "name": "publish-review-image: [operations]",
+        "status": "success",
+        "failure_reason": null,
+        "duration": 283.645055,
+        "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/186975",
+        "artifacts_file": {
+          "filename": "artifacts.zip",
+          "size": 994
+        },
+        "runner_id": 2458,
+        "native": {
+          "name": "ihv-review-6066-186975",
+          "uid": "78714ef5-950a-4f10-a25a-5e4bee3e358c",
+          "activeDeadlineSeconds": 14400,
+          "status": {
+            "completionTime": "2026-10-17T08:19:07Z",
+            "conditions": [
+              {
+                "lastProbeTime": "2026-10-17T08:19:07Z",
+                "lastTransitionTime": "2026-10-17T08:19:07Z",
+                "message": "Reached expected number of succeeded pods",
+                "reason": "CompletionsReached",
+                "status": "True",
+                "type": "SuccessCriteriaMet"
+              },
+              {
+                "lastProbeTime": "2026-10-17T08:19:07Z",
+                "lastTransitionTime": "2026-10-17T08:19:07Z",
+                "message": "Reached expected number of succeeded pods",
+                "reason": "CompletionsReached",
+                "status": "True",
+                "type": "Complete"
+              }
+            ],
+            "ready": 0,
+            "startTime": "2026-10-17T08:17:16Z",
+            "succeeded": 1,
+            "terminating": 0,
+            "uncountedTerminatedPods": {}
+          }
+        }
+      }
+    ]
+  },
+  "reuse_sha": {
+    "id": 89460,
+    "sha": "9cfe48007a0098897fa8d9ebada69cb550bf6fad",
+    "ref": "main",
+    "source": "push",
+    "status": "success",
+    "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/pipelines/89460",
+    "jobs": [
+      {
+        "id": 186976,
+        "name": "publish-review-image: [operations]",
+        "status": "success",
+        "failure_reason": null,
+        "duration": 94.091528,
+        "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/186976",
+        "artifacts_file": {
+          "filename": "artifacts.zip",
+          "size": 655
+        },
+        "runner_id": 2458,
+        "native": null
+      }
+    ]
+  },
+  "closeout_sha": {
+    "id": 89461,
+    "sha": "9fc0920abf419fcfce140a3e1c9ec15669b3b50d",
+    "ref": "main",
+    "source": "push",
+    "status": "success",
+    "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/pipelines/89461",
+    "jobs": [
+      {
+        "id": 186977,
+        "name": "publish-review-image: [operations]",
+        "status": "success",
+        "failure_reason": null,
+        "duration": 85.009641,
+        "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/186977",
+        "artifacts_file": {
+          "filename": "artifacts.zip",
+          "size": 655
+        },
         "runner_id": 2458,
         "native": null
       }

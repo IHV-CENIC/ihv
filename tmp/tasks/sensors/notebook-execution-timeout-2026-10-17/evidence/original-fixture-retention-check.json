@@ -1,0 +1,8 @@
+{
+  "checked_utc": "2026-10-17T08:26:53.539194+00:00",
+  "original_failure_fixture_exists": false,
+  "original_fixture": "/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1395/test_notebook_runs_all_cells_a1",
+  "old_fixture_deleted_by_this_work": false,
+  "original_trace_retained": "../notebook-execution-timeout-2026-10-16/evidence/full-gate-first.log",
+  "new_probe_retention": "Each run uses a unique basetemp outside the rotating default pytest directory."
+}

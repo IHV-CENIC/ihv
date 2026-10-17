@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-10-17
+
+- Activate the protected default-branch image pipeline for 26 native-builder images. Verify
+  Operations publication, unchanged-image reuse, cancellation, and timeout cleanup. Retain
+  receipts and failure history. Deploy no application image. See the
+  [completion record](tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).
+
+- Capture notebook cell timings under normal and restricted access. Retain the measurements
+  and reviewed scratch-tool patch. Keep the original intermittent timeout open. See the
+  [timing record](tmp/tasks/sensors/notebook-execution-timeout-2026-10-17/README.md).
+
 ## 2026-10-16
 
 - Prepare and replay a terminal-Pod exclusion for the shared waiting alert. Preserve failure

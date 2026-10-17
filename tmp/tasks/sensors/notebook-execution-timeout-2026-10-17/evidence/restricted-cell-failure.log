@@ -1,0 +1,80 @@
+F
+=================================== FAILURES ===================================
+_____________ test_notebook_runs_all_cells_and_writes_charts[True] _____________
+
+sensor_csv = PosixPath('/private/tmp/ihv-notebook-timeout-cells-7cx9yab_/test_notebook_runs_all_cells_a0/sensors.csv')
+tmp_path = PosixPath('/private/tmp/ihv-notebook-timeout-cells-7cx9yab_/test_notebook_runs_all_cells_a0')
+hub_mode = True
+
+    @pytest.mark.parametrize("hub_mode", [False, True])
+    def test_notebook_runs_all_cells_and_writes_charts(sensor_csv, tmp_path, hub_mode):
+        """Use a fresh process with a real fixture and the exact generated cell order."""
+        script = tmp_path / "execute.py"
+        script.write_text(
+            "\n".join(
+                "# cell\n" + "".join(cell["source"])
+                for cell in documents.render_analysis_notebook()["cells"]
+                if cell["cell_type"] == "code"
+            )
+        )
+        env = {
+            **os.environ,
+            "IHV_SENSOR_CSV": str(sensor_csv),
+            "IHV_SENSOR_ANALYSIS_OUTPUT": str(tmp_path / "out"),
+            "MPLBACKEND": "Agg",
+            "PYTHONWARNINGS": "error",
+        }
+        if hub_mode:
+            env["JUPYTERHUB_SERVICE_PREFIX"] = "/user/test/"
+            env["NOTEBOOK_REPO_ROOT"] = str(Path.cwd())
+>       result = subprocess.run(
+            [sys.executable, str(script)],
+            env=env,
+            cwd=tmp_path if hub_mode else None,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+
+tests/test_sensor_csv_analysis.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/private/tmp/ihv_notebook_timing_probe.py:50: in run
+    result = original_run(arguments, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.8_2/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py:557: in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.8_2/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py:1221: in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.8_2/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py:2154: in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Popen: returncode: -9 args: ['/Users/josephording/Downloads/ihv/.venv/bin/p...>
+endtime = 248905.475237083, orig_timeout = 60, stdout_seq = []
+stderr_seq = [b'Matplotlib is building the font cache; this may take a moment.\n']
+skip_check_and_raise = False
+
+    def _check_timeout(self, endtime, orig_timeout, stdout_seq, stderr_seq,
+                       skip_check_and_raise=False):
+        """Convenience for checking if a timeout has expired."""
+        if endtime is None:
+            return
+        if skip_check_and_raise or _time() > endtime:
+>           raise TimeoutExpired(
+                    self.args, orig_timeout,
+                    output=b''.join(stdout_seq) if stdout_seq else None,
+                    stderr=b''.join(stderr_seq) if stderr_seq else None)
+E           subprocess.TimeoutExpired: Command '['/Users/josephording/Downloads/ihv/.venv/bin/python', '/private/tmp/ihv-notebook-timeout-cells-7cx9yab_/test_notebook_runs_all_cells_a0/execute.py']' timed out after 60 seconds
+
+/opt/homebrew/Cellar/python@3.14/3.14.8_2/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py:1268: TimeoutExpired
+============================= slowest 3 durations ==============================
+60.05s call     tests/test_sensor_csv_analysis.py::test_notebook_runs_all_cells_and_writes_charts[True]
+0.01s setup    tests/test_sensor_csv_analysis.py::test_notebook_runs_all_cells_and_writes_charts[True]
+
+(1 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED tests/test_sensor_csv_analysis.py::test_notebook_runs_all_cells_and_writes_charts[True]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 63.98s (0:01:03)

@@ -1,0 +1,21 @@
+{
+  "command": [
+    "/Users/josephording/Downloads/ihv/.venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "-W",
+    "error",
+    "-p",
+    "ihv_notebook_timing_probe",
+    "--basetemp=/private/tmp/ihv-notebook-normal-cells-ik106gdt",
+    "--durations=3",
+    "tests/test_sensor_csv_analysis.py::test_notebook_runs_all_cells_and_writes_charts[True]"
+  ],
+  "basetemp": "/private/tmp/ihv-notebook-normal-cells-ik106gdt",
+  "access": "normal; same as aggregate gate",
+  "started_utc": "2026-10-17T08:04:37.272909+00:00",
+  "outer_limit_seconds": 90,
+  "exit_code": 0,
+  "wall_seconds": 22.262
+}
