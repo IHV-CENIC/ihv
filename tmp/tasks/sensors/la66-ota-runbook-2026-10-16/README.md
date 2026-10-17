@@ -42,3 +42,25 @@ its evidence.
 Earlier host enumeration identified a Silicon Labs CP2102 at `/dev/cu.usbserial-0001`. That
 observation does not fix the port name for later sessions. The maintained guide requires fresh
 discovery instead.
+
+## Configuration backup revision
+
+The guide now includes a read-only ChirpStack export and Android BLE console instructions. The
+console steps capture identity, version, and `AT+CFG`, then export the response log. The backup
+checklist covers radio, reporting, and every configured SDI-12 probe slot.
+
+The documented server-export block ran against SDI-12-LS-US915-1. Its private snapshot contains
+registration, profile and decoder, root keys, activation, and queue state. The snapshot uses
+mode `600` inside a directory with mode `700`. No sensor configuration read or firmware update
+was performed. The full sensor backup remains pending.
+
+Static inspection found a configuration-memory read inside the Mac v1.1 update routine. The
+routine subsequently erases and rewrites configuration. It cannot serve as a read-only backup
+command. The [inspection record](evidence/configuration-readback-inspection.json) records its
+memory range, block count, source hash, and limits. Model coverage remains unverified. No radio
+command or reset was sent.
+
+Scoped formatting, Markdown, local file links, shell syntax, embedded Python syntax, and strict
+prose checks pass. The prose score is 1.32 findings per 100 words. The documented server export
+completed through read-only API calls. The repository lint gate is recorded separately in
+`/tmp/ihv-firmware-backup-make-lint.log`.

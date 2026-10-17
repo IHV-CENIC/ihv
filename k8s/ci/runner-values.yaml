@@ -1,0 +1,82 @@
+# Official GitLab Runner chart 0.90.2, appVersion 19.1.2.
+gitlabUrl: https://gitlab.nrp-nautilus.io/
+image:
+  registry: registry.gitlab.com
+  image: gitlab-org/gitlab-runner
+  tag: alpine-v19.1.2@sha256:cb6c0cca6ee4b1b63c9b241060a7272afd1d7f59d68befc551049fe13bc7cac7
+replicas: 1
+concurrent: 2
+checkInterval: 5
+shutdown_timeout: 60
+terminationGracePeriodSeconds: 10860
+rbac:
+  create: false
+  clusterWideAccess: false
+serviceAccount:
+  create: false
+  name: ihv-image-runner
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    cpu: 100m
+    memory: 512Mi
+nodeSelector:
+  kubernetes.io/arch: amd64
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: nvidia.com/gpu.present
+              operator: DoesNotExist
+securityContext:
+  allowPrivilegeEscalation: false
+  runAsNonRoot: true
+  privileged: false
+  capabilities:
+    drop: [ALL]
+podSecurityContext:
+  runAsUser: 100
+  fsGroup: 65533
+  seccompProfile:
+    type: RuntimeDefault
+runners:
+  secret: ihv-image-runner-auth
+  config: |
+    [[runners]]
+      name = "ihv-review-images"
+      executor = "kubernetes"
+      limit = 1
+      request_concurrency = 2
+      [runners.kubernetes]
+        namespace = "ihv-cenic"
+        service_account = "ihv-image-builder"
+        automount_service_account_token = true
+        namespace_overwrite_allowed = ""
+        service_account_overwrite_allowed = ""
+        bearer_token_overwrite_allowed = false
+        privileged = false
+        image = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/alpine-k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3"
+        allowed_images = ["gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/alpine-k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3"]
+        image_pull_secrets = ["gitlab-registry-push"]
+        cpu_request = "500m"
+        cpu_limit = "500m"
+        memory_request = "1Gi"
+        memory_limit = "1Gi"
+        helper_cpu_request = "100m"
+        helper_cpu_limit = "100m"
+        helper_memory_request = "256Mi"
+        helper_memory_limit = "256Mi"
+        poll_timeout = 300
+        [runners.kubernetes.node_selector]
+          "kubernetes.io/arch" = "amd64"
+        [[runners.kubernetes.affinity.node_affinity.required_during_scheduling_ignored_during_execution.node_selector_terms]]
+          [[runners.kubernetes.affinity.node_affinity.required_during_scheduling_ignored_during_execution.node_selector_terms.match_expressions]]
+            key = "nvidia.com/gpu.present"
+            operator = "DoesNotExist"
+        [runners.kubernetes.build_container_security_context]
+          allow_privilege_escalation = false
+          [runners.kubernetes.build_container_security_context.capabilities]
+            drop = ["ALL"]

@@ -1,0 +1,82 @@
+{
+  "map-dagster-webserver": {
+    "uid_preserved": true,
+    "only_image_spec_change": true,
+    "ready_replicas": 1,
+    "image_id": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:6afae641ef3b2dbdce30465a1d2aa142c444ff820fec3c2a1ed887b8bbe24f64",
+    "restart_count": 0,
+    "pod": "map-dagster-webserver-795f86ccfd-46r69",
+    "pod_uid": "92c4d2a0-0b5f-479a-af51-425704ca7839",
+    "container_started": "2026-10-16T21:44:50Z"
+  },
+  "map-dagster-daemon": {
+    "uid_preserved": true,
+    "only_image_spec_change": true,
+    "ready_replicas": 1,
+    "image_id": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:6afae641ef3b2dbdce30465a1d2aa142c444ff820fec3c2a1ed887b8bbe24f64",
+    "restart_count": 0,
+    "pod": "map-dagster-daemon-65769f4cc8-pzf5j",
+    "pod_uid": "94b1aac4-d6c1-481d-acd4-76ce9d9d92ae",
+    "container_started": "2026-10-16T21:46:02Z"
+  },
+  "configmap": {
+    "uid_preserved": true,
+    "only_launcher_image_change": true
+  },
+  "workspace_config": {
+    "uid_and_data_preserved": true
+  },
+  "claims": {
+    "original_count": 60,
+    "current_count": 60,
+    "all_original_uid_specs_preserved": true
+  },
+  "jobs": {
+    "protected_count": 39,
+    "all_protected_uid_specs_preserved": true,
+    "protected_names": [
+      "map-cog-drone-rgb-image-20260703-b-north-dji-202607031-a73563a9",
+      "map-odm-metadata-drone-multispectral-20260617-big1-pro-7b1d0426",
+      "map-odm-metadata-drone-rgb-image-20260601-big1-profile-1206ea91",
+      "map-odm-metadata-drone-rgb-image-20260703-b-north-dji--4523acc6",
+      "map-odm-metadata-drone-rgb-image-20260703-b-north-dji--9715f4ab",
+      "map-odm-metadata-drone-rgb-image-20260703-b-north-dji--a586eda9",
+      "map-odm-metadata-ms-big1-20260617-full-20261016",
+      "map-odm-retry-drone-rgb-image-20260703-b-north-dji-202-559bc812",
+      "map-odm-retry-drone-rgb-image-20260703-b-north-dji-202-6270707b",
+      "map-odm-retry-drone-rgb-image-20260703-b-north-dji-202-9e487666",
+      "odm-metadata-big2-full-group-20261015",
+      "odm-profile-ms-full-20261016",
+      "odm-profile-rgb-20261016",
+      "odm-quality-rgb-host-retry-20261015",
+      "odm-quality-rgb-mount-native-check-20261015",
+      "odm-quality-rgb-mount-retry-20261015",
+      "odm-quality-rgb-native-retry-check-20261015",
+      "odm-quality-rgb-native-retry-check-v2-20261015",
+      "odm-quality-rgb-preflight-review-20261014",
+      "odm-quality-rgb-preflight-review-v2-20261014",
+      "odm-rgb-admission-20261016t0530",
+      "odm-rgb-admission-20261016t0530-costs",
+      "odm-rgb-cloud-crop-20261016t0540",
+      "odm-rgb-cloud-crop-20261016t0540-readback",
+      "odm-rgb-cloud-crop-20261016t0540-stream",
+      "odm-rgb-depth-candidate-20261016t1620",
+      "odm-rgb-depth-candidate-20261016t1620-r1",
+      "odm-rgb-evidence-stream-20261016t0545",
+      "odm-rgb-heightfield-20261016t0605",
+      "odm-rgb-heightfield-allviews-20261016t0615",
+      "odm-rgb-heightfield-allviews-20261016t0615-r1",
+      "odm-rgb-mesh-budget-20261016t0550",
+      "odm-rgb-mesh-stages-20261016t0555",
+      "odm-rgb-native-mesh-inspect-20261016",
+      "odm-rgb-photo-admission-20261016t1435",
+      "odm-rgb-texture-isolation-20261015t2235",
+      "odm-rgb-texture-isolation-20261015t2235-r1",
+      "odm-rgb-texture-isolation-20261015t2235-r1-costs",
+      "odm-rgb-texture-isolation-20261015t2235-r1-readback"
+    ],
+    "global_job_count_before": 745,
+    "global_job_count_after": 744,
+    "global_retention_claimed": false
+  }
+}

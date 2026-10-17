@@ -1,0 +1,38 @@
+{
+  "captured_utc": "2026-10-16T21:52:27.030962+00:00",
+  "scope": "deployment record closeout only; no runtime source or test changes",
+  "prettier_check_exit_code": 0,
+  "markdownlint_exit_code": 0,
+  "markdownlint_issues": 0,
+  "git_diff_check_exit_code": 0,
+  "prose_base": "44e35d26",
+  "prose_threshold": 2.5,
+  "prose_scores": {
+    "map/TODO.md": 1.64,
+    "CHANGELOG.md": 1.65,
+    "tmp/tasks/map/ODM_RTK_RECORD_ONLY_ROLLOUT_2026-10-16.md": 0.74,
+    "tmp/tasks/map/odm-independent-profile-2026-10-16/README.md": 1.38
+  },
+  "local_markdown_links_checked": 245,
+  "local_markdown_links_missing": 0,
+  "full_gate_rerun_required": false,
+  "full_gate_receipt": "../final-validation.json",
+  "prose_files": [
+    {
+      "path": "map/TODO.md",
+      "sha256": "ec7470511c9dda4c47d0191d01356e468ee2739ddb1145509d4b6bc5e00ae71d"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "41515a955eed1f7167edcaa142a1eff652373a70c4fdd72564706cc925f68e4d"
+    },
+    {
+      "path": "tmp/tasks/map/ODM_RTK_RECORD_ONLY_ROLLOUT_2026-10-16.md",
+      "sha256": "9c9a9bf9e1eb794908d72c4443a98fc72353777106529251b2f1aaeefc41de30"
+    },
+    {
+      "path": "tmp/tasks/map/odm-independent-profile-2026-10-16/README.md",
+      "sha256": "709e33eb9c213c1109996cb390e7398c410ec77b3f8b39d218be966152559994"
+    }
+  ]
+}

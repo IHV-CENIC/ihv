@@ -1,10 +1,15 @@
-# Record-only RTK policy rollout plan
+# Record-only RTK policy rollout
 
 The candidate records RTK solution status and correction age without requiring approval for
 those fields. Fixed, float, and unknown solutions can proceed when other quality checks pass.
 Observed position conflicts, missing evidence, invalid counts, changed source hashes, and other
-quality failures still hold publication. Absolute accuracy remains unverified. The shared
-services still use their prior image.
+quality failures still hold publication. Absolute accuracy remains unverified. Both shared
+services and their mounted and loaded launchers now use the approved `6afae641` image.
+
+The October 16 deployment passes native policy, source, application, heartbeat, and
+preservation checks. Both services have one ready replica and zero restarts. The independent
+RGB and spectral processors remain separate quality trials. This deployment does not qualify
+their outputs or reopen the skipped July 3 repair.
 
 ## Built and checked candidate
 
@@ -22,48 +27,62 @@ The initial source audit covers 553 Python files in four directories. The comple
 audit now verifies 620 copied Python files and 621 after the unchanged startup step. It also
 verifies 652 AppleDouble files and 36 other copied files. Only
 `ingestion/direct_odm_rtk_summary.py` and `ingestion/sorted_odm_rtk_gate.py` differ from the
-shared runtime. The policy code reviews pass on both axes. The
+prior runtime. The policy code reviews pass on both axes. The
 [independent-capture record](odm-independent-profile-2026-10-16/README.md) covers actual source
 trials and preserved evidence.
 
 ## Concrete change and availability
 
-The proposed final change updates exactly three image references:
+The final change updates exactly three image references:
 
 - The webserver container image.
 - The daemon container image.
 - The mounted Dagster run launcher image.
 
-Both live Deployments use `Recreate` with one replica. The update requires a brief UI and
-scheduling interruption, about one to three minutes per service. Standalone RGB and spectral
-Jobs continue independently. No shared-service mutation has run for this candidate. This plan
-still requires outage approval.
+Both Deployments retain `Recreate` with one replica. The user approved the exact image and its
+brief UI and scheduling interruption. The daemon stopped before the launcher and webserver
+changed. The replacement webserver started at 21:44:50 UTC. The replacement daemon started at
+21:46:02 UTC after the webserver's mounted and loaded launcher checks passed. Standalone RGB
+and spectral Jobs retain their original identities and specifications.
 
 ## Guarded sequence
 
-1. Refresh exact object identities, complete specifications, source hashes, loaded launchers,
-   and active-run checks.
-2. Pause the daemon and wait for its Pods to stop.
-3. Update the launcher ConfigMap with UID, resource-version, and exact prior-value tests.
-4. Update the webserver image and verify readiness and its loaded launcher.
-5. Update the paused daemon image and restore its one replica.
+1. Fresh guards verified exact identities, specifications, source hashes, launchers, and zero
+   active runs.
+2. The daemon stopped and its owned Pods exited.
+3. The launcher ConfigMap changed with UID, resource-version, and exact prior-value tests.
+4. The webserver became ready and loaded the candidate launcher.
+5. The daemon changed to the candidate image and returned to one ready replica.
 
-Both services then require native policy, image identity, mounted and loaded launcher,
-application, and heartbeat checks. Claims, protected Jobs, prior runs, schedules, sensors,
-source evidence, and held products require preservation checks. Fresh checks must include the
-independent trial Jobs admitted after the first rollout snapshot. The shared approval and
-metadata files were absent at the snapshot. No active Dagster run existed. The original
-snapshot covers 60 claims, 737 Jobs, twenty recent runs, and five schedule or sensor states.
-Namespace-wide Job retention is not claimed because unrelated Jobs have their own lifecycle.
+Both services pass native policy, image identity, and mounted and loaded launcher checks. Each
+runtime matches all 621 Python files, 652 AppleDouble files, and 36 other copied files. The
+mounted workspace configuration remains unchanged. Each service passes six producer cases and
+twelve current or legacy report bindings. Explicit observed conflicts still hold. These native
+checks make zero source or catalog network writes.
+
+The web application returns HTTP 200 for its root and server information routes. GraphQL loads
+the expected repository without errors. All seven daemon heartbeats are newer than the new
+daemon container start, less than sixty seconds old, and error-free. They share one daemon ID.
+
+All sixty original claim UIDs and specifications remain unchanged. All 39 protected Job UIDs
+and specifications remain unchanged, including the five independent trial Jobs. Both services
+verify twenty unchanged prior run records and five unchanged schedule or sensor states. The
+shared approval and metadata files remain absent. Historical held-product approvals and reasons
+remain unchanged. Namespace-wide Job retention is not claimed because unrelated Jobs have their
+own lifecycle.
+
+The [execution result](odm-rtk-record-only-rollout-2026-10-16/evidence/execution/result.json)
+links the authorization, applied responses, native checks, and final health evidence. Its
+snapshot time bounds these health claims.
 
 ## Rollback
 
-The rollback restores the exact old launcher YAML and both prior service images. It restores
-the daemon replica count to one. UID, complete-specification, exact prior-value, and fresh
-ConfigMap resource-version checks protect the rollback. A concurrent change stops execution
-instead of being overwritten. Eight API server dry runs verify the forward patches and complete
-rollback round trips. Both independent preparation reviews pass. No production patch ran during
-these checks.
+The prepared rollback restores the exact old launcher YAML and both prior service images. It
+restores the daemon replica count to one. UID, complete-specification, exact prior-value, and
+fresh ConfigMap resource-version checks protect the rollback. A concurrent change stops
+execution instead of being overwritten. Eight API server dry runs verify the forward patches
+and complete rollback round trips. Both independent preparation reviews pass. The successful
+deployment did not require rollback.
 
 ## Validation status
 
@@ -95,17 +114,18 @@ sandbox control denies loopback binding, while the unchanged normal-access contr
 6.46 seconds. The final full gate passes with normal socket access. The root TODO retains this
 timing issue. Its cause remains unproved, and the deadline and assertions remain intact.
 
-Both independent reviews of the frozen execution helpers pass for preparation. Every mutation
-requires exact-image outage approval and successful final validation receipts. Final validation
-is recorded. New outage approval remains absent. Fresh reads confirm both original service
-specifications are ready and no Dagster run is active. Complete guards and postchecks remain
-prepared, but no shared patch has run.
+Both independent reviews of the frozen execution helpers pass. The exact V3 packet has SHA-256
+`33d4a66fba742d01795198aff44efa28523ffb4137f98990a5c83df619df3782`. All thirteen reviewed
+helpers retain their frozen hashes. The user's exact-image outage approval and successful final
+validation receipt preceded every mutation. All deployment phases and postchecks exit
+successfully.
 
 The first local plan helper lacked the repository import path and stopped before producing
 patches. The corrected invocation supplies `PYTHONPATH=.` and passes all dependent server dry
 runs. The first build launch hit an automatic approval-review timeout. The permitted single
 retry completed the build. Neither event changed a running service.
 
-The evidence folder retains the guarded plan, patches, dry-run results, native policy receipt,
-and exact reviews. The next step is to obtain outage approval, then repeat complete live guards
-before any patch.
+The evidence folder retains the guarded plan, patches, dry-run results, native checks, and
+exact encoded reviews and execution helpers. The deployment subtask is complete. Final raster
+quality qualification remains open in the independent-capture task. The notebook and TLS timing
+issues remain separate root TODO items.

@@ -1,0 +1,20 @@
+{
+  "method": "Public upstream repository path scan and official documentation/search links",
+  "repositories": [
+    {
+      "upstream": "https://github.com/dragino/Lora",
+      "commit": "bedb6aa693d885cf32e7524d60be61a4ae11885c",
+      "truncated": false,
+      "entries": 200,
+      "matching_paths": []
+    },
+    {
+      "upstream": "https://github.com/dragino/LoRa_STM32",
+      "commit": "b87de798f7b224888cf01b03631ba40cd691e193",
+      "truncated": false,
+      "entries": 3054,
+      "matching_paths": []
+    }
+  ],
+  "remaining": "No public desktop OTA source identified yet. Packaged code inspection remains local evidence, not a source repository."
+}

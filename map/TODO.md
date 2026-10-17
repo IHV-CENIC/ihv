@@ -43,19 +43,22 @@
     These fields alone do not require approval or hold a set. Other quality checks still apply.
     Observed position conflicts still hold publication. Absolute accuracy remains unverified.
     This direction supersedes earlier RTK-only holds in the records below.
-  - [/] Deploy and verify the record-only RTK policy on both registration paths. Accept
-    verified older reports without rewriting their bytes. Keep source hashes, counts, and other
-    gates.
+  - [x] Deploy and verify the record-only RTK policy on both registration paths. Accept
+        verified older reports without rewriting their bytes. Keep source hashes, counts, and
+        other gates.
     - [x] Implement both paths and verify native fixed, float, and unknown cases. The image
           build, import check, policy probe, and both code review axes pass.
     - [x] Prepare guarded patches and rollback. All eight server dry runs and both preparation
           reviews pass. See the
-          [rollout plan](../tmp/tasks/map/ODM_RTK_RECORD_ONLY_ROLLOUT_2026-10-16.md).
+          [rollout record](../tmp/tasks/map/ODM_RTK_RECORD_ONLY_ROLLOUT_2026-10-16.md).
     - [x] Finish the full gate on frozen candidate sources. The main suite passes 5,303 tests
           with 38 skips. All 148 isolated Dagster tests pass. Native workspace checks also
           pass.
-    - [ ] Obtain brief Recreate outage approval, then qualify shared services and loaded
-          launchers. The prior image remains deployed.
+    - [x] Deploy approved `6afae641` and qualify both services and their mounted and loaded
+          launchers. Both services are ready with zero restarts. Seven fresh daemon heartbeats
+          have no errors. All sixty claims, 39 protected Jobs, twenty prior runs, and five
+          schedule or sensor states pass preservation checks. Native policy and web health
+          pass.
     - [ ] If the temporary workspace audit becomes maintained, use one owner for COPY selection
           and file classification. Test raw-image, startup-created, and mounted files. The
           current frozen rollout checks remain temporary reviewed helpers.

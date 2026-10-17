@@ -1,4 +1,4 @@
-<!-- working-on: Review the scoped CVAT autoscaler exclusion after node quarantine clears. -->
+<!-- working-on: add a push pipeline that builds images whose build inputs changed, using any existing native Nautilus workflow and content-based tags. publish images without deploying them, so they can be reviewed -->
 
 # IHV - TODO Tasklist
 
@@ -58,19 +58,16 @@ investigations with evidence and reopening criteria. Keep retirement and inactiv
 resources in Cleanup and Recovery. Return an investigation to Priority Tasks if it identifies a
 current service blocker.
 
-- [x] Repair public dashboard access, stop all Coder-only workloads, and recover East Dagster
-      artifact backup freshness. All three dashboards render and accept headerless probes.
-      Coder and PostgreSQL are off with original storage retained. The recovered 96,984-file
-      East receipt passes byte qualification and independent publication readback. Both East
-      alerts clear. See the [record](tmp/tasks/k8s/stack-repair-2026-10-13/README.md).
-
-- [x] Prevent native Flux duplicate rows during bulk history writes. The October 13 native
-      qualification recovers the saved workload and all 25 evidence files. Two original-engine
-      controls reproduce the exact duplicate after replay. The deployed candidate passes 20,724
-      exact-identity queries across ten cache snapshots and complete full-week parity. All
-      fixtures are removed normally. Original claims and production InfluxDB remain unchanged.
-      Retain the cache-drain acceptance check. See the
-      [qualification](tmp/tasks/sensors/influxdb/flux-qualification-2026-10-13.md).
+- [/] add a push pipeline that builds images whose build inputs changed, using any existing
+  native Nautilus workflow and content-based tags. publish images without deploying them, so
+  they can be reviewed
+  - The local pipeline covers 26 native-builder images. Native publication, reuse, and the full
+    repository gate pass. Project runner 2458 is installed, healthy, and enabled. Both
+    namespace service accounts pass all 26 direct API permission checks. KAS is disabled on
+    this GitLab instance. Controlled review-branch publication, artifact retrieval, and
+    cross-push reuse pass. Qualify a default-branch push, cancellation, and timeout handling
+    before retrying native Jobs. Keep this item open until that path runs. See the
+    [pipeline record](tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md).
 
 ### Notebook Tasks
 
@@ -82,6 +79,48 @@ current service blocker.
       [timeout record](tmp/tasks/sensors/NOTEBOOK_EXECUTION_TIMEOUT_2026-10-16.md).
 
 ### Maintenance Tasks
+
+- [ ] Diagnose intermittent tenant `kubectl exec` timeouts during the October 16 closeout.
+      Initial calls exceed 40-60 seconds while API reads, logs, and public HTTP reads pass.
+      Later default and alternate transport controls both pass SQL checks. The cause remains
+      unknown. Capture transport and authentication timings with client 1.34.12 and server
+      1.34.11. Keep TLS verification and tenant permissions unchanged. See the
+      [refresh evidence](tmp/tasks/sensors/influx-underutilization-2026-10-16/evidence/closeout-refresh.json).
+
+- [ ] Qualify the Timescale SQL readiness probe under its approved 100m CPU quota. The quota
+      produces a high CFS throttled-period ratio. All six initial measured probes succeed in
+      0.29-0.39 seconds against the three-second deadline. Retain the 900m writer allocation,
+      SQL login checks, and role guards. Measure sustained throttled time, probe latency, and
+      behavior under heavier SQL load. Treat deadline misses or readiness failures as
+      escalation triggers. Assess any resource rebalance separately and obtain availability
+      approval before another writer interruption. See the
+      [capacity record](tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md).
+
+- [ ] Prevent recurrence of invalid Timescale PGDATA permissions. The October 16 writer outage
+      clears after a guarded directory-only change from mode `2770` to `0750`. Identify the
+      permission writer through tenant-owned evidence. Preserve PVC contents, ownership, SQL
+      readiness, and role guards. Test the supported restart and mount path before claiming
+      prevention. See the
+      [recovery record](tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md).
+
+- [x] Investigate Influx-related low utilization and correct excess reservations or blocked
+      work. API and SQL probe changes release 3 CPUs and 4032 MiB while retaining every
+      replica. Repair invalid Timescale directory permissions and verify SQL, bridge progress,
+      regional streaming, and watchdog checks. The user approves the writer resize, and the
+      replacement is Ready. CPU underuse alerts clear. Keep database cache, failover capacity,
+      and the separate permission-drift prevention task. See the
+      [capacity and recovery record](tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md).
+
+- [ ] Refactor the Splat scripts, templates, and related code to be fully parameterized and
+      reusable. Remove hard-coded project, deployment, storage, image, path, and resource
+      values. Pass those inputs through explicit parameters and shared configuration. Reuse
+      canonical helpers and align module ownership, naming, and caller interfaces with the
+      current codebase. Cover context preparation, archive uploads, scene submission, image
+      builds, and their callers. Include the uploader's configured Job and ConfigMap names.
+      Preserve existing behavior, resource guards, diagnostics, and cancellation semantics.
+      Test multiple configurations and prove that scoped operations preserve unrelated
+      resources. The review-image pipeline uses direct AWS CLI uploads while this refactor
+      remains open.
 
 - [ ] Verify all paths and links in [the firmware guide](sensors/FIRMWARE.md). Confirm the S3
       app prefix contains the complete rebuilt bundle. Check vendor download targets, document

@@ -1,0 +1,1023 @@
+{
+  "alerts": [
+    {
+      "labels": {
+        "alertname": "KubeJobFailed",
+        "condition": "true",
+        "container": "kube-rbac-proxy-main",
+        "instance": "10.244.140.31:8443",
+        "job": "kube-state-metrics",
+        "job_name": "influxdb-watchdog-29869867",
+        "namespace": "nrp-thingsboard",
+        "severity": "warning"
+      },
+      "annotations": {
+        "description": "Job nrp-thingsboard/influxdb-watchdog-29869867 failed to complete. Removing failed job after investigation should clear this alert on cluster .",
+        "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubejobfailed",
+        "summary": "Job failed to complete."
+      },
+      "state": "firing",
+      "activeAt": "2026-10-16T23:08:23.01078288Z",
+      "value": "1e+00"
+    },
+    {
+      "labels": {
+        "alertname": "KubeJobFailed",
+        "condition": "true",
+        "container": "kube-rbac-proxy-main",
+        "instance": "10.244.140.31:8443",
+        "job": "kube-state-metrics",
+        "job_name": "influxdb-watchdog-29869927",
+        "namespace": "nrp-thingsboard",
+        "severity": "warning"
+      },
+      "annotations": {
+        "description": "Job nrp-thingsboard/influxdb-watchdog-29869927 failed to complete. Removing failed job after investigation should clear this alert on cluster .",
+        "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubejobfailed",
+        "summary": "Job failed to complete."
+      },
+      "state": "firing",
+      "activeAt": "2026-10-17T00:08:23.01078288Z",
+      "value": "1e+00"
+    },
+    {
+      "labels": {
+        "alertname": "KubeJobFailed",
+        "condition": "true",
+        "container": "kube-rbac-proxy-main",
+        "instance": "10.244.140.31:8443",
+        "job": "kube-state-metrics",
+        "job_name": "influxdb-watchdog-29869897",
+        "namespace": "nrp-thingsboard",
+        "severity": "warning"
+      },
+      "annotations": {
+        "description": "Job nrp-thingsboard/influxdb-watchdog-29869897 failed to complete. Removing failed job after investigation should clear this alert on cluster .",
+        "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubejobfailed",
+        "summary": "Job failed to complete."
+      },
+      "state": "firing",
+      "activeAt": "2026-10-16T23:38:23.01078288Z",
+      "value": "1e+00"
+    },
+    {
+      "labels": {
+        "alertname": "CPUThrottlingHigh",
+        "container": "sql-readiness",
+        "instance": "67.58.51.155:10250",
+        "namespace": "nrp-thingsboard",
+        "pod": "thingsboard-timescaledb-0",
+        "service": "kubelet",
+        "severity": "info"
+      },
+      "annotations": {
+        "description": "60.28% throttling of CPU in namespace nrp-thingsboard for container sql-readiness in pod thingsboard-timescaledb-0 on cluster .",
+        "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/cputhrottlinghigh",
+        "summary": "Processes experience elevated CPU throttling."
+      },
+      "state": "firing",
+      "activeAt": "2026-10-17T00:57:06.754281987Z",
+      "value": "6.028368794326241e-01"
+    },
+    {
+      "labels": {
+        "alertname": "IHVPodMemoryUnderutilized",
+        "namespace": "nrp-thingsboard",
+        "pod": "thingsboard-timescaledb-east-0",
+        "runbook": "ihv-monitoring",
+        "severity": "warning",
+        "team": "ihv"
+      },
+      "annotations": {
+        "description": "nrp-thingsboard/thingsboard-timescaledb-east-0 has used 5.257% of its requested Memory for 6h. RAM includes file cache. Review sizing and workload demand before reducing resources.",
+        "summary": "IHV pod Memory use is persistently low"
+      },
+      "state": "pending",
+      "activeAt": "2026-10-16T23:08:37.417843588Z",
+      "value": "5.256962776184082e-02"
+    },
+    {
+      "labels": {
+        "alertname": "IHVPodMemoryUnderutilized",
+        "namespace": "nrp-thingsboard",
+        "pod": "thingsboard-timescaledb-pacific-0",
+        "runbook": "ihv-monitoring",
+        "severity": "warning",
+        "team": "ihv"
+      },
+      "annotations": {
+        "description": "nrp-thingsboard/thingsboard-timescaledb-pacific-0 has used 5.031% of its requested Memory for 6h. RAM includes file cache. Review sizing and workload demand before reducing resources.",
+        "summary": "IHV pod Memory use is persistently low"
+      },
+      "state": "pending",
+      "activeAt": "2026-10-16T23:08:37.417843588Z",
+      "value": "5.03082275390625e-02"
+    },
+    {
+      "labels": {
+        "alertname": "IHVPodMemoryUnderutilized",
+        "namespace": "nrp-thingsboard",
+        "pod": "influxdb-standby-0",
+        "runbook": "ihv-monitoring",
+        "severity": "warning",
+        "team": "ihv"
+      },
+      "annotations": {
+        "description": "nrp-thingsboard/influxdb-standby-0 has used 10.53% of its requested Memory for 6h. RAM includes file cache. Review sizing and workload demand before reducing resources.",
+        "summary": "IHV pod Memory use is persistently low"
+      },
+      "state": "pending",
+      "activeAt": "2026-10-16T23:08:37.417843588Z",
+      "value": "1.0526529947916667e-01"
+    }
+  ],
+  "metrics": {
+    "status": "success",
+    "data": {
+      "resultType": "vector",
+      "result": [
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_request:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "influx-read-proxy-848c69b899-vl5zs"
+          },
+          "value": [
+            1792199548.353,
+            "0.1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_request:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "nrp-thingsboard-influxdb-influxdb2-0"
+          },
+          "value": [
+            1792199548.353,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_request:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-east-0"
+          },
+          "value": [
+            1792199548.353,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_request:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "influxdb-standby-0"
+          },
+          "value": [
+            1792199548.353,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_request:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-0"
+          },
+          "value": [
+            1792199548.353,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_request:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-pacific-0"
+          },
+          "value": [
+            1792199548.353,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_limit:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "influx-read-proxy-848c69b899-vl5zs"
+          },
+          "value": [
+            1792199548.353,
+            "0.1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_limit:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "nrp-thingsboard-influxdb-influxdb2-0"
+          },
+          "value": [
+            1792199548.353,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_limit:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-east-0"
+          },
+          "value": [
+            1792199548.353,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_limit:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "influxdb-standby-0"
+          },
+          "value": [
+            1792199548.353,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_limit:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-0"
+          },
+          "value": [
+            1792199548.353,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_limit:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-pacific-0"
+          },
+          "value": [
+            1792199548.353,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_request:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "influx-read-proxy-848c69b899-vl5zs"
+          },
+          "value": [
+            1792199548.353,
+            "67108864"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_request:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "nrp-thingsboard-influxdb-influxdb2-0"
+          },
+          "value": [
+            1792199548.353,
+            "3670016000"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_request:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-east-0"
+          },
+          "value": [
+            1792199548.353,
+            "17179869184"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_request:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "influxdb-standby-0"
+          },
+          "value": [
+            1792199548.353,
+            "3221225472"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_request:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-0"
+          },
+          "value": [
+            1792199548.353,
+            "17246978048"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_request:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-pacific-0"
+          },
+          "value": [
+            1792199548.353,
+            "17179869184"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_limit:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "influx-read-proxy-848c69b899-vl5zs"
+          },
+          "value": [
+            1792199548.353,
+            "67108864"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_limit:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "nrp-thingsboard-influxdb-influxdb2-0"
+          },
+          "value": [
+            1792199548.353,
+            "4294967296"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_limit:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-east-0"
+          },
+          "value": [
+            1792199548.353,
+            "17179869184"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_limit:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "influxdb-standby-0"
+          },
+          "value": [
+            1792199548.353,
+            "3221225472"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_limit:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-0"
+          },
+          "value": [
+            1792199548.353,
+            "17246978048"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_limit:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-pacific-0"
+          },
+          "value": [
+            1792199548.353,
+            "17179869184"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_eligible:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-east-0"
+          },
+          "value": [
+            1792199548.353,
+            "17179869184"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_eligible:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "influxdb-standby-0"
+          },
+          "value": [
+            1792199548.353,
+            "3221225472"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_eligible:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-0"
+          },
+          "value": [
+            1792199548.353,
+            "17246978048"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_eligible:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-pacific-0"
+          },
+          "value": [
+            1792199548.353,
+            "17179869184"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_usage:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "influx-read-proxy-848c69b899-vl5zs"
+          },
+          "value": [
+            1792199548.353,
+            "0.000236526210089073"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_usage:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-east-0"
+          },
+          "value": [
+            1792199548.353,
+            "0.007315474999999575"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_usage:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-pacific-0"
+          },
+          "value": [
+            1792199548.353,
+            "0.003546250000000365"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_usage:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "influxdb-standby-0"
+          },
+          "value": [
+            1792199548.353,
+            "0.1956762708333675"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_usage:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "nrp-thingsboard-influxdb-influxdb2-0"
+          },
+          "value": [
+            1792199548.353,
+            "0.011955537500000446"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_usage:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "influx-read-proxy-848c69b899-vl5zs"
+          },
+          "value": [
+            1792199548.353,
+            "10842112"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_usage:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-east-0"
+          },
+          "value": [
+            1792199548.353,
+            "903311360"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_usage:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-pacific-0"
+          },
+          "value": [
+            1792199548.353,
+            "864616448"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_usage:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "influxdb-standby-0"
+          },
+          "value": [
+            1792199548.353,
+            "339083264"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_usage:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "nrp-thingsboard-influxdb-influxdb2-0"
+          },
+          "value": [
+            1792199548.353,
+            "771616768"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_working_set:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "influx-read-proxy-848c69b899-vl5zs"
+          },
+          "value": [
+            1792199548.353,
+            "10547200"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_working_set:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-east-0"
+          },
+          "value": [
+            1792199548.353,
+            "451325952"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_working_set:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-pacific-0"
+          },
+          "value": [
+            1792199548.353,
+            "457785344"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_working_set:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "influxdb-standby-0"
+          },
+          "value": [
+            1792199548.353,
+            "224460800"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_working_set:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "nrp-thingsboard-influxdb-influxdb2-0"
+          },
+          "value": [
+            1792199548.353,
+            "233771008"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_request_use:ratio",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-east-0"
+          },
+          "value": [
+            1792199548.353,
+            "0.052579641342163086"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_request_use:ratio",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-pacific-0"
+          },
+          "value": [
+            1792199548.353,
+            "0.050327301025390625"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_request_use:ratio",
+            "namespace": "nrp-thingsboard",
+            "pod": "influxdb-standby-0"
+          },
+          "value": [
+            1792199548.353,
+            "0.10526529947916667"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_usage:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-0"
+          },
+          "value": [
+            1792199548.353,
+            "0.05724826666666666"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_usage:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-0"
+          },
+          "value": [
+            1792199548.353,
+            "3722104832"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_working_set:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-0"
+          },
+          "value": [
+            1792199548.353,
+            "497733632"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_request_use:ratio",
+            "namespace": "nrp-thingsboard",
+            "pod": "thingsboard-timescaledb-0"
+          },
+          "value": [
+            1792199548.353,
+            "0.21581200031918774"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_eligible:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "nrp-thingsboard-influxdb-influxdb2-0"
+          },
+          "value": [
+            1792199548.353,
+            "3670016000"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_request_use:ratio",
+            "namespace": "nrp-thingsboard",
+            "pod": "nrp-thingsboard-influxdb-influxdb2-0"
+          },
+          "value": [
+            1792199548.353,
+            "0.21024888392857144"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_request:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "influxdb-timescaledb-bridge-d97bfd6f7-gbhcp"
+          },
+          "value": [
+            1792199548.353,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_limit:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "influxdb-timescaledb-bridge-d97bfd6f7-gbhcp"
+          },
+          "value": [
+            1792199548.353,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_request:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "influxdb-timescaledb-bridge-d97bfd6f7-gbhcp"
+          },
+          "value": [
+            1792199548.353,
+            "2147483648"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_limit:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "influxdb-timescaledb-bridge-d97bfd6f7-gbhcp"
+          },
+          "value": [
+            1792199548.353,
+            "2147483648"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_usage:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "influxdb-timescaledb-bridge-d97bfd6f7-gbhcp"
+          },
+          "value": [
+            1792199548.353,
+            "43974656"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_working_set:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "influxdb-timescaledb-bridge-d97bfd6f7-gbhcp"
+          },
+          "value": [
+            1792199548.353,
+            "43970560"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_usage:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "influxdb-timescaledb-bridge-d97bfd6f7-gbhcp"
+          },
+          "value": [
+            1792199548.353,
+            "0.001761895833333445"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_request:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "influx-read-proxy-848c69b899-gqlzn"
+          },
+          "value": [
+            1792199548.353,
+            "0.1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_limit:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "influx-read-proxy-848c69b899-gqlzn"
+          },
+          "value": [
+            1792199548.353,
+            "0.1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_request:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "influx-read-proxy-848c69b899-gqlzn"
+          },
+          "value": [
+            1792199548.353,
+            "67108864"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_limit:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "influx-read-proxy-848c69b899-gqlzn"
+          },
+          "value": [
+            1792199548.353,
+            "67108864"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_usage:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "influx-read-proxy-848c69b899-gqlzn"
+          },
+          "value": [
+            1792199548.353,
+            "0.00036653333333328913"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_usage:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "influx-read-proxy-848c69b899-gqlzn"
+          },
+          "value": [
+            1792199548.353,
+            "4018176"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_working_set:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "influx-read-proxy-848c69b899-gqlzn"
+          },
+          "value": [
+            1792199548.353,
+            "3846144"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_request:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "ihv-influx-public-api-77f877c64c-mqz5r"
+          },
+          "value": [
+            1792199548.353,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_request:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "ihv-influx-public-api-77f877c64c-5v6rl"
+          },
+          "value": [
+            1792199548.353,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_limit:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "ihv-influx-public-api-77f877c64c-mqz5r"
+          },
+          "value": [
+            1792199548.353,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_limit:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "ihv-influx-public-api-77f877c64c-5v6rl"
+          },
+          "value": [
+            1792199548.353,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_request:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "ihv-influx-public-api-77f877c64c-mqz5r"
+          },
+          "value": [
+            1792199548.353,
+            "2147483648"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_request:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "ihv-influx-public-api-77f877c64c-5v6rl"
+          },
+          "value": [
+            1792199548.353,
+            "2147483648"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_limit:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "ihv-influx-public-api-77f877c64c-mqz5r"
+          },
+          "value": [
+            1792199548.353,
+            "2147483648"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_limit:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "ihv-influx-public-api-77f877c64c-5v6rl"
+          },
+          "value": [
+            1792199548.353,
+            "2147483648"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_usage:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "ihv-influx-public-api-77f877c64c-5v6rl"
+          },
+          "value": [
+            1792199548.353,
+            "49291264"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_usage:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "ihv-influx-public-api-77f877c64c-mqz5r"
+          },
+          "value": [
+            1792199548.353,
+            "41472000"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_working_set:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "ihv-influx-public-api-77f877c64c-5v6rl"
+          },
+          "value": [
+            1792199548.353,
+            "46608384"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_memory_working_set:bytes",
+            "namespace": "nrp-thingsboard",
+            "pod": "ihv-influx-public-api-77f877c64c-mqz5r"
+          },
+          "value": [
+            1792199548.353,
+            "41242624"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_usage:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "ihv-influx-public-api-77f877c64c-5v6rl"
+          },
+          "value": [
+            1792199548.353,
+            "0.0002900166666666667"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "ihv:pod_cpu_usage:cores",
+            "namespace": "nrp-thingsboard",
+            "pod": "ihv-influx-public-api-77f877c64c-mqz5r"
+          },
+          "value": [
+            1792199548.353,
+            "0.00048532916666666663"
+          ]
+        }
+      ]
+    }
+  },
+  "captured_at": "2026-10-17T01:12:28.414635+00:00"
+}

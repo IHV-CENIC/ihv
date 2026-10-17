@@ -1,0 +1,14 @@
+[
+  {
+    "roleRef": "ihv-image-runner",
+    "exit_code": 1,
+    "stdout": "",
+    "stderr": "Error from server (NotFound): error when creating \"STDIN\": rolebindings.rbac.authorization.k8s.io \"ihv-image-runner\" not found\n"
+  },
+  {
+    "roleRef": "map-dagster-run-launcher",
+    "exit_code": 0,
+    "stdout": "rolebinding.rbac.authorization.k8s.io/ihv-image-runner-dryrun created (server dry run)\n",
+    "stderr": ""
+  }
+]

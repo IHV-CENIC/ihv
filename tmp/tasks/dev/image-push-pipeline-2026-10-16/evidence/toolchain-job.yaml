@@ -1,0 +1,29 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: review-image-ci-toolchain-20261016
+  namespace: ihv-cenic
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 120
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: gitlab-registry-push
+      containers:
+        - name: check
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/alpine-k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3
+          command: [sh, -ec]
+          args:
+            - |
+              for tool in python3 bash git kubectl tar aws; do command -v "$tool"; done
+              python3 --version
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 100m
+              memory: 256Mi

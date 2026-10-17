@@ -2,6 +2,20 @@
 
 ## 2026-10-16
 
+- Release 3 CPUs and 4032 MiB from excess public Influx API and SQL probe reservations. Retain
+  every replica and the database cache. Restore the Timescale writer after invalid PGDATA
+  permissions block SQL, bridge progress, and regional streaming. Apply the approved writer
+  resize and verify recovery, eight service checks, and public reads. See the
+  [capacity and recovery record](tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md).
+
+- Prepare a GitLab push pipeline for 26 native-builder review images and a scoped project
+  runner. Reuse content tags, retain image digest receipts, and leave image deployment
+  separate. Install and enable project runner 2458 after review and 26 service-account
+  permission checks. All 76 existing application workloads retain their UIDs and specs.
+  Controlled publication, artifact retrieval, and cross-push reuse pass. Default-branch
+  activation and cancellation checks remain open. See the
+  [pipeline record](tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md).
+
 - Qualify the next scheduled S3-to-CephFS mirror. Verify native success, normal Lease release,
   current alert recovery, the original claim, and eight retained recovery hashes. Keep the
   original failure archive. See the
@@ -20,8 +34,10 @@
 - Record RTK solution status and correction age without requiring approval for those fields.
   Keep observed position conflicts and other quality gates. Accept verified older reports
   without changing their source bytes. Verify independent RGB and spectral preflights and start
-  both private diagnostic processors. See the
-  [record](tmp/tasks/map/odm-independent-profile-2026-10-16/README.md).
+  both private diagnostic processors. Deploy approved `6afae641` to both Dagster services and
+  their launchers. Verify native policy, complete runtime sources, application health, seven
+  fresh daemon heartbeats, and protected state. Capture quality trials remain open. See the
+  [rollout record](tmp/tasks/map/ODM_RTK_RECORD_ONLY_ROLLOUT_2026-10-16.md).
 
 - Compare four completed June captures through twelve saved files and 36 fresh native windows.
   Confirm three matching option sets and four passing shot, GPS-error, and sampled coverage

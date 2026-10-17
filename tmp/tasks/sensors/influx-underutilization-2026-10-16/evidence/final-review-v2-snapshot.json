@@ -1,0 +1,14 @@
+{
+  "selection": "Exact source baselines plus new task record. Runtime README baseline resolves from unchanged HEAD because initial status shows it clean. Shared root docs and all other dirty/staged work excluded.",
+  "sha256": "addc6039270e7a02c40923b5b9aaf019f88bd4e115eb180a343af52a8f151d93",
+  "files": [
+    "sensors/influxdb/public_api/deployment.yaml",
+    "sensors/influxdb/public_api/README.md",
+    "sensors/influxdb/runtime/README.md",
+    "sensors/influxdb/runtime/timescaledb-resources.patch.yaml",
+    "sensors/influxdb/runtime/timescaledb-readiness.patch.yaml",
+    "tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md"
+  ],
+  "head": "9d060a4d1a71735cb1c84b2eefeb27b16fa37ae5",
+  "intent": "User asks to investigate and deal with Influx-related low-utilization Pods, then approves exact900m/100m writer resize and possible SQL interruption."
+}

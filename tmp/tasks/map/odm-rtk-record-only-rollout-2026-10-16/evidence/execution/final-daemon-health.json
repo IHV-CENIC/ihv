@@ -1,0 +1,40 @@
+{
+  "captured_epoch": 1792187279.2197394,
+  "required_heartbeats": {
+    "SENSOR": {
+      "age_seconds": 8.59497594833374,
+      "errors": 0,
+      "daemon_id": "28d8a9e3-769e-4086-bca3-2c4fa36c8cd6"
+    },
+    "BACKFILL": {
+      "age_seconds": 13.120097160339355,
+      "errors": 0,
+      "daemon_id": "28d8a9e3-769e-4086-bca3-2c4fa36c8cd6"
+    },
+    "SCHEDULER": {
+      "age_seconds": 59.21864557266235,
+      "errors": 0,
+      "daemon_id": "28d8a9e3-769e-4086-bca3-2c4fa36c8cd6"
+    },
+    "QUEUED_RUN_COORDINATOR": {
+      "age_seconds": 12.942068815231323,
+      "errors": 0,
+      "daemon_id": "28d8a9e3-769e-4086-bca3-2c4fa36c8cd6"
+    },
+    "MONITORING": {
+      "age_seconds": 12.94243836402893,
+      "errors": 0,
+      "daemon_id": "28d8a9e3-769e-4086-bca3-2c4fa36c8cd6"
+    },
+    "ASSET": {
+      "age_seconds": 12.845648288726807,
+      "errors": 0,
+      "daemon_id": "28d8a9e3-769e-4086-bca3-2c4fa36c8cd6"
+    },
+    "FRESHNESS_DAEMON": {
+      "age_seconds": 12.722054958343506,
+      "errors": 0,
+      "daemon_id": "28d8a9e3-769e-4086-bca3-2c4fa36c8cd6"
+    }
+  }
+}

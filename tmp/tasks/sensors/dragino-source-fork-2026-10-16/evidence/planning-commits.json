@@ -1,0 +1,50 @@
+[
+  {
+    "project_id": 7038,
+    "path": "dragino-la66",
+    "baseline": "6a1c46cb84b8b2b94a8f0688cea4713afa4fe1c7",
+    "planning_commit": "711bf3044451d1ca991428e12fdb9b26766790da",
+    "plan_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66/-/blob/ihv-planning/IHV_PLAN.md",
+    "plan_readback_match": true
+  },
+  {
+    "project_id": 7039,
+    "path": "dragino-la66-mobile-app",
+    "baseline": "9588ef7c331ccf7b9e3839e80613938aed01b846",
+    "planning_commit": "be1076b3ac56474c0cbb1df659612c99f4369b25",
+    "plan_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-planning/IHV_PLAN.md",
+    "plan_readback_match": true
+  },
+  {
+    "project_id": 7040,
+    "path": "dragino-openwrt-lede-18-06",
+    "baseline": "d66a51c8ecd916f3cd76bc5ab4f3445314ea4f03",
+    "planning_commit": "7e3b7d5c3b3195d91b4fbe8dfdb794df8a2cce3c",
+    "plan_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/ihv-planning/IHV_PLAN.md",
+    "plan_readback_match": true
+  },
+  {
+    "project_id": 7041,
+    "path": "dragino-packages",
+    "baseline": "491112f54ae6f3526dedfbc5400c43e18888388a",
+    "planning_commit": "1c2ec68fdec1077fd5c5b2010b132eba1646080d",
+    "plan_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-packages/-/blob/ihv-planning/IHV_PLAN.md",
+    "plan_readback_match": true
+  },
+  {
+    "project_id": 7042,
+    "path": "dragino-forwarder",
+    "baseline": "f3145cb8a29d400a40801c84de01c6eaa809c3e1",
+    "planning_commit": "1f2598d6593b83e5e855a9b0906b3c2519950cb4",
+    "plan_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/IHV_PLAN.md",
+    "plan_readback_match": true
+  },
+  {
+    "project_id": 7043,
+    "path": "dragino-sensor-manager",
+    "baseline": "f3fbe46e7b88482cb47e4418f994ec2e39cd4a68",
+    "planning_commit": "82c3f383924542c1cf79069e52af13521f2a3784",
+    "plan_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-sensor-manager/-/blob/ihv-planning/IHV_PLAN.md",
+    "plan_readback_match": true
+  }
+]

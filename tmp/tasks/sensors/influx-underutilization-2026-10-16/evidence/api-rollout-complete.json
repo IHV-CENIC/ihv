@@ -1,0 +1,45 @@
+{
+  "deployment_uid": "cf11dc38-6007-4589-b734-ffdd61beff6e",
+  "generation": 9,
+  "other_spec_preserved": true,
+  "observations": 1,
+  "minimum_ready_replicas": 2,
+  "pods": [
+    {
+      "name": "ihv-influx-public-api-77f877c64c-5v6rl",
+      "uid": "c3f04bc4-8091-4c9e-8788-06c6ac4d9052",
+      "ip": "10.244.72.46",
+      "node": "node-1-4.sdsc.optiputer.net",
+      "resources": {
+        "limits": {
+          "cpu": "1",
+          "ephemeral-storage": "50Gi",
+          "memory": "2Gi"
+        },
+        "requests": {
+          "cpu": "1",
+          "ephemeral-storage": "0",
+          "memory": "2Gi"
+        }
+      }
+    },
+    {
+      "name": "ihv-influx-public-api-77f877c64c-mqz5r",
+      "uid": "b06f61ab-68b5-4ed3-9b75-8a4b71ac7348",
+      "ip": "10.244.197.171",
+      "node": "k8s-chase-ci-07.calit2.optiputer.net",
+      "resources": {
+        "limits": {
+          "cpu": "1",
+          "ephemeral-storage": "50Gi",
+          "memory": "2Gi"
+        },
+        "requests": {
+          "cpu": "1",
+          "ephemeral-storage": "0",
+          "memory": "2Gi"
+        }
+      }
+    }
+  ]
+}

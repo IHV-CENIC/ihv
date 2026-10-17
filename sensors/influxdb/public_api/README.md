@@ -125,6 +125,11 @@ PATCH, and DELETE return `405`. Unknown query parameters return `400`. A standby
 
 ## Capacity and monitoring
 
+Each replica requests and limits 1 CPU and 2Gi. The October 16 utilization review reduces
+excess reservations while keeping both replicas and the existing query bounds. Retained
+seven-day memory peaks at about 79 MiB per Pod. See the
+[capacity and recovery record](../../../tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md).
+
 Each of the two replicas allows 10 requests per second with a burst of 120 requests. Each
 replica permits eight concurrent standby queries with a 60-second upstream timeout. These are
 shared capacity limits, not per-user quotas. A rejected request returns `429` and

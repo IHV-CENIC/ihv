@@ -1,0 +1,340 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "annotations": {
+      "deployment.kubernetes.io/revision": "334",
+      "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"apps/v1\",\"kind\":\"Deployment\",\"metadata\":{\"annotations\":{},\"labels\":{\"app\":\"map-dagster-daemon\"},\"name\":\"map-dagster-daemon\",\"namespace\":\"ihv-cenic\"},\"spec\":{\"replicas\":1,\"selector\":{\"matchLabels\":{\"app\":\"map-dagster-daemon\"}},\"strategy\":{\"type\":\"Recreate\"},\"template\":{\"metadata\":{\"labels\":{\"app\":\"map-dagster-daemon\"}},\"spec\":{\"affinity\":{\"nodeAffinity\":{\"requiredDuringSchedulingIgnoredDuringExecution\":{\"nodeSelectorTerms\":[{\"matchExpressions\":[{\"key\":\"kubernetes.io/hostname\",\"operator\":\"NotIn\",\"values\":[\"ren-gp-argo-01.madren.org\"]}]}]}}},\"automountServiceAccountToken\":true,\"containers\":[{\"command\":[\"sh\",\"-ceu\",\"mkdir -p /workspace/map /var/lib/map-ingestion \\\"$DAGSTER_HOME\\\"\\nVENV=\\\"/opt/map-dagster-venv\\\"\\ntest -x \\\"$VENV/bin/dagster-webserver\\\"\\ntest -x \\\"$VENV/bin/dagster-daemon\\\"\\ntest -x /usr/local/bin/aws\\ncommand -v exiftool \\u003e/dev/null\\ncommand -v ffmpeg \\u003e/dev/null\\ncommand -v ffprobe \\u003e/dev/null\\ncommand -v gdalinfo \\u003e/dev/null\\ncommand -v ps \\u003e/dev/null\\n\\\"$VENV/bin/python\\\" - \\u003c\\u003c'PY'\\nimport dagster\\nimport dagster_k8s\\nimport dagster_postgres\\nimport dagster_webserver\\nimport boto3\\nimport rasterio\\nPY\\nexport PATH=\\\"$VENV/bin:$PATH\\\"\\nexport MAP_AWS_CLI=/usr/local/bin/aws\\ntouch /workspace/map/__init__.py\\ncd /workspace\\nexec \\\"$VENV/bin/dagster-daemon\\\" run\\n\"],\"env\":[{\"name\":\"DAGSTER_HOME\",\"value\":\"/dagster-home\"},{\"name\":\"MAP_INGESTION_STORE_ROOT\",\"value\":\"/var/lib/map-ingestion\"},{\"name\":\"MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE\",\"value\":\"throughput\"},{\"name\":\"MAP_REVIEW_ACTION_COPY_WORKERS\",\"value\":\"4\"},{\"name\":\"MAP_UPLOAD_WATCHER_URI\",\"value\":\"s3://ihv-cenic/IHV_UPLOAD/_watch/\"},{\"name\":\"MAP_UPLOAD_WATCHER_MAX_OBJECTS\",\"value\":\"5000\"},{\"name\":\"MAP_UPLOAD_WATCHER_SETTLE_SECONDS\",\"value\":\"90\"},{\"name\":\"MAP_UPLOAD_WATCHER_POLL_SECONDS\",\"value\":\"15\"},{\"name\":\"MAP_UPLOAD_WATCHER_COOLDOWN_SECONDS\",\"value\":\"300\"},{\"name\":\"POD_NAMESPACE\",\"valueFrom\":{\"fieldRef\":{\"fieldPath\":\"metadata.namespace\"}}},{\"name\":\"MAP_SORTED_MEDIA_STEP_AVOID_NODES\",\"value\":\"k8s-a100-01.suncorridor.org,k8s-chase-ci-05.calit2.optiputer.net,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org,gpu-17.nrp.mghpcc.org\"},{\"name\":\"MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT\",\"value\":\"2\"},{\"name\":\"MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS\",\"value\":\"14400\"},{\"name\":\"MAP_SORTED_MEDIA_SET_POD_CONCURRENCY\",\"value\":\"12\"},{\"name\":\"MAP_UNSORTED_MEDIA_STEP_AVOID_NODES\",\"value\":\"k8s-a100-01.suncorridor.org,k8s-chase-ci-05.calit2.optiputer.net,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org,gpu-17.nrp.mghpcc.org\"},{\"name\":\"MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT\",\"value\":\"2\"},{\"name\":\"MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS\",\"value\":\"14400\"},{\"name\":\"MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY\",\"value\":\"12\"},{\"name\":\"PYTHONPATH\",\"value\":\"/workspace\"},{\"name\":\"PYTHONUNBUFFERED\",\"value\":\"1\"},{\"name\":\"AWS_DEFAULT_REGION\",\"value\":\"us-west-2\"},{\"name\":\"AWS_ACCESS_KEY_ID\",\"valueFrom\":{\"secretKeyRef\":{\"key\":\"AWS_ACCESS_KEY_ID\",\"name\":\"s3-credentials\"}}},{\"name\":\"AWS_SECRET_ACCESS_KEY\",\"valueFrom\":{\"secretKeyRef\":{\"key\":\"AWS_SECRET_ACCESS_KEY\",\"name\":\"s3-credentials\"}}},{\"name\":\"S3_ENDPOINT_URL\",\"valueFrom\":{\"secretKeyRef\":{\"key\":\"S3_ENDPOINT_URL\",\"name\":\"s3-credentials\"}}},{\"name\":\"POSTGRES_HOST\",\"value\":\"map-postgis\"}],\"envFrom\":[{\"secretRef\":{\"name\":\"map-postgis-credentials\"}}],\"image\":\"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:973b3a016faea4bead010c19c747a405dc8e7fedb3bde7b45022b0bb544efa1c\",\"imagePullPolicy\":\"IfNotPresent\",\"name\":\"daemon\",\"resources\":{\"limits\":{\"cpu\":\"1\",\"memory\":\"2Gi\"},\"requests\":{\"cpu\":\"1\",\"memory\":\"2Gi\"}},\"volumeMounts\":[{\"mountPath\":\"/dagster-home\",\"name\":\"dagster-home\"},{\"mountPath\":\"/dagster-home/dagster.yaml\",\"name\":\"dagster-instance\",\"readOnly\":true,\"subPath\":\"dagster.yaml\"},{\"mountPath\":\"/var/lib/map-ingestion\",\"name\":\"dagster-data\",\"subPath\":\"map-ingestion\"},{\"mountPath\":\"/workspace/workspace.yaml\",\"name\":\"workspace\",\"readOnly\":true,\"subPath\":\"workspace.yaml\"}]}],\"serviceAccountName\":\"map-dagster-daemon\",\"volumes\":[{\"emptyDir\":{},\"name\":\"dagster-home\"},{\"configMap\":{\"name\":\"map-dagster-instance\"},\"name\":\"dagster-instance\"},{\"name\":\"dagster-data\",\"persistentVolumeClaim\":{\"claimName\":\"map-dagster-data-v6\"}},{\"configMap\":{\"name\":\"map-dagster-workspace\"},\"name\":\"workspace\"}]}}}}\n",
+      "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+    },
+    "creationTimestamp": "2026-06-08T21:36:28Z",
+    "generation": 513,
+    "labels": {
+      "app": "map-dagster-daemon"
+    },
+    "name": "map-dagster-daemon",
+    "namespace": "ihv-cenic",
+    "resourceVersion": "15182435552",
+    "uid": "a5fe0a72-7de6-4fe5-b1d0-cbfa520ba862"
+  },
+  "spec": {
+    "progressDeadlineSeconds": 600,
+    "replicas": 1,
+    "revisionHistoryLimit": 10,
+    "selector": {
+      "matchLabels": {
+        "app": "map-dagster-daemon"
+      }
+    },
+    "strategy": {
+      "type": "Recreate"
+    },
+    "template": {
+      "metadata": {
+        "annotations": {
+          "kubectl.kubernetes.io/restartedAt": "2026-10-15T05:01:11Z"
+        },
+        "labels": {
+          "app": "map-dagster-daemon"
+        }
+      },
+      "spec": {
+        "affinity": {
+          "nodeAffinity": {
+            "requiredDuringSchedulingIgnoredDuringExecution": {
+              "nodeSelectorTerms": [
+                {
+                  "matchExpressions": [
+                    {
+                      "key": "kubernetes.io/hostname",
+                      "operator": "NotIn",
+                      "values": [
+                        "ren-gp-argo-01.madren.org",
+                        "ry-gpu-15.sdsc.optiputer.net"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "automountServiceAccountToken": true,
+        "containers": [
+          {
+            "command": [
+              "sh",
+              "-ceu",
+              "mkdir -p /workspace/map /var/lib/map-ingestion \"$DAGSTER_HOME\"\nVENV=\"/opt/map-dagster-venv\"\ntest -x \"$VENV/bin/dagster-webserver\"\ntest -x \"$VENV/bin/dagster-daemon\"\ntest -x /usr/local/bin/aws\ncommand -v exiftool >/dev/null\ncommand -v ffmpeg >/dev/null\ncommand -v ffprobe >/dev/null\ncommand -v gdalinfo >/dev/null\ncommand -v ps >/dev/null\n\"$VENV/bin/python\" - <<'PY'\nimport dagster\nimport dagster_aws\nimport dagster_k8s\nimport dagster_postgres\nimport dagster_webserver\nimport boto3\nimport rasterio\nPY\nexport PATH=\"$VENV/bin:$PATH\"\nexport MAP_AWS_CLI=/usr/local/bin/aws\ntouch /workspace/map/__init__.py\ncd /workspace\nexec \"$VENV/bin/dagster-daemon\" run\n"
+            ],
+            "env": [
+              {
+                "name": "MAP_CAPTURE_GALLERY_URI",
+                "value": "s3://ihv-cenic/IHV/PUBLISHED/SOURCES"
+              },
+              {
+                "name": "DAGSTER_HOME",
+                "value": "/dagster-home"
+              },
+              {
+                "name": "DAGSTER_TRUNCATE_COMPUTE_LOGS_UPLOAD_BYTES",
+                "value": "0"
+              },
+              {
+                "name": "MAP_DIRECT_ODM_APPROVAL_PROBE",
+                "value": "webdav"
+              },
+              {
+                "name": "WEBDAV_USER",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "key": "WEBDAV_USER",
+                    "name": "ihv-dagster-webdav-credentials"
+                  }
+                }
+              },
+              {
+                "name": "WEBDAV_PASS",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "key": "WEBDAV_PASS",
+                    "name": "ihv-dagster-webdav-credentials"
+                  }
+                }
+              },
+              {
+                "name": "MAP_INGESTION_STORE_ROOT",
+                "value": "/var/lib/map-ingestion"
+              },
+              {
+                "name": "MAP_SORTED_MEDIA_URI",
+                "value": "s3://ihv-cenic/IHV/SORTED/"
+              },
+              {
+                "name": "MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE",
+                "value": "throughput"
+              },
+              {
+                "name": "MAP_REVIEW_ACTION_COPY_WORKERS",
+                "value": "4"
+              },
+              {
+                "name": "MAP_UPLOAD_WATCHER_URI",
+                "value": "s3://ihv-cenic/IHV_UPLOAD/_watch/"
+              },
+              {
+                "name": "MAP_UPLOAD_WATCHER_MAX_OBJECTS",
+                "value": "5000"
+              },
+              {
+                "name": "MAP_UPLOAD_WATCHER_SETTLE_SECONDS",
+                "value": "90"
+              },
+              {
+                "name": "MAP_UPLOAD_WATCHER_POLL_SECONDS",
+                "value": "15"
+              },
+              {
+                "name": "MAP_UPLOAD_WATCHER_COOLDOWN_SECONDS",
+                "value": "300"
+              },
+              {
+                "name": "POD_NAMESPACE",
+                "valueFrom": {
+                  "fieldRef": {
+                    "apiVersion": "v1",
+                    "fieldPath": "metadata.namespace"
+                  }
+                }
+              },
+              {
+                "name": "MAP_SORTED_MEDIA_STEP_AVOID_NODES",
+                "value": "k8s-a100-01.suncorridor.org,k8s-chase-ci-05.calit2.optiputer.net,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org,gpu-17.nrp.mghpcc.org"
+              },
+              {
+                "name": "MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT",
+                "value": "2"
+              },
+              {
+                "name": "MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS",
+                "value": "14400"
+              },
+              {
+                "name": "MAP_SORTED_MEDIA_SET_POD_CONCURRENCY",
+                "value": "12"
+              },
+              {
+                "name": "MAP_UNSORTED_MEDIA_STEP_AVOID_NODES",
+                "value": "k8s-a100-01.suncorridor.org,k8s-chase-ci-05.calit2.optiputer.net,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org,gpu-17.nrp.mghpcc.org"
+              },
+              {
+                "name": "MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT",
+                "value": "2"
+              },
+              {
+                "name": "MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS",
+                "value": "14400"
+              },
+              {
+                "name": "MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY",
+                "value": "12"
+              },
+              {
+                "name": "MAP_UNSORTED_I360_REFERENCE_REPORT_PATH",
+                "value": "/var/lib/map-ingestion/reports/i360-gps-reference.json"
+              },
+              {
+                "name": "PYTHONPATH",
+                "value": "/workspace"
+              },
+              {
+                "name": "PYTHONUNBUFFERED",
+                "value": "1"
+              },
+              {
+                "name": "AWS_DEFAULT_REGION",
+                "value": "us-west-2"
+              },
+              {
+                "name": "AWS_ACCESS_KEY_ID",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "key": "AWS_ACCESS_KEY_ID",
+                    "name": "s3-credentials"
+                  }
+                }
+              },
+              {
+                "name": "AWS_SECRET_ACCESS_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "key": "AWS_SECRET_ACCESS_KEY",
+                    "name": "s3-credentials"
+                  }
+                }
+              },
+              {
+                "name": "S3_ENDPOINT_URL",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "key": "S3_ENDPOINT_URL",
+                    "name": "s3-credentials"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_HOST",
+                "value": "map-postgis"
+              },
+              {
+                "name": "PGCONNECT_TIMEOUT",
+                "value": "5"
+              }
+            ],
+            "envFrom": [
+              {
+                "secretRef": {
+                  "name": "map-postgis-credentials"
+                }
+              }
+            ],
+            "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:6afae641ef3b2dbdce30465a1d2aa142c444ff820fec3c2a1ed887b8bbe24f64",
+            "imagePullPolicy": "IfNotPresent",
+            "name": "daemon",
+            "resources": {
+              "limits": {
+                "cpu": "1",
+                "memory": "2Gi"
+              },
+              "requests": {
+                "cpu": "1",
+                "memory": "2Gi"
+              }
+            },
+            "terminationMessagePath": "/dev/termination-log",
+            "terminationMessagePolicy": "File",
+            "volumeMounts": [
+              {
+                "mountPath": "/dagster-home",
+                "name": "dagster-home"
+              },
+              {
+                "mountPath": "/dagster-home/dagster.yaml",
+                "name": "dagster-instance",
+                "readOnly": true,
+                "subPath": "dagster.yaml"
+              },
+              {
+                "mountPath": "/var/lib/map-ingestion",
+                "name": "dagster-service-scratch"
+              },
+              {
+                "mountPath": "/workspace/workspace.yaml",
+                "name": "workspace",
+                "readOnly": true,
+                "subPath": "workspace.yaml"
+              }
+            ]
+          }
+        ],
+        "dnsPolicy": "ClusterFirst",
+        "nodeSelector": {
+          "topology.kubernetes.io/region": "us-west"
+        },
+        "restartPolicy": "Always",
+        "schedulerName": "default-scheduler",
+        "securityContext": {},
+        "serviceAccount": "map-dagster-daemon",
+        "serviceAccountName": "map-dagster-daemon",
+        "terminationGracePeriodSeconds": 30,
+        "volumes": [
+          {
+            "emptyDir": {},
+            "name": "dagster-home"
+          },
+          {
+            "configMap": {
+              "defaultMode": 420,
+              "name": "map-dagster-instance-west-v2"
+            },
+            "name": "dagster-instance"
+          },
+          {
+            "emptyDir": {
+              "sizeLimit": "2Gi"
+            },
+            "name": "dagster-service-scratch"
+          },
+          {
+            "configMap": {
+              "defaultMode": 420,
+              "name": "map-dagster-workspace"
+            },
+            "name": "workspace"
+          }
+        ]
+      }
+    }
+  },
+  "status": {
+    "conditions": [
+      {
+        "lastTransitionTime": "2026-06-10T05:15:27Z",
+        "lastUpdateTime": "2026-10-15T14:45:53Z",
+        "message": "ReplicaSet \"map-dagster-daemon-6566ffddf\" has successfully progressed.",
+        "reason": "NewReplicaSetAvailable",
+        "status": "True",
+        "type": "Progressing"
+      },
+      {
+        "lastTransitionTime": "2026-10-16T21:16:35Z",
+        "lastUpdateTime": "2026-10-16T21:16:35Z",
+        "message": "Deployment has minimum availability.",
+        "reason": "MinimumReplicasAvailable",
+        "status": "True",
+        "type": "Available"
+      }
+    ],
+    "observedGeneration": 512
+  }
+}

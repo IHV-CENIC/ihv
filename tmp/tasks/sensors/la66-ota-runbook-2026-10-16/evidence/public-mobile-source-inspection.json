@@ -1,0 +1,175 @@
+{
+  "repo": "https://github.com/dragino/LA66_Mobile_App",
+  "commit": "9588ef7c331ccf7b9e3839e80613938aed01b846",
+  "source_scan": [
+    {
+      "path": "Android/app/src/androidTest/java/com/ble/cq/ExampleInstrumentedTest.java",
+      "bytes": 734,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/BleActiity.java",
+      "bytes": 31995,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/FirstFragment.java",
+      "bytes": 1077,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/MainActivity.java",
+      "bytes": 40387,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/MainActivity1.java",
+      "bytes": 29459,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/MyApplication.java",
+      "bytes": 506,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/SearchActivity.java",
+      "bytes": 12811,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/SecondFragment.java",
+      "bytes": 1081,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/SplashActivity.java",
+      "bytes": 696,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/adapter/IndexFragmentPageAdapter.java",
+      "bytes": 758,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/adapter/MallPagerAdapter.java",
+      "bytes": 3208,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/bean/BleHex.java",
+      "bytes": 576,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/bean/DeviceEntry.java",
+      "bytes": 206,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/bean/LogBean.java",
+      "bytes": 508,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/bean/MessageEvent.java",
+      "bytes": 499,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/config/EventBusId.java",
+      "bytes": 1353,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/fragment/ConfigFragment.java",
+      "bytes": 25779,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/fragment/DeviceInfoFragment.java",
+      "bytes": 19563,
+      "matches": [
+        [
+          187,
+          "messageEvent1.setBody(\"AT+CFG\");"
+        ],
+        [
+          201,
+          "messageEvent1.setBody(\"AT+CFG\");"
+        ],
+        [
+          223,
+          "messageEvent1.setBody(\"AT+CFG\");"
+        ]
+      ]
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/fragment/HomeFragment.java",
+      "bytes": 7658,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/fragment/LogFragment.java",
+      "bytes": 18938,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/service/BackstageService.java",
+      "bytes": 2646,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/utils/BleUtil.java",
+      "bytes": 2631,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/utils/LanguageUtil.java",
+      "bytes": 1396,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/utils/LogUtil.java",
+      "bytes": 4107,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/utils/PreferencesUtil.java",
+      "bytes": 9720,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/utils/TextUtils.java",
+      "bytes": 10401,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/utils/USBConnectionManager.java",
+      "bytes": 8437,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/utils/logFile.java",
+      "bytes": 350,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/view/DigitalTextView.java",
+      "bytes": 641,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/main/java/com/sz/cp2102/view/NoScrollViewPager.java",
+      "bytes": 1245,
+      "matches": []
+    },
+    {
+      "path": "Android/app/src/test/java/com/ble/cq/ExampleUnitTest.java",
+      "bytes": 371,
+      "matches": []
+    }
+  ],
+  "conclusion": "The public Android sources contain AT+CFG in the BLE device-info flow, but no upgrade, bootloader, AT+TX=, or get_application_config match. This source does not supply the packaged current LA66 OTA read routine."
+}

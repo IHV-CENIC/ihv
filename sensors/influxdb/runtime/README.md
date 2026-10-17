@@ -140,7 +140,12 @@ such a controller replacement. See the
 
 The historical replay uses the file cache as well as PostgreSQL shared memory.
 `timescaledb-resources.patch.yaml` sets the database memory request and limit to 16 GiB. It
-also sets the CPU request and limit to 1 CPU, above the observed 72-hour peak of 0.284 CPU.
+sets the database CPU request and limit to 900m. The observed 72-hour peak is 0.284 CPU. The
+SQL readiness sidecar separately requests and limits 100m CPU and 64Mi memory.
+
+Together, the database and its readiness sidecar request one CPU. The deployed resource plan
+preserves the database cache and both independent regional recovery copies. See the
+[capacity and recovery record](../../../tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md).
 Spilo can adjust its automatic PostgreSQL memory settings after restart. Apply the patch:
 
 ```bash

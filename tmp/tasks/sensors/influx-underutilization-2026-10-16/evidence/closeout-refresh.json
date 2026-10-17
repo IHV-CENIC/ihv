@@ -1,0 +1,199 @@
+{
+  "captured_at": "2026-10-17T01:58:38.072471+00:00",
+  "writer_sql": {
+    "recovery": false,
+    "replication": [
+      {
+        "application_name": "thingsboard-timescaledb-pacific-0",
+        "state": "streaming",
+        "sync_state": "async",
+        "sent_lsn": "2F/550168F8",
+        "write_lsn": "2F/550168F8",
+        "flush_lsn": "2F/550168F8",
+        "replay_lsn": "2F/550168F8",
+        "bytes_behind": 0
+      },
+      {
+        "application_name": "thingsboard-timescaledb-east-0",
+        "state": "streaming",
+        "sync_state": "async",
+        "sent_lsn": "2F/550168F8",
+        "write_lsn": "2F/550168F8",
+        "flush_lsn": "2F/550168F8",
+        "replay_lsn": "2F/550168F8",
+        "bytes_behind": 0
+      }
+    ],
+    "slots": [
+      {
+        "slot_name": "ihv_timescaledb_east",
+        "active": true,
+        "wal_status": "reserved"
+      },
+      {
+        "slot_name": "ihv_timescaledb_pacific",
+        "active": true,
+        "wal_status": "reserved"
+      }
+    ]
+  },
+  "watchdog": {
+    "name": "influxdb-watchdog",
+    "status": {
+      "lastScheduleTime": "2026-10-17T01:37:00Z",
+      "lastSuccessfulTime": "2026-10-17T01:37:14Z"
+    }
+  },
+  "current_alerts": [
+    {
+      "labels": {
+        "alertname": "KubeJobFailed",
+        "condition": "true",
+        "container": "kube-rbac-proxy-main",
+        "instance": "10.244.140.31:8443",
+        "job": "kube-state-metrics",
+        "job_name": "influxdb-watchdog-29869867",
+        "namespace": "nrp-thingsboard",
+        "severity": "warning"
+      },
+      "annotations": {
+        "description": "Job nrp-thingsboard/influxdb-watchdog-29869867 failed to complete. Removing failed job after investigation should clear this alert on cluster .",
+        "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubejobfailed",
+        "summary": "Job failed to complete."
+      },
+      "state": "firing",
+      "activeAt": "2026-10-16T23:08:23.01078288Z",
+      "value": "1e+00"
+    },
+    {
+      "labels": {
+        "alertname": "KubeJobFailed",
+        "condition": "true",
+        "container": "kube-rbac-proxy-main",
+        "instance": "10.244.140.31:8443",
+        "job": "kube-state-metrics",
+        "job_name": "influxdb-watchdog-29869927",
+        "namespace": "nrp-thingsboard",
+        "severity": "warning"
+      },
+      "annotations": {
+        "description": "Job nrp-thingsboard/influxdb-watchdog-29869927 failed to complete. Removing failed job after investigation should clear this alert on cluster .",
+        "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubejobfailed",
+        "summary": "Job failed to complete."
+      },
+      "state": "firing",
+      "activeAt": "2026-10-17T00:08:23.01078288Z",
+      "value": "1e+00"
+    },
+    {
+      "labels": {
+        "alertname": "KubeJobFailed",
+        "condition": "true",
+        "container": "kube-rbac-proxy-main",
+        "instance": "10.244.140.31:8443",
+        "job": "kube-state-metrics",
+        "job_name": "influxdb-watchdog-29869897",
+        "namespace": "nrp-thingsboard",
+        "severity": "warning"
+      },
+      "annotations": {
+        "description": "Job nrp-thingsboard/influxdb-watchdog-29869897 failed to complete. Removing failed job after investigation should clear this alert on cluster .",
+        "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubejobfailed",
+        "summary": "Job failed to complete."
+      },
+      "state": "firing",
+      "activeAt": "2026-10-16T23:38:23.01078288Z",
+      "value": "1e+00"
+    },
+    {
+      "labels": {
+        "alertname": "CPUThrottlingHigh",
+        "container": "sql-readiness",
+        "instance": "67.58.51.155:10250",
+        "namespace": "nrp-thingsboard",
+        "pod": "thingsboard-timescaledb-0",
+        "service": "kubelet",
+        "severity": "info"
+      },
+      "annotations": {
+        "description": "60% throttling of CPU in namespace nrp-thingsboard for container sql-readiness in pod thingsboard-timescaledb-0 on cluster .",
+        "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/cputhrottlinghigh",
+        "summary": "Processes experience elevated CPU throttling."
+      },
+      "state": "firing",
+      "activeAt": "2026-10-17T00:57:06.754281987Z",
+      "value": "6e-01"
+    },
+    {
+      "labels": {
+        "alertname": "IHVPodMemoryUnderutilized",
+        "namespace": "nrp-thingsboard",
+        "pod": "thingsboard-timescaledb-east-0",
+        "runbook": "ihv-monitoring",
+        "severity": "warning",
+        "team": "ihv"
+      },
+      "annotations": {
+        "description": "nrp-thingsboard/thingsboard-timescaledb-east-0 has used 5.273% of its requested Memory for 6h. RAM includes file cache. Review sizing and workload demand before reducing resources.",
+        "summary": "IHV pod Memory use is persistently low"
+      },
+      "state": "pending",
+      "activeAt": "2026-10-16T23:08:37.417843588Z",
+      "value": "5.27348518371582e-02"
+    },
+    {
+      "labels": {
+        "alertname": "IHVPodMemoryUnderutilized",
+        "namespace": "nrp-thingsboard",
+        "pod": "thingsboard-timescaledb-pacific-0",
+        "runbook": "ihv-monitoring",
+        "severity": "warning",
+        "team": "ihv"
+      },
+      "annotations": {
+        "description": "nrp-thingsboard/thingsboard-timescaledb-pacific-0 has used 5.048% of its requested Memory for 6h. RAM includes file cache. Review sizing and workload demand before reducing resources.",
+        "summary": "IHV pod Memory use is persistently low"
+      },
+      "state": "pending",
+      "activeAt": "2026-10-16T23:08:37.417843588Z",
+      "value": "5.048203468322754e-02"
+    },
+    {
+      "labels": {
+        "alertname": "IHVPodMemoryUnderutilized",
+        "namespace": "nrp-thingsboard",
+        "pod": "influxdb-standby-0",
+        "runbook": "ihv-monitoring",
+        "severity": "warning",
+        "team": "ihv"
+      },
+      "annotations": {
+        "description": "nrp-thingsboard/influxdb-standby-0 has used 18.73% of its requested Memory for 6h. RAM includes file cache. Review sizing and workload demand before reducing resources.",
+        "summary": "IHV pod Memory use is persistently low"
+      },
+      "state": "pending",
+      "activeAt": "2026-10-16T23:08:37.417843588Z",
+      "value": "1.87347412109375e-01"
+    }
+  ],
+  "public_http_status": 200,
+  "pod_readback": {
+    "uid": "863a71be-bc44-4f4a-b73c-6483edc74580",
+    "ready": true,
+    "container_restarts": [
+      0,
+      0
+    ]
+  },
+  "access_observation": {
+    "initial_exec_timeouts_seconds": [
+      40,
+      60
+    ],
+    "api_reads_and_logs": "passed",
+    "later_default_exec": "passed",
+    "alternate_exec_with_KUBECTL_REMOTE_COMMAND_WEBSOCKETS_false": "passed",
+    "persistent_configuration_changes": false,
+    "cause": "unproved; follow-up recorded"
+  }
+}

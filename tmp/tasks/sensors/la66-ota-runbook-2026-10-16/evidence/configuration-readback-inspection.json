@@ -1,0 +1,38 @@
+{
+  "method": "Static inspection of vendor Python code objects; vendor module not executed",
+  "source_runtime_sha256": "bf13cf9518a3fff1a3185d241ffcabf03ff0f55536e8e4f7a2f9d1fcbdd30bae",
+  "utility_version": "Mac v1.1",
+  "read_function": "ThreadSerial2.get_application_config(addr, size)",
+  "request_opcode_hex": "12",
+  "configuration_update_read_start": "0x0803F000",
+  "configuration_update_read_block_bytes": 128,
+  "configuration_update_read_blocks": 11,
+  "configuration_update_read_bytes": 1408,
+  "run_sequence": [
+    "reset LA66",
+    "configure LA66 radio",
+    "synchronize with target",
+    "read firmware identifier",
+    "read configuration blocks",
+    "modify local configuration",
+    "erase target configuration memory",
+    "write modified configuration",
+    "verify",
+    "reboot"
+  ],
+  "limitations": [
+    "No live sensor configuration read attempted",
+    "No proof the fixed range covers SDI-12 or SE01 settings",
+    "Bundled configuration maps cover WTS, PS-LB, LHT65N and SN50V3-LB; not SDI-12 or SE01",
+    "Read helper returns a response slice without full packet length, CRC and identity checks",
+    "The stock run method continues into erase and flash; it must not be used as a backup routine"
+  ],
+  "server_snapshot": {
+    "device_name": "SDI-12-LS-US915-1",
+    "dev_eui": "a8404111f05c5ef9",
+    "private_path": "_private/firmware/a8404111f05c5ef9/20261017T003903.457612Z/chirpstack.json",
+    "saved_at": "2026-10-17T00:39:06.395545+00:00",
+    "sensor_internal_configuration_captured": false
+  },
+  "live_mutations_performed": false
+}

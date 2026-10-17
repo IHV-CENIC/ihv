@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 from shell_script_test_support import copy_executable, write_executable
 
@@ -28,8 +31,10 @@ def test_upload_splat_buildctx_facade_stays_absent() -> None:
     assert not RETIRED_UPLOAD_SPLAT_BUILDCTX.exists()
 
 
+@pytest.mark.parametrize("busybox_flags", [False, True])
 def test_upload_buildctx_local_mode_uses_public_endpoint_for_internal_secret(
     tmp_path: Path,
+    busybox_flags: bool,
 ) -> None:
     """Bypass the upload job and rewrite in-cluster RGW URLs."""
     temp_repo = tmp_path / "repo"
@@ -55,6 +60,16 @@ def test_upload_buildctx_local_mode_uses_public_endpoint_for_internal_secret(
     bin_dir.mkdir()
     aws_log = tmp_path / "aws.log"
     kubectl_log = tmp_path / "kubectl.log"
+
+    if busybox_flags:
+        write_executable(
+            bin_dir / "base64",
+            f"#!{sys.executable}\n"
+            "import base64, sys\n"
+            "if sys.argv[1:] != ['-d']:\n"
+            "    raise SystemExit(2)\n"
+            "sys.stdout.buffer.write(base64.b64decode(sys.stdin.buffer.read()))\n",
+        )
 
     write_executable(
         bin_dir / "kubectl",

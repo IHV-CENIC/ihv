@@ -116,10 +116,12 @@ visual checks still apply. No absolute accuracy claim follows from source RTK st
 
 The original RGB report retains its legacy review flag and verified bytes. The corrected
 spectral report uses the current record-only flag. Frozen earlier admission packets retain
-historical RTK hold text. The supersession receipt records the new user direction. The shared
-runtime still uses its prior image until the reviewed candidate is deployed. Its Recreate
-strategy requires a brief availability interruption. See the
-[rollout plan](../ODM_RTK_RECORD_ONLY_ROLLOUT_2026-10-16.md).
+historical RTK hold text. The supersession receipt records the new user direction. Both shared
+services now run approved `6afae641`. Their mounted and loaded launchers match. Native policy,
+complete runtime sources, web health, and all seven fresh daemon heartbeats pass. The rollout
+preserves all sixty claims and 39 protected Jobs, including these independent trials. These
+checks do not qualify the trial outputs. See the
+[rollout record](../ODM_RTK_RECORD_ONLY_ROLLOUT_2026-10-16.md).
 
 ## Validation and preservation
 

@@ -1,0 +1,19 @@
+{
+  "scope": [
+    "sensors/FIRMWARE.md",
+    "tmp/tasks/sensors/la66-ota-runbook-2026-10-16/README.md"
+  ],
+  "checks": {
+    "scoped_markdown": "pass",
+    "scoped_strict_prose": "pass",
+    "local_file_links": "pass",
+    "documented_shell_syntax": "pass",
+    "embedded_python_syntax": "pass",
+    "live_documented_server_export": "pass",
+    "make_lint": "pass"
+  },
+  "make_lint_exit_code": 0,
+  "make_lint_log_sha256": "33f46ff2c418654929d9d3dc79df3771ccb053f8acb74cfb17aa589f0ccba562",
+  "live_sensor_configuration_read": false,
+  "firmware_flash": false
+}

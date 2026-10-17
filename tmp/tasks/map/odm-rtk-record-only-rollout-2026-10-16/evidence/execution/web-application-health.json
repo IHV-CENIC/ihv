@@ -1,0 +1,32 @@
+{
+  "http": {
+    "/": {
+      "status": 200,
+      "bytes": 2430,
+      "content_type": "text/html; charset=utf-8",
+      "contains_html": true
+    },
+    "/server_info": {
+      "status": 200,
+      "bytes": 103,
+      "content_type": "application/json",
+      "contains_html": false
+    }
+  },
+  "graphql": {
+    "data": {
+      "version": "1.13.18",
+      "repositoriesOrError": {
+        "__typename": "RepositoryConnection",
+        "nodes": [
+          {
+            "name": "__repository__",
+            "location": {
+              "name": "map_ingestion"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

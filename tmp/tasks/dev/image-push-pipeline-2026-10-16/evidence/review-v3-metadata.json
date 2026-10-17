@@ -1,0 +1,27 @@
+{
+  "selection": "recorded slice start; TODO and CHANGELOG use before-edit file snapshots",
+  "head": "9d060a4d1a71735cb1c84b2eefeb27b16fa37ae5",
+  "sha256": "f540e18d3ad9a39797052bfc9068464dd030d590208c1f5e95cc1c47b0dbd7bf",
+  "paths": [
+    ".gitlab-ci.yml",
+    "dev/image_push_pipeline.py",
+    "tests/test_image_push_pipeline.py",
+    "map/scripts/build_frontend_image_in_k8s.sh",
+    "yolo/scripts/build_cvat_runtime_image_in_k8s.sh",
+    "dev/README.md",
+    "k8s/README.md",
+    "TODO.md",
+    "CHANGELOG.md",
+    "tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md",
+    "tmp/tasks/sensors/dragino-ota-macos-launch-2026-10-16/README.md",
+    "ARCHITECTURE.md",
+    "k8s/ci/runner-values.yaml",
+    "k8s/ci/runner-rbac.yaml",
+    "k8s/ci/runner-registration.json",
+    "k8s/ci/README.md"
+  ],
+  "exclusions": "All initial staged Map rollout records and initial unstaged TODO removals",
+  "source": "/private/tmp/ihv-ci-freeze.py",
+  "intent": "add a push pipeline that builds images whose build inputs changed, using any existing native Nautilus workflow and content-based tags. publish images without deploying them, so they can be reviewed. User asks whether an agent is better given the shared project. Prepare recommended tenant-owned project runner instead of a personal kubeconfig; installation is not authorized yet.",
+  "status": "Task remains open pending approval to install prepared runner and live push qualification. Native image publication/reuse and toolchain passed. Helm lint/render and server dry-run of Deployment/Roles pass. RoleBinding dry-run fails only for absent Role reference; control with existing Role passes. No runner registration, Deployment, or RBAC applied."
+}

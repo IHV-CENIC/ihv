@@ -60,11 +60,11 @@ spec:
               drop: [ALL]
           resources:
             requests:
-              cpu: "2"
-              memory: 3Gi
+              cpu: "1"
+              memory: 2Gi
             limits:
-              cpu: "2"
-              memory: 3Gi
+              cpu: "1"
+              memory: 2Gi
           readinessProbe:
             httpGet:
               path: /healthz

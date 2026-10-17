@@ -1,0 +1,300 @@
+{
+  "pods": [
+    {
+      "name": "thingsboard-timescaledb-0",
+      "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+      "labels": {
+        "application": "spilo",
+        "apps.kubernetes.io/pod-index": "0",
+        "cluster-name": "thingsboard-timescaledb",
+        "controller-revision-hash": "thingsboard-timescaledb-6b57b7bbd9",
+        "spilo-role": "master",
+        "statefulset.kubernetes.io/pod-name": "thingsboard-timescaledb-0",
+        "team": "thingsboard"
+      },
+      "status": {
+        "conditions": [
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-10-12T17:45:27Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "PodReadyToStartContainers"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-09-17T06:05:30Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "Initialized"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-10-17T00:35:26Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "Ready"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-10-17T00:35:26Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "ContainersReady"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-09-17T06:04:26Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "PodScheduled"
+          }
+        ],
+        "containerStatuses": [
+          {
+            "allocatedResources": {
+              "cpu": "1",
+              "ephemeral-storage": "0",
+              "memory": "16Gi"
+            },
+            "containerID": "containerd://579558ceee9bb2b6244421697df7f5a4d3e5e24f69f3ed00e22a291703905c7c",
+            "image": "ghcr.io/zalando/spilo-17:4.0-p2",
+            "imageID": "ghcr.io/zalando/spilo-17@sha256:23861da069941ff5345e6a97455e60a63fc2f16c97857da8f85560370726cbe7",
+            "lastState": {
+              "terminated": {
+                "containerID": "containerd://b6fa799f9e242b2a56494bbd8fca20253543c31919df813fa5a428cc3429025e",
+                "exitCode": 255,
+                "finishedAt": "2026-10-12T17:14:27Z",
+                "reason": "Unknown",
+                "startedAt": "2026-09-30T23:51:06Z"
+              }
+            },
+            "name": "postgres",
+            "ready": true,
+            "resources": {
+              "limits": {
+                "cpu": "1",
+                "ephemeral-storage": "50Gi",
+                "memory": "16Gi"
+              },
+              "requests": {
+                "cpu": "1",
+                "ephemeral-storage": "0",
+                "memory": "16Gi"
+              }
+            },
+            "restartCount": 3,
+            "started": true,
+            "state": {
+              "running": {
+                "startedAt": "2026-10-12T17:45:27Z"
+              }
+            },
+            "user": {
+              "linux": {
+                "gid": 0,
+                "supplementalGroups": [
+                  0,
+                  103
+                ],
+                "uid": 0
+              }
+            },
+            "volumeMounts": [
+              {
+                "mountPath": "/home/postgres/pgdata",
+                "name": "pgdata"
+              },
+              {
+                "mountPath": "/dev/shm",
+                "name": "dshm"
+              },
+              {
+                "mountPath": "/tls",
+                "name": "thingsboard-timescaledb-native-server"
+              },
+              {
+                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                "name": "kube-api-access-rjhnc",
+                "readOnly": true,
+                "recursiveReadOnly": "Disabled"
+              }
+            ]
+          }
+        ],
+        "hostIP": "209.129.60.125",
+        "hostIPs": [
+          {
+            "ip": "209.129.60.125"
+          }
+        ],
+        "initContainerStatuses": [
+          {
+            "allocatedResources": {
+              "cpu": "1",
+              "ephemeral-storage": "0",
+              "memory": "2Gi"
+            },
+            "containerID": "containerd://a84ef31a88ae59bf43184657f86a2314d6861557213435d3f0dd83b9fd7e2769",
+            "image": "ghcr.io/zalando/spilo-17:4.0-p2",
+            "imageID": "ghcr.io/zalando/spilo-17@sha256:23861da069941ff5345e6a97455e60a63fc2f16c97857da8f85560370726cbe7",
+            "lastState": {},
+            "name": "sql-readiness",
+            "ready": true,
+            "resources": {
+              "limits": {
+                "cpu": "1",
+                "ephemeral-storage": "50Gi",
+                "memory": "2Gi"
+              },
+              "requests": {
+                "cpu": "1",
+                "ephemeral-storage": "0",
+                "memory": "2Gi"
+              }
+            },
+            "restartCount": 3,
+            "started": true,
+            "state": {
+              "running": {
+                "startedAt": "2026-10-12T17:45:26Z"
+              }
+            },
+            "user": {
+              "linux": {
+                "gid": 65532,
+                "supplementalGroups": [
+                  103,
+                  65532
+                ],
+                "uid": 65532
+              }
+            },
+            "volumeMounts": [
+              {
+                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                "name": "kube-api-access-rjhnc",
+                "readOnly": true,
+                "recursiveReadOnly": "Disabled"
+              }
+            ]
+          }
+        ],
+        "observedGeneration": 1,
+        "phase": "Running",
+        "podIP": "10.244.242.68",
+        "podIPs": [
+          {
+            "ip": "10.244.242.68"
+          }
+        ],
+        "qosClass": "Guaranteed",
+        "startTime": "2026-09-17T06:04:26Z"
+      },
+      "node": "nautilus-it-cpu15.fullerton.edu",
+      "pod_ip": "10.244.242.68",
+      "claims": [
+        "pgdata-thingsboard-timescaledb-0"
+      ],
+      "containers": [
+        {
+          "name": "postgres",
+          "image": "ghcr.io/zalando/spilo-17:4.0-p2",
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "ephemeral-storage": "50Gi",
+              "memory": "16Gi"
+            },
+            "requests": {
+              "cpu": "1",
+              "ephemeral-storage": "0",
+              "memory": "16Gi"
+            }
+          }
+        }
+      ],
+      "init_containers": [
+        {
+          "name": "sql-readiness",
+          "image": "ghcr.io/zalando/spilo-17@sha256:23861da069941ff5345e6a97455e60a63fc2f16c97857da8f85560370726cbe7",
+          "restartPolicy": "Always"
+        }
+      ]
+    }
+  ],
+  "ready_service": [
+    {
+      "name": "thingsboard-timescaledb-ready",
+      "uid": "a2ad56ac-b88b-4049-80dc-02fcb4be0638",
+      "labels": null,
+      "status": {
+        "loadBalancer": {}
+      },
+      "spec": {
+        "clusterIP": "10.102.255.137",
+        "clusterIPs": [
+          "10.102.255.137"
+        ],
+        "internalTrafficPolicy": "Cluster",
+        "ipFamilies": [
+          "IPv4"
+        ],
+        "ipFamilyPolicy": "SingleStack",
+        "ports": [
+          {
+            "name": "postgresql",
+            "port": 5432,
+            "protocol": "TCP",
+            "targetPort": 5432
+          }
+        ],
+        "selector": {
+          "application": "spilo",
+          "cluster-name": "thingsboard-timescaledb",
+          "spilo-role": "master"
+        },
+        "sessionAffinity": "None",
+        "type": "ClusterIP"
+      }
+    }
+  ],
+  "ready_endpoints": [
+    {
+      "name": "thingsboard-timescaledb-ready-lbk78",
+      "uid": "d4cbef1a-357a-459e-acc8-cabcd748e5ee",
+      "labels": {
+        "endpointslice.kubernetes.io/managed-by": "endpointslice-controller.k8s.io",
+        "kubernetes.io/service-name": "thingsboard-timescaledb-ready"
+      },
+      "status": {},
+      "endpoints": [
+        {
+          "addresses": [
+            "10.244.242.68"
+          ],
+          "conditions": {
+            "ready": true,
+            "serving": true,
+            "terminating": false
+          },
+          "nodeName": "nautilus-it-cpu15.fullerton.edu",
+          "targetRef": {
+            "kind": "Pod",
+            "name": "thingsboard-timescaledb-0",
+            "namespace": "nrp-thingsboard",
+            "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d"
+          },
+          "zone": "fullerton"
+        }
+      ],
+      "ports": [
+        {
+          "name": "postgresql",
+          "port": 5432,
+          "protocol": "TCP"
+        }
+      ]
+    }
+  ]
+}

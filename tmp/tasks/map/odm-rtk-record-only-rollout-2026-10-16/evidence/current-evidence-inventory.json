@@ -1,5 +1,5 @@
 {
-  "captured_utc": "2026-10-16T21:25:59.032637+00:00",
+  "captured_utc": "2026-10-16T21:52:27.033701+00:00",
   "self_excluded": true,
   "files": [
     {
@@ -146,6 +146,126 @@
       "path": "exact-rollout-sources.json",
       "bytes": 415629,
       "sha256": "a3890ccd647e941019e4722b51848ef28b8ed12974969b92936ae26c3dcf271b"
+    },
+    {
+      "path": "execution/after-pause-active-guard.json",
+      "bytes": 27,
+      "sha256": "5de88ff05677275c1c450cd0a251af503716aabfdaf7c0f469b248357d6e63ec"
+    },
+    {
+      "path": "execution/authorization.json",
+      "bytes": 642,
+      "sha256": "2b1ef62c69491c2a92746fa0e2386cd47c23fc927f2e7e12096f8706b22eac72"
+    },
+    {
+      "path": "execution/closeout-validation.json",
+      "bytes": 1312,
+      "sha256": "83ff725e1ec4655a224e9dd37a404f0163a92c61f2ad5d05890a020521540071"
+    },
+    {
+      "path": "execution/daemon-pause-applied.json",
+      "bytes": 16904,
+      "sha256": "0c553ec9fbafa9e9e4ea8a26c70c4759cbd0d5c4dee2936ff6c6db42c6c340f4"
+    },
+    {
+      "path": "execution/daemon-resume-applied.json",
+      "bytes": 16807,
+      "sha256": "bba888da51bb85308d353a54dce973eef599ecf4e5997744af86964f450f81de"
+    },
+    {
+      "path": "execution/exact-execution-files.json",
+      "bytes": 282225,
+      "sha256": "35cacee92f5aa1028be60f59be538a7b285db019b5f2f5e65383f6eb4dd3865e"
+    },
+    {
+      "path": "execution/final-daemon-health.json",
+      "bytes": 1091,
+      "sha256": "2341872df043cbb47c365c2fd6947f11cb06f7307f4d387abc58217cf2458c4b"
+    },
+    {
+      "path": "execution/final-service-health.json",
+      "bytes": 320,
+      "sha256": "67926390457be7fe7b4340e00d051096c3ceeab401128bd3266848226eeaf409"
+    },
+    {
+      "path": "execution/heartbeat-start-binding.json",
+      "bytes": 1413,
+      "sha256": "0e0565a9a251c76808c87afe907494580092fd3f5f2d3b9139eef4662bbfb750"
+    },
+    {
+      "path": "execution/immediate-pause-guard.json",
+      "bytes": 49,
+      "sha256": "d6a72d585457ced9da799c102444ad4efb7641ac22d4f13a4942e257777ae5b6"
+    },
+    {
+      "path": "execution/instance-applied.json",
+      "bytes": 5526,
+      "sha256": "712683ed2187a008985bb24d9807ac3b86f60c971de426401ff499e74b85ed4e"
+    },
+    {
+      "path": "execution/kubernetes-preservation-proof.json",
+      "bytes": 3521,
+      "sha256": "666215caa995b76c12df5746bc1255d66bc470d5b618a05c9ca740ee408de5c1"
+    },
+    {
+      "path": "execution/map-dagster-daemon-native-policy.json",
+      "bytes": 1266,
+      "sha256": "93a52fac4d0f66c36f3d166435934b98f52667a4c5b33900602326bec7b74107"
+    },
+    {
+      "path": "execution/map-dagster-daemon-rollout-status.json",
+      "bytes": 36283,
+      "sha256": "334b0bf39a3f66b7f6f676f2ad9ccb7a5164e658e469f3d1eef2b3450a35335f"
+    },
+    {
+      "path": "execution/map-dagster-daemon-runtime-postcheck.json",
+      "bytes": 1783,
+      "sha256": "1de6e311871fd8b683eaedfc5d0dbe9f7f81ef031fde6dfc02116ebd117eedb9"
+    },
+    {
+      "path": "execution/map-dagster-webserver-image-applied.json",
+      "bytes": 16884,
+      "sha256": "9d314a539ff936a9427ffe045563e47692e863669bf241af4a4300d841721a7a"
+    },
+    {
+      "path": "execution/map-dagster-webserver-native-policy.json",
+      "bytes": 1266,
+      "sha256": "93a52fac4d0f66c36f3d166435934b98f52667a4c5b33900602326bec7b74107"
+    },
+    {
+      "path": "execution/map-dagster-webserver-rollout-status.json",
+      "bytes": 36640,
+      "sha256": "cc52e842236d6907fe15c55139d406d6458bbea766ad36fe7bac9c125654ca5c"
+    },
+    {
+      "path": "execution/map-dagster-webserver-runtime-postcheck.json",
+      "bytes": 1786,
+      "sha256": "226556db920341d7569c43042eb07c30a9635ed3cc6f2a10405db857e5e1e3de"
+    },
+    {
+      "path": "execution/pre-execution-inventory.json",
+      "bytes": 10038,
+      "sha256": "78254f1ad48e8bd9a98e3570672444ab559572eb57caa6d3dd4a5f50fcdfb1b1"
+    },
+    {
+      "path": "execution/quality-holds-preserved.json",
+      "bytes": 1216,
+      "sha256": "d6680b3e906dc41859a6e40fa80dcc4501f9b657aae2a08926a66c61c1b140ed"
+    },
+    {
+      "path": "execution/result.json",
+      "bytes": 2998,
+      "sha256": "ac6cc47b006780506aa152fb6d2368417762bed93dc3c6b7bc217b9b66df39ce"
+    },
+    {
+      "path": "execution/web-application-health.json",
+      "bytes": 620,
+      "sha256": "f2b053878b35a8a17298456d3eb820a0f52bade917a31d3bf19ff2b298bae37a"
+    },
+    {
+      "path": "execution/webserver-launcher-before-daemon.json",
+      "bytes": 322,
+      "sha256": "e5a414d80e6a417c62650cc96c019c36bb23cb8c91b463603aaf91461baa1517"
     },
     {
       "path": "execution-preparation-review.json",

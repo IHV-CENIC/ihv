@@ -1,0 +1,16 @@
+{
+  "head_unchanged": "9d060a4d1a71735cb1c84b2eefeb27b16fa37ae5",
+  "files": {
+    ".gitlab-ci.yml": "94f32c820ec6b8efddaade15d9fca944f6418dc62fe81a560134bf46a9f81b62",
+    "dev/image_push_pipeline.py": "e30e3837816ba56fc8fe55cbcf8212ecdbca4f8da62fae4f574ed1231ddca275",
+    "tests/test_image_push_pipeline.py": "21c320f9296e5ad05fde305d08285e36e6771179d3dcc20e14a9e670420c16b0",
+    "map/scripts/build_frontend_image_in_k8s.sh": "7d9ecb7f21db9e065e0488e96814a69ec2c3e04cbd668909d634c2bb7fb407a8",
+    "yolo/scripts/build_cvat_runtime_image_in_k8s.sh": "68ff6f7c9b27894bdc8cf6417e01b5612cf405275fce2a97fb291b948fc3b2ae",
+    "splat/scripts/upload_buildctx_from_archive.sh": "b323db6b71d85138e62fa7fff96c2b11cce35a0d391f8874e6c7299aca3e0c52",
+    "tests/test_splat_buildctx_upload_scripts.py": "39e8e4a0f55a59130a58dd81ca4afe781e0b263b62d8a208a991ffb0129f98c5",
+    "k8s/ci/runner-values.yaml": "15486f0609b3a3bbffbfefb1c430fff7c3122402b295d578db57cc57ee8924e5",
+    "k8s/ci/runner-rbac.yaml": "f8f8b47ac041c44dbe75d967db4b7278e2b6a3304d848cb2599789b3f023fe56",
+    "k8s/ci/runner-registration.json": "5f4c6da9eb161182fbc8920a664f2f7f6e5d8f06e32a7e0cdaffe2dbe250e252"
+  },
+  "scope": "Owned pipeline and runner source only. Shared root docs, staged Map changes, and firmware work excluded."
+}

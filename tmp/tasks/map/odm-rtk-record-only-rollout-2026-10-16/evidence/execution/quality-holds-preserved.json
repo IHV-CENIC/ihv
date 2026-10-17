@@ -1,0 +1,26 @@
+{
+  "rgb": {
+    "latest_snapshot": "IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/odm-quality-20261014/rgb-mount-retry-20261015/journal/snapshots/1792057532812323429-0487870653f7447a741c5d9f809f10dd2b1357eeda2ad115cbceae48a50b234e.json",
+    "same_approval_sha256": "3f6413385c2c4008d18ecafa51fe2bc63fc22aabd2dbfdc465c1cad22c7bf441",
+    "entries": [
+      {
+        "dataset_id": "drone-rgb-image-20260703-b-north-dji-202607031154-002-quality-20261014",
+        "state": "awaiting_public_cog",
+        "reason": "source_position_review_required",
+        "retry_history_entries": 3
+      }
+    ]
+  },
+  "spectral": {
+    "latest_snapshot": "IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/odm-quality-20261014/followup-ms-20261015/lineage-recovery/journal/snapshots/1792045801413455635-bdfc3d6c9550abd6991f0090ab5bd54b88c4eda716dae1e66d8ab47f5cd98ea1.json",
+    "same_approval_sha256": "30fff9e6e9e971f844f6480208626d4d72799c8cea207455de9b7399b9731693",
+    "entries": [
+      {
+        "dataset_id": "drone-multispectral-20260622-dji-202606221353-004-quality-20261015",
+        "state": "failed",
+        "reason": "odm_reconstruction_incomplete",
+        "retry_history_entries": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "writer_sql": {
+    "exit_code": 0,
+    "output": "{\"recovery\" : false, \"replication\" : [{\"application_name\":\"thingsboard-timescaledb-east-0\",\"state\":\"streaming\",\"sync_state\":\"async\",\"sent_lsn\":\"2F/51E9B140\",\"write_lsn\":\"2F/51E9B140\",\"flush_lsn\":\"2F/51E9B140\",\"replay_lsn\":\"2F/51E9B140\",\"bytes_behind\":0}, {\"application_name\":\"thingsboard-timescaledb-pacific-0\",\"state\":\"streaming\",\"sync_state\":\"async\",\"sent_lsn\":\"2F/51E9B140\",\"write_lsn\":\"2F/51E9B140\",\"flush_lsn\":\"2F/51E9B140\",\"replay_lsn\":\"2F/51E9B140\",\"bytes_behind\":0}], \"slots\" : [{\"slot_name\":\"ihv_timescaledb_east\",\"active\":true,\"wal_status\":\"reserved\"}, {\"slot_name\":\"ihv_timescaledb_pacific\",\"active\":true,\"wal_status\":\"reserved\"}]}\n",
+    "stderr": ""
+  },
+  "bridge": {
+    "exit_code": 0,
+    "output": "2026-10-17 00:35:03,132 ERROR forward Iron Horse Vineyards/ihv failed: connection to server at \"thingsboard-timescaledb-ready\" (10.102.255.137), port 5432 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n\n2026-10-17 00:35:03,134 ERROR reverse Iron Horse Vineyards/ihv failed: connection to server at \"thingsboard-timescaledb-ready\" (10.102.255.137), port 5432 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n\n2026-10-17 00:35:03,199 ERROR forward Iron Horse Vineyards/ihv-lsn50 failed: connection to server at \"thingsboard-timescaledb-ready\" (10.102.255.137), port 5432 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n\n2026-10-17 00:35:03,319 ERROR reverse Iron Horse Vineyards/ihv-lsn50 failed: connection to server at \"thingsboard-timescaledb-ready\" (10.102.255.137), port 5432 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n\n2026-10-17 00:36:03,464 INFO  cycle: 2 (org, bucket) target(s)\n2026-10-17 00:36:04,776 INFO  forward  Iron Horse Vineyards/ihv         969 points  <= 2026-10-16T19:10:35Z\n2026-10-17 00:36:05,746 INFO  forward  Iron Horse Vineyards/ihv        1044 points  <= 2026-10-16T19:25:35Z\n2026-10-17 00:36:06,714 INFO  forward  Iron Horse Vineyards/ihv         989 points  <= 2026-10-16T19:40:35Z\n2026-10-17 00:36:07,680 INFO  forward  Iron Horse Vineyards/ihv         962 points  <= 2026-10-16T19:55:35Z\n2026-10-17 00:36:08,683 INFO  forward  Iron Horse Vineyards/ihv         950 points  <= 2026-10-16T20:10:35Z\n2026-10-17 00:36:09,703 INFO  forward  Iron Horse Vineyards/ihv         973 points  <= 2026-10-16T20:25:35Z\n2026-10-17 00:36:10,569 INFO  forward  Iron Horse Vineyards/ihv         943 points  <= 2026-10-16T20:40:35Z\n2026-10-17 00:36:11,390 INFO  forward  Iron Horse Vineyards/ihv         992 points  <= 2026-10-16T20:55:35Z\n2026-10-17 00:36:12,245 INFO  forward  Iron Horse Vineyards/ihv         966 points  <= 2026-10-16T21:10:35Z\n2026-10-17 00:36:13,085 INFO  forward  Iron Horse Vineyards/ihv         938 points  <= 2026-10-16T21:25:35Z\n2026-10-17 00:36:14,022 INFO  forward  Iron Horse Vineyards/ihv         951 points  <= 2026-10-16T21:40:35Z\n2026-10-17 00:36:14,855 INFO  forward  Iron Horse Vineyards/ihv         951 points  <= 2026-10-16T21:55:35Z\n2026-10-17 00:36:15,643 INFO  forward  Iron Horse Vineyards/ihv         933 points  <= 2026-10-16T22:10:35Z\n2026-10-17 00:36:16,474 INFO  forward  Iron Horse Vineyards/ihv         983 points  <= 2026-10-16T22:25:35Z\n2026-10-17 00:36:17,358 INFO  forward  Iron Horse Vineyards/ihv         957 points  <= 2026-10-16T22:40:35Z\n2026-10-17 00:36:18,188 INFO  forward  Iron Horse Vineyards/ihv        1003 points  <= 2026-10-16T22:55:35Z\n2026-10-17 00:36:19,149 INFO  forward  Iron Horse Vineyards/ihv         957 points  <= 2026-10-16T23:10:35Z\n2026-10-17 00:36:20,972 INFO  forward  Iron Horse Vineyards/ihv        1006 points  <= 2026-10-16T23:25:35Z\n2026-10-17 00:36:21,870 INFO  forward  Iron Horse Vineyards/ihv         869 points  <= 2026-10-16T23:40:35Z\n2026-10-17 00:36:22,675 INFO  forward  Iron Horse Vineyards/ihv        1015 points  <= 2026-10-16T23:55:35Z\n2026-10-17 00:36:23,500 INFO  forward  Iron Horse Vineyards/ihv         948 points  <= 2026-10-17T00:10:35Z\n2026-10-17 00:36:24,227 INFO  forward  Iron Horse Vineyards/ihv         973 points  <= 2026-10-17T00:25:35Z\n2026-10-17 00:36:24,924 INFO  forward  Iron Horse Vineyards/ihv         663 points  <= 2026-10-17T00:36:03Z\n2026-10-17 00:36:47,809 INFO  reverse  Iron Horse Vineyards/ihv     no gaps in last 168h\n2026-10-17 00:37:59,032 INFO  cycle: 2 (org, bucket) target(s)\n2026-10-17 00:37:59,729 INFO  forward  Iron Horse Vineyards/ihv         168 points  <= 2026-10-17T00:37:59Z\n2026-10-17 00:38:22,425 INFO  reverse  Iron Horse Vineyards/ihv     no gaps in last 168h\n",
+    "stderr": ""
+  },
+  "watchdog": {
+    "exit_code": 0,
+    "output": {
+      "name": "influxdb-watchdog",
+      "status": {
+        "lastScheduleTime": "2026-10-17T00:37:00Z",
+        "lastSuccessfulTime": "2026-10-17T00:37:15Z"
+      }
+    },
+    "stderr": ""
+  },
+  "jobs": {
+    "exit_code": 0,
+    "output": [
+      {
+        "name": "influxdb-watchdog-29869867",
+        "uid": "2eceb0dc-e579-4225-9326-312e01658e71",
+        "status": {
+          "conditions": [
+            {
+              "lastProbeTime": "2026-10-16T23:07:19Z",
+              "lastTransitionTime": "2026-10-16T23:07:19Z",
+              "message": "Job has reached the specified backoff limit",
+              "reason": "BackoffLimitExceeded",
+              "status": "True",
+              "type": "FailureTarget"
+            },
+            {
+              "lastProbeTime": "2026-10-16T23:07:19Z",
+              "lastTransitionTime": "2026-10-16T23:07:19Z",
+              "message": "Job has reached the specified backoff limit",
+              "reason": "BackoffLimitExceeded",
+              "status": "True",
+              "type": "Failed"
+            }
+          ],
+          "failed": 1,
+          "ready": 0,
+          "startTime": "2026-10-16T23:07:00Z",
+          "terminating": 0,
+          "uncountedTerminatedPods": {}
+        }
+      },
+      {
+        "name": "influxdb-watchdog-29869897",
+        "uid": "ff3c28cb-edff-47e3-aa69-555a01969d82",
+        "status": {
+          "conditions": [
+            {
+              "lastProbeTime": "2026-10-16T23:37:17Z",
+              "lastTransitionTime": "2026-10-16T23:37:17Z",
+              "message": "Job has reached the specified backoff limit",
+              "reason": "BackoffLimitExceeded",
+              "status": "True",
+              "type": "FailureTarget"
+            },
+            {
+              "lastProbeTime": "2026-10-16T23:37:17Z",
+              "lastTransitionTime": "2026-10-16T23:37:17Z",
+              "message": "Job has reached the specified backoff limit",
+              "reason": "BackoffLimitExceeded",
+              "status": "True",
+              "type": "Failed"
+            }
+          ],
+          "failed": 1,
+          "ready": 0,
+          "startTime": "2026-10-16T23:37:00Z",
+          "terminating": 0,
+          "uncountedTerminatedPods": {}
+        }
+      },
+      {
+        "name": "influxdb-watchdog-29869927",
+        "uid": "68b95325-9130-4f63-bc40-a9d8b3bf174f",
+        "status": {
+          "conditions": [
+            {
+              "lastProbeTime": "2026-10-17T00:07:13Z",
+              "lastTransitionTime": "2026-10-17T00:07:13Z",
+              "message": "Job has reached the specified backoff limit",
+              "reason": "BackoffLimitExceeded",
+              "status": "True",
+              "type": "FailureTarget"
+            },
+            {
+              "lastProbeTime": "2026-10-17T00:07:13Z",
+              "lastTransitionTime": "2026-10-17T00:07:13Z",
+              "message": "Job has reached the specified backoff limit",
+              "reason": "BackoffLimitExceeded",
+              "status": "True",
+              "type": "Failed"
+            }
+          ],
+          "failed": 1,
+          "ready": 0,
+          "startTime": "2026-10-17T00:07:00Z",
+          "terminating": 0,
+          "uncountedTerminatedPods": {}
+        }
+      },
+      {
+        "name": "influxdb-watchdog-29869957",
+        "uid": "99046df4-bd9b-446b-926a-31b7e694ea71",
+        "status": {
+          "completionTime": "2026-10-17T00:37:15Z",
+          "conditions": [
+            {
+              "lastProbeTime": "2026-10-17T00:37:15Z",
+              "lastTransitionTime": "2026-10-17T00:37:15Z",
+              "message": "Reached expected number of succeeded pods",
+              "reason": "CompletionsReached",
+              "status": "True",
+              "type": "SuccessCriteriaMet"
+            },
+            {
+              "lastProbeTime": "2026-10-17T00:37:15Z",
+              "lastTransitionTime": "2026-10-17T00:37:15Z",
+              "message": "Reached expected number of succeeded pods",
+              "reason": "CompletionsReached",
+              "status": "True",
+              "type": "Complete"
+            }
+          ],
+          "ready": 0,
+          "startTime": "2026-10-17T00:37:00Z",
+          "succeeded": 1,
+          "terminating": 0,
+          "uncountedTerminatedPods": {}
+        }
+      }
+    ],
+    "stderr": ""
+  },
+  "captured_at": "2026-10-17T00:38:26.941967+00:00"
+}

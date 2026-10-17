@@ -91,6 +91,11 @@ tar \
 	-C "${root}" \
 	map/frontend map/k8s/Dockerfile.frontend ingestion/boundary_aliases.json
 
+if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
+    k8s_image_export_build_context "${tmpdir}/map-frontend-context.tgz" "${BUILD_CONTEXT_OUTPUT}"
+    exit 0
+fi
+
 ARCHIVE_PATH="${tmpdir}/map-frontend-context.tgz" \
 K8S_NAMESPACE="${K8S_NAMESPACE}" \
 S3_SECRET_NAME="${S3_SECRET_NAME}" \

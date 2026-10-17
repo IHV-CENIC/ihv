@@ -1,0 +1,62 @@
+{
+  "process_uid": 0,
+  "postgres_uid": 101,
+  "postgres_gid": 103,
+  "paths": [
+    {
+      "path": "/home/postgres/pgdata",
+      "realpath": "/home/postgres/pgdata",
+      "mode": "0o2775",
+      "uid": 0,
+      "gid": 103,
+      "mtime": "2026-01-22T00:42:47.956162+00:00",
+      "ctime": "2026-10-15T06:08:10.004866+00:00",
+      "is_symlink": false,
+      "size": 20
+    },
+    {
+      "path": "/home/postgres/pgdata/pgroot",
+      "realpath": "/home/postgres/pgdata/pgroot",
+      "mode": "0o2775",
+      "uid": 101,
+      "gid": 103,
+      "mtime": "2026-01-22T00:52:20.088680+00:00",
+      "ctime": "2026-10-15T06:08:10.004866+00:00",
+      "is_symlink": false,
+      "size": 51
+    },
+    {
+      "path": "/home/postgres/pgdata/pgroot/data",
+      "realpath": "/home/postgres/pgdata/pgroot/data",
+      "mode": "0o2770",
+      "uid": 101,
+      "gid": 103,
+      "mtime": "2026-10-16T18:58:41.808781+00:00",
+      "ctime": "2026-10-16T18:58:41.808781+00:00",
+      "is_symlink": false,
+      "size": 4096
+    },
+    {
+      "path": "/home/postgres/pgdata/pgroot/data/PG_VERSION",
+      "realpath": "/home/postgres/pgdata/pgroot/data/PG_VERSION",
+      "mode": "0o660",
+      "uid": 101,
+      "gid": 103,
+      "mtime": "2026-01-22T00:52:31.956778+00:00",
+      "ctime": "2026-10-15T06:08:10.004866+00:00",
+      "is_symlink": false,
+      "size": 3
+    },
+    {
+      "path": "/home/postgres/pgdata/pgroot/data/global/pg_control",
+      "realpath": "/home/postgres/pgdata/pgroot/data/global/pg_control",
+      "mode": "0o660",
+      "uid": 101,
+      "gid": 103,
+      "mtime": "2026-10-16T18:58:32.211434+00:00",
+      "ctime": "2026-10-16T18:58:32.211434+00:00",
+      "is_symlink": false,
+      "size": 8192
+    }
+  ]
+}

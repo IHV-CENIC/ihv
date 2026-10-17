@@ -1,0 +1,11 @@
+[
+  {
+    "observedGeneration": 9,
+    "replicas": 2,
+    "updatedReplicas": 2,
+    "readyReplicas": 2,
+    "availableReplicas": 2,
+    "unavailableReplicas": 0,
+    "time": 1792196999.685196
+  }
+]

@@ -124,16 +124,184 @@ For example, `17 01 32 02 00 0D 44` reports SDI-12 firmware 1.3.2, US915, and su
 [SE0X](https://wiki.dragino.com/docs/LoRaWAN-End-Node/soil-agriculture-sensors/se0x-lb/) status
 formats.
 
-### Record existing configuration and the OTA credential
+## Back up configuration before the LA66 update
 
-Save the available configuration records in ignored `_private/` storage. Use project setup
-records, prior configuration backups, and recorded downlinks. Include the reporting interval,
-sub-band, payload mode, SDI commands, response delays, data cuts, conversion settings, and
-probe addresses. Keep a reference to the existing LoRaWAN credentials.
+Save both the ChirpStack registration and the sensor settings before pressing **Start**. The
+server record does not contain every internal sensor setting. Keep unredacted backups in
+ignored `_private/` storage.
 
-Mark settings whose current values are unverified. Resolve settings needed for recovery before
-updating. These records are a configuration baseline, not a fresh full configuration readback
-through the LA66.
+### Save the ChirpStack registration
+
+Run the following block from the repository root. Replace the placeholder with the target
+DevEUI from the [inventory](../GIS/IHV%20Sensors.csv). Use the project Python environment with
+dependencies from `requirements.txt`. The client reads `CHIRPSTACK_API_URL`,
+`CHIRPSTACK_API_KEY`, and `CHIRPSTACK_TENANT_ID` from `.env` or the process environment.
+
+```bash
+DRAGINO_DEV_EUI=replace_with_16_hex_characters .venv/bin/python - <<'PY'
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import re
+
+import grpc
+from google.protobuf.json_format import MessageToDict
+from chirpstack_api.api import application_pb2, device_pb2
+from sensors.chirpstack.client import ChirpStackDeviceProfileClient, load_settings
+
+eui = os.environ["DRAGINO_DEV_EUI"].lower()
+if not re.fullmatch(r"[0-9a-f]{16}", eui):
+    raise SystemExit("Set DRAGINO_DEV_EUI to the target's 16 hexadecimal characters")
+os.umask(0o077)
+started = datetime.now(timezone.utc)
+client = ChirpStackDeviceProfileClient(load_settings(Path(".env")))
+
+def read(operation, request, *, optional=False):
+    try:
+        response = client.call_rpc(operation, request)
+    except grpc.RpcError as exc:
+        if optional and exc.code() == grpc.StatusCode.NOT_FOUND:
+            return {"available": False, "reason": "NOT_FOUND"}
+        raise
+    return MessageToDict(response, preserving_proto_field_name=True)
+
+try:
+    device = client.get_device(eui)
+    app = client.call_rpc(
+        client.applications.Get,
+        application_pb2.GetApplicationRequest(id=device.application_id),
+    )
+    profile = client.get_profile(device.device_profile_id)
+    if app.application.tenant_id != client.settings.tenant_id:
+        raise SystemExit("Device application does not belong to the configured tenant")
+    if profile.tenant_id != client.settings.tenant_id:
+        raise SystemExit("Device profile does not belong to the configured tenant")
+    data = {
+        "dev_eui": eui,
+        "capture_started_at": started.isoformat(),
+        "device": read(client.devices.Get, device_pb2.GetDeviceRequest(dev_eui=eui)),
+        "application": MessageToDict(app, preserving_proto_field_name=True),
+        "device_profile": MessageToDict(profile, preserving_proto_field_name=True),
+        "keys": read(client.devices.GetKeys,
+                     device_pb2.GetDeviceKeysRequest(dev_eui=eui), optional=True),
+        "activation": read(client.devices.GetActivation,
+                           device_pb2.GetDeviceActivationRequest(dev_eui=eui), optional=True),
+        "queue": read(client.devices.GetQueue,
+                      device_pb2.GetDeviceQueueItemsRequest(dev_eui=eui, count_only=False)),
+        "capture_finished_at": datetime.now(timezone.utc).isoformat(),
+    }
+finally:
+    client.channel.close()
+
+folder = Path("_private/firmware") / eui / started.strftime("%Y%m%dT%H%M%S.%fZ")
+folder.mkdir(parents=True, mode=0o700, exist_ok=False)
+output = folder / "chirpstack.json"
+with output.open("x", encoding="utf-8") as stream:
+    json.dump(data, stream, indent=2)
+    stream.write("\n")
+print(f"Saved private server snapshot: {output}")
+PY
+```
+
+The block only reads server resources. It saves the device, application, profile and decoder,
+stored keys, activation, and pending downlinks. New directories use owner-only access. The file
+uses mode `600`. Each run creates a separate timestamped directory.
+
+Check the saved device name and DevEUI. Resolve any missing keys or activation record before
+relying on the snapshot for recovery. A `NOT_FOUND` record means the server supplied no such
+resource. Other API errors stop the export. These calls run in sequence, so queue and session
+state can change during capture.
+
+Save the fresh FPort 5 packet beside the snapshot as `status-before.json`. Include its UTC
+reception time and decoded version. Save two recent normal uplinks as `telemetry-before.json`.
+Use ChirpStack events for the selected device. The snapshot command does not capture event
+history or request a new status.
+
+Keep the snapshot private because it contains credentials. Do not replay its downlink queue or
+restore saved session counters after a new OTAA join. Use it as evidence for comparison and
+controlled recovery.
+
+### Read the sensor settings with Android BLE
+
+This is a backup step before the LA66 firmware transfer. The tablet connects directly to the
+sensor over Bluetooth. The LA66 remains the firmware-transfer adapter.
+
+Follow Dragino's
+[BLE connection and log-export instructions](https://wiki.dragino.com/docs/LoRaWAN-General-Configuration/ble-configuration/#31-configure-via-mobile-app).
+Check BLE support in the exact model and installed firmware first.
+
+1. Open **Devices.tool** on Android and enable Bluetooth and the required app permissions.
+2. Wake BLE with the documented button action for sending one uplink. For SDI-12-LB/LS, hold
+   the button for **1 to 3 seconds**. Connect within the documented 60-second BLE window.
+3. Select **SCAN BLUETOOTH DEVICES** and connect to the name that matches the target DevEUI.
+4. Open **DIALOGBOX**. Send only the six-character **AT PIN** from the device record or label.
+   Wait for **Password Correct**. This PIN differs from the 16-character OTA password.
+5. Send each read command below separately. Save each complete response, including its final
+   `OK`.
+
+```text
+AT+DEUI=?
+AT+VER=?
+AT+CFG
+```
+
+Confirm that the returned DevEUI matches the selected inventory device. Dragino documents
+[`AT+CFG` as the configuration dump](https://wiki.dragino.com/docs/LoRaWAN-General-Configuration/at-commands-downlink/#45-show-system-configure).
+Use the model manual to check settings omitted from the dump.
+
+Open the upper-right log icon in the app. Select this device session and use its share/export
+icon to save the log. Transfer it to the laptop and save it beside `chirpstack.json` as
+`sensor-config-before.txt`. Restrict the exported file:
+
+```bash
+chmod 600 /path/to/sensor-config-before.txt
+```
+
+Inspect the exported file before disconnecting. Confirm that it contains the responses, not
+only the commands sent. Retain private screenshots if the app omits response text from its
+export. Repeat an incomplete read before continuing. Disconnect BLE after saving the log.
+
+### Check backup coverage
+
+Create `configuration-checklist.md` in the same private directory. Record the source, UTC
+capture time, and verification state for each required setting:
+
+| Setting group        | Values to retain                                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Identity and radio   | DevEUI, model, firmware, band, sub-band, join mode, ADR, reporting port                                    |
+| Reporting            | Reporting interval, payload version or mode, confirmed-uplink settings                                     |
+| SDI-12               | Every configured command slot, command order, probe address, delay, data cut, conversion, and power timing |
+| Network registration | Application/profile IDs, existing root credentials, custom decoder                                         |
+| Evidence             | Raw firmware status, recent measurements, pending downlinks, private backup filenames                      |
+
+Compare the dump with commissioning records and recorded configuration downlinks. Mark older
+records as historical. Mark missing current values as unverified. Do not treat an enqueued
+command as proof that the sensor applied it. Resolve missing settings needed for recovery
+before starting the update. If BLE is unavailable, obtain a verified baseline through the
+documented console method for that model before returning to this LA66 procedure.
+
+### Can the LA66 read configuration?
+
+The vendor Mac v1.1 utility contains a raw configuration-memory read operation inside its **OTA
+Update Config** routine. That routine also modifies, erases, and rewrites configuration. It is
+not a read-only backup workflow. Do not press its **Start** button to obtain a backup.
+
+A separate script could isolate those reads from the write operations. Its memory ranges,
+response validation, and configuration coverage need verification for each model and firmware.
+A returned memory block alone does not prove that all SDI-12 settings were captured. Keep this
+method experimental until a single-device read agrees with the sensor console dump.
+
+LA66 OTA sessions require a sensor reset or reactivation. A fleet script cannot assume that
+sleeping sensors are available. Use one device at a time, bounded retries, private output, and
+no erase, flash, configuration-write, or remote-reset commands. Schedule each physical reset
+because it interrupts normal operation. Do not run an unverified read routine across the fleet.
+
+The general AT guide documents no LoRaWAN downlink equivalent of `AT+CFG`. That limitation does
+not establish the capabilities of the separate Dragino private OTA protocol. Sending `AT+CFG`
+to the USB console of the LA66 does not read a remote sensor.
+
+### Record the OTA credential
 
 Obtain the sensor's **16-character hexadecimal OTA password** from its shipped label or a
 vendor-confirmed replacement. Dragino describes it as the last 16 hexadecimal characters of the
@@ -207,6 +375,31 @@ If the LA66 bootloader is missing, stop adapter preparation. Follow the revision
 recovery instructions in the LA66 manual before returning here. Verify the recovered bootloader
 before loading the v1.1 dongle application.
 
+## Generate a desktop device list
+
+Run this command from the repository root:
+
+```bash
+python3 -m sensors.generate_dragino_device_list \
+  --output _private/dragino-devices.txt
+```
+
+The script reads `GIS/IHV Sensors.csv`. Use `--inventory /path/to/inventory.csv` for another
+copy. It selects the project's SDI-12, SE01, and SE0X LB/LS transmitters and excludes other
+vendors and project-excluded identities. It merges probe rows by DevEUI and sorts the result by
+transmitter name. Invalid or conflicting identities stop generation. An existing output file
+remains unchanged.
+
+The output matches the rebuilt Mac v1.1 utility's **DEUI_File** importer. It contains a header
+and seven comma-terminated fields per device. Credential fields remain empty because the
+inventory has no OTA passwords. Select the file with **DEUI_File**, choose the target DevEUI,
+and enter its shipped OTA password manually. Enter the password again after changing the
+selected device. Check import support separately for other desktop utility versions.
+
+The list provides device selection. Each firmware transfer still targets one sensor. Use
+[the inventory](../GIS/IHV%20Sensors.csv) to match the displayed DevEUI to its transmitter. The
+Android procedure below uses manual DevEUI entry.
+
 ## Update one sensor wirelessly through the LA66
 
 Start with one supported device. Continue to another device only after the first passes
@@ -214,7 +407,8 @@ verification.
 
 ### Before the transfer
 
-1. Save a fresh ChirpStack firmware status and the private configuration baseline.
+1. Complete [the configuration backup](#back-up-configuration-before-the-la66-update),
+   including the sensor settings and a fresh ChirpStack firmware status.
 2. Record the target profile, reporting interval, sub-band, recent readings, and pending
    downlinks.
 3. Record the selected image and rollback image hashes.
@@ -243,8 +437,9 @@ for that device role.
 10. Save the explicit completion or failure result.
 
 For supported LB/LS nodes, Dragino describes holding ACT for five seconds as a reset
-alternative. Confirm the button behavior in the target model's manual. Leave the bulk
-**DEUI_File** option unused for this first-device workflow. The official
+alternative. Confirm the button behavior in the target model's manual. Enter the DevEUI
+manually or use [the generated desktop list](#generate-a-desktop-device-list). Confirm the
+selected DevEUI and password before each transfer. The official
 [PC OTA instructions](https://wiki.dragino.com/docs/LoRaWAN-Firmware-Update/lorawan-ota-upgrade-mode/#33-ota-update-firmware-via-pc)
 show these fields and their order.
 
@@ -352,8 +547,9 @@ before proceeding.
 
 ### Update the sensor from Android
 
-Complete the inventory, configuration baseline, and image checks above first. Use the **LB**
-workflow described in Dragino's mobile instructions for the supported LB/LS sensor family.
+Complete [the configuration backup](#back-up-configuration-before-the-la66-update), inventory,
+and image checks above first. Use the **LB** workflow described in Dragino's mobile
+instructions for the supported LB/LS sensor family.
 
 1. Open **Upgrade Device → LB**.
 2. Enter the target sensor DevEUI and its 16-character OTA password in the **PIN** field.

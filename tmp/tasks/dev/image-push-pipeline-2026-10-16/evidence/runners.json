@@ -1,0 +1,173 @@
+{
+  "available": 161,
+  "online": 27,
+  "statuses": [
+    "offline",
+    "online",
+    "stale"
+  ],
+  "online_runners": [
+    {
+      "id": 2012,
+      "description": "",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2061,
+      "description": "runner1-docker",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2186,
+      "description": "gitlab-runner-general-6d6d569b8c-4fcrw",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2189,
+      "description": "gitlab-runner-general-6d6d569b8c-pxxqw",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2257,
+      "description": "gitlab-runner-general-6d6d569b8c-5hff6",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2259,
+      "description": "gitlab-runner-arm64-7b6b5569b5-s2lvs",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2328,
+      "description": "gitlab-runner-general-6d6d569b8c-5hff6",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2332,
+      "description": "gitlab-runner-general-6d6d569b8c-4fcrw",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2334,
+      "description": "gitlab-runner-general-6d6d569b8c-4fcrw",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2341,
+      "description": "gitlab-runner-general-6d6d569b8c-5hff6",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2373,
+      "description": "gitlab-runner-general-6d6d569b8c-4fcrw",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2374,
+      "description": "gitlab-runner-general-6d6d569b8c-f6khh",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2375,
+      "description": "gitlab-runner-general-6d6d569b8c-5hff6",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2378,
+      "description": "gitlab-runner-general-6d6d569b8c-r2ppf",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2379,
+      "description": "gitlab-runner-general-6d6d569b8c-txqxf",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2380,
+      "description": "gitlab-runner-general-6d6d569b8c-txqxf",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2383,
+      "description": "gitlab-runner-general-6d6d569b8c-r2ppf",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2416,
+      "description": "gitlab-runner-general-6d6d569b8c-gf72b",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2417,
+      "description": "gitlab-runner-general-6d6d569b8c-2vfkc",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2418,
+      "description": "gitlab-runner-general-6d6d569b8c-txqxf",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2419,
+      "description": "gitlab-runner-general-6d6d569b8c-r2ppf",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2420,
+      "description": "gitlab-runner-general-6d6d569b8c-gf72b",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2421,
+      "description": "gitlab-runner-general-6d6d569b8c-4fcrw",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2422,
+      "description": "gitlab-runner-general-6d6d569b8c-5hff6",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2423,
+      "description": "gitlab-runner-general-6d6d569b8c-f6khh",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2424,
+      "description": "gitlab-runner-general-6d6d569b8c-pxxqw",
+      "status": "online",
+      "paused": false
+    },
+    {
+      "id": 2425,
+      "description": "gitlab-runner-dind-pinned",
+      "status": "online",
+      "paused": false
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "before": {
+    "path": "/home/postgres/pgdata/pgroot/data",
+    "device": 64288,
+    "inode": 133,
+    "uid": 101,
+    "gid": 103,
+    "mode": "0o2770",
+    "control_sha256": "5979e35194762b70e59a91f25a536b2461d6ab4fc7029c81ba4c52433c75b27d",
+    "version_sha256": "e6c21e8d260fe71882debdb339d2402a2ca7648529bc2303f48649bce0380017"
+  },
+  "after": {
+    "mode": "0o750",
+    "inode": 133,
+    "uid": 101,
+    "gid": 103
+  },
+  "recursive": false,
+  "database_file_contents_written": false
+}

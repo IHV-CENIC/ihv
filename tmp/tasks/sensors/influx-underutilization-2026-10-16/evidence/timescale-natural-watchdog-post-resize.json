@@ -1,0 +1,147 @@
+{
+  "writer_sql": {
+    "exit_code": 0,
+    "output": "{\"recovery\" : false, \"replication\" : [{\"application_name\":\"thingsboard-timescaledb-pacific-0\",\"state\":\"streaming\",\"sync_state\":\"async\",\"sent_lsn\":\"2F/53515C58\",\"write_lsn\":\"2F/53515C58\",\"flush_lsn\":\"2F/53515C58\",\"replay_lsn\":\"2F/53515C58\",\"bytes_behind\":0}, {\"application_name\":\"thingsboard-timescaledb-east-0\",\"state\":\"streaming\",\"sync_state\":\"async\",\"sent_lsn\":\"2F/53515C58\",\"write_lsn\":\"2F/53515C58\",\"flush_lsn\":\"2F/53515C58\",\"replay_lsn\":\"2F/53515C58\",\"bytes_behind\":0}], \"slots\" : [{\"slot_name\":\"ihv_timescaledb_east\",\"active\":true,\"wal_status\":\"reserved\"}, {\"slot_name\":\"ihv_timescaledb_pacific\",\"active\":true,\"wal_status\":\"reserved\"}]}\n",
+    "stderr": ""
+  },
+  "bridge": {
+    "exit_code": 0,
+    "output": "2026-10-17 01:02:08,800 ERROR reverse Iron Horse Vineyards/ihv failed: (400)\nReason: Bad Request\nHTTP response headers: HTTPHeaderDict({'Server': 'nginx/1.25.5', 'Date': 'Sat, 17 Oct 2026 01:02:08 GMT', 'Content-Type': 'application/json; charset=utf-8', 'Transfer-Encoding': 'chunked', 'Connection': 'keep-alive', 'Vary': 'Accept-Encoding', 'X-Influxdb-Build': 'OSS', 'X-Influxdb-Version': '2.9.1-ihv.1', 'X-Platform-Error-Code': 'invalid'})\nHTTP response body: b'{\"code\":\"invalid\",\"message\":\"error in building plan while starting program: cannot query an empty range\"}'\n\n2026-10-17 01:03:09,740 INFO  cycle: 2 (org, bucket) target(s)\n2026-10-17 01:03:10,286 INFO  forward  Iron Horse Vineyards/ihv         147 points  <= 2026-10-17T01:03:09Z\n2026-10-17 01:03:31,799 ERROR reverse Iron Horse Vineyards/ihv failed: (400)\nReason: Bad Request\nHTTP response headers: HTTPHeaderDict({'Server': 'nginx/1.25.5', 'Date': 'Sat, 17 Oct 2026 01:03:31 GMT', 'Content-Type': 'application/json; charset=utf-8', 'Transfer-Encoding': 'chunked', 'Connection': 'keep-alive', 'Vary': 'Accept-Encoding', 'X-Influxdb-Build': 'OSS', 'X-Influxdb-Version': '2.9.1-ihv.1', 'X-Platform-Error-Code': 'invalid'})\nHTTP response body: b'{\"code\":\"invalid\",\"message\":\"error in building plan while starting program: cannot query an empty range\"}'\n\n2026-10-17 01:04:32,608 INFO  cycle: 2 (org, bucket) target(s)\n2026-10-17 01:04:33,111 INFO  forward  Iron Horse Vineyards/ihv         252 points  <= 2026-10-17T01:04:32Z\n2026-10-17 01:04:54,955 ERROR reverse Iron Horse Vineyards/ihv failed: (400)\nReason: Bad Request\nHTTP response headers: HTTPHeaderDict({'Server': 'nginx/1.25.5', 'Date': 'Sat, 17 Oct 2026 01:04:54 GMT', 'Content-Type': 'application/json; charset=utf-8', 'Transfer-Encoding': 'chunked', 'Connection': 'keep-alive', 'Vary': 'Accept-Encoding', 'X-Influxdb-Build': 'OSS', 'X-Influxdb-Version': '2.9.1-ihv.1', 'X-Platform-Error-Code': 'invalid'})\nHTTP response body: b'{\"code\":\"invalid\",\"message\":\"error in building plan while starting program: cannot query an empty range\"}'\n\n2026-10-17 01:05:55,905 INFO  cycle: 2 (org, bucket) target(s)\n2026-10-17 01:05:56,340 INFO  forward  Iron Horse Vineyards/ihv         247 points  <= 2026-10-17T01:05:55Z\n2026-10-17 01:06:18,229 ERROR reverse Iron Horse Vineyards/ihv failed: (400)\nReason: Bad Request\nHTTP response headers: HTTPHeaderDict({'Server': 'nginx/1.25.5', 'Date': 'Sat, 17 Oct 2026 01:06:18 GMT', 'Content-Type': 'application/json; charset=utf-8', 'Transfer-Encoding': 'chunked', 'Connection': 'keep-alive', 'Vary': 'Accept-Encoding', 'X-Influxdb-Build': 'OSS', 'X-Influxdb-Version': '2.9.1-ihv.1', 'X-Platform-Error-Code': 'invalid'})\nHTTP response body: b'{\"code\":\"invalid\",\"message\":\"error in building plan while starting program: cannot query an empty range\"}'\n\n2026-10-17 01:07:19,045 INFO  cycle: 2 (org, bucket) target(s)\n2026-10-17 01:07:19,524 INFO  forward  Iron Horse Vineyards/ihv         123 points  <= 2026-10-17T01:07:19Z\n2026-10-17 01:07:41,810 INFO  reverse  Iron Horse Vineyards/ihv     no gaps in last 168h\n",
+    "stderr": ""
+  },
+  "watchdog": {
+    "exit_code": 0,
+    "output": {
+      "name": "influxdb-watchdog",
+      "status": {
+        "lastScheduleTime": "2026-10-17T01:07:00Z",
+        "lastSuccessfulTime": "2026-10-17T01:07:13Z"
+      }
+    },
+    "stderr": ""
+  },
+  "jobs": {
+    "exit_code": 0,
+    "output": [
+      {
+        "name": "influxdb-watchdog-29869867",
+        "uid": "2eceb0dc-e579-4225-9326-312e01658e71",
+        "status": {
+          "conditions": [
+            {
+              "lastProbeTime": "2026-10-16T23:07:19Z",
+              "lastTransitionTime": "2026-10-16T23:07:19Z",
+              "message": "Job has reached the specified backoff limit",
+              "reason": "BackoffLimitExceeded",
+              "status": "True",
+              "type": "FailureTarget"
+            },
+            {
+              "lastProbeTime": "2026-10-16T23:07:19Z",
+              "lastTransitionTime": "2026-10-16T23:07:19Z",
+              "message": "Job has reached the specified backoff limit",
+              "reason": "BackoffLimitExceeded",
+              "status": "True",
+              "type": "Failed"
+            }
+          ],
+          "failed": 1,
+          "ready": 0,
+          "startTime": "2026-10-16T23:07:00Z",
+          "terminating": 0,
+          "uncountedTerminatedPods": {}
+        }
+      },
+      {
+        "name": "influxdb-watchdog-29869897",
+        "uid": "ff3c28cb-edff-47e3-aa69-555a01969d82",
+        "status": {
+          "conditions": [
+            {
+              "lastProbeTime": "2026-10-16T23:37:17Z",
+              "lastTransitionTime": "2026-10-16T23:37:17Z",
+              "message": "Job has reached the specified backoff limit",
+              "reason": "BackoffLimitExceeded",
+              "status": "True",
+              "type": "FailureTarget"
+            },
+            {
+              "lastProbeTime": "2026-10-16T23:37:17Z",
+              "lastTransitionTime": "2026-10-16T23:37:17Z",
+              "message": "Job has reached the specified backoff limit",
+              "reason": "BackoffLimitExceeded",
+              "status": "True",
+              "type": "Failed"
+            }
+          ],
+          "failed": 1,
+          "ready": 0,
+          "startTime": "2026-10-16T23:37:00Z",
+          "terminating": 0,
+          "uncountedTerminatedPods": {}
+        }
+      },
+      {
+        "name": "influxdb-watchdog-29869927",
+        "uid": "68b95325-9130-4f63-bc40-a9d8b3bf174f",
+        "status": {
+          "conditions": [
+            {
+              "lastProbeTime": "2026-10-17T00:07:13Z",
+              "lastTransitionTime": "2026-10-17T00:07:13Z",
+              "message": "Job has reached the specified backoff limit",
+              "reason": "BackoffLimitExceeded",
+              "status": "True",
+              "type": "FailureTarget"
+            },
+            {
+              "lastProbeTime": "2026-10-17T00:07:13Z",
+              "lastTransitionTime": "2026-10-17T00:07:13Z",
+              "message": "Job has reached the specified backoff limit",
+              "reason": "BackoffLimitExceeded",
+              "status": "True",
+              "type": "Failed"
+            }
+          ],
+          "failed": 1,
+          "ready": 0,
+          "startTime": "2026-10-17T00:07:00Z",
+          "terminating": 0,
+          "uncountedTerminatedPods": {}
+        }
+      },
+      {
+        "name": "influxdb-watchdog-29869987",
+        "uid": "f43d7340-67dc-40c4-8af0-8c2e9e8af554",
+        "status": {
+          "completionTime": "2026-10-17T01:07:13Z",
+          "conditions": [
+            {
+              "lastProbeTime": "2026-10-17T01:07:13Z",
+              "lastTransitionTime": "2026-10-17T01:07:13Z",
+              "message": "Reached expected number of succeeded pods",
+              "reason": "CompletionsReached",
+              "status": "True",
+              "type": "SuccessCriteriaMet"
+            },
+            {
+              "lastProbeTime": "2026-10-17T01:07:13Z",
+              "lastTransitionTime": "2026-10-17T01:07:13Z",
+              "message": "Reached expected number of succeeded pods",
+              "reason": "CompletionsReached",
+              "status": "True",
+              "type": "Complete"
+            }
+          ],
+          "ready": 0,
+          "startTime": "2026-10-17T01:07:00Z",
+          "succeeded": 1,
+          "terminating": 0,
+          "uncountedTerminatedPods": {}
+        }
+      }
+    ],
+    "stderr": ""
+  },
+  "captured_at": "2026-10-17T01:08:00.598782+00:00"
+}

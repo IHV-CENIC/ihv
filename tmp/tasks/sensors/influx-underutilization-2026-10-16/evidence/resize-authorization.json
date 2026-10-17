@@ -1,0 +1,4 @@
+{
+  "answer": "Approve resize now",
+  "scope": "PostgreSQL900mCPU16Gi; SQLreadiness100mCPU64Mi; potential sole-writer restart and brief SQL interruption. Keep both regional replicas and Influx/public API capacity unchanged."
+}

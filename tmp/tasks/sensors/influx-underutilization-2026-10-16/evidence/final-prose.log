@@ -1,0 +1,6 @@
+PASS CHANGELOG.md: 1.64 (base 1.65, within threshold)
+PASS TODO.md: 2.12 (base 1.93, within threshold)
+PASS sensors/influxdb/public_api/README.md: 1.37 (base 1.33, within threshold)
+PASS sensors/influxdb/runtime/README.md: 1.71 (base 1.72, within threshold)
+PASS tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md: 1.32 (base new, within threshold)
+PASS tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md: 1.50 (base new, within threshold)

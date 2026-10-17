@@ -1,0 +1,9 @@
+2026-10-17T00:57:39+00:00 ok: primary healthy
+2026-10-17T00:57:39+00:00 ok: standby healthy
+2026-10-17T00:57:39+00:00 ok: primary bolt payload checks passed (94208 bytes)
+2026-10-17T00:57:39+00:00 ok: replication ihv-repl: 0 bytes behind, queue 694518/67108860
+2026-10-17T00:57:39+00:00 ok: replication ihv-lsn50-repl: 0 bytes behind, queue 8/67108860
+2026-10-17T00:57:44+00:00 ok: ingest ihv: all 105 active fields are current
+2026-10-17T00:57:44+00:00 ok: bridge Iron Horse Vineyards/ihv: watermark current
+2026-10-17T00:57:44+00:00 ok: bridge Iron Horse Vineyards/ihv-lsn50: watermark current
+{"ok": 8, "problems": [], "reporting_functions_called": false}

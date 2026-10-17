@@ -256,6 +256,6 @@ FIELD_CAPTURE_COMPONENT=sensor BUILD_CONTEXT_OUTPUT=/tmp/sensor-context.tgz \
   bash k8s/build_runtime_image_in_k8s.sh
 ```
 
-The Dagster and MCP builders accept the same variable. Each exports its actual build inputs and
-refuses to overwrite an existing archive. Production publication continues to use the cluster
-build path.
+The Dagster, MCP, frontend, and CVAT builders accept the same variable. Each exports its actual
+build inputs and refuses to overwrite an existing archive. Production publication continues to
+use the cluster build path.

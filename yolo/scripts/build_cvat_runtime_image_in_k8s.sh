@@ -141,6 +141,11 @@ find "${tmpdir}/context" -type f -name '*.pyc' -delete
 
 archive_path="${tmpdir}/${image_name}-context.tgz"
 tar -czf "${archive_path}" -C "${tmpdir}/context" .
+if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
+    k8s_image_export_build_context "${archive_path}" "${BUILD_CONTEXT_OUTPUT}"
+    exit 0
+fi
+
 ARCHIVE_PATH="${archive_path}" \
 K8S_NAMESPACE="${K8S_NAMESPACE}" \
 S3_SECRET_NAME="${S3_SECRET_NAME}" \

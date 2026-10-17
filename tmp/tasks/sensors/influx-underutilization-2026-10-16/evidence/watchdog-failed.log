@@ -1,0 +1,11 @@
+2026-10-17T00:07:05+00:00 ok: primary healthy
+2026-10-17T00:07:06+00:00 ok: standby healthy
+2026-10-17T00:07:06+00:00 ok: primary bolt payload checks passed (94208 bytes)
+2026-10-17T00:07:06+00:00 ok: replication ihv-repl: 0 bytes behind, queue 603408/67108860
+2026-10-17T00:07:06+00:00 ok: replication ihv-lsn50-repl: 0 bytes behind, queue 8/67108860
+2026-10-17T00:07:10+00:00 ok: ingest ihv: all 105 active fields are current
+2026-10-17T00:07:10+00:00 PROBLEM: bridge progress check failed: connection to server at "thingsboard-timescaledb-ready" (10.102.255.137), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+
+2026-10-17T00:07:10+00:00 --- 6 ok, 1 problem(s) ---
+2026-10-17T00:07:10+00:00 k8s event emitted: InfluxWatchdogFailed

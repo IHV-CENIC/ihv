@@ -1,0 +1,10 @@
+./.venv/bin/python -m k8s.cluster_node_exclusions check
+npm run format:check
+
+> format:check
+> prettier --check .
+
+Checking formatting...
+[warn] tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+make: *** [lint] Error 1

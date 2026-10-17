@@ -1,0 +1,2364 @@
+[
+  {
+    "captured_at": "2026-10-17T00:49:42.945737+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:49:49.052389+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:49:54.831484+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:50:00.660752+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:50:06.420557+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:50:12.271474+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:50:18.300796+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:50:24.182645+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:50:29.983983+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:50:35.811047+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:50:41.917003+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:50:47.645671+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:50:53.315761+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:51:00.290263+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:51:06.859663+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:51:13.093195+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:51:19.002897+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:51:24.689096+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:51:30.591142+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:51:36.281699+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:51:41.985150+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:51:48.024235+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:51:54.504266+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:52:00.772687+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:52:07.611173+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:52:14.198518+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:52:21.700504+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:52:28.260877+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:52:34.434904+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:52:42.856728+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:52:52.344115+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:53:12.470320+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:53:18.240956+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:53:24.133569+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:53:30.074938+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:53:36.606405+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:53:43.191698+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:53:48.932529+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:53:55.324971+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:54:01.520136+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:54:07.291717+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:54:13.208729+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:54:19.193738+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:54:24.822234+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:54:30.437348+00:00",
+    "uid": "52970853-5f39-4c3f-aa68-01c3e6f6f97d",
+    "deleting": "2026-10-17T00:54:32Z",
+    "phase": "Running",
+    "ready": false,
+    "role": null,
+    "containers": [
+      {
+        "name": "postgres",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "16Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "16Gi"
+          }
+        }
+      }
+    ],
+    "init": [
+      {
+        "name": "sql-readiness",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "ephemeral-storage": "50Gi",
+            "memory": "2Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "ephemeral-storage": "0",
+            "memory": "2Gi"
+          }
+        }
+      }
+    ],
+    "restarts": [
+      {
+        "name": "postgres",
+        "count": 3
+      },
+      {
+        "name": "sql-readiness",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "captured_at": "2026-10-17T00:54:36.174698+00:00",
+    "uid": null,
+    "deleting": null,
+    "phase": null,
+    "ready": false,
+    "role": null,
+    "containers": [],
+    "init": [],
+    "restarts": []
+  },
+  {
+    "captured_at": "2026-10-17T00:54:44.090757+00:00",
+    "uid": null,
+    "deleting": null,
+    "phase": null,
+    "ready": false,
+    "role": null,
+    "containers": [],
+    "init": [],
+    "restarts": []
+  }
+]
