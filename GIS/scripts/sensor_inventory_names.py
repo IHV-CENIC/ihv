@@ -59,20 +59,18 @@ DEVICE_DESCRIPTION_RULES = (
     ),
     DeviceDescriptionRule(
         prefix="EM500-PP",
-        description=(
-            "Milesight EM500 pulse-count interface for external sensors/meters (LoRaWAN)."
-        ),
+        description=("Milesight EM500 pipe-pressure sensor (LoRaWAN)."),
     ),
     DeviceDescriptionRule(
         prefix="SE01-LS",
         description=(
-            "LoRaWAN soil/environment sensor node (SenseEdge series) "
+            "LoRaWAN soil/environment sensor node (Dragino series) "
             "for field environmental monitoring."
         ),
     ),
     DeviceDescriptionRule(
         prefix="SE0X-LS",
-        description="LoRaWAN SenseEdge environmental sensor node - Quad Version",
+        description="LoRaWAN Dragino environmental sensor node - Quad Version",
     ),
     DeviceDescriptionRule(
         prefix="SenseCAP S2103 CO2",

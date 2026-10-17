@@ -62,7 +62,7 @@
         "sensor_name": "SE01-LS-3",
         "block_id": "B North",
         "label": "Soil Sensor - B North",
-        "description": "SenseEdge LoRaWAN soil/environment sensor node",
+        "description": "Dragino LoRaWAN soil/environment sensor node",
         "influx_device_id": "SE01-LS-3"
       },
       "geometry": { "type": "Point", "coordinates": [-122.894511299, 38.461896796] }
@@ -75,7 +75,7 @@
         "sensor_name": "SE0X-LS-4",
         "block_id": "B North",
         "label": "Soil Sensor (Quad) - B North",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-4"
       },
       "geometry": { "type": "Point", "coordinates": [-122.894541035, 38.463351931] }
@@ -88,7 +88,7 @@
         "sensor_name": "SE0X-LS-4 Sensor 1",
         "block_id": "B North",
         "label": "Soil Sensor (Quad) - B North Sensor 1",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-4"
       },
       "geometry": { "type": "Point", "coordinates": [-122.894519041, 38.463364152] }
@@ -101,7 +101,7 @@
         "sensor_name": "SE0X-LS-4 Sensor 2",
         "block_id": "B North",
         "label": "Soil Sensor (Quad) - B North Sensor 2",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-4"
       },
       "geometry": { "type": "Point", "coordinates": [-122.894519875, 38.463354537] }
@@ -114,7 +114,7 @@
         "sensor_name": "SE0X-LS-4 Sensor 3",
         "block_id": "B North",
         "label": "Soil Sensor (Quad) - B North Sensor 3",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-4"
       },
       "geometry": { "type": "Point", "coordinates": [-122.894522207, 38.463347389] }
@@ -127,7 +127,7 @@
         "sensor_name": "SE0X-LS-4 Sensor 4",
         "block_id": "B North",
         "label": "Soil Sensor (Quad) - B North Sensor 4",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-4"
       },
       "geometry": { "type": "Point", "coordinates": [-122.894524646, 38.463336755] }
@@ -153,7 +153,7 @@
         "sensor_name": "SE0X-LS-2",
         "block_id": "Ca",
         "label": "Soil Sensor (Quad) - Ca",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-2"
       },
       "geometry": { "type": "Point", "coordinates": [-122.890502608, 38.46017148] }
@@ -166,7 +166,7 @@
         "sensor_name": "SE0X-LS-2 Sensor 1",
         "block_id": "Ca",
         "label": "Soil Sensor (Quad) - Ca Sensor 1",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-2"
       },
       "geometry": { "type": "Point", "coordinates": [-122.890492766, 38.460195178] }
@@ -179,7 +179,7 @@
         "sensor_name": "SE0X-LS-2 Sensor 2",
         "block_id": "Ca",
         "label": "Soil Sensor (Quad) - Ca Sensor 2",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-2"
       },
       "geometry": { "type": "Point", "coordinates": [-122.890499908, 38.460185605] }
@@ -192,7 +192,7 @@
         "sensor_name": "SE0X-LS-2 Sensor 3",
         "block_id": "Ca",
         "label": "Soil Sensor (Quad) - Ca Sensor 3",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-2"
       },
       "geometry": { "type": "Point", "coordinates": [-122.890513029, 38.460166888] }
@@ -205,7 +205,7 @@
         "sensor_name": "SE0X-LS-2 Sensor 4",
         "block_id": "Ca",
         "label": "Soil Sensor (Quad) - Ca Sensor 4",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-2"
       },
       "geometry": { "type": "Point", "coordinates": [-122.890520349, 38.460156752] }
@@ -244,7 +244,7 @@
         "sensor_name": "SE01-LS-1",
         "block_id": "Cc",
         "label": "Soil Sensor - Cc",
-        "description": "SenseEdge LoRaWAN soil/environment sensor node",
+        "description": "Dragino LoRaWAN soil/environment sensor node",
         "influx_device_id": "SE01-LS-1"
       },
       "geometry": { "type": "Point", "coordinates": [-122.892386971, 38.459040692] }
@@ -296,7 +296,7 @@
         "sensor_name": "SE01-LS-4",
         "block_id": "F",
         "label": "Soil Sensor - F",
-        "description": "SenseEdge LoRaWAN soil/environment sensor node",
+        "description": "Dragino LoRaWAN soil/environment sensor node",
         "influx_device_id": "SE01-LS-4"
       },
       "geometry": { "type": "Point", "coordinates": [-122.898581127, 38.459513484] }
@@ -309,7 +309,7 @@
         "sensor_name": "SE0X-LS-3",
         "block_id": "F",
         "label": "Soil Sensor (Quad) - F",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-3"
       },
       "geometry": { "type": "Point", "coordinates": [-122.89871385, 38.459945424] }
@@ -322,7 +322,7 @@
         "sensor_name": "SE0X-LS-3 Sensor 1",
         "block_id": "F",
         "label": "Soil Sensor (Quad) - F Sensor 1",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-3"
       },
       "geometry": { "type": "Point", "coordinates": [-122.898725754, 38.459964849] }
@@ -335,7 +335,7 @@
         "sensor_name": "SE0X-LS-3 Sensor 2",
         "block_id": "F",
         "label": "Soil Sensor (Quad) - F Sensor 2",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-3"
       },
       "geometry": { "type": "Point", "coordinates": [-122.898722028, 38.459954331] }
@@ -348,7 +348,7 @@
         "sensor_name": "SE0X-LS-3 Sensor 3",
         "block_id": "F",
         "label": "Soil Sensor (Quad) - F Sensor 3",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-3"
       },
       "geometry": { "type": "Point", "coordinates": [-122.898719928, 38.459948257] }
@@ -361,7 +361,7 @@
         "sensor_name": "SE0X-LS-3 Sensor 4",
         "block_id": "F",
         "label": "Soil Sensor (Quad) - F Sensor 4",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-3"
       },
       "geometry": { "type": "Point", "coordinates": [-122.89871666, 38.459938515] }
@@ -387,7 +387,7 @@
         "sensor_name": "EM500-PP-4842",
         "block_id": "Office",
         "label": "Water Pressure Sensor",
-        "description": "Milesight EM500 LoRaWAN pulse-count interface",
+        "description": "Milesight EM500 LoRaWAN pipe-pressure sensor",
         "influx_device_id": "EM500-PP-4842"
       },
       "geometry": { "type": "Point", "coordinates": [-122.898781701, 38.455621926] }
@@ -465,7 +465,7 @@
         "sensor_name": "SE01-LS-2",
         "block_id": "P",
         "label": "Soil Sensor - P",
-        "description": "SenseEdge LoRaWAN soil/environment sensor node",
+        "description": "Dragino LoRaWAN soil/environment sensor node",
         "influx_device_id": "SE01-LS-2"
       },
       "geometry": { "type": "Point", "coordinates": [-122.898458759, 38.461576282] }
@@ -478,7 +478,7 @@
         "sensor_name": "SE0X-LS-1",
         "block_id": "P",
         "label": "Soil Sensor (Quad) - P",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-1"
       },
       "geometry": { "type": "Point", "coordinates": [-122.898487708, 38.462145901] }
@@ -491,7 +491,7 @@
         "sensor_name": "SE0X-LS-1 Sensor 1",
         "block_id": "P",
         "label": "Soil Sensor (Quad) - P Sensor 1",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-1"
       },
       "geometry": { "type": "Point", "coordinates": [-122.898494148, 38.462125325] }
@@ -504,7 +504,7 @@
         "sensor_name": "SE0X-LS-1 Sensor 2",
         "block_id": "P",
         "label": "Soil Sensor (Quad) - P Sensor 2",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-1"
       },
       "geometry": { "type": "Point", "coordinates": [-122.89849546, 38.462136219] }
@@ -517,7 +517,7 @@
         "sensor_name": "SE0X-LS-1 Sensor 3",
         "block_id": "P",
         "label": "Soil Sensor (Quad) - P Sensor 3",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-1"
       },
       "geometry": { "type": "Point", "coordinates": [-122.898496541, 38.462157919] }
@@ -530,7 +530,7 @@
         "sensor_name": "SE0X-LS-1 Sensor 4",
         "block_id": "P",
         "label": "Soil Sensor (Quad) - P Sensor 4",
-        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "description": "Dragino LoRaWAN environmental sensor node - Quad Version",
         "influx_device_id": "SE0X-LS-1"
       },
       "geometry": { "type": "Point", "coordinates": [-122.898497068, 38.462168288] }
