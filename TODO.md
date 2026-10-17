@@ -72,9 +72,24 @@ current service blocker.
       Retain the cache-drain acceptance check. See the
       [qualification](tmp/tasks/sensors/influxdb/flux-qualification-2026-10-13.md).
 
+- [x] add a push pipeline that builds images whose build inputs changed, using any existing
+  native Nautilus workflow and content-based tags. publish images without deploying them, so
+  they can be reviewed
+  - The protected default-branch pipeline is active for 26 native-builder images on project
+    runner 2458. Operations publication and separate unchanged-input reuse pass. Cancellation
+    and timeout checks leave the original native Jobs terminal with no active owned Pods.
+    Both review axes and the full repository gate pass. No application image is deployed.
+    See the [completion record](tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).
+
 ### Notebook Tasks
 
 ### Maintenance Tasks
+
+- [ ] Diagnose the intermittent three-second Job-watcher timeout before claiming repair.
+      The pipeline finish check hits the `observer-killed` case, then its unchanged control
+      passes. Keep the deadline and assertions. Capture watcher startup and cleanup timings
+      under failing conditions. See the
+      [pipeline record](tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).
 
 - [x] Recover the October 15 nightly S3-to-CephFS mirror. Clear only the verified orphan Lease,
       retain replaced files, and check both source prefixes. Require native Job success, Lease

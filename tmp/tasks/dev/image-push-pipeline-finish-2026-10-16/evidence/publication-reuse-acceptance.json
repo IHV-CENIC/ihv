@@ -1,0 +1,18 @@
+{
+  "publication_pipeline": 89459,
+  "publication_job": 186975,
+  "reuse_pipeline": 89460,
+  "reuse_job": 186976,
+  "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:104aa23ee93abd514f5c092babc2bf7e68280039989ae118de1645b1ba74d707",
+  "inputs_sha256": "757add0b443f77fe3d16efef262626344520ed96791ad81a4f2fd2c91e836b9a",
+  "publication_native_uid": "78714ef5-950a-4f10-a25a-5e4bee3e358c",
+  "publication_terminal": true,
+  "publication_active_pods": [],
+  "reuse_native_job_created": false,
+  "same_inputs_and_digest": true,
+  "all_26_catalog_jobs_simulated": true,
+  "live_catalog_images_qualified": [
+    "operations"
+  ],
+  "application_images_deployed": false
+}

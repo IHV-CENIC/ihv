@@ -1,0 +1,17 @@
+{
+  "checks": {
+    "pipeline_reviewed_source_unchanged": true,
+    "notebook_runtime_and_test_source_unchanged": true,
+    "index_unchanged": true,
+    "historical_pipeline_evidence_unchanged": true,
+    "alert_candidate_unchanged_since_local_checkpoint": true,
+    "alert_guide_matches_initial_dirty_bytes": true,
+    "unrelated_todo_bytes_unchanged": true,
+    "historical_changelog_bytes_unchanged": true
+  },
+  "initial_head": "8bc35fae536977f8ed519e2335511998211f46db",
+  "current_head": "00e58ff07c13c947dc8f172eb0437e75ee6fef10",
+  "local_checkpoint_observed": "00e58ff0",
+  "local_head_reset_or_rewritten": false,
+  "note": "The independently observed local checkpoint is preserved; activation used an isolated clone and excluded unrelated local history."
+}

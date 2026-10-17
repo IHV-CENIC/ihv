@@ -2,10 +2,15 @@
 
 ## Status
 
-The runner is online. Live interruption checks pass. Default-branch activation remains in
-progress. Remote `main` starts at `44e35d269269620b202ac816680ddc862db3cccb`. The local
-baseline is `8bc35fae536977f8ed519e2335511998211f46db`. The alert-review edits remain outside
-this slice.
+The pipeline is active on protected `main`. Default-branch publication and unchanged-image
+reuse pass on runner 2458. Cancellation and timeout cleanup also pass. No application image
+is deployed. The 26-image matrix passes GitLab simulation. Operations is the live end-to-end
+qualification image.
+
+Activation commit `b325031b7ed4737510fdad1b853e36600bc0a91e` starts from remote
+`44e35d269269620b202ac816680ddc862db3cccb`. Unrelated local commits and alert-review edits
+remain outside the published slice. The local baseline is
+`8bc35fae536977f8ed519e2335511998211f46db`.
 
 ## Build lifecycle
 
@@ -27,17 +32,25 @@ The optional `REVIEW_IMAGE_FILTER` selects one catalog image for a controlled pu
 that filter, the pipeline retains all 26 image jobs. Registry content tags still decide which
 images need a build. Push options keep qualification settings local to each push.
 
-## Acceptance
+## Default-branch acceptance
 
-1. Review the frozen source change and pass repository checks.
-2. Cancel a real native build through the protected qualification branch.
-3. Reach the CI script deadline with a real native build still active.
-4. Verify the original Job UID, terminal state, retained receipt, and lack of active Pods.
-5. Activate the reviewed files on `main`, then prove publication and reuse on separate pushes.
+| Check | Result |
+| --- | --- |
+| First protected `main` push | Pipeline 89459 succeeds and publishes Operations. |
+| Separate unchanged push | Pipeline 89460 succeeds and reuses the same input hash and digest. |
+| Native publication Job | UID `78714ef5-950a-4f10-a25a-5e4bee3e358c`, Complete, no active owned Pods. |
+| Reuse Job | No native build Job exists for CI job 186976. |
+| Full catalog | GitLab simulates all 26 jobs without errors or warnings. |
 
-Only the qualification branch contains a deliberate slow-build fixture. The fixture must not
-reach `main`. Application controller and claim identities are captured before the checks. The
-activation commit must exclude unrelated local commits and alert-review edits.
+The [publication and reuse proof](evidence/publication-reuse-acceptance.json) records the
+immutable image. The [publication pipeline](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/pipelines/89459)
+and [reuse pipeline](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/pipelines/89460) retain their
+receipts and traces. The successful Jobs have receipt artifacts. They do not produce the
+interruption-only native log artifact.
+
+Only the qualification branch contains the slow-build fixture. The activation check proves
+that the Operations Dockerfile on `main` matches the initial remote branch byte for byte.
+No application controller or claim is changed for these checks.
 
 ## Evidence
 

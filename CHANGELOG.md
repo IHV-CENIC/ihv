@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-10-17
+- Activate the protected default-branch image pipeline for 26 native-builder images. Verify
+  Operations publication, unchanged-image reuse, cancellation, and timeout cleanup. Retain
+  receipts and failure history. Deploy no application image. See the
+  [completion record](tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).
+
 ## 2026-10-16
 
 - Compare all 14 recorded Dragino sensor firmware versions with public release folders.
