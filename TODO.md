@@ -1,6 +1,3 @@
-<!-- working-on: Verify all 26 default-branch image publications after correcting the healthy GPU upload timeout. -->
-<!-- working-on: Refactor the Splat scripts, templates, and related code to be fully parameterized and reusable. -->
-
 # IHV - TODO Tasklist
 
 Keep reusable development tools in `dev/`. Keep task documents, logs, and historical data in
@@ -74,34 +71,6 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
     Preserve the original inventory failures, full ownership checks, and cancellation bounds.
     See the [inventory record](tmp/tasks/dev/ci-inventory-timeout-2026-10-17/README.md).
 
-Prioritize blocked services, data integrity, active migrations, and failover. Keep recovered
-failures with current service impact in Maintenance Tasks. Archive recovered transient
-investigations with evidence and reopening criteria. Keep retirement and inactive legacy
-resources in Cleanup and Recovery. Return an investigation to Priority Tasks if it identifies a
-current service blocker.
-
-- [x] add a push pipeline that builds images whose build inputs changed, using any existing
-      native Nautilus workflow and content-based tags. publish images without deploying them,
-      so they can be reviewed
-  - The protected default-branch pipeline is active for 26 native-builder images on project
-    runner 2458. Operations publication and separate unchanged-input reuse pass. Cancellation
-    and timeout checks leave the original native Jobs terminal with no active owned Pods. Both
-    review axes and the full repository gate pass. No application image is deployed. See the
-    [completion record](tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).
-
-### Notebook Tasks
-
-- [ ] Diagnose the intermittent 60-second notebook execution timeout in the full test gate. The
-      October 16 gate fails `test_notebook_runs_all_cells_and_writes_charts[True]` after 4,297
-      passes and thirty skips. The exact unchanged case then passes in 40.13 seconds. Host load
-      is high, but its causal role is unproved. Keep the deadline and assertions. Capture stage
-      timings and a repeatable failure before claiming repair. See the
-      [timeout record](tmp/tasks/sensors/NOTEBOOK_EXECUTION_TIMEOUT_2026-10-16.md).
-  - October 17 normal-access controls pass in 15.73 and 16.90 seconds. Retain the new cell
-    timings and reviewed scratch-tool patch. Restricted font-cache timeouts do not explain the
-    original gate failure. Keep this investigation open. See the
-    [timing record](tmp/tasks/sensors/notebook-execution-timeout-2026-10-17/README.md).
-
 ### Maintenance Tasks
 
 - [ ] Diagnose the intermittent three-second Job-watcher test timeout in the full repository
@@ -117,11 +86,6 @@ current service blocker.
   - The pipeline finish check also fails in the `observer-killed` case, then passes unchanged.
     Retain both logs in the
     [pipeline record](tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).
-
-- [x] Skip deployment of the terminal-Pod waiting-alert change at the user's request on
-      October 16. Retain the tested candidate and evidence for reference. The shared live rule
-      remains unchanged. No deployment or operator request is pending. See the
-      [verification record](tmp/tasks/k8s/terminal-pod-waiting-alerts-2026-10-16/README.md).
 
 - [ ] Diagnose intermittent tenant `kubectl exec` timeouts during the October 16 closeout.
       Initial calls exceed 40-60 seconds while API reads, logs, and public HTTP reads pass.
@@ -145,14 +109,6 @@ current service blocker.
       readiness, and role guards. Test the supported restart and mount path before claiming
       prevention. See the
       [recovery record](tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md).
-
-- [x] Investigate Influx-related low utilization and correct excess reservations or blocked
-      work. API and SQL probe changes release 3 CPUs and 4032 MiB while retaining every
-      replica. Repair invalid Timescale directory permissions and verify SQL, bridge progress,
-      regional streaming, and watchdog checks. The user approves the writer resize, and the
-      replacement is Ready. CPU underuse alerts clear. Keep database cache, failover capacity,
-      and the separate permission-drift prevention task. See the
-      [capacity and recovery record](tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md).
 
 - [ ] Diagnose intermittent scene-submitter test timeouts at the existing 20-second bound.
       Original-source controls time out during high host load. The unchanged default scene
@@ -198,30 +154,6 @@ current service blocker.
       app prefix contains the complete rebuilt bundle. Check vendor download targets, document
       anchors, and repository links. Record retrieval results and correct any broken paths.
 
-- [ ] Diagnose the intermittent ten-second TLS CLI startup timeout in the full repository gate.
-      The October 16 frozen gate fails
-      `test_cli_tls_only_omits_map_metrics_without_losing_health[False]` after 3,348 passes.
-      The unchanged normal-access control passes in 6.46 seconds. A sandbox control instead
-      denies loopback binding. Keep the deadline and assertions. Capture startup timing under
-      failing conditions before claiming repair. See the
-      [validation record](tmp/tasks/map/odm-independent-profile-2026-10-16/README.md).
-
-- [x] Recover the October 15 nightly S3-to-CephFS mirror. Clear only the verified orphan Lease,
-      retain replaced files, and check both source prefixes. Require native Job success, Lease
-      release, and current failure-alert recovery. Preserve the original failed Job.
-  - Native recovery succeeds at 19:15:56 UTC. The intake cohort has 648,188 matched keys, and
-    the sorted cohort has 242,894. All containers exit zero, the Lease is absent, and current
-    mirror alerts are clear. Original claim and failed Job identities remain. See the
-    [recovery record](tmp/tasks/storage/s3-mirror-recovery-2026-10-15/README.md).
-
-- [x] Qualify the next natural S3-to-CephFS mirror at October 16 02:00 UTC. Verify the scoped
-      host exclusion, actual claim mount, full native completion, Lease release, fresh success
-      time, and inactive failure alerts. Preserve the October 15 failures and retained backups.
-  - Native completion at 02:54:45 UTC passes all acceptance checks. Both retained backups and
-    six cohort proof files keep their hashes. The original failed Job is now absent, with its
-    archived state retained. See the
-    [acceptance record](tmp/tasks/storage/s3-mirror-natural-2026-10-16/README.md).
-
 - [ ] Restore and qualify SMTP failure alerts in the S3-to-CephFS mirror runtime. The October
       15 failure path reports that Python is absent and skips SMTP. Preserve the S3 diagnostic
       upload and Prometheus alerts. Use the native image build and a controlled failure test
@@ -233,16 +165,6 @@ current service blocker.
       receipt, preserved version history, and inactive failure/freshness alerts. Keep the
       18-hour deadline and existing resource bounds. See the
       [recovery](tmp/tasks/k8s/stack-repair-2026-10-13/README.md).
-
-- [/] Review the scoped CVAT autoscaler exclusion after node quarantine clears. Preserve
-  `k8s-haosu-18.sdsc.optiputer.net` in this profile until normal client and workload controls
-  qualify it. The October 12 run times out before the node enters self-remediation and
-  out-of-service quarantine. Do not bypass taints or infer recovery from Ready=True. Retain
-  deadline, active-import, credential, and resource guards. Keep unrelated build exclusions.
-  October 13 readback still shows both quarantine taints. Normal client and workload checks
-  remain blocked. Review by October 19. See the
-  [current review](tmp/tasks/k8s/cvat-node-review-2026-10-13.md) and
-  [investigation](tmp/tasks/k8s/alert-reconciliation-2026-10-12.md).
 
 - [ ] Support public S3 diagnostics when `wait_job.sh` runs outside the cluster. Its bounded
       build observer cannot upload through the cluster-only endpoint. Preserve its local bundle
