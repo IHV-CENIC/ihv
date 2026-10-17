@@ -1,0 +1,176 @@
+{
+  "at": "2026-10-17T16:30:41.226289+00:00",
+  "superseded_pipeline": 89469,
+  "superseded_commit": "53886876730ccb83c372a9c4169e82f004bab18c",
+  "replacement_pipeline": 89473,
+  "replacement_commit": "596728bce1626edc4e128512cd16d22dad0a87e3",
+  "replacement_job_count": 26,
+  "original_jobs": [
+    {
+      "id": 187043,
+      "name": "publish-review-image: [cvat-semantic-launcher]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187042,
+      "name": "publish-review-image: [cvat-gateway]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187041,
+      "name": "publish-review-image: [cvat-yolo26]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187040,
+      "name": "publish-review-image: [cvat-sam3]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187039,
+      "name": "publish-review-image: [cvat-server]",
+      "status": "success",
+      "failure_reason": null
+    },
+    {
+      "id": 187038,
+      "name": "publish-review-image: [publisher]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187037,
+      "name": "publish-review-image: [sorter]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187036,
+      "name": "publish-review-image: [mcp-combined]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187035,
+      "name": "publish-review-image: [mcp-gpu]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187034,
+      "name": "publish-review-image: [mcp]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187033,
+      "name": "publish-review-image: [frontend]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187032,
+      "name": "publish-review-image: [dagster]",
+      "status": "failed",
+      "failure_reason": "script_failure"
+    },
+    {
+      "id": 187031,
+      "name": "publish-review-image: [sensor-reconciliation]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187030,
+      "name": "publish-review-image: [cvat-postgres]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187029,
+      "name": "publish-review-image: [postgres-tls]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187028,
+      "name": "publish-review-image: [influx-restore]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187027,
+      "name": "publish-review-image: [influx-runtime]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187026,
+      "name": "publish-review-image: [failure-runtime]",
+      "status": "failed",
+      "failure_reason": "script_failure"
+    },
+    {
+      "id": 187025,
+      "name": "publish-review-image: [alert-audit-backup]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187024,
+      "name": "publish-review-image: [operations]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187023,
+      "name": "publish-review-image: [collectors]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187022,
+      "name": "publish-review-image: [sensor-notebook]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187021,
+      "name": "publish-review-image: [sensor]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187020,
+      "name": "publish-review-image: [auth]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187019,
+      "name": "publish-review-image: [stt]",
+      "status": "waiting_for_resource",
+      "failure_reason": null
+    },
+    {
+      "id": 187018,
+      "name": "publish-review-image: [api]",
+      "status": "running",
+      "failure_reason": null
+    }
+  ],
+  "active_native_before_cancel": [
+    {
+      "ci_job_id": 187018,
+      "name": "ihv-review-6066-187018",
+      "uid": null,
+      "status": null
+    }
+  ],
+  "cancel_result_status": "running",
+  "cleanup": "pending"
+}

@@ -1,0 +1,129 @@
+2026-10-17T16:04:44.332361Z 00O Running with gitlab-runner 19.1.2 (f448231c)
+2026-10-17T16:04:44.332375Z 00O   on ihv-image-runner-gitlab-runner-85bffd4bdc-2cr2w qBbmO3vs-, system ID: r_r8pECgyIoZQ1
+2026-10-17T16:04:44.332404Z 00O section_start:1792253084:prepare_executor
+2026-10-17T16:04:44.332407Z 00O+Preparing the "kubernetes" executor
+2026-10-17T16:04:44.332444Z 00O Using Kubernetes namespace: ihv-cenic
+2026-10-17T16:04:44.332658Z 00O Using Kubernetes executor with image gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/alpine-k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3 ...
+2026-10-17T16:04:44.332671Z 00O Using attach strategy to execute scripts...
+2026-10-17T16:04:44.332677Z 00O Using effective pull policy of [] for container build
+2026-10-17T16:04:44.332680Z 00O Using effective pull policy of [] for container helper
+2026-10-17T16:04:44.332682Z 00O Using effective pull policy of [] for container init-permissions
+2026-10-17T16:04:44.765472Z 00O section_end:1792253084:prepare_executor
+2026-10-17T16:04:44.765728Z 00O+section_start:1792253084:prepare_script
+2026-10-17T16:04:44.765734Z 00O+Preparing environment
+2026-10-17T16:04:44.890810Z 00O Using FF_USE_POD_ACTIVE_DEADLINE_SECONDS, the Pod activeDeadlineSeconds will be set to the job timeout: 3h0m0s...
+2026-10-17T16:04:45.525951Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-pseua8z4 to be running on the node nautilus-it-cpu16.fullerton.edu, status is Pending
+2026-10-17T16:04:45.525962Z 00E 	ContainersNotInitialized: "containers with incomplete status: [init-permissions]"
+2026-10-17T16:04:45.525964Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:04:45.525965Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:04:48.622065Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-pseua8z4 to be running on the node nautilus-it-cpu16.fullerton.edu, status is Pending
+2026-10-17T16:04:48.622075Z 00E 	ContainersNotInitialized: "containers with incomplete status: [init-permissions]"
+2026-10-17T16:04:48.622076Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:04:48.622078Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:04:51.718349Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-pseua8z4 to be running on the node nautilus-it-cpu16.fullerton.edu, status is Pending
+2026-10-17T16:04:51.718360Z 00E 	ContainersNotInitialized: "containers with incomplete status: [init-permissions]"
+2026-10-17T16:04:51.718362Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:04:51.718363Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:04:54.814850Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-pseua8z4 to be running on the node nautilus-it-cpu16.fullerton.edu, status is Pending
+2026-10-17T16:04:54.814861Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:04:54.814863Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:04:58.034017Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-pseua8z4 to be running on the node nautilus-it-cpu16.fullerton.edu, status is Pending
+2026-10-17T16:04:58.034028Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:04:58.034029Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:05:01.197794Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-pseua8z4 to be running on the node nautilus-it-cpu16.fullerton.edu, status is Pending
+2026-10-17T16:05:01.197805Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:05:01.197807Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:05:04.260916Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-pseua8z4 to be running on the node nautilus-it-cpu16.fullerton.edu, status is Pending
+2026-10-17T16:05:04.260926Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:05:04.260928Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:05:07.325917Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-pseua8z4 to be running on the node nautilus-it-cpu16.fullerton.edu, status is Pending
+2026-10-17T16:05:07.325928Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:05:07.325929Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:05:10.390691Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-pseua8z4 to be running on the node nautilus-it-cpu16.fullerton.edu, status is Pending
+2026-10-17T16:05:10.390702Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:05:10.390703Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:05:13.455270Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-pseua8z4 to be running on the node nautilus-it-cpu16.fullerton.edu, status is Pending
+2026-10-17T16:05:13.455282Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:05:13.455285Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
+2026-10-17T16:05:23.264098Z 01O Running on runner-qbbmo3vs--project-6066-concurrent-0-pseua8z4 via ihv-image-runner-gitlab-runner-85bffd4bdc-2cr2w...
+2026-10-17T16:05:23.264112Z 01O 
+2026-10-17T16:05:23.264145Z 00O section_end:1792253123:prepare_script
+2026-10-17T16:05:23.264510Z 00O+section_start:1792253123:get_sources
+2026-10-17T16:05:23.264515Z 00O+Getting source from Git repository
+2026-10-17T16:05:28.864150Z 01O Gitaly correlation ID: 01M559QDQG7X9J5GFJMA6KJJVY
+2026-10-17T16:05:29.364456Z 01O Fetching changes with git depth set to 20...
+2026-10-17T16:05:29.364468Z 01O Initialized empty Git repository in /builds/ihv-cenic1/ihv/.git/
+2026-10-17T16:05:29.867543Z 01O Created fresh repository.
+2026-10-17T16:08:44.066241Z 01O Checking out 53886876 as detached HEAD (ref is main)...
+2026-10-17T16:09:33.976752Z 01O 
+2026-10-17T16:09:33.976766Z 01O Skipping Git submodules setup
+2026-10-17T16:09:34.475404Z 01O 
+2026-10-17T16:09:34.475449Z 00O section_end:1792253374:get_sources
+2026-10-17T16:09:34.475959Z 00O+section_start:1792253374:step_script
+2026-10-17T16:09:34.475965Z 00O+Executing "step_script" stage of the job script
+2026-10-17T16:09:35.977791Z 01O $ source splat/scripts/kubectl_runtime.sh
+2026-10-17T16:09:35.977804Z 01O $ ensure_kubectl_incluster_config
+2026-10-17T16:09:37.480475Z 01O $ test -r /var/run/secrets/kubernetes.io/serviceaccount/token
+2026-10-17T16:09:37.480490Z 01O $ test "$(kubectl auth whoami -o jsonpath='{.status.userInfo.username}')" = "system:serviceaccount:${K8S_NAMESPACE}:ihv-image-builder"
+2026-10-17T16:09:37.980075Z 01O $ kubectl -n "$K8S_NAMESPACE" auth can-i create jobs
+2026-10-17T16:09:38.981843Z 01O yes
+2026-10-17T16:09:38.981856Z 01O $ python3 -m dev.image_push_pipeline --image "$REVIEW_IMAGE" --publish --report "image-review/$REVIEW_IMAGE.json"
+2026-10-17T16:09:41.491234Z 01O Build context: /tmp/tmpn6tuaf6c/context.tgz
+2026-10-17T16:10:06.553445Z 01O Traceback (most recent call last):
+2026-10-17T16:10:06.553457Z 01O   File "<frozen runpy>", line 203, in _run_module_as_main
+2026-10-17T16:10:06.553462Z 01O   File "<frozen runpy>", line 88, in _run_code
+2026-10-17T16:10:06.553479Z 01O   File "/builds/ihv-cenic1/ihv/dev/image_push_pipeline.py", line 269, in <module>
+2026-10-17T16:10:06.553485Z 01O     raise SystemExit(main())
+2026-10-17T16:10:06.553488Z 01O                      ~~~~^^
+2026-10-17T16:10:06.553496Z 01O   File "/builds/ihv-cenic1/ihv/dev/image_push_pipeline.py", line 260, in main
+2026-10-17T16:10:06.553499Z 01O     receipt = publish(root, image, digest, args.report)
+2026-10-17T16:10:06.553503Z 01O   File "/builds/ihv-cenic1/ihv/dev/image_push_pipeline.py", line 219, in publish
+2026-10-17T16:10:06.553506Z 01O     build.require_idle()
+2026-10-17T16:10:06.553508Z 01O     ~~~~~~~~~~~~~~~~~~^^
+2026-10-17T16:10:06.553510Z 01O   File "/builds/ihv-cenic1/ihv/dev/image_build_lifecycle.py", line 104, in require_idle
+2026-10-17T16:10:06.553513Z 01O     payload = _kubectl(self.namespace, "get", "jobs", "-o", "json")
+2026-10-17T16:10:06.553514Z 01O   File "/builds/ihv-cenic1/ihv/dev/image_build_lifecycle.py", line 27, in _kubectl
+2026-10-17T16:10:06.553517Z 01O     output = _command(namespace, *arguments)
+2026-10-17T16:10:06.553521Z 01O   File "/builds/ihv-cenic1/ihv/dev/image_build_lifecycle.py", line 16, in _command
+2026-10-17T16:10:06.553524Z 01O     result = subprocess.run(
+2026-10-17T16:10:06.553528Z 01O         ["kubectl", "--request-timeout=15s", "-n", namespace, *arguments],
+2026-10-17T16:10:06.553531Z 01O     ...<3 lines>...
+2026-10-17T16:10:06.553533Z 01O         timeout=20,
+2026-10-17T16:10:06.553535Z 01O     )
+2026-10-17T16:10:06.553538Z 01O   File "/usr/lib/python3.14/subprocess.py", line 557, in run
+2026-10-17T16:10:06.553539Z 01O     stdout, stderr = process.communicate(input, timeout=timeout)
+2026-10-17T16:10:06.553541Z 01O                      ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+2026-10-17T16:10:06.553544Z 01O   File "/usr/lib/python3.14/subprocess.py", line 1221, in communicate
+2026-10-17T16:10:06.553545Z 01O     stdout, stderr = self._communicate(input, endtime, timeout)
+2026-10-17T16:10:06.553547Z 01O                      ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-10-17T16:10:06.553550Z 01O   File "/usr/lib/python3.14/subprocess.py", line 2154, in _communicate
+2026-10-17T16:10:06.553551Z 01O     self._check_timeout(endtime, orig_timeout, stdout, stderr)
+2026-10-17T16:10:06.553553Z 01O     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-10-17T16:10:06.553565Z 01O   File "/usr/lib/python3.14/subprocess.py", line 1268, in _check_timeout
+2026-10-17T16:10:06.553570Z 01O     raise TimeoutExpired(
+2026-10-17T16:10:06.553572Z 01O     ...<2 lines>...
+2026-10-17T16:10:06.553580Z 01O             stderr=b''.join(stderr_seq) if stderr_seq else None)
+2026-10-17T16:10:06.553583Z 01O subprocess.TimeoutExpired: Command '['kubectl', '--request-timeout=15s', '-n', 'ihv-cenic', 'get', 'jobs', '-o', 'json']' timed out after 20 seconds
+2026-10-17T16:10:06.553586Z 01O 
+2026-10-17T16:10:06.653772Z 00O section_end:1792253406:step_script
+2026-10-17T16:10:06.654017Z 00O+section_start:1792253406:after_script
+2026-10-17T16:10:06.654021Z 00O+Running after_script
+2026-10-17T16:10:08.555959Z 01O Running after script...
+2026-10-17T16:10:08.555970Z 01O $ source splat/scripts/kubectl_runtime.sh
+2026-10-17T16:10:08.555975Z 01O $ ensure_kubectl_incluster_config
+2026-10-17T16:10:10.059392Z 01O $ python3 -m dev.image_push_pipeline --reconcile --report "image-review/$REVIEW_IMAGE.json"
+2026-10-17T16:10:10.562208Z 01O 
+2026-10-17T16:10:10.562260Z 00O section_end:1792253410:after_script
+2026-10-17T16:10:10.562461Z 00O+WARNING: Getting job pod status Get "https://10.96.0.1:443/api/v1/namespaces/ihv-cenic/pods/runner-qbbmo3vs--project-6066-concurrent-0-pseua8z4": context canceled
+2026-10-17T16:10:10.562787Z 00O section_start:1792253410:upload_artifacts_on_failure
+2026-10-17T16:10:10.562818Z 00O+Uploading artifacts for failed job
+2026-10-17T16:10:17.582468Z 01O Uploading artifacts...
+2026-10-17T16:10:21.464317Z 01O image-review/: found 2 matching artifact files and directories 
+2026-10-17T16:10:23.094466Z 01O Uploading artifacts as "archive" to coordinator... 201 Created  correlation_id=01M55A1T48021YSZDY6CGPHBH4 id=187026 status=201 token=[REDACTED]
+2026-10-17T16:10:23.094476Z 01O 
+2026-10-17T16:10:23.094518Z 00O section_end:1792253423:upload_artifacts_on_failure
+2026-10-17T16:10:23.094598Z 00O+section_start:1792253423:cleanup_file_variables
+2026-10-17T16:10:23.094603Z 00O+Cleaning up project directory and file based variables
+2026-10-17T16:10:27.183481Z 01O 
+2026-10-17T16:10:27.183524Z 00O section_end:1792253427:cleanup_file_variables
+2026-10-17T16:10:27.392288Z 00O ERROR: Job failed: command terminated with exit code 1

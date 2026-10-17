@@ -1,0 +1,133 @@
+{
+  "feature_parent": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+  "main_parent": "596728bce1626edc4e128512cd16d22dad0a87e3",
+  "merge_base": "f5f941717287b9df09c7f6e6656f3ef875bef287",
+  "conflicts": [
+    "CHANGELOG.md",
+    "TODO.md"
+  ],
+  "resolution": "Retain every task and changelog addition and both active task markers.",
+  "source_union": {
+    "dev/image_build_lifecycle.py": {
+      "matches": "596728bce1626edc4e128512cd16d22dad0a87e3",
+      "sha256": "ca7ce8213692e2952037179d08eeb45950a3fb8be4b529d8f9f4b0fab102da5b"
+    },
+    "k8s/k8s_runtime_images.sh": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "0e38613d9a8731e9b13266ea69c27d79ed1a012093af2e1be5a181bdd8167b0b"
+    },
+    "mcp/k8s/build-mcp-image.kaniko.job.yaml": {
+      "matches": "596728bce1626edc4e128512cd16d22dad0a87e3",
+      "sha256": "6866d2d546176906e01b173783451caba26625a59a84e6ed1e574ecf31aa0e29"
+    },
+    "mcp/scripts/build_mcp_image_in_k8s.sh": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "5b28ba8c26538820ed0a3afb1bd1abc7fb0e91053d8463e0579a82bb62a6a045"
+    },
+    "splat/configs/build_context.yaml": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "7a0bf344ef4d50d052b6242c5a8b6faa7e88ba8a33bbfef96ca5dabed0ddda38"
+    },
+    "splat/configs/build_context_archive.yaml": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "92850b44beb3193a3c644c5849bea72ad06be405877c65ab4cba5ea3d1b97555"
+    },
+    "splat/configs/image_build.yaml": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "bdf27b11637134f994a17887f334d290f09c0b401a88991a90ad107ea3cb4c6a"
+    },
+    "splat/images/build_images_in_k8s.sh": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "146c848cc1d7875c08401fb6f20fa08c463f9670a2a1ac92bed1b57e6e94e807"
+    },
+    "splat/k8s/jobs/build-colmap-image.job.yaml": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "e1e9b6c55859d7cde96cb3c9646af5bc4b4764ecd47c07a4fe162d412c0743d8"
+    },
+    "splat/k8s/jobs/build-train-image.job.yaml": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "55c3ccd5a563c7b9b79c9ca67e4ab16e3a9fae8c665e34f5fe53304945a4b29a"
+    },
+    "splat/k8s/jobs/upload-buildctx.job.yaml": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "4695a86b914f97c8adba1aa7e45118ce66e39aad185c77f99d9d046531b4fa9a"
+    },
+    "splat/scripts/manifest_rendering.sh": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "4ab193d8aa86639c094017544a49184fc65ba7ffedfbdfc35e059e85837b5570"
+    },
+    "splat/scripts/submit_scene.sh": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "cfca24f1cd4c1005fc5989eb65fd214b46003502affe92de0f91c7dee4206598"
+    },
+    "splat/scripts/submit_scene_build_context.sh": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "a9d9a1b506ab222986b0ef54cf5aa4d816f6a668ff6d65fd08a9ace5266d9150"
+    },
+    "splat/scripts/submit_scene_local_execution.sh": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "99d56832cbd1281c8117b0ae8c19feec8ceb66049f4d79f0ca29e5f61c9739d2"
+    },
+    "splat/scripts/submit_scene_rendering.sh": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "e72925c1c7da450b84e156b479e22a702078e956d865da777574ec5ffa0fad65"
+    },
+    "splat/scripts/upload_buildctx_from_archive.sh": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "8147ace0f4c48769c25a1aaf29fbdf814ef3b73673cacc767db147b3ed826332"
+    },
+    "tests/test_container_dependency_pins.py": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "a2e7e9f91b0981416826c617f85a528875b01af66dbda5fca47f6e1a1ff0bf54"
+    },
+    "tests/test_image_archive_publish_completion.py": {
+      "matches": "both reviewed changes",
+      "sha256": "88d6a756c3599444185394a6a8ae4db30a2ea71263d90a961118f3552da3165b"
+    },
+    "tests/test_image_archive_publisher.py": {
+      "matches": "596728bce1626edc4e128512cd16d22dad0a87e3",
+      "sha256": "c8e676c24f72cea948ec1d49e9d68e555f6fc80c2388374b86ef262eb5d61cb2"
+    },
+    "tests/test_image_build_inventory_budget.py": {
+      "matches": "596728bce1626edc4e128512cd16d22dad0a87e3",
+      "sha256": "1067ea7c44b1b1b12a948d2e0cb013cf756035020b36f26c0a34c196935c7aa9"
+    },
+    "tests/test_image_build_lifecycle.py": {
+      "matches": "596728bce1626edc4e128512cd16d22dad0a87e3",
+      "sha256": "c4a2c14b5cd574e0d67ba8893da005d1909fa66aacbe24fa9b21ac7cac6c4f5c"
+    },
+    "tests/test_k8s_image_build_common.py": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "19a4f1ca7d0337bd8b8587a247ef00420d92f28e88a3c5e847a46e74eaa975a9"
+    },
+    "tests/test_splat_buildctx_upload_scripts.py": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "b63e4502cd33c2dd829433f2887f20962866d6e713657ebef4138e4a3e358235"
+    },
+    "tests/test_splat_common_k8s_helpers.py": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "811d97ea3659a0e0385c859c37777f88b16b59c78e896553c3edfb5bd2c4371c"
+    },
+    "tests/test_splat_image_build_configuration.py": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "dbc0a031f7ad8df3102059cf11a33a08b69dbf65e9b446894313266c763273f0"
+    },
+    "tests/test_splat_image_build_names.py": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "33299475397124cd6b0e0a12671af43d3a3e77c7d34dbb232b17d411456a9bdd"
+    },
+    "tests/test_submit_scene_execution.py": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "326a45aef0daf162fd9f94d05592699bb7e399af4225e37ac4c6fb77574c0c10"
+    },
+    "tests/test_submit_scene_rendering.py": {
+      "matches": "d72eeea89d0d0742d93a7b4bbffce92c77b5339e",
+      "sha256": "c5044b853c3d1d8ae92c6b80ee1c348919ae79d4980e8beb03de7681a06fff2e"
+    }
+  },
+  "validation": {
+    "combined": "121 passed in17.32s",
+    "feature_parent_gate": "5465 passed, 8 skipped;148 Dagster passed",
+    "main_parent_gate": "5422 passed, 8 skipped;148 Dagster passed"
+  }
+}

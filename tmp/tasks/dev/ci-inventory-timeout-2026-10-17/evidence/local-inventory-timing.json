@@ -1,0 +1,18 @@
+{
+  "command": "kubectl --request-timeout=15s -n ihv-cenic get jobs -o json",
+  "subprocess_timeout": 20,
+  "samples": [
+    {
+      "seconds": 6.066,
+      "returncode": 0,
+      "bytes": 23271471,
+      "jobs": 723
+    },
+    {
+      "seconds": 7.492,
+      "returncode": 0,
+      "bytes": 23271471,
+      "jobs": 723
+    }
+  ]
+}

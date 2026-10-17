@@ -1,0 +1,9 @@
+{
+  "base": "53886876730ccb83c372a9c4169e82f004bab18c",
+  "hashes": {
+    "dev/image_build_lifecycle.py": "be2efaed0da3537b01c4c6e827c040687a9042a2ec2f87b52f07ac76aa2ae444",
+    "tests/test_image_build_lifecycle.py": "c7fd92557fd31c772c3aae0cf661dd945da3cbf126fbbd78f071de5d096a0c84",
+    "TODO.md": "77b9e1e82db3eeef1b5671637fb06bcc9110784d278b4823475e66eef24329f2",
+    "CHANGELOG.md": "221be6a5177dc3b31aba255da0a8bd110ca4dfd65f40fd4af83debd42396d349"
+  }
+}

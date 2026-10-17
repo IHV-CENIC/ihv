@@ -13,7 +13,7 @@ PUBLISH_TEMPLATES = (
         "/workspace/image.tar",
         "30m",
     ),
-    (Path("mcp/k8s/build-mcp-image.kaniko.job.yaml"), "/image-tar/image.tar", "60m"),
+    (Path("mcp/k8s/build-mcp-image.kaniko.job.yaml"), "/image-tar/image.tar", "2h"),
     (Path("notebooks/k8s/build-yolo-jupyterhub.job.yaml"), "/workspace/image.tar", "30m"),
     (Path("notebooks/k8s/build-sam3-jupyterhub.job.yaml"), "/workspace/image.tar", "60m"),
     (

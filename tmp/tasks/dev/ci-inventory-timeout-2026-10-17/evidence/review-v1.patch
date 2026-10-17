@@ -1,0 +1,314 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 924683db..249b2707 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,11 @@
+ 
+ ## 2026-10-17
+ 
++- Give pre-build namespace inventories sixty seconds after the full response exceeds twenty
++  seconds in CI. Retain per-request and cancellation bounds. Verify expiry still blocks new
++  builds and retain the original failures. Full publication remains open. See the
++  [inventory record](tmp/tasks/dev/ci-inventory-timeout-2026-10-17/README.md).
++
+ - Extend the MCP image upload attempt budget from one hour to two hours after a healthy GPU
+   transfer reaches the old limit. Add scaled positive and negative controls. Keep the outer
+   builder wait, Job deadline, and cancellation owners. Full native publication remains open.
+diff --git a/TODO.md b/TODO.md
+index 6a7cdda5..2b169b4a 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -58,6 +58,9 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
+   cancellation cleanup, failure history, and application capacity. Replace a superseded run
+   only after the reviewed fix and replacement pipeline are concrete. See the
+   [publication budget record](tmp/tasks/dev/mcp-publish-budget-2026-10-17/README.md).
++  - Complete the namespace inventory budget correction and verify it through the full matrix.
++    Preserve the original inventory failures, full ownership checks, and cancellation bounds.
++    See the [inventory record](tmp/tasks/dev/ci-inventory-timeout-2026-10-17/README.md).
+ 
+ Prioritize blocked services, data integrity, active migrations, and failover. Keep recovered
+ failures with current service impact in Maintenance Tasks. Archive recovered transient
+diff --git a/dev/image_build_lifecycle.py b/dev/image_build_lifecycle.py
+index 19cc8bf1..3f7d3a0e 100644
+--- a/dev/image_build_lifecycle.py
++++ b/dev/image_build_lifecycle.py
+@@ -12,19 +12,19 @@ import time
+ from typing import Any
+ 
+ 
+-def _command(namespace: str, *arguments: str) -> str:
++def _command(namespace: str, *arguments: str, timeout: float = 20) -> str:
+     result = subprocess.run(
+         ["kubectl", "--request-timeout=15s", "-n", namespace, *arguments],
+         check=True,
+         capture_output=True,
+         text=True,
+-        timeout=20,
++        timeout=timeout,
+     )
+     return result.stdout
+ 
+ 
+-def _kubectl(namespace: str, *arguments: str) -> dict[str, Any] | None:
+-    output = _command(namespace, *arguments)
++def _kubectl(namespace: str, *arguments: str, timeout: float = 20) -> dict[str, Any] | None:
++    output = _command(namespace, *arguments, timeout=timeout)
+     if not output.strip():
+         return None
+     payload = json.loads(output)
+@@ -101,13 +101,18 @@ class NativeBuild:
+ 
+     def require_idle(self) -> None:
+         """Refuse another native build while an earlier CI build is unfinished."""
+-        payload = _kubectl(self.namespace, "get", "jobs", "-o", "json")
++        # Namespace inventories can span multiple bounded API requests and large responses.
++        payload = _kubectl(self.namespace, "get", "jobs", "-o", "json", timeout=60)
+         if payload is None or not isinstance(payload.get("items"), list):
+             raise ValueError("Native build Job inventory is missing")
+         owned = [
+             row for row in payload["items"] if row["metadata"]["name"].startswith(self.prefix)
+         ]
+-        pods = _kubectl(self.namespace, "get", "pods", "-o", "json") if owned else None
++        pods = (
++            _kubectl(self.namespace, "get", "pods", "-o", "json", timeout=60)
++            if owned
++            else None
++        )
+         active = [
+             row["metadata"]["name"]
+             for row in owned
+diff --git a/tests/test_image_build_lifecycle.py b/tests/test_image_build_lifecycle.py
+index 0f0d79bf..19fafdf3 100644
+--- a/tests/test_image_build_lifecycle.py
++++ b/tests/test_image_build_lifecycle.py
+@@ -38,7 +38,7 @@ def receipt(tmp_path, build):
+ def test_detached_build_blocks_a_new_publication(monkeypatch, tmp_path, build, state):
+     monkeypatch.setattr(pipeline, "registry_digest", lambda ref: None)
+     monkeypatch.setattr(
+-        lifecycle, "_kubectl", lambda *args: {"items": [job(build, state=state)]}
++        lifecycle, "_kubectl", lambda *args, **kwargs: {"items": [job(build, state=state)]}
+     )
+     monkeypatch.setattr(pipeline.subprocess, "run", lambda *a, **k: pytest.fail("New build"))
+     report = tmp_path / "review.json"
+@@ -53,7 +53,7 @@ def test_terminal_and_other_project_jobs_do_not_block(monkeypatch, build):
+     monkeypatch.setattr(
+         lifecycle,
+         "_kubectl",
+-        lambda *args: {
++        lambda *args, **kwargs: {
+             "items": [old, job(build, state="Complete"), job(build, state="Failed")]
+         },
+     )
+@@ -61,7 +61,7 @@ def test_terminal_and_other_project_jobs_do_not_block(monkeypatch, build):
+ 
+ 
+ def test_terminal_job_with_a_running_owned_pod_still_blocks(monkeypatch, build):
+-    def kubectl(namespace, *args):
++    def kubectl(namespace, *args, **kwargs):
+         if args[1] == "jobs":
+             return {"items": [job(build, state="Failed")]}
+         return {
+@@ -84,7 +84,7 @@ def test_terminal_job_with_a_running_owned_pod_still_blocks(monkeypatch, build):
+ def test_publication_records_identity_before_the_builder(monkeypatch, tmp_path, build):
+     responses = iter([None, "sha256:" + "b" * 64])
+     monkeypatch.setattr(pipeline, "registry_digest", lambda ref: next(responses))
+-    monkeypatch.setattr(lifecycle, "_kubectl", lambda *args: {"items": []})
++    monkeypatch.setattr(lifecycle, "_kubectl", lambda *args, **kwargs: {"items": []})
+     report = tmp_path / "review.json"
+ 
+     def run(*args, **kwargs):
+diff --git a/tmp/tasks/dev/mcp-publish-budget-2026-10-17/README.md b/tmp/tasks/dev/mcp-publish-budget-2026-10-17/README.md
+index e170a0f7..8ebef17a 100644
+--- a/tmp/tasks/dev/mcp-publish-budget-2026-10-17/README.md
++++ b/tmp/tasks/dev/mcp-publish-budget-2026-10-17/README.md
+@@ -23,9 +23,8 @@ request timeouts, retry policy, and cancellation owners remain unchanged. The pu
+ also stays the same. Hash checks retain those boundaries in `evidence/`.
+ 
+ All 35 focused publication and lifecycle checks pass. Both independent review axes accept the
+-frozen patch. The full repository gate passes with 5,417 tests and 148 Dagster tests. Eight tests are
+-skipped under their existing conditions. Formatting, lint, types, and builds pass. The new
+-commit and full 26-image pipeline remain open.
+-The outer builder wait includes build time and publication. The publisher can thus receive
+-less than its full attempt budget. A local green control does not qualify the live GPU image.
+-Keep the original run and failure evidence.
++frozen patch. The full repository gate passes with 5,417 tests and 148 Dagster tests. Eight
++tests are skipped under their existing conditions. Formatting, lint, types, and builds pass.
++The new commit and full 26-image pipeline remain open. The outer builder wait includes build
++time and publication. The publisher can thus receive less than its full attempt budget. A local
++green control does not qualify the live GPU image. Keep the original run and failure evidence.
+diff --git a/tests/test_image_build_inventory_budget.py b/tests/test_image_build_inventory_budget.py
+new file mode 100644
+index 00000000..f3ff5665
+--- /dev/null
++++ b/tests/test_image_build_inventory_budget.py
+@@ -0,0 +1,133 @@
++"""Verify bounded namespace inventory without extending native cleanup commands."""
++
++import json
++import os
++from pathlib import Path
++import subprocess
++import sys
++
++import pytest
++
++from dev import image_build_lifecycle as lifecycle
++from dev import image_push_pipeline as pipeline
++from shell_script_test_support import write_executable
++
++
++@pytest.mark.parametrize("response_seconds", [0.05, 3])
++def test_idle_inventory_allows_a_scaled_healthy_namespace_response(
++    monkeypatch, tmp_path, response_seconds
++):
++    """Allow a healthy response longer than the old budget through the actual owner."""
++    fake_bin = tmp_path / "bin"
++    fake_bin.mkdir()
++    write_executable(
++        fake_bin / "kubectl",
++        f"#!{sys.executable}\n"
++        "import sys,time\n"
++        "assert sys.argv[1:] == "
++        "['--request-timeout=15s', '-n', 'tenant', 'get', 'jobs', '-o', 'json']\n"
++        f"time.sleep({response_seconds})\n"
++        "print('{\"items\": []}')\n",
++    )
++    monkeypatch.setenv("PATH", f"{fake_bin}:{os.environ['PATH']}")
++    original_run = subprocess.run
++
++    def scaled_run(arguments, **options):
++        return original_run(arguments, **{**options, "timeout": options["timeout"] / 10})
++
++    monkeypatch.setattr(lifecycle.subprocess, "run", scaled_run)
++    lifecycle.NativeBuild("6066", "123", "tenant").require_idle()
++
++
++def test_both_idle_inventories_use_the_larger_total_budget(monkeypatch):
++    """Retain all owned Job and Pod observations with the original request bound."""
++    calls = []
++
++    def run(arguments, **options):
++        calls.append((arguments, options))
++        items = []
++        if arguments[5] == "jobs":
++            items = [
++                {
++                    "metadata": {"name": "ihv-review-6066-122", "uid": "original"},
++                    "status": {"conditions": [{"type": "Complete", "status": "True"}]},
++                }
++            ]
++        return subprocess.CompletedProcess(arguments, 0, stdout=json.dumps({"items": items}))
++
++    monkeypatch.setattr(lifecycle.subprocess, "run", run)
++    lifecycle.NativeBuild("6066", "123", "tenant").require_idle()
++    assert [arguments[5] for arguments, _ in calls] == ["jobs", "pods"]
++    assert all(options["timeout"] == 60 for _, options in calls)
++    assert all(arguments[1] == "--request-timeout=15s" for arguments, _ in calls)
++
++
++def test_inventory_expiry_still_blocks_publication(monkeypatch, tmp_path):
++    """Leave a pending receipt and start no builder when inventory remains unavailable."""
++    monkeypatch.setenv("CI_PROJECT_ID", "6066")
++    monkeypatch.setenv("CI_JOB_ID", "123")
++    monkeypatch.setenv("K8S_NAMESPACE", "tenant")
++    monkeypatch.setattr(pipeline, "registry_digest", lambda reference: None)
++    calls = []
++
++    def expire(arguments, **options):
++        calls.append(arguments)
++        assert arguments[:6] == [
++            "kubectl",
++            "--request-timeout=15s",
++            "-n",
++            "tenant",
++            "get",
++            "jobs",
++        ]
++        raise subprocess.TimeoutExpired(arguments, options["timeout"])
++
++    monkeypatch.setattr(lifecycle.subprocess, "run", expire)
++    report = tmp_path / "review.json"
++    with pytest.raises(subprocess.TimeoutExpired) as error:
++        pipeline.publish(Path.cwd(), pipeline.IMAGES["operations"], "a" * 64, report)
++    assert error.value.timeout == 60
++    assert len(calls) == 1
++    receipt = json.loads(report.read_text())
++    assert receipt["status"] == "pending"
++    assert "native_job" not in receipt
++    assert "immutable_image" not in receipt
++
++
++def test_reconciliation_commands_keep_the_original_budget(monkeypatch, tmp_path):
++    """Keep cancellation reads, logs, and UID-guarded mutation at twenty seconds."""
++    for key, value in {
++        "CI_PROJECT_ID": "6066",
++        "CI_JOB_ID": "123",
++        "K8S_NAMESPACE": "tenant",
++    }.items():
++        monkeypatch.setenv(key, value)
++    build = lifecycle.NativeBuild.from_environment()
++    report = tmp_path / "review.json"
++    report.write_text(json.dumps({"status": "pending", "native_job": build.identity()}))
++    calls = []
++    reads = 0
++
++    def run(arguments, **options):
++        nonlocal reads
++        calls.append((arguments, options))
++        if arguments[4] == "logs":
++            return subprocess.CompletedProcess(arguments, 0, stdout="retained log")
++        if arguments[5] == "pods":
++            payload = {"items": []}
++        else:
++            if arguments[4] == "get":
++                reads += 1
++            payload = {
++                "metadata": {"name": build.name, "uid": "original"},
++                "status": {
++                    "conditions": [] if reads < 2 else [{"type": "Failed", "status": "True"}]
++                },
++            }
++        return subprocess.CompletedProcess(arguments, 0, stdout=json.dumps(payload))
++
++    monkeypatch.setattr(lifecycle.subprocess, "run", run)
++    lifecycle.reconcile(report)
++    assert any(arguments[4] == "patch" for arguments, _ in calls)
++    assert all(options["timeout"] == 20 for _, options in calls)
++    assert json.loads(report.read_text())["native_job_state"] == "terminal"
+diff --git a/tmp/tasks/dev/ci-inventory-timeout-2026-10-17/README.md b/tmp/tasks/dev/ci-inventory-timeout-2026-10-17/README.md
+new file mode 100644
+index 00000000..28e657ff
+--- /dev/null
++++ b/tmp/tasks/dev/ci-inventory-timeout-2026-10-17/README.md
+@@ -0,0 +1,31 @@
++# Native review-build inventory budget
++
++The local correction passes 75 focused checks. Full validation, review, and the complete image
++pipeline remain open. No application image is deployed.
++
++Pipeline 89469 has two failures before native Job creation. Jobs 187026 and 187032 reach the
++same twenty-second subprocess limit while reading the namespace Job inventory. The response
++contains about 23 MB for 723 to 724 Jobs. Local reads take six to eight seconds. The live CI
++Pod reproduces the timeout. A second original-budget read completes near that limit.
++
++The leading cause is insufficient time for a healthy complete inventory. Request failure and
++authorization failure were the alternatives. With only the total subprocess budget changed to
++sixty seconds, the same live command completes in 22.092 seconds. It retains the fifteen-second
++request bound. The successful response has no timeout or authorization error. This qualifies
++the inventory budget, not general API performance.
++
++The private transport accepts a total budget with its existing twenty-second default. Only the
++two pre-build namespace inventories select sixty seconds. The full Job and Pod inventories
++remain in use. Incomplete inventories still block publication. Reconciliation reads, log
++capture, UID-guarded patches, and the sixty-second cleanup deadline retain their existing
++bounds. Native build resources, placement, serialization, and permissions are unchanged.
++
++The scaled control runs the real idle-check and subprocess owners with a strict fake Kubernetes
++command. A quick response passes before the change. A healthy response takes thirty logical
++seconds and exceeds the old budget. One logical second takes 0.1 wall seconds. The old source
++has three failures and two passes. The corrected source passes the controls. Separate controls
++cover both inventory budgets, expiry before builder launch, and unchanged cancellation budgets.
++No scaled control makes a cluster request.
++
++Retain the original CI failures and both native timing controls. Require successful publication
++receipts for all 26 images before closing the pipeline follow-up.

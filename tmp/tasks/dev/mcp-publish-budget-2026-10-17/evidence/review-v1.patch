@@ -1,0 +1,218 @@
+diff --git a/TODO.md b/TODO.md
+index d9226b1f..6a7cdda5 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -1,3 +1,4 @@
++<!-- working-on: Verify all 26 default-branch image publications after correcting the healthy GPU upload timeout. -->
+ 
+ # IHV - TODO Tasklist
+ 
+@@ -51,6 +52,13 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
+ 
+ ### Priority Tasks
+ 
++- [/] Verify all 26 default-branch image publications after correcting the healthy GPU upload
++  timeout. Require successful CI jobs, immutable image receipts for the intended commit,
++  correct native Job UIDs, terminal native Jobs, and no active owned Pods. Preserve timeout and
++  cancellation cleanup, failure history, and application capacity. Replace a superseded run
++  only after the reviewed fix and replacement pipeline are concrete. See the
++  [publication budget record](tmp/tasks/dev/mcp-publish-budget-2026-10-17/README.md).
++
+ Prioritize blocked services, data integrity, active migrations, and failover. Keep recovered
+ failures with current service impact in Maintenance Tasks. Archive recovered transient
+ investigations with evidence and reopening criteria. Keep retirement and inactive legacy
+@@ -58,25 +66,25 @@ resources in Cleanup and Recovery. Return an investigation to Priority Tasks if
+ current service blocker.
+ 
+ - [x] add a push pipeline that builds images whose build inputs changed, using any existing
+-  native Nautilus workflow and content-based tags. publish images without deploying them, so
+-  they can be reviewed
++      native Nautilus workflow and content-based tags. publish images without deploying them,
++      so they can be reviewed
+   - The protected default-branch pipeline is active for 26 native-builder images on project
+     runner 2458. Operations publication and separate unchanged-input reuse pass. Cancellation
+-    and timeout checks leave the original native Jobs terminal with no active owned Pods.
+-    Both review axes and the full repository gate pass. No application image is deployed.
+-    See the [completion record](tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).
++    and timeout checks leave the original native Jobs terminal with no active owned Pods. Both
++    review axes and the full repository gate pass. No application image is deployed. See the
++    [completion record](tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).
+ 
+ ### Notebook Tasks
+ 
+ - [ ] Diagnose the intermittent 60-second notebook execution timeout in the full test gate. The
+-  October 16 gate fails `test_notebook_runs_all_cells_and_writes_charts[True]` after 4,297
+-  passes and thirty skips. The exact unchanged case then passes in 40.13 seconds. Host load is
+-  high, but its causal role is unproved. Keep the deadline and assertions. Capture stage
+-  timings and a repeatable failure before claiming repair. See the
+-  [timeout record](tmp/tasks/sensors/NOTEBOOK_EXECUTION_TIMEOUT_2026-10-16.md).
+-  - October 17 normal-access controls pass in 15.73 and 16.90 seconds. Retain the new
+-    cell timings and reviewed scratch-tool patch. Restricted font-cache timeouts do not explain
+-    the original gate failure. Keep this investigation open. See the
++      October 16 gate fails `test_notebook_runs_all_cells_and_writes_charts[True]` after 4,297
++      passes and thirty skips. The exact unchanged case then passes in 40.13 seconds. Host load
++      is high, but its causal role is unproved. Keep the deadline and assertions. Capture stage
++      timings and a repeatable failure before claiming repair. See the
++      [timeout record](tmp/tasks/sensors/NOTEBOOK_EXECUTION_TIMEOUT_2026-10-16.md).
++  - October 17 normal-access controls pass in 15.73 and 16.90 seconds. Retain the new cell
++    timings and reviewed scratch-tool patch. Restricted font-cache timeouts do not explain the
++    original gate failure. Keep this investigation open. See the
+     [timing record](tmp/tasks/sensors/notebook-execution-timeout-2026-10-17/README.md).
+ 
+ ### Maintenance Tasks
+diff --git a/mcp/k8s/build-mcp-image.kaniko.job.yaml b/mcp/k8s/build-mcp-image.kaniko.job.yaml
+index 2b6ab1f4..b35af151 100644
+--- a/mcp/k8s/build-mcp-image.kaniko.job.yaml
++++ b/mcp/k8s/build-mcp-image.kaniko.job.yaml
+@@ -125,7 +125,8 @@ spec:
+             - name: REGISTRY_AUTH_FILE
+               value: /docker-config/config.json
+             - name: IMAGE_PUBLISH_ATTEMPT_TIMEOUT
+-              value: 60m
++              # CUDA archives can still make steady upload progress after one hour.
++              value: 2h
+             - name: IMAGE_PUBLISH_PARALLEL_COPIES
+               value: "1"
+           volumeMounts:
+diff --git a/tests/test_image_archive_publisher.py b/tests/test_image_archive_publisher.py
+index 3a78550c..ad67fd39 100644
+--- a/tests/test_image_archive_publisher.py
++++ b/tests/test_image_archive_publisher.py
+@@ -5,6 +5,11 @@ from __future__ import annotations
+ import os
+ from pathlib import Path
+ import subprocess
++import shlex
++import sys
++
++import pytest
++import yaml
+ 
+ 
+ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+@@ -89,3 +94,79 @@ def test_publisher_fails_before_upload_when_required_inputs_are_missing() -> Non
+ 
+     assert result.returncode == 2
+     assert "IMAGE_ARCHIVE_PATH" in result.stderr
++
++
++@pytest.mark.parametrize("chunk_count", [1, 2])
++def test_mcp_budget_allows_healthy_multichunk_publication(tmp_path, chunk_count):
++    """Exercise the configured timeout through the real chunked publisher owner."""
++    template = yaml.safe_load(
++        (REPOSITORY_ROOT / "mcp/k8s/build-mcp-image.kaniko.job.yaml").read_text()
++    )
++    container = next(
++        c
++        for c in template["spec"]["template"]["spec"]["containers"]
++        if c["name"] == "image-publish"
++    )
++    budget = next(
++        v["value"] for v in container["env"] if v["name"] == "IMAGE_PUBLISH_ATTEMPT_TIMEOUT"
++    )
++    fake_bin = tmp_path / "bin"
++    fake_bin.mkdir()
++    chunked = fake_bin / "publish-chunks"
++    _write_executable(
++        chunked,
++        f"#!{sys.executable}\n"
++        "import os, time\n"
++        "for chunk in range(int(os.environ['TEST_CHUNK_COUNT'])):\n"
++        "    time.sleep(40 / 30)\n"
++        "    print('Uploaded healthy chunk', chunk + 1, flush=True)\n",
++    )
++    _write_executable(fake_bin / "skopeo", "#!/bin/sh\nexit 0\n")
++    _write_executable(
++        fake_bin / "timeout",
++        f"#!{sys.executable}\n"
++        "import os, signal, subprocess, sys\n"
++        "duration = sys.argv[3]\n"
++        "minutes = int(duration[:-1]) * (60 if duration[-1] == 'h' else 1)\n"
++        "process = subprocess.Popen(sys.argv[4:], start_new_session=True)\n"
++        "try:\n"
++        "    process.communicate(timeout=minutes / 30)\n"
++        "except subprocess.TimeoutExpired:\n"
++        "    os.killpg(process.pid, signal.SIGKILL)\n"
++        "    process.communicate()\n"
++        "    raise SystemExit(124)\n"
++        "raise SystemExit(process.returncode)\n",
++    )
++    # Scale one logical minute to 1/30 second. Two healthy chunks need 80 logical minutes.
++    original = PUBLISHER.read_text()
++    needle = "directory_publisher=/usr/local/bin/publish-image-directory-chunks"
++    replacement = f"directory_publisher={shlex.quote(str(chunked))}"
++    assert original.count(needle) == 1
++    source = original.replace(needle, replacement)
++    assert source != original and source.replace(replacement, needle) == original
++    publisher = tmp_path / "publisher.sh"
++    _write_executable(publisher, source)
++    archive = tmp_path / "image.tar"
++    archive.touch()
++    auth = tmp_path / "auth.json"
++    auth.write_text("{}")
++    env = {
++        **os.environ,
++        "PATH": f"{fake_bin}:{os.environ['PATH']}",
++        "IMAGE_ARCHIVE_PATH": str(archive),
++        "REGISTRY_AUTH_FILE": str(auth),
++        "DESTINATION_IMAGE": "registry.example/fixture:budget",
++        "IMAGE_PUBLISH_CHUNK_THRESHOLD_BYTES": "0",
++        "IMAGE_PUBLISH_ATTEMPTS": "1",
++        "IMAGE_PUBLISH_RETRY_TIMES": "1",
++        "IMAGE_PUBLISH_PARALLEL_COPIES": "1",
++        "IMAGE_PUBLISH_ATTEMPT_TIMEOUT": budget,
++        "IMAGE_PUBLISH_TMPDIR": str(tmp_path / "publisher-tmp"),
++        "TEST_CHUNK_COUNT": str(chunk_count),
++    }
++    result = subprocess.run(
++        ["sh", str(publisher)], env=env, capture_output=True, text=True, timeout=15
++    )
++    assert result.returncode == 0, result.stdout + result.stderr
++    assert result.stdout.count("Uploaded healthy chunk") == chunk_count
++    assert "OK: image publication complete" in result.stdout
+diff --git a/tests/test_image_archive_publish_completion.py b/tests/test_image_archive_publish_completion.py
+index 829737e1..331918d0 100644
+--- a/tests/test_image_archive_publish_completion.py
++++ b/tests/test_image_archive_publish_completion.py
+@@ -13,7 +13,7 @@ PUBLISH_TEMPLATES = (
+         "/workspace/image.tar",
+         "30m",
+     ),
+-    (Path("mcp/k8s/build-mcp-image.kaniko.job.yaml"), "/image-tar/image.tar", "60m"),
++    (Path("mcp/k8s/build-mcp-image.kaniko.job.yaml"), "/image-tar/image.tar", "2h"),
+     (Path("notebooks/k8s/build-yolo-jupyterhub.job.yaml"), "/workspace/image.tar", "30m"),
+     (Path("notebooks/k8s/build-sam3-jupyterhub.job.yaml"), "/workspace/image.tar", "60m"),
+     (
+diff --git a/tmp/tasks/dev/mcp-publish-budget-2026-10-17/README.md b/tmp/tasks/dev/mcp-publish-budget-2026-10-17/README.md
+new file mode 100644
+index 00000000..a3cb089e
+--- /dev/null
++++ b/tmp/tasks/dev/mcp-publish-budget-2026-10-17/README.md
+@@ -0,0 +1,27 @@
++# MCP image publication budget
++
++The local budget correction passes its focused checks. Repository validation and native
++qualification are pending. Application images stay at their current versions.
++
++Pipeline 89463 builds commit `fc1379fe`. Its GPU publisher uploads a 4.24 GB compressed image.
++One layer is 2.47 GB. The first attempt makes steady progress for one hour. It reaches the
++limit at 15:36:06 UTC. Its last completed chunk is 2,080,374,784 bytes of that layer. The
++second attempt reuses completed blobs but starts the unfinished layer again. The publisher has
++zero container restarts. Retained progress lines contain no registry upload URLs or
++credentials.
++
++The red-capable loop runs the actual archive-publisher owner with a scaled healthy transfer.
++One logical minute takes 1/30 second. One chunk takes 40 logical minutes. One chunk passes
++under the original budget. The old budget stops two chunks with exit 124 after the first chunk.
++The fixture changes only the packaged directory-publisher path and proves that change is exact.
++It makes no registry or cluster requests.
++
++The confirmed cause is the whole-upload attempt budget. Changing only the MCP budget to two
++hours lets both controls pass. This matches the existing Splat CUDA publication budget. The
++native builder still waits at most two hours. The Job deadline stays at four hours. CI limits,
++request timeouts, retry policy, and cancellation owners remain unchanged. The publisher image
++also stays the same. Hash checks retain those boundaries in `evidence/`.
++
++All 35 focused publication and lifecycle checks pass. The full repository gate, frozen review,
++new commit, and full 26-image pipeline remain open. A local green control does not qualify the
++new budget against the live GPU image. Keep the original run and failure evidence.

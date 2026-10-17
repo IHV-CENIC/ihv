@@ -25,6 +25,16 @@
   Splat refactor open. See the
   [upload slice record](tmp/tasks/splat/build-context-parameterization-2026-10-17/README.md).
 
+- Give pre-build namespace inventories sixty seconds after the full response exceeds twenty
+  seconds in CI. Retain per-request and cancellation bounds. Verify expiry still blocks new
+  builds and retain the original failures. Full publication remains open. See the
+  [inventory record](tmp/tasks/dev/ci-inventory-timeout-2026-10-17/README.md).
+
+- Extend the MCP image upload attempt budget from one hour to two hours after a healthy GPU
+  transfer reaches the old limit. Add scaled positive and negative controls. Keep the outer
+  builder wait, Job deadline, and cancellation owners. Full native publication remains open.
+  See the [budget record](tmp/tasks/dev/mcp-publish-budget-2026-10-17/README.md).
+
 - Activate the protected default-branch image pipeline for 26 native-builder images. Verify
   Operations publication, unchanged-image reuse, cancellation, and timeout cleanup. Retain
   receipts and failure history. Deploy no application image. See the

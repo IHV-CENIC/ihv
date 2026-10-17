@@ -1,3 +1,4 @@
+<!-- working-on: Verify all 26 default-branch image publications after correcting the healthy GPU upload timeout. -->
 <!-- working-on: Refactor the Splat scripts, templates, and related code to be fully parameterized and reusable. -->
 
 # IHV - TODO Tasklist
@@ -51,6 +52,18 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 ## Pending Tasks
 
 ### Priority Tasks
+
+- [/] Verify all 26 default-branch image publications after correcting the healthy GPU upload
+  timeout. Require successful CI jobs, immutable image receipts for the intended commit,
+  correct native Job UIDs, terminal native Jobs, and no active owned Pods. Preserve timeout and
+  cancellation cleanup, failure history, and application capacity. Replace a superseded run
+  only after the reviewed fix and replacement pipeline are concrete. See the
+  [publication budget record](tmp/tasks/dev/mcp-publish-budget-2026-10-17/README.md).
+  - Complete the
+    [full matrix verification](tmp/tasks/dev/image-pipeline-matrix-2026-10-17/README.md).
+  - Complete the namespace inventory budget correction and verify it through the full matrix.
+    Preserve the original inventory failures, full ownership checks, and cancellation bounds.
+    See the [inventory record](tmp/tasks/dev/ci-inventory-timeout-2026-10-17/README.md).
 
 Prioritize blocked services, data integrity, active migrations, and failover. Keep recovered
 failures with current service impact in Maintenance Tasks. Archive recovered transient

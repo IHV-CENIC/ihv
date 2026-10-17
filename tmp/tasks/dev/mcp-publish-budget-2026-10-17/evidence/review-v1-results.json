@@ -1,0 +1,18 @@
+{
+  "snapshot_sha256": "650837d1ac77cd7ab43f0a423ec3e2374cc041ed68c2e17a7d1d29ad43aea348",
+  "standards": {
+    "blockers": 0,
+    "accepted": true,
+    "reviewer": "review_standards"
+  },
+  "intent": {
+    "blockers": 0,
+    "accepted": true,
+    "reviewer": "review_intent"
+  },
+  "conditions": [
+    "Complete aggregate validation.",
+    "Require live GPU publication and all 26 intended receipts before closing.",
+    "The two-hour builder wait includes build and publication."
+  ]
+}
