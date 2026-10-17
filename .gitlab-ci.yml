@@ -26,8 +26,8 @@
       "PYTHONPATH": ".:mcp/src",
       "K8S_NAMESPACE": "ihv-cenic",
       "BUILD_CONTEXT_UPLOAD_MODE": "local",
-      "RUNNER_SCRIPT_TIMEOUT": "7m",
-      "RUNNER_AFTER_SCRIPT_TIMEOUT": "2m",
+      "RUNNER_SCRIPT_TIMEOUT": "1m",
+      "RUNNER_AFTER_SCRIPT_TIMEOUT": "90s",
       "REVIEW_IMAGE": "operations"
     },
     "before_script": [
