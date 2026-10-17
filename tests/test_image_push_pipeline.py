@@ -120,7 +120,10 @@ def test_resource_inputs_only_affect_templates_that_consume_them(
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("recipe")
     if image_key != "mcp":
-        (tmp_path / template).write_text("__IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY__")
+        (tmp_path / template).write_text(
+            "__IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY__ "
+            "__K8S_AWS_CLI_IMAGE__ __K8S_BUILD_TOOLS_IMAGE__"
+        )
 
     def stage(*args, **kwargs):
         archive(Path(kwargs["env"]["BUILD_CONTEXT_OUTPUT"]), [("a", b"a", 0o644, 1)])
@@ -137,6 +140,14 @@ def test_resource_inputs_only_affect_templates_that_consume_them(
     assert (selected != changed) == (image_key != "mcp")
     monkeypatch.setenv("IMAGE_BUILD_RESOURCE_UNUSED_MEMORY", "20Gi")
     assert pipeline.prepare(tmp_path, image, output) == selected
+    for key in ("K8S_AWS_CLI_IMAGE", "K8S_BUILD_TOOLS_IMAGE"):
+        monkeypatch.setenv(key, "registry.example/tenant/helper:custom")
+        changed_helper = pipeline.prepare(tmp_path, image, output)
+        assert (changed_helper != selected) == (image_key != "mcp")
+        assert pipeline.builder_environment(image)[key] == (
+            "registry.example/tenant/helper:custom"
+        )
+        selected = changed_helper
     assert pipeline.builder_environment(image)["IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY"] == (
         "40Gi"
     )

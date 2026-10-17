@@ -147,9 +147,15 @@ Image build helpers live under `splat/images/`, not here:
 profile. Exported environment values take precedence, then the profile, then
 `configs/image_build.yaml`. A profile can supply the required namespace and registry repo.
 Without a profile, missing required values retain the existing errors. The profile can select
-`KANIKO_IMAGE`. The canonical runtime-image owner supplies its default. Git/S3 context
-selection and stage order stay the same. Use quoted `"true"` or `"false"` for
-`KUBECTL_VALIDATE` in YAML profiles. Other toggles use `0` or `1`.
+`KANIKO_IMAGE`, `K8S_AWS_CLI_IMAGE`, and `K8S_BUILD_TOOLS_IMAGE`. The canonical runtime-image
+owner supplies their defaults. Git/S3 context selection and stage order stay the same. Use
+quoted `"true"` or `"false"` for `KUBECTL_VALIDATE` in YAML profiles. Other toggles use `0` or
+`1`.
+
+The AWS CLI default stays `public.ecr.aws/aws-cli/aws-cli:2.36.25`. The build-tools default
+stays `alpine:3.24`. Fetch stages use `sh`, `mkdir`, and `aws`. Other helper stages use `sh`,
+`tar`, `cp`, `mkdir`, `dirname`, `ln`, `find`, and `sort`. Image overrides must retain those
+commands. The image pipeline includes consumed helper-image overrides in its input tag.
 
 The profile also selects image names under `REGISTRY_REPO`: `COLMAP_IMAGE_NAME`,
 `TRAIN_BASE_IMAGE_NAME`, and `TRAIN_IMAGE_NAME`. Set `COLMAP_JOB_PREFIX`,

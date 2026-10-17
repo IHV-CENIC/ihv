@@ -7,9 +7,10 @@ outside this directory.
 
 ## Main Entry Points
 
-- `k8s_runtime_images.sh`: owns immutable defaults for third-party images and the repo-owned
+- `k8s_runtime_images.sh`: owns shared defaults for third-party images and the repo-owned
   archive publisher reused by short-lived Kubernetes operator checks and rendered image-build
-  jobs. Callers can override them explicitly for controlled tests.
+  jobs. Callers can override exported values. Splat profiles also select the AWS CLI and
+  build-tools images through `K8S_AWS_CLI_IMAGE` and `K8S_BUILD_TOOLS_IMAGE`.
 
 - `k8s_image_build_common.sh`: validates build inputs, normalizes names and tags, and resolves
   published registry digests. The runtime, Dagster, frontend, I360, MCP, and CVAT builders

@@ -36,6 +36,8 @@ def test_splat_image_profile_controls_public_submission(
         "S3_CONTEXT_KEY": f"{tenant}/trainer.tgz",
         "COLMAP_S3_CONTEXT_KEY": f"{tenant}/colmap.tgz",
         "KANIKO_IMAGE": f"registry.example/{tenant}/executor:custom",
+        "K8S_AWS_CLI_IMAGE": f"registry.example/{tenant}/aws-cli:custom",
+        "K8S_BUILD_TOOLS_IMAGE": f"registry.example/{tenant}/build-tools:custom",
         "KANIKO_REGISTRY_MIRROR": f"mirror.example/{tenant}",
         "KANIKO_IMAGE_DOWNLOAD_RETRY": "5",
         "BUILD_COLMAP": "1",
@@ -91,6 +93,8 @@ def test_splat_image_profile_controls_public_submission(
             "K8S_NAMESPACE": f"override-{tenant}",
             "REGISTRY_REPO": f"registry.example/override-{tenant}",
             "KANIKO_IMAGE": f"registry.example/override-{tenant}/executor:custom",
+            "K8S_AWS_CLI_IMAGE": f"registry.example/override-{tenant}/aws-cli:custom",
+            "K8S_BUILD_TOOLS_IMAGE": f"registry.example/override-{tenant}/build-tools:custom",
             "COLMAP_S3_CONTEXT_KEY": f"override-{tenant}/colmap.tgz",
             "IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_MEMORY": "5Gi",
             "IMAGE_BUILD_RESOURCE_PUBLISH_CPU": "900m",
@@ -110,6 +114,9 @@ def test_splat_image_profile_controls_public_submission(
     spec = yaml.safe_load((capture / "0.yaml").read_text())["spec"]["template"]["spec"]
     stages = {c["name"]: c for c in spec["initContainers"]}
     assert stages["kaniko-build"]["image"] == expected["KANIKO_IMAGE"]
+    assert stages["fetch-context"]["image"] == expected["K8S_AWS_CLI_IMAGE"]
+    for stage in ["extract-context", "stage-context", "prepare-image-tar"]:
+        assert stages[stage]["image"] == expected["K8S_BUILD_TOOLS_IMAGE"]
     for section in ["requests", "limits"]:
         assert (
             stages["kaniko-build"]["resources"][section]["memory"]

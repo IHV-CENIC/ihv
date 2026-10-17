@@ -2,6 +2,12 @@
 
 ## 2026-10-17
 
+- Select native build helper images through the shared runtime-image owner. Remove the AWS CLI
+  and build-tools image literals from both Splat build templates. Preserve the current defaults
+  and stage commands. Include consumed overrides in publication tags. Native qualification
+  remains open. See the
+  [helper record](tmp/tasks/splat/image-build-helper-images-2026-10-17/README.md).
+
 - Move native image-build CPU and memory defaults into shared resource configuration. Accept
   tenant profile and exported values through the existing renderer. Preserve default manifests,
   equal requests and limits, legacy templates, and builder cleanup. Include consumed resource

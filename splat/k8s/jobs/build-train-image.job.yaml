@@ -21,7 +21,7 @@ spec:
                     operator: DoesNotExist
       initContainers:
         - name: fetch-context
-          image: public.ecr.aws/aws-cli/aws-cli:2.36.25
+          image: __K8S_AWS_CLI_IMAGE__
           imagePullPolicy: IfNotPresent
           env:
             - name: S3_ENDPOINT_URL
@@ -72,7 +72,7 @@ spec:
               memory: "__IMAGE_BUILD_RESOURCE_FETCH_CONTEXT_MEMORY__"
 
         - name: extract-context
-          image: alpine:3.24
+          image: __K8S_BUILD_TOOLS_IMAGE__
           imagePullPolicy: IfNotPresent
           env:
             - name: NVIDIA_VISIBLE_DEVICES
@@ -144,7 +144,7 @@ spec:
               memory: "__IMAGE_BUILD_RESOURCE_GIT_CLONE_MEMORY__"
 
         - name: prepare-image-tar
-          image: alpine:3.24
+          image: __K8S_BUILD_TOOLS_IMAGE__
           imagePullPolicy: IfNotPresent
           env:
             - name: NVIDIA_VISIBLE_DEVICES

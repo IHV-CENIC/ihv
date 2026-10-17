@@ -1,0 +1,10 @@
+{
+  "colmap": {
+    "all_parsed_fields_identical": true,
+    "only_template_changes": "Replace AWS CLI and Alpine image literals with configured image placeholders"
+  },
+  "train": {
+    "all_parsed_fields_identical": true,
+    "only_template_changes": "Replace AWS CLI and Alpine image literals with configured image placeholders"
+  }
+}

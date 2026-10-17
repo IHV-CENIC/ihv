@@ -1,0 +1,12 @@
+{
+  "k8s/k8s_runtime_images.sh": "a7438ce115cde4da9371aafab7a0549f824a9ea54778d4c43e20c4177c6a37cd",
+  "splat/scripts/manifest_rendering.sh": "0f3b7d8d1014a78e0b4fb0b18d36e9e8986194533517105a70baf67972209782",
+  "splat/k8s/jobs/build-colmap-image.job.yaml": "1f85703a0422f9435b8267dbd27026a656927608b42f61e78c4a90f329d03276",
+  "splat/k8s/jobs/build-train-image.job.yaml": "04ecf3f78b6d112e94d8f12a0ee62043d7cb3cee7b6a7e2934d75ac25544172e",
+  "dev/image_push_pipeline.py": "ed262af8abdbee45b35da21cc954e13af052a66abbe7be7495c449ad27c66a10",
+  "tests/test_splat_common_k8s_helpers.py": "082b01b257bfbaa796bf48308715b9488557e6b3b25da4b993479a9401b64506",
+  "tests/test_splat_image_build_configuration.py": "4b5a6820460dc6b7a4a34dc4f226d8fc88242f63c705341857fa48a53f567f2d",
+  "tests/test_image_push_pipeline.py": "e2515e471ce8ceed78d68b5319cb217235ebca10ca491bf7c9340190617b6c21",
+  "tests/test_splat_image_build_helper_images.py": "5af1434808072b7351bf59cd373cbb5aa77a37615ca4f172a9146f51d0fdcbe5",
+  "tests/fixtures/splat-image-build-helper-images.json": "5182bfbc63529645c8034c11ebd61e4f4be1439229198195241ef8a688d8019e"
+}

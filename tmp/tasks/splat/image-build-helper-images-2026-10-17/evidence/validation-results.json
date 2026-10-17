@@ -1,0 +1,27 @@
+{
+  "focused": {
+    "passed": 72,
+    "seconds": 34.59
+  },
+  "original_helper_controls": {
+    "failed": 4,
+    "passed": 2
+  },
+  "original_hash_controls": {
+    "failed": 1,
+    "passed": 1,
+    "deselected": 45
+  },
+  "aggregate": {
+    "command": "INFLUX_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin direnv exec . make all",
+    "exit_code": 0,
+    "tests_passed": 5490,
+    "tests_skipped": 8,
+    "seconds": 314.47,
+    "dagster_passed": 148,
+    "dagster_seconds": 4.72,
+    "format_lint_types_build": "passed"
+  },
+  "source_hashes_unchanged": true,
+  "native_qualification": "open; no native Job applied"
+}

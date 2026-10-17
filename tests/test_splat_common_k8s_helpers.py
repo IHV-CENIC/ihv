@@ -116,6 +116,8 @@ def test_public_builders_propagate_executor_before_cluster_apply(
         IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_MEMORY="3Gi",
         IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY="40Gi",
         IMAGE_BUILD_RESOURCE_PUBLISH_CPU="700m",
+        K8S_AWS_CLI_IMAGE="registry.example/test/aws-cli:custom",
+        K8S_BUILD_TOOLS_IMAGE="registry.example/test/build-tools:custom",
     )
     if custom_image:
         env["KANIKO_IMAGE"] = custom_image
@@ -130,6 +132,17 @@ def test_public_builders_propagate_executor_before_cluster_apply(
     spec = yaml.safe_load(manifest.read_text())["spec"]["template"]["spec"]
     builder = next(c for c in spec["initContainers"] if c["name"] == "kaniko-build")
     assert builder["image"] == (custom_image or "gcr.io/kaniko-project/executor:v1.24.0-slim")
+    stages = {c["name"]: c for c in spec["initContainers"]}
+    legacy = entrypoint.startswith("mcp/")
+    assert stages["fetch-context"]["image"] == (
+        "public.ecr.aws/aws-cli/aws-cli:2.36.25"
+        if legacy
+        else "registry.example/test/aws-cli:custom"
+    )
+    for name in ["extract-context"] if legacy else ["extract-context", "prepare-image-tar"]:
+        assert stages[name]["image"] == (
+            "alpine:3.24" if legacy else "registry.example/test/build-tools:custom"
+        )
     for section in ["requests", "limits"]:
         assert spec["containers"][0]["resources"][section]["cpu"] == (
             "2" if entrypoint.startswith("mcp/") else "700m"

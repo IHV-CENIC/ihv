@@ -1,0 +1,61 @@
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+______ test_resource_inputs_only_affect_templates_that_consume_them[api] _______
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-2030/test_resource_inputs_only_affe0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10992f360>
+image_key = 'api'
+
+    @pytest.mark.parametrize("image_key", ["api", "mcp"])
+    def test_resource_inputs_only_affect_templates_that_consume_them(
+        tmp_path, monkeypatch, image_key
+    ):
+        """Hash the shared policy and consumed overrides without changing legacy templates."""
+        image = pipeline.IMAGES[image_key]
+        template = (
+            "mcp/k8s/build-mcp-image.kaniko.job.yaml"
+            if image_key == "mcp"
+            else "splat/k8s/jobs/build-train-image.job.yaml"
+        )
+        for name in [
+            image.builder,
+            template,
+            "splat/scripts/manifest_rendering.sh",
+            "k8s/k8s_runtime_images.sh",
+            "k8s/k8s_image_build_common.sh",
+            "k8s/k8s_image_build_resources.sh",
+        ]:
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("recipe")
+        if image_key != "mcp":
+            (tmp_path / template).write_text(
+                "__IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY__ "
+                "__K8S_AWS_CLI_IMAGE__ __K8S_BUILD_TOOLS_IMAGE__"
+            )
+    
+        def stage(*args, **kwargs):
+            archive(Path(kwargs["env"]["BUILD_CONTEXT_OUTPUT"]), [("a", b"a", 0o644, 1)])
+    
+        monkeypatch.setattr(pipeline.subprocess, "run", stage)
+        output = tmp_path / "context.tgz"
+        original = pipeline.prepare(tmp_path, image, output)
+        policy = tmp_path / "k8s/k8s_image_build_resources.sh"
+        policy.write_text("changed resource defaults")
+        changed = pipeline.prepare(tmp_path, image, output)
+        assert (changed != original) == (image_key != "mcp")
+        monkeypatch.setenv("IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY", "40Gi")
+        selected = pipeline.prepare(tmp_path, image, output)
+        assert (selected != changed) == (image_key != "mcp")
+        monkeypatch.setenv("IMAGE_BUILD_RESOURCE_UNUSED_MEMORY", "20Gi")
+        assert pipeline.prepare(tmp_path, image, output) == selected
+        for key in ("K8S_AWS_CLI_IMAGE", "K8S_BUILD_TOOLS_IMAGE"):
+            monkeypatch.setenv(key, "registry.example/tenant/helper:custom")
+            changed_helper = pipeline.prepare(tmp_path, image, output)
+>           assert (changed_helper != selected) == (image_key != "mcp")
+E           AssertionError: assert ('a2273286695b8e84df000612387d279f570496c3ca85ef532697cf62450ae9ed' != 'a2273286695b8e84df000612387d279f570496c3ca85ef532697cf62450ae9ed') == ('api' != 'mcp')
+
+tests/test_image_push_pipeline.py:146: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_image_push_pipeline.py::test_resource_inputs_only_affect_templates_that_consume_them[api]
+1 failed, 1 passed, 45 deselected in 0.74s

@@ -84,6 +84,8 @@ repls = {
     "__GIT_CLONE_URL__": os.environ.get("GIT_CLONE_URL", ""),
     "__GIT_CLONE_REF__": os.environ.get("GIT_CLONE_REF", ""),
     "__K8S_GIT_CLONE_IMAGE__": os.environ.get("K8S_GIT_CLONE_IMAGE", ""),
+    "__K8S_AWS_CLI_IMAGE__": os.environ.get("K8S_AWS_CLI_IMAGE", ""),
+    "__K8S_BUILD_TOOLS_IMAGE__": os.environ.get("K8S_BUILD_TOOLS_IMAGE", ""),
     "__S3_SECRET_NAME__": os.environ.get("S3_SECRET_NAME", ""),
     "__S3_CONTEXT_BUCKET__": os.environ.get("S3_CONTEXT_BUCKET", ""),
     "__S3_CONTEXT_KEY__": os.environ.get("S3_CONTEXT_KEY", ""),

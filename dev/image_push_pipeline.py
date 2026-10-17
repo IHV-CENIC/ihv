@@ -129,14 +129,16 @@ def prepare(root: Path, image: Image, archive: Path) -> str:
         "IMAGE_ARCHIVE_PUBLISHER_IMAGE",
         "K8S_GIT_CLONE_IMAGE",
     )
+    template_source = (root / template).read_text()
     resource_keys = sorted(
-        set(
-            re.findall(r"__(IMAGE_BUILD_RESOURCE_[A-Z0-9_]+)__", (root / template).read_text())
-        )
+        set(re.findall(r"__(IMAGE_BUILD_RESOURCE_[A-Z0-9_]+)__", template_source))
     )
     if resource_keys:
         recipes.append("k8s/k8s_image_build_resources.sh")
         override_keys += tuple(resource_keys)
+    override_keys += tuple(
+        sorted(set(re.findall(r"__(K8S_(?:AWS_CLI|BUILD_TOOLS)_IMAGE)__", template_source)))
+    )
     inputs = {
         "version": 1,
         "context": context_digest(archive),
