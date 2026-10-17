@@ -24,6 +24,15 @@
   Verify two tenant profiles with native uploads and S3 checksum readback. Keep the broader
   Splat refactor open. See the
   [upload slice record](tmp/tasks/splat/build-context-parameterization-2026-10-17/README.md).
+- Correct the Alert Audit Backup age package revision after both native build attempts reject
+  the unavailable exact pin. Verify the package arguments against the pinned base repositories.
+  Keep every other Dockerfile byte. Native publication remains open. See the
+  [package revision record](tmp/tasks/dev/alert-audit-package-revision-2026-10-17/README.md).
+
+- Resolve the STT NeMo and adapter pins together after separate installs create an incompatible
+  dependency graph. Preserve the direct pins and final dependency check. Retain the original
+  native failures and an offline regression. Native publication remains open. See the
+  [STT record](tmp/tasks/dev/stt-dependency-resolution-2026-10-17/README.md).
 
 - Give pre-build namespace inventories sixty seconds after the full response exceeds twenty
   seconds in CI. Retain per-request and cancellation bounds. Verify expiry still blocks new

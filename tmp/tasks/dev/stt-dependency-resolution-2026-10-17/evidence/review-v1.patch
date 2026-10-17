@@ -1,0 +1,210 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 249b2707..58b483c1 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,11 @@
+ 
+ ## 2026-10-17
+ 
++- Resolve the STT NeMo and adapter pins together after separate installs create an incompatible
++  dependency graph. Preserve the direct pins and final dependency check. Retain the original
++  native failures and an offline regression. Native publication remains open. See the
++  [STT record](tmp/tasks/dev/stt-dependency-resolution-2026-10-17/README.md).
++
+ - Give pre-build namespace inventories sixty seconds after the full response exceeds twenty
+   seconds in CI. Retain per-request and cancellation bounds. Verify expiry still blocks new
+   builds and retain the original failures. Full publication remains open. See the
+diff --git a/TODO.md b/TODO.md
+index 2b169b4a..65954706 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -58,6 +58,14 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
+   cancellation cleanup, failure history, and application capacity. Replace a superseded run
+   only after the reviewed fix and replacement pipeline are concrete. See the
+   [publication budget record](tmp/tasks/dev/mcp-publish-budget-2026-10-17/README.md).
++  - Verify native STT publication after resolving NeMo and adapter pins together. Preserve the
++    original dependency conflict. See the
++    [STT record](tmp/tasks/dev/stt-dependency-resolution-2026-10-17/README.md).
++  - Correct the unavailable Alpine age package revision in the Alert Audit Backup image.
++    Preserve both original native build failures and verify the rebuilt image.
++  - Diagnose the Collectors manifest read timeout after successful native publication. Retain
++    the original completed Job and registry probe failure before claiming repair. See the
++    [manifest timeout record](tmp/tasks/dev/collectors-manifest-timeout-2026-10-17/README.md).
+   - Complete the namespace inventory budget correction and verify it through the full matrix.
+     Preserve the original inventory failures, full ownership checks, and cancellation bounds.
+     See the [inventory record](tmp/tasks/dev/ci-inventory-timeout-2026-10-17/README.md).
+diff --git a/map/k8s/Dockerfile.field-capture-stt b/map/k8s/Dockerfile.field-capture-stt
+index 43f38080..1d4d8a35 100644
+--- a/map/k8s/Dockerfile.field-capture-stt
++++ b/map/k8s/Dockerfile.field-capture-stt
+@@ -34,6 +34,7 @@ RUN python3 -m venv /opt/venv \
+ ENV VIRTUAL_ENV=/opt/venv
+ ENV PATH=/opt/venv/bin:$PATH
+ 
++# Resolve NeMo and SALM's adapter pins together so transitive dependencies stay compatible.
+ RUN python -m pip install --disable-pip-version-check --no-cache-dir --upgrade \
+       pip==26.2.1 \
+       setuptools==84.0.0 \
+@@ -41,10 +42,7 @@ RUN python -m pip install --disable-pip-version-check --no-cache-dir --upgrade \
+       "fastapi>=0.141.1,<1" \
+       "python-multipart>=0.0.32,<1" \
+       "uvicorn[standard]>=0.52.3,<1" \
+-      "nemo_toolkit[asr]==3.0.0"
+-
+-# Keep SALM's adapter dependency separate so its small correction reuses the large NeMo layer.
+-RUN python -m pip install --disable-pip-version-check --no-cache-dir \
++      "nemo_toolkit[asr]==3.0.0" \
+       "huggingface-hub==1.28.0" \
+       "peft==0.20.0" \
+     && python -m pip check
+diff --git a/tests/test_field_capture_stt_dependencies.py b/tests/test_field_capture_stt_dependencies.py
+new file mode 100644
+index 00000000..48ce73a0
+--- /dev/null
++++ b/tests/test_field_capture_stt_dependencies.py
+@@ -0,0 +1,93 @@
++"""Exercise the STT Dockerfile's dependency resolution with offline wheel metadata."""
++
++import json
++import os
++from pathlib import Path
++import re
++import subprocess
++import venv
++import zipfile
++
++
++def _wheel(directory, name, version, requirements=(), extras=()):
++    """Keep only the published dependency edges needed to reproduce the conflict."""
++    distribution = name.replace("-", "_")
++    metadata_path = f"{distribution}-{version}.dist-info"
++    metadata = f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n"
++    metadata += "".join(f"Provides-Extra: {extra}\n" for extra in extras)
++    metadata += "".join(f"Requires-Dist: {requirement}\n" for requirement in requirements)
++    with zipfile.ZipFile(
++        directory / f"{distribution}-{version}-py3-none-any.whl", "w"
++    ) as wheel:
++        wheel.writestr(f"{metadata_path}/METADATA", metadata)
++        wheel.writestr(
++            f"{metadata_path}/WHEEL",
++            "Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
++        )
++        wheel.writestr(f"{metadata_path}/RECORD", "")
++
++
++def test_stt_install_resolves_nemo_and_adapter_pins_consistently(tmp_path):
++    """Backtrack datasets rather than downgrade Hub after resolving NeMo's graph."""
++    wheels = tmp_path / "wheels"
++    wheels.mkdir()
++    for name, version in [
++        ("fastapi", "0.141.1"),
++        ("python-multipart", "0.0.32"),
++        ("uvicorn", "0.52.3"),
++        ("huggingface-hub", "1.28.0"),
++        ("huggingface-hub", "1.31.0"),
++    ]:
++        _wheel(wheels, name, version, extras=("standard",) if name == "uvicorn" else ())
++    _wheel(wheels, "datasets", "5.0.0", ("huggingface-hub>=0.25.0,<2.0",))
++    _wheel(wheels, "datasets", "5.1.0", ("huggingface-hub>=1.31.0,<3.0",))
++    _wheel(
++        wheels,
++        "nemo_toolkit",
++        "3.0.0",
++        ('datasets>=3.2.0; extra == "asr"', "huggingface-hub>=0.24"),
++        ("asr",),
++    )
++    _wheel(wheels, "peft", "0.20.0", ("huggingface-hub>=0.25.0",))
++    environment = tmp_path / "venv"
++    venv.EnvBuilder(with_pip=True).create(environment)
++    source = Path("map/k8s/Dockerfile.field-capture-stt").read_text().replace("\\\n", " ")
++    installs = re.findall(r"python -m pip install\s+([^&\n]+)", source)
++    installs = [arguments for arguments in installs if "--upgrade" not in arguments]
++    assert installs
++    assert "python -m pip check" in source
++    commands = " && ".join(f"python -m pip install {arguments}" for arguments in installs)
++    result = subprocess.run(
++        ["bash", "-c", commands + " && python -m pip check"],
++        env={
++            **os.environ,
++            "PATH": f"{environment / 'bin'}:{os.environ['PATH']}",
++            "PIP_CONFIG_FILE": os.devnull,
++            "PIP_NO_INDEX": "1",
++            "PIP_FIND_LINKS": str(wheels),
++            "PIP_DISABLE_PIP_VERSION_CHECK": "1",
++            "PIP_NO_CACHE_DIR": "1",
++            "PYTHONPATH": "",
++        },
++        capture_output=True,
++        text=True,
++        timeout=30,
++    )
++    assert result.returncode == 0, result.stdout + result.stderr
++    versions = subprocess.check_output(
++        [
++            str(environment / "bin/python"),
++            "-c",
++            "import importlib.metadata as m,json; "
++            "print(json.dumps({n:m.version(n) for n in "
++            "['datasets','huggingface-hub','nemo_toolkit','peft']}))",
++        ],
++        text=True,
++        timeout=10,
++    )
++    assert json.loads(versions) == {
++        "datasets": "5.0.0",
++        "huggingface-hub": "1.28.0",
++        "nemo_toolkit": "3.0.0",
++        "peft": "0.20.0",
++    }
+diff --git a/tmp/tasks/dev/stt-dependency-resolution-2026-10-17/README.md b/tmp/tasks/dev/stt-dependency-resolution-2026-10-17/README.md
+new file mode 100644
+index 00000000..127076f8
+--- /dev/null
++++ b/tmp/tasks/dev/stt-dependency-resolution-2026-10-17/README.md
+@@ -0,0 +1,26 @@
++# STT dependency resolution
++
++The Dockerfile resolves NeMo, Hugging Face Hub, and PEFT in one install transaction. All
++existing direct pins stay unchanged. The final dependency check remains required. Native image
++publication remains open.
++
++Pipeline 89473 fails STT job 187050 on both native Pods. NeMo first selects datasets 5.1.0,
++which requires Hub 1.31 or newer. The separate adapter layer then installs the pinned Hub
++1.28.0. The final dependency check rejects that graph. Both original Pod logs and the terminal
++Job identity remain in evidence. The original Job has no active owned Pods.
++
++The regression runs the Dockerfile's install arguments through real pip in an isolated
++environment. Its offline wheels contain the published dependency edges needed for this
++conflict. The original source fails with the same datasets and Hub conflict. The corrected
++source selects the compatible datasets 5.0.0 fixture and passes the dependency check. This
++control covers resolution order and preserves the direct pins. It does not qualify the full
++NeMo runtime.
++
++All 60 focused checks pass. A separate full Linux and Python 3.12 metadata resolution completes
++with Torch 2.13.0 and the unchanged direct pins. It selects datasets 5.0.1. The resolver also
++reports invalid version syntax in upstream candidate metadata. Retain those warnings. This
++diagnostic is not a clean validation gate. It does not build an image or run transcription. The
++repository gate and native publication remain required.
++
++Retain the original failure, offline regression, full resolution, and final validation results
++under `evidence/`. No application image is deployed.
+diff --git a/tmp/tasks/dev/collectors-manifest-timeout-2026-10-17/README.md b/tmp/tasks/dev/collectors-manifest-timeout-2026-10-17/README.md
+new file mode 100644
+index 00000000..73d24b02
+--- /dev/null
++++ b/tmp/tasks/dev/collectors-manifest-timeout-2026-10-17/README.md
+@@ -0,0 +1,14 @@
++# Collectors manifest read timeout
++
++Pipeline 89473 job 187054 fails after the native image publication succeeds. The authenticated
++manifest read reaches its thirty-second timeout. The original native Job remains Complete with
++its original UID and no active owned Pods. Retain the CI trace and native completion proof
++under `evidence/`.
++
++A later control runs the same digest owner in an active CI Pod. It succeeds in 2.775 seconds
++with digest `sha256:64fbf21d72560e575c2a504acb290092a62bf9f30358ff5218724b4a992e5d0e`. The
++control confirms current access and the published image. It does not explain the earlier
++timeout or establish a repair. No timeout, retry, or resource setting changes.
++
++Require a successful replacement pipeline receipt for this content tag. Keep the intermittent
++read failure open until a repeatable failure or direct evidence identifies its cause.

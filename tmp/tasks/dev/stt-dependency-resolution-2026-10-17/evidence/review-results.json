@@ -1,0 +1,13 @@
+{
+  "snapshot_sha256": "49ec24e5b0f93731b50d6969dec91d7bdf7f7d21d71effbabe1ef6574f256ef6",
+  "standards": {
+    "accepted": true,
+    "blockers": 0,
+    "summary": "Pins and final dependency check retained. Actual-command offline regression. Records distinguish metadata warnings, native publication, and runtime qualification."
+  },
+  "intent": {
+    "accepted": true,
+    "blockers": 0,
+    "summary": "Shared resolution addresses original conflict. Full publication remains open. Collectors timeout not claimed repaired."
+  }
+}

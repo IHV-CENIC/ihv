@@ -1,0 +1,14 @@
+{
+  "snapshot_sha256": "a35da33578c0fd04c5a089deb9c23aa2974b1254ec63a5c3a3dcb80697a6d8fe",
+  "standards": {
+    "accepted": true,
+    "blockers": 0,
+    "summary": "Pin remains in its owner. Corrected control and native qualification distinguished. Record-only follow-up now states second full gate passed."
+  },
+  "intent": {
+    "accepted": true,
+    "blockers": 0,
+    "summary": "Single unavailable revision addressed. Native publication and intermittent watcher investigation remain open."
+  },
+  "post_review_change": "Corrected stale README gate status; no runtime or test changes."
+}

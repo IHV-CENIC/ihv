@@ -1,0 +1,85 @@
+F
+=================================== FAILURES ===================================
+_________ test_stt_install_resolves_nemo_and_adapter_pins_consistently _________
+
+tmp_path = PosixPath('/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1985/test_stt_install_resolves_nemo0')
+
+    def test_stt_install_resolves_nemo_and_adapter_pins_consistently(tmp_path):
+        """Backtrack datasets rather than downgrade Hub after resolving NeMo's graph."""
+        wheels = tmp_path / "wheels"
+        wheels.mkdir()
+        for name, version in [
+            ("fastapi", "0.141.1"),
+            ("python-multipart", "0.0.32"),
+            ("uvicorn", "0.52.3"),
+            ("huggingface-hub", "1.28.0"),
+            ("huggingface-hub", "1.31.0"),
+        ]:
+            _wheel(wheels, name, version, extras=("standard",) if name == "uvicorn" else ())
+        _wheel(wheels, "datasets", "5.0.0", ("huggingface-hub>=0.25.0,<2.0",))
+        _wheel(wheels, "datasets", "5.1.0", ("huggingface-hub>=1.31.0,<3.0",))
+        _wheel(
+            wheels,
+            "nemo_toolkit",
+            "3.0.0",
+            ('datasets>=3.2.0; extra == "asr"', "huggingface-hub>=0.24"),
+            ("asr",),
+        )
+        _wheel(wheels, "peft", "0.20.0", ("huggingface-hub>=0.25.0",))
+        environment = tmp_path / "venv"
+        venv.EnvBuilder(with_pip=True).create(environment)
+        source = Path("map/k8s/Dockerfile.field-capture-stt").read_text().replace("\\\n", " ")
+        installs = re.findall(r"python -m pip install\s+([^&\n]+)", source)
+        installs = [arguments for arguments in installs if "--upgrade" not in arguments]
+        assert installs
+        assert "python -m pip check" in source
+        commands = " && ".join(f"python -m pip install {arguments}" for arguments in installs)
+        result = subprocess.run(
+            ["bash", "-c", commands + " && python -m pip check"],
+            env={
+                **os.environ,
+                "PATH": f"{environment / 'bin'}:{os.environ['PATH']}",
+                "PIP_CONFIG_FILE": os.devnull,
+                "PIP_NO_INDEX": "1",
+                "PIP_FIND_LINKS": str(wheels),
+                "PIP_DISABLE_PIP_VERSION_CHECK": "1",
+                "PYTHONPATH": "",
+            },
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+>       assert result.returncode == 0, result.stdout + result.stderr
+E       AssertionError: Looking in links: /private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1985/test_stt_install_resolves_nemo0/wheels
+E         Processing /private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1985/test_stt_install_resolves_nemo0/wheels/fastapi-0.141.1-py3-none-any.whl
+E         Processing /private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1985/test_stt_install_resolves_nemo0/wheels/python_multipart-0.0.32-py3-none-any.whl
+E         Processing /private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1985/test_stt_install_resolves_nemo0/wheels/uvicorn-0.52.3-py3-none-any.whl (from uvicorn[standard]<1,>=0.52.3)
+E         Processing /private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1985/test_stt_install_resolves_nemo0/wheels/nemo_toolkit-3.0.0-py3-none-any.whl (from nemo_toolkit[asr]==3.0.0)
+E         Processing /private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1985/test_stt_install_resolves_nemo0/wheels/huggingface_hub-1.31.0-py3-none-any.whl (from nemo_toolkit==3.0.0->nemo_toolkit[asr]==3.0.0)
+E         Processing /private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1985/test_stt_install_resolves_nemo0/wheels/datasets-5.1.0-py3-none-any.whl (from nemo_toolkit[asr]==3.0.0)
+E         Installing collected packages: uvicorn, python-multipart, huggingface-hub, fastapi, nemo_toolkit, datasets
+E         
+E         Successfully installed datasets-5.1.0 fastapi-0.141.1 huggingface-hub-1.31.0 nemo_toolkit-3.0.0 python-multipart-0.0.32 uvicorn-0.52.3
+E         Looking in links: /private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1985/test_stt_install_resolves_nemo0/wheels
+E         Processing /private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1985/test_stt_install_resolves_nemo0/wheels/huggingface_hub-1.28.0-py3-none-any.whl
+E         Processing /private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1985/test_stt_install_resolves_nemo0/wheels/peft-0.20.0-py3-none-any.whl
+E         Installing collected packages: huggingface-hub, peft
+E           Attempting uninstall: huggingface-hub
+E             Found existing installation: huggingface-hub 1.31.0
+E             Uninstalling huggingface-hub-1.31.0:
+E               Successfully uninstalled huggingface-hub-1.31.0
+E         
+E         Successfully installed huggingface-hub-1.28.0 peft-0.20.0
+E         datasets 5.1.0 has requirement huggingface-hub<3.0,>=1.31.0, but you have huggingface-hub 1.28.0.
+E         ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.
+E         datasets 5.1.0 requires huggingface-hub<3.0,>=1.31.0, but you have huggingface-hub 1.28.0 which is incompatible.
+E         WARNING: The directory '/Users/josephording/Library/Caches/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['bash', '-c', 'python -m pip install --disable-pip-version-check --no-cache-dir        "fastapi...bled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.\n").returncode
+
+tests/test_field_capture_stt_dependencies.py:74: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_field_capture_stt_dependencies.py::test_stt_install_resolves_nemo_and_adapter_pins_consistently
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 11.12s

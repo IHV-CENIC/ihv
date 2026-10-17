@@ -34,6 +34,7 @@ RUN python3 -m venv /opt/venv \
 ENV VIRTUAL_ENV=/opt/venv
 ENV PATH=/opt/venv/bin:$PATH
 
+# Resolve NeMo and SALM's adapter pins together so transitive dependencies stay compatible.
 RUN python -m pip install --disable-pip-version-check --no-cache-dir --upgrade \
       pip==26.2.1 \
       setuptools==84.0.0 \
@@ -41,10 +42,7 @@ RUN python -m pip install --disable-pip-version-check --no-cache-dir --upgrade \
       "fastapi>=0.141.1,<1" \
       "python-multipart>=0.0.32,<1" \
       "uvicorn[standard]>=0.52.3,<1" \
-      "nemo_toolkit[asr]==3.0.0"
-
-# Keep SALM's adapter dependency separate so its small correction reuses the large NeMo layer.
-RUN python -m pip install --disable-pip-version-check --no-cache-dir \
+      "nemo_toolkit[asr]==3.0.0" \
       "huggingface-hub==1.28.0" \
       "peft==0.20.0" \
     && python -m pip check

@@ -1,0 +1,9 @@
+{
+  "fixture": "/private/var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/pytest-of-josephording/pytest-1995/test_wait_job_finishes_and_rea2",
+  "exists": false,
+  "entries": [],
+  "sources": {
+    "k8s/wait_job.sh": "eb39a33e11a5b434dc80a78aee9bf8ef97b2a1f6f71a113f78af8d758a26a80f",
+    "tests/test_wait_job_failure_logging.py": "7ff59a84d30d7090f42c98c23076138c4cd8d61eb02b8a71424bdbdaaba7a36b"
+  }
+}

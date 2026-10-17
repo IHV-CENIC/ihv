@@ -1,0 +1,34 @@
+[
+  {
+    "command": [
+      "apk",
+      "add",
+      "--simulate",
+      "--no-cache",
+      "age=1.3.2-r0",
+      "python3=3.14.8-r0",
+      "py3-boto3=1.43.6-r0",
+      "py3-psycopg2=2.9.12-r0"
+    ],
+    "returncode": 2,
+    "seconds": 0.863,
+    "stdout": "",
+    "stderr": "ERROR: unable to select packages:\n  py3-boto3-1.43.91-r0:\n    breaks: world[py3-boto3=1.43.6-r0]\n  py3-psycopg2-2.9.13-r0:\n    breaks: world[py3-psycopg2=2.9.12-r0]\n"
+  },
+  {
+    "command": [
+      "apk",
+      "add",
+      "--simulate",
+      "--no-cache",
+      "age=1.3.2-r1",
+      "python3=3.14.8-r0",
+      "py3-boto3=1.43.6-r0",
+      "py3-psycopg2=2.9.12-r0"
+    ],
+    "returncode": 3,
+    "seconds": 0.807,
+    "stdout": "",
+    "stderr": "ERROR: unable to select packages:\n  age-1.3.2-r0:\n    breaks: world[age=1.3.2-r1]\n  py3-boto3-1.43.91-r0:\n    breaks: world[py3-boto3=1.43.6-r0]\n  py3-psycopg2-2.9.13-r0:\n    breaks: world[py3-psycopg2=2.9.12-r0]\n"
+  }
+]
