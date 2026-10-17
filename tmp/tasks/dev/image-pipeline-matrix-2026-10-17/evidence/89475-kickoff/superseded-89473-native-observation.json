@@ -1,0 +1,1961 @@
+{
+  "observed_at": "2026-10-17T20:32:43.621769+00:00",
+  "pipeline": {
+    "id": 89473,
+    "status": "running",
+    "ref": "main",
+    "source": "push",
+    "web_url": "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/pipelines/89473"
+  },
+  "jobs": [
+    {
+      "name": "ihv-review-6066-187066",
+      "uid": "cd52f485-b16c-470a-a962-d3e87c043254",
+      "status": {
+        "active": 1,
+        "ready": 1,
+        "startTime": "2026-10-17T19:54:27Z",
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "pods": [
+        {
+          "name": "ihv-review-6066-187066-d2b5f",
+          "uid": "7bcb47f5-b3f6-488b-865a-9fdde51721ab",
+          "phase": "Running",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://6b2cbf8c1438bd26a1cf97ccd4640ef3c73545652d65653149f4a67c75eaaf61",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:54:33Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:54:29Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://65e552213e07b926b4eb8452865695da089fbca9e4fe14fd4d791f449173f58c",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:54:34Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:54:34Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://cda5ccd8f13d05db35ee1029f6a6976bc3750bee70af0e7fc2daea33adf9085c",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T20:02:41Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:54:35Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "running": {
+                  "startedAt": "2026-10-17T20:02:41Z"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ihv-review-6066-187065",
+      "uid": "054bb0d1-0169-4a7a-9ca6-edaaf859790e",
+      "status": {
+        "completionTime": "2026-10-17T19:51:48Z",
+        "conditions": [
+          {
+            "lastProbeTime": "2026-10-17T19:51:48Z",
+            "lastTransitionTime": "2026-10-17T19:51:48Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "SuccessCriteriaMet"
+          },
+          {
+            "lastProbeTime": "2026-10-17T19:51:48Z",
+            "lastTransitionTime": "2026-10-17T19:51:48Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "Complete"
+          }
+        ],
+        "ready": 0,
+        "startTime": "2026-10-17T19:46:07Z",
+        "succeeded": 1,
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "pods": [
+        {
+          "name": "ihv-review-6066-187065-ft8n9",
+          "uid": "b5f155fe-f889-49b3-9c27-0fc97cec1dc7",
+          "phase": "Succeeded",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://0681073b8b72f644669e09c9b57cb232d2cdd5d007dcffdec13d0453fd16c91a",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:46:15Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:46:09Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://1a85f156761d6df80e96d32a8e228d2539ee6928da3aeaab3415ca0506f5c7f1",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:46:16Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:46:16Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://8027839bb1c09c416fc07eba26b47177a89c58bb360270619855919ad2c63aa4",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:48:19Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:46:17Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://de68063a424b6791ce7d00657e9b68766bee1a1c1528c9865bd96bf0797996e7",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:51:46Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:48:19Z"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ihv-review-6066-187064",
+      "uid": "6ae24d37-82de-4bcc-9b34-e4b158abb773",
+      "status": {
+        "completionTime": "2026-10-17T19:42:06Z",
+        "conditions": [
+          {
+            "lastProbeTime": "2026-10-17T19:42:06Z",
+            "lastTransitionTime": "2026-10-17T19:42:06Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "SuccessCriteriaMet"
+          },
+          {
+            "lastProbeTime": "2026-10-17T19:42:06Z",
+            "lastTransitionTime": "2026-10-17T19:42:06Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "Complete"
+          }
+        ],
+        "ready": 0,
+        "startTime": "2026-10-17T19:40:02Z",
+        "succeeded": 1,
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "pods": [
+        {
+          "name": "ihv-review-6066-187064-sntzl",
+          "uid": "a6cfb896-d621-4325-befa-7c937fcd49b3",
+          "phase": "Succeeded",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://97b46667f67a8afe2a89870a9948b5e1edc5e14d2386be373fa5d60135f1dae0",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:40:12Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:40:08Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://5655967503a6b014e1b276f7fd40b9de4718118514cd2e2cf51e6e85dee1b38a",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:40:15Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:40:14Z"
+                }
+              }
+            },
+            {
+              "name": "git-clone",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://ac7584921573c71381ab102e0cc98bf462a8bed5c41a6a49373d516d1bd741b1",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:40:17Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:40:17Z"
+                }
+              }
+            },
+            {
+              "name": "prepare-image-tar",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://e3958db125aeeead2d418e40a8026f311d88a714b6696e52c9c91d7a9161c644",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:40:18Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:40:18Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://a3e4144d8fa74a07e347a1d9bad94f2c859aa572ccba80ac01740bb24849f035",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:41:03Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:40:24Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://83eddf5d07452cfc04a48c77ea66e2c404281ccb5ab58f94ef80c7542490fc41",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:42:03Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:41:08Z"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ihv-review-6066-187063",
+      "uid": "4790c7dc-cb4a-4cfd-a1f5-91edfb8dce1e",
+      "status": {
+        "completionTime": "2026-10-17T19:36:14Z",
+        "conditions": [
+          {
+            "lastProbeTime": "2026-10-17T19:36:14Z",
+            "lastTransitionTime": "2026-10-17T19:36:14Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "SuccessCriteriaMet"
+          },
+          {
+            "lastProbeTime": "2026-10-17T19:36:14Z",
+            "lastTransitionTime": "2026-10-17T19:36:14Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "Complete"
+          }
+        ],
+        "ready": 0,
+        "startTime": "2026-10-17T19:22:02Z",
+        "succeeded": 1,
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "pods": [
+        {
+          "name": "ihv-review-6066-187063-g66vk",
+          "uid": "3e4d77ca-f815-48ee-a72c-6510795f7baa",
+          "phase": "Succeeded",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://b6ad48f527aae312ee592eb68620716eb414e48662b2c16c83b00ce6f55b8da4",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:22:28Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:22:18Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://157f3b6ba3c1909015ac48ae3b20481451b1f6c7b1513ea9b096eb39a63dbfc3",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:22:31Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:22:31Z"
+                }
+              }
+            },
+            {
+              "name": "git-clone",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://6e24c6b50c44de1716f3b03d01ffd4f81ee188f040bc70d3ef2f0c95ac9728b4",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:22:35Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:22:35Z"
+                }
+              }
+            },
+            {
+              "name": "prepare-image-tar",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://e7d005e3894b17488b403fc6fe740f97692997333a2b3faa2c72e355da965a3a",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:22:36Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:22:36Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://7d1f4cb16fbda2c4bd3e6d512e52bab929f64ec3a030b1dc384732349f41dcb1",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:26:33Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:22:39Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://c91964a8ddd4e4e370b084a2ccf60c2e7cf41b766d0fde3de93c125ff41ea249",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:36:08Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:29:07Z"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ihv-review-6066-187062",
+      "uid": "aeb297f5-9646-4f2a-ad23-7db01eb3faf2",
+      "status": {
+        "completionTime": "2026-10-17T19:18:50Z",
+        "conditions": [
+          {
+            "lastProbeTime": "2026-10-17T19:18:50Z",
+            "lastTransitionTime": "2026-10-17T19:18:50Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "SuccessCriteriaMet"
+          },
+          {
+            "lastProbeTime": "2026-10-17T19:18:50Z",
+            "lastTransitionTime": "2026-10-17T19:18:50Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "Complete"
+          }
+        ],
+        "ready": 0,
+        "startTime": "2026-10-17T19:14:05Z",
+        "succeeded": 1,
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "pods": [
+        {
+          "name": "ihv-review-6066-187062-kndsp",
+          "uid": "593f3fc9-c962-4b16-9eec-8ad2d54a1c96",
+          "phase": "Succeeded",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://2f0863a18ff2cf37f8a8f278eff9d1950a688feff63ca7a8d0f59e581f38a8c7",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:14:32Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:14:06Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://13e060c39b20440dacac066cd0c71e4b6ae35855f8f7cd705e515bc42463bfc7",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:14:35Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:14:33Z"
+                }
+              }
+            },
+            {
+              "name": "git-clone",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://d1b997059e4f5ed637bac0c74b1bf05d6bd33fe634be50144be1f8012b2442a3",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:14:36Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:14:36Z"
+                }
+              }
+            },
+            {
+              "name": "prepare-image-tar",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://a83a2a6721c9e9c7918dc7086756e9115d0eeeeb8f3a7716a164c224f4c353d4",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:14:37Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:14:37Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://beee6185496cfda5c988b843a7ac7bba4a1b2410116659a9ecc060331a14ed79",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:15:13Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:14:38Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://b72fb5182f809a1b6407c0804e316c63503140ca7e52f02e6dfd46625e15cd61",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:18:47Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:15:14Z"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ihv-review-6066-187061",
+      "uid": "983a95fc-c74d-4df7-9d1c-8c4eafd54a97",
+      "status": {
+        "completionTime": "2026-10-17T19:10:00Z",
+        "conditions": [
+          {
+            "lastProbeTime": "2026-10-17T19:10:00Z",
+            "lastTransitionTime": "2026-10-17T19:10:00Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "SuccessCriteriaMet"
+          },
+          {
+            "lastProbeTime": "2026-10-17T19:10:00Z",
+            "lastTransitionTime": "2026-10-17T19:10:00Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "Complete"
+          }
+        ],
+        "ready": 0,
+        "startTime": "2026-10-17T19:00:41Z",
+        "succeeded": 1,
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "pods": [
+        {
+          "name": "ihv-review-6066-187061-84z92",
+          "uid": "07b9cf05-c0c5-4a09-b775-a0fd251c803d",
+          "phase": "Succeeded",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://6b0b90f0d974d1ce4784ea58807228cf5aab08f31329391e33b0b721f31e7a08",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:00:54Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:00:43Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://0064c02e0571c745c18ad3cddca9ece9a6d33444cac259f336b846eab2558364",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:00:55Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:00:55Z"
+                }
+              }
+            },
+            {
+              "name": "git-clone",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://ce5a254c908af44481962adcd505fd093262e80c6a87858bdf516a4a29b8be58",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:00:56Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:00:56Z"
+                }
+              }
+            },
+            {
+              "name": "prepare-image-tar",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://b2e1f6f3de62cf0d2459034231383f349624211fd2c9c7a598192e48cdc4c303",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:00:57Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:00:57Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://da68c4807e22ffae5e9027d3e9898d2fbe92195e932304cbdef28b27a8bf6c9c",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:07:24Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:00:58Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://3187560c1a76142df1a51e06d5e04588a3721e2943613a729e527de342d6328e",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T19:09:58Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T19:07:25Z"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ihv-review-6066-187060",
+      "uid": "21bafb3c-9fcf-4aab-a594-999a7918624c",
+      "status": {
+        "completionTime": "2026-10-17T18:57:22Z",
+        "conditions": [
+          {
+            "lastProbeTime": "2026-10-17T18:57:22Z",
+            "lastTransitionTime": "2026-10-17T18:57:22Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "SuccessCriteriaMet"
+          },
+          {
+            "lastProbeTime": "2026-10-17T18:57:23Z",
+            "lastTransitionTime": "2026-10-17T18:57:23Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "Complete"
+          }
+        ],
+        "ready": 0,
+        "startTime": "2026-10-17T18:55:57Z",
+        "succeeded": 1,
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "pods": [
+        {
+          "name": "ihv-review-6066-187060-7mffq",
+          "uid": "4e645616-5e22-46da-9dbc-2fa807560fdb",
+          "phase": "Succeeded",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://6b6346e5e867688e9cefbf00c23004d09cab91ced07ea4b9f2f3782dfdb9c8f4",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:56:15Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:55:58Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://eb653b9df69866639cf1e4e3f0fa2a0b595a0138c58f5b8603e6a46e2abc6e61",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:56:15Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:56:15Z"
+                }
+              }
+            },
+            {
+              "name": "git-clone",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://a2262c0d3963a2e23364fc5711e7591ff2fc6eefbd2ab1ba5886ecf8847c7740",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:56:16Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:56:16Z"
+                }
+              }
+            },
+            {
+              "name": "prepare-image-tar",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://22ca68889d1a49f963dc928efd581c556a64caa167ff2e2fadcc24da4a3b7c97",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:56:18Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:56:17Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://96483ba9a9a40b985cff3768241ad9c95613ba12f5ff72bcc0ea7ad8512adefa",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:56:53Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:56:18Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://513fccef494d6555fd168ebb5daf9681227caef1954da9eb25b5958d6e8ddb47",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:57:20Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:56:55Z"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ihv-review-6066-187059",
+      "uid": "cf59bd0b-ec74-41c7-ae0a-760c3752e977",
+      "status": {
+        "completionTime": "2026-10-17T18:52:22Z",
+        "conditions": [
+          {
+            "lastProbeTime": "2026-10-17T18:52:22Z",
+            "lastTransitionTime": "2026-10-17T18:52:22Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "SuccessCriteriaMet"
+          },
+          {
+            "lastProbeTime": "2026-10-17T18:52:22Z",
+            "lastTransitionTime": "2026-10-17T18:52:22Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "Complete"
+          }
+        ],
+        "ready": 0,
+        "startTime": "2026-10-17T18:51:01Z",
+        "succeeded": 1,
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "pods": [
+        {
+          "name": "ihv-review-6066-187059-2sphd",
+          "uid": "97e7739c-eee1-437f-be5b-42140eff5a50",
+          "phase": "Succeeded",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://74b78107b857f68e0b21b7adea097adbf6f9c2ec40198f441e40ecd4d2eca511",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:51:07Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:51:02Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://6b5cb9918c01344257def2ab16a47afbda3ed77feacececbc81be099bf94e610",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:51:08Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:51:08Z"
+                }
+              }
+            },
+            {
+              "name": "git-clone",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://1211cf739ca46bf34e2c80c9ffcc56afc0b2daab17e148b09959afa9642e0162",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:51:09Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:51:09Z"
+                }
+              }
+            },
+            {
+              "name": "prepare-image-tar",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://f3ee7ace4684d58a046caaf869558270adb656ca7f6b3f6ba1eff85b1612578c",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:51:10Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:51:10Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://ea2e47aa252de02ee37e082a8614d06281ab9dd790cb5c0ce3c745d6c28f79e6",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:51:47Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:51:11Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://67e60bd518117cb6160a0b0f6e63547ff812f2e6e2c321ab4f2d40239c14288b",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:52:19Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:51:48Z"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ihv-review-6066-187058",
+      "uid": "b17c38ba-2065-41af-8603-4e31f6702f1f",
+      "status": {
+        "completionTime": "2026-10-17T18:47:42Z",
+        "conditions": [
+          {
+            "lastProbeTime": "2026-10-17T18:47:42Z",
+            "lastTransitionTime": "2026-10-17T18:47:42Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "SuccessCriteriaMet"
+          },
+          {
+            "lastProbeTime": "2026-10-17T18:47:42Z",
+            "lastTransitionTime": "2026-10-17T18:47:42Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "Complete"
+          }
+        ],
+        "ready": 0,
+        "startTime": "2026-10-17T18:45:42Z",
+        "succeeded": 1,
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "pods": [
+        {
+          "name": "ihv-review-6066-187058-8dr68",
+          "uid": "13a0aca8-9567-4f36-a0f1-8885b16fa8cd",
+          "phase": "Succeeded",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://5a7c71de3675851d8fc377e60d623b2b20fe45f316584004cbddc73b375d7c18",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:45:55Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:45:44Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://328cc4740c50b56c66e543b247a3a3fa1bf0db787f31b4e405815bf5fc56011d",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:45:56Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:45:56Z"
+                }
+              }
+            },
+            {
+              "name": "git-clone",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://048b281460d8ca4d20781a595f75d3a03532de6f1babcb091f524dc445dac5dd",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:45:57Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:45:57Z"
+                }
+              }
+            },
+            {
+              "name": "prepare-image-tar",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://074de423504d0be8511515891122b01e657bb8d933df60478b7b7178da76d3b9",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:45:58Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:45:58Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://bca10eea79b9052ca4c0aeb92f023412e7c43eab122cf6a7da7179d0e6dc9202",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:46:50Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:45:59Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://38a72b3068c96e470c7e41480a2eaa72421f5a83e7a6c7c6ed3eaf45d8f7510c",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:47:39Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:46:51Z"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ihv-review-6066-187057",
+      "uid": "d8bc75e4-09ea-436a-8962-bde1c26e9630",
+      "status": {
+        "completionTime": "2026-10-17T18:41:24Z",
+        "conditions": [
+          {
+            "lastProbeTime": "2026-10-17T18:41:24Z",
+            "lastTransitionTime": "2026-10-17T18:41:24Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "SuccessCriteriaMet"
+          },
+          {
+            "lastProbeTime": "2026-10-17T18:41:24Z",
+            "lastTransitionTime": "2026-10-17T18:41:24Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "Complete"
+          }
+        ],
+        "ready": 0,
+        "startTime": "2026-10-17T18:39:24Z",
+        "succeeded": 1,
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "pods": [
+        {
+          "name": "ihv-review-6066-187057-dzdkn",
+          "uid": "0f08739c-e7b6-4257-988b-8c80f9487579",
+          "phase": "Succeeded",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://88f56778c7eaa130e0497dc13456f963dc6f028db4b5a80734880cc3cec6a5ac",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:39:43Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:39:25Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://4969be3c9ae9c3bd7df64c26f347ff3d23fe96942d85f1709494b6695eaf6024",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:39:44Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:39:44Z"
+                }
+              }
+            },
+            {
+              "name": "git-clone",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://92ddaf357e16e227f296f4745ccd9f8065e589ea9d66d621e7d3fda791cd928b",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:39:45Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:39:45Z"
+                }
+              }
+            },
+            {
+              "name": "prepare-image-tar",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://3fc50661d50f2ee1ae5cbd12e120f6401a2076019abb0a30d1b33a90c9029683",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:39:46Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:39:46Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://be7faca60c2f6fa77709c6019ccc2a1ccb82d7d4218ddd32b97e73e2431f2442",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:40:06Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:39:47Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://5ea719fd84789b8470171d739f2028153f8bb4f54ea4748e4b2e8ac30dbfd4a0",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:41:21Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:40:07Z"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ihv-review-6066-187056",
+      "uid": "df228db8-b57f-493a-aa85-48def4213b9c",
+      "status": {
+        "conditions": [
+          {
+            "lastProbeTime": "2026-10-17T18:32:56Z",
+            "lastTransitionTime": "2026-10-17T18:32:56Z",
+            "message": "Job has reached the specified backoff limit",
+            "reason": "BackoffLimitExceeded",
+            "status": "True",
+            "type": "FailureTarget"
+          },
+          {
+            "lastProbeTime": "2026-10-17T18:32:57Z",
+            "lastTransitionTime": "2026-10-17T18:32:57Z",
+            "message": "Job has reached the specified backoff limit",
+            "reason": "BackoffLimitExceeded",
+            "status": "True",
+            "type": "Failed"
+          }
+        ],
+        "failed": 2,
+        "ready": 0,
+        "startTime": "2026-10-17T18:31:29Z",
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "pods": [
+        {
+          "name": "ihv-review-6066-187056-7qm9j",
+          "uid": "66a225d3-db9d-4e78-a0da-c3edff9f960c",
+          "phase": "Failed",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://a5bce6c48dcfe619339a1a26debc96f2726585f4e09fccba2b76b48338ad10f0",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:32:26Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:32:14Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://b0624613ec2bc3c9d86f97c5a5e8e4117db32b9129ba0eb0f4f61e5a7b14e1f8",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:32:27Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:32:27Z"
+                }
+              }
+            },
+            {
+              "name": "git-clone",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://d61c1de916377bb99c1e911b41a0331ff026b3a0303cb4e996079994dd602f49",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:32:28Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:32:28Z"
+                }
+              }
+            },
+            {
+              "name": "prepare-image-tar",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://07b163b421b4d67dc0622c74499b34969ffd83b25549cf70af7d8db684e3c435",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:32:29Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:32:29Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://629c3711dcf912ad2cadc1a1296b1f2d28cbc9820843b1c926e0c74adcdd98d5",
+                  "exitCode": 1,
+                  "finishedAt": "2026-10-17T18:32:54Z",
+                  "reason": "Error",
+                  "startedAt": "2026-10-17T18:32:30Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "waiting": {
+                  "reason": "PodInitializing"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "ihv-review-6066-187056-njrt5",
+          "uid": "bc738bce-7a98-4b4f-a796-363d3e9429f7",
+          "phase": "Failed",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://b8503dc085c13048f23cd69f9741583020b1da01793fbd85916e22a9e4a05b41",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:31:44Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:31:38Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://66783da979e7e25f547eaf2737c2b2ded85458ccae1b9c1a8c5d8e84d7c8d2dc",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:31:46Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:31:46Z"
+                }
+              }
+            },
+            {
+              "name": "git-clone",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://b614fc3c4c69987ae30abf1b8c9de8ed9bc1d1abeef97194f8c06c97e2e0a168",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:31:50Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:31:50Z"
+                }
+              }
+            },
+            {
+              "name": "prepare-image-tar",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://29659f6e93273db0926d4ba364d271885f0c8c770ad19031ee1e276d9b70ff9c",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:31:50Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T18:31:50Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://66eaf4a922dd5949c9a436ff79b24d7d0ff06ee11492738efd5bbb7b81d283cf",
+                  "exitCode": 1,
+                  "finishedAt": "2026-10-17T18:32:10Z",
+                  "reason": "Error",
+                  "startedAt": "2026-10-17T18:31:54Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "waiting": {
+                  "reason": "PodInitializing"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ihv-review-6066-187054",
+      "uid": "bc7c9fdb-54e0-4f20-bdbf-3305d02b4cdf",
+      "status": {
+        "completionTime": "2026-10-17T18:21:09Z",
+        "conditions": [
+          {
+            "lastProbeTime": "2026-10-17T18:21:09Z",
+            "lastTransitionTime": "2026-10-17T18:21:09Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "SuccessCriteriaMet"
+          },
+          {
+            "lastProbeTime": "2026-10-17T18:21:09Z",
+            "lastTransitionTime": "2026-10-17T18:21:09Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "Complete"
+          }
+        ],
+        "ready": 0,
+        "startTime": "2026-10-17T17:40:13Z",
+        "succeeded": 1,
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "pods": [
+        {
+          "name": "ihv-review-6066-187054-bnsbc",
+          "uid": "9f8b501b-4818-473f-aab2-bbfd458a6b19",
+          "phase": "Succeeded",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://8e8fbd7081742bf59a0cf540486c5d11fb110d9b7d299e77ef4b55487459ed62",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T17:40:28Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T17:40:24Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://766b7aa3c22de6b17452b8e949471c46967d5336525f375176faffc9c1cc5d6b",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T17:40:32Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T17:40:32Z"
+                }
+              }
+            },
+            {
+              "name": "git-clone",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://2c4fa27f17722057ed2f247a14b774abe7d739c2e6cfaf46b01116587e6a5f0a",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T17:41:08Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T17:41:08Z"
+                }
+              }
+            },
+            {
+              "name": "prepare-image-tar",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://127a44e37eeb899dd20fde7330106df266699579205e20b42046b97f9ae499f9",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T17:41:09Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T17:41:09Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://eb05e6f1053463b8255f2577c1cf03447dbee37903819913d7443051429ccf35",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T17:41:23Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T17:41:12Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://7045e52d66d2b24422c1b5b2054131c4a200cba33f06017d3c4b848d13b2e298",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T18:21:04Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T17:41:31Z"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ihv-review-6066-187053",
+      "uid": "d899acd3-6426-45c6-8951-379c6126377a",
+      "status": {
+        "completionTime": "2026-10-17T17:31:46Z",
+        "conditions": [
+          {
+            "lastProbeTime": "2026-10-17T17:31:46Z",
+            "lastTransitionTime": "2026-10-17T17:31:46Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "SuccessCriteriaMet"
+          },
+          {
+            "lastProbeTime": "2026-10-17T17:31:46Z",
+            "lastTransitionTime": "2026-10-17T17:31:46Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "Complete"
+          }
+        ],
+        "ready": 0,
+        "startTime": "2026-10-17T17:11:28Z",
+        "succeeded": 1,
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "pods": [
+        {
+          "name": "ihv-review-6066-187053-5c9wf",
+          "uid": "9f8e7c0d-c495-40df-92d4-5d0917e924b4",
+          "phase": "Succeeded",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://0689bfe4755098b7fd24a27f4e5023a86ec6ffbbed566466aa8caf6ab32887a2",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T17:19:09Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T17:19:05Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://c1627e38548267d6f61e7c398693eecccf063eca7001473d5ea7dd05d24528c4",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T17:19:12Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T17:19:11Z"
+                }
+              }
+            },
+            {
+              "name": "git-clone",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://3e1fb22926c3c08dfd6a99b32999f825ba2bcee34d653e2a986abc9b74bfc2dd",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T17:19:14Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T17:19:14Z"
+                }
+              }
+            },
+            {
+              "name": "prepare-image-tar",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://60a4fcd593bcd6164704d3592b29ecb74e79ca881bc0d40ec5f4944f7441b6a0",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T17:19:15Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T17:19:15Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://fef4d83e39c0a87796ee825da1738ef262cde2f1539ac331faa57b5e36a53488",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T17:24:04Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T17:19:19Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://5c72789cc6da02ea9f6baf3b1784a45569e111f819a5bdbd59fea24732016896",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T17:31:43Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T17:24:09Z"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ihv-review-6066-187052",
+      "uid": "7d7541b1-8f3e-4164-899a-cb97c9a46f97",
+      "status": {
+        "completionTime": "2026-10-17T17:08:17Z",
+        "conditions": [
+          {
+            "lastProbeTime": "2026-10-17T17:08:17Z",
+            "lastTransitionTime": "2026-10-17T17:08:17Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "SuccessCriteriaMet"
+          },
+          {
+            "lastProbeTime": "2026-10-17T17:08:18Z",
+            "lastTransitionTime": "2026-10-17T17:08:18Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "Complete"
+          }
+        ],
+        "ready": 0,
+        "startTime": "2026-10-17T16:59:05Z",
+        "succeeded": 1,
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "pods": [
+        {
+          "name": "ihv-review-6066-187052-j4g2v",
+          "uid": "9d4186f8-673b-46af-a04e-916576d99e1a",
+          "phase": "Succeeded",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://c8b600892a8f9ae75d870b3e8ee618f1ec141f8c4237da9af4cc17c85a81ea40",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:59:17Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:59:07Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://88e8ee35e86f055514d22f350fdeacb12e388f76615058ba86a56323a98dfa97",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:59:18Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:59:18Z"
+                }
+              }
+            },
+            {
+              "name": "git-clone",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://d8ac0f0fd434f91aa96bdf24fc4cd60b140beadb281d4daae4737a490cf90d0f",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:59:19Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:59:19Z"
+                }
+              }
+            },
+            {
+              "name": "prepare-image-tar",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://74eb186115207959856bfecd60d77cd597bcf0f9c1acc96753c4cc756b49ae7f",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:59:20Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:59:20Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://7f34ce88d9a77bfd7e56cb9e50b8f6be95444dee5f45520253fcbee1a6d20c1c",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T17:00:08Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:59:21Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://e2b09366a6f5b12cd71118ea2467000594657d4f1c3098adbf3cc2358910976e",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T17:08:15Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T17:00:09Z"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ihv-review-6066-187051",
+      "uid": "99c6fcb1-a4f8-47b5-9c85-feb031535fe3",
+      "status": {
+        "completionTime": "2026-10-17T16:56:16Z",
+        "conditions": [
+          {
+            "lastProbeTime": "2026-10-17T16:56:16Z",
+            "lastTransitionTime": "2026-10-17T16:56:16Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "SuccessCriteriaMet"
+          },
+          {
+            "lastProbeTime": "2026-10-17T16:56:16Z",
+            "lastTransitionTime": "2026-10-17T16:56:16Z",
+            "message": "Reached expected number of succeeded pods",
+            "reason": "CompletionsReached",
+            "status": "True",
+            "type": "Complete"
+          }
+        ],
+        "ready": 0,
+        "startTime": "2026-10-17T16:52:23Z",
+        "succeeded": 1,
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "pods": [
+        {
+          "name": "ihv-review-6066-187051-r9bxq",
+          "uid": "5a069c42-ed42-45ac-a8e3-b3f64726d023",
+          "phase": "Succeeded",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://0932b35be4056103cb288f9026207b3dcd28143278fe4cc7bf2447a8d699d5c6",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:52:32Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:52:25Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://21b5c05b499651dced68a8a74bd665c6ee9012f0a834fb953c4ca57921c124a7",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:52:33Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:52:33Z"
+                }
+              }
+            },
+            {
+              "name": "git-clone",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://0dc1a9f125ea0590fff2b61c8c34d346a6a9159364fbcf8b4dc7006f35a65afd",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:52:34Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:52:34Z"
+                }
+              }
+            },
+            {
+              "name": "prepare-image-tar",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://2391df62d0c3dbfad5aac6bb9c26fb91dc6cda8bc810474da74cff2f06ca3e90",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:52:35Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:52:35Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://9bea6fddf07f63e8bf2bfd502a3b7f02555311a953211012e6dd477127302159",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:53:15Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:52:36Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://512eaf8fd786842933c5ac36b712a523f3e9a241a1f8b01a8441447db0b8bf06",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:56:13Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:53:16Z"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ihv-review-6066-187050",
+      "uid": "908eb5ed-586c-486a-9cde-3fd1361f5913",
+      "status": {
+        "conditions": [
+          {
+            "lastProbeTime": "2026-10-17T16:49:19Z",
+            "lastTransitionTime": "2026-10-17T16:49:19Z",
+            "message": "Job has reached the specified backoff limit",
+            "reason": "BackoffLimitExceeded",
+            "status": "True",
+            "type": "FailureTarget"
+          },
+          {
+            "lastProbeTime": "2026-10-17T16:49:20Z",
+            "lastTransitionTime": "2026-10-17T16:49:20Z",
+            "message": "Job has reached the specified backoff limit",
+            "reason": "BackoffLimitExceeded",
+            "status": "True",
+            "type": "Failed"
+          }
+        ],
+        "failed": 2,
+        "ready": 0,
+        "startTime": "2026-10-17T16:37:06Z",
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+      },
+      "pods": [
+        {
+          "name": "ihv-review-6066-187050-g8mc7",
+          "uid": "a609a1af-29e5-43f6-92f4-af0ad26bf4d9",
+          "phase": "Failed",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://0c95ecc02b11eb0a08e5992024b4c1854b5ff9837da1086d9e495f48790d09ef",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:37:12Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:37:07Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://35d3aacebb77dfacc8d5a89c51de0dc8f89243a3c80b86a61666dc20d8c74a3c",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:37:13Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:37:13Z"
+                }
+              }
+            },
+            {
+              "name": "git-clone",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://b44cb620d43a0ebc20d74757efde991a815b8259be3e705e299cb643d034fcd0",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:37:14Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:37:14Z"
+                }
+              }
+            },
+            {
+              "name": "prepare-image-tar",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://208f7a04781bfac3b5086944d684ac881669f040f949360ed20b63b198aa050a",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:37:15Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:37:15Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://1ddb403dd39aad10b9a0d209ec8aabe4579b3e9fefb7ab7772983dce3ccf1c29",
+                  "exitCode": 1,
+                  "finishedAt": "2026-10-17T16:43:29Z",
+                  "reason": "Error",
+                  "startedAt": "2026-10-17T16:37:16Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "waiting": {
+                  "reason": "PodInitializing"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "ihv-review-6066-187050-zntdr",
+          "uid": "506b515f-bcb6-4a1b-bd89-c5cd8a44001a",
+          "phase": "Failed",
+          "containers": [
+            {
+              "name": "fetch-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://fc75e6b67afdc2a2afc27bc551c0dfa0709ddb233c5b4b1f0761100e10bb2971",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:43:41Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:43:36Z"
+                }
+              }
+            },
+            {
+              "name": "extract-context",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://a61cb4a4dec27ce7a547374592afe734ee83aca06de2967e1171381e08bd9a0b",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:43:41Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:43:41Z"
+                }
+              }
+            },
+            {
+              "name": "git-clone",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://b61b6df01e7ae96a5bf7d292819ac9d4bcc10cb5d80157a4b460084389c52e07",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:43:42Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:43:42Z"
+                }
+              }
+            },
+            {
+              "name": "prepare-image-tar",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://c61537f6ca4a51d0927034d0a14023b8469ecd790bd439c69c087209d5453b75",
+                  "exitCode": 0,
+                  "finishedAt": "2026-10-17T16:43:43Z",
+                  "reason": "Completed",
+                  "startedAt": "2026-10-17T16:43:43Z"
+                }
+              }
+            },
+            {
+              "name": "kaniko-build",
+              "restartCount": 0,
+              "state": {
+                "terminated": {
+                  "containerID": "containerd://476f713113e1afcee2af038a814f87a2f1807eebbb2993e4ab2c3e95774174b5",
+                  "exitCode": 1,
+                  "finishedAt": "2026-10-17T16:49:16Z",
+                  "reason": "Error",
+                  "startedAt": "2026-10-17T16:43:44Z"
+                }
+              }
+            },
+            {
+              "name": "image-publish",
+              "restartCount": 0,
+              "state": {
+                "waiting": {
+                  "reason": "PodInitializing"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

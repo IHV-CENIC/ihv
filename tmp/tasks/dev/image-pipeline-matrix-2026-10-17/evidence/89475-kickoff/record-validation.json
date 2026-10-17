@@ -1,0 +1,6 @@
+{
+  "prose_aggregate": "passed",
+  "owned_markdown_lint": "passed",
+  "review": "Mechanical record update only. No runtime change; semantic review not repeated.",
+  "full_matrix_qualified": false
+}
