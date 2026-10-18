@@ -96,8 +96,8 @@ The list checks use synthetic connection snapshots. Live radio transitions remai
 
 The
 [0.3.8 live Bluetooth record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-live-discovery.md)
-records C8FF connect, rescan, active disconnect and reconnect across separate runs. The
-corrected combined repetition remains pending. The first live run exposed a duplicate native
-client after disconnect. A pending/active request guard and the saved auto-connect flag prevent
-that repeated-request case. Out-of-range loss, cancellation and broader Bluetooth ownership
-remain open. This does not extend LA66 configuration coverage.
+qualifies C8FF connect, rescan, foreground disconnect and reconnect through the complete
+corrected check. The first live run exposed a duplicate native client after disconnect. A
+pending/active request guard and the saved auto-connect flag prevent that repeated-request
+case. Out-of-range loss, cancellation and broader Bluetooth ownership remain open. This does
+not extend LA66 configuration coverage.

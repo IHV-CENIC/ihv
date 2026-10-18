@@ -5,7 +5,7 @@
 - Format the project instructions and paired-context documents. Preserve all words, links, and
   table contents.
 
-- Install Dragino Tools 0.3.8 and record C8FF's live transitions across separate runs. Repair
+- Install Dragino Tools 0.3.8 and complete C8FF's combined live transition check. Repair
   duplicate connection requests and honor disabled auto-connect. Preserve the separate LA66
   coverage limits. See the [development index](sensors/DRAGINO_DEVELOPMENT.md).
 
