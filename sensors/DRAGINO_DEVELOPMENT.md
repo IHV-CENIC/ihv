@@ -64,3 +64,9 @@ the
 [Android open work](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/TODO.md).
 No sensor firmware was upgraded. Gateway download research does not qualify a gateway image for
 deployment. Continue the checks in each component record before relying on those results.
+
+The
+[fresh BLE and PIN record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-fresh-ble-pin.md)
+records 105 freshly read fields and the Dragino Tools 0.3.6 PIN-input repair. Forty-five mapped
+fields match the earlier LA66 image. The data-rate difference remains open pending a current
+flash read. Full configuration coverage remains unverified.

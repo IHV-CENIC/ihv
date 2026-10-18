@@ -2,6 +2,11 @@
 
 ## 2026-10-18
 
+- Capture a fresh 105-field B1F0 BLE configuration and fix hexadecimal PIN input in Dragino
+  Tools 0.3.6. Retain the data-rate difference against the earlier LA66 snapshot as open work.
+  See the
+  [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-fresh-ble-pin.md).
+
 - Fix the macOS S3 recovery test with temporary mount directories. Test existing and missing
   directories for stale and absent mounts. Keep CLI path checks separate from recovery.
 
