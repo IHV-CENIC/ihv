@@ -2,6 +2,11 @@
 
 ## 2026-10-18
 
+- Install Dragino Tools 0.3.7 with connected Bluetooth devices pinned first and current status
+  in each row. Remove the separate banner. Save SE01-LS-5's authenticated 57-field BLE baseline
+  before OTA reset. Link the checks and remaining limits from the
+  [development index](sensors/DRAGINO_DEVELOPMENT.md).
+
 - Trace SDI-12 counter persistence and the OTA reset boundary. Bootloader v1.4 clears the
   application counter and join-state RAM addresses. Keep pre-reset capture and recovery open.
   See the

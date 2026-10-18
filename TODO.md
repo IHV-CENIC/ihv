@@ -66,6 +66,8 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 - [/] Publish Dragino development records in their GitLab repositories and link them from IHV
   documentation.
+  - Publish the SE01-LS-5 BLE baseline and Dragino Tools 0.3.7 device-list validation with
+    their IHV index links. Keep the LA66 comparison and live connection checks open.
   - Publish the SDI-12 counter audit and its IHV index link. Preserve the reset-time RAM limit
     and open session-recovery requirements.
   - Publish the SDI-12 query-source report, expanded 48-field comparator, and IHV index link.

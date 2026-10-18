@@ -84,3 +84,12 @@ The
 traces direct MIB setters and conventional flash-controller references. Bootloader v1.4 startup
 clears the application counter and join-state RAM locations. A later RAM read cannot recover
 their pre-reset contents. Persistence and session recovery remain unverified.
+
+The
+[SE01-LS-5 baseline](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-se01-ls5-ble.md)
+contains 57 authenticated BLE fields from C8FF before an OTA reset. It reports SE01-LS US915
+v1.3.2. Exact image identity, LA66 comparison and Device info rendering remain unqualified.
+Dragino Tools 0.3.7 also replaces the separate connection banner with connected devices pinned
+to the top of discovery and current status in each row. See the
+[device-list validation](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-discovery-rows.md).
+The list checks use synthetic connection snapshots. Live radio transitions remain unqualified.
