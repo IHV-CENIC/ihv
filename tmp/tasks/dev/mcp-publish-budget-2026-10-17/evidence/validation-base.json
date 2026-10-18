@@ -1,7 +1,0 @@
-{
-  "base_head": "f5f94171",
-  "formatter_only_parent": "f5f94171",
-  "original_baseline": "fc1379fe98eb99c68ab27aefed4db56329fca701",
-  "runtime_and_test_baselines_unchanged": true,
-  "reason": "Reuse the already reviewed formatter-only records commit; no Splat runtime changes included."
-}

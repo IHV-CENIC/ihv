@@ -1,5 +1,0 @@
-{
-  "tracked": "sensors/dashboard/thingsboard/co2_by_block.json",
-  "live": "sensors/thingsboard/reconciliation/co2_by_block_live.json",
-  "matches": true
-}

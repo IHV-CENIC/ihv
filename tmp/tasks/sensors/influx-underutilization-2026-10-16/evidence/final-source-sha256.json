@@ -1,8 +1,0 @@
-{
-  "sensors/influxdb/public_api/deployment.yaml": "c4e167fa27c25705600f95a3b78ae25465f8d9f853d824a0d07fe816568d966b",
-  "sensors/influxdb/public_api/README.md": "cf0ce42b4616985cd0566e9800b988ec060f56ed059b3b259a5b5b7b7341148b",
-  "sensors/influxdb/runtime/README.md": "16d228982ec8bd1cb3bda4eb98be93f8bd38b1601348fdea58b9c2262e3db900",
-  "sensors/influxdb/runtime/timescaledb-resources.patch.yaml": "063f6bc0ea5023a8d801a647c8578a707af8070884f51078841dab16184163e2",
-  "sensors/influxdb/runtime/timescaledb-readiness.patch.yaml": "78db9100d8b17987465be85f3de7bf99397364163ee18cadb1b7b970887ca8a7",
-  "tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md": "9331a04cce501bcd649015a0e9121107c7112d8876565e0ed662e79e20643835"
-}

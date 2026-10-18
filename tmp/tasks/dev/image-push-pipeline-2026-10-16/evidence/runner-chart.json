@@ -1,8 +1,0 @@
-{
-  "version": "0.90.2",
-  "appVersion": "19.1.2",
-  "digest": "17b7a82175d403de0de42851c866c53fbbec16fded2523bd732be5006daf4357",
-  "urls": [
-    "https://gitlab-charts.s3.amazonaws.com/gitlab-runner-0.90.2.tgz"
-  ]
-}

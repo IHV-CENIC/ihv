@@ -1,4 +1,0 @@
-Completed 177 Bytes/177 Bytes (354 Bytes/s) with 1 file(s) remaining
-upload: ../archive/payload.tar.gz to s3://ihv-cenic/buildctx/qualification/splat-config-20261017/ihv-splat-ctx-261017-beta-895480.tgz
-OK
-Uploaded /var/folders/rg/j0n0blcj1_v2tpn8w9cps6l80000gn/T/ihv-splat-ctx-261017-beta-895480-9zcn3snc/context.tgz to s3://ihv-cenic/buildctx/qualification/splat-config-20261017/ihv-splat-ctx-261017-beta-895480.tgz

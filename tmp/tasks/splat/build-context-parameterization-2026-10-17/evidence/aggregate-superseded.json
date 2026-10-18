@@ -1,7 +1,0 @@
-{
-  "owned_make_pid": 99323,
-  "owned_process_count": 5,
-  "reason": "Superseded normal-access aggregate to preserve standalone helper default compatibility before freezing revised source.",
-  "log": "/private/tmp/ihv-splat-build-context-make-all.log",
-  "test_failure_claimed": false
-}

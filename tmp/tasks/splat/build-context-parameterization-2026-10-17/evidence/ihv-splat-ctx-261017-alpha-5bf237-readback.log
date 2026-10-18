@@ -1,2 +1,0 @@
-download: s3://ihv-cenic/buildctx/qualification/splat-config-20261017/ihv-splat-ctx-261017-alpha-5bf237.tgz to ../tmp/archive.tgz
-VERIFIED_SHA256=997ba42c70afdcd7977b4320b525e20d08c8964b9ae3c9a257f0d277b6002d19

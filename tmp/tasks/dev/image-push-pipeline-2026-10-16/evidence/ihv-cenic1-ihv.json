@@ -1,7 +1,0 @@
-{
-  "id": 6066,
-  "default_branch": "main",
-  "ci_config_path": "",
-  "shared_runners_enabled": true,
-  "builds_access_level": "enabled"
-}

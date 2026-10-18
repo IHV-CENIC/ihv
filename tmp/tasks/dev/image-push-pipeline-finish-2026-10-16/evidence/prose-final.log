@@ -1,8 +1,0 @@
-direnv: loading ~/Downloads/ihv/.envrc
-./.venv/bin/python dev/_vendor/asd_ste100/check-prose.py \
-		--base HEAD --fail-over 2.5 --forbid-em-dash 
-PASS CHANGELOG.md: 1.64 (base 1.65, within threshold)
-PASS TODO.md: 2.11 (base 2.14, within threshold)
-PASS tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md: 1.39 (base 1.32, within threshold)
-PASS tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md: 1.45 (base 1.59, within threshold)
-PASS tmp/tasks/sensors/notebook-execution-timeout-2026-10-17/README.md: 1.41 (base new, within threshold)

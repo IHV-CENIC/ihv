@@ -1,9 +1,0 @@
-{
-  "command": "INFLUX_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin direnv exec /Users/josephording/Downloads/ihv make -C /private/tmp/ihv-mcp-publish-budget-20261017 all",
-  "exit_code": 0,
-  "tests": "5422 passed, 8 skipped in465.66s",
-  "dagster": "148 passed in6.36s",
-  "format_lint_types_build": "passed",
-  "native_read_budget": "qualified by positive22.092-second read and original20-second timeout",
-  "full_matrix": "pending"
-}

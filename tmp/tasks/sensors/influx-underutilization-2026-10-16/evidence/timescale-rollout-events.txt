@@ -1,9 +1,0 @@
-LAST SEEN   TYPE      REASON                   OBJECT                          MESSAGE
-17s         Normal    Scheduled                pod/thingsboard-timescaledb-0   Successfully assigned nrp-thingsboard/thingsboard-timescaledb-0 to k8s-gen4-05.calit2.optiputer.net
-5m38s       Normal    Killing                  pod/thingsboard-timescaledb-0   Stopping container sql-readiness
-5m38s       Normal    Killing                  pod/thingsboard-timescaledb-0   Stopping container postgres
-5m35s       Warning   Unhealthy                pod/thingsboard-timescaledb-0   Readiness probe failed: psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  the database system is shutting down
-5m29s       Warning   Unhealthy                pod/thingsboard-timescaledb-0   Readiness probe failed: psql: error: connection to server at "127.0.0.1", port 5432 failed: server closed the connection unexpectedly...
-95s         Warning   Unhealthy                pod/thingsboard-timescaledb-0   Readiness probe failed: psql: error: connection to server at "127.0.0.1", port 5432 failed: Connection refused...
-17s         Normal    SuccessfulAttachVolume   pod/thingsboard-timescaledb-0   AttachVolume.Attach succeeded for volume "pvc-be8eec65-4fd4-455a-a74b-8e20f6de1f8c"
-5s          Normal    Pulling                  pod/thingsboard-timescaledb-0   Pulling image "ghcr.io/zalando/spilo-17@sha256:23861da069941ff5345e6a97455e60a63fc2f16c97857da8f85560370726cbe7"

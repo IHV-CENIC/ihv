@@ -1,7 +1,0 @@
-E1017 07:06:54.225621      65 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"http://localhost:8080/api?timeout=15s\": dial tcp [::1]:8080: connect: connection refused"
-E1017 07:06:54.226069      65 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"http://localhost:8080/api?timeout=15s\": dial tcp [::1]:8080: connect: connection refused"
-E1017 07:06:54.227471      65 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"http://localhost:8080/api?timeout=15s\": dial tcp [::1]:8080: connect: connection refused"
-E1017 07:06:54.227761      65 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"http://localhost:8080/api?timeout=15s\": dial tcp [::1]:8080: connect: connection refused"
-E1017 07:06:54.229099      65 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"http://localhost:8080/api?timeout=15s\": dial tcp [::1]:8080: connect: connection refused"
-The connection to the server localhost:8080 was refused - did you specify the right host or port?
-ordinary=0 timed=1 bootstrap=0 configured=0

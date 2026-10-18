@@ -1,2 +1,0 @@
-{"context": "ci-incluster", "sample": 0, "seconds": 20.177, "timeout": 20}
-{"context": "ci-incluster", "sample": 1, "seconds": 20.185, "returncode": 0, "bytes": 23280115, "jobs": 724, "timeout_error": false, "forbidden": false}

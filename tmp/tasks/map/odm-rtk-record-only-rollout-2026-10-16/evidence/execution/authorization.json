@@ -1,9 +1,0 @@
-{
-  "outage_approved": true,
-  "approved_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:6afae641ef3b2dbdce30465a1d2aa142c444ff820fec3c2a1ed887b8bbe24f64",
-  "source": "explicit user reply",
-  "user_message": "Approve RTK rollout",
-  "question_item_id": "[\"request_user_input_async\",\"call_4e74ce29c9cd4577a49774e01cf65e5a\",0]",
-  "question": "May I deploy the reviewed 6afae641 RTK image to both shared Dagster services and the run launcher? This causes about 1\u20133 minutes of UI and scheduling outage per service. Existing capture Jobs continue.",
-  "recorded_utc": "2026-10-16T21:41:48.100064+00:00"
-}

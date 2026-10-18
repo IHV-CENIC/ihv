@@ -1,8 +1,0 @@
-{
-  "packet_sha256": "33d4a66fba742d01795198aff44efa28523ffb4137f98990a5c83df619df3782",
-  "standards_current_slice_blockers": 0,
-  "intent_current_slice_blockers": 0,
-  "standards_conditional_follow_up": "If the temporary workspace audit becomes maintained, use one COPY selection/file-classification owner and test raw image/startup/mounted files. Recorded under the active map TODO deployment subtask.",
-  "intent_follow_up": "Full gate, fresh exact-image outage approval, fresh live guards, and completed production postqualification remain required.",
-  "scope": "reviewed preparation; not deployed or outage approved"
-}

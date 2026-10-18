@@ -1,9 +1,0 @@
-{
-  "snapshot_sha256": "ebae2308422992fe4e9ad6cc467c2f9c73c65524d8458282d592eb15f6df4067",
-  "source_hash_matches": {
-    "dev/image_build_lifecycle.py": true,
-    "tests/test_image_build_lifecycle.py": true,
-    "tests/test_image_build_inventory_budget.py": true
-  },
-  "later_changes": "validation and native evidence records only"
-}

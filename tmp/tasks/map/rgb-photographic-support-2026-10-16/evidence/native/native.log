@@ -1,96 +1,0 @@
-/code/SuperBuild/install/bin/texrecon (built on Aug 12 2026, 21:44:12)
-Load and prepare mesh: 
-Reading PLY: 181476 verts... 361250 faces... done.
-Generating texture views: 
-NVM: Loading file...
-NVM: Number of views: 11
-NVM: Number of features: 0
-                                                                                	Loading 100%... done. (Took 7.164s)
-Building adjacency graph: 
-                                                                                	Adding edges 100%... done. (Took 1.11s)
-	541025 total edges.
-View selection:
-	Building BVH from 361250 faces... done. (Took: 1080 ms)
-                                                                                	Calculating face qualities 100%... done. (Took 11.452s)
-                                                                                	Postprocessing face infos 100%... done. (Took 0.104s)
-	Maximum quality of a face within an image: 9102.54
-	Clamping qualities to 183.89 within normalization.
-	Writing data cost file... done.
-	Optimizing:
-		Time[s]	Energy
-		1	317575
-		3	315741
-		5	312212
-		6	309933
-		7	308743
-		9	307968
-		10	307475
-		13	307208
-		14	306873
-		15	306647
-		17	306464
-		18	306344
-		19	306226
-		20	306114
-	15558 faces have not been seen
-	Took: 35.032s
-Generating texture patches:
-	Running... done. (Took 8.476s)
-	1986 texture patches.
-                                                                                Calculating validity masks for texture patches 100%... done. (Took 3.771s)
-Generating texture atlases:
-	Sorting texture patches... done.
-	Working on atlas 12 100%... done.
-	Finalizing texture atlases... done. (Took: 0s)
-Building objmodel:
-	Saving model... done.
-Whole texturing procedure took: 110.077s
-/code/SuperBuild/install/bin/texrecon (built on Aug 12 2026, 21:44:12)
-Load and prepare mesh: 
-Reading PLY: 181476 verts... 361250 faces... done.
-Generating texture views: 
-NVM: Loading file...
-NVM: Number of views: 11
-NVM: Number of features: 0
-                                                                                	Loading 100%... done. (Took 7.452s)
-Building adjacency graph: 
-                                                                                	Adding edges 100%... done. (Took 1.044s)
-	541025 total edges.
-View selection:
-	Building BVH from 361250 faces... done. (Took: 1092 ms)
-                                                                                	Calculating face qualities 100%... done. (Took 8.02s)
-                                                                                	Postprocessing face infos 100%... done. (Took 0.13s)
-	Maximum quality of a face within an image: 9119.8
-	Clamping qualities to 254.468 within normalization.
-	Writing data cost file... done.
-	Optimizing:
-		Time[s]	Energy
-		1	334257
-		3	332140
-		5	328388
-		6	325994
-		8	324665
-		9	323842
-		10	323292
-		12	323049
-		14	322671
-		15	322379
-		16	322166
-		18	321994
-		19	321854
-		20	321704
-		21	321573
-	4045 faces have not been seen
-	Took: 32.813s
-Generating texture patches:
-	Running... done. (Took 9.338s)
-	1741 texture patches.
-                                                                                Calculating validity masks for texture patches 100%... done. (Took 4.365s)
-Generating texture atlases:
-	Sorting texture patches... done.
-	Working on atlas 10 100%... done.
-	Finalizing texture atlases... done. (Took: 0s)
-Building objmodel:
-	Saving model... done.
-Whole texturing procedure took: 110.667s
-PHOTO_ADMISSION_READY {"scope": "Two native admission probes on unchanged eleven-view regular-XY geometry. First changes only outlier removal from prior strict gauss_clamping to none; second changes only geometric visibility from first. No rendered or visual repair acceptance.", "cases": {"strict-no-photo": {"cost_entries": 1665854, "pixels_without_cost": 152629, "pixels_without_label": 152629, "cost_header": "SPT 0.2 361250 11 1665854"}, "no-ray-no-photo": {"cost_entries": 1994323, "pixels_without_cost": 34234, "pixels_without_label": 34234, "cost_header": "SPT 0.2 361250 11 1994323"}}, "repair_accepted": false}

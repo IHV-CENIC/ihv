@@ -1,72 +1,0 @@
-2026-10-17T00:07:41.138837Z 00O [0KRunning with gitlab-runner 19.1.2 (f448231c)[0;m
-2026-10-17T00:07:41.138856Z 00O [0K  on ihv-image-runner-gitlab-runner-85bffd4bdc-2cr2w qBbmO3vs-, system ID: r_r8pECgyIoZQ1[0;m
-2026-10-17T00:07:41.138903Z 00O section_start:1792195661:prepare_executor[0K
-2026-10-17T00:07:41.139054Z 00O+[0K[36;1mPreparing the "kubernetes" executor[0;m[0;m
-2026-10-17T00:07:41.139118Z 00O [0KUsing Kubernetes namespace: ihv-cenic[0;m
-2026-10-17T00:07:41.139493Z 00O [0KUsing Kubernetes executor with image gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/alpine-k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3 ...[0;m
-2026-10-17T00:07:41.139496Z 00O [0KUsing attach strategy to execute scripts...[0;m
-2026-10-17T00:07:41.139507Z 00O [0KUsing effective pull policy of [] for container build[0;m
-2026-10-17T00:07:41.139510Z 00O [0KUsing effective pull policy of [] for container helper[0;m
-2026-10-17T00:07:41.139512Z 00O [0KUsing effective pull policy of [] for container init-permissions[0;m
-2026-10-17T00:07:41.629682Z 00O section_end:1792195661:prepare_executor[0K
-2026-10-17T00:07:41.629915Z 00O+section_start:1792195661:prepare_script[0K
-2026-10-17T00:07:41.629920Z 00O+[0K[36;1mPreparing environment[0;m[0;m
-2026-10-17T00:07:41.849869Z 00O [0KUsing FF_USE_POD_ACTIVE_DEADLINE_SECONDS, the Pod activeDeadlineSeconds will be set to the job timeout: 20m0s...[0;m
-2026-10-17T00:07:42.267373Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-2bnjm496 to be running on the node usra-sti-02.uah.edu, status is Pending
-2026-10-17T00:07:42.267386Z 00E 	ContainersNotInitialized: "containers with incomplete status: [init-permissions]"
-2026-10-17T00:07:42.267388Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
-2026-10-17T00:07:42.267390Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
-2026-10-17T00:07:45.333134Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-2bnjm496 to be running on the node usra-sti-02.uah.edu, status is Pending
-2026-10-17T00:07:45.333146Z 00E 	ContainersNotInitialized: "containers with incomplete status: [init-permissions]"
-2026-10-17T00:07:45.333148Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
-2026-10-17T00:07:45.333149Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
-2026-10-17T00:07:48.397852Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-2bnjm496 to be running on the node usra-sti-02.uah.edu, status is Pending
-2026-10-17T00:07:48.397864Z 00E 	ContainersNotInitialized: "containers with incomplete status: [init-permissions]"
-2026-10-17T00:07:48.397865Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
-2026-10-17T00:07:48.397867Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
-2026-10-17T00:07:51.463319Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vs--project-6066-concurrent-0-2bnjm496 to be running on the node usra-sti-02.uah.edu, status is Pending
-2026-10-17T00:07:51.463334Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
-2026-10-17T00:07:51.463336Z 00E 	ContainersNotReady: "containers with unready status: [build helper]"
-2026-10-17T00:07:57.938821Z 01O Running on runner-qbbmo3vs--project-6066-concurrent-0-2bnjm496 via ihv-image-runner-gitlab-runner-85bffd4bdc-2cr2w...
-2026-10-17T00:07:57.938848Z 01O 
-2026-10-17T00:07:57.938893Z 00O section_end:1792195677:prepare_script[0K
-2026-10-17T00:07:57.939375Z 00O+section_start:1792195677:get_sources[0K
-2026-10-17T00:07:57.939380Z 00O+[0K[36;1mGetting source from Git repository[0;m[0;m
-2026-10-17T00:07:59.941089Z 01O [32;1mGitaly correlation ID: 01M53JZ1T8E24SRAY85F4WRQ3N[0;m
-2026-10-17T00:07:59.941105Z 01O [32;1mFetching changes with git depth set to 20...[0;m
-2026-10-17T00:08:00.440960Z 01O Initialized empty Git repository in /builds/ihv-cenic1/ihv/.git/
-2026-10-17T00:08:00.440973Z 01O [32;1mCreated fresh repository.[0;m
-2026-10-17T00:08:46.637732Z 01O [32;1mChecking out 4ac5c8d7 as detached HEAD (ref is ci/runner-qualification-20261016)...[0;m
-2026-10-17T00:08:59.650578Z 01O 
-2026-10-17T00:08:59.650593Z 01O [32;1mSkipping Git submodules setup[0;m
-2026-10-17T00:08:59.650597Z 01O 
-2026-10-17T00:08:59.650650Z 00O section_end:1792195739:get_sources[0K
-2026-10-17T00:08:59.651256Z 00O+section_start:1792195739:step_script[0K
-2026-10-17T00:08:59.651264Z 00O+[0K[36;1mExecuting "step_script" stage of the job script[0;m[0;m
-2026-10-17T00:09:01.652626Z 01O [32;1m$ test -r /var/run/secrets/kubernetes.io/serviceaccount/token[0;m
-2026-10-17T00:09:01.652641Z 01O [32;1m$ test "$(kubectl auth whoami -o jsonpath='{.status.userInfo.username}')" = "system:serviceaccount:${K8S_NAMESPACE}:ihv-image-builder"[0;m
-2026-10-17T00:09:02.152975Z 01O [32;1m$ kubectl -n "$K8S_NAMESPACE" auth can-i create jobs[0;m
-2026-10-17T00:09:02.653619Z 01O yes
-2026-10-17T00:09:02.653633Z 01O [32;1m$ mkdir -p image-review[0;m
-2026-10-17T00:09:02.653638Z 01O [32;1m$ kubectl auth whoami -o json > image-review/identity.json[0;m
-2026-10-17T00:09:02.653644Z 01O [32;1m$ python3 -m dev.image_push_pipeline --image operations --publish --report image-review/operations.json[0;m
-2026-10-17T00:09:03.155762Z 01O Build context: /tmp/tmp_wluzris/context.tgz
-2026-10-17T00:09:05.155791Z 01O {"image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations:inputs-3de189da2ee177df783de4b032586aeeaaaf50afc34215f874fa646a2472eff8", "inputs_sha256": "3de189da2ee177df783de4b032586aeeaaaf50afc34215f874fa646a2472eff8", "status": "reused", "commit": "4ac5c8d7bf17a53104aa3d5a32bf8de9dbfbf984", "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:104aa23ee93abd514f5c092babc2bf7e68280039989ae118de1645b1ba74d707"}
-2026-10-17T00:09:05.155810Z 01O [32;1m$ python3 -m dev.image_push_pipeline --image operations --publish --report image-review/operations-reuse.json[0;m
-2026-10-17T00:09:05.656057Z 01O Build context: /tmp/tmpwslnms0d/context.tgz
-2026-10-17T00:09:08.158121Z 01O {"image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations:inputs-3de189da2ee177df783de4b032586aeeaaaf50afc34215f874fa646a2472eff8", "inputs_sha256": "3de189da2ee177df783de4b032586aeeaaaf50afc34215f874fa646a2472eff8", "status": "reused", "commit": "4ac5c8d7bf17a53104aa3d5a32bf8de9dbfbf984", "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:104aa23ee93abd514f5c092babc2bf7e68280039989ae118de1645b1ba74d707"}
-2026-10-17T00:09:08.158140Z 01O [32;1m$ python3 -c "import json; a=json.load(open('image-review/operations.json')); b=json.load(open('image-review/operations-reuse.json')); assert a['immutable_image']==b['immutable_image']; assert b['status']=='reused'"[0;m
-2026-10-17T00:09:08.158146Z 01O 
-2026-10-17T00:09:08.158198Z 00O section_end:1792195748:step_script[0K
-2026-10-17T00:09:08.158892Z 00O+section_start:1792195748:upload_artifacts_on_success[0K
-2026-10-17T00:09:08.158899Z 00O+[0K[36;1mUploading artifacts for successful job[0;m[0;m
-2026-10-17T00:09:10.736073Z 01O [32;1mUploading artifacts...[0;m
-2026-10-17T00:09:11.236676Z 01O image-review/: found 4 matching artifact files and directories[0;m 
-2026-10-17T00:09:12.737748Z 01O Uploading artifacts as "archive" to coordinator... 201 Created[0;m  correlation_id[0;m=01M53K1VEWA5SFM2CQZYQH38FY id[0;m=186936 status[0;m=201 token[0;m=eyJraWQiO
-2026-10-17T00:09:12.737760Z 01O 
-2026-10-17T00:09:12.737809Z 00O section_end:1792195752:upload_artifacts_on_success[0K
-2026-10-17T00:09:12.737926Z 00O+section_start:1792195752:cleanup_file_variables[0K
-2026-10-17T00:09:12.737930Z 00O+[0K[36;1mCleaning up project directory and file based variables[0;m[0;m
-2026-10-17T00:09:14.740046Z 01O 
-2026-10-17T00:09:14.740090Z 00O section_end:1792195754:cleanup_file_variables[0K
-2026-10-17T00:09:14.948358Z 00O [32;1mJob succeeded[0;m

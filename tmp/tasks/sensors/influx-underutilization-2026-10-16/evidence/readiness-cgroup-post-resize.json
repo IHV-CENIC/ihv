@@ -1,1 +1,0 @@
-{"memory.current": "12849152", "memory.peak": "13606912", "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0", "cpu.stat": "usage_usec 728905\nuser_usec 507788\nsystem_usec 221117\ncore_sched.force_idle_usec 0\nnr_periods 102\nnr_throttled 60\nthrottled_usec 4173584\nnr_bursts 0\nburst_usec 0"}

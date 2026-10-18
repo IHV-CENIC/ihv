@@ -1,8 +1,0 @@
-[
-  {
-    "title": "Soil, Matric, and CO2 by Block/Slope",
-    "dashboard_id": "0f8cb950-5981-11f1-8f07-39f8212df08f",
-    "action": "updated",
-    "source_file": "sensors/thingsboard/soil_matric_co2_by_block_slope.json"
-  }
-]

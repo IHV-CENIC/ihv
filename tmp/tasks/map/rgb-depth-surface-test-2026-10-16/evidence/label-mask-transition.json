@@ -1,8 +1,0 @@
-{
-  "scope": "Exact old/new label-mask membership, not photographic repair",
-  "prior_missing_pixels": 152629,
-  "candidate_missing_pixels": 98410,
-  "formerly_missing_now_labeled": 112164,
-  "formerly_missing_still_unlabeled": 40465,
-  "previously_labeled_now_unlabeled": 57945
-}

@@ -1,2 +1,0 @@
-87235 /data/_recovery/s3-mirror-20261015t1720/ihv-s3-to-cephfs-nightly-recovery-20261015t1720-f8wb8/sync/_dagster_artifacts/map-ingestion/reports/reviewed-capture-coverage.json
-172486957 /data/_recovery/s3-mirror-20261015t1720/ihv-s3-to-cephfs-nightly-recovery-20261015t1720-f8wb8/sync/_dagster_artifacts/map-ingestion/reports/unsorted-media-intake-full.json

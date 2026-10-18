@@ -1,9 +1,0 @@
-{
-  "old_attempt_budget": "60m",
-  "new_attempt_budget": "2h",
-  "all_other_job_fields_equal": true,
-  "job_deadline_seconds": 14400,
-  "same_publisher_image": true,
-  "native_builder_wait": "2h",
-  "ci_timeout": "3h"
-}

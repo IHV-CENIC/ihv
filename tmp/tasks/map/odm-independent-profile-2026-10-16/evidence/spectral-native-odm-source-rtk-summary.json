@@ -1,1 +1,0 @@
-{"asset_class":"drone_multispectral","correction_age_seconds":{"above_10_count":148,"known_count":2204,"max":32.0,"min":0.0,"unknown_count":0},"header_read_limit_bytes":1048576,"photo_count":2204,"position_review_required":false,"rtk_flag_counts":{"16":8,"50":2196},"schema":1,"solution_counts":{"fixed":2196,"float":0,"unknown":8},"xmp_header_count":2204}

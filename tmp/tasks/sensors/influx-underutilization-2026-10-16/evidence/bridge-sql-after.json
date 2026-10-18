@@ -1,5 +1,0 @@
-{
-  "sql_connected": true,
-  "database": "timescaledb",
-  "in_recovery": false
-}

@@ -1,6 +1,0 @@
-{
-  "/code/SuperBuild/cmake/External-MvsTexturing.cmake": {
-    "sha256": "48bb141f4ee198532f029671890b901d0275336daf5f6a3308e380860f1a9b9e",
-    "text": "set(_proj_name mvstexturing)\nset(_SB_BINARY_DIR \"${SB_BINARY_DIR}/${_proj_name}\")\n\nExternalProject_Add(${_proj_name}\n  DEPENDS           mve\n  PREFIX            ${_SB_BINARY_DIR}\n  TMP_DIR           ${_SB_BINARY_DIR}/tmp\n  STAMP_DIR         ${_SB_BINARY_DIR}/stamp\n  #--Download step--------------\n  DOWNLOAD_DIR      ${SB_DOWNLOAD_DIR}/${_proj_name}\n  GIT_REPOSITORY    https://github.com/OpenDroneMap/mvs-texturing\n  GIT_TAG           c5a4d0c9a434553533c6e39d426e349fcfa5f48d\n  #--Update/Patch step----------\n  UPDATE_COMMAND    \"\"\n  #--Configure step-------------\n  SOURCE_DIR        ${SB_SOURCE_DIR}/${_proj_name}\n  CMAKE_ARGS\n    -DRESEARCH=OFF\n    -DCMAKE_BUILD_TYPE:STRING=${CMAKE_BUILD_TYPE}\n    -DCMAKE_INSTALL_PREFIX:PATH=${SB_INSTALL_DIR}\n    ${WIN32_CMAKE_ARGS}\n    ${APPLE_CMAKE_ARGS}\n  #--Build step-----------------\n  BINARY_DIR        ${_SB_BINARY_DIR}\n  #--Install step---------------\n  INSTALL_DIR       ${SB_INSTALL_DIR}\n  #--Output logging-------------\n  LOG_DOWNLOAD      OFF\n  LOG_CONFIGURE     OFF\n  LOG_BUILD         OFF\n)\n"
-  }
-}

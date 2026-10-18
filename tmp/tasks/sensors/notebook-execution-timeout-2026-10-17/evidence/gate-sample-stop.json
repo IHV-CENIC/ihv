@@ -1,7 +1,0 @@
-{
-  "stopped_owned_monitor_pids": [
-    50388
-  ],
-  "reason": "Sensor notebook tests completed; stop condition reached.",
-  "sampled_target_processes_terminated": false
-}

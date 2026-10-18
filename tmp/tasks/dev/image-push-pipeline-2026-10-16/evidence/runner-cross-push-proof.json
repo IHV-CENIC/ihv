@@ -1,8 +1,0 @@
-{
-  "different_commits": true,
-  "same_inputs": true,
-  "same_digest": true,
-  "first_published": true,
-  "second_reused": true,
-  "no_second_job_submission": true
-}

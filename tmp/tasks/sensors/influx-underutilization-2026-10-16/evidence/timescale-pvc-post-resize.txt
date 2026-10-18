@@ -1,2 +1,0 @@
-NAME                               UID                                    PV                                         PHASE
-pgdata-thingsboard-timescaledb-0   be8eec65-4fd4-455a-a74b-8e20f6de1f8c   pvc-be8eec65-4fd4-455a-a74b-8e20f6de1f8c   Bound

@@ -1,7 +1,0 @@
-{
-  "old_host_would_match_original_required_affinity": true,
-  "old_host_rejected_by_new_required_affinity": true,
-  "only_resource_change": "mirror required hostname NotIn gains nautilus-ext-gpu01.fullerton.edu",
-  "free_space_cronjob_unchanged": true,
-  "all_other_yaml_resources_and_fields_exact": true
-}

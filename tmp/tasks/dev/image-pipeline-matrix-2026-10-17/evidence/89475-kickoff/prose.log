@@ -1,4 +1,0 @@
-direnv: loading ~/Downloads/ihv/.envrc
-./.venv/bin/python dev/_vendor/asd_ste100/check-prose.py \
-		--base HEAD --fail-over 2.5 --forbid-em-dash 
-PASS tmp/tasks/dev/image-pipeline-matrix-2026-10-17/README.md: 0.93 (base 0.50, within threshold)
