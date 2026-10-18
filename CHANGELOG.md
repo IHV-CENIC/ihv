@@ -2,6 +2,27 @@
 
 ## 2026-10-17
 
+- Remove only the two approved mirror credential versions. Verify unchanged identities and
+  complete hashes for all eight diagnostic files. Do not rotate credentials. See the
+  [cleanup record](tmp/tasks/storage/mirror-credential-cleanup-2026-10-17/README.md).
+
+- Restore audited SMTP alerts in the S3 mirror through native rclone-and-Python images. Qualify
+  deliberate failure, SMTP acceptance, and complete diagnostic readback. Exclude temporary
+  credentials from future bundles. Apply the reviewed CronJob patch while preserving all other
+  specification fields. Inventory two retained credential files for approved cleanup. See the
+  [SMTP record](tmp/tasks/storage/s3-mirror-smtp-2026-10-17/README.md).
+
+- Audit two historical mirror hours with current checkpoints and unknown-device accounting.
+  Confirm 3,861 known source field identities remain absent from SQL across stable repeated
+  reads. Preserve both stores and original count tables. Record a separate bounded repair in
+  the TODO. See the
+  [coverage audit](tmp/tasks/sensors/late-reading-audit-2026-10-17/README.md).
+
+- Qualify the unchanged 100m Timescale readiness probe under bounded SQL load reaching 0.559
+  CPU. All 23 direct checks pass within 0.8 seconds. Natural counters add 74 successes and zero
+  failures. Preserve the writer allocation, role, specifications, and regional streams. See the
+  [qualification record](tmp/tasks/sensors/timescale-qualification-2026-10-17/README.md).
+
 - Qualify all 26 main-source image publications in pipeline 89475 at `b30ce520`. Verify every
   immutable receipt, all nine native Job UIDs and terminal states, and seventeen image reuses.
   Preserve all 77 workload identities and application capacity. Close the GPU, STT, package

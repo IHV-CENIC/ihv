@@ -46,7 +46,7 @@ upload_bundle() {
 	fi
 
     endpoint_url="${LOG_S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}"
-	config_path="${bundle_dir}/rclone.conf"
+    config_path="$(mktemp "${bundle_parent%/}/ihv-rclone-config.XXXXXX")"
 	cat >"${config_path}" <<EOF
 [failurelogs]
 type = s3
@@ -59,7 +59,10 @@ no_check_bucket = true
 EOF
 
     remote_path="failurelogs:${bucket}/${object_prefix}"
-	rclone copy "${bundle_dir}" "${remote_path}" --config "${config_path}" >/dev/null
+    upload_status=0
+    rclone copy "${bundle_dir}" "${remote_path}" --config "${config_path}" >/dev/null || upload_status=$?
+    rm -f "${config_path}"
+    return "${upload_status}"
 }
 
 send_failure_alert() {

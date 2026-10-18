@@ -45,6 +45,26 @@ def test_s3_to_cephfs_ignores_finder_metadata_at_every_depth() -> None:
         assert f'--exclude "{pattern}"' in manifest
 
 
+def test_mirror_failure_runtime_includes_audited_smtp_configuration() -> None:
+    """Use the native mirror image and the existing authenticated delivery archive."""
+    spec = _cronjob("ihv-s3-to-cephfs-nightly")["spec"]["jobTemplate"]["spec"]["template"][
+        "spec"
+    ]
+    sync = next(container for container in spec["containers"] if container["name"] == "sync")
+    assert sync["image"].startswith(
+        "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:"
+    )
+    environment = {item["name"]: item for item in sync["env"]}
+    assert environment["FAILURE_ALERT_NOTIFICATIONS_ENABLED"]["value"] == "1"
+    assert environment["FAILURE_ALERT_AUDIT_URL"]["value"] == (
+        "http://ihv-alert-audit.ihv-cenic.svc:8080/chirpstack-integration?event=alert_delivery"
+    )
+    assert environment["FAILURE_ALERT_AUDIT_TOKEN"]["valueFrom"]["secretKeyRef"] == {
+        "name": "map-sensor-ingestion-runtime",
+        "key": "SENSOR_INGESTION_TOKEN",
+    }
+
+
 def test_cephfs_cronjobs_keep_scoped_exclusions_and_west_preference() -> None:
     """Keep the mirror off its failed host without broadening the health exclusion."""
 

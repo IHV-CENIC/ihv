@@ -124,6 +124,13 @@ failure-runtime)
     image_name="ihv-failure-runtime"
     export_name="FAILURE_RUNTIME_IMAGE"
     ;;
+s3-mirror)
+    dockerfile_name="Dockerfile.s3-mirror"
+    dockerfile_relative_path="storage/k8s/${dockerfile_name}"
+    image_name="ihv-s3-mirror"
+    export_name="S3_MIRROR_IMAGE"
+    sources_file="storage/k8s/s3-mirror-sources.list"
+    ;;
 influx-runtime|influx-restore)
     dockerfile_name="Dockerfile.python"
     if [[ "${FIELD_CAPTURE_COMPONENT}" == "influx-restore" ]]; then
@@ -165,7 +172,7 @@ sensor-reconciliation)
     export_name="SENSOR_STORE_RECONCILIATION_IMAGE"
     ;;
 *)
-    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, sensor, sensor-notebook, collectors, operations, failure-runtime, influx-runtime, influx-restore, postgres-tls, cvat-postgres, alert-audit-backup, or sensor-reconciliation, got: ${FIELD_CAPTURE_COMPONENT}" >&2
+    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, sensor, sensor-notebook, collectors, operations, failure-runtime, s3-mirror, influx-runtime, influx-restore, postgres-tls, cvat-postgres, alert-audit-backup, or sensor-reconciliation, got: ${FIELD_CAPTURE_COMPONENT}" >&2
     exit 2
     ;;
 esac

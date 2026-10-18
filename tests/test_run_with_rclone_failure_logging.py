@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 from failure_logging_test_support import (
     alert_module_call,
@@ -143,3 +146,51 @@ def test_rclone_wrapper_ignores_removed_compatibility_aliases(tmp_path: Path) ->
     assert "failurelogs:ihv-cenic/_logs/job/ihv-cenic/demo-pod/" in (
         rclone_harness.log.read_text(encoding="utf-8")
     )
+
+
+@pytest.mark.parametrize("upload_status", [0, 9])
+def test_rclone_wrapper_keeps_upload_credentials_outside_failure_bundle(
+    tmp_path: Path, upload_status: int
+) -> None:
+    """Upload diagnostics without the temporary credential configuration."""
+    harness = setup_alert_module_python_harness(tmp_path)
+    binary = tmp_path / "bin" / "rclone"
+    binary.write_text(
+        f"#!{sys.executable}\n"
+        "import os, pathlib, shutil, sys\n"
+        "config = pathlib.Path(sys.argv[sys.argv.index('--config') + 1])\n"
+        "assert 'demo-secret' in config.read_text()\n"
+        "assert config.stat().st_mode & 0o077 == 0\n"
+        "pathlib.Path(os.environ['CONFIG_PATH_RECORD']).write_text(str(config))\n"
+        "shutil.copytree(sys.argv[2], os.environ['UPLOADED_BUNDLE'])\n"
+        "sys.exit(int(os.environ['UPLOAD_STATUS']))\n"
+    )
+    binary.chmod(0o755)
+    destination = tmp_path / "uploaded"
+    config_record = tmp_path / "config-path"
+    result = subprocess.run(
+        [
+            "sh",
+            str(REPO_ROOT / "k8s/run_with_rclone_failure_logging.sh"),
+            "sh",
+            "-c",
+            "exit 6",
+        ],
+        capture_output=True,
+        text=True,
+        env=harness.env_with(
+            AWS_ACCESS_KEY_ID="demo-access",
+            AWS_SECRET_ACCESS_KEY="demo-secret",
+            CONFIG_PATH_RECORD=str(config_record),
+            UPLOADED_BUNDLE=str(destination),
+            LOG_CAPTURE_DIR=str(tmp_path),
+            UPLOAD_STATUS=str(upload_status),
+        ),
+    )
+    assert result.returncode == 6
+    assert (destination / "metadata.env").is_file(), result.stderr
+    assert (destination / "stdout.log").is_file()
+    assert (destination / "stderr.log").is_file()
+    assert not any(b"demo-secret" in path.read_bytes() for path in destination.iterdir())
+    assert not Path(config_record.read_text()).exists()
+    assert len(harness.recorded_args()) == 1

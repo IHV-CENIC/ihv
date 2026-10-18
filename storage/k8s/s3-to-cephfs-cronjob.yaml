@@ -96,7 +96,7 @@ spec:
                           - nautilus-ext-gpu01.fullerton.edu
           initContainers:
             - name: install-runtime-scripts
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:97e52aa3487d8d65736c04cfc3f5b16022abc8572f5f5652839d99d500ae3113
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:c6dfe4dcbad21efc83d4cd380dff887813c2b70f4e97340b3b97b6b3383571f6
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
@@ -291,7 +291,7 @@ spec:
                   memory: 307Mi
           containers:
             - name: sync
-              image: rclone/rclone:1.75.0
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:105b7333ef3e878b1f39ccdc35eb7f05bd1f1e48e895d16ee8adbbb5686ff7fb
               imagePullPolicy: IfNotPresent
               command: ["/scripts/k8s/run_with_rclone_failure_logging.sh", "sh", "-lc"]
               args:
@@ -395,6 +395,15 @@ spec:
                   value: "job"
                 - name: RESOURCE_NAME
                   value: "ihv-s3-to-cephfs-nightly"
+                - name: FAILURE_ALERT_NOTIFICATIONS_ENABLED
+                  value: "1"
+                - name: FAILURE_ALERT_AUDIT_URL
+                  value: http://ihv-alert-audit.ihv-cenic.svc:8080/chirpstack-integration?event=alert_delivery
+                - name: FAILURE_ALERT_AUDIT_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: map-sensor-ingestion-runtime
+                      key: SENSOR_INGESTION_TOKEN
               envFrom:
                 - secretRef:
                     name: s3-credentials

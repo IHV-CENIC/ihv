@@ -36,6 +36,7 @@ publish-review-image:
           - operations
           - alert-audit-backup
           - failure-runtime
+          - s3-mirror
           - influx-runtime
           - influx-restore
           - postgres-tls

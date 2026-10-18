@@ -1,0 +1,7 @@
+FROM rclone/rclone:1.75.0 AS rclone
+FROM python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc
+
+ENV PYTHONDONTWRITEBYTECODE=1
+COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
+RUN rclone version \
+    && python3 -c "import smtplib, ssl; ssl.create_default_context()"

@@ -36,6 +36,7 @@ RUNTIME_IMAGES = {
     "operations": "ihv-operations",
     "alert-audit-backup": "ihv-alert-audit-backup",
     "failure-runtime": "ihv-failure-runtime",
+    "s3-mirror": "ihv-s3-mirror",
     "influx-runtime": "ihv-influx-runtime",
     "influx-restore": "ihv-influx-restore",
     "postgres-tls": "ihv-map-postgres-tls",

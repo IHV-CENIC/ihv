@@ -59,54 +59,24 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Priority Tasks
 
-- [x] Verify all 26 default-branch image publications after correcting the healthy GPU upload
-      timeout. Pipeline 89475 qualifies all 26 receipts at `b30ce520`. Native UID, completion,
-      owned-Pod, and workload preservation checks pass. Retain the original failures and all
-      qualification evidence in the
-      [matrix record](tmp/tasks/dev/image-pipeline-matrix-2026-10-17/README.md).
-
 ### Maintenance Tasks
 
 - [/] Publish Dragino development records in their GitLab repositories and link them from IHV
   documentation.
 
-- [x] Review the moved Downloads artifacts under `tmp/`. Delete 5,900 stale copies and caches,
-      totaling about 910 MB. Retain unique and cited recovery evidence. Promote required
-      fixtures, the runtime image input, and maintained workspace policy. Untrack all 1,432
-      temporary entries and ignore the entire scratch tree. See the
-      [review record](tmp/tasks/dev/tmp-triage-2026-10-17/README.md).
+- [x] Qualify the Timescale SQL readiness probe under its approved 100m CPU quota. Retain the
+      900m writer allocation, SQL login checks, and role guards. See the
+      [load qualification](tmp/tasks/sensors/timescale-qualification-2026-10-17/README.md).
 
-- [x] Diagnose the intermittent three-second Job-watcher test timeout in the full repository
-      gate. Correct the fixture's partial PID-file write. All seven current unchanged watcher
-      cases pass. Close the nonreproducing timing issue under the current user instruction,
-      with its cause unproven. Preserve the original deadlines, assertions, and failure history
-      in the
-      [maintenance record](tmp/tasks/k8s/maintenance-during-publication-2026-10-17/README.md).
+<!-- working-on: Prevent recurrence of invalid Timescale PGDATA permissions. -->
 
-- [x] Diagnose intermittent tenant `kubectl exec` timeouts during the October 16 closeout. Both
-      current transport controls pass. Close the transient issue with its cause unproven. See
-      the
-      [maintenance record](tmp/tasks/k8s/maintenance-during-publication-2026-10-17/README.md).
-
-- [ ] Qualify the Timescale SQL readiness probe under its approved 100m CPU quota. The quota
-      produces a high CFS throttled-period ratio. All six initial measured probes succeed in
-      0.29-0.39 seconds against the three-second deadline. Retain the 900m writer allocation,
-      SQL login checks, and role guards. Measure sustained throttled time, probe latency, and
-      behavior under heavier SQL load. Treat deadline misses or readiness failures as
-      escalation triggers. Assess any resource rebalance separately and obtain availability
-      approval before another writer interruption. See the
-      [capacity record](tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md).
-  - A twenty-hour natural-load window records about 14,400 successful probes and zero failures.
-    All observed latency fits the one-second histogram bucket. Writer demand stays low, so
-    heavier-load qualification remains open. See the
-    [maintenance record](tmp/tasks/k8s/maintenance-during-publication-2026-10-17/README.md).
-
-- [ ] Prevent recurrence of invalid Timescale PGDATA permissions. The October 16 writer outage
+- [/] Prevent recurrence of invalid Timescale PGDATA permissions. The October 16 writer outage
       clears after a guarded directory-only change from mode `2770` to `0750`. Identify the
       permission writer through tenant-owned evidence. Preserve PVC contents, ownership, SQL
       readiness, and role guards. Test the supported restart and mount path before claiming
       prevention. See the
-      [recovery record](tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md).
+      [recovery record](tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md) and
+      [startup and mount audit](tmp/tasks/sensors/timescale-qualification-2026-10-17/README.md#permission-follow-up).
 
 - [ ] Diagnose intermittent scene-submitter test timeouts at the existing 20-second bound.
       Original-source controls time out during high host load. The unchanged default scene
@@ -114,11 +84,6 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       stage timings and a repeatable cause before claiming repair. The prepared artifact-upload
       slice still needs focused validation, the full gate, and both reviews. See the
       [upload resource record](tmp/tasks/splat/artifact-upload-resources-2026-10-17/README.md).
-
-- [x] Add safe database connection diagnostics to the scheduled CVAT coordinated backup. Native
-      failure logs contain category, SQLSTATE, node, and timestamps without credentials. The
-      reviewed code and node field are active. All existing backup guards remain. See the
-      [diagnostic record](tmp/tasks/storage/recovery/cvat-backup-connection-diagnostics-2026-10-17/README.md).
 
 - [/] Refactor the Splat scripts, templates, and related code to be fully parameterized and
   reusable. Remove hard-coded project, deployment, storage, image, path, and resource values.
@@ -151,11 +116,9 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       restored file modes, the runtime link, and Mac signature verification pass. See the
       [audit record](tmp/tasks/sensors/firmware-guide-links-2026-10-17/README.md).
 
-- [ ] Restore and qualify SMTP failure alerts in the S3-to-CephFS mirror runtime. The October
-      15 failure path reports that Python is absent and skips SMTP. Preserve the S3 diagnostic
-      upload and Prometheus alerts. Use the native image build and a controlled failure test
-      before claiming SMTP delivery. See the
-      [recovery record](tmp/tasks/storage/s3-mirror-recovery-2026-10-15/README.md).
+- [x] Restore and qualify SMTP failure alerts in the S3-to-CephFS mirror runtime. Preserve the
+      S3 diagnostic upload and Prometheus alerts. See the
+      [SMTP qualification](tmp/tasks/storage/s3-mirror-smtp-2026-10-17/README.md).
 
 - [x] Qualify the next naturally scheduled East Dagster artifact backup after the report-race
       fix. The October 17 run verifies 100,544 files. Receipt readback, retained version
@@ -167,13 +130,36 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       reconciliation remain retained. See the
       [diagnostic record](tmp/tasks/k8s/public-failure-diagnostics-2026-10-17/README.md).
 
-- [ ] Audit late-reading coverage in the InfluxDB to TimescaleDB mirror. The October 12 health
-      recovery qualifies native counts with independent native queries. Its SQL comparison
-      excludes unknown device IDs and uses a different mirror checkpoint, so it does not prove
-      historical parity. Account for those differences and delayed writes before deciding
-      whether a separate historical mirror repair is needed. Preserve both count tables and
-      source data. See the
-      [health recovery record](tmp/tasks/sensors/influxdb/primary-health-2026-10-12.md).
+- [x] Audit late-reading coverage in the InfluxDB to TimescaleDB mirror. Preserve the original
+      count tables and source data. See the
+      [coverage audit](tmp/tasks/sensors/late-reading-audit-2026-10-17/README.md).
+
+- [ ] Plan and qualify a bounded historical Influx-to-Timescale repair. The coverage audit
+      confirms at least 3,861 missing known field identities in two historical hours. Freeze an
+      explicit source cohort and compare complete identities and values. Preserve source data,
+      existing SQL rows, current forward checkpoints, reverse-repair guards, and unrelated
+      targets. Qualify partial failure, retry, and concurrent ingestion before application. Do
+      not reset the production watermark or infer full parity from sampled hours. See the
+      [coverage audit](tmp/tasks/sensors/late-reading-audit-2026-10-17/README.md).
+
+- [ ] Repair the local PostgreSQL 14 server-tool installation before using it for integration
+      tests. Its `initdb` binary cannot load `/opt/homebrew/lib/postgresql@14/libpq.5.dylib`.
+      PostgreSQL 18 runs the unchanged readiness tests. Keep server-tool selection explicit.
+      Installation repair requires authorization to change files outside this project.
+
+- [x] Remove only the two approved mirror credential configurations. Preserve all eight
+      diagnostic objects and retained evidence. See the
+      [cleanup record](tmp/tasks/storage/mirror-credential-cleanup-2026-10-17/README.md).
+
+- [ ] Audit remaining rclone failure-bundle prefixes for retained credentials. Preserve
+      diagnostic objects and retained evidence. Assess credential rotation separately before
+      changing active workloads. See the
+      [SMTP record](tmp/tasks/storage/s3-mirror-smtp-2026-10-17/README.md).
+
+- [ ] Audit remaining failure-alert consumers for required delivery-archive settings and the
+      corrected runtime image. The mirror repair qualifies only the mirror CronJob. Preserve
+      unrelated workloads and alert state. See the
+      [SMTP record](tmp/tasks/storage/s3-mirror-smtp-2026-10-17/README.md).
 
 - [ ] Qualify direct-ODM recovery activation after the historical catalog reconciliation.
       Preserve the original 45-candidate approval and 142-file snapshot. Resolve the
