@@ -64,8 +64,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 - [x] Make the macOS S3 mount recovery test self-contained with existing and missing temporary
       mount directories.
 
-- [x] Publish Dragino development records in their GitLab repositories and link them from IHV
-      documentation.
+- [/] Publish Dragino development records in their GitLab repositories and link them from IHV
+  documentation.
+  - Update and verify the task-closure status in
+    [IHV MR !2](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/merge_requests/2). Read the
+    current remote TODO before retrying rejected GitLab writes.
 
 - [ ] Prevent recurrence of invalid Timescale PGDATA permissions. The October 16 writer outage
       clears after a guarded directory-only change from mode `2770` to `0750`. Identify the
