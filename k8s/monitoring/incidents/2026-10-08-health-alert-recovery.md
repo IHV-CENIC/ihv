@@ -7,8 +7,8 @@ Dagster backup deadline, database memory alerts, missing TimescaleDB memory metr
 Influx standby compaction warning.
 
 Private evidence is retained outside the checkout at
-`/Users/josephording/Downloads/ihv-health-evidence/health-recovery-20261009T001852Z`. It
-includes observed resource identities, guarded patches, Job definitions, logs, Prometheus
+`/Users/josephording/Downloads/ihv/tmp/ihv-health-evidence/health-recovery-20261009T001852Z`.
+It includes observed resource identities, guarded patches, Job definitions, logs, Prometheus
 results, database checks, and the original damaged checkpoint.
 
 ## Reference-ingestion checkpoint

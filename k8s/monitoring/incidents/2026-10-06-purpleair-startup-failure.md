@@ -59,7 +59,7 @@ The adjacent
 [evidence summary](../../../tmp/tasks/k8s/monitoring/evidence/2026-10-06-purpleair-startup-failure.json)
 records the source queries, original identities, current control, archive lookup, cleanup, and
 capture process. Durable evidence is in
-`/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-purpleair-startup-20261006T194043Z/`.
+`/Users/josephording/Downloads/ihv/tmp/ihv-health-evidence/2026-10-06-purpleair-startup-20261006T194043Z/`.
 The evidence includes raw monitoring responses and the runnable recurrence watcher.
 
 Only evidence files and task records changed in this slice. Repository runtime source,

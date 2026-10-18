@@ -44,7 +44,7 @@ def test_live_rollout_preserves_exact_isolated_profile_evidence(
 ) -> None:
     """Keep each reviewed live mutation and rollback boundary durable."""
 
-    evidence_root = Path("tmp/tasks/sensors/chirpstack/evidence")
+    evidence_root = Path("tests/fixtures/operational_evidence/sensors/chirpstack/evidence")
     report = json.loads(
         (evidence_root / f"{evidence_stem}-profile-rollout.json").read_text(encoding="utf-8")
     )

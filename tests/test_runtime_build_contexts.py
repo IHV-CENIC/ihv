@@ -122,7 +122,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
             assert (
                 report_file.read()
                 == Path(
-                    "tmp/tasks/sensors/chirpstack/evidence/sensor-store-parity.json"
+                    "sensors/chirpstack/reconciliation/sensor-store-parity.json"
                 ).read_bytes()
             )
         if component == "sensor":

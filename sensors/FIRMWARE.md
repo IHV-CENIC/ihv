@@ -25,13 +25,18 @@ those findings separate from this procedure.
 This procedure updates the Dragino transmitter, including an SDI-12 interface node. Attached
 ATMOS, matric, and Apogee instruments have separate firmware.
 
+Development source, component test results and open work are linked from the
+[Dragino development index](DRAGINO_DEVELOPMENT.md). Keep dated test results in the owning
+GitLab repository.
+
 ## Software and firmware downloads
 
-Software and firmware files are stored outside Git. A fresh checkout does not contain them. Use
-these sources:
+LA66 firmware copies and their inventory are in the
+[LA66 reference](la66/README.md#firmware-files). Host utilities and sensor application images
+remain outside Git. Use these sources for those files and other releases:
 
-- [IHV rebuilt Mac app](s3://ihv-cenic/IHV_UPLOAD/_reference/sensor-reference/dragino-OTA-Firmware/OTA_Update.app/):
-  `s3://ihv-cenic/IHV_UPLOAD/_reference/sensor-reference/dragino-OTA-Firmware/OTA_Update.app/`.
+- [IHV rebuilt Mac app archive](s3://ihv-cenic/IHV_UPLOAD/_reference/sensor-reference/dragino-OTA-Firmware/OTA_Update.rebuilt-sha256-fe7fd05f252d6878c18a71aaf2a17eb9cb2ae4687567695ac786a596096aad59.tar.gz):
+  the complete `OTA_Update.app` bundle with file permissions and its runtime library link.
 - [Dragino OTA tools and dongle firmware](https://wiki.dragino.com/docs/LoRaWAN-Firmware-Update/lorawan-ota-upgrade-mode/#31-required-components):
   follow the official download links for other versions, original packages, and supporting
   files.
@@ -39,10 +44,9 @@ these sources:
   adapter setup and recovery instructions.
 - The exact sensor model manual: application images and release notes for that model and band.
 
-Use an authenticated S3 client with the [project storage endpoint](../storage/README.md). This
-private S3 path is an application-bundle prefix, not a single archive file. Retrieve the
-complete bundle. Preserve its executable permissions and symbolic links when restoring it on a
-Mac.
+Use an authenticated S3 client with the [project storage endpoint](../storage/README.md).
+Download the Mac archive as `OTA_Update.rebuilt.tar.gz`. Its contents preserve the executable
+permissions and symbolic link required by the rebuilt bundle.
 
 Select the sensor application separately for each model and regional band. These filenames
 identify artifacts to obtain from the sources above. They are not repository paths.
@@ -65,9 +69,26 @@ The legacy Mac application uses Intel translation on Apple Silicon. Use the
 [Apple Intel-app guidance](https://support.apple.com/en-us/102527) for the installed macOS
 version.
 
-Obtain the rebuilt `OTA_Update.app` from the IHV S3 path above. Copy the complete application
-bundle into `/Applications`. Open `OTA_Update.app` from Finder. If using an original vendor
-archive instead, preserve its complete extracted directory and support files.
+Verify the downloaded archive's SHA-256 before extraction:
+
+```text
+fe7fd05f252d6878c18a71aaf2a17eb9cb2ae4687567695ac786a596096aad59
+```
+
+Run these commands from the download directory. Use a new extraction directory:
+
+```sh
+printf '%s  %s\n' \
+  'fe7fd05f252d6878c18a71aaf2a17eb9cb2ae4687567695ac786a596096aad59' \
+  OTA_Update.rebuilt.tar.gz |
+  shasum -a 256 -c - &&
+  mkdir OTA_Update-restore &&
+  tar -xzf OTA_Update.rebuilt.tar.gz -C OTA_Update-restore &&
+  codesign --verify --deep --strict OTA_Update-restore/OTA_Update.app
+```
+
+Copy the extracted `OTA_Update.app` into `/Applications`. Open it from Finder. If using an
+original vendor archive, preserve its complete extracted directory and support files.
 
 Check that the application opens and lists the LA66 serial port. Do not press **Start** during
 this software check. Use the Windows package if the Mac application cannot open or access the
@@ -287,10 +308,31 @@ The vendor Mac v1.1 utility contains a raw configuration-memory read operation i
 Update Config** routine. That routine also modifies, erases, and rewrites configuration. It is
 not a read-only backup workflow. Do not press its **Start** button to obtain a backup.
 
-A separate script could isolate those reads from the write operations. Its memory ranges,
-response validation, and configuration coverage need verification for each model and firmware.
-A returned memory block alone does not prove that all SDI-12 settings were captured. Keep this
-method experimental until a single-device read agrees with the sensor console dump.
+The IHV Android reader isolates eleven 128-byte reads at `0x0803F000`. This window is known to
+omit persistent settings in the inspected fleet firmware:
+
+| Firmware image               | Missing region          | Contents                                        |
+| ---------------------------- | ----------------------- | ----------------------------------------------- |
+| SDI-12 v1.2 and v1.3.2       | `0x0803E000`, 128 bytes | Identity and credentials                        |
+| SDI-12 v1.2                  | `0x08031000`, 466 bytes | SDI command settings                            |
+| SDI-12 v1.3.2                | `0x08031000`, 556 bytes | SDI command settings, including data conversion |
+| SE01-LS v1.3.2 and SE0X v1.0 | `0x0803E000`, 128 bytes | Identity and credentials                        |
+
+These findings apply to the exact images in the
+[coverage investigation](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/docs/configuration-coverage.md).
+The current app-button capture is incomplete as a sole backup for these versions.
+
+A separate bench probe reads the missing regions without changing sensor settings or firmware.
+Its results remain unqualified until live comparisons pass for the selected model and firmware.
+The
+[reader instructions](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/Android/configReader/README.md#bench-coverage-probe)
+describe this diagnostic workflow. A successful memory read does not establish decoded
+coverage.
+
+For a settings backup, retain every persistent setting needed to recover the transmitter.
+Retain probe-address mappings and platform correction formulas separately. Measurement history
+has a separate backup scope. In SE01-LS v1.3.2, `0x08031000` holds logs rather than SDI
+settings. Do not infer one model's memory map from another model.
 
 LA66 OTA sessions require a sensor reset or reactivation. A fleet script cannot assume that
 sleeping sensors are available. Use one device at a time, bounded retries, private output, and
@@ -505,6 +547,11 @@ Save a dated task record under `tmp/tasks/sensors/` with these fields:
 | Transfer         | Tool log, completion result, retry or rollback details              |
 | Telemetry        | New frame counters, event times, readings, sink checks, queue state |
 | Remaining work   | Datalog proof, firmware compatibility, or recovery items still open |
+
+Publish the nonsecret result in the owning GitLab repository and link it from IHV
+documentation. Use the [development index](DRAGINO_DEVELOPMENT.md) to select the component
+repository. Local logs can remain under `tmp/`, but the GitLab record must state results and
+remaining checks.
 
 Keep OTA passwords, keys, and unredacted dumps outside tracked task evidence. Update the
 [device inventory](../GIS/IHV%20Sensors.csv) only after verified device readback. Update the

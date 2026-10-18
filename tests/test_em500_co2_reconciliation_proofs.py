@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 
-RECONCILIATION_DIR = Path("tmp/tasks/sensors/chirpstack/evidence")
+RECONCILIATION_DIR = Path("tests/fixtures/operational_evidence/sensors/chirpstack/evidence")
 
 
 def _load_report(filename: str) -> dict[str, Any]:

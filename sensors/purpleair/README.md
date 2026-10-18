@@ -95,9 +95,9 @@ series still remained 28.394 percentage points lower on average. The generalized
 therefore does not reconcile either measurement at this location.
 
 Do not fit a site-specific offset from this short window. First inspect shade, western
-exposure, mounting material, height, and airflow. Then compare a longer window after you
-control the siting issue. PurpleAir measures these temperature and humidity values inside the
-sensor housing. Its
+exposure, mounting material, height, and airflow. Then compare a longer window after we control
+the siting issue. PurpleAir measures these temperature and humidity values inside the sensor
+housing. Its
 [measurement documentation](https://community.purpleair.com/t/what-do-purpleair-sensors-measure-and-how-do-they-work/3499)
 and
 [environmental-data guidance](https://community.purpleair.com/t/environmental-data-layers/155)

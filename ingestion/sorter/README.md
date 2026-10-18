@@ -148,11 +148,11 @@ The expanded GPS fallback requests only `GPSLatitude` and `GPSLongitude`. It doe
 the full telemetry stream. For a network-mounted `.insv`, the sorter prefers the matching
 capture-level `.lrv` sibling for this GPS-only pass. It reads that proxy directly on CephFS.
 
-An IMU extraction should use the source `.insv`. Use the proxy only after you verify the
-desired fields in it. The `SORTER_EXIFTOOL_TIMEOUT_SECONDS` setting bounds each pass at 900
-seconds in the cluster templates.
+An IMU extraction should use the source `.insv`. Use the proxy only after we verify the desired
+fields in it. The `SORTER_EXIFTOOL_TIMEOUT_SECONDS` setting bounds each pass at 900 seconds in
+the cluster templates.
 
-Do not replace `-ee` with `-fast2` when you investigate the trailer. Fast mode can stop before
+Do not replace `-ee` with `-fast2` when we investigate the trailer. Fast mode can stop before
 metadata that sits after the QuickTime media data. The `-ee3` option scans an entire H.264
 stream and is not the normal choice for the Insta360 `inst` trailer. The `-m` option only
 suppresses minor warnings. It does not make an unfiltered accelerometer dump small or safe for

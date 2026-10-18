@@ -181,7 +181,10 @@ def test_operator_read_token_rollout_proves_least_privilege_and_fresh_readback()
     report = json.loads(
         (
             Path(__file__).parents[1]
-            / "tmp/tasks/sensors/influxdb/evidence/operator-read-token-rollout.json"
+            / (
+                "tests/fixtures/operational_evidence/sensors/influxdb/evidence/"
+                "operator-read-token-rollout.json"
+            )
         ).read_text(encoding="utf-8")
     )
 

@@ -78,8 +78,8 @@ the scheduled review alert or prove a successful scheduled run.
 
 Normal sensor, backup, and monitoring templates retain their West rules. Regional mirror
 constraints remain independent. The October 5 natural reference ingest Job completed on West.
-Sync, sorter, and health schedules remain suspended under the user-requested Pacific file
-pause. Successful monitoring probes do not establish filesystem recovery.
+Sync, sorter, and health schedules remain suspended under our requested Pacific file pause.
+Successful monitoring probes do not establish filesystem recovery.
 
 Keep the parent placement task in progress until the remaining node reviews and natural sorter
 and sync execution checks pass. See the

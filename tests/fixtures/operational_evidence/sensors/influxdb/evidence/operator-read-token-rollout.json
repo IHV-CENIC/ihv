@@ -1,0 +1,18 @@
+{
+  "apply": true,
+  "auth_mode": "token",
+  "authorization_description": "IHV repository operator readback",
+  "authorization_id": "1134c34b24fd8000",
+  "bucket_id": "68146e83879c56c4",
+  "bucket_name": "ihv",
+  "credentials_in_report": false,
+  "freshest_device_uplink": "2026-08-21T06:43:23.096446673Z",
+  "org_id": "af6e77dd17a07794",
+  "permission_actions": ["read"],
+  "permission_resource_types": ["buckets"],
+  "previous_authorizations": 1,
+  "recorded_at": "2026-08-21T06:43:51.801718Z",
+  "revoked_authorizations": 1,
+  "rotated": true,
+  "write_probe_http_status": 403
+}

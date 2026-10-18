@@ -2,7 +2,7 @@
 
 Windows field machines can mount the project S3 bucket and the CephFS WebDAV endpoint as drive
 letters with `rclone` and WinFsp. The mount process must keep running, so keep the PowerShell
-window open until you unmount the drive.
+window open until we unmount the drive.
 
 ## Prerequisites
 
@@ -61,7 +61,7 @@ letter afterward, run:
 Get-Process rclone | Stop-Process
 ```
 
-Use the process cleanup only when you have no other important `rclone` job on the machine.
+Use the process cleanup only when we have no other important `rclone` job on the machine.
 
 ## Local Config Files
 

@@ -6,7 +6,7 @@ Open `sensor-data-analysis.ipynb` in the Sensor Data JupyterHub profile or an IH
 Hub image includes the helpers and dependencies. Section 1a lists CSV files under
 `~/sensor-exports`. In section 1b, edit the first line to
 `CSV_FILE = "your-export-folder/sensor-data.csv"`, using a relative filename from that list.
-Relative filenames are resolved under `EXPORT_DIR`, independent of the working directory. You
+Relative filenames are resolved under `EXPORT_DIR`, independent of the working directory. We
 can also specify an absolute path. The cell prints the resolved `CSV_PATH` before reading. An
 explicit `CSV_FILE` takes priority over the optional `IHV_SENSOR_CSV` environment variable. No
 Hub export is chosen silently. A filename or file size does not prove completeness. Locally,

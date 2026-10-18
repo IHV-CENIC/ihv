@@ -148,7 +148,7 @@ claims, objects, versions, and active scheduled Jobs remain outside cleanup. The
 prefix copy and the West-unavailable read drill remain separate tasks.
 
 Evidence is retained in
-`/Users/josephording/Downloads/ihv-health-evidence/2026-10-07-natural-artifact-inspection/`.
+`/Users/josephording/Downloads/ihv/tmp/ihv-health-evidence/2026-10-07-natural-artifact-inspection/`.
 The source remains unchanged. The completed aggregate passes 4,639 main tests, eight existing
 skips, and 148 Dagster tests. That source gate is reused because only records change here.
 Separate formatting, Markdownlint, and prose checks pass. Both independent review axes report

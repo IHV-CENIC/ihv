@@ -28,7 +28,7 @@ The design is optimized for Nautilus norms:
 
 - Use Kubernetes **Jobs** for real work (avoid long-running ad-hoc pods).
 - Avoid “sleep infinity” patterns in Jobs.
-- Separate CPU-heavy COLMAP from GPU-heavy training so you do not hold GPUs unnecessarily.
+- Separate CPU-heavy COLMAP from GPU-heavy training so we do not hold GPUs unnecessarily.
 - Keep intermediate outputs on a PVC for resumability and debugging.
 
 ## Goals
@@ -53,7 +53,7 @@ The design is optimized for Nautilus norms:
 
 ## Quick Start
 
-Use this path if you already know your bucket, namespace, and scene config.
+Use this path if we already know our bucket, namespace, and scene config.
 
 1. Set the registry secret and a repo-clone secret, then build and push the images.
 
@@ -80,7 +80,7 @@ The public builder owns configuration and Job sequencing. The `splat_image_build
 file directly owns Git/S3 and authentication policy. The `splat_image_build_manifest.sh` file
 owns Kaniko manifest rendering.
 
-When you need to refresh the S3 build-context tarballs manually, use
+When we need to refresh the S3 build-context tarballs manually, use
 `./splat/scripts/prepare_colmap_buildctx.sh` for the minimal COLMAP context. To archive the
 current `splat/` tree, then upload it through the checked-in `upload-buildctx` Job, use the
 canonical archive owner directly:
@@ -91,7 +91,7 @@ tar -C . -czf tmp/splat-buildctx.tgz splat
 ARCHIVE_PATH=tmp/splat-buildctx.tgz bash splat/scripts/upload_buildctx_from_archive.sh
 ```
 
-2. Point the scene at your data and load the scene defaults.
+2. Point the scene at our data and load the scene defaults.
 
 ```bash
 export SCENE_CONFIG_PATH=./splat/configs/scenes/<scene>.yaml
@@ -106,7 +106,7 @@ source ./splat/scripts/scene_env.sh
 ./splat/scripts/verify_run.sh ${SCENE_ID} ${RUN_ID} ${K8S_NAMESPACE}
 ```
 
-If you need PVCs, bucket creation, or alternative image build flows, use the detailed setup
+If we need PVCs, bucket creation, or alternative image build flows, use the detailed setup
 sections below.
 
 ---
@@ -120,18 +120,18 @@ sections below.
 
 PVC access mode choice:
 
-- For concurrent mounts (e.g., debugging pod + running jobs, or other helpers), you need
+- For concurrent mounts (e.g., debugging pod + running jobs, or other helpers), we need
   `ReadWriteMany` (RWX) from a filesystem storage class (typically CephFS on Nautilus).
-- `ReadWriteOnce` (RWO) can work if you guarantee only one pod mounts the PVC at a time.
+- `ReadWriteOnce` (RWO) can work if we guarantee only one pod mounts the PVC at a time.
 
 ### Volume expansion / cleanup
 
-- Expansion: if your StorageClass supports it, you can increase PVC size by editing
+- Expansion: if our StorageClass supports it, we can increase PVC size by editing
   `spec.resources.requests.storage` and re-applying the manifest.
 - Cleanup: runs can accumulate large intermediate data (`/work/input/<run_id>/images`,
   `/work/input/<run_id>/colmap`, `/work/out`). Prefer uploading results to S3, then delete or
   re-create the per-scene PVC to reclaim space.
-- Debugging: you can mount the PVC using the debug pod
+- Debugging: we can mount the PVC using the debug pod
   ([k8s/jobs/debug/debug-pvc.pod.yaml](k8s/jobs/debug/debug-pvc.pod.yaml)) and inspect what is
   consuming space. Reuse that checked-in pod for ad-hoc cleanup as well. Do not keep dated
   run-specific PVC inspection manifests under `tmp/` once the incident is over.
@@ -200,7 +200,7 @@ guidelines:
 
 ## Install / Setup (scaffold)
 
-All commands below assume you are running from the repo root.
+All commands below assume we are running from the repo root.
 
 ### Namespace and secret split (important)
 
@@ -208,8 +208,8 @@ All commands below assume you are running from the repo root.
 - Shared, non-sensitive objects (PVCs, ConfigMaps, Jobs, Deployments) should live in
   `ihv-cenic`.
 - Keep private credentials (for example `s3-credentials`, `gitlab-registry-push`,
-  `gitlab-ssh-key`) in your own namespace.
-- Scripts that submit jobs now resolve `SECRET_SOURCE_NAMESPACE` from your active kubectl
+  `gitlab-ssh-key`) in our own namespace.
+- Scripts that submit jobs now resolve `SECRET_SOURCE_NAMESPACE` from our active kubectl
   namespace by default, then sync required secrets into `K8S_NAMESPACE` at submit time.
 - Override source namespace explicitly if needed:
 
@@ -244,7 +244,7 @@ kubectl -n <namespace> create secret generic s3-credentials \
   --from-literal=AWS_SECRET_ACCESS_KEY='...'
 ```
 
-If you keep private credentials in your personal namespace, set:
+If we keep private credentials in our personal namespace, set:
 
 ```bash
 export SECRET_SOURCE_NAMESPACE=<your-namespace>
@@ -253,7 +253,7 @@ export SECRET_SOURCE_NAMESPACE=<your-namespace>
 before running `submit_scene.sh` or storage scripts so they can sync the secret into
 `K8S_NAMESPACE`.
 
-If you need to set a Ceph S3 endpoint for in-cluster Jobs (recommended), patch it into the
+If we need to set a Ceph S3 endpoint for in-cluster Jobs (recommended), patch it into the
 Secret:
 
 ```bash
@@ -263,10 +263,10 @@ kubectl -n <namespace> patch secret s3-credentials \
   -p='{"stringData":{"S3_ENDPOINT_URL":"http://rook-ceph-rgw-nautiluss3.rook"}}'
 ```
 
-Create a bucket (if you do not already have one):
+Create a bucket (if we do not already have one):
 
 - Recommended: use the Nautilus portal: <https://nrp.ai/s3token/>
-- Or create it in-cluster using your existing `s3-credentials` Secret:
+- Or create it in-cluster using our existing `s3-credentials` Secret:
 
 ```bash
 export K8S_NAMESPACE=<namespace>
@@ -278,7 +278,7 @@ export S3_BUCKET=<your-bucket-name>
 ### 3) Create COLMAP preset ConfigMap
 
 The COLMAP job template expects a ConfigMap named `colmap-config-threads` with `colmap.yaml`.
-Create/update it whenever you adjust presets:
+Create/update it whenever we adjust presets:
 
 ```bash
 kubectl -n <namespace> create configmap colmap-config-threads \
@@ -288,7 +288,7 @@ kubectl -n <namespace> create configmap colmap-config-threads \
 
 ### 4) (Optional) Registry image pull secret
 
-Only needed if your container images are in a private registry:
+Only needed if our container images are in a private registry:
 
 Generate the Secret with the CLI and keep the real file untracked:
 
@@ -302,14 +302,14 @@ kubectl -n <namespace> create secret docker-registry gitlab-registry-push \
 
 ### 5) Build and push images
 
-If you want the build to run fully in the background (submit and disconnect), set
+If we want the build to run fully in the background (submit and disconnect), set
 `WAIT_FOR_COMPLETION=0`.
 
 Recommended: build in Kubernetes (no local Docker builds)
 
-This is the recommended flow on Nautilus/NRP if you do not want to build locally.
+This is the recommended flow on Nautilus/NRP if we do not want to build locally.
 
-1. Create a registry secret in your namespace for base-image pulls and Skopeo publication
+1. Create a registry secret in our namespace for base-image pulls and Skopeo publication
 
 ```bash
 kubectl -n <namespace> create secret docker-registry gitlab-registry-push \
@@ -319,16 +319,16 @@ kubectl -n <namespace> create secret docker-registry gitlab-registry-push \
   --docker-email=<email>
 ```
 
-If you already have a `kubernetes.io/dockerconfigjson` secret (for example
-`gitlab-registry-push`), you can use that as `REGISTRY_SECRET_NAME`.
+If we already have a `kubernetes.io/dockerconfigjson` secret (for example
+`gitlab-registry-push`), we can use that as `REGISTRY_SECRET_NAME`.
 
-Use your GitLab username and a PAT as the `--docker-username` and `--docker-password` values.
+Use our GitLab username and a PAT as the `--docker-username` and `--docker-password` values.
 The build and publisher containers use that config to complete the GitLab JWT exchange at
 `https://gitlab.nrp-nautilus.io/jwt/auth` and then pull/push via `/v2/`. Keep the generated
 Secret untracked. The `.gitignore` file already excludes
 `splat/k8s/secrets/gitlab-registry-from-gitlab-credentials.secret.yaml`.
 
-If you prefer SSH-based GitLab clone access, create a secret with the private key under
+If we prefer SSH-based GitLab clone access, create a secret with the private key under
 `id_ed25519` and point `GIT_CLONE_SSH_SECRET_NAME` at it:
 
 ```bash
@@ -340,7 +340,7 @@ A secret with an `id_ed25519` data key can serve as `GIT_CLONE_SSH_SECRET_NAME`.
 then mounts the key into the Kaniko git-clone init container on port 30622. It uses the SSH
 clone URL directly.
 
-If your SSH key is not authorized for the GitLab repo, you can fall back to the existing
+If our SSH key is not authorized for the GitLab repo, we can fall back to the existing
 `gitlab-git-credentials` secret instead:
 
 ```bash
@@ -348,8 +348,8 @@ export GIT_CLONE_SECRET_NAME=gitlab-git-credentials
 ```
 
 When `GIT_CLONE_SECRET_NAME` is set, the helper converts the default SSH clone URL to HTTPS and
-uses the `username` and `password` keys from that secret. If you use a GitLab personal access
-token, put the token in `password` and set `username` to your GitLab username (or `oauth2`).
+uses the `username` and `password` keys from that secret. If we use a GitLab personal access
+token, put the token in `password` and set `username` to our GitLab username (or `oauth2`).
 
 To verify a GitLab personal access token directly, use:
 
@@ -379,7 +379,7 @@ uses the canonical `k8s/wait_job.sh` diagnostics with the relay four-hour timeou
 Note for the NRP GitLab registry: a GitLab project owns each registry path. A push to a project
 that does not exist yet can fail with `UNAUTHORIZED`, for example
 `gitlab-registry.nrp-nautilus.io/<user>/ihv/...`. Create the project in GitLab first. For an
-in-cluster build, set `GIT_CLONE_URL` to the SSH clone URL of a GitLab repo that your SSH key
+in-cluster build, set `GIT_CLONE_URL` to the SSH clone URL of a GitLab repo that our SSH key
 secret can reach. Kaniko then clones the build context from it.
 
 NRP GitLab registry auth uses a Bearer challenge at `https://gitlab.nrp-nautilus.io/jwt/auth`
@@ -393,7 +393,7 @@ helper
 `PYTHONPATH=mcp/src python3 -m k8s.dev.gitlab_registry_diagnose --project-path <group>/<repo> --registry-repo <group>/<repo>/<image> --tag <tag>`
 checks GitLab API v4 metadata first and then classifies the registry challenge.
 
-If you see a push log like `POST https://gitlab-registry.nrp-nautilus.io/v2/...`, that is the
+If we see a push log like `POST https://gitlab-registry.nrp-nautilus.io/v2/...`, that is the
 Docker Registry HTTP API endpoint used by skopeo and GitLab container registry pushes. It is
 not controlled by GitLab REST API versioning, so there is no `/api/v4` equivalent for the image
 push itself.
@@ -432,9 +432,9 @@ is an explicit development override, not the default release channel.
 The script now defaults to `BUILD_CONTEXT_SOURCE=auto`. That mode keeps repo clone as the
 primary path. It switches to S3 build-context mode when no clone secret is configured. To force
 S3 build-context mode, set `BUILD_CONTEXT_SOURCE=s3`, `S3_CONTEXT_BUCKET`, and `S3_CONTEXT_KEY`
-before you invoke the script.
+before we invoke the script.
 
-For large trainer rebuilds, you can also set `IMAGE_TAR_PVC_NAME=<pvc>`. It stores the rendered
+For large trainer rebuilds, we can also set `IMAGE_TAR_PVC_NAME=<pvc>`. It stores the rendered
 `/workspace/image.tar` on a PVC instead of the build pod `emptyDir`. The path stays the same
 for later publication and any relay-based recovery.
 
@@ -442,10 +442,10 @@ If `kubectl apply` times out while fetching OpenAPI validation, rerun with
 `KUBECTL_VALIDATE=false`.
 
 The script prints `export COLMAP_IMAGE=...`, `export TRAIN_BASE_IMAGE=...`, and
-`export TRAIN_IMAGE=...` you can paste into your scene env.
+`export TRAIN_IMAGE=...` we can paste into our scene env.
 
 The final push step can stall while the build pod already holds `/workspace/image.tar`. Relay
-that tarball into a fresh in-cluster push job instead of routing it through your laptop:
+that tarball into a fresh in-cluster push job instead of routing it through our laptop:
 
 ```bash
 export K8S_NAMESPACE=<namespace>
@@ -513,9 +513,9 @@ trainer Dockerfiles, `run_train.sh`, `pipeline_common.sh`, `nerfstudio_command_h
 
 Override COLMAP preset config without rebuilding the image
 
-If you want to tune `splat/configs/colmap.yaml` (e.g., thread counts) without rebuilding
-`colmap-runner`, you can mount it via a ConfigMap and set `COLMAP_CONFIG_PATH`. The
-`colmap-sfm` job template now expects this configmap by default.
+If we want to tune `splat/configs/colmap.yaml` (e.g., thread counts) without rebuilding
+`colmap-runner`, we can mount it via a ConfigMap and set `COLMAP_CONFIG_PATH`. The `colmap-sfm`
+job template now expects this configmap by default.
 
 ```bash
 kubectl -n <namespace> create configmap colmap-config-threads \
@@ -675,7 +675,7 @@ source ./splat/scripts/scene_env.sh
 ./splat/scripts/submit_scene.sh
 ```
 
-Option B: submit server-side runner Job (recommended if you want to disconnect)
+Option B: submit server-side runner Job (recommended if we want to disconnect)
 
 ```bash
 export SCENE_CONFIG_PATH=./configs/scenes/my-scene.yaml
@@ -717,7 +717,7 @@ The pipeline is split into two Kubernetes Jobs so COLMAP and GPU training can ru
 10. After training completes, the trainer uploads the final outputs and logs to S3, then exits
     so the Job can complete cleanly.
 
-If you already have COLMAP outputs on the PVC and only want to rerun training, set
+If we already have COLMAP outputs on the PVC and only want to rerun training, set
 `RUN_COLMAP=0` and `RUN_TRAIN=1` before submitting.
 
 ## Argo/Helm (future work)
@@ -738,16 +738,16 @@ overlay.
 
 ## H4 quickstart (S3-backed test dataset)
 
-This quickstart assumes your H4 images are already in Ceph S3:
+This quickstart assumes our H4 images are already in Ceph S3:
 
 - `s3://ihv-cenic/BLOCKS/H4/2026-1-7/images/`
 
-If you need to upload from your laptop anyway, see
+If we need to upload from our laptop anyway, see
 [Uploading local images to Ceph S3](#uploading-local-images-to-ceph-s3).
 
 ### Step 1: Run COLMAP → train on Nautilus (server-side)
 
-This uses the in-cluster endpoint stored in your `ihv-cenic/s3-credentials` Secret:
+This uses the in-cluster endpoint stored in our `ihv-cenic/s3-credentials` Secret:
 
 - `S3_ENDPOINT_URL=http://rook-ceph-rgw-nautiluss3.rook`
 
@@ -773,7 +773,7 @@ export TRAIN_IMAGE=${TRAIN_IMAGE:?set TRAIN_IMAGE}
 
 ### Standalone Nerfstudio quickstart (skip COLMAP, train directly from S3 inputs)
 
-Use this path when you want a single Nerfstudio preprocessing + `nerfacto` training Job in the
+Use this path when we want a single Nerfstudio preprocessing + `nerfacto` training Job in the
 official image without going through the checked-in COLMAP or scene-runner flows.
 
 The standalone submission helper:
@@ -822,7 +822,7 @@ Notes:
   `S3_SYNC_INCLUDE` if a dataset uses additional extensions.
 - For `NS_INPUT_KIND=video`, point `S3_PREFIX_IN` at either one `.mp4` object or a prefix that
   contains exactly one MP4.
-- Outputs land under the `S3_PREFIX_OUT` prefix you set. The job also uploads the processed
+- Outputs land under the `S3_PREFIX_OUT` prefix we set. The job also uploads the processed
   Nerfstudio dataset tree under `dataset/` and mirrors logs under its `logs/` child.
 - Follow progress with `kubectl -n ${K8S_NAMESPACE} logs -f job/<job-name> --all-containers`.
 - To inspect the live viewer during training, use
@@ -873,16 +873,16 @@ These templates are kept for manual runs and are **not** required for the main p
 
 - `splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml`
   - Purpose: start a long-lived Nerfstudio shell pod that stages the H4 image source prefix
-    from S3 into `/scratch/input/raw` and then sleeps so you can `kubectl exec` into it for
+    from S3 into `/scratch/input/raw` and then sleeps so we can `kubectl exec` into it for
     manual inspection.
   - Required placeholders: `__S3_SECRET_NAME__`, `__S3_BUCKET__`, `__S3_PREFIX_IN__`.
   - Optional placeholder: `__S3_SYNC_INCLUDE__` if the source uses extra suffixes.
   - Apply the pod manually, wait for it to become Ready, and then exec into the `nerfstudio`
-    container when you want an interactive shell.
+    container when we want an interactive shell.
 
-To run manually, copy the template, replace the placeholders with your values, and apply it
-with `kubectl`. The templates are intentionally explicit so you can use them without any
-submission scripts.
+To run manually, copy the template, replace the placeholders with our values, and apply it with
+`kubectl`. The templates are intentionally explicit so we can use them without any submission
+scripts.
 
 ### Working with S3 storage locally
 
@@ -1002,7 +1002,7 @@ PYTHONPATH=mcp/src python3 -m splat.scripts.extract_video_frames \
 **Automatic extraction in COLMAP job:**
 
 1. Upload videos to S3 under a `videos/` subdirectory (e.g., `BLOCKS/H4/2026-1-7/mini/videos/`)
-2. Set environment variables in your scene config:
+2. Set environment variables in our scene config:
 
 ```bash
 export EXTRACT_VIDEO_FRAMES=1
@@ -1024,7 +1024,7 @@ The scene runner job name is printed by `submit_scene.sh --server`. Check it lik
 ./k8s/check_job.sh <runner-job-name> ${K8S_NAMESPACE}
 ```
 
-If you want to check the sub-jobs directly:
+If we want to check the sub-jobs directly:
 
 ```bash
 ./k8s/check_job.sh colmap-sfm-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
@@ -1181,12 +1181,12 @@ This was fixed in `splat-trainer:20260319-trainfix2`.
 
 ## GPU compatibility smoke test
 
-This verifies that your chosen trainer image can see a GPU and that PyTorch CUDA is functional
+This verifies that our chosen trainer image can see a GPU and that PyTorch CUDA is functional
 on the node.
 
 Prereqs:
 
-- You have pushed your trainer image to a registry accessible from Nautilus.
+- We have pushed our trainer image to a registry accessible from Nautilus.
 
 Run:
 
@@ -1282,10 +1282,10 @@ For S3 uploads, the training container syncs the output directory to
 
 Validation (2026-01-21): H4 sample exports under `~/mnt/ihv-cenic/BLOCKS/H4/2026-1-7/splat/`
 include `exports/splat.ply` files with standard Nerfstudio PLY headers (`binary_little_endian`,
-`end_header`). No block-specific fixes were required based on header inspection. Open in your
+`end_header`). No block-specific fixes were required based on header inspection. Open in our
 preferred viewer (Meshlab/CloudCompare) to confirm full rendering.
 
-If you want uploads to run as a separate CPU Job (instead of inside the GPU training pod), set
+If we want uploads to run as a separate CPU Job (instead of inside the GPU training pod), set
 `SUBMIT_UPLOAD_JOB=1` when calling `./splat/scripts/submit_scene.sh`. This defaults the
 training job to `UPLOAD_S3=0` and runs `upload-<scene>-<run>` after training.
 
@@ -1308,7 +1308,7 @@ main stack until we revisit it.
 
 Node affinity (optional)
 
-You can optionally configure node affinity to schedule jobs on specific node types. This is
+We can optionally configure node affinity to schedule jobs on specific node types. This is
 useful for:
 
 - COLMAP jobs: targeting high-memory nodes or nodes with fast local storage
@@ -1339,7 +1339,7 @@ targeting specific hardware (GPU types, high-memory nodes).
 The scene submission path now performs a fast GPU preflight before launching COLMAP or training
 jobs. It checks `nvidia-smi` plus a CUDA runtime init call, and retries the preflight on a
 different node up to `GPU_PREFLIGHT_MAX_ATTEMPTS` times (default: `3`). Set
-`GPU_PREFLIGHT_ENABLED=0` to skip the check when you know the node pool is already compatible.
+`GPU_PREFLIGHT_ENABLED=0` to skip the check when we know the node pool is already compatible.
 `scripts/scene_gpu_preflight_manifest.sh` directly owns placement and Job YAML, including valid
 separation of multiple selectors, pull secrets, and retry affinity.
 `scripts/scene_gpu_preflight_execution.sh` owns Kubernetes diagnostics, combined status
@@ -1371,7 +1371,7 @@ from object storage) • Prefer fast local scratch when available (node-local ep
 persist)
 
 Training • Stage data on the PVC before training starts • Enable mixed precision if supported
-by your trainer • Save checkpoints periodically (configured via `SAVE_CHECKPOINT_INTERVAL` and
+by our trainer • Save checkpoints periodically (configured via `SAVE_CHECKPOINT_INTERVAL` and
 `MAX_NUM_CHECKPOINTS`) • Consider disabling checkpoint saving for very short training runs to
 save storage
 
@@ -1410,7 +1410,7 @@ COLMAP logs `Failed to read image file format`
 
 Training job stuck Pending (no GPU)
 
-- Confirm your Job requests a GPU (`nvidia.com/gpu: 1`) and your namespace can schedule GPUs.
+- Confirm our Job requests a GPU (`nvidia.com/gpu: 1`) and our namespace can schedule GPUs.
 - Use `TRAIN_NODE_SELECTOR` to target a specific GPU type if needed.
 
 Bad matches / poor reconstruction
@@ -1418,7 +1418,7 @@ Bad matches / poor reconstruction
 - For unordered photos, try `COLMAP_MATCHING=exhaustive`.
 - For video frames, prefer sequential matching and consider reducing frame rate (fewer
   near-duplicates).
-- Verify camera model and `single_camera` preset settings match your capture.
+- Verify camera model and `single_camera` preset settings match our capture.
 
 Slow S3 I/O
 
@@ -1436,9 +1436,9 @@ Image pull fails with `insufficient_scope` or `ImagePullBackOff`
 
 - Confirm `IMAGE_PULL_SECRET_NAME` points at a `kubernetes.io/dockerconfigjson` secret that can
   pull from the exact GitLab project path, not just authenticate to the registry host.
-- If you see `pull access denied` for `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/...`,
-  make sure the repo-specific `gitlab-registry-push` secret is installed in the namespace and
-  the project path exists.
+- If we see `pull access denied` for `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/...`, make
+  sure the repo-specific `gitlab-registry-push` secret is installed in the namespace and the
+  project path exists.
 - Successful host-level auth alone is not enough. The registry can still return
   `insufficient_scope` for a project-level permission mismatch.
 
@@ -1454,8 +1454,8 @@ kubectl logs job/train-3dgs-${SCENE_ID} -c train
 ```
 
 When the trainer fails, it now prints the failing phase and the tails of the recent logs from
-`/work/logs` (or `${WORK_DIR:-/work}/logs` if you override the working directory), so start
-with the `ns-process-data.log` and `train.log` files before reopening the pod.
+`/work/logs` (or `${WORK_DIR:-/work}/logs` if we override the working directory), so start with
+the `ns-process-data.log` and `train.log` files before reopening the pod.
 
 Inspect outputs by launching a short-lived debug job that mounts the PVC (avoid long-running
 sleep loops).

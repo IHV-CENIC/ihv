@@ -417,7 +417,7 @@ compares the recorded versions with Dragino's public releases and lists individu
 locations, and retained status evidence. These recorded versions are not a fresh device
 readback.
 
-The user confirmed on September 10 that the RAK seismic prototype is not deployed. It remains
+We confirmed on September 10 that the RAK seismic prototype is not deployed. It remains
 inactive pending deployment. Exclude it from active-fleet delivery, RF-loss and recovery
 completion criteria. It does not block tasks. Verify joining, telemetry, current credentials
 and persistent buffering before deployment.

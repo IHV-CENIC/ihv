@@ -546,7 +546,7 @@ yolo/scripts/check_cvat.sh
 ```
 
 `deploy_cvat.sh` reapplies the parked zero-replica manifest. Start SAM3 again after any CVAT
-deployment when you need an annotation session.
+deployment when we need an annotation session.
 
 ## Scale dense SAM3 video runs from CVAT
 
@@ -600,7 +600,7 @@ checkpoint is staged at `_cvat/models/yolo26m-seg-vineyard/`.
 2. Select **Start model** for a reviewed, approved vineyard checkpoint. Wait for **Ready**. The
    September 26 semantic trial is blocked because its predictions failed review.
 3. Open a CVAT task with the 11 labels. Select **Automatic annotation** and choose the ready
-   vineyard semantic model. Check the label mapping before you run it. Leave **Clean previous
+   vineyard semantic model. Check the label mapping before we run it. Leave **Clean previous
    annotations** off when the task already has reviewed shapes; the detector adds candidates
    and preserves those shapes.
 4. Open the annotation job and review the new masks. Return to **YOLO models** and select
@@ -624,7 +624,7 @@ made 421 `vehicle` masks. Nineteen cover more than 25% of a frame. The 12 traini
 only 3,401 labeled `cluster` pixels and no labeled `vehicle` pixels. Do not treat these masks
 as evidence of grape clusters or vehicles. CVAT enables **Start model** only for a semantic or
 instance checkpoint with `validation_status: reviewed_approved`. Correct the labels and
-validate each class on data from other blocks and dates before you approve a new checkpoint.
+validate each class on data from other blocks and dates before we approve a new checkpoint.
 
 On September 26, the full CVAT path passed on
 [task 19](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/19): the CVAT model page started the
@@ -723,7 +723,7 @@ kubectl -n ihv-cenic run cvat-yolo-check --restart=Never --rm -i \
   curl -fsS --max-time 15 http://cvat-serverless-gateway:8070/api/functions
 ```
 
-When review ends, scale only the detector you started back to zero. Check that no Pod remains
+When review ends, scale only the detector we started back to zero. Check that no Pod remains
 for that detector, then run the CVAT health check:
 
 ```bash
@@ -799,7 +799,7 @@ read-only at `/home/jovyan/ihv-notebooks`. They appear in the JupyterLab file br
 notebook into the writable home directory before editing. After a notebook update, rerun
 `notebooks/sync_profile_notebooks.sh`, rebuild the image, and respawn the YOLO server.
 
-Both shared mounts are read-only. Extract personal YOLO exports into your writable notebook
+Both shared mounts are read-only. Extract personal YOLO exports into our writable notebook
 home, then select their `data.yaml` in the current kernel. Follow the runnable
 [home export procedure](../notebooks/README.md#prepare-a-yolo-export). The default
 `/home/shared/cvat-data/yolo-dataset/data.yaml` remains an input path for prepared shared data.

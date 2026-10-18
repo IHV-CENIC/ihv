@@ -18,14 +18,11 @@ papers/
 reference/
 _private/
 output/
-tmp/*
-!tmp/README.md
-!tmp/tasks/
-!tmp/tasks/**/*.md
-# Preserve captured reports, media, and vendor data byte for byte.
-tmp/tasks/**/evidence/
-# Immutable before-state captures are evidence, not maintained task documents.
-tmp/tasks/**/baseline/
+# Local task records and evidence stay outside maintained formatting.
+tmp/
+# Preserve promoted captured reports byte for byte.
+tests/fixtures/operational_evidence/
+sensors/chirpstack/reconciliation/sensor-store-parity.json
 temp/
 .tmp/
 splat/_vendor/

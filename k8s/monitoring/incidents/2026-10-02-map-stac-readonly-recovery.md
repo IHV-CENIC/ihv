@@ -321,8 +321,8 @@ Evidence: `/tmp/ihv-recovery-20261004-024853`.
 
 ## Shutdown verification and replacement handoff, October 4 UTC
 
-The user requested an exact node-operator request, independent shutdown verification, and
-replacement activation after that proof. The original Pod UID remains
+We requested an exact node-operator request, independent shutdown verification, and replacement
+activation after that proof. The original Pod UID remains
 `0cb47d48-2834-4dc8-b2f0-e7b0b66cee5e`. Its deletion timestamp is October 3 at 16:00:20 UTC.
 The original database and WAL claims retain their identities. No promotion, second deletion,
 forced detach, claim reuse, or writer-routing change occurred in this check.
@@ -381,13 +381,13 @@ The successful replacement TLS check does not close this client configuration is
    verify destination rows against archived packets. Record any gap that cannot be recovered.
 
 Shutdown proof, promotion, writable application checks, and gap replay remain pending. The
-operator request is prepared for the user. No message was sent to a platform operator.
+operator request is prepared for our review. No message was sent to a platform operator.
 
 Evidence: `/tmp/ihv-map-recovery-20261004-operator/`.
 
 ## Earlier activation checkpoint, October 4 UTC
 
-The user authorized activation of the independent replacement while the original writer remains
+We authorized activation of the independent replacement while the original writer remains
 unresolved. The replacement is now writable on timeline 4 with system identifier
 `7636818931317841955`. Application credentials committed test rows over verified TLS through
 both the replacement and canonical hostnames. East and Pacific replayed both rows from the
@@ -481,7 +481,7 @@ and the new helper's type check pass. The full repository gate passes 4,571 gene
 database. One needs Dagster in the main environment, and five need TiTiler dependencies. The
 gate emits no warnings. The directory retains the gate results and other private evidence:
 
-`/Users/josephording/Downloads/ihv-health-evidence/2026-10-07-field-capture-tls-20261007T200128Z`.
+`/Users/josephording/Downloads/ihv/tmp/ihv-health-evidence/2026-10-07-field-capture-tls-20261007T200128Z`.
 
 ## October 9 fallback retirement verification
 

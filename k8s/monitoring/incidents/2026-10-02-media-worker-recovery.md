@@ -106,4 +106,4 @@ review axes pass. The media worker recovery task is complete.
 The original October 2 temporary evidence folder is no longer present. The earlier canary
 results remain historical claims in this record. Fresh production queries and the current image
 probe are retained separately at
-`/Users/josephording/Downloads/ihv-health-evidence/2026-10-07-media-worker-production-20261008T023618Z`.
+`/Users/josephording/Downloads/ihv/tmp/ihv-health-evidence/2026-10-07-media-worker-production-20261008T023618Z`.

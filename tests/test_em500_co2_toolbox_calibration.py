@@ -9,7 +9,9 @@ from sensors.chirpstack.milesight_reliability_policy import EM500_CO2_TARGETS
 from tests.chirpstack_reconciliation_test_support import assert_no_nested_keys
 
 
-REPORT_PATH = Path("tmp/tasks/sensors/chirpstack/evidence/em500-co2-toolbox-calibration.json")
+REPORT_PATH = Path(
+    "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em500-co2-toolbox-calibration.json"
+)
 
 
 def test_physical_calibration_evidence_covers_the_exact_co2_fleet() -> None:

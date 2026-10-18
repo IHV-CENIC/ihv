@@ -24,7 +24,7 @@ database.
         <https://docs.influxdata.com/influxdb/v2/api/authentication/#basic-authentication-scheme>
   - [x] ThingsBoard REST auth reference: <https://thingsboard.io/docs/reference/rest-api/>
   - [x] Confirmed that username/password login through `/api/auth/login` is enough for REST
-        inspection. Swagger does not mint the API key for you
+        inspection. Swagger does not mint the API key for us
 
 - [x] Review InfluxDB data schema and existing ThingsBoard dashboards to understand what
       metrics are currently being collected and visualized, and identify any gaps or areas for

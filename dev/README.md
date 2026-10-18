@@ -3,7 +3,7 @@
 Run these commands from the repository root. See
 [regression comparisons](regressions/README.md) for source, prose, exception, and BM25 checks.
 Keep generated reports and task notes in `tmp/`. Follow the
-[task document lifecycle](../tmp/README.md#task-documents) before adding a project guide.
+[task document lifecycle](TEMPORARY_FILES.md#task-documents) before adding a project guide.
 
 ## Developer Diagnostics
 

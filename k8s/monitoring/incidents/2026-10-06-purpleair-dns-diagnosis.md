@@ -73,7 +73,7 @@ records this work. Later successful Jobs establish recovery, not the earlier cau
 Private definitions, original failure, admission events, control logs, DNS results, and cleanup
 are in:
 
-`/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-purpleair-dns-20261006T172629Z/`.
+`/Users/josephording/Downloads/ihv/tmp/ihv-health-evidence/2026-10-06-purpleair-dns-20261006T172629Z/`.
 
 See the
 [structured results](../../../tmp/tasks/k8s/monitoring/evidence/2026-10-06-purpleair-dns-diagnosis.json).

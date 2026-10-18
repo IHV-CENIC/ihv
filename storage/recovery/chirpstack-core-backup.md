@@ -32,7 +32,7 @@ The October 10 qualification closes the independent key-copy requirement through
 `.env` and namespace Secret convention. The same identity decrypts ChirpStack and alert-audit
 backups. Natural core and service-state runs and natural use of the corrected local retention
 policy also pass. Natural backup failure and recovery alerts pass SMTP acceptance. The regional
-recovery task closes under the user's October 12 acceptance scope. West-outage drills, complete
+recovery task closes under our October 12 acceptance scope. West-outage drills, complete
 original-client continuity proof, and natural aged East/West pruning proof are not required.
 These omitted checks are not reported as passed. Existing captures, retention, alerts, recovery
 keys, and verification procedures remain in use. See the
@@ -74,7 +74,7 @@ temporary Pod on `usra-sti-01.uah.edu` in `us-east` mounted only that claim read
 hash matched the Mac receipt.
 
 The off-host isolated database then restored the East ciphertext without error. All 25 table
-counts and full-table digests matched the earlier restore from the Mac copy. I removed the Pod
+counts and full-table digests matched the earlier restore from the Mac copy. We removed the Pod
 and restore container. This is an East-origin restore. An actual West outage remains untested.
 The first natural hourly East Job after deployment passed at 11:30 UTC and checked both the
 archive and core backup files.

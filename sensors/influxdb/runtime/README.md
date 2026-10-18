@@ -418,11 +418,11 @@ Only the scoped node exclusion changed. This proves a new backup and readback, n
 application-data recovery. See the
 [October 2 recovery record](../../../k8s/monitoring/incidents/2026-10-02-west-service-recovery.md).
 
-Central schedules were suspended during user-reported maintenance. October 10 qualification
-verifies a full restore and all 87 captured-prefix comparison windows. The daily full-backup
-schedule is resumed after verified evidence capture and historical preservation. Historical
-full backups remain outside retention at `historical-full-preserved-20261010` on the Central
-claim. Keep that directory intact. See the
+Central schedules were suspended during reported maintenance. October 10 qualification verifies
+a full restore and all 87 captured-prefix comparison windows. The daily full-backup schedule is
+resumed after verified evidence capture and historical preservation. Historical full backups
+remain outside retention at `historical-full-preserved-20261010` on the Central claim. Keep
+that directory intact. See the
 [full-backup qualification record](../../../tmp/tasks/storage/influx-central-full-qualification-2026-10-10.md).
 
 The full-backup split was deployed on September 14 with tenant permissions. The West test
@@ -457,7 +457,7 @@ evidence remain intact. Suspension is not proof of Central recovery.
 
 ## TimescaleDB regional recovery acceptance
 
-The regional recovery task closes under the user's October 12 acceptance scope. West, East, and
+The regional recovery task closes under our October 12 acceptance scope. West, East, and
 Pacific copies qualify authenticated TLS, read-only rejection, replay, sampled parity, and
 bounded source retention. Three-region monitoring and all ten alert evaluations qualify.
 Isolated expired-history reseeding and regional handoff also pass. Production outage, reseed,

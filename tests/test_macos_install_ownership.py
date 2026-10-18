@@ -60,8 +60,6 @@ def test_macos_mode_installer_facades_stay_absent() -> None:
 
     for relative_path in (
         "storage/README.md",
-        "tmp/tasks/storage/local-s3-cephfs-cutover-runbook.md",
-        "tmp/tasks/storage/local-s3-cephfs-migration-plan.md",
         "storage/macos/com.ihv.s3-mount.plist.tpl",
         "storage/macos/com.ihv.s3-mountpoint.plist.tpl",
         "storage/macos/install.sh",

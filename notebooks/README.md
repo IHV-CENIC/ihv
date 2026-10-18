@@ -23,7 +23,7 @@ The standalone Nerfstudio notebook intentionally drives the checked-in Kubernete
 of building a separate notebook-only training path. That keeps notebook development aligned
 with `splat/scripts/submit_nerfstudio_job.sh`, `splat/scripts/run_nerfstudio_standalone.sh`,
 and the official `ghcr.io/nerfstudio-project/nerfstudio:1.1.5` runtime used by the cluster job.
-The notebook image also includes `git` and `kubectl`. You can therefore clone the repo inside
+The notebook image also includes `git` and `kubectl`. We can therefore clone the repo inside
 the notebook container and submit jobs from JupyterHub without extra image surgery.
 
 The `notebooks/gen_nerfstudio_notebook.py` helper regenerates the current tracked notebook and
@@ -46,7 +46,7 @@ kubeconfig.
 
 Apply [k8s/rbac/nerfstudio-notebook-access.yaml](../k8s/rbac/nerfstudio-notebook-access.yaml)
 before spawning the profile. It grants the notebook the ConfigMap, Job, pod-log, and Secret
-access it needs. It adds the narrow `default/s3-credentials` read path when you point
+access it needs. It adds the narrow `default/s3-credentials` read path when we point
 `SECRET_SOURCE_NAMESPACE` at `default`. The submit helper checks those permissions up front. It
 stops with a clear message when the notebook server is still running under the default profile.
 In that case, stop the current server, respawn the Nerfstudio profile, and retry after the new
@@ -73,14 +73,14 @@ kubectl -n ihv-cenic create secret generic cilogon-oauth \
 unset CILOGON_CLIENT_SECRET
 ```
 
-1. Open <https://ihv-cenic.nrp-nautilus.io/> in your browser.
+1. Open <https://ihv-cenic.nrp-nautilus.io/> in our browser.
 1. Click the CILogon sign-in button.
-1. Choose your institution from the configured identity providers: Sonoma State University,
+1. Choose our institution from the configured identity providers: Sonoma State University,
    University of California, San Diego, or University of California, Riverside.
-1. Complete your campus login flow with an identity that resolves to a `sonoma.edu`,
-   `ucsd.edu`, or `ucr.edu` email address.
-1. After authentication, JupyterHub sends you to JupyterLab by default.
-1. Select the notebook image/profile you want if the spawner presents profile choices.
+1. Complete our campus login flow with an identity that resolves to a `sonoma.edu`, `ucsd.edu`,
+   or `ucr.edu` email address.
+1. After authentication, JupyterHub sends us to JupyterLab by default.
+1. Select the notebook image/profile we want if the spawner presents profile choices.
 
 The current hub exposes these notebook profiles from [config.yaml](config.yaml). The Server
 Options page groups the IHV-maintained images separately from the default NRP images:
@@ -111,9 +111,9 @@ NRP default containers:
 - B-Data R qgisprocess
 
 The Sensor Data profile includes the public sensor export notebook, its shared modules, and all
-export dependencies. It uses a CPU image and copies `sensor-data-export.ipynb` into the user's
+export dependencies. It uses a CPU image and copies `sensor-data-export.ipynb` into our
 persistent home on every launch. This file always contains the current release. Save custom
-notebook edits under another filename if you want to retain them across launches. Existing
+notebook edits under another filename if we want to retain them across launches. Existing
 exports are preserved. Open the notebook in JupyterLab and run its cells. Startup repairs
 checkpoint access through a writable copy, retaining the original directory as a timestamped
 backup. It also repairs unwritable files inside writable directories. Accessible checkpoints
@@ -179,7 +179,7 @@ acceptance results.
 The image mounts the four maintained YOLO notebooks and their shared semantic-dataset validator
 read-only at `/home/jovyan/ihv-notebooks`. They appear in the JupyterLab file browser
 immediately after a YOLO server starts. The image build synchronizes their repository sources
-through the `yolo-profile-notebooks` ConfigMap. Copy one into your home directory before making
+through the `yolo-profile-notebooks` ConfigMap. Copy one into our home directory before making
 personal edits.
 
 The tracked workflow notebook is
@@ -199,8 +199,8 @@ For vineyard scene parsing, use
 [yolo26_vineyard_semantic_workflow.ipynb](yolo26_vineyard_semantic_workflow.ipynb). It fixes
 the semantic class IDs to background, canopy, ground/soil, sky/road, and trellis-row. It
 validates lossless PNG/TIFF masks and block/date-disjoint review groups. It keeps training and
-prediction disabled until you set their explicit environment flags. Its semantic predictions
-are candidate regions for manual instance review, never direct per-vine or per-cluster labels.
+prediction disabled until we set their explicit environment flags. Its semantic predictions are
+candidate regions for manual instance review, never direct per-vine or per-cluster labels.
 
 The SAM3 profile uses the immutable `sam3-jupyterhub` digest recorded in
 [config.yaml](config.yaml), built from
@@ -213,12 +213,12 @@ access.
 
 The tracked workflow notebook is
 [sam3_training_inference_workflow.ipynb](sam3_training_inference_workflow.ipynb). Spawn the
-SAM3 profile before you open it. The kernel then has the Hugging Face AutoModel/AutoProcessor
+SAM3 profile before we open it. The kernel then has the Hugging Face AutoModel/AutoProcessor
 path, the mounted data roots, and `HF_TOKEN_FILE`.
 
 Build and publish the rolling release tag of the wrapper image with the checked-in Kaniko Job.
 Then resolve that tag to a digest. Update [config.yaml](config.yaml) plus the matching check
-Pod before you enable the profile in production. Use the same path to recover from a
+Pod before we enable the profile in production. Use the same path to recover from a
 registry-side blob corruption. That corruption shows as the `unexpected commit digest` or
 `ImagePullBackOff` error when K8s nodes cannot pull a partially-pushed layer.
 
@@ -292,12 +292,12 @@ kubectl -n ihv-cenic wait pod/sam3-jh-env-check \
 kubectl -n ihv-cenic logs pod/sam3-jh-env-check
 ```
 
-If you want to validate the published image before restarting a notebook server, apply
+If we want to validate the published image before restarting a notebook server, apply
 `notebooks/k8s/check-nerfstudio-jupyterhub-env.pod.yaml`. The Pod prints the key Jupyter
 package versions. It confirms `jupyterhub-singleuser` is present on `PATH`. It checks that the
 `jupyterhub.singleuser` module imports successfully in the built image.
 
-If login fails, first make sure you selected the right institution in CILogon. The hub is not
+If login fails, first make sure we selected the right institution in CILogon. The hub is not
 open to arbitrary IdPs. It currently admits only the Sonoma, UCSD, and UC Riverside EntityIDs.
 The CILogonOAuthenticator `idps` setting in [config.yaml](config.yaml) configures them. The
 accompanying `Authenticator.any_allow_config` acknowledgement tells JupyterHub that this
@@ -372,7 +372,7 @@ acceptance remain open in the
 1. Export a dataset in the
    [CVAT Ultralytics YOLO format](https://docs.cvat.ai/docs/dataset_management/formats/format-yolo-ultralytics/).
    Include the images. Choose detection or segmentation to match the model task.
-2. Upload the ZIP archive to your JupyterLab home as `cvat-yolo-export.zip`.
+2. Upload the ZIP archive to our JupyterLab home as `cvat-yolo-export.zip`.
 3. Run the first notebook configuration cell.
 4. Run this cell before **Locate a YOLO Dataset**:
 
@@ -411,7 +411,7 @@ CVAT exports use image lists. The
 [pinned Ultralytics reader](https://github.com/ultralytics/ultralytics/blob/v8.4.121/ultralytics/data/base.py#L169-L173)
 leaves plain relative entries dependent on the working directory.
 
-The cell does not depend on a terminal export reaching an existing kernel. Run it again if you
+The cell does not depend on a terminal export reaching an existing kernel. Run it again if we
 rerun the configuration cell. Check the image paths and training and validation subsets before
 training.
 
@@ -420,7 +420,7 @@ not extract new files under `/home/shared/cvat-data`.
 
 ## Python dependencies
 
-Install the notebook packages into your active environment before opening the notebook:
+Install the notebook packages into our active environment before opening the notebook:
 
 ```bash
 pip install boto3 python-dotenv pandas
@@ -434,7 +434,7 @@ To use the repository virtual environment instead, run:
 
 ## Local notebook environment
 
-Create or update `notebooks/.env.notebook` with your S3 settings:
+Create or update `notebooks/.env.notebook` with our S3 settings:
 
 ```env
 S3_BUCKET=ihv-cenic
@@ -465,10 +465,10 @@ These terms show up repeatedly in the notebook and in the shell examples.
   `IHV/SORTED/BLOCKS/H4/2026-1-7/mini/image_0001.jpg`.
 - `prefix`: the leading part of a key used for browsing or narrowing a search, such as
   `IHV/SORTED/BLOCKS/H4/`.
-- `local path`: a normal filesystem path on your laptop, notebook pod, or mounted CephFS
-  volume, such as `./tmp/s3_downloads/file.jpg` or `/workspace/exports/file.jpg`.
+- `local path`: a normal filesystem path on our laptop, notebook pod, or mounted CephFS volume,
+  such as `./tmp/s3_downloads/file.jpg` or `/workspace/exports/file.jpg`.
 - `PVC`: a PersistentVolumeClaim. This is the Kubernetes object that asks the cluster for
-  storage you can mount into pods.
+  storage we can mount into pods.
 - `pod`: the basic runnable unit in Kubernetes. A notebook server or helper transfer container
   both run inside pods.
 - `CephFS`: the shared filesystem backing the persistent notebook storage workflow here. It
@@ -498,7 +498,7 @@ kubectl get pvc ihv-notebook-cephfs -n ihv-cenic -o wide
 ```
 
 Edit `storageClassName`, `storage`, or `namespace` in `storage/k8s/notebook-cephfs-pvc.yaml`
-first if your cluster differs.
+first if our cluster differs.
 
 1. Start the transfer pod that exposes the PVC at `/pvc`.
 
@@ -517,7 +517,7 @@ kubectl exec -it -n ihv-cenic ihv-notebook-cephfs-transfer -- sh -lc 'df -h /pvc
 
 1. Move data between S3 and the PVC through the transfer pod.
 
-Load your S3 settings into the shell that will run `aws`:
+Load our S3 settings into the shell that will run `aws`:
 
 ```bash
 set -a
@@ -561,7 +561,7 @@ kubectl exec -i -n ihv-cenic ihv-notebook-cephfs-transfer -- \
     sh -lc 'mkdir -p /pvc/notebook_scratch_backup && tar -C /pvc/notebook_scratch_backup -xf -'
 ```
 
-If the notebook runtime cannot talk to the cluster directly, copy through your local machine:
+If the notebook runtime cannot talk to the cluster directly, copy through our local machine:
 
 ```bash
 kubectl cp ihv-cenic/<notebook-pod-name>:/tmp/s3_downloads/. ./tmp/notebook_scratch_export/
@@ -579,9 +579,9 @@ kubectl delete pod ihv-notebook-cephfs-transfer -n ihv-cenic
 ## Loading the environment in a notebook
 
 This section is for people new to notebooks. It bridges a one-time shell setup and the Python
-cells you run interactively in Jupyter.
+cells we run interactively in Jupyter.
 
-- A notebook kernel is just a live Python process. When you run a code cell, it executes inside
+- A notebook kernel is just a live Python process. When we run a code cell, it executes inside
   that process and can reuse variables created by earlier cells.
 - `notebooks/.env.notebook` is a plain text file holding credentials and connection settings.
   Loading it means later Python cells can read values like `S3_BUCKET` and `S3_ENDPOINT_URL`
@@ -641,7 +641,7 @@ S3 object storage is not a normal mounted filesystem by default.
 - A key such as `IHV/SORTED/BLOCKS/H4/.../image.jpg` is the full path-like name of one object
   inside the bucket.
 - Notebook code usually does two things in sequence. It first lists keys that match some
-  prefix. It then downloads only the specific files you want to process locally.
+  prefix. It then downloads only the specific files we want to process locally.
 
 A typical bucket listing flow from the notebook looks like this:
 
@@ -663,9 +663,9 @@ for folder in matches:
 
 The early notebook cells expand this into a guided sequence:
 
-1. Confirm your credentials and endpoint work.
+1. Confirm our credentials and endpoint work.
 2. Inspect whether the bucket has any objects at all.
-3. List top-level prefixes so you can see the rough data layout.
+3. List top-level prefixes so we can see the rough data layout.
 4. Choose one prefix and recursively collect concrete object keys.
 5. Build filtered views over those keys before downloading anything.
 
@@ -675,7 +675,7 @@ These are the main patterns beginners usually need to understand before modifyin
 
 1. List remote objects in the bucket.
 
-- Use `list_objects_v2` when you want to discover what is available remotely.
+- Use `list_objects_v2` when we want to discover what is available remotely.
 - `Prefix=` narrows the search to one logical subtree.
 - `Delimiter="/"` asks S3 to group results into folder-like prefixes for browsing.
 
@@ -688,7 +688,7 @@ These are the main patterns beginners usually need to understand before modifyin
 
 1. Download a set of objects while preserving the bucket path locally.
 
-- Building the destination as `local_root / key` keeps the S3 path structure under your local
+- Building the destination as `local_root / key` keeps the S3 path structure under our local
   staging directory.
 - That layout makes the source of each file clear. It also makes it easier to copy trees onto
   CephFS later without a new directory layout.

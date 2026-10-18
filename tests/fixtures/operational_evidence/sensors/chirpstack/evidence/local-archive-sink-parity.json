@@ -1,0 +1,94 @@
+{
+  "credentials_in_report": false,
+  "cutover": {
+    "cutover_id": "aba7543a-1c01-47cc-892e-eaabe1c55741",
+    "direct_integrations_backed_up": 33,
+    "direct_integrations_remaining": 0,
+    "replay_enabled": true,
+    "verified_delivery_rows": 1005
+  },
+  "frozen_audit": {
+    "influx_primary": {
+      "decoded_payload_conflicts": 0,
+      "duplicate_packet_identities": 0,
+      "missing_packet_identities": 0
+    },
+    "influx_standby": {
+      "decoded_payload_conflicts": 0,
+      "duplicate_packet_identities": 0,
+      "missing_packet_identities": 0
+    },
+    "local_archive_devices": 25,
+    "local_archive_events": 335,
+    "postgres_http": {
+      "decoded_payload_conflicts": 0,
+      "exact_deduplication_id_matches": 335,
+      "missing_packet_identities": 0
+    },
+    "thingsboard": {
+      "decoded_payload_conflicts": 0,
+      "duplicate_packet_identities": 0,
+      "missing_packet_identities": 0
+    },
+    "verified_through": "2026-08-21T06:04:45.742949Z"
+  },
+  "identity_policy": {
+    "influxdb": "DevEUI plus frame counter within five seconds; decoded fields at the matched timestamp",
+    "postgres_http": "exact ChirpStack deduplication UUID, nanosecond timestamp, metadata, and decoded object",
+    "thingsboard": "DevEUI attribute plus frame counter within five seconds; decoded fields at the matched timestamp"
+  },
+  "intentional_representation_boundaries": [
+    "ThingsBoard withholds the Dragino 327.6 C unavailable sentinel and stores externalTemperatureSensorAvailable=false",
+    "InfluxDB line protocol normalizes CR and LF whitespace in raw data_sum strings",
+    "DevEUI a8404117585fd05d is intentionally named SDI-12-LS-US915-6 in ChirpStack and Apogee SU-221 UV in ThingsBoard"
+  ],
+  "post_cutover_live_proof": {
+    "decoded_object": {
+      "DATALOG": "[10.12,28.75,1.4,2026-08-21 06:10:52],",
+      "Node_type": "SE01-LB",
+      "PNACKMD": "True"
+    },
+    "deduplication_id": "3d7f6368-6563-47c8-8155-6ace46c48f38",
+    "dev_eui": "a8404101e35dd92b",
+    "device_name": "SE01-LS-3",
+    "event_time_ns": 1787292574080092387,
+    "external_postgres_exact_match": true,
+    "f_cnt": 39529,
+    "f_port": 3,
+    "influx_primary_exact_nanosecond_match": true,
+    "influx_standby_exact_nanosecond_match": true,
+    "thingsboard_exact_millisecond_match": true
+  },
+  "post_cutover_fleet_proof": {
+    "active_devices": 25,
+    "archive_events": 143,
+    "delivery_rows": 429,
+    "last_device_to_report": {
+      "deduplication_id": "7104501e-63f6-459c-b92d-a7842f40cf83",
+      "device_name": "SenseCAP-S2103-CO2-1",
+      "event_time_ns": 1787293858462855884,
+      "f_cnt": 2100,
+      "f_port": 2,
+      "sink_http_status": {
+        "influxdb": 204,
+        "postgres_http": 204,
+        "thingsboard": 200
+      }
+    },
+    "non_delivered_rows": 0,
+    "verified_through": "2026-08-21T06:32:40.562476Z",
+    "verified_through_event_time_ns": 1787293960562476084
+  },
+  "recorded_at": "2026-08-21T06:32:40Z",
+  "repairs": {
+    "influx_pilot_duplicates_removed_per_replica": 1,
+    "missing_radio_metadata_retry": {
+      "deduplication_id": "710dfb8a-5e77-4a3c-bbf6-fae20592a50b",
+      "final_sink_status": "delivered",
+      "policy": "omit unavailable RSSI, SNR, or frequency metadata without dropping decoded payload"
+    },
+    "postgres_exact_events_replayed": 6,
+    "thingsboard_pilot_duplicate_values_removed": 10
+  },
+  "schema_version": 1
+}

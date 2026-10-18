@@ -8,9 +8,9 @@ includes that cache. Sample the range at one-minute intervals for the sizing tab
 sampled peaks, not guarantees about future demand. Pod replacements divide each service history
 into shorter series.
 
-Apply the user thresholds: CPU and RAM use above 20%, and GPU use above 40%. The user exempts
-allocations at or below 1 CPU and 2 GB RAM. These are minimum use thresholds. A larger
-allocation lowers the use fraction for the same work.
+Apply our thresholds: CPU and RAM use above 20%, and GPU use above 40%. We exempt allocations
+at or below 1 CPU and 2 GB RAM. These are minimum use thresholds. A larger allocation lowers
+the use fraction for the same work.
 
 ## Changes
 

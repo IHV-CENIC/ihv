@@ -728,14 +728,14 @@ service accounts for automation or scripted inspection.
 
 ### ThingsBoard
 
-You need:
+We need:
 
 - the base URL for the ThingsBoard tenant
 - a tenant or customer login with dashboard view or edit rights
-- permission to export and import dashboards if you will modify JSON definitions
+- permission to export and import dashboards if we will modify JSON definitions
 - access to device, asset, and entity aliases used by the live dashboards
 
-If you want a local handoff file, copy
+If we want a local handoff file, copy
 `sensors/dashboard/thingsboard-credentials.secret.yaml.example` to
 `sensors/thingsboard-credentials.secret.yaml`, fill in the live values, and keep the populated
 `.secret.yaml` file out of git.
@@ -747,17 +747,17 @@ ThingsBoard supports two practical auth paths for this repo:
 - username/password login through `POST /api/auth/login`, which returns JWT access and refresh
   tokens for `X-Authorization: Bearer ...`
 
-Swagger UI does not generate that API key for you. It either reuses your current logged-in UI
-session or lets you supply an existing auth value. For this repo, username/password is enough
-to bootstrap a JWT for read-only inspection, so an API key is optional unless you want a
-long-lived automation credential.
+Swagger UI does not generate that API key for us. It either reuses our current logged-in UI
+session or lets us supply an existing auth value. For this repo, username/password is enough to
+bootstrap a JWT for read-only inspection, so an API key is optional unless we want a long-lived
+automation credential.
 
 For the current dashboard review pass, the minimum useful ThingsBoard fields are:
 
 - `url`
 - either `auth.api_key` or `auth.username` plus `auth.password`
 - whether the account can export dashboards
-- the dashboard IDs or names you want compared against the checked-in JSON exports
+- the dashboard IDs or names we want compared against the checked-in JSON exports
 
 Recommended workflow:
 
@@ -769,20 +769,20 @@ Recommended workflow:
 
 ### InfluxDB
 
-You need:
+We need:
 
 - the base URL for the InfluxDB OSS v2 instance
 - the organization name or ID
 - the bucket name or ID that backs the dashboard queries
 - a read token for schema and query inspection
-- a write-capable token only if you will create checks, tasks, or dashboards in InfluxDB
+- a write-capable token only if we will create checks, tasks, or dashboards in InfluxDB
 
-If you want a local handoff file, copy
+If we want a local handoff file, copy
 `sensors/dashboard/influxdb-credentials.secret.yaml.example` to
 `sensors/influxdb-credentials.secret.yaml`, fill in the live values, and keep the populated
 `.secret.yaml` file out of git.
 
-If you only have a username and password, the shared request context can try
+If we only have a username and password, the shared request context can try
 `POST /api/v2/signin` with HTTP Basic auth. Prefer the dedicated bucket-read token below for
 this deployment. Restored InfluxDB organizations can invalidate an older password or session.
 
@@ -832,12 +832,12 @@ For the current dashboard review pass, the minimum useful fields are:
 - at least one dashboard bucket name
 - a read token
 
-Helpful extras if you have them:
+Helpful extras if we have them:
 
 - bucket IDs
 - measurement names used by the exported dashboards
 - retention policy notes
-- a write token if you expect dashboard or task changes
+- a write token if we expect dashboard or task changes
 
 ## Safe Usage Examples
 
@@ -859,7 +859,7 @@ curl --request POST "$INFLUX_URL/api/v2/query?org=$INFLUX_ORG" \
   --data 'from(bucket: "'"$INFLUX_BUCKET"'" ) |> range(start: -7d) |> limit(n: 10)'
 ```
 
-For ThingsBoard, sign in through the live UI, confirm you can open the dashboard, and export a
+For ThingsBoard, sign in through the live UI, confirm we can open the dashboard, and export a
 fresh JSON snapshot before changing widgets, datasources, or aliases.
 
 To skip Swagger for the first hop, use `thingsboard_auth.py`. It reads
@@ -869,7 +869,7 @@ uses that session to confirm the current user through `/api/auth/user`. It norma
 tenant/customer IDs through `thingsboard_entities.py`. It delegates dashboard reads to
 `thingsboard_dashboards.py`.
 
-If you are using the REST API directly, prefer an API key header:
+If we are using the REST API directly, prefer an API key header:
 
 ```bash
 export TB_URL='https://thingsboard.example.invalid'
@@ -879,7 +879,7 @@ curl --request GET "$TB_URL/api/auth/user" \
   --header "X-Authorization: ApiKey $TB_API_KEY"
 ```
 
-If you only have username/password, exchange them for a JWT first:
+If we only have username/password, exchange them for a JWT first:
 
 ```bash
 export TB_URL='https://thingsboard.example.invalid'
@@ -895,7 +895,7 @@ Then take the returned `token` value and use it as:
 X-Authorization: Bearer YOUR_JWT_TOKEN
 ```
 
-If you open Swagger UI after logging into the normal ThingsBoard web UI, it can also reuse that
+If we open Swagger UI after logging into the normal ThingsBoard web UI, it can also reuse that
 browser session automatically.
 
 ## Current Dashboard Baselines

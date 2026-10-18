@@ -86,7 +86,7 @@ connection to its primary. Streaming and catch-up remain unqualified.
 Private definitions, logs, events, action journals, scripts, backup receipts, and preservation
 checks are in:
 
-`/Users/josephording/Downloads/ihv-health-evidence/2026-10-05-tenant-cleanup-20261005T182407Z/`.
+`/Users/josephording/Downloads/ihv/tmp/ihv-health-evidence/2026-10-05-tenant-cleanup-20261005T182407Z/`.
 
 Focused registry and backup validation passed 44 tests. The aggregate lint, build, and test
 gate passed. Prose, Markdown, registry generation, and preservation checks also passed.

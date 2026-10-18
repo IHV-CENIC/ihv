@@ -1,0 +1,215 @@
+{
+  "description": "Byte-identical historical snapshots promoted from local task evidence. These records do not establish current cluster state.",
+  "snapshots": [
+    {
+      "source": "tmp/tasks/security/evidence/local-runtime-audit.json",
+      "destination": "tests/fixtures/operational_evidence/security/evidence/local-runtime-audit.json",
+      "bytes": 3468,
+      "sha256": "d9749b307a5f6c9ee16443918f69735679787291419c2166db0f1d3c56170fe0"
+    },
+    {
+      "source": "tmp/tasks/security/evidence/public-write-access-audit.json",
+      "destination": "tests/fixtures/operational_evidence/security/evidence/public-write-access-audit.json",
+      "bytes": 2826,
+      "sha256": "e79e81840b41d5abf2db09363ea7e5e476694d66463c37ef177e7aae8062b725"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/chirpstack-upgrade.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/chirpstack-upgrade.json",
+      "bytes": 2203,
+      "sha256": "bf6304947a799a1b90a92c83589cb62907f03e5eeed7482d21743ead0da7b149"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/dragino-codec-safety-before.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/dragino-codec-safety-before.json",
+      "bytes": 20288,
+      "sha256": "c543ff716e8e8eee34eb3943367574e4b7e47beb7dbcefc72601e62ce85fb607"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/em300-di-audit.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em300-di-audit.json",
+      "bytes": 4441,
+      "sha256": "d8690d9e40e34cbbf83b3b8e877c1c63946db2e6257bb13a141eccde30778b97"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/em300-di-profile-before.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em300-di-profile-before.json",
+      "bytes": 8647,
+      "sha256": "a07f158b597a47ebae14ff99c61ffc095c89f1fd7aae6b8c84430e9d367494c8"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/em300-di-profile-rollout.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em300-di-profile-rollout.json",
+      "bytes": 1862,
+      "sha256": "6f3d1622eb73b0df85c898a93cb78f5fd7389e0bc1ff0d144df9fc7d54ec791f"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-1-history-proof.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em500-co2-1-history-proof.json",
+      "bytes": 1497,
+      "sha256": "d63fffe89610ffba6e11f79a7429dd4dad5baaf0e632573a7ba21aaf980e40c2"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-extension-apply.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em500-co2-dr2-extension-apply.json",
+      "bytes": 1721,
+      "sha256": "6176feff0d6d5c41b7fcc498c580ffc9d30ff4350bb2c57f8b1f119d0f79140d"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-extension-rf-audit.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em500-co2-dr2-extension-rf-audit.json",
+      "bytes": 50927,
+      "sha256": "611b14d40d7a40670d1f460c6ea27b02d8f43039e650c8f243f051a44adf459d"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-extension-runtime.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em500-co2-dr2-extension-runtime.json",
+      "bytes": 3234,
+      "sha256": "1c6f58d35de83da07e2022dae00192ae67f8a711ca87c7d11ce9f713dc9f9e16"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-profile-reconciliation.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em500-co2-dr2-profile-reconciliation.json",
+      "bytes": 1713,
+      "sha256": "1939dc2e700247e7b15b92b79caa4cf39669a6369d602982595e4699e7f711e6"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-history-integrity.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em500-co2-history-integrity.json",
+      "bytes": 9259,
+      "sha256": "81787c5685fc1b04bb32d73a541e805742d4fb02f0256b9a8e96e613965ea048"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-local-history-verification.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em500-co2-local-history-verification.json",
+      "bytes": 22419,
+      "sha256": "768858eeb00bb81ac4e9db4ab0092e434b16a42aebcd4d1474ed4f9d7dfa1790"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-rf-pilot-audit.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em500-co2-rf-pilot-audit.json",
+      "bytes": 146887,
+      "sha256": "35605969da3a9d7c400d0312df36513e59e9996084ff6b47acf29ccbffe82182"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-status-readback.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em500-co2-status-readback.json",
+      "bytes": 13938,
+      "sha256": "21668a43a2be8c943e738da412ed27aa978db6d29de0b1db2fc70c42881d8b8d"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-toolbox-calibration.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em500-co2-toolbox-calibration.json",
+      "bytes": 6080,
+      "sha256": "e69e114584cb49e4dd966b2881b6bb2f53fecab07b3d3ecd644511aece696fd1"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/em500-pp-profile-before.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em500-pp-profile-before.json",
+      "bytes": 3136,
+      "sha256": "11e56a4ec20de17d821f459e4bf753c3bff4e92fe3e47f6b40d851c0e794c7ee"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/em500-pp-profile-rollout.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em500-pp-profile-rollout.json",
+      "bytes": 1847,
+      "sha256": "ad916765cf01b818785aa81ba9bcc849af3f5cdcab5d15b8be26e52758ddd4d2"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/em500-pp-runtime-audit.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em500-pp-runtime-audit.json",
+      "bytes": 3308,
+      "sha256": "202fb3d1cfebae35b6157441a9a70366643a89c1952217a188f426bdbf0771ba"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/influxdb-token-creation-attempt.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/influxdb-token-creation-attempt.json",
+      "bytes": 640,
+      "sha256": "f17358f0791bdcca22bbfeda810083de5b7d2736e2bdd2e631d86954febb2c58"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/local-archive-rollout.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/local-archive-rollout.json",
+      "bytes": 2211,
+      "sha256": "25aa1c2ba2c002d33b24ca63680aac6f50ca8e7392f9d8452e70fc33405aa70e"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/local-archive-sink-parity.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/local-archive-sink-parity.json",
+      "bytes": 3408,
+      "sha256": "03f7359aaf1c24a16759ef92e376a319ae8fac448ddf23ec803d06f267a53379"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/lorawan-fleet-rf-audit.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/lorawan-fleet-rf-audit.json",
+      "bytes": 20757,
+      "sha256": "f33154a976ec9ab5ea2c2c577563cd7a88974679fec016464ab36cc527e82203"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/milesight-fleet-history-proof.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/milesight-fleet-history-proof.json",
+      "bytes": 20883,
+      "sha256": "e13ff76d48222c5d9565f26edf15877293ac691ddedcd4c3c1fd0b153643fac1"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/milesight-reliability-rollout.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/milesight-reliability-rollout.json",
+      "bytes": 31325,
+      "sha256": "739aaa7509606e86fb409e5733e230b832bb57834bb4cc76f51faf3d31387f37"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/sensor-delivery-audit.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/sensor-delivery-audit.json",
+      "bytes": 13122,
+      "sha256": "94f1615e07eaa06d2bb2f663f8753a697c4fc98a6fd38a27497d8500bf45187d"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/sensor-store-parity.json",
+      "destination": "sensors/chirpstack/reconciliation/sensor-store-parity.json",
+      "bytes": 29071,
+      "sha256": "20c7b0f0ceb432dbd6b93ac23536dcd3829046f602b841f2a8ebf378f791e11a"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/sensor-store-payload-mismatch-classification.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/sensor-store-payload-mismatch-classification.json",
+      "bytes": 20243,
+      "sha256": "01d8afea2bc72049ab9359dbd956c40572828df9fea6cc2c75cec69d9e6f6d97"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/sensor-store-uv-a-postgres-repair-apply.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/sensor-store-uv-a-postgres-repair-apply.json",
+      "bytes": 3003,
+      "sha256": "e0a721065b9e5a07e7f1871235b9080a77858ffad6ce64008902720c2c252ea3"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/sensor-store-uv-a-postgres-repair-plan.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/sensor-store-uv-a-postgres-repair-plan.json",
+      "bytes": 2555,
+      "sha256": "f5eff875efa9074a6eaf2691dc5c9ea1f52d6bcfa398d4f6394f03c947bc7fa4"
+    },
+    {
+      "source": "tmp/tasks/sensors/chirpstack/evidence/sensor-store-uv-a-postgres-repair-verification.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/sensor-store-uv-a-postgres-repair-verification.json",
+      "bytes": 1719,
+      "sha256": "73c48b57b78060ed996b107c75247206e2dadcd3a23195f5379fff3566cc16c0"
+    },
+    {
+      "source": "tmp/tasks/sensors/influxdb/evidence/operator-read-token-rollout.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/influxdb/evidence/operator-read-token-rollout.json",
+      "bytes": 582,
+      "sha256": "ec295546f78b8f178781d3da248738ceecd9b08ab1ec6de7e8db1a3194167bc0"
+    },
+    {
+      "source": "tmp/tasks/sensors/thingsboard/evidence/thingsboard-public-transport-audit.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/thingsboard/evidence/thingsboard-public-transport-audit.json",
+      "bytes": 3899,
+      "sha256": "fbfb24a7e0724097be983b19afd8b6ac27f92eaf644cd1531dd231ffe2fae17b"
+    },
+    {
+      "source": "tmp/tasks/sensors/thingsboard/evidence/thingsboard-upgrade-readiness.json",
+      "destination": "tests/fixtures/operational_evidence/sensors/thingsboard/evidence/thingsboard-upgrade-readiness.json",
+      "bytes": 6015,
+      "sha256": "523e926b21d40559f972bc47aa42b3c4499dca56d0e327e4cbdb92b0dd863809"
+    }
+  ]
+}

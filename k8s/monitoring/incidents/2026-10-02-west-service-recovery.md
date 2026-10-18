@@ -64,9 +64,8 @@ and atmospheric temperature returned no readings in the previous 15 minutes. Act
 rule-engine consumer lag was zero. There is no proof that these samples are lost. The Mac raw
 archive and its per-sink retry ledger must be checked before any loss claim or replay.
 
-The user reports that Studio retains all received packets. Audit and replay that archive before
-using derived history as the recovery source. At this checkpoint, packet replay had not
-started.
+We report that Studio retains all received packets. Audit and replay that archive before using
+derived history as the recovery source. At this checkpoint, packet replay had not started.
 
 Mac archive access was unavailable: hostname lookup and direct LAN SSH failed during the health
 audit. At this earlier checkpoint, the current machine had no active Teleport address and no
@@ -76,9 +75,9 @@ checks.
 
 ## Map writer recovery boundary
 
-The user has no confirmed power or fencing information for blade 12. Missing heartbeats,
-unready endpoints, and connection failures do not prove that its writer stopped. Keep East and
-Pacific read-only. Preserve West and the retired native claim. No writer promotion, forced Pod
+We have no confirmed power or fencing information for blade 12. Missing heartbeats, unready
+endpoints, and connection failures do not prove that its writer stopped. Keep East and Pacific
+read-only. Preserve West and the retired native claim. No writer promotion, forced Pod
 deletion, forced detach, or credential bypass occurred.
 
 Next, verify writer ownership before recovery. Restore the sensor API, Dagster, Scout, and

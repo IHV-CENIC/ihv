@@ -485,7 +485,7 @@ This becomes the input for the next round of labeling.
 
 ## 13. Run the Model on Historical Videos
 
-Use the first trained model to auto-analyze your existing video archive.
+Use the first trained model to auto-analyze our existing video archive.
 
 ### Pipeline
 

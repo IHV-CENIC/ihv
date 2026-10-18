@@ -69,8 +69,8 @@ Inventory requests for `ihv-jupyterlab` and `ihv-llm` returned HTTP 403 for Pods
 CronJobs, Deployments, StatefulSets, Services, and PVCs. Those namespaces remain unaudited; an
 account with namespace read access is required to complete that scope.
 
-At the user's request, repeated the access check at 17:04 UTC after a successful forced OIDC
-refresh. Both kubeconfig contexts use the same `oidc` login. The API identified CILogon user
+At our request, repeated the access check at 17:04 UTC after a successful forced OIDC refresh.
+Both kubeconfig contexts use the same `oidc` login. The API identified CILogon user
 `http://cilogon.org/serverE/users/415358`; its refreshed group claims include the three audited
 namespaces but exclude `ihv-jupyterlab` and `ihv-llm`. Direct Pod listing still returned HTTP
 403, and authorization checks denied Pod listing and RoleBinding reads. Access remains

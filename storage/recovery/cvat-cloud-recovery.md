@@ -176,9 +176,9 @@ East and Central qualify complete cloud-copy and coordinated application recover
 retained nine-task point. The first natural East capture completes on October 12 at 06:54 UTC.
 Independent exact-version readback, privacy, bundle decryption, and every member hash pass.
 This closes the copy and coordinated recovery qualification task. The database-copy task also
-closes under the user's October 12 acceptance scope. Outage and recovery drills are not
-required. No promotion or routing change occurs at closeout. A real promotion must preserve
-exclusive writer ownership. See the
+closes under our October 12 acceptance scope. Outage and recovery drills are not required. No
+promotion or routing change occurs at closeout. A real promotion must preserve exclusive writer
+ownership. See the
 [regional acceptance closeout](../../tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md)
 and
 [natural capture closeout](../../tmp/tasks/storage/recovery/cvat-natural-capture-closeout-2026-10-12.md),

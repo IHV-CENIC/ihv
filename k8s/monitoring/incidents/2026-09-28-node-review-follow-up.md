@@ -301,7 +301,7 @@ logs are in the same evidence directory. These bounded reads do not identify the
 fault or prove sustained network stability.
 
 A full Job generated from the deployed archive deadman CronJob used its maintained image,
-service account, command, and 300-second deadline. I removed Northwestern only from this
+service account, command, and 300-second deadline. We removed Northwestern only from this
 probe's exclusion expression and pinned the Pod there. It reported a healthy archive heartbeat
 27.2 seconds old and no failed checks. The CronJob controller collected the first completed Job
 before its log was saved. A second Job used the same Pod template without an owner reference;
@@ -657,7 +657,7 @@ overdue records.
 
 ## September 29 USD and Mizzou recheck
 
-I repeated the CVAT autoscaler dependency read and the Dagster run-pod health script on
+We repeated the CVAT autoscaler dependency read and the Dagster run-pod health script on
 `k8s-3090-01.usd.edu` and `gpn-fiona-mizzou-7.rnet.missouri.edu`. The four disposable Jobs used
 the current pinned operations and runtime images. They used normal hostname scheduling and the
 September 28 resource requests. They ran one at a time. Each Job completed on its target node,
@@ -854,12 +854,12 @@ evidence directory. Normal cleanup removed that Job and Pod.
 NYU passed authenticated archive heartbeat reads on September 17 and 28. It remained Ready
 through September 29. Its last Ready transition was August 31 at 01:40:09 UTC.
 
-I generated a full Job from the deployed archive deadman CronJob. I removed only NYU from that
-Job's exclusion list and pinned it to `nautilus01.hsrn.nyu.edu`. It used the maintained image,
-service account, command, and 300-second deadline. The Job completed on NYU. It reported a
-healthy watchdog heartbeat 3.0 seconds old and no failed checks. I captured the terminal Job,
-Pod, and log in `/tmp/ihv-sections-1-2-20260929/nyu-archive-heartbeat/`. Normal cleanup removed
-the Job and Pod.
+We generated a full Job from the deployed archive deadman CronJob. We removed only NYU from
+that Job's exclusion list and pinned it to `nautilus01.hsrn.nyu.edu`. It used the maintained
+image, service account, command, and 300-second deadline. The Job completed on NYU. It reported
+a healthy watchdog heartbeat 3.0 seconds old and no failed checks. We captured the terminal
+Job, Pod, and log in `/tmp/ihv-sections-1-2-20260929/nyu-archive-heartbeat/`. Normal cleanup
+removed the Job and Pod.
 
 Remove NYU only from the narrow `archive-heartbeat` profile and its deadman schedule. Shared
 monitoring still excludes NYU for the backup deadman, email bridge, node-review Job, and
@@ -872,22 +872,22 @@ Both review axes passed. The deployed registry matches the maintained file with 
 CronJob diff returned zero. A full Job generated from that deployed CronJob and pinned to NYU
 completed there.
 
-The CronJob's successful Job history cleanup removed that first Job before I captured its log.
-I ran a second Job with the same deployed Pod specification and no CronJob owner reference.
-This kept the natural minute run from collecting it. I captured its terminal Job, Pod, and
+The CronJob's successful Job history cleanup removed that first Job before we captured its log.
+We ran a second Job with the same deployed Pod specification and no CronJob owner reference.
+This kept the natural minute run from collecting it. We captured its terminal Job, Pod, and
 healthy heartbeat log in the same evidence directory. Normal cleanup removed the second Job and
 Pod.
 
 ## September 29 USD archive heartbeat release
 
 The authenticated archive heartbeat read passed on USD on September 28. The node remained Ready
-since September 25 with only a preferred GPU taint. On September 29, I generated a full Job
-from the deployed archive deadman CronJob. I removed only USD from that disposable Job's
-exclusion list and pinned it to `k8s-3090-01.usd.edu`. I also removed the Job's CronJob owner
+since September 25 with only a preferred GPU taint. On September 29, we generated a full Job
+from the deployed archive deadman CronJob. We removed only USD from that disposable Job's
+exclusion list and pinned it to `k8s-3090-01.usd.edu`. We also removed the Job's CronJob owner
 reference so the next natural run could not collect the probe before capture. The Job used the
 maintained image, service account, command, 1 CPU and 2 GiB requests, and 300-second deadline.
 It completed on USD and reported a healthy watchdog heartbeat 11.0 seconds old with no failed
-checks. I captured its terminal Job, Pod, and log in
+checks. We captured its terminal Job, Pod, and log in
 `/tmp/ihv-sections-1-2-20260929/usd-archive-heartbeat/` and removed the probe.
 
 The `archive-heartbeat` profile and its deadman schedule now omit USD. Shared monitoring still
@@ -905,7 +905,7 @@ directory. Normal cleanup removed that Job and Pod.
 ## September 29 Shore backup write checks
 
 The two backup-excluded Shore nodes remained Ready with no blocking taint. The live backup
-claim was Bound at 100 GiB, and no running Pod held it before the probes. I derived two
+claim was Bound at 100 GiB, and no running Pod held it before the probes. We derived two
 single-run Jobs from the deployed ThingsBoard PostgreSQL backup CronJob. Each kept the pinned
 PostgreSQL 16.9 image, database Secret references, PVC, and 1 CPU/2 GiB resources. Each used an
 exact node selector, a 600-second deadline, and a unique probe filename. The probe command ran
@@ -925,7 +925,7 @@ archive-list checks, then removed only its probe files. This proves a writable b
 fresh-Pod read on the original MountDevice failure node. The prior read-only mount and this
 write were both on September 29, so a separate-day mount is still required.
 
-The first c5930 readback Pod received CPU and memory request-to-limit ratio warnings. I used
+The first c5930 readback Pod received CPU and memory request-to-limit ratio warnings. We used
 equal requests and limits on the c5226 readback; its server dry run had no warning. Both
 readbacks completed. The Job manifests, node snapshot, terminal Job and Pod states, events, and
 logs are under `/tmp/ihv-sections-1-2-20260929/shore-backup-review/`. Normal deletion removed
@@ -933,8 +933,8 @@ all probe Jobs and Pods. Both nodes remain in only the `postgres-backup` exclusi
 Review them by October 1: check c5930 startup on a separate day and seek node-side pull
 evidence; check c5226's mount on a separate day. Neither probe proves sustained recovery.
 
-Both review axes passed after I corrected the TODO date of c5226's earlier read-only mount to
-03:47 UTC on September 29. I deployed the two retained review records. The live ConfigMap
+Both review axes passed after we corrected the TODO date of c5226's earlier read-only mount to
+03:47 UTC on September 29. We deployed the two retained review records. The live ConfigMap
 registry matches the maintained file byte for byte with SHA-256
 `4b87732a3cd9cb9bb2a2c10414462d771f88c4537bc6f157170a616282c2034a`; its review script also
 matches byte for byte. The review CronJob and Prometheus rule were unchanged. A one-off Job
@@ -962,7 +962,7 @@ Dagster health exclusions until their untested paths qualify; review them by Oct
 terminal Jobs, Pods, logs, live CronJob template, and probe manifests are in
 `/tmp/ihv-sections-1-2-20260929/cisco2-separate-day/`. Normal deletion removed all probes.
 
-Both review axes passed. I deployed the updated node registry and CVAT CronJob. The live
+Both review axes passed. We deployed the updated node registry and CVAT CronJob. The live
 registry matches the maintained file with SHA-256
 `4b092c55ae9549199d0ee229cfee07da308e8d77640aeea427ff77c540b59851`. The live CVAT CronJob diff
 returned zero, and Cisco2 is absent from only its hostname exclusion. A full Job derived from
@@ -975,7 +975,7 @@ Natural placement on Cisco2 and an active import remain unobserved.
 
 Cisco2 passed authenticated heartbeat reads on September 28 and 29. A full Job from the live
 archive deadman CronJob then used its maintained image, service account, command, and
-300-second deadline on Cisco2. I removed Cisco2 only from the probe's hostname exclusion and
+300-second deadline on Cisco2. We removed Cisco2 only from the probe's hostname exclusion and
 pinned the Pod there. It completed with a healthy archive heartbeat 63.0 seconds old and no
 failed checks. The terminal Job, Pod, log, and live source CronJob are under
 `/tmp/ihv-sections-1-2-20260929/cisco2-archive-heartbeat/`. Normal deletion removed the Job and

@@ -101,7 +101,7 @@ A wrapper that can be used as the container entrypoint for restart jobs. It:
 
 ### Option 1: Restart Jobs on the `alpine/k8s` Image
 
-Add this to the command of your CronJob container:
+Add this to the command of our CronJob container:
 
 ```yaml
 containers:
@@ -203,7 +203,7 @@ containers:
 
 ### Option 4: Call the Persist Script Directly
 
-In your job error handler:
+In our job error handler:
 
 ```bash
 /k8s/persist_k8s_failure_logs.sh statefulset my-statefulset ihv-cenic --reason "Processing failed" --tail 2000
@@ -316,7 +316,7 @@ bash k8s/apply_restart_failure_logging_manifests.sh
 That reapplies the restart-family manifests and recreates the controlled restart validation Job
 from `notebooks/k8s/failure-log-validation-restart.job.yaml`, after first applying the shared
 validation RBAC from `notebooks/k8s/failure-log-validation.rbac.yaml`. Set
-`RUN_VALIDATION_JOB=0` when you only want to reapply the manifests without recreating the
+`RUN_VALIDATION_JOB=0` when we only want to reapply the manifests without recreating the
 validation Job.
 
 The reusable Python/rclone validation Jobs are checked in at

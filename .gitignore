@@ -21,6 +21,9 @@ Thumbs.db
 Desktop.ini
 
 # --- Repo-specific ---
+# Local session state.
+/:memory:.ses
+
 # Keep local GitHub prompts and archives private.
 .github/*
 .gitignore
@@ -108,15 +111,5 @@ metadata/Windows_CameraSDK-2.1.1_MediaSDK-3.1.3.zip
 .qwen*
 .playwright-cli/
 
-# Task documents can retain referenced evidence. Other scratch artifacts stay local.
-!tmp/
-tmp/*
-!tmp/README.md
-!tmp/tasks/
-tmp/tasks/**
-!tmp/tasks/**/
-!tmp/tasks/**/*.md
-# Reviewed task evidence stays versioned with its record.
-!tmp/tasks/**/evidence/**
-# Immutable before-state captures are evidence, not maintained task documents.
-tmp/tasks/**/baseline/
+# Local task records, evidence, and scratch files stay untracked.
+/tmp/

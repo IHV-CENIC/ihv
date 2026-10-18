@@ -41,7 +41,7 @@ Use the existing sensor references as the starting point for map sensor identity
   for map-facing sensor layers.
 
 The map app should not maintain a separate manual sensor registry without an import from those
-files and the InfluxDB tag model. Prefer `sensors/device_block_map.json` when you need a
+files and the InfluxDB tag model. Prefer `sensors/device_block_map.json` when we need a
 ready-made join from block labels to telemetry identities, and preserve both the physical
 deployment fields and the InfluxDB identity fields so readings can be linked back to vineyard
 blocks and nearby capture sessions.

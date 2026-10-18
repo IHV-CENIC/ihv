@@ -3965,7 +3965,7 @@ References to 63 retired paths remain as code spans in this dated record.
 - Added a full-width `UV-A Irradiance` history card to the live `Weather Station` dashboard.
   The generated card reads the canonical backfilled `data_uv_a_irradiance_w_m2` series directly
   from the dedicated Apogee ThingsBoard device in W/m² while preserving every existing
-  user-arranged weather widget position. Assigned that source device to the dashboard's
+  weather widget position we configured. Assigned that source device to the dashboard's
   existing read-only Public customer so anonymous viewers receive telemetry; live browser proof
   rendered the seven-day curve and current summary values with no console warnings or errors.
 - Repaired the live Apogee SU-221 decoder on its isolated ChirpStack profile. The node was
@@ -4014,7 +4014,7 @@ References to 63 retired paths remain as code spans in this dated record.
   credential-free fleet audit also confirmed current ChirpStack and ThingsBoard delivery for
   all 25 active devices, classified the stale EM300-DI and never-joined seismic device, and
   proved that the shared InfluxDB v2 token and current operator Flux query both fail with HTTP
-  401; InfluxDB ingestion is therefore not restored. A user-authorized, bucket-write-only token
+  401; InfluxDB ingestion is therefore not restored. An approved, bucket-write-only token
   creation attempt then received HTTP 401 before token issuance, proving the configured
   operator session lacks authorization-management permission; no ChirpStack application was
   changed. The synchronizer now also rolls every updated application back if post-apply token
@@ -4048,7 +4048,7 @@ References to 63 retired paths remain as code spans in this dated record.
 - Added the vineyard PurpleAir integration around cloud sensor `286076`, with direct LAN
   discovery at `192.168.1.32`, raw A/B and confidence preservation, a dedicated ThingsBoard
   device, a bucket-write-only InfluxDB authorization, and a non-root ten-minute Kubernetes
-  collector. Completed the user-directed, A/B-preserving historical replay with five
+  collector. Completed our requested, A/B-preserving historical replay with five
   rate-spaced coarse-to-fine API calls: 12,983 unique daily, hourly, and ten-minute
   observations from 2025-08-28 through the first live point were written to each sink with zero
   retries. Nine pre-migration live points were restored to InfluxDB, exact timestamp/value
@@ -4897,7 +4897,7 @@ References to 63 retired paths remain as code spans in this dated record.
   Lightning counts and distance now use separate axes. A raw-packet audit confirmed the
   documented 0.017 mm resolution and matching stored values, including a 1.224 mm interval.
 
-- Preserved the user-arranged Weather Station dashboard layout in the checked-in live export.
+- Preserved our configured Weather Station dashboard layout in the checked-in live export.
   The generator and routine dashboard imports now retain live widget coordinates by default;
   `--replace-layout` is the explicit override for an authorized layout revision.
 
@@ -4914,7 +4914,7 @@ References to 63 retired paths remain as code spans in this dated record.
   card uses the clean ATMOS interval source twice and applies a data-key post-processing sum in
   the browser, so it follows the global time range without writing derived telemetry or running
   a rainfall backfill. The interval and cumulative lines retain separate millimetre axes and
-  the user-arranged layout.
+  our configured layout.
 
 - Guarded all ThingsBoard telemetry writes against documented unavailable/error sentinels.
   Dragino SE01/SE0X `0x0CCC / 10` now records an explicit unavailable status instead of a false

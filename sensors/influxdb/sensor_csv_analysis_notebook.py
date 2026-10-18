@@ -149,7 +149,7 @@ in section 1b. If the list is empty, use the export notebook to save a CSV first
 
 `EXPORT_DIR` controls which folder is searched. `IHV_SENSOR_EXPORT_DIR` can override
 that folder for automated runs. The helper code under `/opt/ihv` is separate from
-the CSV files in your persistent Hub volume.
+the CSV files in our persistent Hub volume.
 
 **Syntax in the next cell.** `os.environ.get(name, default)` reads an environment variable
 or uses the default. `.expanduser()` expands `~`, and `.resolve()` produces an absolute path.
@@ -199,7 +199,7 @@ the cell. For a file from the list above, use its path relative to `EXPORT_DIR`:
 CSV_FILE = "your-export-folder/sensor-data.csv"
 ```
 
-You can also use a full path, for example:
+We can also use a full path, for example:
 
 ```python
 CSV_FILE = "/home/jovyan/sensor-exports/your-export-folder/sensor-data.csv"
@@ -231,7 +231,7 @@ Completed stages have receipts; unfinished attempts are not reused. Decoding res
 at the first unfinished UTC day. Exact-time duplicates, aliases, and faults stay together.
 
 `HASH_SOURCE=False` avoids a separate full-file checksum read. Set it to `True` when
-you need a SHA-256; that hash is also cached. Cache identity checks resolved source
+we need a SHA-256; that hash is also cached. Cache identity checks resolved source
 path, size, modification/change times, inode, settings, and relevant code versions.
 Edits that preserve all those source attributes cannot be detected without reading
 the bytes. A new export or changed settings automatically selects the appropriate cache.
@@ -534,7 +534,7 @@ display(gaps.sort_values("missing_hours", ascending=False).head(30))
 
 Use the shared plotting functions to build more figures from explicit columns.
 Every figure is displayed and saved as PNG and SVG. Ca remains a separate block.
-The user reports Goldridge soil, factory calibration, matric probes at about 18 inches,
+We report Goldridge soil, factory calibration, matric probes at about 18 inches,
 and quad probes at the same depth with about one metre of horizontal spacing.
 Separate locations can reflect real soil differences. Paired differences alone cannot
 identify calibration bias.
@@ -1038,7 +1038,7 @@ These are optional examples. Copy each fenced block into a new code cell when ne
 Run the original setup and preparation through section 4 first.
 The examples query cached decoded Parquet or existing summary tables.
 They do not scan the CSV again or alter the preparation cache.
-Use section 5 first if you want to save the optional chart in the next section.
+Use section 5 first if we want to save the optional chart in the next section.
 
 ```python
 # Build a lazy view of soil-water channels in two blocks. No full table is collected.
@@ -1070,7 +1070,7 @@ display(analysis.to_pandas(clean_rows, limit=20))
 `clean_rows` follows the decoder's acceptance policy. It is not a new calibration check.
 An empty result can mean the selected data contains no matching channels.
 Keep a preview limit when collecting observations. A grouped table can still be large
-if you group on high-cardinality fields such as exact timestamps.
+if we group on high-cardinality fields such as exact timestamps.
 
 ### Inspect missingness and apply a stricter coverage rule to a copy
 
@@ -1135,7 +1135,7 @@ display(table.rename(columns=lambda name: name.replace("::", " / ")).head())
 
 `.loc[rows, columns]` selects both dimensions by label.
 Pandas date slices include the end date, unlike the export's exclusive `stop`.
-`.copy()` makes a working table before you add or change columns.
+`.copy()` makes a working table before we add or change columns.
 `.sort_index()` orders timestamps. `.rename(...)` here changes only the displayed copy.
 Keep canonical series names when joining metadata or saving values for later analysis.
 
@@ -1277,7 +1277,7 @@ This direct string split is for ordinary pairs; use the parser below for framed 
 
 Run the imports, configuration, and cached inventory section first in this kernel.
 This reads at most 20 response rows from the selected native Parquet, without rescanning CSV.
-Change `device` to the matric logger you want.
+Change `device` to the matric logger we want.
 
 ```python
 # Pick one logger; SDI-12-LS-US915-5 is F upslope.

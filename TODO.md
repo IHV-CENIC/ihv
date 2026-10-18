@@ -1,7 +1,7 @@
 # IHV - TODO Tasklist
 
 Keep reusable development tools in `dev/`. Keep task documents, logs, and historical data in
-`tmp/`. Follow the [task document lifecycle](tmp/README.md#task-documents).
+`tmp/`. Follow the [task document lifecycle](dev/TEMPORARY_FILES.md#task-documents).
 
 \*\*\*\*NEVER USE SLEEP/WAIT COMMANDS >60 SECONDS\*\*
 
@@ -14,6 +14,15 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   [firmware audit](tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md). Use the
   genuine Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool, upgrading one device at
   a time with configuration backup and rollback readiness.
+  - [ ] Qualify full configuration capture on bench SDI-12, SE01 and SE0X sensors before
+        updating the fleet. The current reader omits credentials and SDI command settings.
+        Compare the missing ranges with fresh console queries for each model and firmware. See
+        the
+        [published coverage investigation](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/docs/configuration-coverage.md).
+  - [ ] Reconcile the older Apogee SDI-6 alias with the new SDI-12-LS-US915-6 inventory
+        identity. Preserve historical measurements, firmware records and credentials by DevEUI.
+        See the
+        [bench record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/docs/validation/2026-10-17-la66-bench.md).
   - Configure those three upgraded SDI nodes. Enable synchronized datalog, status reporting,
     and PNACKMD=1; verify device ACKs, status packets, confirmed uplinks, empty queues, and a
     recent locally stored record.
@@ -50,49 +59,34 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Priority Tasks
 
-- [/] Verify all 26 default-branch image publications after correcting the healthy GPU upload
-  timeout. Require successful CI jobs, immutable image receipts for the intended commit,
-  correct native Job UIDs, terminal native Jobs, and no active owned Pods. Preserve timeout and
-  cancellation cleanup, failure history, and application capacity. Replace a superseded run
-  only after the reviewed fix and replacement pipeline are concrete. See the
-  [publication budget record](tmp/tasks/dev/mcp-publish-budget-2026-10-17/README.md).
-  - Complete the
-    [full matrix verification](tmp/tasks/dev/image-pipeline-matrix-2026-10-17/README.md).
-  - Verify native STT publication after resolving NeMo and adapter pins together. Preserve the
-    original dependency conflict. See the
-    [STT record](tmp/tasks/dev/stt-dependency-resolution-2026-10-17/README.md).
-  - Correct the unavailable Alpine age package revision in the Alert Audit Backup image.
-    Preserve both original native build failures and verify the rebuilt image. See the
-    [package revision record](tmp/tasks/dev/alert-audit-package-revision-2026-10-17/README.md).
-  - Diagnose the Collectors manifest read timeout after successful native publication. Retain
-    the original completed Job and registry probe failure before claiming repair. See the
-    [manifest timeout record](tmp/tasks/dev/collectors-manifest-timeout-2026-10-17/README.md).
-  - Complete the namespace inventory budget correction and verify it through the full matrix.
-    Preserve the original inventory failures, full ownership checks, and cancellation bounds.
-    See the [inventory record](tmp/tasks/dev/ci-inventory-timeout-2026-10-17/README.md).
+- [x] Verify all 26 default-branch image publications after correcting the healthy GPU upload
+      timeout. Pipeline 89475 qualifies all 26 receipts at `b30ce520`. Native UID, completion,
+      owned-Pod, and workload preservation checks pass. Retain the original failures and all
+      qualification evidence in the
+      [matrix record](tmp/tasks/dev/image-pipeline-matrix-2026-10-17/README.md).
 
 ### Maintenance Tasks
 
-- [ ] Diagnose the intermittent three-second Job-watcher test timeout in the full repository
-      gate. The October 16 gate fails
-      `test_wait_job_finishes_and_reaps_both_condition_watchers[failed]` after 5,217 passes and
-      38 skips. The exact unchanged case then passes alone in 0.38 seconds. Keep its deadline
-      and assertions. Capture watcher startup and cleanup timings under failing conditions
-      before claiming repair. See the
-      [verification record](tmp/tasks/k8s/terminal-pod-waiting-alerts-2026-10-16/README.md).
-  - The October 17 backup image gate also fails in the `observer-error` case after 5,284 passes
-    and eight skips. Keep the deadline and assertions. Retain this new occurrence in the
-    [package revision record](tmp/tasks/dev/alert-audit-package-revision-2026-10-17/README.md).
-  - The pipeline finish check also fails in the `observer-killed` case, then passes unchanged.
-    Retain both logs in the
-    [pipeline record](tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).
+- [/] Publish Dragino development records in their GitLab repositories and link them from IHV
+  documentation.
 
-- [ ] Diagnose intermittent tenant `kubectl exec` timeouts during the October 16 closeout.
-      Initial calls exceed 40-60 seconds while API reads, logs, and public HTTP reads pass.
-      Later default and alternate transport controls both pass SQL checks. The cause remains
-      unknown. Capture transport and authentication timings with client 1.34.12 and server
-      1.34.11. Keep TLS verification and tenant permissions unchanged. See the
-      [refresh evidence](tmp/tasks/sensors/influx-underutilization-2026-10-16/evidence/closeout-refresh.json).
+- [x] Review the moved Downloads artifacts under `tmp/`. Delete 5,900 stale copies and caches,
+      totaling about 910 MB. Retain unique and cited recovery evidence. Promote required
+      fixtures, the runtime image input, and maintained workspace policy. Untrack all 1,432
+      temporary entries and ignore the entire scratch tree. See the
+      [review record](tmp/tasks/dev/tmp-triage-2026-10-17/README.md).
+
+- [x] Diagnose the intermittent three-second Job-watcher test timeout in the full repository
+      gate. Correct the fixture's partial PID-file write. All seven current unchanged watcher
+      cases pass. Close the nonreproducing timing issue under the current user instruction,
+      with its cause unproven. Preserve the original deadlines, assertions, and failure history
+      in the
+      [maintenance record](tmp/tasks/k8s/maintenance-during-publication-2026-10-17/README.md).
+
+- [x] Diagnose intermittent tenant `kubectl exec` timeouts during the October 16 closeout. Both
+      current transport controls pass. Close the transient issue with its cause unproven. See
+      the
+      [maintenance record](tmp/tasks/k8s/maintenance-during-publication-2026-10-17/README.md).
 
 - [ ] Qualify the Timescale SQL readiness probe under its approved 100m CPU quota. The quota
       produces a high CFS throttled-period ratio. All six initial measured probes succeed in
@@ -102,6 +96,10 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       escalation triggers. Assess any resource rebalance separately and obtain availability
       approval before another writer interruption. See the
       [capacity record](tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md).
+  - A twenty-hour natural-load window records about 14,400 successful probes and zero failures.
+    All observed latency fits the one-second histogram bucket. Writer demand stays low, so
+    heavier-load qualification remains open. See the
+    [maintenance record](tmp/tasks/k8s/maintenance-during-publication-2026-10-17/README.md).
 
 - [ ] Prevent recurrence of invalid Timescale PGDATA permissions. The October 16 writer outage
       clears after a guarded directory-only change from mode `2770` to `0750`. Identify the
@@ -117,12 +115,10 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       slice still needs focused validation, the full gate, and both reviews. See the
       [upload resource record](tmp/tasks/splat/artifact-upload-resources-2026-10-17/README.md).
 
-- [ ] Add safe database connection diagnostics to the scheduled CVAT coordinated backup. Record
-      the error category, SQLSTATE, node, and timestamps without raw connection details or
-      credentials. Preserve verified TLS, expected writer identity, idle queues, read-only
-      source mounts, source-change checks, and the original failed Job. A successful retry does
-      not prove the cause or repair of the October 17 connection error. See the
-      [recovery record](tmp/tasks/storage/recovery/cvat-backup-recovery-2026-10-17/README.md).
+- [x] Add safe database connection diagnostics to the scheduled CVAT coordinated backup. Native
+      failure logs contain category, SQLSTATE, node, and timestamps without credentials. The
+      reviewed code and node field are active. All existing backup guards remain. See the
+      [diagnostic record](tmp/tasks/storage/recovery/cvat-backup-connection-diagnostics-2026-10-17/README.md).
 
 - [/] Refactor the Splat scripts, templates, and related code to be fully parameterized and
   reusable. Remove hard-coded project, deployment, storage, image, path, and resource values.
@@ -150,9 +146,10 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
     and
     [executor slice record](tmp/tasks/splat/executor-image-parameterization-2026-10-17/README.md).
 
-- [ ] Verify all paths and links in [the firmware guide](sensors/FIRMWARE.md). Confirm the S3
-      app prefix contains the complete rebuilt bundle. Check vendor download targets, document
-      anchors, and repository links. Record retrieval results and correct any broken paths.
+- [x] Verify all paths and links in [the firmware guide](sensors/FIRMWARE.md). All 39 links
+      pass. Replace the incomplete directory download with a complete archive. Full readback,
+      restored file modes, the runtime link, and Mac signature verification pass. See the
+      [audit record](tmp/tasks/sensors/firmware-guide-links-2026-10-17/README.md).
 
 - [ ] Restore and qualify SMTP failure alerts in the S3-to-CephFS mirror runtime. The October
       15 failure path reports that Python is absent and skips SMTP. Preserve the S3 diagnostic
@@ -160,16 +157,15 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       before claiming SMTP delivery. See the
       [recovery record](tmp/tasks/storage/s3-mirror-recovery-2026-10-15/README.md).
 
-- [ ] Qualify the next naturally scheduled East Dagster artifact backup after the report-race
-      fix. Check the October 14 04:13 UTC run for complete checksum verification, a new
-      receipt, preserved version history, and inactive failure/freshness alerts. Keep the
-      18-hour deadline and existing resource bounds. See the
-      [recovery](tmp/tasks/k8s/stack-repair-2026-10-13/README.md).
+- [x] Qualify the next naturally scheduled East Dagster artifact backup after the report-race
+      fix. The October 17 run verifies 100,544 files. Receipt readback, retained version
+      directories, and inactive backup alerts pass. See the
+      [maintenance record](tmp/tasks/k8s/maintenance-during-publication-2026-10-17/README.md).
 
-- [ ] Support public S3 diagnostics when `wait_job.sh` runs outside the cluster. Its bounded
-      build observer cannot upload through the cluster-only endpoint. Preserve its local bundle
-      and reconcile the original native Job after an observer timeout. Do not repeat
-      preparation.
+- [x] Support public S3 diagnostics when `wait_job.sh` runs outside the cluster. The approved
+      native upload passes complete readback. The local bundle and original observer
+      reconciliation remain retained. See the
+      [diagnostic record](tmp/tasks/k8s/public-failure-diagnostics-2026-10-17/README.md).
 
 - [ ] Audit late-reading coverage in the InfluxDB to TimescaleDB mirror. The October 12 health
       recovery qualifies native counts with independent native queries. Its SQL comparison

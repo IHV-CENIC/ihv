@@ -208,6 +208,12 @@ to capture an on-demand pod/job/deployment/statefulset triage bundle. It uploads
 the shared `s3://ihv-cenic/_logs/` prefix when AWS/S3 credentials are available in the local
 shell.
 
+Outside the cluster, the shared credential loader maps the West gateway's internal Secret
+endpoint to `https://s3-west.nrp-nautilus.io`. In-cluster callers retain the internal endpoint.
+An explicit `LOG_S3_ENDPOINT_URL` always takes precedence. Unknown endpoints stay unchanged. A
+failed upload retains the local bundle. Reconcile the original native Job after an observer
+timeout before repeating preparation.
+
 For restart-family rollouts, apply the pinned manifests and run their controlled validation:
 
 ```bash
@@ -240,7 +246,7 @@ combined line-oriented summary. It does not expose either transport API.
 
 Use
 `PYTHONPATH=mcp/src python3 -m k8s.dev.gitlab_registry_v2_probe --registry-repo <group>/<repo>/<image> --tag <tag>`
-when you need the live Bearer-token exchange, manifest fetch, and blob redirect/header trace.
+when we need the live Bearer-token exchange, manifest fetch, and blob redirect/header trace.
 That probe reads the `gitlab-registry-push` Secret instead of the higher-level GitLab API
 metadata check. The command owns authenticated acquisition and composes the direct
 `gitlab_registry_v2_probe_report` renderer. That renderer owns stable challenge, manifest, and

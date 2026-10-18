@@ -323,7 +323,7 @@ def test_upgrade_readiness_evidence_requires_cutover_gates_before_production() -
     """Successful native staging must not imply production cutover approval."""
 
     evidence_path = Path(
-        "tmp/tasks/sensors/thingsboard/evidence/thingsboard-upgrade-readiness.json"
+        "tests/fixtures/operational_evidence/sensors/thingsboard/evidence/thingsboard-upgrade-readiness.json"
     )
     evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
 

@@ -68,7 +68,7 @@ an entire region or qualify an unreachable writer without shutdown acknowledgmen
 must keep the copy read-only. The conditional recovery target starts after ownership proof, not
 at the first outage indication.
 
-Evidence: `../../../../ihv-health-evidence/2026-10-07-alert-audit-failover-20261007T233926Z/`.
+Evidence: `../../../tmp/ihv-health-evidence/2026-10-07-alert-audit-failover-20261007T233926Z/`.
 
 ## Independent receiver
 

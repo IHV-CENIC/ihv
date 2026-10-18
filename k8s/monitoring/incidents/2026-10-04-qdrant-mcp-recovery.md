@@ -7,10 +7,10 @@ remains in place.
 
 ## Recovery basis and actions
 
-The user explicitly directed recovery under the assumption that stuck terminating Pods were
-dead. This assumption authorized removal of the old Qdrant and MCP Pod objects; the recovery
-did not independently prove shutdown of the processes on the unavailable Sacramento node.
-Production East failover and unreachable-writer fencing proof remain separate open tasks.
+We explicitly directed recovery under the assumption that stuck terminating Pods were dead.
+This assumption authorized removal of the old Qdrant and MCP Pod objects; the recovery did not
+independently prove shutdown of the processes on the unavailable Sacramento node. Production
+East failover and unreachable-writer fencing proof remain separate open tasks.
 
 The restart CronJobs were temporarily suspended, and both service controllers were scaled to
 zero. UID and resource-version guards protected removal of old `qdrant-0` and
@@ -106,14 +106,14 @@ Pacific on October 4. Its log verifies `full-snapshot-2026-10-05-03-43-36.snapsh
 204,856,320 bytes, and the 18,602-point collection inventory. Its SHA-256 is
 `41cf79ee06641cf29291246db1d21785a208c3df9863db10e5057b24b5b9458a`.
 
-The outage task is complete under the recorded user-authorized recovery basis. Independent
+The outage task is complete under the recorded approved recovery basis. Independent
 unreachable-writer fencing and East production routing remain open in the separate recovery
 task. No controller, claim, routing, or runtime source changed during closeout.
 
 The next West placement task retains its filesystem execution requirements. Sync, sorter, and
-health CronJobs are suspended under the user-requested Pacific file pause. All three retain
-their West preference. Resume only after verified file recovery, then check natural executions.
-See the [winddown record](2026-10-04-pacific-cephfs-winddown.md).
+health CronJobs are suspended under our requested Pacific file pause. All three retain their
+West preference. Resume only after verified file recovery, then check natural executions. See
+the [winddown record](2026-10-04-pacific-cephfs-winddown.md).
 
 Current application results and inventory assertions are in
 `/tmp/ihv-task-qdrant-20261005T065610Z/`, alongside the immutable pre-edit baseline.

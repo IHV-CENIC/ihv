@@ -171,7 +171,7 @@
       type and expose the authoritative IHV CephFS source hierarchy read-only to the server and
       workers
 
-- [x] i launched the yolo-jupyterhub container and the notebooks aren't visible in the
+- [x] We launched the yolo-jupyterhub container and the notebooks aren't visible in the
       jupyterhub interface; investigate and fix
   - The rebuilt and published image packages all three tracked workflows in
     `/usr/local/share/ihv-notebooks`. Its single-user startup command links that directory to

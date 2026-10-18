@@ -1,9 +1,9 @@
 # DLOS8N + LA66 USB relay power budget
 
-Updated 2026-09-22. Planning estimates, not measurements of the user's gateway. Assumptions: 12
-V DC input, Wi-Fi disabled, no cellular modem, PG1302 continuously receiving, LA66 USB
-performing the additional relay radio role. Radio settings/traffic and actual firmware
-operation remain untested.
+Updated 2026-09-22. Planning estimates, not measurements of our gateway. Assumptions: 12 V DC
+input, Wi-Fi disabled, no cellular modem, PG1302 continuously receiving, LA66 USB performing
+the additional relay radio role. Radio settings/traffic and actual firmware operation remain
+untested.
 
 ## Actual photographed power kit
 
@@ -130,7 +130,7 @@ Daily modeled energy = 2.11759 * 24 = 50.82 Wh
 
 A 1% fraction is 864 seconds of relay transmission per day. For example, 864 packets/day with
 one second airtime each produce 1%; the one-second airtime is illustrative, not a computed
-airtime for the user's packets. More generally:
+airtime for our packets. More generally:
 
 ```text
 D = packets_per_day * airtime_seconds_per_packet / 86400

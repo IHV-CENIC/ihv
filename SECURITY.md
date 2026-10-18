@@ -65,7 +65,7 @@ scan, or production credential in a development stack.
 
 Keep runtime credentials out of tracked files. This includes the map PostGIS Secret, Better
 Auth secret, CILogon client secret, WebDAV Secret, dashboard credential files, and GitLab
-token. You should rotate values previously exposed in repository history outside this
+token. We should rotate values previously exposed in repository history outside this
 repository. Deleting them from the working tree does not revoke them.
 
 Published HTTPS COG assets are intentionally anonymous-read data products, not interactive

@@ -74,7 +74,7 @@ The October 10 qualification closes the independent key-copy requirement through
 `.env` and namespace Secret convention. The same identity decrypts ChirpStack and alert-audit
 backups. Natural core and service-state runs and natural use of the corrected local retention
 policy also pass. Natural backup failure and recovery alerts pass SMTP acceptance. The regional
-recovery task closes under the user's October 12 acceptance scope. West-outage drills, complete
+recovery task closes under our October 12 acceptance scope. West-outage drills, complete
 original-client continuity proof, and natural aged East/West pruning proof are not required.
 These omitted checks are not reported as passed. Existing captures, retention, alerts, recovery
 keys, and verification procedures remain in use. See the
@@ -131,9 +131,9 @@ age --decrypt --identity "$recovery_dir/identity.agekey" \
   --output "$recovery_dir/backup.dump" path/to/backup.dump.age
 ```
 
-You must check each command's exit status before using the output. You must remove the
-recovered key and plaintext after the restore. You must preserve the existing public recipient
-and key when you maintain these copies. A key rotation needs a separate backup recovery plan.
+We must check each command's exit status before using the output. We must remove the recovered
+key and plaintext after the restore. We must preserve the existing public recipient and key
+when we maintain these copies. A key rotation needs a separate backup recovery plan.
 
 ## East regional copy
 

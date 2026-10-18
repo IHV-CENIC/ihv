@@ -1,0 +1,461 @@
+{
+  "completed_at": "2026-08-04T21:41:07.829231Z",
+  "completed_targets": 8,
+  "f_port": 85,
+  "operation": "em500-co2-status-query",
+  "payload": "ff28ff",
+  "read_only": true,
+  "recorded_at": "2026-08-04T21:05:39.331310Z",
+  "results": [
+    {
+      "calibration_state_reported": false,
+      "capture_started_at": "2026-08-04T21:05:39.398333Z",
+      "completed_at": "2026-08-04T21:09:50.652393Z",
+      "confirmed": true,
+      "confirmed_acknowledged": true,
+      "decoded_status": {
+        "co2": 410.0,
+        "humidity": 41.0,
+        "pressure": 1005.2,
+        "temperature": 31.1
+      },
+      "delivery_events": [
+        {
+          "acknowledged": null,
+          "description": "txack",
+          "f_cnt_down": 1137,
+          "gateway_id": "647fdafffe01a382",
+          "queue_item_id": "40dbbc8f-be36-4012-8e93-b3112496b4d5",
+          "time": "2026-08-04T21:09:47.498237721+00:00"
+        },
+        {
+          "acknowledged": true,
+          "description": "ack",
+          "f_cnt_down": 1137,
+          "gateway_id": null,
+          "queue_item_id": "40dbbc8f-be36-4012-8e93-b3112496b4d5",
+          "time": "2026-08-04T21:09:50.427983916+00:00"
+        }
+      ],
+      "dev_eui": "24e124126f015410",
+      "f_port": 85,
+      "gateway_transmitted": true,
+      "name": "EM500-CO2-915M-1",
+      "payload": "ff28ff",
+      "queue_item_id": "40dbbc8f-be36-4012-8e93-b3112496b4d5",
+      "queue_items_after_capture": 0,
+      "response_observed": true,
+      "status": "reported-without-calibration-state",
+      "status_uplinks": [
+        {
+          "adr": true,
+          "data": "057d9a010673442703673701046852",
+          "dr": 3,
+          "f_cnt": 3907,
+          "f_port": 85,
+          "object": {
+            "co2": 410.0,
+            "humidity": 41.0,
+            "pressure": 1005.2,
+            "temperature": 31.1
+          },
+          "time": "2026-08-04T21:09:50.420339166+00:00"
+        }
+      ]
+    },
+    {
+      "calibration_state_reported": false,
+      "capture_started_at": "2026-08-04T21:05:39.398272Z",
+      "completed_at": "2026-08-04T21:41:07.828648Z",
+      "confirmed": true,
+      "confirmed_acknowledged": true,
+      "decoded_status": {
+        "co2": 395.0,
+        "humidity": 44.5,
+        "pressure": 1004.5,
+        "temperature": 29.8
+      },
+      "delivery_events": [
+        {
+          "acknowledged": null,
+          "description": "txack",
+          "f_cnt_down": 1221,
+          "gateway_id": "647fdafffe01a382",
+          "queue_item_id": "d577bfb1-3df7-424a-ba7c-4d6edcd44e73",
+          "time": "2026-08-04T21:41:04.611237548+00:00"
+        },
+        {
+          "acknowledged": true,
+          "description": "ack",
+          "f_cnt_down": 1221,
+          "gateway_id": null,
+          "queue_item_id": "d577bfb1-3df7-424a-ba7c-4d6edcd44e73",
+          "time": "2026-08-04T21:41:07.621071507+00:00"
+        }
+      ],
+      "dev_eui": "24e124126f015418",
+      "f_port": 85,
+      "gateway_transmitted": true,
+      "name": "EM500-CO2-915M-2",
+      "payload": "ff28ff",
+      "queue_item_id": "d577bfb1-3df7-424a-ba7c-4d6edcd44e73",
+      "queue_items_after_capture": 0,
+      "response_observed": true,
+      "status": "reported-without-calibration-state",
+      "status_uplinks": [
+        {
+          "adr": true,
+          "data": "057d8b0106733d2703672a01046859",
+          "dr": 3,
+          "f_cnt": 3909,
+          "f_port": 85,
+          "object": {
+            "co2": 395.0,
+            "humidity": 44.5,
+            "pressure": 1004.5,
+            "temperature": 29.8
+          },
+          "time": "2026-08-04T21:41:07.613037466+00:00"
+        }
+      ]
+    },
+    {
+      "calibration_state_reported": false,
+      "capture_started_at": "2026-08-04T21:05:39.398143Z",
+      "completed_at": "2026-08-04T21:15:05.452388Z",
+      "confirmed": true,
+      "confirmed_acknowledged": true,
+      "decoded_status": {
+        "co2": 351.0,
+        "humidity": 41.5,
+        "pressure": 1006.5,
+        "temperature": 30.9
+      },
+      "delivery_events": [
+        {
+          "acknowledged": null,
+          "description": "txack",
+          "f_cnt_down": 1157,
+          "gateway_id": "647fdafffe01a382",
+          "queue_item_id": "c797a378-d2b0-4ea0-a24c-6f04c60ceaa1",
+          "time": "2026-08-04T21:15:02.018441797+00:00"
+        },
+        {
+          "acknowledged": true,
+          "description": "ack",
+          "f_cnt_down": 1157,
+          "gateway_id": null,
+          "queue_item_id": "c797a378-d2b0-4ea0-a24c-6f04c60ceaa1",
+          "time": "2026-08-04T21:15:04.970828840+00:00"
+        }
+      ],
+      "dev_eui": "24e124126f211868",
+      "f_port": 85,
+      "gateway_transmitted": true,
+      "name": "EM500-CO2-915M-3",
+      "payload": "ff28ff",
+      "queue_item_id": "c797a378-d2b0-4ea0-a24c-6f04c60ceaa1",
+      "queue_items_after_capture": 0,
+      "response_observed": true,
+      "status": "reported-without-calibration-state",
+      "status_uplinks": [
+        {
+          "adr": true,
+          "data": "057d5f010673512703673501046853",
+          "dr": 3,
+          "f_cnt": 3908,
+          "f_port": 85,
+          "object": {
+            "co2": 351.0,
+            "humidity": 41.5,
+            "pressure": 1006.5,
+            "temperature": 30.9
+          },
+          "time": "2026-08-04T21:15:04.962870715+00:00"
+        }
+      ]
+    },
+    {
+      "calibration_state_reported": false,
+      "capture_started_at": "2026-08-04T21:05:39.397889Z",
+      "completed_at": "2026-08-04T21:06:03.632610Z",
+      "confirmed": true,
+      "confirmed_acknowledged": true,
+      "decoded_status": {
+        "co2": 325.0,
+        "humidity": 41.0,
+        "pressure": 1006.2,
+        "temperature": 31.0
+      },
+      "delivery_events": [
+        {
+          "acknowledged": null,
+          "description": "txack",
+          "f_cnt_down": 1139,
+          "gateway_id": "647fdafffe01a382",
+          "queue_item_id": "f7e77663-c3bc-42fb-a28d-45f2fb91b333",
+          "time": "2026-08-04T21:06:00.381741046+00:00"
+        },
+        {
+          "acknowledged": true,
+          "description": "ack",
+          "f_cnt_down": 1139,
+          "gateway_id": null,
+          "queue_item_id": "f7e77663-c3bc-42fb-a28d-45f2fb91b333",
+          "time": "2026-08-04T21:06:03.360662089+00:00"
+        }
+      ],
+      "dev_eui": "24e124126f218775",
+      "f_port": 85,
+      "gateway_transmitted": true,
+      "name": "EM500-CO2-915M-4",
+      "payload": "ff28ff",
+      "queue_item_id": "f7e77663-c3bc-42fb-a28d-45f2fb91b333",
+      "queue_items_after_capture": 0,
+      "response_observed": true,
+      "status": "reported-without-calibration-state",
+      "status_uplinks": [
+        {
+          "adr": true,
+          "data": "057d450106734e2703673601046852",
+          "dr": 3,
+          "f_cnt": 3905,
+          "f_port": 85,
+          "object": {
+            "co2": 325.0,
+            "humidity": 41.0,
+            "pressure": 1006.2,
+            "temperature": 31.0
+          },
+          "time": "2026-08-04T21:06:03.352558631+00:00"
+        }
+      ]
+    },
+    {
+      "calibration_state_reported": false,
+      "capture_started_at": "2026-08-04T21:05:39.397634Z",
+      "completed_at": "2026-08-04T21:12:16.992686Z",
+      "confirmed": true,
+      "confirmed_acknowledged": true,
+      "decoded_status": {
+        "co2": 382.0,
+        "humidity": 39.0,
+        "pressure": 1008.7,
+        "temperature": 32.2
+      },
+      "delivery_events": [
+        {
+          "acknowledged": null,
+          "description": "txack",
+          "f_cnt_down": 1187,
+          "gateway_id": "647fdafffe01a382",
+          "queue_item_id": "950b4ecf-88ed-469d-8c4d-53c9f7c8ab05",
+          "time": "2026-08-04T21:12:13.198416802+00:00"
+        },
+        {
+          "acknowledged": true,
+          "description": "ack",
+          "f_cnt_down": 1187,
+          "gateway_id": null,
+          "queue_item_id": "950b4ecf-88ed-469d-8c4d-53c9f7c8ab05",
+          "time": "2026-08-04T21:12:16.253721262+00:00"
+        }
+      ],
+      "dev_eui": "24e124126f426180",
+      "f_port": 85,
+      "gateway_transmitted": true,
+      "name": "EM500-CO2-915M-5",
+      "payload": "ff28ff",
+      "queue_item_id": "950b4ecf-88ed-469d-8c4d-53c9f7c8ab05",
+      "queue_items_after_capture": 0,
+      "response_observed": true,
+      "status": "reported-without-calibration-state",
+      "status_uplinks": [
+        {
+          "adr": true,
+          "data": "057d7e01067367270367420104684e",
+          "dr": 2,
+          "f_cnt": 3891,
+          "f_port": 85,
+          "object": {
+            "co2": 382.0,
+            "humidity": 39.0,
+            "pressure": 1008.7,
+            "temperature": 32.2
+          },
+          "time": "2026-08-04T21:12:16.246162303+00:00"
+        }
+      ]
+    },
+    {
+      "calibration_state_reported": false,
+      "capture_started_at": "2026-08-04T21:05:39.398214Z",
+      "completed_at": "2026-08-04T21:08:41.064755Z",
+      "confirmed": true,
+      "confirmed_acknowledged": true,
+      "decoded_status": {
+        "co2": 377.0,
+        "humidity": 44.5,
+        "pressure": 1005.3,
+        "temperature": 30.1
+      },
+      "delivery_events": [
+        {
+          "acknowledged": null,
+          "description": "txack",
+          "f_cnt_down": 1260,
+          "gateway_id": "647fdafffe01a382",
+          "queue_item_id": "c0b8a877-c545-4595-addd-6da6f5f0f743",
+          "time": "2026-08-04T21:08:37.567231674+00:00"
+        },
+        {
+          "acknowledged": true,
+          "description": "ack",
+          "f_cnt_down": 1260,
+          "gateway_id": null,
+          "queue_item_id": "c0b8a877-c545-4595-addd-6da6f5f0f743",
+          "time": "2026-08-04T21:08:40.512098092+00:00"
+        }
+      ],
+      "dev_eui": "24e124126f427032",
+      "f_port": 85,
+      "gateway_transmitted": true,
+      "name": "EM500-CO2-915M-6",
+      "payload": "ff28ff",
+      "queue_item_id": "c0b8a877-c545-4595-addd-6da6f5f0f743",
+      "queue_items_after_capture": 0,
+      "response_observed": true,
+      "status": "reported-without-calibration-state",
+      "status_uplinks": [
+        {
+          "adr": true,
+          "data": "057d79010673452703672d01046859",
+          "dr": 3,
+          "f_cnt": 3904,
+          "f_port": 85,
+          "object": {
+            "co2": 377.0,
+            "humidity": 44.5,
+            "pressure": 1005.3,
+            "temperature": 30.1
+          },
+          "time": "2026-08-04T21:08:40.503701092+00:00"
+        }
+      ]
+    },
+    {
+      "calibration_state_reported": false,
+      "capture_started_at": "2026-08-04T21:05:39.398291Z",
+      "completed_at": "2026-08-04T21:13:18.516190Z",
+      "confirmed": true,
+      "confirmed_acknowledged": true,
+      "decoded_status": {
+        "co2": 342.0,
+        "humidity": 42.5,
+        "pressure": 1007.2,
+        "temperature": 30.7
+      },
+      "delivery_events": [
+        {
+          "acknowledged": null,
+          "description": "txack",
+          "f_cnt_down": 1214,
+          "gateway_id": "647fdafffe01a382",
+          "queue_item_id": "50790eeb-d666-4d40-9677-33ce759b68d0",
+          "time": "2026-08-04T21:13:15.237837553+00:00"
+        },
+        {
+          "acknowledged": true,
+          "description": "ack",
+          "f_cnt_down": 1214,
+          "gateway_id": null,
+          "queue_item_id": "50790eeb-d666-4d40-9677-33ce759b68d0",
+          "time": "2026-08-04T21:13:18.243785054+00:00"
+        }
+      ],
+      "dev_eui": "24e124126f427423",
+      "f_port": 85,
+      "gateway_transmitted": true,
+      "name": "EM500-CO2-915M-7",
+      "payload": "ff28ff",
+      "queue_item_id": "50790eeb-d666-4d40-9677-33ce759b68d0",
+      "queue_items_after_capture": 0,
+      "response_observed": true,
+      "status": "reported-without-calibration-state",
+      "status_uplinks": [
+        {
+          "adr": true,
+          "data": "057d56010673582703673301046855",
+          "dr": 3,
+          "f_cnt": 3899,
+          "f_port": 85,
+          "object": {
+            "co2": 342.0,
+            "humidity": 42.5,
+            "pressure": 1007.2,
+            "temperature": 30.7
+          },
+          "time": "2026-08-04T21:13:18.235619429+00:00"
+        }
+      ]
+    },
+    {
+      "calibration_state_reported": false,
+      "capture_started_at": "2026-08-04T21:05:39.397859Z",
+      "completed_at": "2026-08-04T21:32:41.511295Z",
+      "confirmed": true,
+      "confirmed_acknowledged": true,
+      "decoded_status": {
+        "co2": 352.0,
+        "humidity": 42.0,
+        "pressure": 1006.7,
+        "temperature": 31.4
+      },
+      "delivery_events": [
+        {
+          "acknowledged": null,
+          "description": "txack",
+          "f_cnt_down": 1216,
+          "gateway_id": "647fdafffe01a382",
+          "queue_item_id": "8555e1d0-4700-495b-ac4d-8814e9d5b97a",
+          "time": "2026-08-04T21:26:12.524234135+00:00"
+        },
+        {
+          "acknowledged": true,
+          "description": "ack",
+          "f_cnt_down": 1216,
+          "gateway_id": null,
+          "queue_item_id": "8555e1d0-4700-495b-ac4d-8814e9d5b97a",
+          "time": "2026-08-04T21:26:15.403737970+00:00"
+        }
+      ],
+      "dev_eui": "24e124126f427446",
+      "f_port": 85,
+      "gateway_transmitted": true,
+      "name": "EM500-CO2-915M-8",
+      "payload": "ff28ff",
+      "queue_item_id": "8555e1d0-4700-495b-ac4d-8814e9d5b97a",
+      "queue_items_after_capture": 0,
+      "response_observed": true,
+      "status": "reported-without-calibration-state",
+      "status_uplinks": [
+        {
+          "adr": true,
+          "data": "057d60010673532703673a01046854",
+          "dr": 3,
+          "f_cnt": 3906,
+          "f_port": 85,
+          "object": {
+            "co2": 352.0,
+            "humidity": 42.0,
+            "pressure": 1006.7,
+            "temperature": 31.4
+          },
+          "time": "2026-08-04T21:26:15.400138511+00:00"
+        }
+      ]
+    }
+  ],
+  "schema_version": 1,
+  "target_count": 8
+}

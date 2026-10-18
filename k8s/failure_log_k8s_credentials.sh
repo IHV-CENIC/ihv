@@ -36,6 +36,12 @@ failure_log_load_k8s_s3_credentials() {
     if [[ -z "${LOG_S3_ENDPOINT_URL:-}" ]]; then
         field_value="$(kubectl -n "${namespace}" get secret "${secret_name}" -o 'jsonpath={.data.S3_ENDPOINT_URL}' 2>/dev/null || true)"
         LOG_S3_ENDPOINT_URL="$(_failure_log_decode_base64 "${field_value}")"
+        # A local observer cannot resolve the West gateway's Kubernetes service name.
+        # Only translate the known Secret endpoint; an explicit override stays unchanged.
+        if [[ -z "${KUBERNETES_SERVICE_HOST:-}" && \
+            "${LOG_S3_ENDPOINT_URL}" =~ ^http://rook-ceph-rgw-nautiluss3\.rook(\.svc(\.cluster\.local)?)?(:80)?/?$ ]]; then
+            LOG_S3_ENDPOINT_URL='https://s3-west.nrp-nautilus.io'
+        fi
         export LOG_S3_ENDPOINT_URL
     fi
 }

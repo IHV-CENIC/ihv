@@ -18,7 +18,7 @@ from sensors.chirpstack.sync_dragino_codec_safety import PROFILE_ASSIGNMENTS
 
 
 _PROFILE_SNAPSHOT = Path(
-    "tmp/tasks/sensors/chirpstack/evidence/dragino-codec-safety-before.json"
+    "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/dragino-codec-safety-before.json"
 )
 
 

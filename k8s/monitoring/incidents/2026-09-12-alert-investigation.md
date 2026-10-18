@@ -7,12 +7,11 @@ All times are UTC. Captured metrics and workload records are in `tmp/alerts-2026
 The three archive alerts share one failing `nightly-upload` check. The heartbeat itself
 remained fresh. At 18:05, its age was 36.8 seconds against a 180-second limit.
 
-The Mac state records exit 143 during upload at 17:21:46. The upload began at 09:00:04. The
-user explicitly stopped this long upload in the separate task,
-`Refine ingestion sorting pipeline`. That task installed the replacement uploader and paused
-the schedule during the legacy-file baseline decision. The user approved that baseline, and
-baseline processes were running during this investigation. The nightly LaunchAgent was still
-unloaded at 18:08.
+The Mac state records exit 143 during upload at 17:21:46. The upload began at 09:00:04. We
+explicitly stopped this long upload in the separate task, `Refine ingestion sorting pipeline`.
+That task installed the replacement uploader and paused the schedule during the legacy-file
+baseline decision. We approved that baseline, and baseline processes were running during this
+investigation. The nightly LaunchAgent was still unloaded at 18:08.
 
 This is an intentional maintenance interruption, not a failed archive heartbeat transport. Do
 not overwrite the failed state, release another task's lock, or start a duplicate upload. The
@@ -109,7 +108,7 @@ The Mac log establishes the cause of the short failure interval:
 
 | UTC      | Observation                                                                             |
 | -------- | --------------------------------------------------------------------------------------- |
-| 18:29:10 | The user-authorized replacement upload started.                                         |
+| 18:29:10 | The approved replacement upload started.                                                |
 | 18:29:12 | The watchdog accepted the live upload process and reported healthy.                     |
 | 18:29:16 | Pre-upload reconciliation started.                                                      |
 | 18:43:58 | Reconciliation was healthy at 882 seconds, below its 900-second limit.                  |

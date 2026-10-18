@@ -106,10 +106,10 @@ Evidence captured locally under `/tmp/ihv-alert-investigation-20260914/` and
 `/tmp/ihv-alerts-20260914-*.json`: namespace Job/Pod snapshots, events, daemon logs, PostgreSQL
 status, current alerts, and historical Prometheus samples.
 
-## User-requested pod restart
+## Requested pod restart
 
-After the initial investigation, the user authorized a deliberate restart. Deleted these three
-pods with normal graceful deletion and `--wait=false`:
+After the initial investigation, we authorized a deliberate restart. Deleted these three pods
+with normal graceful deletion and `--wait=false`:
 
 - `dagster-run-3d7b1172-0213-4733-b6e5-ff6072f39bf0-dqlhh`
 - `map-dagster-daemon-85c75bc8cb-bsqvf`

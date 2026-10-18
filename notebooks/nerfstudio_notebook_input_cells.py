@@ -106,7 +106,7 @@ def build_input_cells() -> list[NotebookCell]:
         markdown_cell(
             "## Load S3 credentials\n"
             "\n"
-            "Create `.env.notebook` in your working directory (or `notebooks/` inside "
+            "Create `.env.notebook` in our working directory (or `notebooks/` inside "
             "the repo) with:\n"
             "\n"
             "```\n"

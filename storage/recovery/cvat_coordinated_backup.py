@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import socket
 import subprocess
+import sys
 import tarfile
 import tempfile
 from typing import Any
@@ -279,7 +280,33 @@ def capture(source: Path, client: Any, destination: Path) -> dict[str, Any]:
     destination.mkdir(mode=0o700)
     started = datetime.now(UTC).isoformat()
     require_idle()
-    with closing(psycopg2.connect(connect_timeout=5)) as connection:
+    connection_started = datetime.now(UTC).isoformat()
+    try:
+        connection = psycopg2.connect(connect_timeout=5)
+    except psycopg2.Error as error:
+        state = error.pgcode
+        category = {
+            "08": "connection",
+            "28": "authentication",
+            "53": "resource",
+            "57": "operator_intervention",
+        }.get(state[:2] if state else "", "connection_unclassified")
+        print(
+            json.dumps(
+                {
+                    "event": "database_connection_failed",
+                    "category": category,
+                    "sqlstate": state,
+                    "node": os.environ.get("POD_NODE_NAME"),
+                    "startedAt": connection_started,
+                    "finishedAt": datetime.now(UTC).isoformat(),
+                },
+                sort_keys=True,
+            ),
+            file=sys.stderr,
+        )
+        raise
+    with closing(connection):
         before, keys, _ = _snapshot(connection)
         connection.rollback()
         versions = pin_versions(client, keys)

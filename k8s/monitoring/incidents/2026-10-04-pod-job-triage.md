@@ -183,11 +183,11 @@ completed successfully. No step Job had active or terminating Pods. The sorted-m
 report created 390 step Jobs, and the operator review table created 69. All step Jobs had a
 24-hour TTL after completion. This explains the large retained batch of completed Pods.
 
-At the user's request, the audit saved all 456 available Pod logs and the fresh object
-definitions. Normal background deletion removed all 459 owning Jobs with UID and resource
-version guards. Garbage collection removed their 456 Pods. Fresh full namespace lists found
-zero `dagster-step*` Jobs or Pods. All 106 PVC identities stayed unchanged. Dagster's daemon
-and webserver kept their Pod identities and remained Ready.
+At our request, the audit saved all 456 available Pod logs and the fresh object definitions.
+Normal background deletion removed all 459 owning Jobs with UID and resource version guards.
+Garbage collection removed their 456 Pods. Fresh full namespace lists found zero
+`dagster-step*` Jobs or Pods. All 106 PVC identities stayed unchanged. Dagster's daemon and
+webserver kept their Pod identities and remained Ready.
 
 The logs total 2,471,137 bytes and remain private in the evidence folder. The cleanup did not
 change the executor or its TTL. Future runs can create new step Jobs under the existing policy.

@@ -77,6 +77,10 @@ spec:
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e
               imagePullPolicy: IfNotPresent
               env:
+                - name: POD_NODE_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: spec.nodeName
                 - name: BACKUP_REGION
                   value: east
                 - name: AWS_EC2_METADATA_DISABLED

@@ -4,12 +4,58 @@ from io import BytesIO
 from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
+from datetime import datetime
 import json
 
 import pytest
 import yaml
 
 from storage.recovery import cvat_coordinated_backup as backup
+
+
+@pytest.mark.parametrize(
+    ("state", "category"),
+    [
+        (None, "connection_unclassified"),
+        ("08006", "connection"),
+        ("28P01", "authentication"),
+        ("53300", "resource"),
+        ("57P03", "operator_intervention"),
+        ("XX000", "connection_unclassified"),
+    ],
+)
+def test_connection_failure_records_safe_context_and_preserves_error(
+    tmp_path, monkeypatch, capsys, state, category
+):
+    """A failed login records context without connection details or source reads."""
+
+    class ConnectionError(backup.psycopg2.OperationalError):
+        @property
+        def pgcode(self):
+            return state
+
+    error = ConnectionError("password=private host=private user=private")
+
+    def connect(**kwargs):
+        assert kwargs == {"connect_timeout": 5}
+        raise error
+
+    monkeypatch.setattr(backup.psycopg2, "connect", connect)
+    monkeypatch.setattr(backup, "require_idle", lambda: None)
+    monkeypatch.setenv("POD_NODE_NAME", "test-node")
+    with pytest.raises(ConnectionError) as caught:
+        backup.capture(tmp_path / "absent-source", object(), tmp_path / "capture")
+    assert caught.value is error
+    output = capsys.readouterr()
+    assert not output.out and "private" not in output.err
+    record = json.loads(output.err)
+    assert record["event"] == "database_connection_failed"
+    assert record["category"] == category and record["sqlstate"] == state
+    assert record["node"] == "test-node"
+    assert datetime.fromisoformat(record["finishedAt"]) >= datetime.fromisoformat(
+        record["startedAt"]
+    )
+    assert not list((tmp_path / "capture").iterdir())
 
 
 @pytest.mark.parametrize(

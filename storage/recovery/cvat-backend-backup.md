@@ -190,7 +190,7 @@ check preserves all original claims and IHV controllers. The final post-recovery
 passes. The October 9 verification completes the first natural daily-run gate. Later East and
 Central application drills and the first natural coordinated capture close the recovery-copy
 qualification. Production promotion remains separate. Evidence for the original checkpoint is
-in `../../../ihv-health-evidence/2026-10-08-cvat-periodic-backups-20261008T141109Z/`.
+in `../../tmp/ihv-health-evidence/2026-10-08-cvat-periodic-backups-20261008T141109Z/`.
 
 The separate
 [worker mount cleanup](../../tmp/tasks/storage/recovery/cvat-worker-mounts-2026-10-08.md)
@@ -207,13 +207,12 @@ next normal deployment.
 October 9 partial application restore: the East archive restores 26 files with hashes,
 metadata, and numeric ownership. All 69 restored PostgreSQL table hashes match the source. The
 restored API authenticates with its restored keys. Task 19 shape state matches by persistent
-ID, with response ordering treated separately. Frame reads and export remain unverified. The
-user stopped this drill. All four disposable resources are absent. No production CVAT
-controller, claim, routing, or task was changed. Source queues were empty before the database
-export.
+ID, with response ordering treated separately. Frame reads and export remain unverified. We
+stopped this drill. All four disposable resources are absent. No production CVAT controller,
+claim, routing, or task was changed. Source queues were empty before the database export.
 
 Evidence is in
-`../../../ihv-health-evidence/2026-10-09-cvat-coordinated-restore-20261009T193819Z/`.
+`../../tmp/ihv-health-evidence/2026-10-09-cvat-coordinated-restore-20261009T193819Z/`.
 
 ## October 9 completed application restore
 

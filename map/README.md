@@ -1480,7 +1480,7 @@ The publish report defaults to `registered_dataset_ids` from the registration re
 The Dagster UI can launch `operator_review_unsorted_intake` or
 `map_ingestion_01_unsorted_intake` without pasting a run-config YAML block. Both assets ship
 with defaults for every config field. The run page also shows a readable preview in
-materialization metadata. You can inspect the summary and a few sample sets without opening the
+materialization metadata. We can inspect the summary and a few sample sets without opening the
 JSON file.
 
 ### Running The Validation Reports In Dagster
@@ -1553,7 +1553,7 @@ Default smoke outputs are:
 
 ### Running The Production Reports Job In Dagster
 
-Use `map_ingestion_production_pipeline_job` after review inputs are ready and you want the
+Use `map_ingestion_production_pipeline_job` after review inputs are ready and we want the
 report chain to proceed through catalog registration and publish decisions. The job
 materializes the ordered production pipeline assets listed below. It does not execute S3
 copy/tagging or derivative processors.
@@ -1675,8 +1675,8 @@ point at the same accepted block, that block ID, its tracked-split/tracked-combi
 duplicate classification, and the duplicate relative paths. The Markdown preview shows a
 compact `Dupes` column such as `1/2 same block H4`.
 
-Use `operator_review_table_job` when you want to refresh only the unsorted intake report and
-its review table from the Dagster UI. `standalone_validation_reports_job` also writes the same
+Use `operator_review_table_job` when we want to refresh only the unsorted intake report and its
+review table from the Dagster UI. `standalone_validation_reports_job` also writes the same
 review-table artifacts as part of the broader validation flow.
 
 Review-table and validation runs parse GPS sidecars with an 8 MB default cap
@@ -2141,7 +2141,7 @@ The isolated check uses `ingestion/dagster/verify_dagster_image_in_k8s.sh`. Its 
 source mounts and imports the guarded copy owner and receipt module from the published image.
 This checks the final image even when the build context exposes files omitted by `COPY`.
 
-For a build where you want to keep the emitted variables in the current shell, run:
+For a build where we want to keep the emitted variables in the current shell, run:
 
 ```bash
 eval "$(TAG=20260625-exiftool-1359-cache-bump bash ingestion/dagster/build_dagster_image_in_k8s.sh)"
@@ -2377,7 +2377,7 @@ replica counts. A timeout stops the Job without leaving a deployment scaled to z
 continues the requested rollout after the Job exits. The Job does not retry. Hostname placement
 changes require a separate assessment of current node constraints.
 
-If you need to inspect Dagster definitions from inside a pod, use
+If we need to inspect Dagster definitions from inside a pod, use
 `/opt/map-dagster-venv/bin/python` rather than system `python`.
 
 The original `map-dagster-data`, intermediate `map-dagster-data-v2`, and stale

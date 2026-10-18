@@ -709,8 +709,8 @@ when only the bisync agent is installed.
 
 ### Keep the external and NVMe `IHV-UPLOAD` folders synchronized
 
-On the backup Mac only, install the dedicated bidirectional agent after you confirm the
-external staging tree:
+On the backup Mac only, install the dedicated bidirectional agent after we confirm the external
+staging tree:
 
 ```bash
 storage/macos/install.sh --only-upload-bisync
@@ -747,11 +747,11 @@ wrapper deliberately creates and inspects its external support paths. It invento
 and moves quarantine files through rclone as well. A denied or failed operation exits nonzero
 instead of printing a false completion.
 
-The wrappers are installed-only runtime payloads. Rerun the canonical installer after you
-change them. It then refreshes their adjacent helpers and package files under
-`~/Library/Scripts/ihv`. They do not fall back to a repository checkout. For a manual S3 mount
-or upload from a checkout, use `storage/scripts/mount_s3_local.sh` or
-`storage/scripts/upload_ihv_data.sh` directly.
+The wrappers are installed-only runtime payloads. Rerun the canonical installer after we change
+them. It then refreshes their adjacent helpers and package files under `~/Library/Scripts/ihv`.
+They do not fall back to a repository checkout. For a manual S3 mount or upload from a
+checkout, use `storage/scripts/mount_s3_local.sh` or `storage/scripts/upload_ihv_data.sh`
+directly.
 
 ### Install only the local S3 mount
 
@@ -792,7 +792,7 @@ storage/macos/install.sh --only-s3-mount --install-rclone
 launchctl kickstart -k gui/$(id -u)/com.ihv.s3-mount
 ```
 
-The installer preserves an existing `~/.config/ihv/upload.env`. If you later add the CephFS
+The installer preserves an existing `~/.config/ihv/upload.env`. If we later add the CephFS
 mount with `storage/macos/install.sh --only-cephfs-mount --install-rclone`, add the
 `WEBDAV_URL`, `WEBDAV_USER`, and `WEBDAV_PASS` keys to the existing env file yourself. When the
 env file already exists, the installer reports that it retained the configuration and omits the
@@ -813,7 +813,7 @@ when the Mac only needs the CephFS WebDAV mount. It provisions `~/mnt/ihv-cephfs
 installs only `com.ihv.cephfs-mount`, and does not install the S3 mount or nightly upload
 agents.
 
-The installer preserves an existing `~/.config/ihv/upload.env`. If you later add the S3 mount
+The installer preserves an existing `~/.config/ihv/upload.env`. If we later add the S3 mount
 with `storage/macos/install.sh --only-s3-mount --install-rclone`, add the S3 keys to the
 existing env file yourself.
 
@@ -884,7 +884,7 @@ $env:WEBDAV_PASS = "..."
 `mount_s3_bucket.ps1` defaults to mounting `s3://ihv-cenic` at `S:`. The CephFS script mounts
 the WebDAV endpoint for the `ihv-data-cephfs-west-v1` PVC at `Z:` and labels the drive
 `ihv-cephfs`. Both scripts run foreground `rclone mount` processes. Keep the PowerShell window
-open until you unmount the drive.
+open until we unmount the drive.
 
 ## Shared S3 helpers
 

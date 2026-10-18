@@ -63,7 +63,7 @@ The repository gate and independent reviews are recorded in the adjacent
 [release evidence](../../../tmp/tasks/k8s/monitoring/evidence/2026-10-06-flux-reader-release.json).
 
 Durable evidence is in
-`/Users/josephording/Downloads/ihv-health-evidence/2026-10-06-flux-reader-release-20261006T191119Z/`.
+`/Users/josephording/Downloads/ihv/tmp/ihv-health-evidence/2026-10-06-flux-reader-release-20261006T191119Z/`.
 It includes build exports, source hashes, probe code and results, admitted templates, guarded
 patches, resource comparisons, Pod health checks, and probe cleanup records. Tokens are absent
 from the release report.

@@ -1,0 +1,57 @@
+# Dragino development records
+
+Use the GitLab repositories below for component source, development records, validation results
+and open work. Keep deployment policy and fleet procedures in this IHV repository. General
+instructions belong in [FIRMWARE.md](FIRMWARE.md). Dated hardware results belong with the
+component that produced them.
+
+## Repository index
+
+| Component                       | Branch and maintained records                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Android reader                  | [Reader instructions](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/Android/configReader/README.md), [coverage analysis](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/docs/configuration-coverage.md), [bench results](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/docs/validation/2026-10-17-la66-bench.md), [open work](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/TODO.md) |
+| Android vendor 1.10.0 reference | [Recovery and limits](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/android-v1.10.0-recovery/reference/android-v1.10.0/README.md). The reader branch also retains this reference.                                                                                                                                                                                                                                                                                                                                                                    |
+| LA66 firmware                   | [Source plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66/-/blob/ihv-planning/IHV_PLAN.md), [adapter installation](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66/-/blob/ihv-planning/docs/ihv/2026-10-17-ota-dongle-install.md), [IHV hardware and image inventory](la66/README.md)                                                                                                                                                                                                                                                                         |
+| Desktop vendor v1.2 source      | [Source and plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-sensor-manager/-/blob/ihv-planning/IHV_PLAN.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Recovered Mac v1.1              | [Recovery branch](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-sensor-manager/-/tree/mac-v1.1-recovery)                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Recovered Windows v1.5          | [Recovery and verification](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-sensor-manager/-/blob/windows-v1.5-recovery/reference/windows-v1.5/README.md)                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| DLOS8/DLOS8N image builder      | [Vendor downloads and manifests](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/reference/dlos8-downloads/README.md), [research](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/reference/dlos8-downloads/RESEARCH.md), [validation](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/reference/dlos8-downloads/VALIDATION.md)                                                                                  |
+| Gateway package feed            | [Development plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-packages/-/blob/ihv-planning/IHV_PLAN.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Gateway packet forwarder        | [Development plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/IHV_PLAN.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+
+These links name development branches. The upstream default branches retain their imported
+baselines. Use a commit permalink when citing an exact tested source revision. A recovered
+source reference does not establish a buildable application or hardware compatibility.
+
+## Record each development slice
+
+1. Update the component instructions, open work and dated validation record in its GitLab
+   repository.
+2. Record the source revision, artifact hashes, commands, outcomes, warnings and unverified
+   behavior.
+3. Commit and push the owned slice, then verify its remote revision and referenced files.
+4. Link the component record from the relevant IHV guide and update this index when its
+   location changes.
+
+Keep current requirements in the owning repository's TODO or plan. Keep completed results in
+its changelog or dated validation record. Local logs and before-state snapshots can remain in
+ignored `tmp/tasks/sensors/`. A fresh checkout must be able to read the nonsecret conclusions
+through the GitLab records without those local files.
+
+Keep OTA passwords, LoRaWAN keys, raw configuration dumps, serial traces and private
+inventories outside Git. Publish redacted metadata, hashes and conclusions. Check every copied
+artifact before committing it. Do not copy an entire local task directory into a source
+repository.
+
+## Current qualification boundary
+
+The Android reader has completed three matching normal captures and one extended SDI-12
+capture. The extended read verified two matching passes over the 128-byte identity/key region
+and 640-byte SDI settings region. The private BLE baseline confirms firmware 1.3.2 and contains
+105 named fields. Six credential comparisons and fourteen core setting comparisons pass.
+Decoded full configuration coverage and restore compatibility remain unverified. The later USB
+port-open failure cleared after reconnect. Its cause, port reuse and concurrent ownership are
+tracked in the
+[Android open work](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/TODO.md).
+No sensor firmware was upgraded. Gateway download research does not qualify a gateway image for
+deployment. Continue the checks in each component record before relying on those results.

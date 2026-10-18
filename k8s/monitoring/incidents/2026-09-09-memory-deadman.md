@@ -46,7 +46,7 @@ Studio outage. Kubernetes events and historical Prometheus samples give this seq
 | 15:40:00          | Next-schedule metric was still 15:26:00, while the email bridge schedule advanced |
 | 15:43:33          | Job `ihv-chirpstack-archive-deadman-29816143` was created                         |
 | 15:44:29          | That Job completed successfully                                                   |
-| 15:48:09          | User-reported recovery notification                                               |
+| 15:48:09          | Reported recovery notification                                                    |
 
 There are no Job creation events between these two dead-man Jobs in the retained event set. The
 last-success age rose above 1,000 seconds, then returned below 180 seconds. This supports a

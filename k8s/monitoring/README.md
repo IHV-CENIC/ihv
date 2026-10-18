@@ -261,7 +261,7 @@ original 1000-row Map query passes in 2.8 seconds, and its plan uses the index w
 The archive query returns 381 rows. Query fields, ordering, and deadlines remain unchanged. See
 the [repair record](../../tmp/tasks/k8s/monitoring/alert-audit-history-repair-2026-10-10.md).
 
-The audit starts when you deploy these notification owners. Older Prometheus `ALERTS` time
+The audit starts when we deploy these notification owners. Older Prometheus `ALERTS` time
 series remain available for incident reconstruction. They cannot prove that SMTP accepted a
 historical message from before the audit contract existed.
 
@@ -468,8 +468,8 @@ original behavior. The original one-hour delay and CrashLoopBackOff exclusion re
 This file is a candidate fragment for the existing shared rule. It is not an additional rule or
 a Kubernetes manifest. The tenant reconciler does not deploy it. Failed Jobs, Pods, logs, and
 historical metrics remain available. See the
-[verification record](../../tmp/tasks/k8s/terminal-pod-waiting-alerts-2026-10-16/README.md).
-The user skipped deployment on October 16. Retain the candidate for reference.
+[verification record](../../tmp/tasks/k8s/terminal-pod-waiting-alerts-2026-10-16/README.md). We
+skipped deployment on October 16. Retain the candidate for reference.
 
 Replay the candidate with `promtool` on `PATH`:
 

@@ -25,7 +25,7 @@ tools, set `INFLUX_TEST_POSTGRES_BIN` to the directory that contains `initdb`, `
 
 Every test function here carries a docstring that states the contract it protects, so a failure
 names the rule that broke instead of leaving the reader to read its assertions. Keep that when
-you add a test.
+we add a test.
 
 `test_yolo_semantic_jobs.py` checks stage submission, pinned images, original serialized run
 specifications, GPU shard order, pause and failure holds, independent manifests, and executable
@@ -793,7 +793,7 @@ package owner and its relevant tests. This example measures only the S3 metadata
 ```
 
 A focused coverage result applies only to the selected owner. Keep Dagster tests in
-`map/.venv`, as `make test-dagster` does. If you measure coverage there, install the optional
+`map/.venv`, as `make test-dagster` does. If we measure coverage there, install the optional
 plugin with `./map/.venv/bin/python -m pip install pytest-cov`.
 
 Pair test changes with the code or documentation changes they validate. Keep fixtures local to

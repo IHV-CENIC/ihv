@@ -91,7 +91,8 @@ Database services have setup links where no public browser endpoint exists.
 - Map application planning: [map/README.md](map/README.md)
 - Test suite notes: [tests/README.md](tests/README.md)
 - Security audit and deployment credential rules: [SECURITY.md](SECURITY.md)
-- Scratch workspace policy and cleanup inventory: [tmp/README.md](tmp/README.md)
+- Scratch workspace policy and cleanup inventory:
+  [temporary-file policy](dev/TEMPORARY_FILES.md)
 
 Project-level tracking lives in [TODO.md](TODO.md), and user-visible history lives in
 [CHANGELOG.md](CHANGELOG.md).
@@ -100,13 +101,13 @@ Project-level tracking lives in [TODO.md](TODO.md), and user-visible history liv
 
 Keep maintained setup, usage, architecture, and recovery guides with their project owner. Start
 task plans and execution notes in `tmp/tasks/<owner>/<task>/`. Promote reusable guidance to the
-project docs when behavior changes or a feature needs its own guide. Retain cited evidence with
-the task records. See the [document policy](tmp/README.md#task-documents) and
-[task record index](tmp/tasks/README.md).
+project docs when behavior changes or a feature needs its own guide. Keep cited task evidence
+local and untracked. See the [document policy](dev/TEMPORARY_FILES.md#task-documents) and
+[local task record index](tmp/tasks/README.md).
 
 ## Shared JupyterHub Access
 
-Use the shared `ihv-cenic` JupyterHub when you want a browser-based notebook environment on the
+Use the shared `ihv-cenic` JupyterHub when we want a browser-based notebook environment on the
 cluster instead of running notebooks locally.
 
 - URL: <https://ihv-cenic.nrp-nautilus.io/>
@@ -230,7 +231,7 @@ Reload the VS Code window after replacing an environment so extension processes 
 interpreter before rediscovery.
 
 Default pytest discovery is scoped to `tests/`, which keeps vendored or upstream-only suites
-out of normal validation unless you opt into them explicitly. Ruff and Prettier also exclude
+out of normal validation unless we opt into them explicitly. Ruff and Prettier also exclude
 virtual environments, dependency trees, external SDK/reference material, runtime data, and
 vendored sources. ShellCheck discovers only tracked first-party shell scripts.
 
@@ -238,11 +239,11 @@ vendored sources. ShellCheck discovers only tracked first-party shell scripts.
 
 - Copy `.env.example` to `.env` to start. The template covers the Qdrant, MCP, embedding,
   S3/Ceph, and GitLab keys. One `.env` serves every subsystem, so add the SMTP, ChirpStack,
-  PurpleAir, and InfluxDB keys that each subsystem README documents when you need them.
+  PurpleAir, and InfluxDB keys that each subsystem README documents when we need them.
   `dev/gitlab_push_https.sh` also needs `GITLAB_TOKEN`, which the template does not carry.
   `make coder-deploy` reads `CODER_USER` and `CODER_EMAIL`, generates `CODER_PASS` when that
   key is empty, and restricts the file to mode `0600`.
-- Create `mcp/.env` with the MCP/Qdrant settings you need when you want local MCP/Qdrant
+- Create `mcp/.env` with the MCP/Qdrant settings we need when we want local MCP/Qdrant
   defaults.
 - Keep local `.env` files untracked. This repo ignores `.env`, `mcp/.env`, and
   `notebooks/.env.notebook`.

@@ -140,9 +140,9 @@ def test_live_audit_artifact_preserves_the_redacted_delivery_boundary() -> None:
     """Keep the current live finding explicit without retaining any credential material."""
 
     report = json.loads(
-        Path("tmp/tasks/sensors/chirpstack/evidence/em300-di-audit.json").read_text(
-            encoding="utf-8"
-        )
+        Path(
+            "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em300-di-audit.json"
+        ).read_text(encoding="utf-8")
     )
 
     assert report["schema_version"] == 1

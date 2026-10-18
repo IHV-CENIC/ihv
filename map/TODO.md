@@ -62,7 +62,7 @@
     - [ ] If the temporary workspace audit becomes maintained, use one owner for COPY selection
           and file classification. Test raw-image, startup-created, and mounted files. The
           current frozen rollout checks remain temporary reviewed helpers.
-  - October 16 user direction: prioritize results across sets and skip the July 3 repair. Keep
+  - Our October 16 direction: prioritize results across sets and skip the July 3 repair. Keep
     the current parameters while comparing actual options and visual outcomes. Passing examples
     exist, but no majority pass rate under identical settings is established. See the
     [cross-set review](../tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md).
@@ -234,9 +234,9 @@
     [rollout record](../tmp/tasks/map/ODM_IDENTITY_ROLLOUT_2026-10-15.md).
 
 - [ ] SKIP Resolve July 3 B-North RGB northeast texture stretching before visual release.
-  - Skipped at the user's direction on October 16. Preserve this case and its release hold.
-    Resume only if the user requests it. Complete file families and 354 reconstructed shots do
-    not establish sufficient spatial overlap.
+  - Skipped at our direction on October 16. Preserve this case and its release hold. Resume
+    only if we request it. Complete file families and 354 reconstructed shots do not establish
+    sufficient spatial overlap.
   - Nine native detail windows show a northeast defect despite complete shots and passing
     coverage. The exact 1,536-square RGB window is byte-identical in native ODM output and its
     COG. Preserve the visual release hold, original images, all output, and catalog records.

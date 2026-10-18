@@ -104,7 +104,9 @@ def test_s3_read_consumers_do_not_receive_write_credentials() -> None:
 def test_public_write_audit_is_credential_free_and_fail_closed() -> None:
     """Retain redacted live proof for each named public data surface."""
     audit = json.loads(
-        read_repo_file("tmp/tasks/security/evidence/public-write-access-audit.json")
+        read_repo_file(
+            "tests/fixtures/operational_evidence/security/evidence/public-write-access-audit.json"
+        )
     )
 
     assert audit["credentials_in_report"] is False

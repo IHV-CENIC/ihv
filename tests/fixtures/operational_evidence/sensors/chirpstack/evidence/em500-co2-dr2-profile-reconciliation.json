@@ -1,0 +1,58 @@
+{
+  "adr_algorithm_id": "default_dr2_cap",
+  "adr_algorithm_name": "Default ADR with DR2 ceiling",
+  "applied_at": "2026-08-05T18:39:36.497669Z",
+  "apply": true,
+  "device": {
+    "dev_eui": "24e124126f426180",
+    "name": "EM500-CO2-915M-5"
+  },
+  "device_updated": false,
+  "devices": [
+    {
+      "dev_eui": "24e124126f426180",
+      "name": "EM500-CO2-915M-5"
+    }
+  ],
+  "dr_ceiling": {
+    "max_dr": 2,
+    "source": "adr_algorithm"
+  },
+  "evaluate_after": "2026-08-06T18:39:36.497697Z",
+  "inherited_supported_uplink_data_rates": [],
+  "operation": "unit-5-dr2-adr-pilot",
+  "pilot_profile_id": "79388a1f-6064-473a-83d3-8fad3aa952af",
+  "pilot_profile_name": "EM500-CO2 - DR0-DR2 ADR pilot",
+  "profile_created": false,
+  "profile_reconciled": true,
+  "profile_reconciliation_fields": ["description", "measurements"],
+  "profile_reconciliation_required": true,
+  "profile_restored": false,
+  "queues_after": {
+    "EM500-CO2-915M-1": 0,
+    "EM500-CO2-915M-2": 0,
+    "EM500-CO2-915M-3": 0,
+    "EM500-CO2-915M-4": 0,
+    "EM500-CO2-915M-5": 0,
+    "EM500-CO2-915M-6": 0,
+    "EM500-CO2-915M-7": 0,
+    "EM500-CO2-915M-8": 0
+  },
+  "queues_before": {
+    "EM500-CO2-915M-1": 0,
+    "EM500-CO2-915M-2": 0,
+    "EM500-CO2-915M-3": 0,
+    "EM500-CO2-915M-4": 0,
+    "EM500-CO2-915M-5": 0,
+    "EM500-CO2-915M-6": 0,
+    "EM500-CO2-915M-7": 0,
+    "EM500-CO2-915M-8": 0
+  },
+  "recorded_at": "2026-08-05T18:39:35.975185Z",
+  "rollback_performed": false,
+  "schema_version": 1,
+  "source_adr_algorithm_id": "default",
+  "source_profile_id": "103cd8d3-03d5-40f5-a6fc-a1f876d34601",
+  "source_profile_name": "EM500-CO2 - CO2, temperature, humidity, and barometric pressure sensors",
+  "updated_devices": []
+}

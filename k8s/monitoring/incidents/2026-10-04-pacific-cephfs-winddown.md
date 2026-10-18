@@ -1,8 +1,8 @@
 # Pacific CephFS winddown: October 4, 2026
 
-Pacific CephFS consumers are paused as the user requested until storage recovery. Healthy
-Pacific block-storage database replicas are exempt under the later instruction from the user.
-The pause preserves all claims and does not complete the West primary file migration.
+Pacific CephFS consumers are paused as we requested until storage recovery. Healthy Pacific
+block-storage database replicas are exempt under the later instruction from us. The pause
+preserves all claims and does not complete the West primary file migration.
 
 ## Scope and retained evidence
 

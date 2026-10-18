@@ -7,7 +7,7 @@ COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
 ## Scene submission
 
 - `submit_scene.sh`: configure and dispatch local or delegated scene submission. It prefers
-  checked-in scene YAML values over stale exported shell defaults unless you set
+  checked-in scene YAML values over stale exported shell defaults unless we set
   `SCENE_CONFIG_OVERRIDE=0` explicitly
 - `submit_scene_rendering.sh`: own common and mode-specific manifest placeholder rendering
 - `submit_scene_build_context.sh`: validate and submit the optional build-context upload Job
@@ -131,8 +131,8 @@ Image build helpers live under `splat/images/`, not here:
 
 - `../images/build_images_in_k8s.sh`: canonical in-cluster Kaniko build flow. It defaults to
   the repo-clone build context when clone auth is configured. It switches to S3 tarballs when
-  clone auth is unavailable or when you set `BUILD_CONTEXT_SOURCE=s3`. It builds the trainer
-  base image first, then the thin trainer image. Set `IMAGE_TAR_PVC_NAME=<pvc>` when you need
+  clone auth is unavailable or when we set `BUILD_CONTEXT_SOURCE=s3`. It builds the trainer
+  base image first, then the thin trainer image. Set `IMAGE_TAR_PVC_NAME=<pvc>` when we need
   the generated `/workspace/image.tar` staged on a PVC instead of the pod-local `emptyDir`
 
 - `../images/splat_image_build_context.sh`: Git/S3 source selection plus SSH/HTTPS
@@ -225,7 +225,7 @@ scratch-storage requests.
 
 - `K8S_NAMESPACE` defaults to `ihv-cenic` in scene/storage configs.
 
-- `SECRET_SOURCE_NAMESPACE` defaults to your active kubectl namespace. It falls back to the
+- `SECRET_SOURCE_NAMESPACE` defaults to our active kubectl namespace. It falls back to the
   in-cluster service-account namespace when the helper runs inside a pod with no existing
   kubeconfig.
 
@@ -243,7 +243,7 @@ scratch-storage requests.
   source pod into a separate in-cluster skopeo push job, paired with
   `k8s/rbac/push-image-from-pod.rbac.yaml`
 - `k8s/jobs/upload-buildctx.job.yaml`: upload the build context tarball to S3 for the S3
-  in-cluster build mode. Use it when repo-clone auth is unavailable or when you select
+  in-cluster build mode. Use it when repo-clone auth is unavailable or when we select
   `BUILD_CONTEXT_SOURCE=s3`
 
 ## GPU smoke tests

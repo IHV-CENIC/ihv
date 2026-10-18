@@ -157,12 +157,12 @@ def render_export_notebook() -> dict[str, object]:
 
 Use the Sensor Data profile in JupyterHub, or open this notebook from an IHV checkout.
 The Hub refreshes `sensor-data-export.ipynb` on every launch. Save custom edits under
-another filename if you want to keep them. Previously exported files are retained.
+another filename if we want to keep them. Previously exported files are retained.
 The Hub image includes Python, `influxdb-client`, `pandas`, and `openpyxl`. For a local
-checkout, install missing packages in your notebook kernel with
+checkout, install missing packages in our notebook kernel with
 `%pip install influxdb-client pandas openpyxl`.
 
-JupyterHub requires your usual sign-in. No private database credentials are needed.
+JupyterHub requires our usual sign-in. No private database credentials are needed.
 The shared module uses the included public read-only credential. \
 It does not read the repository `.env` or private token overrides.
 
@@ -189,7 +189,7 @@ Saved exports survive a kernel restart, but those variables do not.
 | Checked-in fleet map | Supply current device metadata for the catalog and filters. |
 
 **How the tools connect.** The catalog supplies device names and current metadata.
-`ExportFilters` stores your selection. The shared helper builds Flux queries, and
+`ExportFilters` stores our selection. The shared helper builds Flux queries, and
 `influxdb-client` retrieves observations from InfluxDB in bounded date windows.
 The exporter writes each returned batch to the requested files and retains a small preview.
 IPython shows progress and the final paths. This notebook exports raw records for later
@@ -204,7 +204,7 @@ across workbooks. The helper publishes the files only after all batches and form
 
 **Files and access.** CSV, JSON, and XLSX are output formats, not three separate data sources.
 The public read-only credential permits queries and cannot write observations to InfluxDB.
-The notebook writes export files to your filesystem.
+The notebook writes export files to our filesystem.
 Fleet labels describe current metadata, while timestamps identify when observations were
 recorded.
 An exported value remains a reported sensor value, not a verified physical measurement.
@@ -230,7 +230,7 @@ The `*` in `*Path.cwd().parents` expands parent folders into the candidate tuple
 `# noqa: E402` tells Ruff that these imports intentionally follow path setup.
 
 `catalog = sensor_catalog()` reads the checked-in fleet map, not observation data.
-`display(catalog)` shows the device and metadata table to use for your filters.
+`display(catalog)` shows the device and metadata table to use for our filters.
 """,
             ),
             (
@@ -286,7 +286,7 @@ For one UTC calendar day, use `start="2026-09-14T00:00:00Z"` and
 `stop="2026-09-15T00:00:00Z"`. Midnight on September 15 is excluded.
 `"2026-09-14T08:00:00-07:00"` is equivalent to `"2026-09-14T15:00:00Z"`.
 For the last seven days, change `timedelta(days=1)` to `timedelta(days=7)`.
-Use a short range first to check your selection before requesting a larger export.
+Use a short range first to check our selection before requesting a larger export.
 
 ### Optional filters
 
@@ -336,9 +336,9 @@ measurements=("device_frmpayload_data_co2", "device_frmpayload_data_temperature"
 Measurement names depend on the sensor family. The catalog lists devices, types, and blocks,
 but not measurements.
 To find measurement names, run the measurement discovery cell below. \
-Copy the exact names into your filter.
+Copy the exact names into our filter.
 
-If you get `No fleet devices match the export filters`, check your names and combined
+If we get `No fleet devices match the export filters`, check our names and combined
 selections against the catalog.
 Zero observations means the selected devices have no matching observations in that interval.
 Check the measurement names or try another date range, then rerun the selection and export
@@ -412,7 +412,7 @@ Each query covers at most 24 hours. The last batch can be shorter.
 Each query has a two-minute timeout. Timed-out windows split in half automatically.
 Windows of one hour or less are not split further. A remaining query failure stops the export.
 These limits are set by the shared exporter. `status` only controls the progress display.
-A failed export does not publish partial files. You can rerun the export cell to try again.
+A failed export does not publish partial files. We can rerun the export cell to try again.
 The preview shows only the first 20 observations; all matching observations are exported.
 
 Each row contains a UTC timestamp, device name, sensor type, current block, measurement name,
@@ -550,7 +550,7 @@ If no devices match, check the catalog. If no observations match, try a recent d
 
 Change `sensor_type` below to an exact value from the catalog's `sensor_type` column.
 The cell lists the combined measurements observed across all devices of that sensor type
-within at most the last seven days of your selected `start` and `stop`.
+within at most the last seven days of our selected `start` and `stop`.
 It ignores the other selection filters.
 Expand the date range to find measurements that devices report less often.
 An empty table means no observations matched.
@@ -592,7 +592,7 @@ The list comprehension `[... for measurement, group in ...]` builds one summary 
 `.nunique()` counts distinct device names rather than observation rows.
 `columns=[...]` fixes the output column names, including for an empty result.
 Expect a table of exact measurement names, inferred types, and reporting-device counts.
-Discovery does not save files or change your export settings.
+Discovery does not save files or change our export settings.
 
 """,
             ),

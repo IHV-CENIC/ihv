@@ -238,7 +238,7 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
    Apply the affected workload manifests. This init container copies the package to an
    `emptyDir` volume before other init containers and application containers start. Application
    mounts stay read-only. To migrate an existing source volume, remove its `configMap` field
-   when you set `emptyDir`. The sorter patch includes `configMap: null` for this transition.
+   when we set `emptyDir`. The sorter patch includes `configMap: null` for this transition.
 
 3. Check the init container logs and a completed workload. Compare the installed source hash
    with the repository file. Remove the old source ConfigMaps only after all active Pods have

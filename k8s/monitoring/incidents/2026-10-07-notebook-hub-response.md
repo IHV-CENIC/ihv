@@ -1,10 +1,10 @@
 # Notebook Hub response failure, October 7, 2026
 
-The user closes this investigation by disposition on October 12. The existing YOLO and SAM3
-profile exclusion stays in place. No further network diagnosis or periodic retry is required
-for task closeout. The response fault remains unproved as repaired. Reopen only for required
-node reuse or new workload impact. Before removing the exclusion, verify normal-size
-authenticated Hub responses and a fresh notebook restart on this node. See the
+We close this investigation by disposition on October 12. The existing YOLO and SAM3 profile
+exclusion stays in place. No further network diagnosis or periodic retry is required for task
+closeout. The response fault remains unproved as repaired. Reopen only for required node reuse
+or new workload impact. Before removing the exclusion, verify normal-size authenticated Hub
+responses and a fresh notebook restart on this node. See the
 [closeout](../../../tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md).
 The October 7 observations below retain their original outcomes.
 

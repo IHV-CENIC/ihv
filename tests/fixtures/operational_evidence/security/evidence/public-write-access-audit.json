@@ -1,0 +1,88 @@
+{
+  "credentials_in_report": false,
+  "live_secret_value_scan": {
+    "namespaces": ["ihv-cenic", "nrp-thingsboard"],
+    "tracked_value_matches": 0
+  },
+  "recorded_at": "2026-08-22T02:12:49Z",
+  "schema_version": 2,
+  "services": {
+    "chirpstack": {
+      "direct_mac_host_probe": "unavailable",
+      "public_sink_unauthenticated_write_http_status": 401,
+      "runtime_writer_credentials_tracked": false
+    },
+    "influxdb": {
+      "public_prefix_write_http_status": 403,
+      "public_read_token_query_http_status": 200,
+      "public_read_token_write_http_status": 403,
+      "unauthenticated_write_http_status": 401
+    },
+    "mcp": {
+      "api_mutation_routes": false,
+      "reference_sync_secret": "s3-readonly-credentials",
+      "unauthenticated_search_http_status": 401
+    },
+    "postgis": {
+      "qgis_gis_insert": false,
+      "qgis_gis_select": true,
+      "qgis_transaction_read_only": true,
+      "service_type": "ClusterIP",
+      "stac_api_secret": "map-pgstac-readonly-credentials",
+      "stac_collections_insert": false,
+      "stac_collections_select": true,
+      "stac_public_allow": ["GET"],
+      "stac_public_options_http_status": 405
+    },
+    "s3": {
+      "anonymous_public_delete_http_status": 403,
+      "anonymous_private_get_http_status": 403,
+      "anonymous_public_get_http_status": 200,
+      "anonymous_public_write_http_status": 403,
+      "anonymous_published_direct_get_http_status": 200,
+      "anonymous_root_list_http_status": 403,
+      "anonymous_scoped_list_http_status": 200,
+      "anonymous_sibling_prefix_list_http_status": 403,
+      "policy_job": {
+        "completed_at": "2026-08-22T21:02:58Z",
+        "failed": 0,
+        "image": "public.ecr.aws/aws-cli/aws-cli:2.36.25",
+        "name": "s3-public-policy-20260822-140130",
+        "restarts": 0,
+        "succeeded": 1
+      },
+      "public_prefix": "IHV/PUBLISHED/",
+      "public_prefix_recorded_at": "2026-08-22T21:04:04Z",
+      "public_prefix_contents": {
+        "direct_objects": [
+          {
+            "bytes": 8196,
+            "key": "IHV/PUBLISHED/.DS_Store"
+          },
+          {
+            "bytes": 4096,
+            "key": "IHV/PUBLISHED/._.DS_Store"
+          }
+        ],
+        "nested_prefixes": ["IHV/PUBLISHED/COG/"]
+      },
+      "read_identity": {
+        "nonconsumer_prefix_list": true,
+        "reference_prefix_list": true,
+        "scope": "bucket-read-only",
+        "write": false
+      },
+      "readwrite_identity": {
+        "cleanup_delete": true,
+        "write": true
+      },
+      "titiler_public_cog_band_count": 4,
+      "titiler_public_cog_http_status": 200,
+      "titiler_secret": "s3-readonly-credentials"
+    },
+    "thingsboard": {
+      "invalid_device_token_write_http_status": 401,
+      "unauthenticated_api_write_http_status": 401
+    }
+  }
+}

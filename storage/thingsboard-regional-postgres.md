@@ -1,6 +1,6 @@
 # ThingsBoard regional PostgreSQL replicas
 
-The Map/ThingsBoard regional recovery task closes under the user's October 12 acceptance scope.
+The Map/ThingsBoard regional recovery task closes under our October 12 acceptance scope.
 Regional replication and the October 7 isolated recovery results qualify. Production promotion,
 outage, and application routing drills are omitted requirements, not passed tests. No
 replacement drill or natural-proof task is required. See the

@@ -40,14 +40,14 @@ def test_live_runtime_proves_no_historical_redecode_is_required() -> None:
     """Keep the no-backfill decision tied to exact retained payload equivalence."""
 
     snapshot = json.loads(
-        Path("tmp/tasks/sensors/chirpstack/evidence/em500-pp-profile-before.json").read_text(
-            encoding="utf-8"
-        )
+        Path(
+            "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em500-pp-profile-before.json"
+        ).read_text(encoding="utf-8")
     )
     audit = json.loads(
-        Path("tmp/tasks/sensors/chirpstack/evidence/em500-pp-runtime-audit.json").read_text(
-            encoding="utf-8"
-        )
+        Path(
+            "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em500-pp-runtime-audit.json"
+        ).read_text(encoding="utf-8")
     )
     legacy_script = snapshot["device_profile"]["payload_codec_script"]
     current_script = load_pinned_decoder(PROFILE_CONTRACT)

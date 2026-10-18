@@ -2,7 +2,7 @@
 
 ## Result
 
-The user authorized a fresh copy from the healthy primary in `nrp-thingsboard`. CloudNativePG
+We authorized a fresh copy from the healthy primary in `nrp-thingsboard`. CloudNativePG
 replaced failed replica `thingsboard-native-postgres-4` with `-5`. The new replica runs on
 `netw-fiona-03.stanford.edu`. All three instances are Ready. Both native replicas stream WAL
 with zero replay gaps in two final samples. The primary stayed writable and did not restart.
@@ -65,7 +65,7 @@ report now record this recovery as complete.
 Private API objects, logs, SQL, guarded patches, and results are here:
 
 ```text
-/Users/josephording/Downloads/ihv-health-evidence/2026-10-05-native-replica-reseed-20261005T193849Z
+/Users/josephording/Downloads/ihv/tmp/ihv-health-evidence/2026-10-05-native-replica-reseed-20261005T193849Z
 ```
 
 The maintained manifest keeps the fences for retired instances `-3` and `-4`. Their old claims

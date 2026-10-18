@@ -33,6 +33,67 @@ FAILURE_LOG_OWNERS = (
 )
 
 
+@pytest.mark.parametrize(
+    ("endpoint", "incluster", "override", "expected"),
+    [
+        ("http://rook-ceph-rgw-nautiluss3.rook", False, "", "https://s3-west.nrp-nautilus.io"),
+        (
+            "http://rook-ceph-rgw-nautiluss3.rook.svc.cluster.local:80/",
+            False,
+            "",
+            "https://s3-west.nrp-nautilus.io",
+        ),
+        (
+            "http://rook-ceph-rgw-nautiluss3.rook",
+            True,
+            "",
+            "http://rook-ceph-rgw-nautiluss3.rook",
+        ),
+        ("https://custom.example.test", False, "", "https://custom.example.test"),
+        ("http://unrelated.rook", False, "", "http://unrelated.rook"),
+        (
+            "http://rook-ceph-rgw-nautiluss3.rook",
+            False,
+            "https://override.example.test",
+            "https://override.example.test",
+        ),
+    ],
+)
+def test_external_diagnostics_select_public_peer_only_for_known_secret_endpoint(
+    tmp_path, endpoint, incluster, override, expected
+):
+    """Retain explicit endpoints and in-cluster routing while repairing local uploads."""
+    import base64
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    encoded = base64.b64encode(endpoint.encode()).decode()
+    write_executable(fake_bin / "kubectl", f"#!/bin/sh\nprintf '%s' '{encoded}'\n")
+    env = {
+        "PATH": f"{fake_bin}:/usr/bin:/bin",
+        "AWS_ACCESS_KEY_ID": "synthetic",
+        "AWS_SECRET_ACCESS_KEY": "synthetic",
+        "LOG_S3_ENDPOINT_URL": override,
+    }
+    if incluster:
+        env["KUBERNETES_SERVICE_HOST"] = "10.0.0.1"
+    result = subprocess.run(
+        [
+            "bash",
+            "-c",
+            'source "$1"; failure_log_load_k8s_s3_credentials demo-ns; '
+            'printf "%s" "$LOG_S3_ENDPOINT_URL"',
+            "bash",
+            str(REPO_ROOT / "k8s/failure_log_k8s_credentials.sh"),
+        ],
+        env=env,
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    assert result.stdout == expected
+
+
 def _containers(value: object) -> Iterator[dict[str, object]]:
     """Yield every Kubernetes container mapping nested in parsed manifest data."""
 

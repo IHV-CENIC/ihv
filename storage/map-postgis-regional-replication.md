@@ -8,7 +8,7 @@ shutdown remains unknown. Native `map-postgis` remains scaled to zero with its f
 See the [cutover record](../tmp/tasks/storage/map-postgis-controlled-cutover.md) and
 [extension rehearsal](../tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md).
 
-The Map/ThingsBoard regional recovery task closes under the user's October 12 acceptance scope.
+The Map/ThingsBoard regional recovery task closes under our October 12 acceptance scope.
 Qualified regional copies and isolated recovery remain the accepted result. Production
 promotion and routing drills are omitted, not passed. A real promotion must verify exclusive
 writer ownership, current data, credentials, replay, and retention before changing client

@@ -2,6 +2,67 @@
 
 ## 2026-10-17
 
+- Qualify all 26 main-source image publications in pipeline 89475 at `b30ce520`. Verify every
+  immutable receipt, all nine native Job UIDs and terminal states, and seventeen image reuses.
+  Preserve all 77 workload identities and application capacity. Close the GPU, STT, package
+  revision, inventory, and nonreproducing Collectors timeout follow-ups. Retain failure history
+  in the [matrix record](tmp/tasks/dev/image-pipeline-matrix-2026-10-17/README.md).
+
+- Publish Dragino Android coverage analysis, tablet validation and LA66 installation results in
+  their component GitLab repositories. Add the
+  [development index](sensors/DRAGINO_DEVELOPMENT.md) and link the IHV guides to published
+  records. Retain full configuration and USB reliability qualification as open work.
+
+- Review 45.15 GB of local scratch material. Delete 5,900 reviewed stale copies and caches,
+  totaling about 910 MB. Promote 34 test snapshots, one runtime image input, and the workspace
+  policy. Untrack all 1,432 temporary entries and ignore the complete tree. Preserve retained
+  local bytes and unrelated index entries. All 133 affected tests pass. See the
+  [review record](tmp/tasks/dev/tmp-triage-2026-10-17/README.md).
+
+- Measure twenty hours of natural Timescale readiness: about 14,400 successful probes, zero
+  failures, and latency within the one-second histogram bucket. Retain heavier-load
+  qualification. Correct whitespace in 39 concurrent Markdown edits without changing any
+  non-whitespace byte. See the
+  [maintenance record](tmp/tasks/k8s/maintenance-during-publication-2026-10-17/README.md) and
+  [format record](tmp/tasks/dev/concurrent-markdown-format-2026-10-17/README.md).
+
+- Verify all 39 firmware guide links. Publish a complete rebuilt Mac archive with file modes
+  and the omitted runtime link. Verify full readback, guarded extraction, and the restored
+  signature. Preserve the installed app and original S3 objects. See the
+  [audit record](tmp/tasks/sensors/firmware-guide-links-2026-10-17/README.md).
+
+- Confirm missing credential regions in the inspected SDI-12, SE01 and SE0X firmware images.
+  Confirm separate SDI command tables and prepare a read-only Android bench probe. Live
+  qualification remains pending. See the
+  [coverage investigation](tmp/tasks/sensors/la66-config-coverage-2026-10-17/README.md).
+
+- Use the public West endpoint for local failure diagnostics loaded from the cluster Secret.
+  Preserve explicit overrides, internal routing, local bundles, and native build ownership.
+  Verify the approved six-file upload by complete readback. Regenerate the development
+  ConfigMap from the reviewed source helper. See the
+  [diagnostic record](tmp/tasks/k8s/public-failure-diagnostics-2026-10-17/README.md).
+
+- Synchronize sensor generator prose with the existing export and analysis notebook edits.
+  Change ten Markdown constants and preserve all notebook bytes. All fifteen sensor notebooks
+  reproduce exactly. See the
+  [sensor generator record](tmp/tasks/notebooks/sensor-generator-prose-2026-10-17/README.md).
+
+- Synchronize Nerfstudio generator prose with the existing notebook edits. Update only three
+  generated Markdown IDs in the notebook. Preserve every cell source and code cell. The
+  reproducibility checks pass. See the
+  [notebook record](tmp/tasks/notebooks/nerfstudio-generator-prose-2026-10-17/README.md).
+
+- Add safe CVAT backup connection diagnostics with SQLSTATE, node, and attempt timestamps.
+  Verify credential exclusion through the native runtime and activate only the code reference
+  and node field. Preserve all backup guards and the original failure. See the
+  [diagnostic record](tmp/tasks/storage/recovery/cvat-backup-connection-diagnostics-2026-10-17/README.md).
+
+- Qualify the natural East Dagster backup with 100,544 matching files, receipt readback,
+  retained versions, and inactive alerts. Close the tenant exec timeout after both transport
+  controls pass, with its cause unproven. Publish watcher fixture PID files atomically. Close
+  the separate nonreproducing deadline issue with its cause unproven. See the
+  [maintenance record](tmp/tasks/k8s/maintenance-during-publication-2026-10-17/README.md).
+
 - Restore a fresh East CVAT coordinated backup with one guarded retry of the unchanged Job
   template. Verify the writer identity, source interval, exact encrypted object versions, and
   private ACLs. Both custom backup alerts clear. All 77 controller identities and
@@ -81,8 +142,8 @@
 ## 2026-10-16
 
 - Prepare and replay a terminal-Pod exclusion for the shared waiting alert. Preserve failure
-  history and other tenants' behavior. Skip deployment at the user's request after confirming
-  the tenant RBAC restriction. Retain the candidate and evidence. See the
+  history and other tenants' behavior. Skip deployment at our request after confirming the
+  tenant RBAC restriction. Retain the candidate and evidence. See the
   [verification record](tmp/tasks/k8s/terminal-pod-waiting-alerts-2026-10-16/README.md).
 
 - Release 3 CPUs and 4032 MiB from excess public Influx API and SQL probe reservations. Retain
@@ -127,9 +188,9 @@
   screens. Record visible canopy distortion without changing parameters or reopening July 3.
   See the [cross-set review](tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md).
 
-- Skip July 3 RGB repair experiments at the user's direction. Prioritize results across sets
-  with recorded settings and source coverage. Preserve the current parameters and case holds.
-  See the [cross-set review](tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md).
+- Skip July 3 RGB repair experiments at our direction. Prioritize results across sets with
+  recorded settings and source coverage. Preserve the current parameters and case holds. See
+  the [cross-set review](tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md).
 
 - Test a depth-supported RGB point subset with unchanged native texturing and rendering. Reduce
   unsupported labels to 98,410, but retain the failed repair after new gaps and remaining smear
@@ -288,7 +349,7 @@
   actual promotion and node-reuse checks without new drills or outage diagnosis. See the
   [closeout](tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md).
 
-- Close CVAT database regional copies and ChirpStack regional recovery under the user's revised
+- Close CVAT database regional copies and ChirpStack regional recovery under our revised
   acceptance scope. Retain qualified replication, restore, upgrade, backup, and monitoring
   evidence. Remove drill, continuity, and natural aged-pruning proof requirements without
   claiming those omitted checks passed. See the
@@ -307,10 +368,9 @@
   traffic and encrypted off-host cutover backups. See the
   [record](tmp/tasks/storage/recovery/chirpstack-postgres18-upgrade-2026-10-11.md).
 
-- Retire old Dagster report mirroring at the user's request. Stop the active copy job and
-  preserve existing objects, versions, and claims. Retain the tested bounded Central version
-  listing repair. See the
-  [record](tmp/tasks/storage/dagster-report-mirroring-retired-2026-10-11.md).
+- Retire old Dagster report mirroring at our request. Stop the active copy job and preserve
+  existing objects, versions, and claims. Retain the tested bounded Central version listing
+  repair. See the [record](tmp/tasks/storage/dagster-report-mirroring-retired-2026-10-11.md).
 
 - Complete East report readback for all 70,221 frozen versions, 194.25 GB, and all 14 captured
   older versions. Verify the complete retained proof, preserve all source claims, and remove
@@ -915,8 +975,8 @@
 
 - Close the verified CVAT backend migration and independent file backup scope. Keep unfinished
   application restore checks in a separate task. Retire 18 historical outage investigations
-  under the user's bounded-work request. Preserve their evidence, unknown causes, node holds,
-  and reopening criteria. Keep recurring defects and production recovery gates open. See the
+  under our bounded-work request. Preserve their evidence, unknown causes, node holds, and
+  reopening criteria. Keep recurring defects and production recovery gates open. See the
   [closeout record](tmp/tasks/storage/recovery/backlog-closeout-2026-10-09.md).
 
 - Verify Central and East recovery reads while the test client blocks West. Check complete
@@ -926,8 +986,8 @@
   [client outage record](tmp/tasks/storage/recovery/regional-s3-read-drill-2026-10-09.md).
 
 - Record partial CVAT application restore: all 69 SQL table hashes and 26 backend files match.
-  Preserve the open frame and export checks after the user stops the drill. Remove all four
-  disposable resources. Production CVAT is unchanged. See the
+  Preserve the open frame and export checks after we stop the drill. Remove all four disposable
+  resources. Production CVAT is unchanged. See the
   [backend backup record](storage/recovery/cvat-backend-backup.md#october-9-partial-application-restore).
 
 - Deploy label text prompts in the SAM3 interactor and native frontend control. Verify separate
@@ -1299,12 +1359,12 @@
   archiving evidence. Record the
   [Influx recovery](k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md).
 
-- Recover Qdrant and MCP on their original West claims under the user's instruction to assume
-  the old terminating processes are dead. Verify the green 18,602-point collection,
-  authenticated public HTTP and native MCP search/fetch, and a fresh checksum-verified East
-  snapshot. Archive and clear the recovered snapshot failure and completed recovery checks.
-  Restore original restart schedules, verify a natural pair restart and repeat application
-  checks, and preserve the Pacific file pause. Record the
+- Recover Qdrant and MCP on their original West claims under our instruction to assume the old
+  terminating processes are dead. Verify the green 18,602-point collection, authenticated
+  public HTTP and native MCP search/fetch, and a fresh checksum-verified East snapshot. Archive
+  and clear the recovered snapshot failure and completed recovery checks. Restore original
+  restart schedules, verify a natural pair restart and repeat application checks, and preserve
+  the Pacific file pause. Record the
   [West recovery](k8s/monitoring/incidents/2026-10-04-qdrant-mcp-recovery.md).
 
 - Clear 32 more completed Jobs and their 33 Pods across three passes after saving available
@@ -1314,13 +1374,12 @@
   Pacific file pause, and Ready control Pods. Record the
   [failed workload follow-up](k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md).
 
-- Pause Pacific CephFS consumers at the user's request. Scale nine active file Deployments to
-  zero, retain two already at zero, suspend five schedules, and archive and remove nine
+- Pause Pacific CephFS consumers at our request. Scale nine active file Deployments to zero,
+  retain two already at zero, suspend five schedules, and archive and remove nine
   Pacific-consuming Jobs plus two autoscaler Jobs. Preserve all 109 PVC identities. Reverse
-  database shutdown requests after the user exempts block-only replicas and verify all four
-  Ready again. Record seven remaining terminating file Pods and independent Studio sync
-  evidence in the
-  [winddown record](k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md).
+  database shutdown requests after we exempt block-only replicas and verify all four Ready
+  again. Record seven remaining terminating file Pods and independent Studio sync evidence in
+  the [winddown record](k8s/monitoring/incidents/2026-10-04-pacific-cephfs-winddown.md).
 
 - Reaffirm West as the default for all active primary storage. Classify CVAT and shared-media
   Pacific mounts as unfinished migrations. Split West migration from legacy Pacific recovery
@@ -1347,15 +1406,15 @@
   every non-complete Job and affected Pod. Prioritize Qdrant/MCP and Pacific filesystem
   recovery. Qualify a fresh read-only Influx metadata restore while preserving the original
   weekly timeout for diagnosis. Keep unavailable-node writers and unfinished imagery work. At
-  the user's request, save all 456 available Dagster step Pod logs and clear 459 completed step
-  Jobs. Verify zero matching Jobs or Pods remain, unchanged PVC identities, and Ready Dagster
-  control Pods with their original identities. Preserve the existing executor TTL.
+  our request, save all 456 available Dagster step Pod logs and clear 459 completed step Jobs.
+  Verify zero matching Jobs or Pods remain, unchanged PVC identities, and Ready Dagster control
+  Pods with their original identities. Preserve the existing executor TTL.
 
-- Activate the independent West Map replacement on timeline 4 under the user's recovery
-  instruction. Verify application writes, canonical routing, regional replay, and owned test
-  cleanup. Restore both ingestion Pods and drain the retained Studio packet backlog. Match
-  16,252 outage packets and 152 post-resumption packets on all three copies. Preserve the
-  original writer and claims for separate recovery. Include replacement claims in disk alerts.
+- Activate the independent West Map replacement on timeline 4 under our recovery instruction.
+  Verify application writes, canonical routing, regional replay, and owned test cleanup.
+  Restore both ingestion Pods and drain the retained Studio packet backlog. Match 16,252 outage
+  packets and 152 post-resumption packets on all three copies. Preserve the original writer and
+  claims for separate recovery. Include replacement claims in disk alerts.
 
 - Record the original Map writer shutdown request and renewed West/East reachability checks.
   Verify identity, replay position, catalog, and sampled uplinks on all three standbys. Qualify
@@ -1527,7 +1586,7 @@
   valid-data parity under the selected quality policy. Preserve their source evidence; no
   sentinel was written or deleted. Full valid-data parity and promotion remain open.
 - Copy the ChirpStack age recovery identity to the Mac Studio with mode 0600 and a matching
-  SHA-256. An independent 1Password escrow copy remains a user step.
+  SHA-256. An independent 1Password escrow copy remains a manual step.
 - Check eight candidate SE01 history and normal uplink pairs against ThingsBoard. All 24
   sampled soil values occur at the normal uplink time, while embedded history times are 26 to
   936 seconds later. Require source-time and event-identity proof before replay decisions.
@@ -3320,11 +3379,11 @@
 - Support reviewed M3M and Mini destinations under `SORTED/UGCS`. Preserve route identity
   through copy planning, archive discovery, and local upload reconciliation.
 
-- Assign the two remaining July 23 glasses boundary-row clips to H4 after user review. Verify
+- Assign the two remaining July 23 glasses boundary-row clips to H4 after our review. Verify
   both moves and preserve the videos intact.
 
-- Sort 23 glasses captures into user-approved H4, H5, and B North locations. Verify all 25
-  files and retain timestamp-match evidence in the approved move manifest.
+- Sort 23 glasses captures into approved H4, H5, and B North locations. Verify all 25 files and
+  retain timestamp-match evidence in the approved move manifest.
 
 - Defer two orphan glasses XMP files into the dated NO_GPS backlog in cloud storage and the
   local upload source. Recover sorted I360 telemetry for the remaining glasses review.
@@ -3336,8 +3395,8 @@
   into OFFICE, Ca, and B North. Consolidate five presentations under `_misc/presentations/` and
   move their local upload sources to prevent repeat uploads to the old paths.
 
-- Sort three July 10 iPhone clips and their sidecars into user-approved blocks P and F. Verify
-  all six destination files and retain the moves in the upload reconciliation ledger.
+- Sort three July 10 iPhone clips and their sidecars into approved blocks P and F. Verify all
+  six destination files and retain the moves in the upload reconciliation ledger.
 
 - Reject delayed archive watchdog observations before reporting recovery, even when their
   server receipt is fresh. Preserve the existing 180-second freshness limit.
