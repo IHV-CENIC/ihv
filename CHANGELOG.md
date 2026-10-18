@@ -2,6 +2,16 @@
 
 ## 2026-10-18
 
+- Capture a fresh 105-field B1F0 BLE configuration and fix hexadecimal PIN input in Dragino
+  Tools 0.3.6. Retain the data-rate difference against the earlier LA66 snapshot as open work.
+  See the
+  [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-fresh-ble-pin.md).
+
+- Extend the SDI-12 configuration map to 46 named fields with an offline verifier. Preserve
+  runtime-state and restore limits. Link the
+  [component field-map guide](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/sdi12-v132-field-map.md)
+  from the [Dragino development index](sensors/DRAGINO_DEVELOPMENT.md).
+
 - Qualify full internal-flash readback on SDI-12 sensor B1F0 with two matching 256 KiB passes.
   Keep full decoding, restore and other models open. Audit component records and IHV task
   tracking. Link the
