@@ -562,6 +562,12 @@ For a return to normal LoRaWAN use, follow the LA66 manual separately.
 
 ## Android
 
+For IHV configuration capture, use
+[Dragino Tools](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/unified-android-app.md).
+It combines the vendor Bluetooth console and our LA66 reader. Its configuration coverage
+remains incomplete. Continue using the vendor Device Tool below for sensor firmware transfers.
+The combined app does not yet include the newer vendor OTA upgrade screen.
+
 Use the Android Device Tool with the same LA66 and sensor images described above. The tablet
 replaces the laptop. Use Dragino's
 [mobile OTA instructions](https://wiki.dragino.com/docs/LoRaWAN-Firmware-Update/lorawan-ota-upgrade-mode/#32-ota-update-firmware-via-mobile-phone--la66)
