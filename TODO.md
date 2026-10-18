@@ -61,6 +61,9 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Make the macOS S3 mount recovery test self-contained with existing and missing temporary
+      mount directories.
+
 - [/] Publish Dragino development records in their GitLab repositories and link them from IHV
   documentation.
   - Publish the latest SDI-12 field-map links and project records through

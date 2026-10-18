@@ -2,10 +2,18 @@
 
 ## 2026-10-18
 
+- Fix the macOS S3 recovery test with temporary mount directories. Test existing and missing
+  directories for stale and absent mounts. Keep CLI path checks separate from recovery.
+
 - Extend the SDI-12 configuration map to 46 named fields with an offline verifier. Preserve
   runtime-state and restore limits. Link the
   [component field-map guide](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/sdi12-v132-field-map.md)
   from the [Dragino development index](sensors/DRAGINO_DEVELOPMENT.md).
+
+- Audit the three Map SKIP tasks and keep all three open and skipped. Replay the retained
+  surface candidate: it still has 98,410 unsupported labels and 24,812 rendered gaps. Keep the
+  integrity and publication holds. No new repair trial runs. See the
+  [status audit](tmp/tasks/map/skip-task-audit-2026-10-18/README.md).
 
 - Deploy the qualified wrapper-only credential repair for future sorter runs. Preserve all 59
   other runtime files, notification dispatch, workload settings, and retained Job/Pod

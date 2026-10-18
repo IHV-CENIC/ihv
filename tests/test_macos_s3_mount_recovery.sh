@@ -2,31 +2,33 @@
 
 set -euo pipefail
 
-# Purpose: Prove the macOS S3 mountpoint guard recovers a stale FUSE mount.
+# Purpose: Prove recovery for existing and missing mountpoint directories.
 # Usage: ./tests/test_macos_s3_mount_recovery.sh, or through the repository test target.
 # Side effects: None outside one temporary fixture directory, which the exit trap removes.
 #   Fake mount, df, and umount commands stand in for the real tools.
 # Exit: Non-zero when a recovery assertion fails.
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-fixture="$(mktemp -d)"
+mkdir -p "${repo_root}/tmp"
+fixture="$(mktemp -d "${repo_root}/tmp/macos-s3-recovery.XXXXXX")"
+mount_point="${fixture}/mount point"
+export TMPDIR="${fixture}"
 trap 'rm -rf "${fixture}"' EXIT
 
 mkdir -p "${fixture}/bin" "${fixture}/scripts"
 cp "${repo_root}/storage/macos/ensure-s3-mountpoint.sh" "${fixture}/scripts/"
 cp "${repo_root}/storage/macos/s3_mount_health.sh" "${fixture}/scripts/"
-touch "${fixture}/mounted"
 
 cat >"${fixture}/bin/mount" <<EOF
 #!/usr/bin/env bash
 if [[ -e "${fixture}/mounted" ]]; then
-    printf ':s3:test on /Volumes/ihv-s3 (macfuse)\n'
+    printf ':s3:test on %s (macfuse)\n' "${mount_point}"
 fi
 EOF
-cat >"${fixture}/bin/df" <<'EOF'
+cat >"${fixture}/bin/df" <<EOF
 #!/usr/bin/env bash
 printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n'
-printf ':s3:test 0 0 0 100%% /Volumes/ihv-s3\n'
+printf ':s3:test 0 0 0 100%% %s\n' "${mount_point}"
 EOF
 cat >"${fixture}/bin/umount" <<EOF
 #!/usr/bin/env bash
@@ -50,35 +52,73 @@ for command in rmdir mkdir chown chmod; do
 #!/usr/bin/env bash
 printf '${command} %s\n' "\$*" >>"${fixture}/actions"
 EOF
+    if [[ "${command}" == rmdir || "${command}" == mkdir ]]; then
+        printf '/bin/%s "$@"\n' "${command}" >>"${fixture}/bin/${command}"
+    fi
 done
 chmod +x "${fixture}/bin/"*
 
-PATH="${fixture}/bin:/usr/bin:/bin" \
-    "${fixture}/scripts/ensure-s3-mountpoint.sh" /Volumes/ihv-s3 testuser staff
+# Exercise the recovery workflow directly so fixtures never need a /Volumes path.
+for mount_state in mounted unmounted; do
+    for directory_state in existing missing; do
+        rm -f "${fixture}/actions" "${fixture}/mounted"
+        if [[ "${mount_state}" == mounted ]]; then
+            touch "${fixture}/mounted"
+        fi
+        if [[ "${directory_state}" == existing ]]; then
+            mkdir -p "${mount_point}"
+        else
+            rmdir "${mount_point}"
+        fi
 
-expected="${fixture}/expected"
-cat >"${expected}" <<'EOF'
+        PATH="${fixture}/bin:/usr/bin:/bin" bash -c '
+            source "$1"
+            recover_mountpoint "$2" testuser staff
+        ' bash "${fixture}/scripts/ensure-s3-mountpoint.sh" "${mount_point}"
+
+        expected="${fixture}/expected"
+        : >"${expected}"
+        if [[ "${mount_state}" == mounted ]]; then
+            cat >>"${expected}" <<EOF
 launchctl stop gui/501/com.ihv.s3-mount
-umount -f /Volumes/ihv-s3
-rmdir /Volumes/ihv-s3
-mkdir -p /Volumes/ihv-s3
-chown testuser:staff /Volumes/ihv-s3
-chmod 755 /Volumes/ihv-s3
+umount -f ${mount_point}
+EOF
+        fi
+        if [[ "${directory_state}" == existing ]]; then
+            printf 'rmdir %s\n' "${mount_point}" >>"${expected}"
+        fi
+        cat >>"${expected}" <<EOF
+mkdir -p ${mount_point}
+chown testuser:staff ${mount_point}
+chmod 755 ${mount_point}
 launchctl kickstart -k gui/501/com.ihv.s3-mount
 EOF
-diff -u "${expected}" "${fixture}/actions"
+        diff -u "${expected}" "${fixture}/actions"
+        [[ -d "${mount_point}" ]]
+    done
+done
 
-rm -f "${fixture}/actions" "${fixture}/mounted"
-PATH="${fixture}/bin:/usr/bin:/bin" \
-    "${fixture}/scripts/ensure-s3-mountpoint.sh" /Volumes/ihv-s3 testuser staff
+# The executable must still reject temporary and nested paths before any commands run.
+rm -f "${fixture}/actions"
+for invalid_path in "${mount_point}" /Volumes /Volumes/ /Volumes/ihv-s3/nested; do
+    status=0
+    PATH="${fixture}/bin:/usr/bin:/bin" \
+        "${fixture}/scripts/ensure-s3-mountpoint.sh" "${invalid_path}" testuser staff \
+        >"${fixture}/invalid-output" 2>&1 || status=$?
+    [[ "${status}" -eq 2 ]]
+    grep -qF 'Refusing to manage non-standard S3 mountpoint:' "${fixture}/invalid-output"
+    [[ ! -e "${fixture}/actions" ]]
+done
 
-cat >"${expected}" <<'EOF'
-rmdir /Volumes/ihv-s3
-mkdir -p /Volumes/ihv-s3
-chown testuser:staff /Volumes/ihv-s3
-chmod 755 /Volumes/ihv-s3
-launchctl kickstart -k gui/501/com.ihv.s3-mount
-EOF
-diff -u "${expected}" "${fixture}/actions"
+# A valid CLI path reaches recovery with all arguments, without touching /Volumes.
+bash -c '
+    source "$1"
+    recover_mountpoint() {
+        [[ "$#" -eq 3 && "$1" == /Volumes/ihv-s3 && "$2" == testuser && "$3" == staff ]]
+        printf "recovery called\n"
+    }
+    main /Volumes/ihv-s3 testuser staff
+' bash "${fixture}/scripts/ensure-s3-mountpoint.sh" >"${fixture}/valid-output"
+grep -qxF 'recovery called' "${fixture}/valid-output"
 
 printf 'macOS S3 stale-mount recovery checks passed\n'
