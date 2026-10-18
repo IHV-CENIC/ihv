@@ -329,6 +329,13 @@ The
 describe this diagnostic workflow. A successful memory read does not establish decoded
 coverage.
 
+The combined app's diagnostic APK also supports a
+[full internal-flash bench procedure](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md).
+It uses two opposite-order passes and exact firmware comparisons. Use only the qualified
+sensor and firmware profile in that record. The normal app button retains its original
+1,408-byte window. A full flash snapshot does not establish decoded coverage or a safe restore
+procedure. Keep both images and their private metadata before a firmware update.
+
 For a settings backup, retain every persistent setting needed to recover the transmitter.
 Retain probe-address mappings and platform correction formulas separately. Measurement history
 has a separate backup scope. In SE01-LS v1.3.2, `0x08031000` holds logs rather than SDI
