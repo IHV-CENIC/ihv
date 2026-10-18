@@ -71,5 +71,10 @@ records 105 freshly read fields and the Dragino Tools 0.3.6 PIN-input repair. Th
 [DR recheck](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-dr-recheck.md)
 finds an unchanged 1,408-byte LA66 window. A post-reset BLE printout matches all 46 mapped
 fields against the earlier qualified full image. The earlier DR mismatch cleared without a
-flash change. Its cause and general runtime relationship remain unqualified. Full configuration
-coverage remains unverified.
+flash change. Its cause remains unproven. Full configuration coverage remains unverified.
+
+The
+[SDI-12 query-source report](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/sdi12-v132-query-sources.md)
+extends the offline comparison to 48 fields. It distinguishes saved NWKID and image identity
+from twelve remaining runtime, hardware and hybrid queries. The exact DR trace separates
+configured and effective values. Counter persistence, RX overrides and recovery remain open.

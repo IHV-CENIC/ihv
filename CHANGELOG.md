@@ -2,6 +2,11 @@
 
 ## 2026-10-18
 
+- Extend the SDI-12 offline comparison to 48 fields and record the remaining query sources.
+  Distinguish configured DR from effective DR without assigning the earlier mismatch a cause.
+  See the
+  [component report](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/sdi12-v132-query-sources.md).
+
 - Record B1F0 DR recheck: unchanged LA66 configuration bytes, 46 matching mapped fields after
   reset, and live authentication through the corrected PIN field. Keep full coverage open. See
   the
