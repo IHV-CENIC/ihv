@@ -47,9 +47,11 @@ repository.
 
 The Android reader has completed three matching normal captures and one extended SDI-12
 capture. The extended read verified two matching passes over the 128-byte identity/key region
-and 640-byte SDI settings region. Decoded full configuration coverage and restore compatibility
-remain unverified. The later USB port-open failure cleared after reconnect. Its cause, port
-reuse and concurrent ownership are tracked in the
+and 640-byte SDI settings region. The private BLE baseline confirms firmware 1.3.2 and contains
+105 named fields. Six credential comparisons and fourteen core setting comparisons pass.
+Decoded full configuration coverage and restore compatibility remain unverified. The later USB
+port-open failure cleared after reconnect. Its cause, port reuse and concurrent ownership are
+tracked in the
 [Android open work](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/TODO.md).
 No sensor firmware was upgraded. Gateway download research does not qualify a gateway image for
 deployment. Continue the checks in each component record before relying on those results.
