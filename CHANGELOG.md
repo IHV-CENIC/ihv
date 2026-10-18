@@ -5,6 +5,10 @@
 - Format the project instructions and paired-context documents. Preserve all words, links, and
   table contents.
 
+- Install Dragino Tools 0.3.8 and record C8FF's live transitions across separate runs. Repair
+  duplicate connection requests and honor disabled auto-connect. Preserve the separate LA66
+  coverage limits. See the [development index](sensors/DRAGINO_DEVELOPMENT.md).
+
 - Install Dragino Tools 0.3.7 with connected Bluetooth devices pinned first and current status
   in each row. Remove the separate banner. Save SE01-LS-5's authenticated 57-field BLE baseline
   before OTA reset. Link the checks and remaining limits from the

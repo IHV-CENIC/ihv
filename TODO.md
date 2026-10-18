@@ -37,6 +37,8 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 - [/] Publish Dragino development records in their GitLab repositories and link them from IHV
   documentation.
+  - Publish the 0.3.8 live Bluetooth validation and IHV index link. Preserve the initial
+    duplicate-client failure and the remaining loss, cancellation and ownership limits.
   - Publish the SE01-LS-5 BLE baseline and Dragino Tools 0.3.7 device-list validation with
     their IHV index links. Keep the LA66 comparison and live connection checks open.
   - Publish the SDI-12 counter audit and its IHV index link. Preserve the reset-time RAM limit
