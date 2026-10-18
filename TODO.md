@@ -64,16 +64,8 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 - [x] Make the macOS S3 mount recovery test self-contained with existing and missing temporary
       mount directories.
 
-- [/] Publish Dragino development records in their GitLab repositories and link them from IHV
-  documentation.
-  - Publish the latest SDI-12 field-map links and project records through
-    [IHV MR !2](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/merge_requests/2), branch
-    `docs/dragino-android-tools-20261017`. The previous guide and audit files are verified at
-    `532cb263`. The new
-    [component field map](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/sdi12-v132-field-map.md)
-    is published at `a194d75`. The latest IHV push returned HTTP 502, and the API retry timed
-    out. Check the remote state before another write. Verify the current files before closing
-    this task. Keep raw captures and credentials outside Git.
+- [x] Publish Dragino development records in their GitLab repositories and link them from IHV
+      documentation.
 
 - [ ] Prevent recurrence of invalid Timescale PGDATA permissions. The October 16 writer outage
       clears after a guarded directory-only change from mode `2770` to `0750`. Identify the
