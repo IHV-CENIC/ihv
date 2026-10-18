@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-10-18
+
+- Audit sixteen Kubernetes failure-alert CronJobs without changing workloads or alert state.
+  Identify fourteen missing archive configurations after checking referenced Secret key
+  inventories. Retain paired runtime qualification and two host-side audits as follow-ups. See
+  the [consumer audit](tmp/tasks/k8s/failure-alert-consumer-audit-2026-10-18/README.md).
+
+- Remove one external `sed` process per placeholder escape from the shared renderer. Preserve
+  literal values and replacement order on both Bash versions. The controlled public submitter
+  now passes within its unchanged 20-second deadline. Retain natural host-load qualification as
+  an open requirement. See the
+  [diagnosis record](tmp/tasks/splat/scene-submitter-timeout-2026-10-17/README.md).
+
+- Reproduce the Timescale permission failure on a separate block claim. Qualify normal SQL
+  restarts after existing startup permission commands. Compare `Always` and `OnRootMismatch`
+  mount policies. Preserve the production writer and retain the unproven historical actor as an
+  open requirement. See the
+  [control record](tmp/tasks/sensors/timescale-permission-prevention-2026-10-17/README.md).
+
 ## 2026-10-17
 
 - Remove only the two approved mirror credential versions. Verify unchanged identities and

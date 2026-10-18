@@ -16,7 +16,11 @@ _IHV_MANIFEST_RENDERING_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd
 # Args:
 #   $1: replacement text
 escape_sed_replacement() {
-	printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'
+	local escaped_value="$1"
+	escaped_value="${escaped_value//\\/\\\\}"
+	escaped_value="${escaped_value//&/\\&}"
+	escaped_value="${escaped_value//|/\\|}"
+	printf '%s' "$escaped_value"
 }
 
 # render_placeholder_template substitutes ``__NAME__`` placeholders in a template file.

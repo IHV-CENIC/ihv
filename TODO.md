@@ -68,21 +68,26 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       900m writer allocation, SQL login checks, and role guards. See the
       [load qualification](tmp/tasks/sensors/timescale-qualification-2026-10-17/README.md).
 
-<!-- working-on: Prevent recurrence of invalid Timescale PGDATA permissions. -->
-
-- [/] Prevent recurrence of invalid Timescale PGDATA permissions. The October 16 writer outage
+- [ ] Prevent recurrence of invalid Timescale PGDATA permissions. The October 16 writer outage
       clears after a guarded directory-only change from mode `2770` to `0750`. Identify the
       permission writer through tenant-owned evidence. Preserve PVC contents, ownership, SQL
       readiness, and role guards. Test the supported restart and mount path before claiming
       prevention. See the
       [recovery record](tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md) and
       [startup and mount audit](tmp/tasks/sensors/timescale-qualification-2026-10-17/README.md#permission-follow-up).
+      Continue from the
+      [isolated mount control](tmp/tasks/sensors/timescale-permission-prevention-2026-10-17/README.md).
 
-- [ ] Diagnose intermittent scene-submitter test timeouts at the existing 20-second bound.
-      Original-source controls time out during high host load. The unchanged default scene
-      control then passes in 20.29 seconds overall. Keep the deadline and assertions. Capture
-      stage timings and a repeatable cause before claiming repair. The prepared artifact-upload
-      slice still needs focused validation, the full gate, and both reviews. See the
+- [x] Bound placeholder-rendering subprocess work while preserving literal values, replacement
+      order, and the public scene submitter's 20-second deadline. See the
+      [renderer record](tmp/tasks/splat/scene-submitter-timeout-2026-10-17/README.md).
+
+- [ ] Diagnose remaining intermittent scene-submitter timeouts under actual host pressure. Keep
+      the existing 20-second bound and assertions. Capture stage timings and a repeatable cause
+      before claiming natural-load repair. Continue from the
+      [controlled diagnosis](tmp/tasks/splat/scene-submitter-timeout-2026-10-17/README.md). The
+      prepared artifact-upload slice still needs focused validation, the full gate, and both
+      reviews. See the
       [upload resource record](tmp/tasks/splat/artifact-upload-resources-2026-10-17/README.md).
 
 - [/] Refactor the Splat scripts, templates, and related code to be fully parameterized and
@@ -156,10 +161,16 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       changing active workloads. See the
       [SMTP record](tmp/tasks/storage/s3-mirror-smtp-2026-10-17/README.md).
 
-- [ ] Audit remaining failure-alert consumers for required delivery-archive settings and the
-      corrected runtime image. The mirror repair qualifies only the mirror CronJob. Preserve
-      unrelated workloads and alert state. See the
-      [SMTP record](tmp/tasks/storage/s3-mirror-smtp-2026-10-17/README.md).
+- [x] Inventory Kubernetes failure-alert consumers for delivery-archive settings and corrected
+      runtime selection. Preserve unrelated workloads and alert state. See the
+      [consumer audit](tmp/tasks/k8s/failure-alert-consumer-audit-2026-10-18/README.md).
+
+- [ ] Qualify paired runtime and delivery-archive updates for the fourteen CronJob consumers
+      with missing archive settings. Compare the Prometheus bridge runtime separately. Audit
+      the installed external cluster monitor and local archive watchdog. Preserve notification
+      transitions, outboxes, workloads, and retained evidence. Use isolated failure/recovery
+      controls with SMTP acceptance and archive readback. See the
+      [consumer audit](tmp/tasks/k8s/failure-alert-consumer-audit-2026-10-18/README.md).
 
 - [ ] Qualify direct-ODM recovery activation after the historical catalog reconciliation.
       Preserve the original 45-candidate approval and 142-file snapshot. Resolve the
