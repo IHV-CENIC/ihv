@@ -67,6 +67,9 @@ deployment. Continue the checks in each component record before relying on those
 
 The
 [fresh BLE and PIN record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-fresh-ble-pin.md)
-records 105 freshly read fields and the Dragino Tools 0.3.6 PIN-input repair. Forty-five mapped
-fields match the earlier LA66 image. The data-rate difference remains open pending a current
-flash read. Full configuration coverage remains unverified.
+records 105 freshly read fields and the Dragino Tools 0.3.6 PIN-input repair. The
+[DR recheck](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-dr-recheck.md)
+finds an unchanged 1,408-byte LA66 window. A post-reset BLE printout matches all 46 mapped
+fields against the earlier qualified full image. The earlier DR mismatch cleared without a
+flash change. Its cause and general runtime relationship remain unqualified. Full configuration
+coverage remains unverified.

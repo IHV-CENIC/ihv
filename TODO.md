@@ -66,6 +66,8 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 - [/] Publish Dragino development records in their GitLab repositories and link them from IHV
   documentation.
+  - Publish the B1F0 DR recheck record and its IHV development-index link when GitLab writes
+    recover. Preserve private sensor captures outside Git.
   - Update and verify the task-closure status in
     [IHV MR !2](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/merge_requests/2). Read the
     current remote TODO before retrying rejected GitLab writes.

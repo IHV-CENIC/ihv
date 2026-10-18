@@ -2,6 +2,11 @@
 
 ## 2026-10-18
 
+- Record B1F0 DR recheck: unchanged LA66 configuration bytes, 46 matching mapped fields after
+  reset, and live authentication through the corrected PIN field. Keep full coverage open. See
+  the
+  [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-dr-recheck.md).
+
 - Capture a fresh 105-field B1F0 BLE configuration and fix hexadecimal PIN input in Dragino
   Tools 0.3.6. Retain the data-rate difference against the earlier LA66 snapshot as open work.
   See the
