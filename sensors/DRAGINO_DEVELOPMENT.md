@@ -45,9 +45,11 @@ repository.
 
 ## Current qualification boundary
 
-The Android reader has completed three matching 1,408-byte SDI-12 captures. Extra regions,
-decoded full configuration coverage and restore compatibility remain unverified. The later USB
-port-open failure cleared after reconnect. Its cause and port reuse are tracked in the
+The Android reader has completed three matching normal captures and one extended SDI-12
+capture. The extended read verified two matching passes over the 128-byte identity/key region
+and 640-byte SDI settings region. Decoded full configuration coverage and restore compatibility
+remain unverified. The later USB port-open failure cleared after reconnect. Its cause, port
+reuse and concurrent ownership are tracked in the
 [Android open work](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/TODO.md).
 No sensor firmware was upgraded. Gateway download research does not qualify a gateway image for
 deployment. Continue the checks in each component record before relying on those results.
