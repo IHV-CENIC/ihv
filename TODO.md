@@ -14,11 +14,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   [firmware audit](tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md). Use the
   genuine Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool, upgrading one device at
   a time with configuration backup and rollback readiness.
-  - [ ] Qualify full configuration capture on bench SDI-12, SE01 and SE0X sensors before
-        updating the fleet. The current reader omits credentials and SDI command settings.
-        Compare the missing ranges with fresh console queries for each model and firmware. See
-        the
-        [published coverage investigation](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/docs/configuration-coverage.md).
+  - [ ] Qualify full decoded configuration capture on bench SDI-12, SE01 and SE0X sensors
+        before updating the fleet. The normal app reads 1,408 bytes. The diagnostic profile
+        captured all internal flash on SDI-12 sensor B1F0. Map the remaining fields and qualify
+        nondefault SDI tables, other models and recovery before fleet upgrades. See the
+        [full-flash qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md).
   - [ ] Reconcile the older Apogee SDI-6 alias with the new SDI-12-LS-US915-6 inventory
         identity. Preserve historical measurements, firmware records and credentials by DevEUI.
         See the
@@ -69,6 +69,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 - [/] Publish Dragino development records in their GitLab repositories and link them from IHV
   documentation.
+  - Publish the final firmware guide, development index and project records through
+    [IHV MR !2](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/merge_requests/2), branch
+    `docs/dragino-android-tools-20261017`. Verify the remote files before closing this task.
+    GitLab's internal pre-receive API returned HTTP 500 and blocked the last push. The
+    [component qualification record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md)
+    is published. Keep raw captures and credentials outside Git.
 
 - [x] Review the moved Downloads artifacts under `tmp/`. Delete 5,900 stale copies and caches,
       totaling about 910 MB. Retain unique and cited recovery evidence. Promote required

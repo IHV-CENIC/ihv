@@ -10,7 +10,7 @@ component that produced them.
 | Component                       | Branch and maintained records                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Combined Android app            | [Build and use](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/unified-android-app.md), [integration validation](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-17-unified-android-app.md), [open work](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/TODO.md)                                                                                                                                                |
-| Internal-flash bench test | [Procedure and current evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md), [verifier](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/tools/verify_flash_readback.py). SDI-12 sensor B1F0 qualification and read-only diagnostics. |
+| Internal-flash bench test       | [Procedure and current evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md), [verifier](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/tools/verify_flash_readback.py). SDI-12 sensor B1F0 qualification and read-only diagnostics.                                                                                                                                                                                                       |
 | Android reader                  | [Reader instructions](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/Android/configReader/README.md), [coverage analysis](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/docs/configuration-coverage.md), [bench results](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/docs/validation/2026-10-17-la66-bench.md), [open work](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/TODO.md) |
 | Android vendor 1.10.0 reference | [Recovery and limits](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/android-v1.10.0-recovery/reference/android-v1.10.0/README.md). The reader branch also retains this reference.                                                                                                                                                                                                                                                                                                                                                                    |
 | LA66 firmware                   | [Source plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66/-/blob/ihv-planning/IHV_PLAN.md), [adapter installation](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66/-/blob/ihv-planning/docs/ihv/2026-10-17-ota-dongle-install.md), [IHV hardware and image inventory](la66/README.md)                                                                                                                                                                                                                                                                         |
@@ -47,13 +47,17 @@ repository.
 
 ## Current qualification boundary
 
-The Android reader has completed three matching normal captures and one extended SDI-12
-capture. The extended read verified two matching passes over the 128-byte identity/key region
-and 640-byte SDI settings region. The private BLE baseline confirms firmware 1.3.2 and contains
-105 named fields. Six credential comparisons and fourteen core setting comparisons pass.
-Decoded full configuration coverage and restore compatibility remain unverified. The later USB
-port-open failure cleared after reconnect. Its cause, port reuse and concurrent ownership are
-tracked in the
-[Android open work](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/TODO.md).
+The diagnostic reader completed two matching 256 KiB internal-flash passes on SDI-12-LS-US915-6
+with US915 v1.3.2. The exact vendor application and v1.4 bootloader match. Twenty-one direct
+comparisons match the saved BLE baseline, and the default SDI table matches the earlier
+capture. See the
+[qualified scope and evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md).
+The normal app button still reads 1,408 bytes. Full decoded coverage, nondefault tables, other
+sensor profiles, general reply correlation, and restore remain open.
+
+The revised bench reader recovered one missing reply before advancing to another address. The
+cause of the missing replies and the earlier USB port-open failure remains unresolved. Continue
+the
+[Android open work](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/TODO.md).
 No sensor firmware was upgraded. Gateway download research does not qualify a gateway image for
 deployment. Continue the checks in each component record before relying on those results.

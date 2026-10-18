@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-10-18
+
+- Qualify full internal-flash readback on SDI-12 sensor B1F0 with two matching 256 KiB passes.
+  Keep full decoding, restore and other models open. Audit component records and IHV task
+  tracking. Link the
+  [component evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md)
+  from the [development index](sensors/DRAGINO_DEVELOPMENT.md) and
+  [firmware guide](sensors/FIRMWARE.md).
+
 ## 2026-10-17
 
 - Qualify all 26 main-source image publications in pipeline 89475 at `b30ce520`. Verify every
