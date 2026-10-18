@@ -2,6 +2,13 @@
 
 ## 2026-10-18
 
+- Qualify full internal-flash readback on SDI-12 sensor B1F0 with two matching 256 KiB passes.
+  Keep full decoding, restore and other models open. Audit component records and IHV task
+  tracking. Link the
+  [component evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md)
+  from the [development index](sensors/DRAGINO_DEVELOPMENT.md) and
+  [firmware guide](sensors/FIRMWARE.md).
+
 - Audit sixteen Kubernetes failure-alert CronJobs without changing workloads or alert state.
   Identify fourteen missing archive configurations after checking referenced Secret key
   inventories. Retain paired runtime qualification and two host-side audits as follow-ups. See
