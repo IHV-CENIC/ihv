@@ -7,6 +7,10 @@ private Dragino LoRa update protocol. ChirpStack supplies firmware status and te
 The sensor stays on its normal wiring. This workflow requires no separate USB-to-TTL adapter
 connected to the sensor. One-time LA66 preparation uses the adapter's own USB serial port.
 
+Development source, component validation and open work are linked from the
+[Dragino development index](DRAGINO_DEVELOPMENT.md). Publish nonsecret results in the owning
+GitLab repository and link them from IHV documentation. Local raw evidence remains private.
+
 ## Device inventory and upgrade selection
 
 Use the [device inventory](../GIS/IHV%20Sensors.csv) for device names, sites, identities, and

@@ -104,6 +104,15 @@ current service blocker.
 
 ### Maintenance Tasks
 
+- [x] Publish Dragino development records in their GitLab repositories and link them from IHV
+      documentation. See the [development index](sensors/DRAGINO_DEVELOPMENT.md). Full
+      configuration and USB qualification remain in the
+      [reader TODO](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/TODO.md).
+
+- [ ] Reconcile the older Apogee SDI-6 alias with the new SDI-12-LS-US915-6 inventory identity.
+      Preserve historical measurements, firmware records and credentials by DevEUI. See the
+      [bench record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/docs/validation/2026-10-17-la66-bench.md).
+
 - [ ] Diagnose the intermittent three-second Job-watcher test timeout in the full repository
       gate. The October 16 gate fails
       `test_wait_job_finishes_and_reaps_both_condition_watchers[failed]` after 5,217 passes and

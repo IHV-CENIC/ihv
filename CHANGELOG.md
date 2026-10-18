@@ -2,6 +2,11 @@
 
 ## 2026-10-17
 
+- Publish Dragino Android coverage analysis, tablet validation and LA66 installation results in
+  their component GitLab repositories. Add the
+  [development index](sensors/DRAGINO_DEVELOPMENT.md) and links from the IHV guides. Retain
+  full configuration and USB qualification as open work.
+
 - Restore a fresh East CVAT coordinated backup with one guarded retry of the unchanged Job
   template. Verify the writer identity, source interval, exact encrypted object versions, and
   private ACLs. Both custom backup alerts clear. All 77 controller identities and
