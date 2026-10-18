@@ -66,6 +66,8 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 - [/] Publish Dragino development records in their GitLab repositories and link them from IHV
   documentation.
+  - Publish the SDI-12 counter audit and its IHV index link. Preserve the reset-time RAM limit
+    and open session-recovery requirements.
   - Publish the SDI-12 query-source report, expanded 48-field comparator, and IHV index link.
     Preserve the twelve remaining query limits and private evidence.
   - Publish the B1F0 DR recheck record and its IHV development-index link when GitLab writes

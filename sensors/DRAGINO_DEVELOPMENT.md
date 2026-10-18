@@ -78,3 +78,9 @@ The
 extends the offline comparison to 48 fields. It distinguishes saved NWKID and image identity
 from twelve remaining runtime, hardware and hybrid queries. The exact DR trace separates
 configured and effective values. Counter persistence, RX overrides and recovery remain open.
+
+The
+[counter audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/sdi12-v132-counter-persistence.md)
+traces direct MIB setters and conventional flash-controller references. Bootloader v1.4 startup
+clears the application counter and join-state RAM locations. A later RAM read cannot recover
+their pre-reset contents. Persistence and session recovery remain unverified.

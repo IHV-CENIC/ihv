@@ -2,6 +2,11 @@
 
 ## 2026-10-18
 
+- Trace SDI-12 counter persistence and the OTA reset boundary. Bootloader v1.4 clears the
+  application counter and join-state RAM addresses. Keep pre-reset capture and recovery open.
+  See the
+  [component audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/sdi12-v132-counter-persistence.md).
+
 - Extend the SDI-12 offline comparison to 48 fields and record the remaining query sources.
   Distinguish configured DR from effective DR without assigning the earlier mismatch a cause.
   See the
