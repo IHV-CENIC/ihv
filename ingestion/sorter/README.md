@@ -81,6 +81,11 @@ killed them. Both templates load the 39 `vineyard_block` geometries from the liv
 `gis.map_catalog_boundaries` PostGIS table and do not download KMZ boundary archives.
 Kubernetes allows one replacement pod for a failed attempt.
 
+The second init container copies only the repaired rclone failure wrapper from a pinned image.
+It leaves the primary logging runtime and notification helpers unchanged. The wrapper keeps its
+private credential file outside the uploaded diagnostic directory and removes it after either
+upload outcome. This security repair does not migrate alert-delivery archive settings.
+
 The `SORTER_EXIFTOOL_TIMEOUT_SECONDS` setting bounds embedded ExifTool GPS extraction at 900
 seconds in the templates. Segmented I360 `.insv` files resolve their capture-level `.lrv` proxy
 before they read the large source video. The sorter reads the reduced proxy directly on CephFS.

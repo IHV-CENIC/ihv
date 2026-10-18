@@ -73,20 +73,19 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 - [ ] Prevent recurrence of invalid Timescale PGDATA permissions. The October 16 writer outage
       clears after a guarded directory-only change from mode `2770` to `0750`. Identify the
       permission writer through tenant-owned evidence. Preserve PVC contents, ownership, SQL
-      readiness, and role guards. Test the supported restart and mount path before claiming
-      prevention. See the
+      readiness, and role guards. Identify any permission change after startup before claiming
+      prevention. A production writer interruption requires approval. See the
       [recovery record](tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md) and
       [startup and mount audit](tmp/tasks/sensors/timescale-qualification-2026-10-17/README.md#permission-follow-up).
       Continue from the
-      [isolated mount control](tmp/tasks/sensors/timescale-permission-prevention-2026-10-17/README.md).
+      [isolated mount control](tmp/tasks/sensors/timescale-permission-prevention-2026-10-17/README.md)
+      and the
+      [complete operator startup control](tmp/tasks/sensors/timescale-operator-startup-2026-10-18/README.md).
 
 - [ ] Diagnose remaining intermittent scene-submitter timeouts under actual host pressure. Keep
       the existing 20-second bound and assertions. Capture stage timings and a repeatable cause
       before claiming natural-load repair. Continue from the
-      [controlled diagnosis](tmp/tasks/splat/scene-submitter-timeout-2026-10-17/README.md). The
-      prepared artifact-upload slice still needs focused validation, the full gate, and both
-      reviews. See the
-      [upload resource record](tmp/tasks/splat/artifact-upload-resources-2026-10-17/README.md).
+      [controlled diagnosis](tmp/tasks/splat/scene-submitter-timeout-2026-10-17/README.md).
 
 - [/] Refactor the Splat scripts, templates, and related code to be fully parameterized and
   reusable. Remove hard-coded project, deployment, storage, image, path, and resource values.
@@ -98,10 +97,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   configurations and prove that scoped operations preserve unrelated resources. The
   review-image pipeline uses direct AWS CLI uploads while this refactor remains open.
   - Continue shared configuration ownership through context preparation, remaining native Job
-    policy, remaining scene settings, upload resources, and remaining callers. Qualify
+    policy, remaining scene settings, upload images and paths, and remaining callers. Qualify
     configured native image builds and scene operations before closing the refactor. Preserve
     required-input failures and stage ordering. Retain the scene resource controls in the
-    [scene record](tmp/tasks/splat/scene-resource-configuration-2026-10-17/README.md),
+    [scene record](tmp/tasks/splat/scene-resource-configuration-2026-10-17/README.md), artifact
+    upload controls in the
+    [upload resource record](tmp/tasks/splat/artifact-upload-resources-2026-10-18/README.md),
     helper-image controls in the
     [helper record](tmp/tasks/splat/image-build-helper-images-2026-10-17/README.md), resource
     controls in the
@@ -127,16 +128,19 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       PostgreSQL 18 runs the unchanged readiness tests. Keep server-tool selection explicit.
       Installation repair requires authorization to change files outside this project.
 
-- [ ] Audit remaining rclone failure-bundle prefixes for retained credentials. Preserve
-      diagnostic objects and retained evidence. Assess credential rotation separately before
-      changing active workloads. See the
-      [SMTP record](tmp/tasks/storage/s3-mirror-smtp-2026-10-17/README.md).
+- [ ] Assess and qualify coordinated rotation of the exposed S3 credentials. Inventory current
+      consumers and rollback requirements. Obtain explicit approval before changing credentials
+      or active workloads. Archive deletion does not invalidate copied keys. Preserve retained
+      diagnostics. See the
+      [approved cleanup](tmp/tasks/storage/retained-credential-cleanup-2026-10-18/README.md).
 
 - [ ] Qualify paired runtime and delivery-archive updates for the fourteen CronJob consumers
       with missing archive settings. Compare the Prometheus bridge runtime separately. Audit
       the installed external cluster monitor and local archive watchdog. Preserve notification
       transitions, outboxes, workloads, and retained evidence. Use isolated failure/recovery
-      controls with SMTP acceptance and archive readback. See the
+      controls with SMTP acceptance and archive readback. Do not count the sorter's
+      wrapper-only init as a sender-runtime update. Qualify pinned diagnostic images before
+      reuse. See the
       [consumer audit](tmp/tasks/k8s/failure-alert-consumer-audit-2026-10-18/README.md).
 
 - [ ] Qualify direct-ODM recovery activation after the historical catalog reconciliation.

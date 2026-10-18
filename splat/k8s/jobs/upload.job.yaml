@@ -66,11 +66,11 @@ spec:
               mountPath: /work
           resources:
             requests:
-              cpu: "1"
-              memory: "1229Mi"
+              cpu: "__ARTIFACT_UPLOAD_CPU_REQUEST__"
+              memory: "__ARTIFACT_UPLOAD_MEMORY__"
             limits:
-              cpu: "1.2"
-              memory: "1229Mi"
+              cpu: "__ARTIFACT_UPLOAD_CPU_LIMIT__"
+              memory: "__ARTIFACT_UPLOAD_MEMORY__"
       volumes:
         - name: work
           persistentVolumeClaim:

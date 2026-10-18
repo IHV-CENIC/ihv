@@ -88,6 +88,10 @@ def capture_scene(tmp_path, mode, resources=None, overrides=None, profile_overri
         "else pathlib.Path(args[4]).read_text()\n"
         "    target = pathlib.Path(os.environ['SCENE_CAPTURE_DIRECTORY'])\n"
         "    (target / f'{len(list(target.glob(\"*.yaml\")))}.yaml').write_text(body)\n"
+        "    if pathlib.Path(args[4]).name == 'pvc.yaml' "
+        "and os.environ.get('SCENE_CAPTURE_ARTIFACT') == '1':\n"
+        "        artifact = pathlib.Path(args[4]).parent / 'upload.job.yaml'\n"
+        "        (target.parent / 'artifact-upload.yaml').write_bytes(artifact.read_bytes())\n"
         "elif args[2:4] == ['get', 'pvc'] and args[4:] == ['scene-resource-pvc']:\n"
         "    pass\n"
         "elif args[2:4] == ['get', 'job'] and len(args) == 7 and args[5] == '-o':\n"
@@ -105,6 +109,9 @@ def capture_scene(tmp_path, mode, resources=None, overrides=None, profile_overri
             "SCENE_CONFIG_LOADED",
             "STORAGE_CONFIG_LOADED",
             "BUILD_CONTEXT_CONFIG_PATH",
+            "ARTIFACT_UPLOAD_CPU_REQUEST",
+            "ARTIFACT_UPLOAD_CPU_LIMIT",
+            "ARTIFACT_UPLOAD_MEMORY",
         }
     )
     env = {k: v for k, v in os.environ.items() if k not in keys}
@@ -203,3 +210,44 @@ def test_scene_resource_defaults_profiles_and_precedence(tmp_path, mode, scenari
     assert actual == expected
     assert find_ratio_violations(tmp_path, 1.2, ["captured"]) == []
     assert find_ratio_violations(tmp_path, 1.0, ["captured"])
+
+
+@pytest.mark.parametrize("scenario", ["default", "alpha", "beta", "export", "force-profile"])
+def test_artifact_upload_resource_configuration(tmp_path, scenario):
+    """Configure the public submitter's staged upload without changing its apply lifecycle."""
+    alpha = {
+        "ARTIFACT_UPLOAD_CPU_REQUEST": "200m",
+        "ARTIFACT_UPLOAD_CPU_LIMIT": "240m",
+        "ARTIFACT_UPLOAD_MEMORY": "256Mi",
+    }
+    beta = {
+        "ARTIFACT_UPLOAD_CPU_REQUEST": "500m",
+        "ARTIFACT_UPLOAD_CPU_LIMIT": "600m",
+        "ARTIFACT_UPLOAD_MEMORY": "768Mi",
+    }
+    profile = beta if scenario == "beta" else alpha if scenario != "default" else {}
+    overrides = beta if scenario in {"export", "force-profile"} else {}
+    capture_scene(
+        tmp_path,
+        "local",
+        profile,
+        overrides | {"SCENE_CAPTURE_ARTIFACT": "1"},
+        profile_override=0 if scenario == "export" else 1,
+    )
+    actual = yaml.safe_load((tmp_path / "artifact-upload.yaml").read_text())
+    expected = json.loads((ROOT / "tests/fixtures/splat-artifact-upload.json").read_text())
+    selected = overrides if scenario == "export" else profile
+    if selected:
+        expected["spec"]["template"]["spec"]["containers"][0]["resources"] = {
+            "requests": {
+                "cpu": selected["ARTIFACT_UPLOAD_CPU_REQUEST"],
+                "memory": selected["ARTIFACT_UPLOAD_MEMORY"],
+            },
+            "limits": {
+                "cpu": selected["ARTIFACT_UPLOAD_CPU_LIMIT"],
+                "memory": selected["ARTIFACT_UPLOAD_MEMORY"],
+            },
+        }
+    assert actual == expected
+    assert find_ratio_violations(tmp_path, 1.2, [], ["artifact-upload.yaml"]) == []
+    assert find_ratio_violations(tmp_path, 1.0, [], ["artifact-upload.yaml"])

@@ -2,12 +2,41 @@
 
 ## 2026-10-18
 
+- Deploy the qualified wrapper-only credential repair for future sorter runs. Preserve all 59
+  other runtime files, notification dispatch, workload settings, and retained Job/Pod
+  identities. Native controls cover both upload outcomes and child success/failure. The full
+  lint, build, and test targets pass with eight main-suite skips. See the
+  [sorter repair](tmp/tasks/storage/sorter-credential-exclusion-2026-10-18/README.md).
+
+- Delete the ten newly approved rclone credential versions with exact-version and ETag guards.
+  Verify unchanged identities and complete hashes for all 162 other versions, including the
+  eight original diagnostics. Retain credential rotation as a separate requirement. See the
+  [cleanup record](tmp/tasks/storage/retained-credential-cleanup-2026-10-18/README.md).
+
 - Qualify full internal-flash readback on SDI-12 sensor B1F0 with two matching 256 KiB passes.
   Keep full decoding, restore and other models open. Audit component records and IHV task
   tracking. Link the
   [component evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md)
   from the [development index](sensors/DRAGINO_DEVELOPMENT.md) and
   [firmware guide](sensors/FIRMWARE.md).
+
+- Audit all 172 retained job-log versions with stable listings and complete hashes. Find ten
+  additional rclone configurations containing the mounted S3 credentials. Preserve all objects,
+  including the eight diagnostics from the approved cleanup. Request separate approval for
+  these ten versions. Do not rotate credentials. See the
+  [credential audit](tmp/tasks/storage/failure-bundle-credential-audit-2026-10-18/README.md).
+
+- Qualify complete operator-managed PostgreSQL 16 startup on a separate synthetic block claim.
+  Observe mount-time PGDATA mode `2770` become `2700` through existing Spilo startup. Preserve
+  the database identity, proof row, complete file hashes, owners, and inodes. Leave production
+  unchanged and retain the unknown historical permission actor as an open requirement. See the
+  [startup control](tmp/tasks/sensors/timescale-operator-startup-2026-10-18/README.md).
+
+- Configure artifact-upload resources through the existing scene settings. Preserve default
+  manifests, profile precedence, and submission behavior. All 44 focused tests and the full
+  lint, build, and test gate pass. Both independent reviews pass. Retain native qualification
+  and natural host-load diagnosis as open requirements. See the
+  [upload resource record](tmp/tasks/splat/artifact-upload-resources-2026-10-18/README.md).
 
 - Audit sixteen Kubernetes failure-alert CronJobs without changing workloads or alert state.
   Identify fourteen missing archive configurations after checking referenced Secret key

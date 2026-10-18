@@ -221,6 +221,12 @@ scratch-storage requests and limits in the local templates. Both defaults stay `
 settings apply only to local submission. Server child Jobs retain their existing absence of
 scratch-storage requests.
 
+The separately staged artifact-upload Job uses `ARTIFACT_UPLOAD_CPU_REQUEST` and
+`ARTIFACT_UPLOAD_CPU_LIMIT`, with defaults `1` and `1.2`. `ARTIFACT_UPLOAD_MEMORY` selects both
+memory quantities and defaults to `1229Mi`. Scene profiles and exports use the same precedence
+as the other scene resources. Local submission still stages this Job without applying it. The
+server runner keeps its existing upload behavior.
+
 ## Namespace and Secret behavior
 
 - `K8S_NAMESPACE` defaults to `ihv-cenic` in scene/storage configs.
