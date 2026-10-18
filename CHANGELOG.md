@@ -2,6 +2,11 @@
 
 ## 2026-10-18
 
+- Extend the SDI-12 configuration map to 46 named fields with an offline verifier. Preserve
+  runtime-state and restore limits. Link the
+  [component field-map guide](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/sdi12-v132-field-map.md)
+  from the [Dragino development index](sensors/DRAGINO_DEVELOPMENT.md).
+
 - Deploy the qualified wrapper-only credential repair for future sorter runs. Preserve all 59
   other runtime files, notification dispatch, workload settings, and retained Job/Pod
   identities. Native controls cover both upload outcomes and child success/failure. The full

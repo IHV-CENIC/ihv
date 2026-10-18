@@ -48,12 +48,15 @@ repository.
 ## Current qualification boundary
 
 The diagnostic reader completed two matching 256 KiB internal-flash passes on SDI-12-LS-US915-6
-with US915 v1.3.2. The exact vendor application and v1.4 bootloader match. Twenty-one direct
-comparisons match the saved BLE baseline, and the default SDI table matches the earlier
-capture. See the
+with US915 v1.3.2. The exact vendor application and v1.4 bootloader match. The offline map now
+matches 46 named fields against the saved BLE baseline, including the default-only newline
+result. The default SDI table matches the earlier capture. See the
 [qualified scope and evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md).
-The normal app button still reads 1,408 bytes. Full decoded coverage, nondefault tables, other
-sensor profiles, general reply correlation, and restore remain open.
+See the
+[field-map guide](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/sdi12-v132-field-map.md)
+for the fourteen remaining non-slot fields and query-state limits. The normal app button still
+reads 1,408 bytes. Full decoded coverage, nondefault tables, other sensor profiles, general
+reply correlation, and restore remain open.
 
 The revised bench reader recovered one missing reply before advancing to another address. The
 cause of the missing replies and the earlier USB port-open failure remains unresolved. Continue
