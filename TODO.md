@@ -64,10 +64,6 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 - [/] Publish Dragino development records in their GitLab repositories and link them from IHV
   documentation.
 
-- [x] Qualify the Timescale SQL readiness probe under its approved 100m CPU quota. Retain the
-      900m writer allocation, SQL login checks, and role guards. See the
-      [load qualification](tmp/tasks/sensors/timescale-qualification-2026-10-17/README.md).
-
 - [ ] Prevent recurrence of invalid Timescale PGDATA permissions. The October 16 writer outage
       clears after a guarded directory-only change from mode `2770` to `0750`. Identify the
       permission writer through tenant-owned evidence. Preserve PVC contents, ownership, SQL
@@ -77,10 +73,6 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       [startup and mount audit](tmp/tasks/sensors/timescale-qualification-2026-10-17/README.md#permission-follow-up).
       Continue from the
       [isolated mount control](tmp/tasks/sensors/timescale-permission-prevention-2026-10-17/README.md).
-
-- [x] Bound placeholder-rendering subprocess work while preserving literal values, replacement
-      order, and the public scene submitter's 20-second deadline. See the
-      [renderer record](tmp/tasks/splat/scene-submitter-timeout-2026-10-17/README.md).
 
 - [ ] Diagnose remaining intermittent scene-submitter timeouts under actual host pressure. Keep
       the existing 20-second bound and assertions. Capture stage timings and a repeatable cause
@@ -116,29 +108,6 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
     and
     [executor slice record](tmp/tasks/splat/executor-image-parameterization-2026-10-17/README.md).
 
-- [x] Verify all paths and links in [the firmware guide](sensors/FIRMWARE.md). All 39 links
-      pass. Replace the incomplete directory download with a complete archive. Full readback,
-      restored file modes, the runtime link, and Mac signature verification pass. See the
-      [audit record](tmp/tasks/sensors/firmware-guide-links-2026-10-17/README.md).
-
-- [x] Restore and qualify SMTP failure alerts in the S3-to-CephFS mirror runtime. Preserve the
-      S3 diagnostic upload and Prometheus alerts. See the
-      [SMTP qualification](tmp/tasks/storage/s3-mirror-smtp-2026-10-17/README.md).
-
-- [x] Qualify the next naturally scheduled East Dagster artifact backup after the report-race
-      fix. The October 17 run verifies 100,544 files. Receipt readback, retained version
-      directories, and inactive backup alerts pass. See the
-      [maintenance record](tmp/tasks/k8s/maintenance-during-publication-2026-10-17/README.md).
-
-- [x] Support public S3 diagnostics when `wait_job.sh` runs outside the cluster. The approved
-      native upload passes complete readback. The local bundle and original observer
-      reconciliation remain retained. See the
-      [diagnostic record](tmp/tasks/k8s/public-failure-diagnostics-2026-10-17/README.md).
-
-- [x] Audit late-reading coverage in the InfluxDB to TimescaleDB mirror. Preserve the original
-      count tables and source data. See the
-      [coverage audit](tmp/tasks/sensors/late-reading-audit-2026-10-17/README.md).
-
 - [ ] Plan and qualify a bounded historical Influx-to-Timescale repair. The coverage audit
       confirms at least 3,861 missing known field identities in two historical hours. Freeze an
       explicit source cohort and compare complete identities and values. Preserve source data,
@@ -152,18 +121,10 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       PostgreSQL 18 runs the unchanged readiness tests. Keep server-tool selection explicit.
       Installation repair requires authorization to change files outside this project.
 
-- [x] Remove only the two approved mirror credential configurations. Preserve all eight
-      diagnostic objects and retained evidence. See the
-      [cleanup record](tmp/tasks/storage/mirror-credential-cleanup-2026-10-17/README.md).
-
 - [ ] Audit remaining rclone failure-bundle prefixes for retained credentials. Preserve
       diagnostic objects and retained evidence. Assess credential rotation separately before
       changing active workloads. See the
       [SMTP record](tmp/tasks/storage/s3-mirror-smtp-2026-10-17/README.md).
-
-- [x] Inventory Kubernetes failure-alert consumers for delivery-archive settings and corrected
-      runtime selection. Preserve unrelated workloads and alert state. See the
-      [consumer audit](tmp/tasks/k8s/failure-alert-consumer-audit-2026-10-18/README.md).
 
 - [ ] Qualify paired runtime and delivery-archive updates for the fourteen CronJob consumers
       with missing archive settings. Compare the Prometheus bridge runtime separately. Audit
