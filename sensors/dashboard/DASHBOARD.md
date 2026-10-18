@@ -166,6 +166,5 @@ database.
           regenerating the map to write refreshed `block`, `slope`, coordinates, legacy-key
           cleanup, managed-key cleanup, and device entity labels into ThingsBoard
 
-- [ ] Consider optional static `device_meta` enrichment for historical Flux queries. The
-      completed schema and dashboard review does not require this implementation. Retain the
-      recorded option to create `tmp/write_influxdb_device_meta.py` without changing ingestion.
+Current open work moved to the [sensor tracker](../TODO.md#analysis-and-dashboards). This
+document retains completed dashboard planning and review.

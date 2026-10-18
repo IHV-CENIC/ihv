@@ -1,0 +1,96 @@
+# Sensor TODO
+
+This file owns current work for `sensors/`. Use the [sensor guide](README.md) for directory
+contents and the [project tracker](../TODO.md) for cross-project work. Completed work belongs
+in the [changelog](../CHANGELOG.md). Evidence links under `../tmp/` are local and unavailable
+in a fresh checkout.
+
+## Firmware and fleet recovery
+
+- [ ] Upgrade SDI-12-LS-US915-1, -2, and -3 from recorded firmware 1.2.0 to 1.3.2, the latest
+      public release verified on 2026-10-16. See the
+      [firmware audit](../tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md). Use
+      the genuine Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool, upgrading one
+      device at a time with configuration backup and rollback readiness.
+  - [ ] Qualify full decoded configuration capture on bench SDI-12, SE01 and SE0X sensors
+        before updating the fleet. The normal app reads 1,408 bytes. The diagnostic profile
+        captured all internal flash on SDI-12 sensor B1F0. Map the remaining fields and qualify
+        nondefault SDI tables, other models and recovery before fleet upgrades. See the
+        [full-flash qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md).
+  - [ ] Reconcile the older Apogee SDI-6 alias with the new SDI-12-LS-US915-6 inventory
+        identity. Preserve historical measurements, firmware records and credentials by DevEUI.
+        See the
+        [bench record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/docs/validation/2026-10-17-la66-bench.md).
+  - [ ] Configure those three upgraded SDI nodes. Enable synchronized datalog, status
+        reporting, and PNACKMD=1; verify device ACKs, status packets, confirmed uplinks, empty
+        queues, and a recent locally stored record.
+
+- [ ] Resolve the four SE0X-LS devices. Their deployed 1.0.0 firmware has no documented history
+      protocol. Obtain a vendor-supported firmware/protocol and validate it. Undocumented
+      Dragino commands should not be tried on the live fleet.
+
+- [ ] Resolve the two SenseCAP S2103 devices. The S2107 offline 0x7f protocol does not apply to
+      S2103. Obtain an explicit supported firmware/storage contract.
+
+- [ ] Qualify the inactive RAK seismic prototype before future deployment. Exclude it from
+      active-fleet delivery, RF-loss and recovery completion criteria. Configure its current
+      credentials, verify joining and telemetry, and validate persistent buffering before
+      deployment.
+
+- [ ] Add gateway-level protection for devices that cannot buffer. Commission a second,
+      independently powered and connected gateway with overlapping RF coverage.
+
+Use the [firmware procedure](FIRMWARE.md), [fleet guide](CHIRPSTACK.md#live-fleet), and
+[component development records](DRAGINO_DEVELOPMENT.md) for the supported scope and remaining
+bench checks. Component implementation work stays in the component repository's tracker.
+
+## Sensor databases
+
+- [ ] Prevent recurrence of invalid Timescale PGDATA permissions. The October 16 writer outage
+      clears after a guarded directory-only change from mode `2770` to `0750`. Identify the
+      permission writer through tenant-owned evidence. Preserve PVC contents, ownership, SQL
+      readiness, and role guards. Identify any permission change after startup before claiming
+      prevention. A production writer interruption requires approval. See the
+      [recovery record](../tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md) and
+      [startup and mount audit](../tmp/tasks/sensors/timescale-qualification-2026-10-17/README.md#permission-follow-up).
+      Continue from the
+      [isolated mount control](../tmp/tasks/sensors/timescale-permission-prevention-2026-10-17/README.md)
+      and the
+      [complete operator startup control](../tmp/tasks/sensors/timescale-operator-startup-2026-10-18/README.md).
+
+- [ ] Plan and qualify a bounded historical Influx-to-Timescale repair. The coverage audit
+      confirms at least 3,861 missing known field identities in two historical hours. Freeze an
+      explicit source cohort and compare complete identities and values. Preserve source data,
+      existing SQL rows, current forward checkpoints, reverse-repair guards, and unrelated
+      targets. Qualify partial failure, retry, and concurrent ingestion before application. Do
+      not reset the production watermark or infer full parity from sampled hours. See the
+      [coverage audit](../tmp/tasks/sensors/late-reading-audit-2026-10-17/README.md).
+
+- [ ] Explain and qualify InfluxDB full-restore behavior for the five restored-only
+      measurements in the July 27–August 3 window. The September 28 restore contains 89,013
+      extra Flux records. Preserve the backup and current data. Prove the delete or index
+      mechanism and a safe recovery procedure before relying on restored historical coverage.
+      See the [runtime findings](influxdb/runtime/README.md#independent-full-backups) and
+      [restore drill](../tmp/tasks/storage/influx-full-backup-restore-2026-09-28.md).
+
+## Analysis and dashboards
+
+- [ ] Investigate whether ATMOS solar radiation can adjust temperature readings from sensors
+      exposed to direct sunlight during part of the day, mainly the EM500 devices.
+
+- [ ] Consider optional static `device_meta` enrichment for historical Flux queries. The
+      completed schema and dashboard review does not require this implementation. Retain the
+      recorded option to create `tmp/write_influxdb_device_meta.py` without changing ingestion.
+
+The [dashboard plan](dashboard/DASHBOARD.md) retains the completed schema and dashboard review.
+The [dashboard guide](dashboard/README.md) owns usage, assets, access, and reconciliation.
+
+## Legacy devices and shared cleanup
+
+- [ ] Retire legacy `EM300-DI` integration and inventory entries. The device is outside the IHV
+      project scope. Retain its existing audit evidence and tooling until it is retired, but do
+      not schedule further source reconciliation or recovery work.
+
+The [project cleanup tracker](../TODO.md#cleanup-and-recovery) owns quarantined ThingsBoard and
+Map resource retirement. Keep that shared task open until its process-stop, storage, fencing,
+and history requirements pass.

@@ -2,6 +2,9 @@
 
 ## 2026-10-18
 
+- Format the project instructions and paired-context documents. Preserve all words, links, and
+  table contents.
+
 - Install Dragino Tools 0.3.7 with connected Bluetooth devices pinned first and current status
   in each row. Remove the separate banner. Save SE01-LS-5's authenticated 57-field BLE baseline
   before OTA reset. Link the checks and remaining limits from the
@@ -21,6 +24,10 @@
   reset, and live authentication through the corrected PIN field. Keep full coverage open. See
   the
   [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-dr-recheck.md).
+
+- Add the [sensor guide](sensors/README.md) and [sensor tracker](sensors/TODO.md). Move sensor
+  requirements from the root tracker and dashboard plan. Link firmware and database follow-ups
+  to their owner and document directory contents, telemetry flow, and local evidence limits.
 
 - Capture a fresh 105-field B1F0 BLE configuration and fix hexadecimal PIN input in Dragino
   Tools 0.3.6. Retain the data-rate difference against the earlier LA66 snapshot as open work.

@@ -1,12 +1,14 @@
 # Dashboard
 
+[Sensor overview](../README.md) · [Sensor TODO](../TODO.md)
+
 **Service links:** [ThingsBoard](https://tb.nrp-nautilus.io/) ·
 [InfluxDB](https://nrp-thingsboard-influxdb.nrp-nautilus.io/). Sign in with a project account.
 See [public dashboards](../../ACCESS.md#thingsboard-public-dashboards) for anonymous viewing.
 
 This directory tracks the current dashboard assets for the IHV telemetry stack:
 
-- ThingsBoard dashboard exports under `sensors/thingsboard/`
+- ThingsBoard dashboard exports under `sensors/dashboard/thingsboard/`
 - the InfluxDB OSS v2 API reference under `sensors/influxdb/`
 - dashboard-specific planning in `sensors/dashboard/DASHBOARD.md`
 

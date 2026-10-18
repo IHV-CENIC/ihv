@@ -46,8 +46,8 @@ Database services have setup links where no public browser endpoint exists.
 
 ## Repository Layout
 
-- `sensors/` - sensor integrations, recovery tools, and catalogs. Dashboard content lives in
-  `sensors/dashboard/`; sensor reference material lives in `sensors/reference/`.
+- [`sensors/`](sensors/README.md) - sensor integrations, recovery tools, dashboards, and
+  catalogs. Track sensor work in [sensors/TODO.md](sensors/TODO.md).
 - `ingestion/` - intake, classification, sorting, and review workflows; Dagster lives in
   `ingestion/dagster/`.
 - `common/` - Python primitives shared by multiple subsystems.
@@ -71,6 +71,8 @@ Database services have setup links where no public browser endpoint exists.
 
 ## Start Here
 
+- Sensor integrations, directory contents, and current work:
+  [sensors/README.md](sensors/README.md)
 - Dashboard planning and access notes:
   [sensors/dashboard/README.md](sensors/dashboard/README.md)
 - ThingsBoard upgrade, backup, and rollback runbook:
@@ -257,6 +259,8 @@ This root README focuses on project orientation, repository structure, and the c
 path. Workflow-specific commands and troubleshooting are in the README closest to the relevant
 files:
 
+- sensor integrations and fleet work in [sensors/README.md](sensors/README.md) and
+  [sensors/TODO.md](sensors/TODO.md)
 - MCP and retrieval operations in `mcp/README.md`
 - storage and backup operations in `storage/README.md`
 - shared helper scripts in `k8s/README.md`

@@ -563,9 +563,9 @@ remaining checks.
 Keep OTA passwords, keys, and unredacted dumps outside tracked task evidence. Update the
 [device inventory](../GIS/IHV%20Sensors.csv) only after verified device readback. Update the
 firmware field for the transmitter and its associated probe rows. Then update the
-[fleet guide](CHIRPSTACK.md#live-fleet), [TODO](../TODO.md#notes), and
-[changelog](../CHANGELOG.md). Keep the LA66 dongle application installed for later OTA updates.
-For a return to normal LoRaWAN use, follow the LA66 manual separately.
+[fleet guide](CHIRPSTACK.md#live-fleet), [sensor TODO](TODO.md#firmware-and-fleet-recovery),
+and [changelog](../CHANGELOG.md). Keep the LA66 dongle application installed for later OTA
+updates. For a return to normal LoRaWAN use, follow the LA66 manual separately.
 
 ## Android
 

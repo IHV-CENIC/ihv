@@ -9,57 +9,28 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ## Notes
 
-- Upgrade SDI-12-LS-US915-1, -2, and -3 from recorded firmware 1.2.0 to 1.3.2, the latest
-  public release verified on 2026-10-16. See the
-  [firmware audit](tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md). Use the
-  genuine Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool, upgrading one device at
-  a time with configuration backup and rollback readiness.
-  - [ ] Qualify full decoded configuration capture on bench SDI-12, SE01 and SE0X sensors
-        before updating the fleet. The normal app reads 1,408 bytes. The diagnostic profile
-        captured all internal flash on SDI-12 sensor B1F0. Map the remaining fields and qualify
-        nondefault SDI tables, other models and recovery before fleet upgrades. See the
-        [full-flash qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md).
-  - [ ] Reconcile the older Apogee SDI-6 alias with the new SDI-12-LS-US915-6 inventory
-        identity. Preserve historical measurements, firmware records and credentials by DevEUI.
-        See the
-        [bench record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/docs/validation/2026-10-17-la66-bench.md).
-  - Configure those three upgraded SDI nodes. Enable synchronized datalog, status reporting,
-    and PNACKMD=1; verify device ACKs, status packets, confirmed uplinks, empty queues, and a
-    recent locally stored record.
-
-- `EM300-DI` is a device outside the IHV project scope. Retain its existing audit evidence and
-  tooling until it is retired, but do not schedule further source reconciliation or recovery
-  work. Remove the device and its remaining integration and inventory entries in a future
-  legacy-device retirement.
-
-- Resolve the four SE0X-LS devices. Their deployed 1.0.0 firmware has no documented history
-  protocol. Obtain a vendor-supported firmware/protocol and validate it. Undocumented Dragino
-  commands should not be tried on the live fleet.
-
-- Resolve the two SenseCAP S2103 devices. The S2107 offline 0x7f protocol does not apply to
-  S2103. Obtain an explicit supported firmware/storage contract.
-
-- The RAK seismic prototype is inactive, pending future deployment. Exclude it from
-  active-fleet delivery, RF-loss and recovery completion criteria. Configure its current
-  credentials, verify joining and telemetry, and validate persistent buffering before
-  deployment.
-
-- Add gateway-level protection for devices that cannot buffer. Commission a second,
-  independently powered and connected gateway with overlapping RF coverage.
+Sensor firmware, fleet recovery, database reliability, and analysis requirements now live in
+[the sensor tracker](sensors/TODO.md). Keep sensor-specific updates there.
 
 - shade - quantify sunlight dappling in rgb imagery
   - look for 'leaf turn' - leaves turn away from sun when soil moisture too low; lighter side
     of leaf = less green
 
-- investigate potential for using the solar radation measurements from atmos to adjust the
-  temperature readings from the other sensors that are in direct sunlight part of the day
-  (mainly the em500s)
-
 ## Pending Tasks
 
 ### Priority Tasks
 
+- [x] create sensors/README.md and TODO.md focused on the sensor/ directory and its contents;
+      migrate relevant information from other project documentation into these files & add
+      links where appropriate.
+
+- [ ] Complete the [sensor follow-up tasks](sensors/TODO.md), including firmware qualification,
+      fleet recovery, database reliability, and dashboard analysis.
+
 ### Maintenance Tasks
+
+- [x] Format `AGENTS.md`, `PROJECT_BRIDGE.md`, and `PROJECT_CHAT_INDEX.md`. Preserve their
+      instructions, links, and table contents. Verify the complete `make lint` target.
 
 - [x] Make the macOS S3 mount recovery test self-contained with existing and missing temporary
       mount directories.
@@ -77,18 +48,6 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   - Update and verify the task-closure status in
     [IHV MR !2](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/merge_requests/2). Read the
     current remote TODO before retrying rejected GitLab writes.
-
-- [ ] Prevent recurrence of invalid Timescale PGDATA permissions. The October 16 writer outage
-      clears after a guarded directory-only change from mode `2770` to `0750`. Identify the
-      permission writer through tenant-owned evidence. Preserve PVC contents, ownership, SQL
-      readiness, and role guards. Identify any permission change after startup before claiming
-      prevention. A production writer interruption requires approval. See the
-      [recovery record](tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md) and
-      [startup and mount audit](tmp/tasks/sensors/timescale-qualification-2026-10-17/README.md#permission-follow-up).
-      Continue from the
-      [isolated mount control](tmp/tasks/sensors/timescale-permission-prevention-2026-10-17/README.md)
-      and the
-      [complete operator startup control](tmp/tasks/sensors/timescale-operator-startup-2026-10-18/README.md).
 
 - [ ] Diagnose remaining intermittent scene-submitter timeouts under actual host pressure. Keep
       the existing 20-second bound and assertions. Capture stage timings and a repeatable cause
@@ -122,14 +81,6 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
     [upload slice record](tmp/tasks/splat/build-context-parameterization-2026-10-17/README.md)
     and
     [executor slice record](tmp/tasks/splat/executor-image-parameterization-2026-10-17/README.md).
-
-- [ ] Plan and qualify a bounded historical Influx-to-Timescale repair. The coverage audit
-      confirms at least 3,861 missing known field identities in two historical hours. Freeze an
-      explicit source cohort and compare complete identities and values. Preserve source data,
-      existing SQL rows, current forward checkpoints, reverse-repair guards, and unrelated
-      targets. Qualify partial failure, retry, and concurrent ingestion before application. Do
-      not reset the production watermark or infer full parity from sampled hours. See the
-      [coverage audit](tmp/tasks/sensors/late-reading-audit-2026-10-17/README.md).
 
 - [ ] Repair the local PostgreSQL 14 server-tool installation before using it for integration
       tests. Its `initdb` binary cannot load `/opt/homebrew/lib/postgresql@14/libpq.5.dylib`.
