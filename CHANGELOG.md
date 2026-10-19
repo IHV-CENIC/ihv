@@ -2,6 +2,10 @@
 
 ## 2026-10-19
 
+- Add Dragino Tools 0.4.6 saved-log search, metadata and in-app text preview. Keep external
+  opening and delete confirmation. Link the
+  [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-19-saved-logs.md).
+
 - Add Dragino Tools 0.4.5 Settings navigation and timed discovery progress. Move Settings to
   the right end of the top bar and add Stop scanning. Link the
   [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-19-scan-feedback.md).

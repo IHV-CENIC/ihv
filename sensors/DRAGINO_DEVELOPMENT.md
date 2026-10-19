@@ -155,3 +155,7 @@ full configuration coverage remain unqualified. The LA66 reader is unchanged.
 See the
 [Settings and scan feedback record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-19-scan-feedback.md)
 for the rightmost Settings tab and timed discovery progress in Dragino Tools 0.4.5.
+
+See the
+[saved-log browsing record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-19-saved-logs.md)
+for filename search, date/size labels and the in-app preview in Dragino Tools 0.4.6.
