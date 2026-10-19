@@ -2,6 +2,10 @@
 
 ## 2026-10-18
 
+- Publish the 14 queued Dragino app commits through 0.4.2 at `a11f59b`. Verify the published
+  app guide and qualification records against local hashes. Confirm the IHV guide links on
+  `main` and close the publication checklist. Keep sensor coverage and recovery limits open.
+
 - Add Dragino Tools 0.4.2 with a separate live console log panel. Keep local controls visible
   and available without Bluetooth. Correct Pause/Resume labels and arrange form and output side
   by side in landscape. Link the

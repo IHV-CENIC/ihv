@@ -40,32 +40,35 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 - [x] Make the macOS S3 mount recovery test self-contained with existing and missing temporary
       mount directories.
 
-- [/] Publish Dragino development records in their GitLab repositories and link them from IHV
-  documentation.
-  - Publish the 0.4.2 live console log panel, local controls and tablet qualification. Keep
+- [x] Publish Dragino development records in their GitLab repositories and link them from IHV
+      documentation.
+  - Verified `ihv-android-tools` at `a11f59b` and the IHV guides on `main`. See
+    [app MR !1](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/merge_requests/1).
+  - Published the 0.4.2 live console log panel, local controls and tablet qualification. Keep
     packet decoding, private saves and sensor command guards intact.
-  - Publish the 0.4.1 App settings, Sensor console labels, tablet checks and IHV link. Preserve
-    language preferences and the restart confirmation and command guard.
-  - Publish the 0.4.0 direct navigation, tablet checks and IHV link. Include removal of Home,
+  - Published the 0.4.1 App settings, Sensor console labels, tablet checks and IHV link.
+    Preserve language preferences and the restart confirmation and command guard.
+  - Published the 0.4.0 direct navigation, tablet checks and IHV link. Include removal of Home,
     Overview and bottom tabs, visible-only discovery, language recreation, Logs refresh and
     reader safeguards. Keep live sensor ownership qualification open.
-  - Publish the 0.3.9 Bluetooth console refactor, native tablet verification and IHV link.
+  - Published the 0.3.9 Bluetooth console refactor, native tablet verification and IHV link.
     Preserve offline replay, file-retention results and pending fresh sensor checks.
-  - Publish the SE01-LS-5 full-flash profile, verifier, hardware record and IHV link. Preserve
-    the fresh 57-field baseline, activation observations and open decoded-coverage limits.
-  - Publish the 0.3.8 live Bluetooth validation and IHV index link. Preserve the initial
+  - Published the SE01-LS-5 full-flash profile, verifier, hardware record and IHV link.
+    Preserve the fresh 57-field baseline, activation observations and open decoded-coverage
+    limits.
+  - Published the 0.3.8 live Bluetooth validation and IHV index link. Preserve the initial
     duplicate-client failure and the remaining loss, cancellation and ownership limits.
-  - Publish the SE01-LS-5 BLE baseline and Dragino Tools 0.3.7 device-list validation with
+  - Published the SE01-LS-5 BLE baseline and Dragino Tools 0.3.7 device-list validation with
     their IHV index links. Keep full decoded coverage and remaining connection cases open.
-  - Publish the SDI-12 counter audit and its IHV index link. Preserve the reset-time RAM limit
-    and open session-recovery requirements.
-  - Publish the SDI-12 query-source report, expanded 48-field comparator, and IHV index link.
+  - Published the SDI-12 counter audit and its IHV index link. Preserve the reset-time RAM
+    limit and open session-recovery requirements.
+  - Published the SDI-12 query-source report, expanded 48-field comparator, and IHV index link.
     Preserve the twelve remaining query limits and private evidence.
-  - Publish the B1F0 DR recheck record and its IHV development-index link when GitLab writes
-    recover. Preserve private sensor captures outside Git.
-  - Update and verify the task-closure status in
-    [IHV MR !2](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/merge_requests/2). Read the
-    current remote TODO before retrying rejected GitLab writes.
+  - Published the B1F0 DR recheck record and its IHV development-index link. Preserve private
+    sensor captures outside Git.
+  - Verified the closed publication task in
+    [IHV MR !2](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/merge_requests/2) against its
+    current remote TODO.
 
 - [/] Refactor the Splat scripts, templates, and related code to be fully parameterized and
   reusable. Remove hard-coded project, deployment, storage, image, path, and resource values.
