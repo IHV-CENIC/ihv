@@ -67,7 +67,10 @@ COPY images/colmap-runner/colmap_image_preflight.sh /opt/splat/bin/colmap_image_
 COPY images/colmap-runner/colmap_output_helpers.sh /opt/splat/bin/colmap_output_helpers.sh
 COPY images/colmap-runner/colmap_reconstruction_helpers.sh /opt/splat/bin/colmap_reconstruction_helpers.sh
 COPY images/colmap-runner/run_colmap.sh /opt/splat/bin/run_colmap.sh
-COPY scripts/extract_video_frames.py /opt/splat/scripts/extract_video_frames.py
+COPY scripts/ /opt/splat/scripts/
+COPY python/ /opt/splat/python/
+ENV PYTHONPATH="/opt:/opt/splat/python"
+RUN python3 -m splat.scripts.extract_video_frames --help >/dev/null
 
 RUN chmod +x /opt/splat/bin/run_colmap.sh /opt/splat/scripts/extract_video_frames.py
 

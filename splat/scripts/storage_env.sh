@@ -16,7 +16,7 @@ source "${here}/load_yaml_env.sh"
 
 STORAGE_CONFIG_PATH="${STORAGE_CONFIG_PATH:-${root}/configs/storage.yaml}"
 STORAGE_CONFIG_OVERRIDE="${STORAGE_CONFIG_OVERRIDE:-0}"
-load_yaml_env_if_present "${STORAGE_CONFIG_PATH}" "${STORAGE_CONFIG_OVERRIDE}" "storage"
+load_yaml_env "${STORAGE_CONFIG_PATH}" "${STORAGE_CONFIG_OVERRIDE}"
 
 STORAGE_LOAD_K8S_SECRET="${STORAGE_LOAD_K8S_SECRET:-0}"
 

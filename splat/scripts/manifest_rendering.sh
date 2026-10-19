@@ -103,7 +103,7 @@ repls = {
 }
 repls.update(
     {f"__{key}__": value for key, value in os.environ.items()
-     if key.startswith("IMAGE_BUILD_RESOURCE_")}
+     if key.startswith("IMAGE_BUILD_")}
 )
 
 for key, value in repls.items():

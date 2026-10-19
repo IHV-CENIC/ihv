@@ -43,22 +43,28 @@
     "colmap": {
       "requests": {
         "cpu": "8",
-        "memory": "32Gi"
+        "memory": "32Gi",
+        "ephemeral-storage": "200Gi",
+        "nvidia.com/gpu": "1"
       },
       "limits": {
         "cpu": "9.6",
-        "memory": "39320Mi"
+        "memory": "39320Mi",
+        "ephemeral-storage": "200Gi",
+        "nvidia.com/gpu": "1"
       }
     },
     "train": {
       "requests": {
         "cpu": "8",
         "memory": "48Gi",
+        "ephemeral-storage": "200Gi",
         "nvidia.com/gpu": "1"
       },
       "limits": {
         "cpu": "9.6",
         "memory": "58982Mi",
+        "ephemeral-storage": "200Gi",
         "nvidia.com/gpu": "1"
       }
     }

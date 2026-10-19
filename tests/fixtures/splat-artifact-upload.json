@@ -28,6 +28,10 @@
             ],
             "env": [
               {
+                "name": "WORK_DIR",
+                "value": "/work"
+              },
+              {
                 "name": "S3_BUCKET",
                 "value": "scene-bucket"
               },
@@ -42,7 +46,7 @@
             ],
             "command": ["sh", "-c"],
             "args": [
-              "set -eu\n\nretry() {\n  max_attempts=\"${AWS_RETRY_MAX_ATTEMPTS:-5}\"\n  delay_seconds=\"${AWS_RETRY_INITIAL_DELAY_SECONDS:-5}\"\n  attempt=1\n\n  while true; do\n    if \"$@\"; then\n      return 0\n    fi\n    if [ \"$attempt\" -ge \"$max_attempts\" ]; then\n      return 1\n    fi\n    echo \"retry: command failed (attempt ${attempt}/${max_attempts}); sleeping ${delay_seconds}s\" >&2\n    sleep \"$delay_seconds\"\n    attempt=$((attempt + 1))\n    delay_seconds=$((delay_seconds * 2))\n  done\n}\nif [ -n \"${S3_ENDPOINT_URL:-}\" ]; then\n  AWS_ENDPOINT_ARGS=\"--endpoint-url ${S3_ENDPOINT_URL}\"\nelse\n  AWS_ENDPOINT_ARGS=\"\"\nfi\n\n# Upload trainer outputs (if present)\nif [ -d /work/out ]; then\n  retry aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress /work/out \"s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/out/\"\nfi\n\n# Upload logs (if present)\nif [ -d /work/logs ]; then\n  retry aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress /work/logs \"s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/logs/\"\nfi\n"
+              "set -eu\n\nretry() {\n  max_attempts=\"${AWS_RETRY_MAX_ATTEMPTS:-5}\"\n  delay_seconds=\"${AWS_RETRY_INITIAL_DELAY_SECONDS:-5}\"\n  attempt=1\n\n  while true; do\n    if \"$@\"; then\n      return 0\n    fi\n    if [ \"$attempt\" -ge \"$max_attempts\" ]; then\n      return 1\n    fi\n    echo \"retry: command failed (attempt ${attempt}/${max_attempts}); sleeping ${delay_seconds}s\" >&2\n    sleep \"$delay_seconds\"\n    attempt=$((attempt + 1))\n    delay_seconds=$((delay_seconds * 2))\n  done\n}\nif [ -n \"${S3_ENDPOINT_URL:-}\" ]; then\n  AWS_ENDPOINT_ARGS=\"--endpoint-url ${S3_ENDPOINT_URL}\"\nelse\n  AWS_ENDPOINT_ARGS=\"\"\nfi\n\n# Upload trainer outputs (if present)\nif [ -d \"${WORK_DIR}/out\" ]; then\n  retry aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress \"${WORK_DIR}/out\" \"s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/out/\"\nfi\n\n# Upload logs (if present)\nif [ -d \"${WORK_DIR}/logs\" ]; then\n  retry aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress \"${WORK_DIR}/logs\" \"s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/logs/\"\nfi\n"
             ],
             "volumeMounts": [
               {

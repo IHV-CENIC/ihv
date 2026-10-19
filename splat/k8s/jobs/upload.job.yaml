@@ -1,22 +1,24 @@
-# Optional S3 upload Job template for copying outputs from /work to object storage.
+# Optional S3 upload Job template for copying outputs from __SCENE_WORK_DIR__ to object storage.
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: upload-__SCENE_ID_K8S__-__RUN_ID_K8S__
 spec:
-  backoffLimit: 0
+  backoffLimit: __SCENE_JOB_BACKOFF_LIMIT__
   template:
     spec:
       restartPolicy: Never
       # __IMAGE_PULL_SECRETS_BLOCK__
       containers:
         - name: upload
-          image: amazon/aws-cli:2.36.25
-          imagePullPolicy: IfNotPresent
+          image: __ARTIFACT_UPLOAD_IMAGE__
+          imagePullPolicy: __SCENE_IMAGE_PULL_POLICY__
           envFrom:
             - secretRef:
                 name: __S3_SECRET_NAME__
           env:
+            - name: WORK_DIR
+              value: "__SCENE_WORK_DIR__"
             - name: S3_BUCKET
               value: "__S3_BUCKET__"
             - name: S3_PREFIX_OUT
@@ -53,17 +55,17 @@ spec:
               fi
 
               # Upload trainer outputs (if present)
-              if [ -d /work/out ]; then
-                retry aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress /work/out "s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/out/"
+              if [ -d "${WORK_DIR}/out" ]; then
+                retry aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress "${WORK_DIR}/out" "s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/out/"
               fi
 
               # Upload logs (if present)
-              if [ -d /work/logs ]; then
-                retry aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress /work/logs "s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/logs/"
+              if [ -d "${WORK_DIR}/logs" ]; then
+                retry aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress "${WORK_DIR}/logs" "s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/logs/"
               fi
           volumeMounts:
             - name: work
-              mountPath: /work
+              mountPath: __SCENE_WORK_DIR__
           resources:
             requests:
               cpu: "__ARTIFACT_UPLOAD_CPU_REQUEST__"

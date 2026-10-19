@@ -29,10 +29,11 @@ source "${here}/manifest_rendering.sh"
 # shellcheck source=./kubernetes_manifest_jobs.sh
 source "${here}/kubernetes_manifest_jobs.sh"
 ensure_kubectl_binary
+# shellcheck source=./load_yaml_env.sh
+source "${here}/load_yaml_env.sh"
+load_yaml_env "${SPLAT_STANDALONE_CONFIG_PATH:-}"
+load_yaml_env "${root}/configs/viewer_exposure.yaml"
 
-: "${K8S_NAMESPACE:=ihv-cenic}"
-: "${VIEWER_PORT:=7007}"
-: "${LOCAL_VIEWER_PORT:=7007}"
 
 # Resolve the target Job once from CLI or env so later validation and manifest rendering use the
 # same viewer workload identifier.

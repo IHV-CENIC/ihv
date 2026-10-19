@@ -34,6 +34,15 @@ def _submit(tmp_path, profile_values, overrides, *, run_id="20261017-123456"):
         fake_bin / "kubectl",
         f"#!{sys.executable}\n"
         "import os, pathlib, shutil, sys\n"
+        "args = sys.argv[1:]\n"
+        "with open(os.environ['BUILD_EVENTS'], 'a') as log:\n"
+        "    log.write(' '.join(args) + '\\n')\n"
+        "if args[2] == 'wait':\n"
+        "    failure = os.environ.get('QUALIFY_BASE_FAILURE') == '1'\n"
+        "    if '--for=condition=failed' in args and failure: print('failed:0')\n"
+        "    if '--for=condition=complete' in args and not failure: print('complete:0')\n"
+        "    raise SystemExit(0 if not failure else 1)\n"
+        "if args[2] in {'logs', 'describe'}: raise SystemExit(0)\n"
         "if len(sys.argv) != 7 or sys.argv[1:5] != "
         "['-n', 'tenant-build', 'apply', '--validate=false']:\n"
         "    raise SystemExit('Unexpected Kubernetes call: ' + repr(sys.argv[1:]))\n"
@@ -62,6 +71,8 @@ def _submit(tmp_path, profile_values, overrides, *, run_id="20261017-123456"):
         PATH=f"{fake_bin}:{env['PATH']}",
         PYTHON_BIN=sys.executable,
         CAPTURE_DIRECTORY=str(capture),
+        BUILD_EVENTS=str(tmp_path / "events.log"),
+        PERSIST_FAILURE_LOGS="0",
         SPLAT_IMAGE_BUILD_CONFIG_PATH=str(profile),
         K8S_NAMESPACE="tenant-build",
         REGISTRY_REPO="registry.example/tenant",
@@ -167,3 +178,25 @@ def test_splat_long_prefixes_preserve_distinct_stage_and_run_identities(tmp_path
         assert all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?", name) for name in names)
         runs.append(set(names))
     assert runs[0].isdisjoint(runs[1])
+
+
+def test_async_image_build_waits_for_base_before_final_layer(tmp_path):
+    """Prevent final-layer publication from racing its required base image."""
+    proc, capture = _submit(tmp_path, {}, {})
+    assert proc.returncode == 0, proc.stderr
+    events = (tmp_path / "events.log").read_text().splitlines()
+    apply_indices = [i for i, event in enumerate(events) if " apply " in event]
+    base_wait = next(
+        i for i, event in enumerate(events) if "--for=condition=complete" in event
+    )
+    assert len(apply_indices) == 3
+    assert apply_indices[1] < base_wait < apply_indices[2]
+    assert len(list(capture.glob("*.yaml"))) == 3
+
+
+def test_async_image_build_stops_when_base_fails(tmp_path):
+    """Keep a failed base build from submitting a final image with a missing prerequisite."""
+    proc, capture = _submit(tmp_path, {}, {"QUALIFY_BASE_FAILURE": "1"})
+    assert proc.returncode != 0
+    assert len(list(capture.glob("*.yaml"))) == 2
+    assert "export TRAIN_IMAGE=" not in proc.stdout

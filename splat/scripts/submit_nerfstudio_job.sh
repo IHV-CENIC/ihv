@@ -30,25 +30,13 @@ source "${here}/manifest_rendering.sh"
 # shellcheck source=./kubernetes_manifest_jobs.sh
 source "${here}/kubernetes_manifest_jobs.sh"
 ensure_kubectl_binary
+# shellcheck source=./load_yaml_env.sh
+source "${here}/load_yaml_env.sh"
+load_yaml_env "${SPLAT_STANDALONE_CONFIG_PATH:-}"
+load_yaml_env "${root}/configs/standalone.yaml"
+SECRET_SOURCE_NAMESPACE="${SECRET_SOURCE_NAMESPACE:-}"
+NS_TRAIN_ARGS="${NS_TRAIN_ARGS:-}"
 
-: "${K8S_NAMESPACE:=ihv-cenic}"
-: "${S3_SECRET_NAME:=s3-credentials}"
-: "${SECRET_SOURCE_NAMESPACE:=}"
-: "${NERFSTUDIO_IMAGE:=ghcr.io/nerfstudio-project/nerfstudio:1.1.5}"
-: "${AWS_CLI_IMAGE:=public.ecr.aws/aws-cli/aws-cli:2.36.25}"
-: "${NS_INPUT_KIND:=images}"
-: "${NS_METHOD:=nerfacto}"
-: "${S3_SYNC_INCLUDE:=*.JPG,*.jpg,*.JPEG,*.jpeg}"
-: "${NS_PROCESS_ARGS:=--num-downscales 2}"
-: "${NS_TRAIN_ARGS:=}"
-: "${NERFSTUDIO_GPU_COUNT:=1}"
-: "${NERFSTUDIO_CPU_REQUEST:=8}"
-: "${NERFSTUDIO_CPU_LIMIT:=9.6}"
-: "${NERFSTUDIO_MEMORY_REQUEST:=48Gi}"
-: "${NERFSTUDIO_MEMORY_LIMIT:=58982Mi}"
-: "${NERFSTUDIO_EPHEMERAL_STORAGE:=300Gi}"
-: "${NERFSTUDIO_SHM_SIZE:=12Gi}"
-: "${WAIT_MODE:=required}"
 
 # Normalize both prefixes once up front so every later render path, echoed instruction, and S3
 # sync helper works against the same canonical bucket-relative layout.

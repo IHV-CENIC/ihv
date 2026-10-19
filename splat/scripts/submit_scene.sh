@@ -78,12 +78,6 @@ require S3_BUCKET
 require S3_PREFIX_OUT
 require S3_SECRET_NAME
 
-: "${SECRET_SOURCE_NAMESPACE:=$(current_kubectl_namespace)}"
-
-ensure_secret_in_namespace "${S3_SECRET_NAME}" "${K8S_NAMESPACE}" "${SECRET_SOURCE_NAMESPACE}"
-if [[ -n "${IMAGE_PULL_SECRET_NAME:-}" ]]; then
-	ensure_secret_in_namespace "${IMAGE_PULL_SECRET_NAME}" "${K8S_NAMESPACE}" "${SECRET_SOURCE_NAMESPACE}"
-fi
 
 assign_k8s_scene_run_tokens "$SCENE_ID" "$RUN_ID"
 # Keep human-readable scene/run IDs for storage paths while deriving bounded Kubernetes-safe
@@ -118,18 +112,13 @@ require_colmap_submission_inputs() {
 	require COLMAP_PRESET
 }
 
-if [[ "$MODE" == "server" ]]; then
-	require TRAIN_IMAGE
-	require_colmap_submission_inputs
-else
-	if [[ "$RUN_COLMAP" == "1" ]]; then
+if [[ "$RUN_COLMAP" == "1" ]]; then
 		require_colmap_submission_inputs
 	fi
 
 	if [[ "$RUN_TRAIN" == "1" ]]; then
 		require TRAIN_IMAGE
 	fi
-fi
 
 image_pull_secrets_block=""
 if [[ -n "${IMAGE_PULL_SECRET_NAME:-}" ]]; then
@@ -139,6 +128,23 @@ fi
 # Optional jobs:
 # - SUBMIT_BUILDCTX_UPLOAD_JOB=1: upload build context tarball to S3
 SUBMIT_BUILDCTX_UPLOAD_JOB="${SUBMIT_BUILDCTX_UPLOAD_JOB:-0}"
+if [[ "$SUBMIT_BUILDCTX_UPLOAD_JOB" == "1" ]]; then
+    require_buildctx_upload_inputs
+fi
+if [[ -n "${COLMAP_CONFIG_SOURCE:-}" && ! -f "$COLMAP_CONFIG_SOURCE" ]]; then
+    echo "COLMAP config source not found: $COLMAP_CONFIG_SOURCE" >&2
+    exit 2
+fi
+if [[ "${RENDER_ONLY:-0}" != "1" ]]; then
+: "${SECRET_SOURCE_NAMESPACE:=$(current_kubectl_namespace)}"
+
+ensure_secret_in_namespace "${S3_SECRET_NAME}" "${K8S_NAMESPACE}" "${SECRET_SOURCE_NAMESPACE}"
+if [[ -n "${IMAGE_PULL_SECRET_NAME:-}" ]]; then
+	ensure_secret_in_namespace "${IMAGE_PULL_SECRET_NAME}" "${K8S_NAMESPACE}" "${SECRET_SOURCE_NAMESPACE}"
+fi
+
+fi
+
 
 if [[ -z "${TRAIN_UPLOAD_S3:-}" ]]; then
 	TRAIN_UPLOAD_S3="1"

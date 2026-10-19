@@ -179,18 +179,18 @@ prepare_image_inputs() {
 
 	if [[ -z "${source_images_dir}" ]]; then
 		if [[ -n "${RUN_ID:-}" ]]; then
-			source_images_dir="/work/input/${RUN_ID}/images"
+			source_images_dir="${WORK_DIR:-/work}/input/${RUN_ID}/images"
 		else
-			source_images_dir="/work/input/images"
+			source_images_dir="${WORK_DIR:-/work}/input/images"
 		fi
 	fi
 
 	PIPELINE_INPUT_IMAGES_DIR="${source_images_dir}"
 	PIPELINE_IMAGES_DIR="${source_images_dir}"
-	if [[ "${LOCAL_SCRATCH:-0}" == "1" && -d /scratch ]]; then
+	if [[ "${LOCAL_SCRATCH:-0}" == "1" && -d "${SCRATCH_DIR:-/scratch}" ]]; then
 		# Some clusters expose node-local scratch with better throughput than the shared PVC, so this
 		# optional staging path trades one upfront copy for faster downstream COLMAP/training reads.
-		scratch_root="/scratch/${RUN_ID:-train}"
+		scratch_root="${SCRATCH_DIR:-/scratch}/${RUN_ID:-train}"
 		PIPELINE_IMAGES_DIR="${scratch_root%/}/images"
 		mkdir -p "${PIPELINE_IMAGES_DIR}"
 		log "Copying images to local scratch: ${PIPELINE_INPUT_IMAGES_DIR} -> ${PIPELINE_IMAGES_DIR}"

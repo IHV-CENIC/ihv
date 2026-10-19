@@ -105,7 +105,7 @@ maybe_upload_s3() {
 		return 0
 	fi
 
-	local colmap_root="${COLMAP_ROOT:-/work/colmap}"
+	local colmap_root="${COLMAP_ROOT:-${WORK_DIR:-/work}/colmap}"
 	local status=0
 	sync_s3_output_tree \
 		"$colmap_root" \
@@ -113,7 +113,7 @@ maybe_upload_s3() {
 		"Uploading COLMAP artifacts to ${dst_base}" \
 		"s3_upload_colmap" || status=$?
 	sync_s3_output_tree \
-		"/work/logs" \
+		"${WORK_DIR:-/work}/logs" \
 		"${dst_base%/}/logs/colmap" \
 		"Uploading COLMAP logs to ${dst_base%/}/logs/colmap" \
 		"s3_upload_colmap_logs" || status=$?

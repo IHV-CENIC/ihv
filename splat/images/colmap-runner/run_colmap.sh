@@ -29,7 +29,7 @@ source "${script_dir}/colmap_reconstruction_helpers.sh"
 # main composes input preparation, optional scratch staging, reconstruction, and persistence.
 main() {
 	trap stop_checkpoint_loop EXIT
-	mkdir -p /work/logs
+	mkdir -p "${WORK_DIR:-/work}/logs"
 
 	start_checkpoint_loop COLMAP_S3_CHECKPOINT_EVERY_SECONDS 30 COLMAP maybe_upload_s3
 
@@ -37,12 +37,12 @@ main() {
 	export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-offscreen}"
 
 	# Record environment + key versions into logs for reproducibility.
-	write_versions_json "/work/logs/versions.json"
+	write_versions_json "${WORK_DIR:-/work}/logs/versions.json"
 
 	prepare_image_inputs
 	local images_dir="${PIPELINE_IMAGES_DIR}"
 	local staging_images_dir="$images_dir"
-	local colmap_root="${COLMAP_OUTPUT_DIR:-/work/colmap}"
+	local colmap_root="${COLMAP_OUTPUT_DIR:-${WORK_DIR:-/work}/colmap}"
 	local colmap_persist_dir="${COLMAP_PERSIST_DIR:-}"
 	local db="${colmap_root%/}/database.db"
 	local sparse="${colmap_root%/}/sparse"
@@ -51,9 +51,9 @@ main() {
 	local scratch_images=""
 	local scratch_colmap=""
 
-	if [[ "${LOCAL_SCRATCH:-0}" == "1" && -d /scratch ]]; then
+	if [[ "${LOCAL_SCRATCH:-0}" == "1" && -d "${SCRATCH_DIR:-/scratch}" ]]; then
 		use_local_scratch="1"
-		scratch_root="/scratch/${RUN_ID:-colmap}"
+		scratch_root="${SCRATCH_DIR:-/scratch}/${RUN_ID:-colmap}"
 		scratch_images="${scratch_root%/}/images"
 		scratch_colmap="${scratch_root%/}/colmap"
 		mkdir -p "$scratch_colmap"

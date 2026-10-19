@@ -101,8 +101,10 @@ COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
 
 - `prepare_colmap_buildctx.sh`: stage a complete minimal COLMAP runner build context under
   `tmp/`. The context includes the shared runtime, the direct input, reconstruction, and output
-  owners, and the current frame extractor source. The script then archives it under the
-  top-level `splat/` path that S3 build-context mode requires
+  owners, and the frame extractor with its Python dependencies. The script then archives it
+  under the top-level `splat/` path that S3 build-context mode requires
+- `stage_colmap_context.sh`: own source staging for both local archives and native COLMAP
+  builds. Require an empty destination and preserve unrelated staging files
 - `upload_buildctx_from_archive.sh`: upload a caller-supplied tarball with the checked-in
   `k8s/jobs/upload-buildctx.job.yaml` flow. Set `ARCHIVE_PATH` to that tarball
 

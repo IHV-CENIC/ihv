@@ -102,7 +102,7 @@ submit_local_scene_pipeline_jobs() {
 		"${tmpdir}/colmap-sfm.job.yaml" \
 		"$namespace" \
 		"$SCENE_LOCAL_COLMAP_JOB" \
-		"$SCENE_LOCAL_JOB_WAIT_MODE"
+        "$([[ "$RUN_TRAIN" == "1" ]] && printf required || printf %s "$SCENE_LOCAL_JOB_WAIT_MODE")"
 
 	submit_optional_staged_scene_job \
 		"$RUN_TRAIN" \
@@ -139,12 +139,17 @@ submit_local_scene_runner() {
 		return 0
 	fi
 
-	run_gpu_driver_preflight "colmap" "$COLMAP_IMAGE" "${COLMAP_GPU_COUNT:-1}" "${COLMAP_NODE_SELECTOR:-}" "$namespace"
+	if [[ "${RUN_COLMAP:-1}" == "1" ]]; then
+        run_gpu_driver_preflight "colmap" "$COLMAP_IMAGE" "${COLMAP_GPU_COUNT:-1}" "${COLMAP_NODE_SELECTOR:-}" "$namespace"
+    fi
 	if [[ "${RUN_TRAIN:-1}" == "1" ]]; then
 		run_gpu_driver_preflight "train" "$TRAIN_IMAGE" "${TRAIN_GPU_COUNT:-1}" "${TRAIN_NODE_SELECTOR:-}" "$namespace"
 	fi
 
-	prepare_local_scene_job_state
+	if [[ -n "${COLMAP_CONFIG_SOURCE:-}" && "${RUN_COLMAP:-1}" == "1" ]]; then
+        apply_file_configmap "$namespace" "$COLMAP_CONFIGMAP_NAME" --from-file="${COLMAP_CONFIG_KEY}=${COLMAP_CONFIG_SOURCE}"
+    fi
+    prepare_local_scene_job_state
 	submit_local_scene_pipeline_jobs "$namespace"
 
 	echo "OK: completed scene=${SCENE_ID} run=${RUN_ID}" >&2

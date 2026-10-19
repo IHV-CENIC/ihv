@@ -43,7 +43,7 @@ run_nerfstudio() {
 	prepare_nerfstudio_dataset "$images_dir" "${TRAINING_COLMAP_MODEL_DIR}" "$logs_dir"
 	local dataset_dir="${NERFSTUDIO_DATASET_DIR}"
 
-	local output_root="${NS_OUTPUT_ROOT:-/work/out}"
+	local output_root="${NS_OUTPUT_ROOT:-${WORK_DIR:-/work}/out}"
 	local output_dir="${NS_OUTPUT_DIR:-${output_root%/}/nerfstudio}"
 	mkdir -p "$output_dir"
 
@@ -51,7 +51,7 @@ run_nerfstudio() {
 	start_checkpoint_loop TRAIN_S3_CHECKPOINT_EVERY_SECONDS 60 training upload_training_checkpoint
 
 	# Record environment + key versions into artifacts for reproducibility.
-	write_versions_json "/work/logs/versions.json"
+	write_versions_json "${WORK_DIR:-/work}/logs/versions.json"
 	write_versions_json "${output_dir%/}/metadata/versions.json"
 
 	run_nerfstudio_training "$dataset_dir" "$output_dir" "$logs_dir"
@@ -67,9 +67,9 @@ run_nerfstudio() {
 run_custom() {
 	trap stop_checkpoint_loop EXIT
 	local logs_dir="${WORK_DIR:-/work}/logs"
-	mkdir -p "$logs_dir" /work/out
+	mkdir -p "$logs_dir" "${WORK_DIR:-/work}/out"
 
-	export CHECKPOINT_UPLOAD_DIR="/work/out"
+	export CHECKPOINT_UPLOAD_DIR="${WORK_DIR:-/work}/out"
 	start_checkpoint_loop TRAIN_S3_CHECKPOINT_EVERY_SECONDS 60 training upload_training_checkpoint
 
 	prepare_nerfstudio_training_inputs
@@ -89,10 +89,10 @@ run_custom() {
 		return "$train_cmd_status"
 	fi
 
-	write_versions_json "/work/logs/versions.json"
-	write_versions_json "/work/out/metadata/versions.json"
+	write_versions_json "${WORK_DIR:-/work}/logs/versions.json"
+	write_versions_json "${WORK_DIR:-/work}/out/metadata/versions.json"
 
-	maybe_upload_s3 "/work/out"
+	maybe_upload_s3 "${WORK_DIR:-/work}/out"
 	maybe_upload_logs_s3
 	cleanup_inputs "$images_dir" "$colmap_root"
 }

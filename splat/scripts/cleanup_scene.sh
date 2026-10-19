@@ -22,7 +22,7 @@ ensure_kubectl_binary
 scene_id="${1:-${SCENE_ID:-}}"
 run_id="${2:-${RUN_ID:-}}"
 # Keep cleanup in the same default namespace as the submit helpers unless the caller overrides it.
-namespace="${K8S_NAMESPACE:-ihv-cenic}"
+namespace="${K8S_NAMESPACE:?set K8S_NAMESPACE}"
 
 if [[ -z "$scene_id" || -z "$run_id" ]]; then
 	echo "Usage: $0 <scene-id> <run-id>" >&2

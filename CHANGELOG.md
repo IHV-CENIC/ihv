@@ -2,6 +2,12 @@
 
 ## 2026-10-18
 
+- Complete the Splat configuration refactor and share local/server child Job rendering. Include
+  frame-extractor dependencies in both context paths. Enforce trainer base-build ordering and
+  explicit Git refs. Preserve scoped cleanup and expose storage, image, path, resource, and
+  upload settings through profiles. Track native publication and training qualification in
+  [the Splat tracker](splat/TODO.md).
+
 - Continue Dragino Tools 0.4.3 with one owner for console command preparation, validation and
   guarded delivery. Reject invalid intervals and HEX. Link the
   [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-command-form.md).

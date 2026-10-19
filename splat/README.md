@@ -302,8 +302,8 @@ kubectl -n <namespace> create secret docker-registry gitlab-registry-push \
 
 ### 5) Build and push images
 
-If we want the build to run fully in the background (submit and disconnect), set
-`WAIT_FOR_COMPLETION=0`.
+To skip the final build completion wait, set `WAIT_FOR_COMPLETION=0`. When both trainer stages
+run, the script waits for the base image before it submits the final layer.
 
 Recommended: build in Kubernetes (no local Docker builds)
 
@@ -1470,3 +1470,48 @@ Security notes • Keep S3 keys in Kubernetes Secrets. Never bake into images. �
 least-privilege bucket access if possible (separate read-only for inputs vs write for outputs).
 
 ⸻
+
+## Configuration ownership
+
+Exported values take precedence over build and standalone profiles. Scene submission keeps
+`SCENE_CONFIG_OVERRIDE=1` for an explicit scene profile. Set it to `0` when exports must win. A
+selected configuration file must exist.
+
+| Surface                             | Selected profile                | Shared defaults                                               |
+| ----------------------------------- | ------------------------------- | ------------------------------------------------------------- |
+| COLMAP archive and archive uploader | `BUILD_CONTEXT_CONFIG_PATH`     | `configs/build_context.yaml`                                  |
+| Native image builds                 | `SPLAT_IMAGE_BUILD_CONFIG_PATH` | `configs/image_build.yaml`                                    |
+| Scene submission and verification   | `SCENE_CONFIG_PATH`             | `configs/scene_defaults.yaml`, `configs/scene_resources.yaml` |
+| Standalone trainer and viewer       | `SPLAT_STANDALONE_CONFIG_PATH`  | `configs/standalone.yaml`, `configs/viewer.yaml`              |
+| Local viewer exposure               | `SPLAT_STANDALONE_CONFIG_PATH`  | `configs/viewer_exposure.yaml`                                |
+| Local image uploads                 | `STORAGE_CONFIG_PATH`           | `configs/storage.yaml`                                        |
+
+`prepare_colmap_buildctx.sh` accepts `BUILD_CONTEXT_SOURCE_ROOT`, `CTX_ROOT`, and
+`ARCHIVE_PATH`. It stages a complete context in a new child directory. It preserves other files
+in `CTX_ROOT` and replaces the selected archive only after preparation succeeds. Local and
+native preparation use `scripts/stage_colmap_context.sh`. The archive includes the frame
+extractor's Python helpers.
+
+Native builds accept `COLMAP_CONTEXT_SUBPATH`, `COLMAP_DOCKERFILE`,
+`IMAGE_BUILD_BACKOFF_LIMIT`, `IMAGE_BUILD_DEADLINE_SECONDS`, `IMAGE_BUILD_PULL_POLICY`, and
+`IMAGE_BUILD_PUBLISH_TIMEOUT`. An explicit Git ref must resolve. When both trainer stages run,
+the base build must complete before the final layer starts. `WAIT_FOR_COMPLETION=0` skips the
+final completion wait.
+
+Local and server scene submission use the same child Job templates. The server runner receives
+encoded manifests and honors `RUN_COLMAP` and `RUN_TRAIN`. Local submission waits for COLMAP
+before it starts training, including when `WAIT_FOR_JOBS=0`. Render-only mode supports both
+submission modes and does not synchronize Secrets or apply resources.
+
+Scene profiles accept `SCENE_WORK_DIR`, `SCENE_SCRATCH_DIR`, `COLMAP_CONFIGMAP_NAME`,
+`COLMAP_CONFIG_KEY`, `PVC_STORAGE_CLASS`, `PVC_ACCESS_MODE`, `PVC_STORAGE_SIZE`,
+`SCENE_RUNNER_SERVICE_ACCOUNT`, `SCENE_JOB_BACKOFF_LIMIT`, `SCENE_IMAGE_PULL_POLICY`, and
+`ARTIFACT_UPLOAD_IMAGE`. Set `COLMAP_CONFIG_SOURCE` to publish a selected config file into the
+configured ConfigMap. Otherwise, that ConfigMap must already exist. Scratch volume sizes use
+the stage's configured ephemeral storage quantity.
+
+Local uploads accept `LOCAL_UPLOAD_INCLUDE`, `LOCAL_UPLOAD_EXCLUDE`,
+`LOCAL_UPLOAD_MULTIPART_THRESHOLD`, and `LOCAL_UPLOAD_MULTIPART_CHUNKSIZE`. Filter values are
+comma-separated glob patterns. The defaults retain JPEG uploads and exclude `.DS_Store`.
+
+Native publication and real training qualification remain in [the Splat tracker](TODO.md).

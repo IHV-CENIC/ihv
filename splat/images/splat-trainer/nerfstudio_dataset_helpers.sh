@@ -34,11 +34,11 @@ prepare_nerfstudio_training_inputs() {
 
 	TRAINING_COLMAP_DB_PATH="${COLMAP_DB_PATH:-${TRAINING_COLMAP_ROOT%/}/database.db}"
 	TRAINING_COLMAP_SPARSE_ROOT="${COLMAP_SPARSE_ROOT:-${TRAINING_COLMAP_ROOT%/}/sparse}"
-	if [[ -z "${COLMAP_DB_PATH:-}" && ! -f "$TRAINING_COLMAP_DB_PATH" && -f "/work/colmap/database.db" ]]; then
-		TRAINING_COLMAP_DB_PATH="/work/colmap/database.db"
+	if [[ -z "${COLMAP_DB_PATH:-}" && ! -f "$TRAINING_COLMAP_DB_PATH" && -f "${WORK_DIR:-/work}/colmap/database.db" ]]; then
+		TRAINING_COLMAP_DB_PATH="${WORK_DIR:-/work}/colmap/database.db"
 	fi
-	if [[ -z "${COLMAP_SPARSE_ROOT:-}" && ! -d "$TRAINING_COLMAP_SPARSE_ROOT" && -d "/work/colmap/sparse" ]]; then
-		TRAINING_COLMAP_SPARSE_ROOT="/work/colmap/sparse"
+	if [[ -z "${COLMAP_SPARSE_ROOT:-}" && ! -d "$TRAINING_COLMAP_SPARSE_ROOT" && -d "${WORK_DIR:-/work}/colmap/sparse" ]]; then
+		TRAINING_COLMAP_SPARSE_ROOT="${WORK_DIR:-/work}/colmap/sparse"
 	fi
 
 	[[ -f "$TRAINING_COLMAP_DB_PATH" ]] || die "COLMAP database not found: ${TRAINING_COLMAP_DB_PATH}"
@@ -63,7 +63,7 @@ prepare_nerfstudio_dataset() {
 	local images_dir="$1"
 	local model_dir="$2"
 	local logs_dir="$3"
-	local dataset_dir="${NS_DATASET_DIR:-/work/train/nerfstudio}"
+	local dataset_dir="${NS_DATASET_DIR:-${WORK_DIR:-/work}/train/nerfstudio}"
 	local dataset_images_dir="${dataset_dir}/images"
 	local dataset_colmap_model_dir_rel="colmap/sparse/0"
 	local dataset_colmap_model_dir_abs="${dataset_dir}/${dataset_colmap_model_dir_rel}"

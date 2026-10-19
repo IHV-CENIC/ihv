@@ -7,15 +7,15 @@ kind: Job
 metadata:
   name: scene-runner-__SCENE_ID_K8S__-__RUN_ID_K8S__
 spec:
-  backoffLimit: 0
+  backoffLimit: __SCENE_JOB_BACKOFF_LIMIT__
   template:
     spec:
       restartPolicy: Never
-      serviceAccountName: splat-scene-runner
+      serviceAccountName: __SCENE_RUNNER_SERVICE_ACCOUNT__
       containers:
         - name: runner
           image: __KUBECTL_IMAGE__
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: __SCENE_IMAGE_PULL_POLICY__
           resources:
             requests:
               cpu: "__SCENE_RUNNER_CPU__"
@@ -24,6 +24,14 @@ spec:
               cpu: "__SCENE_RUNNER_CPU__"
               memory: "__SCENE_RUNNER_MEMORY__"
           env:
+            - name: RUN_COLMAP
+              value: "__RUN_COLMAP__"
+            - name: RUN_TRAIN
+              value: "__RUN_TRAIN__"
+            - name: COLMAP_JOB_MANIFEST
+              value: "__COLMAP_JOB_MANIFEST__"
+            - name: TRAIN_JOB_MANIFEST
+              value: "__TRAIN_JOB_MANIFEST__"
             - name: K8S_NAMESPACE
               value: "__K8S_NAMESPACE__"
             - name: PVC_NAME
@@ -117,11 +125,11 @@ spec:
                   fi
 
                   i=$((i+1))
-                  if [ "$i" -ge 11520 ]; then
+                  if [ "$i" -ge __SCENE_WAIT_ATTEMPTS__ ]; then
                     echo "Timed out waiting for job: $job" >&2
                     return 1
                   fi
-                  sleep 15
+                  sleep __SCENE_WAIT_INTERVAL__
                 done
               }
 
@@ -131,188 +139,12 @@ spec:
                 exit 2
               fi
 
-              train_upload_s3="1"
-
-              scene_id_k8s="${SCENE_ID_K8S:-${SCENE_ID}}"
-              run_id_k8s="${RUN_ID_K8S:-${RUN_ID}}"
-
-              colmap_job="colmap-sfm-${scene_id_k8s}-${run_id_k8s}"
-              train_job="train-3dgs-${scene_id_k8s}-${run_id_k8s}"
-              upload_job="upload-${scene_id_k8s}-${run_id_k8s}"
-
-              emit_pull_secrets() {
-                if [ -n "${IMAGE_PULL_SECRET_NAME:-}" ]; then
-                  cat <<PULL
-                    imagePullSecrets:
-                      - name: ${IMAGE_PULL_SECRET_NAME}
-              PULL
-                fi
-              }
-
-              # Submit COLMAP job
-              {
-                cat <<EOF
-              apiVersion: batch/v1
-              kind: Job
-              metadata:
-                name: ${colmap_job}
-              spec:
-                backoffLimit: 0
-                template:
-                  spec:
-                    restartPolicy: Never
-                    # __NODE_AFFINITY_BLOCK__
-              EOF
-                emit_pull_secrets
-                cat <<EOF
-                    containers:
-                      - name: colmap
-                        image: ${COLMAP_IMAGE}
-                        imagePullPolicy: IfNotPresent
-                        envFrom:
-                          - secretRef:
-                              name: ${S3_SECRET_NAME}
-                        env:
-                          - name: COLMAP_IMAGE
-                            value: "${COLMAP_IMAGE}"
-                          - name: K8S_POD_NAME
-                            valueFrom:
-                              fieldRef:
-                                fieldPath: metadata.name
-                          - name: K8S_NAMESPACE
-                            valueFrom:
-                              fieldRef:
-                                fieldPath: metadata.namespace
-                          - name: S3_BUCKET
-                            value: "${S3_BUCKET}"
-                          - name: S3_PREFIX_IN
-                            value: "${S3_PREFIX_IN}"
-                          - name: S3_PREFIX_IN_SOURCES
-                            value: "${S3_PREFIX_IN_SOURCES:-}"
-                          - name: S3_PREFIX_OUT
-                            value: "${S3_PREFIX_OUT}"
-                          - name: UPLOAD_S3
-                            value: "1"
-                          - name: COLMAP_PRESET
-                            value: "${COLMAP_PRESET}"
-                          - name: COLMAP_MATCHING
-                            value: "${COLMAP_MATCHING:-}"
-                          - name: SKIP_SFM_IF_PRESENT
-                            value: "${SKIP_SFM_IF_PRESENT:-0}"
-                          - name: FORCE_SFM
-                            value: "${FORCE_SFM:-0}"
-                          - name: COLMAP_S3_CHECKPOINT_AFTER_PHASES
-                            value: "${COLMAP_S3_CHECKPOINT_AFTER_PHASES:-0}"
-                          - name: COLMAP_S3_CHECKPOINT_EVERY_SECONDS
-                            value: "${COLMAP_S3_CHECKPOINT_EVERY_SECONDS:-0}"
-                          - name: COLMAP_DOWNSCALE_MAX_DIM
-                            value: "${COLMAP_DOWNSCALE_MAX_DIM:-}"
-                          - name: COLMAP_DOWNSCALE_KEEP_ORIGINALS
-                            value: "${COLMAP_DOWNSCALE_KEEP_ORIGINALS:-0}"
-                          - name: COLMAP_DOWNSCALE_JPEG_QUALITY
-                            value: "${COLMAP_DOWNSCALE_JPEG_QUALITY:-2}"
-                          - name: IMAGES_DIR
-                            value: "/work/input/images"
-                          - name: RUN_UNDISTORT
-                            value: "0"
-                        volumeMounts:
-                          - name: work
-                            mountPath: /work
-                        resources:
-                          requests:
-                            cpu: "${COLMAP_CPU_REQUEST}"
-                            memory: "${COLMAP_MEMORY_REQUEST}"
-                          limits:
-                            cpu: "${COLMAP_CPU_LIMIT}"
-                            memory: "${COLMAP_MEMORY_LIMIT}"
-                    volumes:
-                      - name: work
-                        persistentVolumeClaim:
-                          claimName: ${PVC_NAME}
-              EOF
-              } | kubectl -n "$ns" apply -f -
-
-              wait_job "$colmap_job"
-
-              # Submit TRAIN job
-              {
-                cat <<EOF
-              apiVersion: batch/v1
-              kind: Job
-              metadata:
-                name: ${train_job}
-              spec:
-                backoffLimit: 0
-                template:
-                  spec:
-                    restartPolicy: Never
-                    # __TRAIN_NODE_AFFINITY_BLOCK__
-              EOF
-                emit_pull_secrets
-                cat <<EOF
-                    containers:
-                      - name: trainer
-                        image: ${TRAIN_IMAGE}
-                        imagePullPolicy: IfNotPresent
-                        envFrom:
-                          - secretRef:
-                              name: ${S3_SECRET_NAME}
-                        env:
-                          - name: TRAIN_IMAGE
-                            value: "${TRAIN_IMAGE}"
-                          - name: K8S_POD_NAME
-                            valueFrom:
-                              fieldRef:
-                                fieldPath: metadata.name
-                          - name: K8S_NAMESPACE
-                            valueFrom:
-                              fieldRef:
-                                fieldPath: metadata.namespace
-                          - name: S3_BUCKET
-                            value: "${S3_BUCKET}"
-                          - name: S3_PREFIX_OUT
-                            value: "${S3_PREFIX_OUT}"
-                          - name: METHOD
-                            value: "nerfstudio"
-                          - name: SCENE_ID
-                            value: "${SCENE_ID}"
-                          - name: RUN_ID
-                            value: "${RUN_ID}"
-                          - name: UPLOAD_S3
-                            value: "${train_upload_s3}"
-                          - name: NS_METHOD
-                            value: "splatfacto"
-                          - name: NS_DATASET_DIR
-                            value: "/work/train/nerfstudio"
-                          - name: NS_OUTPUT_ROOT
-                            value: "/work/out"
-                          - name: NS_EXPERIMENT_NAME
-                            value: "${SCENE_ID}"
-                          - name: NS_TIMESTAMP
-                            value: "${RUN_ID}"
-                          - name: IMAGES_DIR
-                            value: "/work/input/images"
-                          - name: TRAIN_S3_CHECKPOINT_EVERY_SECONDS
-                            value: "${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-0}"
-                        volumeMounts:
-                          - name: work
-                            mountPath: /work
-                        resources:
-                          requests:
-                            cpu: "${TRAIN_CPU_REQUEST}"
-                            memory: "${TRAIN_MEMORY_REQUEST}"
-                            nvidia.com/gpu: "${TRAIN_GPU_COUNT}"
-                          limits:
-                            cpu: "${TRAIN_CPU_LIMIT}"
-                            memory: "${TRAIN_MEMORY_LIMIT}"
-                            nvidia.com/gpu: "${TRAIN_GPU_COUNT}"
-                    volumes:
-                      - name: work
-                        persistentVolumeClaim:
-                          claimName: ${PVC_NAME}
-              EOF
-              } | kubectl -n "$ns" apply -f -
-
-              wait_job "$train_job"
-
+              if [ "$RUN_COLMAP" = "1" ]; then
+                printf '%s' "$COLMAP_JOB_MANIFEST" | base64 -d | kubectl -n "$ns" apply -f -
+                wait_job "colmap-sfm-${SCENE_ID_K8S}-${RUN_ID_K8S}"
+              fi
+              if [ "$RUN_TRAIN" = "1" ]; then
+                printf '%s' "$TRAIN_JOB_MANIFEST" | base64 -d | kubectl -n "$ns" apply -f -
+                wait_job "train-3dgs-${SCENE_ID_K8S}-${RUN_ID_K8S}"
+              fi
               echo "OK: completed scene=${SCENE_ID} run=${RUN_ID} out=${S3_PREFIX_OUT}"

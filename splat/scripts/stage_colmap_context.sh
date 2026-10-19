@@ -1,0 +1,33 @@
+#!/bin/sh
+set -eu
+
+# Purpose: Stage the complete COLMAP build context without deleting caller-owned files.
+# Usage: stage_colmap_context.sh <repository-root> <empty-destination>
+# Inputs: A source checkout. Output: Dockerfile and its runtime dependencies.
+# Exit behavior: Fails if the destination is not empty or a required source is missing.
+source_root="$1"
+destination="$2"
+mkdir -p "$destination"
+if [ -n "$(ls -A "$destination")" ]; then
+    echo "COLMAP context destination must be empty: $destination" >&2
+    exit 2
+fi
+for relative in \
+    configs/colmap.yaml \
+    images/colmap-runner/Dockerfile \
+    images/colmap-runner/colmap_input_acquisition.sh \
+    images/colmap-runner/colmap_image_preflight.sh \
+    images/colmap-runner/colmap_output_helpers.sh \
+    images/colmap-runner/colmap_reconstruction_helpers.sh \
+    images/colmap-runner/run_colmap.sh \
+    images/splat-trainer/pipeline_common.sh \
+    scripts/extract_video_frames.py \
+    scripts/cli_utils.py \
+    scripts/video_frame_processing.py; do
+    mkdir -p "$destination/$(dirname "$relative")"
+    cp "$source_root/splat/$relative" "$destination/$relative"
+done
+mkdir -p "$destination/python/ihv"
+cp "$source_root/mcp/src/ihv/__init__.py" "$destination/python/ihv/__init__.py"
+cp "$source_root/mcp/src/ihv/subprocess_helpers.py" "$destination/python/ihv/subprocess_helpers.py"
+cp "$destination/images/colmap-runner/Dockerfile" "$destination/Dockerfile"

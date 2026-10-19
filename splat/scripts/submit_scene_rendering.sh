@@ -14,6 +14,30 @@ build_scene_render_placeholder_pairs_common() {
 	# Centralize placeholder expansion so both local and server modes render from the same base set
 	# of scene/storage values before mode-specific substitutions are layered in.
 	SCENE_RENDER_PLACEHOLDER_PAIRS=(
+        SCENE_ID "${SCENE_ID:-}"
+        SCENE_WORK_DIR "${SCENE_WORK_DIR:-}"
+        SCENE_SCRATCH_DIR "${SCENE_SCRATCH_DIR:-}"
+        PVC_STORAGE_CLASS "${PVC_STORAGE_CLASS:-}"
+        PVC_ACCESS_MODE "${PVC_ACCESS_MODE:-}"
+        PVC_STORAGE_SIZE "${PVC_STORAGE_SIZE:-}"
+        COLMAP_CONFIGMAP_NAME "${COLMAP_CONFIGMAP_NAME:-}"
+        COLMAP_CONFIG_KEY "${COLMAP_CONFIG_KEY:-}"
+        COLMAP_CONFIG_SOURCE "${COLMAP_CONFIG_SOURCE:-}"
+        SCENE_RUNNER_SERVICE_ACCOUNT "${SCENE_RUNNER_SERVICE_ACCOUNT:-}"
+        SCENE_JOB_BACKOFF_LIMIT "${SCENE_JOB_BACKOFF_LIMIT:-}"
+        SCENE_IMAGE_PULL_POLICY "${SCENE_IMAGE_PULL_POLICY:-}"
+        SCENE_WAIT_ATTEMPTS "${SCENE_WAIT_ATTEMPTS:-}"
+        SCENE_WAIT_INTERVAL "${SCENE_WAIT_INTERVAL:-}"
+        ARTIFACT_UPLOAD_IMAGE "${ARTIFACT_UPLOAD_IMAGE:-}"
+        NS_METHOD "${NS_METHOD:-}"
+        SKIP_PROCESS_DATA "${SKIP_PROCESS_DATA:-}"
+        CLEANUP_INPUTS "${CLEANUP_INPUTS:-}"
+        LOCAL_SCRATCH "${LOCAL_SCRATCH:-}"
+        RUN_UNDISTORT "${RUN_UNDISTORT:-}"
+        EXPORT_POINT_CLOUD_ARGS "${EXPORT_POINT_CLOUD_ARGS:-}"
+        EXPORT_GAUSSIAN_SPLAT_ARGS "${EXPORT_GAUSSIAN_SPLAT_ARGS:-}"
+        EXPORT_VIDEO_ARGS "${EXPORT_VIDEO_ARGS:-}"
+
 		PVC_NAME "${PVC_NAME}"
 		COLMAP_IMAGE "${COLMAP_IMAGE}"
 		TRAIN_IMAGE "${TRAIN_IMAGE}"
@@ -96,6 +120,10 @@ append_scene_render_placeholder_pairs_for_mode() {
 		# downstream submission steps on behalf of the operator workstation.
 		mode_pairs=(
 			K8S_NAMESPACE "${K8S_NAMESPACE}"
+            RUN_COLMAP "${RUN_COLMAP}"
+            RUN_TRAIN "${RUN_TRAIN}"
+            COLMAP_JOB_MANIFEST "${COLMAP_JOB_MANIFEST:-}"
+            TRAIN_JOB_MANIFEST "${TRAIN_JOB_MANIFEST:-}"
 			KUBECTL_IMAGE "${KUBECTL_IMAGE:-alpine/k8s:1.34.9}"
 		)
 		;;
@@ -207,5 +235,11 @@ stage_submit_scene_manifests_for_mode() {
 		;;
 	esac
 
-	stage_submit_scene_manifests "$mode" "${manifest_pairs[@]}"
+	if [[ "$mode" == "server" ]]; then
+        render_scene_manifest_for_mode local "${root}/k8s/jobs/colmap-sfm.job.yaml" >"${tmpdir}/colmap-sfm.job.yaml"
+        render_scene_manifest_for_mode local "${root}/k8s/jobs/train-3dgs.job.yaml" >"${tmpdir}/train-3dgs.job.yaml"
+        COLMAP_JOB_MANIFEST="$(base64 <"${tmpdir}/colmap-sfm.job.yaml" | tr -d '\n')"
+        TRAIN_JOB_MANIFEST="$(base64 <"${tmpdir}/train-3dgs.job.yaml" | tr -d '\n')"
+    fi
+    stage_submit_scene_manifests "$mode" "${manifest_pairs[@]}"
 }

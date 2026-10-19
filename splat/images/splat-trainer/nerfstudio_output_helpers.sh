@@ -143,7 +143,7 @@ maybe_upload_logs_s3() {
 	fi
 
 	sync_s3_output_tree \
-		"/work/logs" \
+		"${WORK_DIR:-/work}/logs" \
 		"${dst_base%/}/logs/train" \
 		"Uploading logs to ${dst_base%/}/logs/train"
 }
@@ -178,7 +178,7 @@ report_failure_context() {
 # upload_training_checkpoint synchronizes the current train output and logs for one scheduler tick.
 # It logs individual transfer errors so a later successful transfer does not terminate the loop.
 upload_training_checkpoint() {
-	maybe_upload_s3 "${CHECKPOINT_UPLOAD_DIR:-/work/out}" || log "Checkpoint output upload failed (continuing)"
+	maybe_upload_s3 "${CHECKPOINT_UPLOAD_DIR:-${WORK_DIR:-/work}/out}" || log "Checkpoint output upload failed (continuing)"
 	maybe_upload_logs_s3 || log "Checkpoint log upload failed (continuing)"
 }
 
@@ -221,7 +221,7 @@ cleanup_inputs() {
 	# Only delete paths rooted under the run-specific scratch tree; this prevents a bad env var
 	# from turning cleanup into a broad recursive delete outside the current run.
 	for path in "$images_dir" "$colmap_root"; do
-		if [[ -n "$path" && "$path" == /work/input/*"/${run_id}/"* ]]; then
+		if [[ -n "$path" && "$path" == "${WORK_DIR:-/work}"/input/*"/${run_id}/"* ]]; then
 			log "Cleaning up ${path}"
 			rm -rf "$path"
 		else

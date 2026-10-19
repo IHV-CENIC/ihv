@@ -152,7 +152,7 @@ run_colmap_reconstruction() {
 		--SiftExtraction.num_threads "$COLMAP_RECONSTRUCTION_SIFT_NUM_THREADS" \
 		--SiftExtraction.max_image_size "$COLMAP_RECONSTRUCTION_SIFT_MAX_IMAGE_SIZE" \
 		--SiftExtraction.max_num_features "$COLMAP_RECONSTRUCTION_SIFT_MAX_NUM_FEATURES" \
-		2>&1 | tee "/work/logs/colmap_feature_extractor.log"
+		2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_feature_extractor.log"
 	timing_log "colmap_feature_extractor" "$((SECONDS - t0))"
 	maybe_checkpoint_after_phase "colmap_feature_extractor"
 
@@ -165,7 +165,7 @@ run_colmap_reconstruction() {
 				--SiftMatching.use_gpu "$COLMAP_RECONSTRUCTION_MATCH_USE_GPU" \
 				--SiftMatching.num_threads "$COLMAP_RECONSTRUCTION_MATCH_NUM_THREADS" \
 				--SiftMatching.max_num_matches "$COLMAP_RECONSTRUCTION_SIFT_MAX_NUM_MATCHES" \
-				2>&1 | tee "/work/logs/colmap_sequential_matcher.log"
+				2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_sequential_matcher.log"
 			timing_log "colmap_sequential_matcher" "$((SECONDS - t0))"
 			maybe_checkpoint_after_phase "colmap_sequential_matcher"
 			;;
@@ -177,7 +177,7 @@ run_colmap_reconstruction() {
 				--SiftMatching.use_gpu "$COLMAP_RECONSTRUCTION_MATCH_USE_GPU" \
 				--SiftMatching.num_threads "$COLMAP_RECONSTRUCTION_MATCH_NUM_THREADS" \
 				--SiftMatching.max_num_matches "$COLMAP_RECONSTRUCTION_SIFT_MAX_NUM_MATCHES" \
-				2>&1 | tee "/work/logs/colmap_exhaustive_matcher.log"
+				2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_exhaustive_matcher.log"
 			timing_log "colmap_exhaustive_matcher" "$((SECONDS - t0))"
 			maybe_checkpoint_after_phase "colmap_exhaustive_matcher"
 			;;
@@ -192,7 +192,7 @@ run_colmap_reconstruction() {
 		t0=$SECONDS
 		colmap view_graph_calibrator \
 			--database_path "$global_db" \
-			2>&1 | tee "/work/logs/colmap_view_graph_calibrator.log"
+			2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_view_graph_calibrator.log"
 		timing_log "colmap_view_graph_calibrator" "$((SECONDS - t0))"
 		maybe_checkpoint_after_phase "colmap_view_graph_calibrator"
 
@@ -202,7 +202,7 @@ run_colmap_reconstruction() {
 			--database_path "$global_db" \
 			--image_path "$images_dir" \
 			--output_path "$sparse" \
-			2>&1 | tee "/work/logs/colmap_global_mapper.log"
+			2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_global_mapper.log"
 		timing_log "colmap_global_mapper" "$((SECONDS - t0))"
 		maybe_checkpoint_after_phase "colmap_global_mapper"
 	else
@@ -212,7 +212,7 @@ run_colmap_reconstruction() {
 			--database_path "$db" \
 			--image_path "$images_dir" \
 			--output_path "$sparse" \
-			2>&1 | tee "/work/logs/colmap_mapper.log"
+			2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_mapper.log"
 		timing_log "colmap_mapper" "$((SECONDS - t0))"
 		maybe_checkpoint_after_phase "colmap_mapper"
 	fi
@@ -232,7 +232,7 @@ run_colmap_reconstruction() {
 			--input_path "$model_dir" \
 			--output_path "$dense" \
 			--output_type COLMAP \
-			2>&1 | tee "/work/logs/colmap_undistorter.log"
+			2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_undistorter.log"
 		timing_log "colmap_undistorter" "$((SECONDS - t0))"
 		maybe_checkpoint_after_phase "colmap_undistorter"
 	fi

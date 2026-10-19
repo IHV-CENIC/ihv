@@ -6,7 +6,7 @@ kind: Job
 metadata:
   name: colmap-sfm-__SCENE_ID_K8S__-__RUN_ID_K8S__
 spec:
-  backoffLimit: 0
+  backoffLimit: __SCENE_JOB_BACKOFF_LIMIT__
   template:
     spec:
       restartPolicy: Never
@@ -15,15 +15,19 @@ spec:
       containers:
         - name: colmap
           image: __COLMAP_IMAGE__
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: __SCENE_IMAGE_PULL_POLICY__
           envFrom:
             - secretRef:
                 name: __S3_SECRET_NAME__
           env:
+            - name: SCRATCH_DIR
+              value: "__SCENE_SCRATCH_DIR__"
+            - name: WORK_DIR
+              value: "__SCENE_WORK_DIR__"
             - name: COLMAP_IMAGE
               value: "__COLMAP_IMAGE__"
             - name: COLMAP_CONFIG_PATH
-              value: "/work/config/colmap.yaml"
+              value: "__SCENE_WORK_DIR__/config/colmap.yaml"
             - name: RUN_ID
               value: "__RUN_ID__"
             - name: K8S_POD_NAME
@@ -69,15 +73,15 @@ spec:
             - name: COLMAP_DOWNSCALE_JPEG_QUALITY
               value: "__COLMAP_DOWNSCALE_JPEG_QUALITY__"
             - name: IMAGES_DIR
-              value: "/work/input/images"
+              value: "__SCENE_WORK_DIR__/input/images"
             - name: COLMAP_OUTPUT_DIR
-              value: "/work/input/__RUN_ID__/colmap"
+              value: "__SCENE_WORK_DIR__/input/__RUN_ID__/colmap"
             - name: COLMAP_PERSIST_DIR
-              value: "/work/input/__RUN_ID__/colmap"
+              value: "__SCENE_WORK_DIR__/input/__RUN_ID__/colmap"
             - name: LOCAL_SCRATCH
-              value: "1"
+              value: "__LOCAL_SCRATCH__"
             - name: RUN_UNDISTORT
-              value: "0"
+              value: "__RUN_UNDISTORT__"
             - name: EXTRACT_VIDEO_FRAMES
               value: "__EXTRACT_VIDEO_FRAMES__"
             - name: VIDEO_FPS
@@ -88,11 +92,11 @@ spec:
               value: "__VIDEO_FRAME_QUALITY__"
           volumeMounts:
             - name: work
-              mountPath: /work
+              mountPath: __SCENE_WORK_DIR__
             - name: scratch
-              mountPath: /scratch
+              mountPath: __SCENE_SCRATCH_DIR__
             - name: colmap-config
-              mountPath: /work/config
+              mountPath: __SCENE_WORK_DIR__/config
               readOnly: true
           resources:
             requests:
@@ -111,10 +115,10 @@ spec:
             claimName: __PVC_NAME__
         - name: scratch
           emptyDir:
-            sizeLimit: "200Gi"
+            sizeLimit: "__LOCAL_COLMAP_EPHEMERAL_STORAGE__"
         - name: colmap-config
           configMap:
-            name: colmap-config-threads
+            name: __COLMAP_CONFIGMAP_NAME__
             items:
-              - key: colmap.yaml
+              - key: __COLMAP_CONFIG_KEY__
                 path: colmap.yaml

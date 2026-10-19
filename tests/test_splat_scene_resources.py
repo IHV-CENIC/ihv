@@ -98,6 +98,10 @@ def capture_scene(tmp_path, mode, resources=None, overrides=None, profile_overri
         "    assert args[6] in ['jsonpath={.status.succeeded}', "
         "'jsonpath={.status.failed}'], args\n"
         "    print('1' if args[6].endswith('succeeded}') else '0')\n"
+        "elif args[2] == 'wait':\n"
+        "    if '--for=condition=complete' in args: print('complete:0')\n"
+        "elif args[2] == 'logs':\n"
+        "    pass\n"
         "else:\n"
         "    raise SystemExit('Unexpected Kubernetes operation: ' + repr(args))\n"
     )
@@ -193,7 +197,7 @@ def test_scene_resource_defaults_profiles_and_precedence(tmp_path, mode, scenari
                     expected[role][section][metric] = selected[
                         f"{role.upper()}_{metric.upper()}_{suffix}"
                     ]
-                if mode == "local":
+                if mode in {"local", "server"}:
                     expected[role][section]["ephemeral-storage"] = selected[
                         f"LOCAL_{role.upper()}_EPHEMERAL_STORAGE"
                     ]
@@ -251,3 +255,166 @@ def test_artifact_upload_resource_configuration(tmp_path, scenario):
     assert actual == expected
     assert find_ratio_violations(tmp_path, 1.2, [], ["artifact-upload.yaml"]) == []
     assert find_ratio_violations(tmp_path, 1.0, [], ["artifact-upload.yaml"])
+
+
+@pytest.mark.parametrize("tenant", ["alpha", "beta"])
+def test_scene_modes_share_children_and_configured_paths(tmp_path, tenant):
+    """Keep all scene controls in both modes and preserve the caller's chosen paths."""
+    selected = {
+        "SCENE_WORK_DIR": f"/{tenant}/work",
+        "SCENE_SCRATCH_DIR": f"/{tenant}/scratch",
+        "COLMAP_CONFIGMAP_NAME": f"{tenant}-colmap",
+        "NS_METHOD": "splatfacto-big",
+        "EXTRACT_VIDEO_FRAMES": "1",
+        "VIDEO_FPS": "2",
+        "COLMAP_GPU_COUNT": "0",
+        "COLMAP_SFM_MODE": "global",
+        "EXPORT_VIDEO_ARGS": "--camera-path-filename alternate.json",
+        "PVC_STORAGE_SIZE": "30Gi",
+        "PVC_STORAGE_CLASS": f"storage-{tenant}",
+        "SCENE_RUNNER_SERVICE_ACCOUNT": f"{tenant}-runner",
+    }
+    jobs = {}
+    for mode in ["local", "server"]:
+        directory = tmp_path / mode
+        directory.mkdir()
+        jobs[mode] = capture_scene(directory, mode, selected)
+    for role in ["colmap", "train"]:
+        assert jobs["local"][role] == jobs["server"][role]
+        spec = jobs["local"][role]["spec"]["template"]["spec"]
+        container = spec["containers"][0]
+        values = {entry["name"]: entry.get("value") for entry in container["env"]}
+        assert values["WORK_DIR"] == f"/{tenant}/work"
+        assert values["SCRATCH_DIR"] == f"/{tenant}/scratch"
+        assert values["IMAGES_DIR"] == f"/{tenant}/work/input/images"
+        assert container["volumeMounts"][0]["mountPath"] == f"/{tenant}/work"
+        if role == "colmap":
+            assert "nvidia.com/gpu" not in container["resources"]["requests"]
+            assert values["VIDEO_FPS"] == "2"
+            assert values["COLMAP_SFM_MODE"] == "global"
+            assert spec["volumes"][-1]["configMap"]["name"] == f"{tenant}-colmap"
+        else:
+            assert values["NS_METHOD"] == "splatfacto-big"
+            assert values["EXPORT_VIDEO_ARGS"].endswith("alternate.json")
+    assert (
+        jobs["server"]["runner"]["spec"]["template"]["spec"]["serviceAccountName"]
+        == f"{tenant}-runner"
+    )
+
+
+@pytest.mark.parametrize("colmap,train", [("0", "1"), ("1", "0")])
+def test_server_render_only_is_read_only_and_honors_stage_selection(tmp_path, colmap, train):
+    """Render without Secret writes and execute only the selected delegated stage."""
+    fake = tmp_path / "kubectl"
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({"unrelated-job": "preserve"}))
+    fake.write_text(
+        f"#!{sys.executable}\n"
+        "import json, os, pathlib, sys, yaml\n"
+        "args = sys.argv[1:]\n"
+        "path = pathlib.Path(os.environ['QUALIFICATION_STATE'])\n"
+        "if os.environ.get('READ_ONLY_RENDER') == '1':\n"
+        "    raise SystemExit('Unexpected Kubernetes call while rendering')\n"
+        "assert args[:2] == ['-n', 'isolated-scene'], args\n"
+        "if args[2:4] == ['apply', '-f'] and args[4] == '-':\n"
+        "    job = yaml.safe_load(sys.stdin.read())\n"
+        "    data = json.loads(path.read_text())\n"
+        "    data[job['metadata']['name']] = job['kind']\n"
+        "    path.write_text(json.dumps(data))\n"
+        "elif args[2:4] == ['get', 'pvc']: pass\n"
+        "elif args[2:4] == ['get', 'job']:\n"
+        "    print('1' if args[-1].endswith('succeeded}') else '0')\n"
+        "else: raise SystemExit('Unexpected call: ' + repr(args))\n"
+    )
+    fake.chmod(0o755)
+    scene = tmp_path / "scene.yaml"
+    scene.write_text(
+        yaml.safe_dump(
+            {
+                "env": {
+                    "K8S_NAMESPACE": "isolated-scene",
+                    "PVC_NAME": "isolated-work",
+                    "SCENE_ID": "selected",
+                    "RUN_ID": "run-proof",
+                    "S3_BUCKET": "isolated-bucket",
+                    "S3_PREFIX_IN": "inputs/",
+                    "S3_PREFIX_OUT": "outputs/",
+                    "COLMAP_IMAGE": "example/colmap:proof",
+                    "TRAIN_IMAGE": "example/train:proof",
+                    "RUN_COLMAP": colmap,
+                    "RUN_TRAIN": train,
+                    "RENDER_ONLY": "1",
+                }
+            }
+        )
+    )
+    env = {
+        **os.environ,
+        "PATH": f"{tmp_path}:{os.environ['PATH']}",
+        "PYTHON_BIN": sys.executable,
+        "SCENE_CONFIG_PATH": str(scene),
+        "STORAGE_LOAD_K8S_SECRET": "0",
+        "READ_ONLY_RENDER": "1",
+        "QUALIFICATION_STATE": str(state),
+    }
+    result = subprocess.run(
+        ["bash", str(ROOT / "splat/scripts/submit_scene.sh"), "--server"],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    runner = yaml.safe_load(result.stdout)["spec"]["template"]["spec"]["containers"][0]
+    assert json.loads(state.read_text()) == {"unrelated-job": "preserve"}
+    env.update({entry["name"]: entry["value"] for entry in runner["env"]})
+    env["READ_ONLY_RENDER"] = "0"
+    result = subprocess.run(
+        runner["command"] + runner["args"], env=env, capture_output=True, text=True, timeout=10
+    )
+    assert result.returncode == 0, result.stderr
+    expected = "colmap-sfm" if colmap == "1" else "train-3dgs"
+    assert json.loads(state.read_text()) == {
+        "unrelated-job": "preserve",
+        f"{expected}-selected-run-proof": "Job",
+    }
+
+
+def test_artifact_upload_preserves_configured_path_arguments(tmp_path):
+    """Upload both trees when the configured work path contains spaces and shell syntax."""
+    work = tmp_path / "scene data; preserve"
+    for tree in ["out", "logs"]:
+        (work / tree).mkdir(parents=True)
+    capture_scene(
+        tmp_path, "local", {"SCENE_WORK_DIR": str(work)}, {"SCENE_CAPTURE_ARTIFACT": "1"}
+    )
+    job = yaml.safe_load((tmp_path / "artifact-upload.yaml").read_text())
+    container = job["spec"]["template"]["spec"]["containers"][0]
+    aws = tmp_path / "bin/aws"
+    calls = tmp_path / "aws.jsonl"
+    aws.write_text(
+        f"#!{sys.executable}\nimport json, os, sys\n"
+        "with open(os.environ['AWS_CALLS'], 'a') as log:\n"
+        "    log.write(json.dumps(sys.argv[1:]) + '\\n')\n"
+    )
+    aws.chmod(0o755)
+    env = {
+        **os.environ,
+        "PATH": f"{aws.parent}:{os.environ['PATH']}",
+        "AWS_CALLS": str(calls),
+        "S3_ENDPOINT_URL": "",
+    }
+    env.update({entry["name"]: entry["value"] for entry in container["env"]})
+    result = subprocess.run(
+        container["command"] + container["args"],
+        env=env,
+        text=True,
+        capture_output=True,
+        timeout=10,
+    )
+    assert result.returncode == 0, result.stderr
+    uploads = [json.loads(line) for line in calls.read_text().splitlines()]
+    assert uploads == [
+        ["s3", "sync", "--no-progress", str(work / tree), f"s3://scene-bucket/outputs/{tree}/"]
+        for tree in ["out", "logs"]
+    ]

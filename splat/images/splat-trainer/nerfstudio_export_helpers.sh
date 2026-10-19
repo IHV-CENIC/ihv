@@ -48,7 +48,7 @@ export_nerfstudio_artifacts() {
 		ns_export pointcloud \
 			--load-config "$config_path" \
 			--output-dir "$export_dir" \
-			"${export_point_cloud_args[@]}" 2>&1 | tee -a "/work/logs/export-pointcloud.log" || log "Point cloud export failed"
+			"${export_point_cloud_args[@]}" 2>&1 | tee -a "${WORK_DIR:-/work}/logs/export-pointcloud.log" || log "Point cloud export failed"
 	fi
 
 	if [[ "${EXPORT_GAUSSIAN_SPLAT:-1}" == "1" && "$ns_method" == "splatfacto" ]]; then
@@ -60,7 +60,7 @@ export_nerfstudio_artifacts() {
 		ns_export gaussian-splat \
 			--load-config "$config_path" \
 			--output-dir "$export_dir" \
-			"${export_gaussian_splat_args[@]}" 2>&1 | tee -a "/work/logs/export-gaussian-splat.log" || log "Gaussian splat export failed"
+			"${export_gaussian_splat_args[@]}" 2>&1 | tee -a "${WORK_DIR:-/work}/logs/export-gaussian-splat.log" || log "Gaussian splat export failed"
 	fi
 
 	if [[ "${EXPORT_VIDEO:-0}" == "1" ]]; then
@@ -72,7 +72,7 @@ export_nerfstudio_artifacts() {
 		ns_render camera-path \
 			--load-config "$config_path" \
 			--output-path "${export_dir}/render.mp4" \
-			"${export_video_args[@]}" 2>&1 | tee -a "/work/logs/export-video.log" || log "Video export failed (camera path may be missing)"
+			"${export_video_args[@]}" 2>&1 | tee -a "${WORK_DIR:-/work}/logs/export-video.log" || log "Video export failed (camera path may be missing)"
 	fi
 
 	# Exported artifacts live outside NS_OUTPUT_DIR by default, so synchronize them explicitly.

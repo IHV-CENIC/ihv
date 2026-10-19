@@ -14,7 +14,7 @@
 
 # s3_sync_down stages source images from S3 into the local working directory.
 s3_sync_down() {
-	local dst="${IMAGES_DIR:-/work/input/images}"
+	local dst="${IMAGES_DIR:-${WORK_DIR:-/work}/input/images}"
 	if [[ -d "$dst" ]]; then
 		log "Clearing staged images directory: ${dst}"
 		rm -rf "$dst"
@@ -96,7 +96,7 @@ s3_sync_down() {
 # extract_video_frames converts input videos to still frames using the shared extractor script.
 extract_video_frames() {
 	local images_dir="$1"
-	local video_dir="/work/input/videos"
+	local video_dir="${VIDEO_INPUT_DIR:-${WORK_DIR:-/work}/input/videos}"
 
 	if [[ ! -d "$video_dir" ]]; then
 		log "No video directory found at ${video_dir}"

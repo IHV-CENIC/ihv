@@ -1,12 +1,12 @@
 # Nerfstudio/3DGS training Job template used by the splat pipeline.
 #
-# This job typically consumes GPU(s) and writes outputs under /work.
+# This job typically consumes GPU(s) and writes outputs under __SCENE_WORK_DIR__.
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: train-3dgs-__SCENE_ID_K8S__-__RUN_ID_K8S__
 spec:
-  backoffLimit: 0
+  backoffLimit: __SCENE_JOB_BACKOFF_LIMIT__
   template:
     spec:
       restartPolicy: Never
@@ -15,7 +15,7 @@ spec:
       containers:
         - name: train
           image: __TRAIN_IMAGE__
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: __SCENE_IMAGE_PULL_POLICY__
           command: ["bash", "-lc"]
           args:
             - >-
@@ -25,6 +25,10 @@ spec:
             - secretRef:
                 name: __S3_SECRET_NAME__
           env:
+            - name: SCRATCH_DIR
+              value: "__SCENE_SCRATCH_DIR__"
+            - name: WORK_DIR
+              value: "__SCENE_WORK_DIR__"
             # Ensure Nerfstudio CLIs and imports resolve even if the image's PATH isn't
             # set up as expected (some older trainer tags rely on /opt/venv but don't
             # export it).
@@ -67,11 +71,11 @@ spec:
 
             # Nerfstudio defaults (override per scene/run if needed)
             - name: NS_METHOD
-              value: "splatfacto"
+              value: "__NS_METHOD__"
             - name: NS_DATASET_DIR
-              value: "/work/train/__RUN_ID__/nerfstudio"
+              value: "__SCENE_WORK_DIR__/train/__RUN_ID__/nerfstudio"
             - name: NS_OUTPUT_ROOT
-              value: "/work/out"
+              value: "__SCENE_WORK_DIR__/out"
             - name: NS_EXPERIMENT_NAME
               value: "__SCENE_ID__"
             - name: NS_TIMESTAMP
@@ -81,7 +85,7 @@ spec:
             - name: NS_TRAIN_ARGS
               value: "__NS_TRAIN_ARGS__"
             - name: SKIP_PROCESS_DATA
-              value: "1"
+              value: "__SKIP_PROCESS_DATA__"
             - name: SAVE_CHECKPOINT_INTERVAL
               value: "__SAVE_CHECKPOINT_INTERVAL__"
             - name: MAX_NUM_CHECKPOINTS
@@ -96,19 +100,25 @@ spec:
               value: "__EXPORT_GAUSSIAN_SPLAT__"
             - name: EXPORT_VIDEO
               value: "__EXPORT_VIDEO__"
+            - name: EXPORT_POINT_CLOUD_ARGS
+              value: "__EXPORT_POINT_CLOUD_ARGS__"
+            - name: EXPORT_GAUSSIAN_SPLAT_ARGS
+              value: "__EXPORT_GAUSSIAN_SPLAT_ARGS__"
+            - name: EXPORT_VIDEO_ARGS
+              value: "__EXPORT_VIDEO_ARGS__"
             - name: IMAGES_DIR
-              value: "/work/input/images"
+              value: "__SCENE_WORK_DIR__/input/images"
             - name: COLMAP_OUTPUT_DIR
-              value: "/work/input/__RUN_ID__/colmap"
+              value: "__SCENE_WORK_DIR__/input/__RUN_ID__/colmap"
             - name: CLEANUP_INPUTS
-              value: "1"
+              value: "__CLEANUP_INPUTS__"
             - name: LOCAL_SCRATCH
-              value: "1"
+              value: "__LOCAL_SCRATCH__"
           volumeMounts:
             - name: work
-              mountPath: /work
+              mountPath: __SCENE_WORK_DIR__
             - name: scratch
-              mountPath: /scratch
+              mountPath: __SCENE_SCRATCH_DIR__
           resources:
             requests:
               cpu: "__TRAIN_CPU_REQUEST__"
@@ -126,4 +136,4 @@ spec:
             claimName: __PVC_NAME__
         - name: scratch
           emptyDir:
-            sizeLimit: "200Gi"
+            sizeLimit: "__LOCAL_TRAIN_EPHEMERAL_STORAGE__"

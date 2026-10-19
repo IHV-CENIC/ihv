@@ -1,0 +1,5 @@
+# Exported values and the selected standalone profile take precedence.
+env:
+  K8S_NAMESPACE: ihv-cenic
+  VIEWER_PORT: "7007"
+  LOCAL_VIEWER_PORT: "7007"

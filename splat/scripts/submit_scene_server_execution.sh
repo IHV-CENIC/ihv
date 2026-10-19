@@ -62,11 +62,20 @@ submit_server_scene_runner() {
 	# Server mode renders only the runner-side manifests, then validates GPU scheduling inputs
 	# before handing off the downstream scene submission flow to the in-cluster runner Job.
 	stage_submit_scene_manifests_for_mode "server"
-	run_gpu_driver_preflight "colmap" "$COLMAP_IMAGE" "${COLMAP_GPU_COUNT:-1}" "${COLMAP_NODE_SELECTOR:-}" "$namespace"
+    if [[ "${RENDER_ONLY:-0}" == "1" ]]; then
+        cat "${tmpdir}/runner.yaml"
+        return 0
+    fi
+	if [[ "${RUN_COLMAP:-1}" == "1" ]]; then
+        run_gpu_driver_preflight "colmap" "$COLMAP_IMAGE" "${COLMAP_GPU_COUNT:-1}" "${COLMAP_NODE_SELECTOR:-}" "$namespace"
+    fi
 	if [[ "${RUN_TRAIN:-1}" == "1" ]]; then
 		run_gpu_driver_preflight "train" "$TRAIN_IMAGE" "${TRAIN_GPU_COUNT:-1}" "${TRAIN_NODE_SELECTOR:-}" "$namespace"
 	fi
-	apply_server_scene_manifests "$namespace"
+	if [[ -n "${COLMAP_CONFIG_SOURCE:-}" && "${RUN_COLMAP:-1}" == "1" ]]; then
+        apply_file_configmap "$namespace" "$COLMAP_CONFIGMAP_NAME" --from-file="${COLMAP_CONFIG_KEY}=${COLMAP_CONFIG_SOURCE}"
+    fi
+    apply_server_scene_manifests "$namespace"
 
 	submit_optional_buildctx_upload_job "server" "$namespace"
 

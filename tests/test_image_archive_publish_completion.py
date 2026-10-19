@@ -43,7 +43,12 @@ def test_publish_templates_delegate_to_the_shared_publisher() -> None:
         assert f"value: {archive_path}" in template
         assert "name: DESTINATION_IMAGE" in template
         assert "name: REGISTRY_AUTH_FILE" in template
-        assert f"value: {attempt_timeout}" in template
+        timeout_template = (
+            _render_build_template(template_path)
+            if "__IMAGE_BUILD_PUBLISH_TIMEOUT__" in template
+            else template
+        )
+        assert f"value: {attempt_timeout}" in timeout_template
         assert "name: IMAGE_PUBLISH_PARALLEL_COPIES" in template
         assert "skopeo copy" not in template
 
@@ -115,7 +120,7 @@ def _render_build_template(path: Path) -> str:
             str(root),
             str(root / path),
         ],
-        env={k: v for k, v in os.environ.items() if not k.startswith("IMAGE_BUILD_RESOURCE_")},
+        env={k: v for k, v in os.environ.items() if not k.startswith("IMAGE_BUILD_")},
         text=True,
         timeout=10,
     )

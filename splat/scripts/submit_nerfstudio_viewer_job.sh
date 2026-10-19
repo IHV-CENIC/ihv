@@ -35,20 +35,11 @@ source "${here}/manifest_rendering.sh"
 # shellcheck source=./kubernetes_manifest_jobs.sh
 source "${here}/kubernetes_manifest_jobs.sh"
 ensure_kubectl_binary
+# shellcheck source=./load_yaml_env.sh
+source "${here}/load_yaml_env.sh"
+load_yaml_env "${SPLAT_STANDALONE_CONFIG_PATH:-}"
+load_yaml_env "${root}/configs/viewer.yaml"
 
-: "${K8S_NAMESPACE:=ihv-cenic}"
-: "${S3_SECRET_NAME:=s3-credentials}"
-: "${NERFSTUDIO_IMAGE:=ghcr.io/nerfstudio-project/nerfstudio:1.1.5}"
-: "${AWS_CLI_IMAGE:=public.ecr.aws/aws-cli/aws-cli:2.36.25}"
-: "${VIEWER_PORT:=7007}"
-: "${NERFSTUDIO_GPU_COUNT:=1}"
-: "${NERFSTUDIO_CPU_REQUEST:=5}"
-: "${NERFSTUDIO_CPU_LIMIT:=6}"
-: "${NERFSTUDIO_MEMORY_REQUEST:=27Gi}"
-: "${NERFSTUDIO_MEMORY_LIMIT:=32Gi}"
-: "${NERFSTUDIO_EPHEMERAL_STORAGE:=50Gi}"
-: "${NERFSTUDIO_SHM_SIZE:=8Gi}"
-: "${WAIT_MODE:=skip}"
 
 # Reuse the shared bootstrap so the viewer namespace, Secret sync, and in-cluster kubeconfig
 # setup all match the standalone trainer path before any viewer-specific naming is derived.

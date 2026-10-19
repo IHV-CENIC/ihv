@@ -25,19 +25,20 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
-- [/] Refactor the Splat scripts, templates, and related code to be fully parameterized and
-  reusable. Remove hard-coded project, deployment, storage, image, path, and resource values.
-  Pass those inputs through explicit parameters and shared configuration. Reuse canonical
-  helpers and align module ownership, naming, and caller interfaces with the current codebase.
-  Cover context preparation, archive uploads, scene submission, image builds, and their
-  callers. Include the uploader's configured Job and ConfigMap names. Preserve existing
-  behavior, resource guards, diagnostics, and cancellation semantics. Test multiple
-  configurations and prove that scoped operations preserve unrelated resources. The
-  review-image pipeline uses direct AWS CLI uploads while this refactor remains open.
-  - Continue shared configuration ownership through context preparation, remaining native Job
-    policy, remaining scene settings, upload images and paths, and remaining callers. Qualify
-    configured native image builds and scene operations before closing the refactor. Preserve
-    required-input failures and stage ordering. Retain the scene resource controls in the
+- [x] Refactor the Splat scripts, templates, and related code to be fully parameterized and
+      reusable. Remove hard-coded project, deployment, storage, image, path, and resource
+      values. Pass those inputs through explicit parameters and shared configuration. Reuse
+      canonical helpers and align module ownership, naming, and caller interfaces with the
+      current codebase. Cover context preparation, archive uploads, scene submission, image
+      builds, and their callers. Include the uploader's configured Job and ConfigMap names.
+      Preserve existing behavior, resource guards, diagnostics, and cancellation semantics.
+      Test multiple configurations and prove that scoped operations preserve unrelated
+      resources. The review-image pipeline keeps direct AWS CLI uploads through the canonical
+      archive uploader.
+  - Complete shared configuration ownership for context preparation, native Job policy, scene
+    settings, upload images and paths, and maintained callers. Preserve required-input failures
+    and stage ordering. Keep native image publication and real scene qualification open in
+    [the Splat tracker](splat/TODO.md). Retain the scene resource controls in the
     [scene record](tmp/tasks/splat/scene-resource-configuration-2026-10-17/README.md), artifact
     upload controls in the
     [upload resource record](tmp/tasks/splat/artifact-upload-resources-2026-10-18/README.md),

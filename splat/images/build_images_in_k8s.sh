@@ -132,6 +132,12 @@ BUILD_TRAIN_BASE="${BUILD_TRAIN_BASE:-${BUILD_TRAIN}}"
 BUILD_TRAIN_FINAL="${BUILD_TRAIN_FINAL:-${BUILD_TRAIN}}"
 IMAGE_TAR_PVC_NAME="${IMAGE_TAR_PVC_NAME:-}"
 
+case "/${COLMAP_CONTEXT_SUBPATH}/" in
+    *"/../"*|*"/./"*|"//"|//*|*[!a-zA-Z0-9_./-]* )
+        echo "COLMAP_CONTEXT_SUBPATH must be a non-empty relative directory." >&2
+        exit 2
+        ;;
+esac
 configure_splat_image_build_context
 
 if [[ -n "${IMAGE_TAR_PVC_NAME}" ]]; then
@@ -169,7 +175,7 @@ train_build_args_block=$'            - --build-arg=BASE_TRAIN_IMAGE='"${train_ba
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 
-render_splat_image_build_job "${root}/k8s/jobs/build-colmap-image.job.yaml" "$colmap_job" "$colmap_image" "Dockerfile" "colmap-buildctx" "" "${active_colmap_s3_context_key}" >"${tmpdir}/build-colmap.yaml"
+render_splat_image_build_job "${root}/k8s/jobs/build-colmap-image.job.yaml" "$colmap_job" "$colmap_image" "${COLMAP_DOCKERFILE}" "${COLMAP_CONTEXT_SUBPATH}" "" "${active_colmap_s3_context_key}" >"${tmpdir}/build-colmap.yaml"
 render_splat_image_build_job "${root}/k8s/jobs/build-train-image.job.yaml" "$train_base_job" "$train_base_image" "${TRAIN_BASE_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_base_build_args_block}" "${active_train_s3_context_key}" >"${tmpdir}/build-train-base.yaml"
 render_splat_image_build_job "${root}/k8s/jobs/build-train-image.job.yaml" "$train_job" "$train_image" "${TRAIN_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_build_args_block}" "${active_train_s3_context_key}" >"${tmpdir}/build-train.yaml"
 
@@ -178,7 +184,7 @@ if [[ "${KUBECTL_VALIDATE}" == "false" ]]; then
 	kubectl_apply_validate_args+=(--validate=false)
 fi
 
-if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then
+if [[ "${WAIT_FOR_COMPLETION}" == "1" || ( "${BUILD_TRAIN_BASE}" == "1" && "${BUILD_TRAIN_FINAL}" == "1" ) ]]; then
 	if [[ ! -x "${wait_job_helper}" ]]; then
 		echo "Missing wait helper: ${wait_job_helper}" >&2
 		exit 2
@@ -196,7 +202,7 @@ fi
 
 if [[ "${BUILD_TRAIN_BASE}" == "1" ]]; then
 	kubectl -n "${K8S_NAMESPACE}" apply "${kubectl_apply_validate_args[@]}" -f "${tmpdir}/build-train-base.yaml"
-	if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then
+	if [[ "${WAIT_FOR_COMPLETION}" == "1" || "${BUILD_TRAIN_FINAL}" == "1" ]]; then
 		WAIT_TIMEOUT="${WAIT_TIMEOUT}" "${wait_job_helper}" "${train_base_job}" "${K8S_NAMESPACE}"
 	fi
 

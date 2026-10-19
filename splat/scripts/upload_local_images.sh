@@ -74,8 +74,8 @@ fi
 	echo "s3 ="
 	echo "    signature_version = s3v4"
 	echo "    addressing_style = path"
-	echo "    multipart_threshold = 1GB"
-	echo "    multipart_chunksize = 256MB"
+	echo "    multipart_threshold = ${LOCAL_UPLOAD_MULTIPART_THRESHOLD:-1GB}"
+	echo "    multipart_chunksize = ${LOCAL_UPLOAD_MULTIPART_CHUNKSIZE:-256MB}"
 	if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
 		echo "    endpoint_url = ${S3_ENDPOINT_URL}"
 	fi
@@ -102,14 +102,16 @@ echo "To: ${dst}" >&2
 # Avoid uploading macOS artifacts and non-JPEG inputs.
 # `aws s3 sync` applies include/exclude rules in order, so start from exclude-all and then admit
 # only the JPEG extensions this workflow expects from field-image staging.
+filter_args=(--exclude '*')
+IFS=',' read -r -a include_patterns <<<"${LOCAL_UPLOAD_INCLUDE:-*.JPG,*.jpg,*.JPEG,*.jpeg}"
+IFS=',' read -r -a exclude_patterns <<<"${LOCAL_UPLOAD_EXCLUDE:-.DS_Store}"
+for pattern in "${include_patterns[@]}"; do
+    [[ -z "$pattern" ]] || filter_args+=(--include "$pattern")
+done
+for pattern in "${exclude_patterns[@]}"; do
+    [[ -z "$pattern" ]] || filter_args+=(--exclude "$pattern")
+done
 aws "${endpoint_args[@]}" s3 sync --no-progress \
-	--exclude '*' \
-	--include '*.JPG' \
-	--include '*.jpg' \
-	--include '*.JPEG' \
-	--include '*.jpeg' \
-	--exclude ".DS_Store" \
-	"${local_dir%/}/" \
-	"${dst%/}/"
+    "${filter_args[@]}" "${local_dir%/}/" "${dst%/}/"
 
 echo "OK: upload complete" >&2

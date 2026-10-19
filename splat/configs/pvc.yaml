@@ -7,10 +7,10 @@ metadata:
   name: __PVC_NAME__
 spec:
   accessModes:
-    - ReadWriteMany
+    - __PVC_ACCESS_MODE__
   # Prefer CephFS for RWX; on Nautilus, the "pacific" class is typically the west-coast option.
   # If your jobs need to run elsewhere, change this to the appropriate rook-cephfs-* class.
-  storageClassName: rook-cephfs-pacific
+  storageClassName: __PVC_STORAGE_CLASS__
   resources:
     requests:
-      storage: 5Ti
+      storage: __PVC_STORAGE_SIZE__

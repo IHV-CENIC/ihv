@@ -69,12 +69,10 @@ def test_colmap_runtime_and_build_contexts_stage_all_direct_owners() -> None:
     sources = {
         "runner": RUNNER_ROOT.joinpath("run_colmap.sh").read_text(encoding="utf-8"),
         "dockerfile": RUNNER_ROOT.joinpath("Dockerfile").read_text(encoding="utf-8"),
-        "local_context": PREPARE_CONTEXT.read_text(encoding="utf-8"),
-        "cluster_context": ROOT.joinpath(
-            "splat/k8s/jobs/build-colmap-image.job.yaml"
-        ).read_text(encoding="utf-8"),
+        "stager": ROOT.joinpath("splat/scripts/stage_colmap_context.sh").read_text(),
     }
-
+    for caller in [PREPARE_CONTEXT, ROOT / "splat/k8s/jobs/build-colmap-image.job.yaml"]:
+        assert "stage_colmap_context.sh" in caller.read_text()
     for filename in (
         "colmap_input_acquisition.sh",
         "colmap_image_preflight.sh",
@@ -82,11 +80,9 @@ def test_colmap_runtime_and_build_contexts_stage_all_direct_owners() -> None:
         "colmap_output_helpers.sh",
     ):
         assert all(filename in source for source in sources.values())
-    assert "pipeline_common.sh" in sources["local_context"]
-    for source_name in ("dockerfile", "local_context", "cluster_context"):
-        source = sources[source_name]
-        assert "scripts/extract_video_frames.py" in source
-        assert "scripts/python/extract_video_frames.py" not in source
+    assert "pipeline_common.sh" in sources["stager"]
+    assert "scripts/extract_video_frames.py" in sources["stager"]
+    assert "COPY scripts/ /opt/splat/scripts/" in sources["dockerfile"]
     assert all("colmap_helpers.sh" not in source for source in sources.values())
     assert all("colmap_input_helpers.sh" not in source for source in sources.values())
 

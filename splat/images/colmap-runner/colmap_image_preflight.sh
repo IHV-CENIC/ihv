@@ -32,7 +32,7 @@ downscale_images() {
 		die "COLMAP_DOWNSCALE_JPEG_QUALITY must be an integer (got: ${jpeg_q})"
 	fi
 
-	local tmp_dir="/work/input/images_downscaled_tmp"
+	local tmp_dir="${WORK_DIR:-/work}/input/images_downscaled_tmp"
 	rm -rf "$tmp_dir"
 	mkdir -p "$tmp_dir"
 
@@ -70,7 +70,7 @@ downscale_images() {
 		die "No images found to downscale under ${images_dir}"
 	fi
 
-	local originals_dir="/work/input/images_original"
+	local originals_dir="${WORK_DIR:-/work}/input/images_original"
 	if [[ "$keep_originals" == "1" ]]; then
 		# Preserve the pre-downscale dataset under a deterministic sibling path so later debugging or
 		# export steps can still inspect the original full-resolution inputs.
@@ -91,7 +91,7 @@ downscale_images() {
 validate_images() {
 	local images_dir="$1"
 	local invalid_root="${INVALID_IMAGES_DIR:-${images_dir%/}_invalid}"
-	local invalid_log="/work/logs/invalid_images.txt"
+	local invalid_log="${WORK_DIR:-/work}/logs/invalid_images.txt"
 	local total=0
 	local valid=0
 	local invalid=0

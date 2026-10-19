@@ -57,9 +57,10 @@ fi
 source "${here}/load_yaml_env.sh"
 SCENE_CONFIG_PATH="${SCENE_CONFIG_PATH:-${root}/configs/scene.yaml}"
 SCENE_CONFIG_OVERRIDE="${SCENE_CONFIG_OVERRIDE:-0}"
-load_yaml_env_if_present "${SCENE_CONFIG_PATH}" "${SCENE_CONFIG_OVERRIDE}" "scene"
+load_yaml_env "${SCENE_CONFIG_PATH}" "${SCENE_CONFIG_OVERRIDE}"
 # Load only resource defaults so partial scenes retain their existing path and image fallbacks.
 load_yaml_env "${root}/configs/scene_resources.yaml"
+load_yaml_env "${root}/configs/scene_defaults.yaml"
 
 # Multi-source scene configs intentionally leave S3_PREFIX_IN empty and populate
 # S3_PREFIX_IN_SOURCES instead. Clear any stale single-source export so the job
@@ -72,22 +73,22 @@ if [[ -n "${S3_PREFIX_IN_SOURCES:-}" ]]; then
 fi
 
 # Kubernetes
-export K8S_NAMESPACE="${K8S_NAMESPACE:-ihv-cenic}"
-export PVC_NAME="${PVC_NAME:-splat-work}"
+export K8S_NAMESPACE="${K8S_NAMESPACE:-}"
+export PVC_NAME="${PVC_NAME:-}"
 
 # Optional: image pull secret (only needed for private registries)
 export IMAGE_PULL_SECRET_NAME="${IMAGE_PULL_SECRET_NAME:-}"
 
 # Container images (set to your registry)
-export COLMAP_IMAGE="${COLMAP_IMAGE:-REPLACE_ME/colmap-runner:latest}"
-export TRAIN_IMAGE="${TRAIN_IMAGE:-REPLACE_ME/splat-trainer:latest}"
+export COLMAP_IMAGE="${COLMAP_IMAGE:-}"
+export TRAIN_IMAGE="${TRAIN_IMAGE:-}"
 
 # Scene identifiers
-export SCENE_ID="${SCENE_ID:-example-scene}"
+export SCENE_ID="${SCENE_ID:-}"
 export RUN_ID="${RUN_ID:-$(date +%Y%m%d-%H%M%S)}"
 
 # S3 / Ceph
-export S3_BUCKET="${S3_BUCKET:-REPLACE_ME_BUCKET}"
+export S3_BUCKET="${S3_BUCKET:-}"
 
 # Single-source mode: set S3_PREFIX_IN to a single S3 prefix unless the scene uses
 # S3_PREFIX_IN_SOURCES instead.
@@ -97,11 +98,7 @@ export S3_BUCKET="${S3_BUCKET:-REPLACE_ME_BUCKET}"
 # Leave empty for single-source mode
 export S3_PREFIX_IN_SOURCES="${S3_PREFIX_IN_SOURCES:-}"
 
-if [[ -n "${S3_PREFIX_IN_SOURCES}" ]]; then
-	export S3_PREFIX_IN="${S3_PREFIX_IN:-}"
-else
-	export S3_PREFIX_IN="${S3_PREFIX_IN:-path/to/images/}"
-fi
+export S3_PREFIX_IN="${S3_PREFIX_IN:-}"
 
 export S3_PREFIX_OUT="${S3_PREFIX_OUT:-splat-artifacts/${SCENE_ID}/${RUN_ID}/}"
 # Expand scene path templates only after the final SCENE_ID/RUN_ID defaults exist.
@@ -112,7 +109,7 @@ expand_scene_templates
 # Use comma-separated AWS CLI sync glob patterns to override, for example:
 #   S3_SYNC_INCLUDE="*.JPG,*.jpg,*.JPEG,*.jpeg"
 #   S3_SYNC_EXCLUDE="*.SRT,*.MP4"
-export S3_SYNC_INCLUDE="${S3_SYNC_INCLUDE:-*.JPG,*.jpg,*.JPEG,*.jpeg}"
+export S3_SYNC_INCLUDE="${S3_SYNC_INCLUDE:-}"
 export S3_SYNC_EXCLUDE="${S3_SYNC_EXCLUDE:-}"
 
 # Optional: pass additional args through to nerfstudio commands.
@@ -120,7 +117,7 @@ export S3_SYNC_EXCLUDE="${S3_SYNC_EXCLUDE:-}"
 # Examples:
 #   export NS_PROCESS_ARGS="--num-downscales 3"
 #   export NS_TRAIN_ARGS="--max-num-iterations 100 --steps-per-save 50"
-export NS_PROCESS_ARGS="${NS_PROCESS_ARGS:---num-downscales 2}"
+export NS_PROCESS_ARGS="${NS_PROCESS_ARGS:-}"
 export NS_TRAIN_ARGS="${NS_TRAIN_ARGS:-}"
 
 # Optional: Ceph S3 endpoint URL (leave empty for AWS default)
@@ -132,10 +129,10 @@ export NS_TRAIN_ARGS="${NS_TRAIN_ARGS:-}"
 export S3_ENDPOINT_URL="${S3_ENDPOINT_URL:-}"
 
 # Secret containing AWS creds (+ optional S3 endpoint)
-export S3_SECRET_NAME="${S3_SECRET_NAME:-s3-credentials}"
+export S3_SECRET_NAME="${S3_SECRET_NAME:-}"
 
 # COLMAP preset (must exist in splat/configs/colmap.yaml)
-export COLMAP_PRESET="${COLMAP_PRESET:-sequential}"
+export COLMAP_PRESET="${COLMAP_PRESET:-}"
 
 # Optional: override matching mode independent of preset tuning.
 # Allowed: sequential | exhaustive
@@ -144,26 +141,26 @@ export COLMAP_MATCHING="${COLMAP_MATCHING:-}"
 
 # Optional: select the SfM pipeline.
 # Allowed: incremental | global
-export COLMAP_SFM_MODE="${COLMAP_SFM_MODE:-incremental}"
+export COLMAP_SFM_MODE="${COLMAP_SFM_MODE:-}"
 
 # Optional: skip COLMAP SfM if outputs already exist on the PVC (safe retries).
 # FORCE_SFM=1 overrides and clears /work/colmap before rerun.
-export SKIP_SFM_IF_PRESENT="${SKIP_SFM_IF_PRESENT:-0}"
-export FORCE_SFM="${FORCE_SFM:-0}"
+export SKIP_SFM_IF_PRESENT="${SKIP_SFM_IF_PRESENT:-}"
+export FORCE_SFM="${FORCE_SFM:-}"
 
 # Optional: checkpoint COLMAP partial outputs to S3 for preemption/retry safety.
 # - COLMAP_S3_CHECKPOINT_AFTER_PHASES=1 uploads after each major COLMAP phase.
 # - COLMAP_S3_CHECKPOINT_EVERY_SECONDS>0 uploads periodically.
-export COLMAP_S3_CHECKPOINT_AFTER_PHASES="${COLMAP_S3_CHECKPOINT_AFTER_PHASES:-0}"
-export COLMAP_S3_CHECKPOINT_EVERY_SECONDS="${COLMAP_S3_CHECKPOINT_EVERY_SECONDS:-0}"
+export COLMAP_S3_CHECKPOINT_AFTER_PHASES="${COLMAP_S3_CHECKPOINT_AFTER_PHASES:-}"
+export COLMAP_S3_CHECKPOINT_EVERY_SECONDS="${COLMAP_S3_CHECKPOINT_EVERY_SECONDS:-}"
 
 # Optional: downscale images before COLMAP SfM to reduce RAM/CPU.
 # This downscales the images on the PVC (and the trainer will use the downscaled images).
 # - Set COLMAP_DOWNSCALE_MAX_DIM to an integer max dimension (e.g., 1600)
 # - Set COLMAP_DOWNSCALE_KEEP_ORIGINALS=1 to keep originals under /work/input/images_original
 export COLMAP_DOWNSCALE_MAX_DIM="${COLMAP_DOWNSCALE_MAX_DIM:-}"
-export COLMAP_DOWNSCALE_KEEP_ORIGINALS="${COLMAP_DOWNSCALE_KEEP_ORIGINALS:-0}"
-export COLMAP_DOWNSCALE_JPEG_QUALITY="${COLMAP_DOWNSCALE_JPEG_QUALITY:-2}"
+export COLMAP_DOWNSCALE_KEEP_ORIGINALS="${COLMAP_DOWNSCALE_KEEP_ORIGINALS:-}"
+export COLMAP_DOWNSCALE_JPEG_QUALITY="${COLMAP_DOWNSCALE_JPEG_QUALITY:-}"
 
 # Optional: GPU count for COLMAP job (for GPU-accelerated feature extraction/matching).
 #
@@ -172,41 +169,41 @@ export COLMAP_DOWNSCALE_JPEG_QUALITY="${COLMAP_DOWNSCALE_JPEG_QUALITY:-2}"
 #
 # Override to 0 to force CPU-only COLMAP runs.
 # Note: GPU-accelerated COLMAP requires a CUDA-enabled COLMAP build and a GPU-capable node.
-export COLMAP_GPU_COUNT="${COLMAP_GPU_COUNT:-1}"
+export COLMAP_GPU_COUNT="${COLMAP_GPU_COUNT:-}"
 
 # Video frame extraction (if EXTRACT_VIDEO_FRAMES=1)
 # Videos should be placed in /work/input/videos/ or downloaded from S3_PREFIX_IN_VIDEOS
-export EXTRACT_VIDEO_FRAMES="${EXTRACT_VIDEO_FRAMES:-0}"
+export EXTRACT_VIDEO_FRAMES="${EXTRACT_VIDEO_FRAMES:-}"
 export VIDEO_FPS="${VIDEO_FPS:-}"                       # Extract at specified fps (e.g., 1, 2, 5)
 export VIDEO_FRAME_INTERVAL="${VIDEO_FRAME_INTERVAL:-}" # Or extract every Nth frame (e.g., 30)
-export VIDEO_FRAME_QUALITY="${VIDEO_FRAME_QUALITY:-95}" # JPEG quality (1-100)
+export VIDEO_FRAME_QUALITY="${VIDEO_FRAME_QUALITY:-}" # JPEG quality (1-100)
 
 # GPU count for trainer job
-export TRAIN_GPU_COUNT="${TRAIN_GPU_COUNT:-1}"
+export TRAIN_GPU_COUNT="${TRAIN_GPU_COUNT:-}"
 # Nerfstudio checkpoint saving
 # Set SAVE_CHECKPOINT_INTERVAL to enable periodic checkpoint saving (in iterations)
 # Example: 5000 = save every 5000 steps
 # Leave empty or set to 0 to disable periodic checkpoints (only saves final model)
-export SAVE_CHECKPOINT_INTERVAL="${SAVE_CHECKPOINT_INTERVAL:-5000}"
+export SAVE_CHECKPOINT_INTERVAL="${SAVE_CHECKPOINT_INTERVAL:-}"
 
 # Optional: periodically sync training outputs/logs to S3 during training.
-export TRAIN_S3_CHECKPOINT_EVERY_SECONDS="${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-0}"
+export TRAIN_S3_CHECKPOINT_EVERY_SECONDS="${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-}"
 
 # Maximum number of checkpoints to keep (older ones are auto-deleted)
-export MAX_NUM_CHECKPOINTS="${MAX_NUM_CHECKPOINTS:-3}"
+export MAX_NUM_CHECKPOINTS="${MAX_NUM_CHECKPOINTS:-}"
 # Optional: export additional artifacts beyond default Nerfstudio outputs
 # Set EXPORT_ARTIFACTS=1 to enable automatic exports after training
-export EXPORT_ARTIFACTS="${EXPORT_ARTIFACTS:-1}"
+export EXPORT_ARTIFACTS="${EXPORT_ARTIFACTS:-}"
 
 # Control which artifacts to export (only if EXPORT_ARTIFACTS=1)
-export EXPORT_POINT_CLOUD="${EXPORT_POINT_CLOUD:-1}"       # Export point cloud (if supported)
-export EXPORT_GAUSSIAN_SPLAT="${EXPORT_GAUSSIAN_SPLAT:-1}" # Export Gaussian splat PLY (splatfacto)
-export EXPORT_VIDEO="${EXPORT_VIDEO:-0}"                   # Export rendered video (requires camera path)
+export EXPORT_POINT_CLOUD="${EXPORT_POINT_CLOUD:-}"       # Export point cloud (if supported)
+export EXPORT_GAUSSIAN_SPLAT="${EXPORT_GAUSSIAN_SPLAT:-}" # Export Gaussian splat PLY (splatfacto)
+export EXPORT_VIDEO="${EXPORT_VIDEO:-}"                   # Export rendered video (requires camera path)
 
 # Optional: custom args for exports
 export EXPORT_POINT_CLOUD_ARGS="${EXPORT_POINT_CLOUD_ARGS:-}"
 export EXPORT_GAUSSIAN_SPLAT_ARGS="${EXPORT_GAUSSIAN_SPLAT_ARGS:-}"
-export EXPORT_VIDEO_ARGS="${EXPORT_VIDEO_ARGS:---camera-path-filename camera_path.json}"
+export EXPORT_VIDEO_ARGS="${EXPORT_VIDEO_ARGS:-}"
 
 # Optional: Node affinity for COLMAP job (e.g., prefer high-memory nodes)
 # Leave empty to disable node affinity

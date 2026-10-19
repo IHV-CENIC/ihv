@@ -1,0 +1,20 @@
+# Exported values and the selected standalone profile take precedence.
+env:
+  K8S_NAMESPACE: ihv-cenic
+  S3_SECRET_NAME: s3-credentials
+  SECRET_SOURCE_NAMESPACE: ""
+  NERFSTUDIO_IMAGE: ghcr.io/nerfstudio-project/nerfstudio:1.1.5
+  AWS_CLI_IMAGE: public.ecr.aws/aws-cli/aws-cli:2.36.25
+  NS_INPUT_KIND: images
+  NS_METHOD: nerfacto
+  S3_SYNC_INCLUDE: "*.JPG,*.jpg,*.JPEG,*.jpeg"
+  NS_PROCESS_ARGS: --num-downscales 2
+  NS_TRAIN_ARGS: ""
+  NERFSTUDIO_GPU_COUNT: "1"
+  NERFSTUDIO_CPU_REQUEST: "8"
+  NERFSTUDIO_CPU_LIMIT: "9.6"
+  NERFSTUDIO_MEMORY_REQUEST: 48Gi
+  NERFSTUDIO_MEMORY_LIMIT: 58982Mi
+  NERFSTUDIO_EPHEMERAL_STORAGE: 300Gi
+  NERFSTUDIO_SHM_SIZE: 12Gi
+  WAIT_MODE: required

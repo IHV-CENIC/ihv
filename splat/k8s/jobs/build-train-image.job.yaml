@@ -7,8 +7,8 @@ kind: Job
 metadata:
   name: __JOB_NAME__
 spec:
-  backoffLimit: 1
-  activeDeadlineSeconds: 14400
+  backoffLimit: __IMAGE_BUILD_BACKOFF_LIMIT__
+  activeDeadlineSeconds: __IMAGE_BUILD_DEADLINE_SECONDS__
   template:
     spec:
       restartPolicy: Never
@@ -22,7 +22,7 @@ spec:
       initContainers:
         - name: fetch-context
           image: __K8S_AWS_CLI_IMAGE__
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: __IMAGE_BUILD_PULL_POLICY__
           env:
             - name: S3_ENDPOINT_URL
               valueFrom:
@@ -73,7 +73,7 @@ spec:
 
         - name: extract-context
           image: __K8S_BUILD_TOOLS_IMAGE__
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: __IMAGE_BUILD_PULL_POLICY__
           env:
             - name: NVIDIA_VISIBLE_DEVICES
               value: none
@@ -99,7 +99,7 @@ spec:
 
         - name: git-clone
           image: __K8S_GIT_CLONE_IMAGE__
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: __IMAGE_BUILD_PULL_POLICY__
           env:
             # __GIT_AUTH_ENV_BLOCK__
             - name: GIT_CLONE_URL
@@ -128,8 +128,8 @@ spec:
               fi
               if [ -n "${GIT_CLONE_REF:-}" ]; then
                 cd /src
-                git fetch --depth 1 origin "${GIT_CLONE_REF}" || true
-                git checkout "${GIT_CLONE_REF}" || true
+                git fetch --depth 1 origin "${GIT_CLONE_REF}"
+                git checkout --detach FETCH_HEAD
               fi
           volumeMounts:
             - name: src
@@ -145,7 +145,7 @@ spec:
 
         - name: prepare-image-tar
           image: __K8S_BUILD_TOOLS_IMAGE__
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: __IMAGE_BUILD_PULL_POLICY__
           env:
             - name: NVIDIA_VISIBLE_DEVICES
               value: none
@@ -170,7 +170,7 @@ spec:
 
         - name: kaniko-build
           image: __KANIKO_IMAGE__
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: __IMAGE_BUILD_PULL_POLICY__
           args:
             - --dockerfile=__DOCKERFILE__
             - --context=__CONTEXT__
@@ -201,7 +201,7 @@ spec:
       containers:
         - name: image-publish
           image: __IMAGE_ARCHIVE_PUBLISHER_IMAGE__
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: __IMAGE_BUILD_PULL_POLICY__
           command: ["/usr/local/bin/publish-image-archive"]
           env:
             - name: IMAGE_ARCHIVE_PATH
@@ -213,7 +213,7 @@ spec:
             - name: REGISTRY_AUTH_FILE
               value: /kaniko/.docker/config.json
             - name: IMAGE_PUBLISH_ATTEMPT_TIMEOUT
-              value: 2h
+              value: __IMAGE_BUILD_PUBLISH_TIMEOUT__
             - name: IMAGE_PUBLISH_PARALLEL_COPIES
               value: "__IMAGE_PUBLISH_PARALLEL_COPIES__"
           volumeMounts:

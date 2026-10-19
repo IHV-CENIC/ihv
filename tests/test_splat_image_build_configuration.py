@@ -45,6 +45,11 @@ def test_splat_image_profile_controls_public_submission(
         "WAIT_FOR_COMPLETION": "0",
         "KUBECTL_VALIDATE": "false",
         "TAG": f"profile-{tenant}",
+        "COLMAP_CONTEXT_SUBPATH": f"{tenant}-context",
+        "IMAGE_BUILD_BACKOFF_LIMIT": "2",
+        "IMAGE_BUILD_DEADLINE_SECONDS": "9000",
+        "IMAGE_BUILD_PULL_POLICY": "Always",
+        "IMAGE_BUILD_PUBLISH_TIMEOUT": "45m",
         "IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_MEMORY": "3Gi",
         "IMAGE_BUILD_RESOURCE_PUBLISH_CPU": "700m",
     }
@@ -111,7 +116,10 @@ def test_splat_image_profile_controls_public_submission(
         expected["K8S_NAMESPACE"],
         "apply",
     ]
-    spec = yaml.safe_load((capture / "0.yaml").read_text())["spec"]["template"]["spec"]
+    job = yaml.safe_load((capture / "0.yaml").read_text())
+    assert job["spec"]["backoffLimit"] == 2
+    assert job["spec"]["activeDeadlineSeconds"] == 9000
+    spec = job["spec"]["template"]["spec"]
     stages = {c["name"]: c for c in spec["initContainers"]}
     assert stages["kaniko-build"]["image"] == expected["KANIKO_IMAGE"]
     assert stages["fetch-context"]["image"] == expected["K8S_AWS_CLI_IMAGE"]
@@ -126,6 +134,13 @@ def test_splat_image_profile_controls_public_submission(
             spec["containers"][0]["resources"][section]["cpu"]
             == (expected["IMAGE_BUILD_RESOURCE_PUBLISH_CPU"])
         )
+    assert all(
+        c["imagePullPolicy"] == "Always" for c in spec["initContainers"] + spec["containers"]
+    )
+    assert f"/workspace/{tenant}-context" in stages["stage-context"]["args"][0]
+    assert f"--context=/workspace/{tenant}-context" in stages["kaniko-build"]["args"]
+    publisher_env = {v["name"]: v.get("value") for v in spec["containers"][0]["env"]}
+    assert publisher_env["IMAGE_PUBLISH_ATTEMPT_TIMEOUT"] == "45m"
     destination = f"{expected['REGISTRY_REPO']}/colmap-runner:{expected['TAG']}"
     assert f"--destination={destination}" in stages["kaniko-build"]["args"]
     assert (

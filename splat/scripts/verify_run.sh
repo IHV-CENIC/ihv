@@ -70,7 +70,7 @@ main() {
 
 	scene_id="${1:-}"
 	run_id="${2:-}"
-	namespace="${3:-${K8S_NAMESPACE:-ihv-cenic}}"
+	namespace="${3:-${K8S_NAMESPACE:?set K8S_NAMESPACE}}"
 	if [[ -z "$scene_id" || -z "$run_id" ]]; then
 		usage
 		return 2
