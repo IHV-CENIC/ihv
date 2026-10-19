@@ -67,7 +67,7 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
-- [/] Publish Dragino development records in their GitLab repositories and link them from IHV
+- [x] Publish Dragino development records in their GitLab repositories and link them from IHV
   documentation.
   - Publish the final firmware guide, development index and project records through
     [IHV MR !2](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/merge_requests/2), branch
