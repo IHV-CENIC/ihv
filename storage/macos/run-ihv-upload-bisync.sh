@@ -79,6 +79,7 @@ quarantine_conflicts() {
     rclone lsf "${source_root}" \
         --recursive \
         --files-only \
+        --links \
         --include "*${marker}*" \
         --format p \
         --csv |
@@ -93,7 +94,7 @@ for row in csv.reader(sys.stdin):
 ' |
     while IFS= read -r -d '' relative_path; do
         target_path="${QUARANTINE_ROOT}/${run_stamp}/${source_name}/${relative_path}"
-        rclone moveto "${source_root}/${relative_path}" "${target_path}" --immutable
+        rclone moveto "${source_root}/${relative_path}" "${target_path}" --immutable --links
         echo "Quarantined ${source_name} conflict: ${relative_path}" >&2
     done
 }
@@ -114,6 +115,8 @@ rclone mkdir "${QUARANTINE_ROOT}"
 run_stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 
 filters=(
+    # Preserve app-bundle links as links on both local volumes, without following targets.
+    --links
     --min-age "${FILE_SETTLE_AGE}"
     --exclude '.DS_Store'
     --exclude '**/.DS_Store'
@@ -152,7 +155,7 @@ if [[ "${INITIALIZE:-0}" == "1" ]]; then
         "${filters[@]}"
     if rclone_path_exists "${bootstrap_backup}"; then
         bootstrap_quarantine="${QUARANTINE_ROOT}/${run_stamp}/nvme-before-initialize"
-        rclone move "${bootstrap_backup}" "${bootstrap_quarantine}" --delete-empty-src-dirs
+        rclone move "${bootstrap_backup}" "${bootstrap_quarantine}" --delete-empty-src-dirs --links
         echo "Quarantined displaced NVMe files: ${bootstrap_quarantine}" >&2
     fi
     rclone bisync "${EXTERNAL_UPLOAD}" "${NVME_UPLOAD}" "${bisync_args[@]}" \

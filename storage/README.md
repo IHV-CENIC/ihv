@@ -732,6 +732,14 @@ corresponding path instead of deleting and recopying the file. If the same non-i
 changes on both volumes between runs, the external version wins. The external quarantine keeps
 the NVMe version.
 
+The bisync wrapper preserves symbolic links on both local volumes with rclone `--links`. This
+includes app-bundle links, directory links, and links with missing targets. Conflict scans and
+quarantine moves use the same option. The wrapper does not follow link targets.
+
+An existing bisync baseline can adopt link tracking during a normal run. Do not use
+`INITIALIZE=1` to apply this update. The next normal run copies links that earlier runs
+skipped. The 30-minute file age rule also applies to links.
+
 The agent protects against mass deletion (`IHV_UPLOAD_BISYNC_MAX_DELETE=10` by default) and
 uses rclone recovery state under `/Volumes/ihv-studio-ext/.ihv-upload-bisync-state/`. Rclone
 evaluates the deletion threshold before it matches renames. A move affecting more than the

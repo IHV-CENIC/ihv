@@ -1,3 +1,5 @@
+<!-- working-on: Investigate and fix the IHV-UPLOAD bisync symlink warning. -->
+
 # IHV - TODO Tasklist
 
 Keep reusable development tools in `dev/`. Keep task documents, logs, and historical data in
@@ -28,6 +30,13 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
       fleet recovery, database reliability, and dashboard analysis.
 
 ### Maintenance Tasks
+
+- [/] Investigate and fix the IHV-UPLOAD bisync symlink warning.
+  - Install the reviewed wrapper on the backup Mac when SSH access returns. Preserve the
+    current sync and its state. Run normal bisync without `INITIALIZE=1`. Verify both app
+    links, matching target text, and a completed run with no skipped-link notice. Direct SSH to
+    `192.168.1.200` now times out. See the
+    [repair record](tmp/tasks/storage/bisync-symlinks-2026-10-18/README.md).
 
 - [x] Format `AGENTS.md`, `PROJECT_BRIDGE.md`, and `PROJECT_CHAT_INDEX.md`. Preserve their
       instructions, links, and table contents. Verify the complete `make lint` target.

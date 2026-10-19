@@ -12,6 +12,9 @@
   builds. Keep tablet installation and fresh sensor verification open. See the
   [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-console-refactor.md).
 
+- Preserve symbolic links during IHV-UPLOAD bisync, initialization, and conflict quarantine.
+  Add real-rclone regression checks for existing baselines and initialization.
+
 - Qualify two matching complete 256 KiB LA66 flash reads on SE01-LS-5 C8FF. Confirm its exact
   vendor application and retain the fresh 57-field BLE baseline. Keep field mapping and
   recovery open. Link the

@@ -1,7 +1,13 @@
 """Regression coverage for the backup-Mac IHV-UPLOAD bidirectional sync agent."""
 
 from pathlib import Path
+from collections.abc import Iterator
+import os
+import shutil
 import subprocess
+import tempfile
+
+import pytest
 
 
 SCRIPT = Path(__file__).parents[1] / "storage/macos/run-ihv-upload-bisync.sh"
@@ -9,6 +15,126 @@ PLIST = Path(__file__).parents[1] / "storage/macos/com.ihv.ihv-upload-bisync.pli
 MIRROR = Path(__file__).parents[1] / "storage/macos/mirror_backup_volume.sh"
 GUARDS = Path(__file__).parents[1] / "storage/macos/volume_guards.sh"
 INSTALLER = Path(__file__).parents[1] / "storage/macos/install_macos_support.sh"
+
+
+@pytest.fixture
+def bisync_root() -> Iterator[Path]:
+    """Keep rclone's combined state filename below the filesystem name limit."""
+    scratch = SCRIPT.parents[2] / "tmp"
+    scratch.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="bs-", dir=scratch) as directory:
+        yield Path(directory)
+
+
+@pytest.mark.parametrize("initialize", [False, True])
+def test_bisync_preserves_links_and_quarantines_link_conflicts(
+    bisync_root: Path, initialize: bool
+) -> None:
+    """Run the real wrapper and rclone against synthetic mounted-volume paths."""
+    tmp_path = bisync_root
+    rclone = shutil.which("rclone")
+    if rclone is None:
+        pytest.skip("rclone is required for the local bisync integration test")
+
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    wrapper = scripts / SCRIPT.name
+    wrapper.write_text(
+        SCRIPT.read_text().replace('"/Volumes/', '"Volumes/'),
+        encoding="utf-8",
+    )
+    shutil.copyfile(GUARDS, scripts / GUARDS.name)
+    lock = scripts / "storage/scripts/local_operation_lock.py"
+    lock.parent.mkdir(parents=True)
+    lock.touch()
+    external = tmp_path / "Volumes/ihv-studio-ext/IHV-UPLOAD"
+    nvme = tmp_path / "Volumes/ihv-cenic-nvme/IHV-UPLOAD"
+    state = external.parent / ".ihv-upload-bisync-state"
+    for root in (external, nvme):
+        root.mkdir(parents=True)
+        (root / "keep.txt").write_text("keep both trees nonempty")
+        (root / "target.zip").write_bytes(b"runtime fixture")
+        for path in root.iterdir():
+            os.utime(path, (1_700_000_000, 1_700_000_000))
+
+    def run_rclone(*args: str) -> subprocess.CompletedProcess[str]:
+        result = subprocess.run(
+            [rclone, "--config", os.devnull, *args],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            cwd=tmp_path,
+        )
+        assert result.returncode == 0, result.stderr
+        return result
+
+    if not initialize:
+        # Reuse an existing baseline made before links were tracked.
+        run_rclone(
+            "bisync",
+            str(external.relative_to(tmp_path)),
+            str(nvme.relative_to(tmp_path)),
+            "--workdir",
+            str(state.relative_to(tmp_path)),
+            "--resync",
+        )
+        (state / "initialized").touch()
+
+    runtime = nvme / "OTA_Update.app/Contents/Resources/OTA_Runtime"
+    runtime.mkdir(parents=True)
+    (runtime.parent / "base_library.zip").write_bytes(b"library fixture")
+    (runtime / "base_library.zip").symlink_to("../base_library.zip")
+    (external / "broken-link").symlink_to("missing-target")
+    (external / "directory-link").symlink_to(".", target_is_directory=True)
+    (external / "loser.ihv-conflict1").symlink_to("target.zip")
+    if initialize:
+        # Initialization uses the external tree, and must retain displaced NVMe links.
+        shutil.copytree(nvme / "OTA_Update.app", external / "OTA_Update.app", symlinks=True)
+        (nvme / "nvme-only-link").symlink_to("target.zip")
+
+    result = subprocess.run(
+        [
+            "bash",
+            "-c",
+            'diskutil() { printf "Volume Name: %s\\n" "${2##*/}"; }; source "$1"',
+            "bash",
+            str(wrapper),
+        ],
+        env={
+            **os.environ,
+            "RCLONE_CONFIG": os.devnull,
+            "IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD": "1",
+            "IHV_UPLOAD_BISYNC_MIN_AGE": "0s",
+            "IHV_UPLOAD_BISYNC_CHECK_SYNC": "true",
+            "INITIALIZE": "1" if initialize else "0",
+        },
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        cwd=tmp_path,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "Can't follow symlink" not in result.stderr
+    assert "IHV-UPLOAD bisync completed" in result.stderr
+    for root in (external, nvme):
+        link = root / "OTA_Update.app/Contents/Resources/OTA_Runtime/base_library.zip"
+        assert link.is_symlink()
+        assert os.readlink(link) == "../base_library.zip"
+        assert link.read_bytes() == b"library fixture"
+        assert os.readlink(root / "broken-link") == "missing-target"
+        assert os.readlink(root / "directory-link") == "."
+        assert not (root / "loser.ihv-conflict1").is_symlink()
+        assert not list(root.rglob("*.rclonelink"))
+    quarantine = external.parent / "IHV-UPLOAD-BISYNC-QUARANTINE"
+    losers = list(quarantine.rglob("loser.ihv-conflict1"))
+    assert len(losers) == 2
+    assert all(path.is_symlink() and os.readlink(path) == "target.zip" for path in losers)
+    if initialize:
+        displaced = list(quarantine.rglob("nvme-only-link*.nvme-before-external-*"))
+        assert len(displaced) == 1
+        assert os.readlink(displaced[0]) == "target.zip"
 
 
 def test_bisync_agent_is_guarded_and_quarantines_conflicts_on_external() -> None:
