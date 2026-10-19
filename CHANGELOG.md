@@ -2,6 +2,10 @@
 
 ## 2026-10-18
 
+- Add Dragino Tools 0.4.1 App settings and move language choices there. Rename the sensor
+  controls to Sensor console and label its restart and view-switch actions. Link the
+  [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-app-settings.md).
+
 - Integrate Dragino Tools 0.4.0 around five direct pages. Remove Home, Bluetooth Overview and
   bottom tabs. Retain one Bluetooth owner across pages, scope discovery to the visible page,
   refresh saved logs on entry and preserve LA66 busy guards. Link the

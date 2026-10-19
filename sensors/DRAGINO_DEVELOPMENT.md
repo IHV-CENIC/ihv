@@ -122,3 +122,11 @@ connection. Logs refreshes on entry and closes a pending delete dialog when hidd
 selection recreates the Bluetooth host. LA66 keeps its shared reader and busy guards. Live
 sensor ownership during language changes and launcher re-entry remains open. This change does
 not extend configuration coverage.
+
+The
+[0.4.1 settings update](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-app-settings.md)
+adds App settings for language choices and app version. The former Settings page is Sensor
+console. Its actions now read Restart sensor and Show AT commands or Show sensor controls. The
+view switch sends no commands and works while disconnected. Restart still requires the existing
+connection and confirmation. Language changes retain the existing saved preference and
+disconnect Bluetooth. Live sensor lifecycle qualification remains open.
