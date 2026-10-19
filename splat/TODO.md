@@ -8,24 +8,33 @@
 
 ## Priority Tasks
 
-- [ ] Qualify native image publication with the configured Splat build and upload owners.
-  - Automatic approval review rejected the source archive upload on October 18. It requires
-    approval for the specific payload and destination. No upload, native build, or scene Job
-    ran during this closeout.
-  - Use the reviewed archive at
-    `tmp/tasks/splat/parameterization-closeout-2026-10-18/colmap.tgz`. Verify its recorded hash
-    before upload to
-    `s3://ihv-cenic/buildctx/qualification/splat-parameterization-20261018-colmap.tgz`. The
-    archive contains the COLMAP runtime, configuration, frame extractor, and Python helpers.
-  - After approval, use `upload_buildctx_from_archive.sh` with
-    `BUILD_CONTEXT_UPLOAD_MODE=local` and that exact `S3_CONTEXT_KEY`. Build through
-    `build_images_in_k8s.sh` with `BUILD_CONTEXT_SOURCE=s3`, explicit namespace and registry,
-    the approved bucket/key, a unique image tag, and unique Job prefixes. Qualify both the
-    COLMAP image and the trainer layer against an explicitly selected base image.
-  - Check published digests, run the frame CLI from the rebuilt image, and retain Job logs.
-    Confirm failed refs and failed base builds stop their dependent stages. Preserve current
-    workloads and storage. Remove only qualification-owned Jobs after recording their UIDs. See
-    the [closeout record](../tmp/tasks/splat/parameterization-closeout-2026-10-18/README.md).
+- [ ] Qualify trainer publication and promote the qualified Splat images.
+  - Build the thin trainer layer through `build_images_in_k8s.sh` against an explicitly
+    selected base image. Use an explicit Git ref or a separately approved trainer archive.
+    Use unique image tags and Job prefixes. Preserve current workloads and storage.
+  - Check the published digest and run the trainer CLI from that exact image. Verify the
+    current runtime scripts and configured work/scratch paths. Retain logs and image IDs.
+  - Local regression tests confirm that invalid Git refs and failed base builds stop their
+    dependent stages. Native failure controls remain unqualified.
+  - After both images pass, update `COLMAP_IMAGE` and `TRAIN_IMAGE` together in `scene.yaml`
+    and the three real scene profiles. They still reference the previous images. Render the
+    scene Jobs before starting the separate dataset trial below.
+  - Remove only qualification-owned Jobs after recording their UIDs. See the
+    [native record](../tmp/tasks/splat/native-qualification-2026-10-19/README.md).
+
+- [x] Qualify native COLMAP image build, publication, and runtime.
+  - The user approved the exact archive and S3 destination on October 19. The canonical
+    uploader succeeded. S3 readback matches all 21,081 bytes and SHA-256
+    `285a8fb9ffb0c6463d25fb3cbb5a68d2239e16b31ccf3097cd61d7693ec1ce24`.
+  - Build Job `qual-splat-colmap-20261019-20261019-000608` completed through the canonical
+    builder using the approved S3 context. Image tag `parameterization-20261019` resolves to
+    `sha256:9db7cff03da9f1dc9bf227bb2e76dffdc39b251bd8711d3b36e9b4a2e2084458`.
+  - The digest-pinned runtime Job extracted one JPEG from a generated video. It reported
+    COLMAP 4.0.4 and AWS CLI 2.36.25. The runner shell check passed. No scene trial ran.
+  - Both qualification Jobs and their Pods were removed with UID preconditions. Fresh
+    tenant queries confirm that none remain. Existing workloads and claims were preserved.
+  - The [native record](../tmp/tasks/splat/native-qualification-2026-10-19/README.md) retains
+    the archive location, image reference, Job identities, logs, and cleanup evidence.
 
 - [/] run splat job. Verify it completes successfully and outputs to s3. Verify logs for COLMAP
   version, matching type, GPU usage, etc.

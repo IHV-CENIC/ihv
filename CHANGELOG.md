@@ -6,6 +6,10 @@
   Clear old values on a new attempt and keep raw console logging. Link the
   [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-19-read-feedback.md).
 
+- Qualify the native COLMAP build from the approved Splat archive. Verify S3 readback, registry
+  publication, and frame extraction from the published image. Record trainer image promotion
+  and the dataset trial in [the Splat tracker](splat/TODO.md).
+
 ## 2026-10-18
 
 - Complete the Splat configuration refactor and share local/server child Job rendering. Include

@@ -59,12 +59,6 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
       PostgreSQL 18 runs the unchanged readiness tests. Keep server-tool selection explicit.
       Installation repair requires authorization to change files outside this project.
 
-- [ ] Assess and qualify coordinated rotation of the exposed S3 credentials. Inventory current
-      consumers and rollback requirements. Obtain explicit approval before changing credentials
-      or active workloads. Archive deletion does not invalidate copied keys. Preserve retained
-      diagnostics. See the
-      [approved cleanup](tmp/tasks/storage/retained-credential-cleanup-2026-10-18/README.md).
-
 - [ ] Qualify paired runtime and delivery-archive updates for the fourteen CronJob consumers
       with missing archive settings. Compare the Prometheus bridge runtime separately. Audit
       the installed external cluster monitor and local archive watchdog. Preserve notification
