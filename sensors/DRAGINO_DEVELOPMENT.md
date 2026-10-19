@@ -113,3 +113,12 @@ fields at six chunk sizes. The matching APKs are installed on the SM-X110. Nativ
 checks pass with zero console sends. All 92 prior files remain present, with app-owned data
 unchanged. Only the Android-namespaced IDSCount counter changes from 9 to 2. Fresh live sensor
 verification remains open. This change does not extend decoded LA66 coverage.
+
+The
+[0.4.0 navigation integration](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-integrated-navigation.md)
+replaces Home, Bluetooth Overview and bottom tabs with Devices, Device info, Settings, Logs and
+LA66. Devices opens first and owns foreground discovery. The four Bluetooth pages share one
+connection. Logs refreshes on entry and closes a pending delete dialog when hidden. Language
+selection recreates the Bluetooth host. LA66 keeps its shared reader and busy guards. Live
+sensor ownership during language changes and launcher re-entry remains open. This change does
+not extend configuration coverage.

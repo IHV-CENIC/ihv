@@ -2,6 +2,11 @@
 
 ## 2026-10-18
 
+- Integrate Dragino Tools 0.4.0 around five direct pages. Remove Home, Bluetooth Overview and
+  bottom tabs. Retain one Bluetooth owner across pages, scope discovery to the visible page,
+  refresh saved logs on entry and preserve LA66 busy guards. Link the
+  [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-integrated-navigation.md).
+
 - Install the reviewed Dragino Tools 0.3.9 APKs on the tablet. Pass native Device info checks
   with zero console sends. Retain all 92 prior files and unchanged app-owned data. Only the
   Android-namespaced IDSCount metadata counter changes from 9 to 2. See the
