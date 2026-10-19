@@ -1,5 +1,3 @@
-<!-- working-on: Investigate and fix the IHV-UPLOAD bisync symlink warning. -->
-
 # IHV - TODO Tasklist
 
 Keep reusable development tools in `dev/`. Keep task documents, logs, and historical data in
@@ -31,11 +29,9 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
-- [/] Investigate and fix the IHV-UPLOAD bisync symlink warning.
-  - Install the reviewed wrapper on the backup Mac when SSH access returns. Preserve the
-    current sync and its state. Run normal bisync without `INITIALIZE=1`. Verify both app
-    links, matching target text, and a completed run with no skipped-link notice. Direct SSH to
-    `192.168.1.200` now times out. See the
+- [x] Investigate and fix the IHV-UPLOAD bisync symlink warning.
+  - Verify a completed normal run with no skipped-link notice. Both app links retain their
+    original library bytes. Preserve the existing baseline and schedule. See the
     [repair record](tmp/tasks/storage/bisync-symlinks-2026-10-18/README.md).
 
 - [x] Format `AGENTS.md`, `PROJECT_BRIDGE.md`, and `PROJECT_CHAT_INDEX.md`. Preserve their
@@ -70,11 +66,6 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
   - Update and verify the task-closure status in
     [IHV MR !2](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/merge_requests/2). Read the
     current remote TODO before retrying rejected GitLab writes.
-
-- [ ] Diagnose remaining intermittent scene-submitter timeouts under actual host pressure. Keep
-      the existing 20-second bound and assertions. Capture stage timings and a repeatable cause
-      before claiming natural-load repair. Continue from the
-      [controlled diagnosis](tmp/tasks/splat/scene-submitter-timeout-2026-10-17/README.md).
 
 - [/] Refactor the Splat scripts, templates, and related code to be fully parameterized and
   reusable. Remove hard-coded project, deployment, storage, image, path, and resource values.
