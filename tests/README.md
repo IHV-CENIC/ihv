@@ -19,9 +19,15 @@ network request or Kubernetes connection.
 Default pytest discovery is scoped to this directory so vendored or upstream-only test suites
 elsewhere in the repo do not run during normal validation.
 
-The isolated PostgreSQL tests need server binaries. If normal discovery selects client-only
-tools, set `INFLUX_TEST_POSTGRES_BIN` to the directory that contains `initdb`, `postgres`, and
-`psql`. The fixture starts temporary databases on private Unix sockets with no TCP listener.
+The isolated PostgreSQL tests use PostgreSQL 18 server tools. Discovery first checks versioned
+Homebrew and Linux installation paths, then PATH and `pg_config`. It requires working `initdb`,
+`postgres`, and `psql` binaries from one directory, all reporting major version 18. The server
+and SQL command tests use the same selection.
+
+Set `INFLUX_TEST_POSTGRES_BIN` to select a different PostgreSQL 18 installation. An invalid
+explicit selection fails the tests. Without an override, unavailable PostgreSQL 18 tools cause
+a skip. On this Mac, `/opt/homebrew/opt/postgresql@18/bin` is selected automatically. The
+fixture starts temporary databases on private Unix sockets with no TCP listener.
 
 Every test function here carries a docstring that states the contract it protects, so a failure
 names the rule that broke instead of leaving the reader to read its assertions. Keep that when

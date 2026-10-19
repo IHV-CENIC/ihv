@@ -10,8 +10,8 @@
 
 - [ ] Qualify trainer publication and promote the qualified Splat images.
   - Build the thin trainer layer through `build_images_in_k8s.sh` against an explicitly
-    selected base image. Use an explicit Git ref or a separately approved trainer archive.
-    Use unique image tags and Job prefixes. Preserve current workloads and storage.
+    selected base image. Use an explicit Git ref or a separately approved trainer archive. Use
+    unique image tags and Job prefixes. Preserve current workloads and storage.
   - Check the published digest and run the trainer CLI from that exact image. Verify the
     current runtime scripts and configured work/scratch paths. Retain logs and image IDs.
   - Local regression tests confirm that invalid Git refs and failed base builds stop their
@@ -29,10 +29,10 @@
   - Build Job `qual-splat-colmap-20261019-20261019-000608` completed through the canonical
     builder using the approved S3 context. Image tag `parameterization-20261019` resolves to
     `sha256:9db7cff03da9f1dc9bf227bb2e76dffdc39b251bd8711d3b36e9b4a2e2084458`.
-  - The digest-pinned runtime Job extracted one JPEG from a generated video. It reported
-    COLMAP 4.0.4 and AWS CLI 2.36.25. The runner shell check passed. No scene trial ran.
-  - Both qualification Jobs and their Pods were removed with UID preconditions. Fresh
-    tenant queries confirm that none remain. Existing workloads and claims were preserved.
+  - The digest-pinned runtime Job extracted one JPEG from a generated video. It reported COLMAP
+    4.0.4 and AWS CLI 2.36.25. The runner shell check passed. No scene trial ran.
+  - Both qualification Jobs and their Pods were removed with UID preconditions. Fresh tenant
+    queries confirm that none remain. Existing workloads and claims were preserved.
   - The [native record](../tmp/tasks/splat/native-qualification-2026-10-19/README.md) retains
     the archive location, image reference, Job identities, logs, and cleanup evidence.
 

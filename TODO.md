@@ -54,10 +54,9 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
     and
     [executor slice record](tmp/tasks/splat/executor-image-parameterization-2026-10-17/README.md).
 
-- [ ] Repair the local PostgreSQL 14 server-tool installation before using it for integration
-      tests. Its `initdb` binary cannot load `/opt/homebrew/lib/postgresql@14/libpq.5.dylib`.
-      PostgreSQL 18 runs the unchanged readiness tests. Keep server-tool selection explicit.
-      Installation repair requires authorization to change files outside this project.
+- [x] Configure integration tests to use PostgreSQL 18 and remove the broken local PostgreSQL
+      14 installation. Share server and SQL-client tool selection. Verify automatic discovery
+      without an environment override. Preserve existing database data.
 
 - [ ] Qualify paired runtime and delivery-archive updates for the fourteen CronJob consumers
       with missing archive settings. Compare the Prometheus bridge runtime separately. Audit

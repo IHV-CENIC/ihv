@@ -1,23 +1,19 @@
 """Exercise guarded role creation against an isolated PostgreSQL server."""
 
-import os
 from contextlib import closing
 from pathlib import Path
-import shutil
 import subprocess
 
 import psycopg2
 import pytest
 import yaml
 
-from tests.postgres_runtime_test_support import postgres_socket  # noqa: F401
+from tests.postgres_runtime_test_support import postgres_bin_dir, postgres_socket  # noqa: F401
 
 
 def run_bootstrap(socket, system_identifier, script="map/k8s/postgis-regional-roles.sql"):
     """Execute the maintained psql script with the supplied source identity."""
-    configured = os.getenv("INFLUX_TEST_POSTGRES_BIN")
-    executable = str(Path(configured) / "psql") if configured else shutil.which("psql")
-    assert executable
+    executable = str(postgres_bin_dir() / "psql")
     return subprocess.run(
         [
             executable,

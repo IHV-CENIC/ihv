@@ -3,13 +3,12 @@
 from contextlib import closing
 import os
 from pathlib import Path
-import shutil
 import subprocess
 
 import psycopg2
 import yaml
 
-from tests.postgres_runtime_test_support import postgres_socket  # noqa: F401
+from tests.postgres_runtime_test_support import postgres_bin_dir, postgres_socket  # noqa: F401
 
 ROOT = Path("sensors/influxdb/runtime")
 
@@ -20,9 +19,7 @@ def test_probe_rejects_sql_login_failure_and_recovers(postgres_socket):  # noqa:
         "initContainers"
     ][0]
     command = sidecar["readinessProbe"]["exec"]["command"].copy()
-    bindir = os.environ.get("INFLUX_TEST_POSTGRES_BIN")
-    command[0] = str(Path(bindir) / "psql") if bindir else shutil.which("psql")
-    assert command[0], "psql is required for the readiness test"
+    command[0] = str(postgres_bin_dir() / "psql")
     env = {
         **os.environ,
         **{item["name"]: item["value"] for item in sidecar["env"] if "value" in item},
