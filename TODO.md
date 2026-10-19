@@ -20,55 +20,10 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Priority Tasks
 
-- [x] create sensors/README.md and TODO.md focused on the sensor/ directory and its contents;
-      migrate relevant information from other project documentation into these files & add
-      links where appropriate.
-
 - [ ] Complete the [sensor follow-up tasks](sensors/TODO.md), including firmware qualification,
       fleet recovery, database reliability, and dashboard analysis.
 
 ### Maintenance Tasks
-
-- [x] Investigate and fix the IHV-UPLOAD bisync symlink warning.
-  - Verify a completed normal run with no skipped-link notice. Both app links retain their
-    original library bytes. Preserve the existing baseline and schedule. See the
-    [repair record](tmp/tasks/storage/bisync-symlinks-2026-10-18/README.md).
-
-- [x] Format `AGENTS.md`, `PROJECT_BRIDGE.md`, and `PROJECT_CHAT_INDEX.md`. Preserve their
-      instructions, links, and table contents. Verify the complete `make lint` target.
-
-- [x] Make the macOS S3 mount recovery test self-contained with existing and missing temporary
-      mount directories.
-
-- [x] Publish Dragino development records in their GitLab repositories and link them from IHV
-      documentation.
-  - Verified `ihv-android-tools` at `a11f59b` and the IHV guides on `main`. See
-    [app MR !1](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/merge_requests/1).
-  - Published the 0.4.2 live console log panel, local controls and tablet qualification. Keep
-    packet decoding, private saves and sensor command guards intact.
-  - Published the 0.4.1 App settings, Sensor console labels, tablet checks and IHV link.
-    Preserve language preferences and the restart confirmation and command guard.
-  - Published the 0.4.0 direct navigation, tablet checks and IHV link. Include removal of Home,
-    Overview and bottom tabs, visible-only discovery, language recreation, Logs refresh and
-    reader safeguards. Keep live sensor ownership qualification open.
-  - Published the 0.3.9 Bluetooth console refactor, native tablet verification and IHV link.
-    Preserve offline replay, file-retention results and pending fresh sensor checks.
-  - Published the SE01-LS-5 full-flash profile, verifier, hardware record and IHV link.
-    Preserve the fresh 57-field baseline, activation observations and open decoded-coverage
-    limits.
-  - Published the 0.3.8 live Bluetooth validation and IHV index link. Preserve the initial
-    duplicate-client failure and the remaining loss, cancellation and ownership limits.
-  - Published the SE01-LS-5 BLE baseline and Dragino Tools 0.3.7 device-list validation with
-    their IHV index links. Keep full decoded coverage and remaining connection cases open.
-  - Published the SDI-12 counter audit and its IHV index link. Preserve the reset-time RAM
-    limit and open session-recovery requirements.
-  - Published the SDI-12 query-source report, expanded 48-field comparator, and IHV index link.
-    Preserve the twelve remaining query limits and private evidence.
-  - Published the B1F0 DR recheck record and its IHV development-index link. Preserve private
-    sensor captures outside Git.
-  - Verified the closed publication task in
-    [IHV MR !2](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/merge_requests/2) against its
-    current remote TODO.
 
 - [/] Refactor the Splat scripts, templates, and related code to be fully parameterized and
   reusable. Remove hard-coded project, deployment, storage, image, path, and resource values.
