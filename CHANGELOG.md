@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-10-19
+
+- Add Dragino Tools 0.4.4 Device info read feedback. Show progress and separate read failures.
+  Clear old values on a new attempt and keep raw console logging. Link the
+  [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-19-read-feedback.md).
+
 ## 2026-10-18
 
 - Complete the Splat configuration refactor and share local/server child Job rendering. Include

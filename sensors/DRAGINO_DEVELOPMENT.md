@@ -145,3 +145,9 @@ covers command ownership, disconnected preparation, input validation and dialog 
 installed build passes native checks and retains app-owned private data. Physical sensor and
 configuration coverage limits remain. Commit and push directly to the project forks without
 merge requests or pull requests.
+
+The
+[0.4.4 read feedback record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-19-read-feedback.md)
+covers Bluetooth Device info progress, deadline and failure feedback. It clears prior fields
+when a new attempt starts and retires local callbacks on retry. Wire response correlation and
+full configuration coverage remain unqualified. The LA66 reader is unchanged.
