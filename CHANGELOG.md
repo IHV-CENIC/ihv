@@ -2,6 +2,10 @@
 
 ## 2026-10-19
 
+- Add Dragino Tools 0.4.5 Settings navigation and timed discovery progress. Move Settings to
+  the right end of the top bar and add Stop scanning. Link the
+  [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-19-scan-feedback.md).
+
 - Compare all 25 retained CVAT backend files with West through full hashes. Verify matching
   Central and Pacific review records and approval state. Record current Map ancestry and
   retained claim guards. Keep incomplete history reads, mirror repair, and original-host
