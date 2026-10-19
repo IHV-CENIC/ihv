@@ -130,3 +130,11 @@ console. Its actions now read Restart sensor and Show AT commands or Show sensor
 view switch sends no commands and works while disconnected. Restart still requires the existing
 connection and confirmation. Language changes retain the existing saved preference and
 disconnect Bluetooth. Live sensor lifecycle qualification remains open.
+
+The
+[0.4.2 console log update](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-console-log.md)
+gives live output its own visible local controls. Format, pause, save and clear work without
+Bluetooth. Portrait stacks the form and log. Landscape puts them side by side. Pause drops new
+responses as before, with a correct Resume action and a visible notice. Saved output keeps the
+decoded packet order and existing private storage path. The structured command form remains
+separate follow-up work.

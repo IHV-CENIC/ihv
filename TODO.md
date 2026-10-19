@@ -46,6 +46,8 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 - [/] Publish Dragino development records in their GitLab repositories and link them from IHV
   documentation.
+  - Publish the 0.4.2 live console log panel, local controls and tablet qualification. Keep
+    packet decoding, private saves and sensor command guards intact.
   - Publish the 0.4.1 App settings, Sensor console labels, tablet checks and IHV link. Preserve
     language preferences and the restart confirmation and command guard.
   - Publish the 0.4.0 direct navigation, tablet checks and IHV link. Include removal of Home,
