@@ -2,6 +2,12 @@
 
 ## 2026-10-18
 
+- Continue Dragino Tools 0.4.3 with one owner for console command preparation, validation and
+  guarded delivery. Reject invalid intervals and HEX. Link the
+  [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-command-form.md).
+  Install on the tablet, pass native checks and preserve app-owned files. Continue directly on
+  the project fork.
+
 - Publish the 14 queued Dragino app commits through 0.4.2 at `a11f59b`. Verify the published
   app guide and qualification records against local hashes. Confirm the IHV guide links on
   `main` and close the publication checklist. Keep sensor coverage and recovery limits open.

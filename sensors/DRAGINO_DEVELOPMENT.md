@@ -136,5 +136,12 @@ The
 gives live output its own visible local controls. Format, pause, save and clear work without
 Bluetooth. Portrait stacks the form and log. Landscape puts them side by side. Pause drops new
 responses as before, with a correct Resume action and a visible notice. Saved output keeps the
-decoded packet order and existing private storage path. The structured command form remains
-separate follow-up work.
+decoded packet order and existing private storage path. Version 0.4.3 gives the structured
+command form its own owner.
+
+The
+[0.4.3 command form record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-command-form.md)
+covers command ownership, disconnected preparation, input validation and dialog cleanup. The
+installed build passes native checks and retains app-owned private data. Physical sensor and
+configuration coverage limits remain. Commit and push directly to the project forks without
+merge requests or pull requests.
