@@ -88,9 +88,12 @@ their pre-reset contents. Persistence and session recovery remain unverified.
 The
 [SE01-LS-5 baseline](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-se01-ls5-ble.md)
 contains 57 authenticated BLE fields from C8FF before an OTA reset. It reports SE01-LS US915
-v1.3.2. Exact image identity, LA66 comparison and Device info rendering remain unqualified.
-Dragino Tools 0.3.7 also replaces the separate connection banner with connected devices pinned
-to the top of discovery and current status in each row. See the
+v1.3.2. The fresh
+[SE01 flash comparison](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-se01-flash.md)
+qualifies two matching complete 256 KiB LA66 passes and the exact installed vendor application.
+The separate SE01 field map and Device info rendering remain open. Dragino Tools 0.3.7 also
+replaces the separate connection banner with connected devices pinned to the top of discovery
+and current status in each row. See the
 [device-list validation](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-discovery-rows.md).
 The list checks use synthetic connection snapshots. Live radio transitions remain unqualified.
 

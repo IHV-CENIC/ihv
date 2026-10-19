@@ -2,6 +2,11 @@
 
 ## 2026-10-18
 
+- Qualify two matching complete 256 KiB LA66 flash reads on SE01-LS-5 C8FF. Confirm its exact
+  vendor application and retain the fresh 57-field BLE baseline. Keep field mapping and
+  recovery open. Link the
+  [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-se01-flash.md).
+
 - Format the project instructions and paired-context documents. Preserve all words, links, and
   table contents.
 
