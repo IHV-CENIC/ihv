@@ -37,6 +37,8 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 - [/] Publish Dragino development records in their GitLab repositories and link them from IHV
   documentation.
+  - Publish the 0.3.9 Bluetooth console refactor and IHV link. Preserve offline replay results
+    and the pending tablet deployment and fresh sensor checks.
   - Publish the SE01-LS-5 full-flash profile, verifier, hardware record and IHV link. Preserve
     the fresh 57-field baseline, activation observations and open decoded-coverage limits.
   - Publish the 0.3.8 live Bluetooth validation and IHV index link. Preserve the initial

@@ -2,6 +2,11 @@
 
 ## 2026-10-18
 
+- Build Dragino Tools 0.3.9 with one Bluetooth console owner and bounded response collection.
+  Preserve all 57 saved C8FF fields in offline replay. Pass the Android tests, lint and APK
+  builds. Keep tablet installation and fresh sensor verification open. See the
+  [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-console-refactor.md).
+
 - Qualify two matching complete 256 KiB LA66 flash reads on SE01-LS-5 C8FF. Confirm its exact
   vendor application and retain the fresh 57-field BLE baseline. Keep field mapping and
   recovery open. Link the
