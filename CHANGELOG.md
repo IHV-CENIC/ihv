@@ -2,6 +2,11 @@
 
 ## 2026-10-19
 
+- Compare all 25 retained CVAT backend files with West through full hashes. Verify matching
+  Central and Pacific review records and approval state. Record current Map ancestry and
+  retained claim guards. Keep incomplete history reads, mirror repair, and original-host
+  retirement open.
+
 - Select PostgreSQL 18 automatically for isolated SQL integration tests. Use one verified
   installation for server and client tools. Reject invalid explicit selections. Remove the
   unused local PostgreSQL 14 software and preserve its data directory.

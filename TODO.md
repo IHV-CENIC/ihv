@@ -80,12 +80,15 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Cleanup and Recovery
 
-- [ ] Reconcile the retained Map timeline-5 histories before retiring their original claims.
-      Preserve `map-postgis-east-1`, `map-postgis-east-1-wal`, `map-postgis-pacific-1`, and
-      `map-postgis-pacific-1-wal`. Their Pods are stopped and absent. Their old Clusters remain
-      fenced and paused. Keep all four claims detached and retain the current timeline-6
-      copies. Audit any history beyond the new primary fork before claim reuse or deletion. See
-      the [four-service record](tmp/tasks/k8s/four-service-recovery-2026-10-12.md).
+- [/] Reconcile the retained Map timeline-5 histories before retiring their original claims.
+  Preserve `map-postgis-east-1`, `map-postgis-east-1-wal`, `map-postgis-pacific-1`, and
+  `map-postgis-pacific-1-wal`. Their Pods are stopped and absent. Their old Clusters remain
+  fenced and paused. Keep all four claims detached and retain the current timeline-6 copies and
+  their current descendants. Audit history beyond the primary fork before claim reuse or
+  deletion. October 19 confirms the original claim UIDs and specifications. Timeline 7 retains
+  the timeline-5 fork at `2A/440908E8` and timeline-6 fork at `2F/170000A0`. Unique timeline-5
+  history remains unexamined. See the
+  [four-service record](tmp/tasks/k8s/four-service-recovery-2026-10-12.md).
 
 - [/] Retire quarantined legacy database and gateway resources after their hosts return. For
   `thingsboard-native-postgres-3`, verify process stop and retained-object state before
@@ -105,6 +108,10 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
   isolation, and history reconciliation remain open. ThingsBoard Pod absence provides no
   process-stop proof. Do not retry the failed health-gated hibernation unchanged. See the
   [retirement record](tmp/tasks/storage/recovery/quarantined-controller-retirement-2026-10-11.md).
+  October 19 confirms retained fences and claims. The named legacy Pods remain absent.
+  Original-host process stop and storage isolation remain unproven. No retirement is authorized
+  from Pod absence. See the
+  [cleanup checkpoint](tmp/tasks/storage/cleanup-recovery-2026-10-19/README.md).
 
 - [/] Reconcile recovered legacy Pacific files and verify mirror repair. October 9 fresh
   read-only mounts and directory reads pass for the original media, CVAT backend, ODM scratch,
@@ -114,6 +121,12 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
   and SHA-256. Source inventories, mirror repair, and safe consumer resume decisions remain
   open. Keep the active West cutovers and original claims. See the
   [October 9 verification](tmp/tasks/storage/recovery/task-status-verification-2026-10-09.md).
+  October 19 completes the backend-file comparison. All 25 retained files match West through
+  full SHA-256 reads, totaling 23,660,442 bytes. The source stays unchanged across a second
+  inventory. Media inventory, mirror repair, and coordinated application restore remain open.
+  See the [cleanup checkpoint](tmp/tasks/storage/cleanup-recovery-2026-10-19/README.md).
+
+<!-- working-on: Reconcile retained Central Dagster history against the recovered West and East copies. -->
 
 - [/] Reconcile retained Central Dagster history against the recovered West and East copies.
   The October 10 read-only reader mounts all three original claims. Its first attempt exits 1
@@ -125,6 +138,13 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
   coverage only for required Dagster service state. Historical report outputs and logs do not
   require independent mirrors. Preserve existing files while qualifying required state
   recovery. See the
-  [inventory record](tmp/tasks/storage/central-dagster-history-2026-10-10.md).
+  [inventory record](tmp/tasks/storage/central-dagster-history-2026-10-10.md). October 19
+  hashes all 53 Central review records, both audit logs, approval, and latest summary. These
+  match Pacific. Approval and summary also match active West. Descriptor traversal rejects
+  linked parents and files. Selected catalog and direct-ODM history reads exceed their fixed
+  25-second bounds. Keep complete history parity open. Use independently bounded partitions
+  with an explicit coverage ledger before another full comparison. Preserve the original
+  142-file snapshot and approval. See the
+  [cleanup checkpoint](tmp/tasks/storage/cleanup-recovery-2026-10-19/README.md).
 
 ### Deferred Tasks
