@@ -2,6 +2,11 @@
 
 ## 2026-10-18
 
+- Install the reviewed Dragino Tools 0.3.9 APKs on the tablet. Pass native Device info checks
+  with zero console sends. Retain all 92 prior files and unchanged app-owned data. Only the
+  Android-namespaced IDSCount metadata counter changes from 9 to 2. See the
+  [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-console-refactor.md).
+
 - Build Dragino Tools 0.3.9 with one Bluetooth console owner and bounded response collection.
   Preserve all 57 saved C8FF fields in offline replay. Pass the Android tests, lint and APK
   builds. Keep tablet installation and fresh sensor verification open. See the

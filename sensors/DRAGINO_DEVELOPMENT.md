@@ -109,5 +109,7 @@ The
 [0.3.9 console refactor](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-console-refactor.md)
 consolidates Bluetooth console I/O and complete-response collection. It accepts fragmented
 protocol markers and the start notice in C8FF's saved response. Offline replay preserves all 57
-fields at six chunk sizes. Fresh tablet and live sensor verification remain open. This change
-does not extend decoded LA66 coverage.
+fields at six chunk sizes. The matching APKs are installed on the SM-X110. Native Device info
+checks pass with zero console sends. All 92 prior files remain present, with app-owned data
+unchanged. Only the Android-namespaced IDSCount counter changes from 9 to 2. Fresh live sensor
+verification remains open. This change does not extend decoded LA66 coverage.
