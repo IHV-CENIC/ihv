@@ -2,6 +2,10 @@
 
 ## 2026-10-19
 
+- Add Dragino Tools 0.4.7 Settings links to the app guide, firmware guide and Dragino wiki.
+  Open documentation in the default browser. Link the
+  [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-19-settings-links.md).
+
 - Add Dragino Tools 0.4.6 saved-log search, metadata and in-app text preview. Keep external
   opening and delete confirmation. Link the
   [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-19-saved-logs.md).
