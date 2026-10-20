@@ -43,8 +43,19 @@ in a fresh checkout.
 - [/] Confirm DLOS8N repeater mode works with an LA66 in its USB port. Component requirements,
   firmware evidence and bench acceptance belong in the
   [gateway tracker](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/TODO.md).
-  The LA66 now runs P2P v1.2.4 with its v1.4 bootloader preserved. USB serial source and the
-  current SPI relay image still differ. An exact gateway pairing and radio tests remain open.
+  Use the [local repeater guide](dragino-gateway/REPEATER.md) for the deployment plan and
+  [Kona guide](kona/README.md) for access and captured receiver settings. Keep Kona unchanged
+  and current DLOS8N gateway service running. The radio trial is on hold. The LA66 runs P2P
+  v1.2.4 with bootloader v1.4 preserved. A pinned vendor USB candidate exists.
+  - [x] Record vendor artifacts, local recovery/candidate bundles and serial ownership.
+  - [x] Locate Kona SSH and capture readable software and receiver configuration without
+        changes.
+  - [ ] Select a repeater architecture that fits the unchanged Kona and existing sensor
+        firmware. DLOS8N-only operation and processing outside Kona remain unverified design
+        options.
+  - [ ] Arrange a separate test gateway or DLOS8N maintenance window after selecting that
+        architecture. Resolve the GPS/LA66 port conflict, then qualify radio behavior and
+        recovery.
 
 Use the [firmware procedure](FIRMWARE.md), [fleet guide](CHIRPSTACK.md#live-fleet), and
 [component development records](DRAGINO_DEVELOPMENT.md) for the supported scope and remaining

@@ -2,6 +2,11 @@
 
 ## 2026-10-20
 
+- Add maintained [Kona access and receiver guidance](sensors/kona/README.md) and
+  [DLOS8N/LA66 repeater requirements](sensors/dragino-gateway/REPEATER.md) under `sensors/`.
+  Record read-only inspection, the channel mismatch and the instruction to keep Kona unchanged.
+  Link the guides from sensor indexes and track the remaining architecture and bench work.
+
 - Link the
   [repeater deployment preparation](sensors/DRAGINO_DEVELOPMENT.md#dlos8n-and-la66-repeater-work).
   Record verified local backup and candidate bundles, Kona prerequisites and the requirement to

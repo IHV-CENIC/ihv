@@ -202,6 +202,11 @@ gateway. Dragino's simple raw repeater supports fixed radio settings and uplinks
 The
 [deployment preparation](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-20-repeater-deployment-prep.md)
 records verified local recovery and candidate bundles, the live channel and managed-service
-handoff requirements. Kona is the selected upstream receiver. Its SSH endpoint and relay
-compatibility remain open. Keep current DLOS8N gateway service running until a maintenance
-window or separate test gateway is available.
+handoff requirements. Kona is the selected upstream receiver. Its SSH endpoint is now recorded
+in [the Kona guide](kona/README.md). Relay compatibility remains open. Keep current DLOS8N
+gateway service running until a maintenance window or separate test gateway is available.
+
+The [local repeater guide](dragino-gateway/REPEATER.md) now owns IHV deployment requirements.
+It records the instruction to keep Kona unchanged, the DLOS8N service constraint, the channel
+mismatch and unqualified integration options. The [Kona guide](kona/README.md) records verified
+SSH identity and read-only software/configuration findings. Raw private captures stay local.
