@@ -47,71 +47,76 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Cleanup and Recovery
 
-- [/] Reconcile the retained Map timeline-5 histories before retiring their original claims.
-  Preserve `map-postgis-east-1`, `map-postgis-east-1-wal`, `map-postgis-pacific-1`, and
-  `map-postgis-pacific-1-wal`. Their Pods are stopped and absent. Their old Clusters remain
-  fenced and paused. Keep all four claims detached and retain the current timeline-6 copies and
-  their current descendants. Audit history beyond the primary fork before claim reuse or
-  deletion. October 19 confirms the original claim UIDs and specifications. Timeline 7 retains
-  the timeline-5 fork at `2A/440908E8` and timeline-6 fork at `2F/170000A0`. Unique timeline-5
-  history remains unexamined. See the
-  [four-service record](tmp/tasks/k8s/four-service-recovery-2026-10-12.md).
+<!-- working-on: Reconcile recovered legacy Pacific files and verify mirror repair. -->
 
-- [/] Retire quarantined legacy database and gateway resources after their hosts return. For
-  `thingsboard-native-postgres-3`, verify process stop and retained-object state before
-  cleanup. Preserve its fence, Pod, and two bound PVCs. For gateway Pod
-  `thingsboard-native-gateway-55b4cbc68b-xdlvv` on `nautilus1.sox.net`, verify process stop
-  before normal deletion. Preserve storage. For `map-postgis-west-1` on
-  `cph-blade12.humboldt.edu`, prove shutdown or storage isolation before reuse. Preserve its
-  claims, wildcard stop request, and client quarantine. Reconcile history beyond the retained
-  replica checkpoint. Never route clients to its stale timeline. React to host recovery or
-  required claim reuse; do not poll unavailable hosts or use forced deletion. Original
-  requirements and evidence remain in the
-  [closeout record](tmp/tasks/storage/recovery/backlog-closeout-2026-10-10.md). October 11
-  retires the verified-stopped replacement Map Pod on Las Vegas through normal guarded
-  deletion. Pause legacy reconciliation while retaining the controller, wildcard fence,
-  quarantine, and both claims. All 52 claim identities and specifications remain unchanged.
-  This replacement is not the original Humboldt Pod. Original-host process stop, storage
-  isolation, and history reconciliation remain open. ThingsBoard Pod absence provides no
-  process-stop proof. Do not retry the failed health-gated hibernation unchanged. See the
+- [x] Reconcile the retained Map timeline-5 histories before retiring their original claims.
+      Independent East and Pacific clones recover the same four transactions after the primary
+      fork. Complete WAL-byte checks and exact row versions match. Preserve the old Dagster
+      timing state and incomplete tick in the verified regional archive. Pass an isolated
+      restore. Keep the newer current state and both timeline-7 regional receivers streaming.
+      Preserve `map-postgis-east-1`, `map-postgis-east-1-wal`, `map-postgis-pacific-1`, and
+      `map-postgis-pacific-1-wal`. All four original claims remain detached. Their old Clusters
+      stay fenced and paused. Current copies and descendants remain intact. This history audit
+      does not authorize original claim reuse, deletion, promotion, or client routing changes.
+      Original Humboldt shutdown and history remain in the separate quarantine task. See the
+      [clone audit](tmp/tasks/storage/map-timeline5-clone-audit-2026-10-19/README.md).
+
+- [x] Close the legacy ThingsBoard process-stop follow-up. No positive evidence shows that
+      `thingsboard-native-postgres-3` or gateway `thingsboard-native-gateway-55b4cbc68b-xdlvv`
+      is still running. Both original Pod names remain absent. Per the October 19 user
+      instruction, assume both original processes are stopped and move on. This is an accepted
+      assumption, not new physical process evidence. Keep the database fence and retained
+      claims. Current replacement services remain intact. See the
+      [scope decision](tmp/tasks/storage/cleanup-service-scope-2026-10-19/README.md).
+
+- [/] Reconcile retained original Map West history before storage reuse. For
+  `map-postgis-west-1` on `cph-blade12.humboldt.edu`, prove shutdown or storage isolation
+  before reuse. Preserve its claims, wildcard stop request, paused reconciliation, and client
+  quarantine. Reconcile history beyond the retained replica checkpoint. Never route clients to
+  its stale timeline. React to host recovery or required claim reuse. Do not poll unavailable
+  hosts or use forced deletion. October 11 normal deletion retires a verified-stopped
+  replacement Map Pod on Las Vegas. That replacement is not the original Humboldt Pod.
+  Original-host process stop, storage isolation, and history reconciliation remain open. The
+  ThingsBoard assumption above does not change this separate Map requirement. See the
   [retirement record](tmp/tasks/storage/recovery/quarantined-controller-retirement-2026-10-11.md).
-  October 19 confirms retained fences and claims. The named legacy Pods remain absent.
-  Original-host process stop and storage isolation remain unproven. No retirement is authorized
-  from Pod absence. See the
-  [cleanup checkpoint](tmp/tasks/storage/cleanup-recovery-2026-10-19/README.md).
 
-- [/] Reconcile recovered legacy Pacific files and verify mirror repair. October 9 fresh
-  read-only mounts and directory reads pass for the original media, CVAT backend, ODM scratch,
-  and legacy Dagster claims. The reader runs as UID/GID 1000 on West compute. All 25 original
-  backend files pass complete hash reads. A complete 23,185-byte media file matches
-  authenticated West S3 bytes and SHA-256. The H4 memory log is recovered with verified length
-  and SHA-256. Source inventories, mirror repair, and safe consumer resume decisions remain
-  open. Keep the active West cutovers and original claims. See the
-  [October 9 verification](tmp/tasks/storage/recovery/task-status-verification-2026-10-09.md).
-  October 19 completes the backend-file comparison. All 25 retained files match West through
-  full SHA-256 reads, totaling 23,660,442 bytes. The source stays unchanged across a second
-  inventory. Media inventory, mirror repair, and coordinated application restore remain open.
-  See the [cleanup checkpoint](tmp/tasks/storage/cleanup-recovery-2026-10-19/README.md).
+- [/] Reconcile recovered legacy Pacific files and verify mirror repair. Full retained-source
+  content parity remains unproven. Preserve original claims, database fences, and active West
+  cutovers. Do not resume old writers, reuse claims, or change client routing. The separate
+  original Humboldt Map requirement above remains intact.
 
-<!-- working-on: Reconcile retained Central Dagster history against the recovered West and East copies. -->
+  Full hashes qualify 761 media pairs. Complete directory metadata covers original intake/GIS,
+  the 211-file legacy sorted tree, and the 15-file legacy miscellaneous tree. All 91,139
+  original intake/GIS paths and sizes match West. Both legacy test input directories have
+  complete metadata for 295 files. Of these, 293 have verified counterparts and two remain
+  unread. These checks do not qualify one snapshot from a common point in time.
 
-- [/] Reconcile retained Central Dagster history against the recovered West and East copies.
-  The October 10 read-only reader mounts all three original claims. Its first attempt exits 1
-  on a nonregular entry. The corrected original Job fails at its fixed 750-second deadline with
-  zero retries. A verified partial prefix retains 8,239 Central metadata records. No complete
-  inventory, safe destination containment, or content parity qualifies. Preserve all current
-  files and claims. Defer further reads until a bounded complete method is ready. Do not
-  restart either reader or begin a node investigation from this result. Obtain complete Central
-  coverage only for required Dagster service state. Historical report outputs and logs do not
-  require independent mirrors. Preserve existing files while qualifying required state
-  recovery. See the
-  [inventory record](tmp/tasks/storage/central-dagster-history-2026-10-10.md). October 19
-  hashes all 53 Central review records, both audit logs, approval, and latest summary. These
-  match Pacific. Approval and summary also match active West. Descriptor traversal rejects
-  linked parents and files. Selected catalog and direct-ODM history reads exceed their fixed
-  25-second bounds. Keep complete history parity open. Use independently bounded partitions
-  with an explicit coverage ledger before another full comparison. Preserve the original
-  142-file snapshot and approval. See the
-  [cleanup checkpoint](tmp/tasks/storage/cleanup-recovery-2026-10-19/README.md).
+  CVAT backend comparison and the retained application restore are complete. All 25 backend
+  files match West. The isolated restore qualifies nine tasks and 414 frames, with annotation,
+  export, and authentication checks. Current atomic parity and production promotion remain
+  separate. The consumer decision keeps current West cutovers. Three suspended legacy ODM
+  scratch Jobs remain under the Map tracker's existing recovery hold. Historical Dagster
+  reports and logs stay retained without original-byte retries or a continued-service gate.
+
+  - [ ] Complete remaining media input coverage and full-content qualification from the saved
+        frontiers. Full claim inventories and broader test coverage remain incomplete. Metadata
+        matches do not prove byte parity. Repair proven missing or incorrect counterparts, then
+        verify the repaired bytes. Preserve distinct historical versions.
+  - [ ] Reconcile 13 unread file inodes when storage conditions change. Keep them unqualified
+        and avoid unchanged retries. The verified canonical GIS snapshot does not qualify the
+        unread legacy snapshot's contents.
+  - [ ] Reconcile retained unmatched paths, including 22 named partial-transfer or COLMAP state
+        files. Preserve unknown bytes and recovery value. Names alone authorize no deletion.
+
+  Both original video reads reached the 550-second limit before original completion. The West
+  copy passed a full hash in 53 seconds on the same node. This qualifies West readability. It
+  does not qualify original equality. Both original video inodes remain among the 13 unread
+  holds.
+
+  The GIS support selection qualifies 187 further pairs. Three original KML files remain
+  unread. The 179,511,171-byte parcel table remains outside the existing read limit.
+
+  Completion history and prior evidence remain in the
+  [recovery checkpoint](tmp/tasks/storage/pacific-gis-layers-2026-10-20/README.md).
 
 ### Deferred Tasks

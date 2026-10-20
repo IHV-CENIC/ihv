@@ -7,24 +7,72 @@
   [gateway record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-20-la66-repeater.md).
   Keep installed-device inspection and end-to-end radio tests open.
 
+- Match 187 further GIS layer and survey pairs through full hashes, totaling 312,007,053 bytes
+  per claim. Retain three unread KML files and the oversized parcel table. Audit saved
+  frontiers and 22 unmatched paths without source retries. Keep full parity and all holds open.
+
 ## 2026-10-19
+
+- Bound both original large-video reads at 550 seconds and retain their failure receipts.
+  Verify the full West copy in 53 seconds on the same node. Keep ten original inodes
+  unqualified. Confirm complete metadata for both legacy test input directories. Replace
+  historical tracker prose with remaining actions. Preserve all claims and existing holds.
+
+- Verify 14 additional GIS support pairs, including UgCS route files, raster sidecars,
+  screenshots, and a distinct canonical snapshot. Complete metadata for the 15-file legacy
+  `_misc` tree. Qualify 14 legacy counterparts while retaining its unread snapshot. Preserve
+  all claims and holds after guarded cleanup of the one terminal audit Job.
+
+- Match 247 further captured mission-input pairs through full hashes, totaling 2,175,479,991
+  bytes per claim. Account for 293 verified counterparts and two unread images among 295
+  captured test-mission files. Preserve the oversized video, incomplete coverage, and source
+  holds. Retire five terminal audit Jobs with guarded normal deletion.
+
+- Reconcile all 211 captured legacy sorted paths. Match 167 mission-input pairs through full
+  hashes, totaling 1,698,052,939 bytes per claim. Retain five unread inputs, empty markers, and
+  unmatched state paths. Preserve all claims, fences, and scratch holds after guarded audit
+  cleanup. Keep full retained-source parity open.
+
+- Complete agricultural media directory coverage and compare all 91,139 original intake/GIS
+  paths and sizes with West. Match 146 selected media pairs through full hashes. Retain an
+  unread Pix4D snapshot and H4 DJI image. Keep West cutovers and the three separate ODM scratch
+  holds. Preserve full retained-source parity and historical path reconciliation requirements.
 
 - Add Dragino Tools 0.4.7 Settings links to the app guide, firmware guide and Dragino wiki.
   Open documentation in the default browser. Link the
   [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-19-settings-links.md).
 
+- Advance Pacific media recovery with verified resumable metadata artifacts. Preserve read
+  bounds, interrupted handoff recovery, and unique failure evidence. Correct the stale retained
+  CVAT application-restore blocker. Keep full content parity, mirror repair, and safe resume
+  open.
+
+- Accept the user-directed stopped assumption for the absent legacy ThingsBoard database and
+  gateway. Remove six historical Dagster JSON reports from continued-service recovery gates.
+  Verify their archived counterparts and preserve original claims, fences, and current
+  services.
+
+- Reconcile retained East and Pacific Map timeline-5 history through isolated clones. Recover
+  the same four post-fork transactions and verify a regional archive restore. Preserve the
+  incomplete historical tick, newer active state, all original claims, and existing fences.
+
 - Add Dragino Tools 0.4.6 saved-log search, metadata and in-app text preview. Keep external
   opening and delete confirmation. Link the
   [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-19-saved-logs.md).
+
+- Recover all 474 selected Central Dagster state files into a verified local archive. Pass an
+  isolated restore and complete East/West history comparison. Preserve both H4 plan versions
+  and the existing validity hold. Keep six unread Pacific files open. Verify normal West mirror
+  execution and retain all original claims and fences.
 
 - Add Dragino Tools 0.4.5 Settings navigation and timed discovery progress. Move Settings to
   the right end of the top bar and add Stop scanning. Link the
   [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-19-scan-feedback.md).
 
 - Compare all 25 retained CVAT backend files with West through full hashes. Verify matching
-  Central and Pacific review records and approval state. Record current Map ancestry and
-  retained claim guards. Keep incomplete history reads, mirror repair, and original-host
-  retirement open.
+  Central and Pacific review records and approval state. Recover the distinct retained H4 plan.
+  Record current Map ancestry and retained claim guards. Keep incomplete history reads, mirror
+  repair, and original-host retirement open.
 
 - Select PostgreSQL 18 automatically for isolated SQL integration tests. Use one verified
   installation for server and client tools. Reject invalid explicit selections. Remove the
