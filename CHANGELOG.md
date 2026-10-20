@@ -2,6 +2,11 @@
 
 ## 2026-10-20
 
+- Identify a precompiled Dragino USB relay candidate and its companion libraries. Link pinned
+  artifacts, static checks, configuration and upstream-gateway alternatives from the
+  [development guide](sensors/DRAGINO_DEVELOPMENT.md#dlos8n-and-la66-repeater-work). Keep
+  runtime and radio qualification open.
+
 - Install vendor P2P v1.2.4 on the LA66 USB adapter for serial relay preparation. Verify the
   application readback and unchanged bootloader. Update the
   [adapter inventory](sensors/la66/README.md) and link the

@@ -189,3 +189,12 @@ The
 records the vendor image, private full-flash backup, application readback and unchanged
 bootloader. P2P v1.2.4 now runs on the adapter. Restore OTA DONGLE v1.1 for sensor capture.
 Gateway USB relay qualification remains open.
+
+The
+[USB relay artifact record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-20-usb-relay-artifacts.md)
+identifies a pinned precompiled vendor candidate and companion libraries. Its static
+dependencies resolve against the reference system libraries. The
+[configuration reference](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/la66-usb-relay-configuration.md)
+covers both gateway roles and the shared radio channel. Source mapping and runtime behavior
+remain unverified. The artifact record also compares alternatives with an unchanged upstream
+gateway. Dragino's simple raw repeater supports fixed radio settings and uplinks only.
