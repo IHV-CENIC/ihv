@@ -178,3 +178,8 @@ The
 [forwarder tracker](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/TODO.md)
 owns source parsing and encoder follow-ups. No gateway/adapter pairing is hardware-qualified
 yet.
+
+The
+[live EC25 checkpoint](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-20-ec25-detection.md)
+confirms modem enumeration and driver binding. It also records the installed gateway release,
+USB device paths and three file hashes. Cellular service and LA66 relay operation remain open.

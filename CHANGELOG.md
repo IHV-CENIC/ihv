@@ -2,6 +2,11 @@
 
 ## 2026-10-20
 
+- Confirm that the DLOS8N firmware detects the installed EC25-AFXD and binds its serial and QMI
+  drivers. Record modem device nodes and live firmware hashes in the
+  [gateway record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-20-ec25-detection.md).
+  Keep cellular service and LA66 relay qualification open.
+
 - Qualify ten West counterparts through full hashes, totaling 86,263,155 bytes. Reuse the
   retained snapshot and video proofs. All 13 unread originals now map to 12 West files with
   captured readability evidence. Preserve every original hold and keep source equality
