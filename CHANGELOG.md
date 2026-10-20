@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-10-20
+
+- Start DLOS8N and LA66 USB repeater qualification. Inspect the generic firmware image offline,
+  distinguish its SPI relay from public serial source, and link the
+  [gateway record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-20-la66-repeater.md).
+  Keep installed-device inspection and end-to-end radio tests open.
+
 ## 2026-10-19
 
 - Add Dragino Tools 0.4.7 Settings links to the app guide, firmware guide and Dragino wiki.

@@ -40,6 +40,12 @@ in a fresh checkout.
 - [ ] Add gateway-level protection for devices that cannot buffer. Commission a second,
       independently powered and connected gateway with overlapping RF coverage.
 
+- [/] Confirm DLOS8N repeater mode works with an LA66 in its USB port. Component requirements,
+  firmware evidence and bench acceptance belong in the
+  [gateway tracker](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/TODO.md).
+  USB serial source and current SPI relay image evidence differ. Hardware access and an exact
+  firmware pairing remain open.
+
 Use the [firmware procedure](FIRMWARE.md), [fleet guide](CHIRPSTACK.md#live-fleet), and
 [component development records](DRAGINO_DEVELOPMENT.md) for the supported scope and remaining
 bench checks. Component implementation work stays in the component repository's tracker.

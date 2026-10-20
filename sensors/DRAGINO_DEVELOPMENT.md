@@ -164,3 +164,17 @@ See the
 [Settings documentation links record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-19-settings-links.md)
 for the app guide, firmware guide and Dragino wiki links in Dragino Tools 0.4.7. These links
 open in the device's default browser.
+
+## DLOS8N and LA66 repeater work
+
+The
+[gateway qualification guide](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/la66-repeater.md)
+separates the public USB serial relay from the current generic image's SPI relay indicators.
+See the
+[inspection record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-20-la66-repeater.md)
+and
+[gateway open work](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/TODO.md).
+The
+[forwarder tracker](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/TODO.md)
+owns source parsing and encoder follow-ups. No gateway/adapter pairing is hardware-qualified
+yet.
