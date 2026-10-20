@@ -2,6 +2,16 @@
 
 ## 2026-10-20
 
+- Qualify ten West counterparts through full hashes, totaling 86,263,155 bytes. Reuse the
+  retained snapshot and video proofs. All 13 unread originals now map to 12 West files with
+  captured readability evidence. Preserve every original hold and keep source equality
+  unqualified. No original file is retried or changed.
+
+- Finish operational Cleanup and Recovery work. Match the full 179,511,171-byte parcel table
+  against West and retire its terminal audit Job. Verify current West consumers, Map routing,
+  and retained guards. Preserve 13 unread inodes and all original claims. Keep full-archive
+  parity and original Map recovery as deferred requirements with explicit restart conditions.
+
 - Start DLOS8N and LA66 USB repeater qualification. Inspect the generic firmware image offline,
   distinguish its SPI relay from public serial source, and link the
   [gateway record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-20-la66-repeater.md).

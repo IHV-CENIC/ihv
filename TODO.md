@@ -47,8 +47,6 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Cleanup and Recovery
 
-<!-- working-on: Reconcile recovered legacy Pacific files and verify mirror repair. -->
-
 - [x] Reconcile the retained Map timeline-5 histories before retiring their original claims.
       Independent East and Pacific clones recover the same four transactions after the primary
       fork. Complete WAL-byte checks and exact row versions match. Preserve the old Dagster
@@ -69,23 +67,40 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
       claims. Current replacement services remain intact. See the
       [scope decision](tmp/tasks/storage/cleanup-service-scope-2026-10-19/README.md).
 
-- [/] Reconcile retained original Map West history before storage reuse. For
-  `map-postgis-west-1` on `cph-blade12.humboldt.edu`, prove shutdown or storage isolation
-  before reuse. Preserve its claims, wildcard stop request, paused reconciliation, and client
-  quarantine. Reconcile history beyond the retained replica checkpoint. Never route clients to
-  its stale timeline. React to host recovery or required claim reuse. Do not poll unavailable
-  hosts or use forced deletion. October 11 normal deletion retires a verified-stopped
-  replacement Map Pod on Las Vegas. That replacement is not the original Humboldt Pod.
-  Original-host process stop, storage isolation, and history reconciliation remain open. The
-  ThingsBoard assumption above does not change this separate Map requirement. See the
-  [retirement record](tmp/tasks/storage/recovery/quarantined-controller-retirement-2026-10-11.md).
+- [x] Finish operational cleanup and record retained recovery holds. Current CVAT and both
+      WebDAV services are available on West. The canonical Map endpoint selects the ready
+      current recovery primary. No current controller template or Pod uses the four retained
+      legacy file claims. The 179,511,171-byte parcel table matches West through a full hash.
+      The final audit Job retired normally. All 60 claim identities and specifications,
+      existing database guards, and three suspended ODM scratch Jobs remain intact. Keep
+      full-archive parity and original Map recovery in Deferred Tasks with their restart
+      conditions. This closes operational cleanup without claiming complete retained-source
+      equality. See the
+      [finalization record](tmp/tasks/storage/cleanup-finalization-2026-10-20/README.md).
 
-- [/] Reconcile recovered legacy Pacific files and verify mirror repair. Full retained-source
-  content parity remains unproven. Preserve original claims, database fences, and active West
-  cutovers. Do not resume old writers, reuse claims, or change client routing. The separate
-  original Humboldt Map requirement above remains intact.
+### Deferred Tasks
 
-  Full hashes qualify 761 media pairs. Complete directory metadata covers original intake/GIS,
+- [ ] Reconcile retained original Map West history before storage reuse. For
+      `map-postgis-west-1` on `cph-blade12.humboldt.edu`, prove shutdown or storage isolation
+      before reuse. Preserve its claims, wildcard stop request, paused reconciliation, and
+      client quarantine. Reconcile history beyond the retained replica checkpoint. Never route
+      clients to its stale timeline. React to host recovery or required claim reuse. Do not
+      poll unavailable hosts or use forced deletion. October 11 normal deletion retires a
+      verified-stopped replacement Map Pod on Las Vegas. That replacement is not the original
+      Humboldt Pod. Original-host process stop, storage isolation, and history reconciliation
+      remain open. The ThingsBoard assumption above does not change this separate Map
+      requirement. See the
+      [retirement record](tmp/tasks/storage/recovery/quarantined-controller-retirement-2026-10-11.md).
+
+  Resume when the original host returns or its claims require recovery or reuse. Preserve
+  quarantine while this deferred requirement remains unproven. No periodic host polling.
+
+- [ ] Reconcile recovered legacy Pacific files and verify mirror repair. Full retained-source
+      content parity remains unproven. Preserve original claims, database fences, and active
+      West cutovers. Do not resume old writers, reuse claims, or change client routing. The
+      separate original Humboldt Map requirement above remains intact.
+
+  Full hashes qualify 762 media pairs. Complete directory metadata covers original intake/GIS,
   the 211-file legacy sorted tree, and the 15-file legacy miscellaneous tree. All 91,139
   original intake/GIS paths and sizes match West. Both legacy test input directories have
   complete metadata for 295 files. Of these, 293 have verified counterparts and two remain
@@ -113,10 +128,19 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
   does not qualify original equality. Both original video inodes remain among the 13 unread
   holds.
 
-  The GIS support selection qualifies 187 further pairs. Three original KML files remain
-  unread. The 179,511,171-byte parcel table remains outside the existing read limit.
+  All 191 captured GIS support files have a disposition: 188 matching pairs and three unread
+  KML files. The 179,511,171-byte parcel table now matches West through a full hash.
+
+  All 13 held originals have readability proof for their selected West candidates, covering 12
+  distinct West files. Ten new complete West reads qualify 86,263,155 bytes. Retained snapshot
+  and video hashes cover the other two West files. Original equality and all 13 source holds
+  remain unqualified. See the
+  [counterpart checkpoint](tmp/tasks/storage/pacific-west-counterparts-2026-10-20/README.md).
 
   Completion history and prior evidence remain in the
   [recovery checkpoint](tmp/tasks/storage/pacific-gis-layers-2026-10-20/README.md).
 
-### Deferred Tasks
+  Resume for a requested full-archive audit, specific retained-data recovery, or proposed
+  source-claim retirement. A verified storage-condition change is required before retrying the
+  13 held inodes. Keep every remaining inventory frontier and unknown byte. Complete the
+  required parity and recovery gates before any claim deletion, reuse, or promotion.
