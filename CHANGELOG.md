@@ -2,6 +2,12 @@
 
 ## 2026-10-20
 
+- Link the
+  [repeater deployment preparation](sensors/DRAGINO_DEVELOPMENT.md#dlos8n-and-la66-repeater-work).
+  Record verified local backup and candidate bundles, Kona prerequisites and the requirement to
+  preserve current DLOS8N service until a maintenance window or separate test gateway is
+  available.
+
 - Identify a precompiled Dragino USB relay candidate and its companion libraries. Link pinned
   artifacts, static checks, configuration and upstream-gateway alternatives from the
   [development guide](sensors/DRAGINO_DEVELOPMENT.md#dlos8n-and-la66-repeater-work). Keep

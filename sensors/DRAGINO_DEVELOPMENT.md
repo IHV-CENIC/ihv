@@ -198,3 +198,10 @@ dependencies resolve against the reference system libraries. The
 covers both gateway roles and the shared radio channel. Source mapping and runtime behavior
 remain unverified. The artifact record also compares alternatives with an unchanged upstream
 gateway. Dragino's simple raw repeater supports fixed radio settings and uplinks only.
+
+The
+[deployment preparation](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-20-repeater-deployment-prep.md)
+records verified local recovery and candidate bundles, the live channel and managed-service
+handoff requirements. Kona is the selected upstream receiver. Its SSH endpoint and relay
+compatibility remain open. Keep current DLOS8N gateway service running until a maintenance
+window or separate test gateway is available.
