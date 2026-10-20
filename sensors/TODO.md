@@ -54,8 +54,8 @@ in a fresh checkout.
         firmware. DLOS8N-only operation and processing outside Kona remain unverified design
         options.
   - [ ] Arrange a separate test gateway or DLOS8N maintenance window after selecting that
-        architecture. Resolve the GPS/LA66 port conflict, then qualify radio behavior and
-        recovery.
+        architecture. Positively identify the LA66 port while preserving the working GPS, then
+        qualify radio behavior and recovery. See the [GPS correction](dragino-gateway/GPS.md).
 
 Use the [firmware procedure](FIRMWARE.md), [fleet guide](CHIRPSTACK.md#live-fleet), and
 [component development records](DRAGINO_DEVELOPMENT.md) for the supported scope and remaining

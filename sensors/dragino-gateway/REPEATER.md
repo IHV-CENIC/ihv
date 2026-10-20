@@ -41,14 +41,17 @@ unchanged. Its potential receiver-change steps are not authorized by the current
 
 ## Serial ownership and radio settings
 
-The attached LA66 enumerates as CP2102 `10c4:ea60` at `/dev/ttyUSB0` on the DLOS8N. The EC25
-occupies `/dev/ttyUSB1` through `/dev/ttyUSB4` in the recorded attachment order. Confirm USB
-identity before using a tty number after any hardware change.
+The [GPS investigation](GPS.md) corrects the earlier serial-device attribution. The installed
+forwarder reports GPS position using `/dev/ttyUSB0`, with simulated location off. Preserve this
+GPS path. Its CP2102 `10c4:ea60` bridge does not uniquely identify the LA66. The external LA66
+has not been separately identified in the latest USB inventory. The EC25 occupies
+`/dev/ttyUSB1` through `/dev/ttyUSB4` in the captured enumeration.
 
-The installed forwarder holds `/dev/ttyUSB0`, which is also its configured GPS path. A second
-serial program must not compete for that port. The `lora_gw` service manages the forwarder with
-procd respawn. Startup regenerates configuration, and network events can trigger a service
-reload. A candidate and the existing forwarder cannot independently own the same concentrator.
+Identify the LA66 through a controlled physical-device comparison before assigning a relay
+port. Do not disable GPS or open its serial port from a second program. The `lora_gw` service
+manages the forwarder with procd respawn. Startup regenerates configuration, and network events
+can trigger a service reload. A candidate and the existing forwarder cannot independently own
+the same concentrator.
 
 The recorded standard LoRa entries differ:
 
@@ -85,7 +88,7 @@ limited raw repeater example uses fixed radio settings and supports uplinks only
 1. Select an architecture that preserves Kona unchanged. Establish receiver and server
    compatibility using offline analysis first.
 2. Use another test gateway or obtain a DLOS8N maintenance window. Resolve concentrator
-   ownership and the GPS/LA66 port conflict during that window.
+   ownership during that window. Positively identify the LA66 port while preserving GPS.
 3. Preserve fresh gateway and adapter state before any authorized candidate launch. Use the
    pinned companion libraries and a separate trial configuration.
 4. Test one sensor through a compatible receiver. Distinguish relay reception from direct

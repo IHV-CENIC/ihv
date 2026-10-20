@@ -2,8 +2,9 @@
 
 This guide owns the hardware reference for the vineyard Dragino gateway. See the
 [repeater guide](REPEATER.md) for DLOS8N/LA66 requirements and current deployment constraints.
-See [solar power calculations](SOLAR-POWER-CALCULATIONS.md) for the photographed solar kit,
-relay estimates, and battery calculations.
+The [GPS guide](GPS.md) records working position reporting and corrects the earlier LA66
+serial-port attribution. See [solar power calculations](SOLAR-POWER-CALCULATIONS.md) for the
+photographed solar kit, relay estimates, and battery calculations.
 
 Keep investigation notes and captured data in the
 [gateway task records](../../tmp/tasks/sensors/dragino-gateway/). The

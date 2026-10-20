@@ -2,6 +2,11 @@
 
 ## 2026-10-20
 
+- Confirm DLOS8N GPS position reporting with simulated location off. Correct the earlier
+  CP2102-to-LA66 attribution and preserve the working GPS input. Record the evidence and
+  remaining external-adapter identification in the [GPS guide](sensors/dragino-gateway/GPS.md).
+  No gateway configuration or service changed.
+
 - Add maintained [Kona access and receiver guidance](sensors/kona/README.md) and
   [DLOS8N/LA66 repeater requirements](sensors/dragino-gateway/REPEATER.md) under `sensors/`.
   Record read-only inspection, the channel mismatch and the instruction to keep Kona unchanged.
