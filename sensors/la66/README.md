@@ -2,11 +2,18 @@
 
 ## Our adapter
 
-IHV has a **Dragino LA66 USB LoRaWAN Adapter v2 running OTA DONGLE v1.1**, configured for US915
-sensor OTA. We confirmed the case sticker marked `v2` on 2026-10-17. The internal PCB revision
-remains unverified. Firmware version numbers do not identify the hardware revision.
+IHV has a **Dragino LA66 USB LoRaWAN Adapter v2 running P2P Firmware v1.2.4**, prepared for the
+USB serial relay candidate on 2026-10-20. The console runs at 9600 baud. Both frequencies are
+923.100 MHz. Receive mode is `0,0`, so the adapter remains idle until the gateway supplies
+relay settings. The running gateway still needs a compatible USB relay implementation. This
+adapter update does not qualify repeater operation. See the
+[installation record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66/-/blob/ihv-planning/docs/ihv/2026-10-20-p2p-install.md).
 
-The table combines the case-label report and Samsung SM-X110 tablet checks from 2026-10-17:
+We confirmed the case sticker marked `v2` on 2026-10-17. The internal PCB revision remains
+unverified. Firmware version numbers do not identify the hardware revision.
+
+The historical OTA table combines the case-label report and Samsung SM-X110 tablet checks from
+2026-10-17:
 
 | Item                                             | Observed value                       |
 | ------------------------------------------------ | ------------------------------------ |
@@ -116,18 +123,21 @@ identifiers. The diagnostic sent no sensor commands.
 
 ## Firmware files
 
-The [firmware directory](firmware/) contains three vendor binaries for this adapter. They cover
-sensor OTA, return to US915 LoRaWAN operation, and bootloader recovery.
+The [firmware directory](firmware/) contains four vendor binaries for this adapter. They cover
+sensor OTA, P2P operation, return to US915 LoRaWAN operation, and bootloader recovery.
 
 | File                                                                                      |  Bytes | Purpose                                                                          | Image base   |
 | ----------------------------------------------------------------------------------------- | -----: | -------------------------------------------------------------------------------- | ------------ |
+| [LA66_P2P_v1.2.4_application.bin](firmware/LA66_P2P_v1.2.4_application.bin)               | 37,640 | Current P2P application for the USB serial relay candidate                       | `0x0800D000` |
 | [LA66 OTA DONGLE v1.1.bin](<firmware/LA66 OTA DONGLE v1.1.bin>)                           | 26,696 | Application that makes the LA66 a sensor OTA adapter                             | `0x0800D000` |
 | [LA66_US915_v1.3_without_bootloader.bin](firmware/LA66_US915_v1.3_without_bootloader.bin) | 69,928 | Normal LoRaWAN application, matching the previous application version and region | `0x0800D000` |
 | [LoRa_OTA_Bootloader_v1.4.bin](firmware/LoRa_OTA_Bootloader_v1.4.bin)                     | 36,936 | Standalone bootloader for recovery, matching our reported bootloader version     | `0x08000000` |
 
-**The installed application is `LA66 OTA DONGLE v1.1.bin`. Keep the existing v1.4 bootloader.**
-The bootloader file is a recovery copy, not an input for the normal application-update screen.
-These files target the LA66 adapter. Sensor application images remain model-specific.
+**The installed application is `LA66_P2P_v1.2.4_application.bin`. The v1.4 bootloader is
+unchanged.** Restore OTA DONGLE v1.1 before using this adapter with the sensor configuration
+reader or sensor OTA. The bootloader file is a recovery copy, not an input for the normal
+application-update screen. These files target the LA66 adapter. Sensor application images
+remain model-specific.
 
 The image bases identify the vendor layouts. Follow the selected tool's complete update
 procedure before writing an image. A version match does not make these files a backup of our
@@ -156,6 +166,14 @@ LoRaWAN Firmware/LA66 v1.3 firmware/LA66_Firmware_v1.3_without_bootloader/US915.
 
 The local filename adds the model, version, and image layout. Its bytes are unchanged.
 
+The P2P application comes from the
+[official P2P instructions](https://wiki.dragino.com/docs/LoRaWAN-General-Configuration/instruction-for-la66-peer-to-peer-firmware/)
+and its
+[vendor firmware folder](https://www.dropbox.com/scl/fo/eqooauu68v3xhgz50drkp/ALCYYDF3NscJKJ1FHuCFIRc?rlkey=nvz94jp9t0la2e4o4040067sp&dl=0).
+The 2026-10-20 download matches the earlier cached vendor archive. Its bytes also match the
+combined v1.2.4 image at offset `0xD000`. Install the separate application to preserve our v1.4
+bootloader. The combined image is not part of this collection.
+
 ### Image selection caveats
 
 The vendor's combined US915 v1.3 image contains **bootloader v1.3**, older than our installed
@@ -169,7 +187,7 @@ at `0x08000000` and overwrites the bootloader. OTA DONGLE v1.1 uses `0x0800D000`
 
 ### Verify the copies
 
-[SHA256SUMS](firmware/SHA256SUMS) records SHA-256 hashes for all three binaries. From the
+[SHA256SUMS](firmware/SHA256SUMS) records SHA-256 hashes for all four binaries. From the
 repository root, run:
 
 ```sh
@@ -182,13 +200,13 @@ comparison with the adapter's installed flash.
 
 ## Firmware roles in this project
 
-| Component                       | Recorded status or requirement                  |
-| ------------------------------- | ----------------------------------------------- |
-| Our LA66 application            | OTA DONGLE v1.1, verified on 2026-10-17         |
-| Sensor OTA application for LA66 | `LA66 OTA DONGLE v1.1.bin` required             |
-| IHV configuration reader        | Expects OTA-dongle firmware at 921600 baud, 8N1 |
-| Our LA66 bootloader             | `US915 v1.4`, last read before OTA installation |
-| Remote sensor firmware          | Separate image selected for each sensor model   |
+| Component                       | Recorded status or requirement                                                |
+| ------------------------------- | ----------------------------------------------------------------------------- |
+| Our LA66 application            | P2P v1.2.4, installed and checked on 2026-10-20                               |
+| Sensor OTA application for LA66 | `LA66 OTA DONGLE v1.1.bin` required                                           |
+| IHV configuration reader        | Expects OTA-dongle firmware at 921600 baud, 8N1                               |
+| Our LA66 bootloader             | `US915 v1.4`, startup and full boot-region preservation checked on 2026-10-20 |
+| Remote sensor firmware          | Separate image selected for each sensor model                                 |
 
 Dragino requires the OTA-dongle application before the LA66 can update LB/LS sensors. Its guide
 also requires a compatible bootloader. The application version reply does not verify that

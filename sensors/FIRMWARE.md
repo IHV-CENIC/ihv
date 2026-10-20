@@ -395,9 +395,11 @@ an OTA image. Resolve the layout with the vendor before flashing an ambiguous fi
 
 ## Prepare the LA66 once over USB
 
-Reuse an adapter already verified with the v1.1 dongle application and an intact bootloader.
-Otherwise, prepare it as below. These steps target the LA66 itself through USB. Sensor updates
-use the wireless OTA screen in the next section.
+Reuse an adapter already verified with the v1.1 dongle application and an intact bootloader. If
+the adapter runs P2P firmware, restore OTA DONGLE v1.1 before sensor OTA or configuration
+capture. Check the [current inventory](la66/README.md). Otherwise, prepare it as below. These
+steps target the LA66 itself through USB. Sensor updates use the wireless OTA screen in the
+next section.
 
 1. Identify the adapter hardware revision and current firmware from its label and boot output.
 2. Identify its serial port by disconnecting and reconnecting it.

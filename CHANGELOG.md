@@ -2,6 +2,12 @@
 
 ## 2026-10-20
 
+- Install vendor P2P v1.2.4 on the LA66 USB adapter for serial relay preparation. Verify the
+  application readback and unchanged bootloader. Update the
+  [adapter inventory](sensors/la66/README.md) and link the
+  [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66/-/blob/ihv-planning/docs/ihv/2026-10-20-p2p-install.md).
+  Keep gateway relay qualification open.
+
 - Confirm that the DLOS8N firmware detects the installed EC25-AFXD and binds its serial and QMI
   drivers. Record modem device nodes and live firmware hashes in the
   [gateway record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-20-ec25-detection.md).
