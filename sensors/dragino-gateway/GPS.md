@@ -40,6 +40,24 @@ separately identified in the latest gateway USB inventory. Its earlier P2P insta
 console verification on the Mac remain separate evidence. A physical attachment report does not
 establish a distinct enumerated serial device.
 
+## External USB comparison on 2026-10-20
+
+Unplugging and reconnecting the external LA66 left the gateway USB inventory unchanged. The
+CP2102 at `/dev/ttyUSB0` stayed present and held by the forwarder. No new USB attachment,
+detachment or error appeared in the selected kernel log. USB authorization is enabled.
+
+Moving that LA66 to the Mac exposed its CP2102 bridge and `/dev/cu.usbserial-0001`. This proves
+USB detection on the Mac, not radio operation. The gateway connection remains unresolved. The
+reported gateway label ends `B48`, matching the inspected hostname `dragino-2ffb48`. Test its
+external port with a known working USB device. Do not change GPS or radio settings to resolve
+an unobserved USB connection.
+
+The
+[component USB record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-20-usb-enumeration.md)
+records the comparison and remaining checks. Gateway service was running at each later capture,
+but its process ID changed. The existing service-stability investigation remains open. These
+checks do not establish uninterrupted service.
+
 ## Before any repeater trial
 
 Positively identify the external LA66 through a controlled device-identity comparison. Record

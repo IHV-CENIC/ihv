@@ -2,6 +2,10 @@
 
 ## 2026-10-20
 
+- Record controlled LA66 USB comparisons in the [GPS guide](sensors/dragino-gateway/GPS.md).
+  External unplug and reconnect leave the gateway inventory unchanged. The same adapter
+  enumerates on the Mac. Keep gateway-port diagnosis and radio qualification open.
+
 - Confirm DLOS8N GPS position reporting with simulated location off. Correct the earlier
   CP2102-to-LA66 attribution and preserve the working GPS input. Record the evidence and
   remaining external-adapter identification in the [GPS guide](sensors/dragino-gateway/GPS.md).

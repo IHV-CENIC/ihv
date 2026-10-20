@@ -53,9 +53,12 @@ in a fresh checkout.
   - [ ] Select a repeater architecture that fits the unchanged Kona and existing sensor
         firmware. DLOS8N-only operation and processing outside Kona remain unverified design
         options.
+  - [ ] Resolve external LA66 USB detection. It enumerates on the Mac, but gateway unplug and
+        reconnect checks show no inventory change. The reported label suffix matches the
+        gateway hostname. Test its USB port while preserving GPS. See the
+        [USB comparison](dragino-gateway/GPS.md#external-usb-comparison-on-2026-10-20).
   - [ ] Arrange a separate test gateway or DLOS8N maintenance window after selecting that
-        architecture. Positively identify the LA66 port while preserving the working GPS, then
-        qualify radio behavior and recovery. See the [GPS correction](dragino-gateway/GPS.md).
+        architecture. Qualify radio behavior and recovery after identifying the LA66 port.
 
 Use the [firmware procedure](FIRMWARE.md), [fleet guide](CHIRPSTACK.md#live-fleet), and
 [component development records](DRAGINO_DEVELOPMENT.md) for the supported scope and remaining
