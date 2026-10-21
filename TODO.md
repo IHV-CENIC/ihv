@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Split readback regression tests by guarded behavior. Keep stream, checkpoint, worker, and
+      transport assertions intact. Share only common fakes. Preserve standalone delivery and
+      all recovery safeguards. See the
+      [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
+
 - [/] Qualify paired runtime and delivery-archive updates for the fourteen CronJob consumers
   with missing archive settings. Compare the Prometheus bridge runtime separately. Audit the
   installed external cluster monitor and local archive watchdog. Preserve notification

@@ -2,6 +2,10 @@
 
 ## 2026-10-21
 
+- Split readback regressions into guard, stream-read, checkpoint, and worker suites. Share
+  common version rows and the store fake; keep single-suite helpers local. Preserve all 75
+  cases and assertions, with unchanged standalone runtime and recovery rules.
+
 - Give shared kubectl Batch adaptation its own owner. ODM retry and diagnostic commands now
   import it directly. Preserve captured Job arguments, JSON decoding, and error status; move
   adapter tests with their implementation and check both operator entrypoints.

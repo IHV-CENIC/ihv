@@ -55,6 +55,12 @@ Sensor export tests follow query, file-format, and publication owners in
 runtime payload. `test_split_test_module.py` executes generated modules to protect import
 aliases and dotted import bindings.
 
+Readback tests separate guarded selection and delivery, exact-version reads, retained
+checkpoints, and worker publication in the `test_report_readback_*` family. Shared version rows
+and the immutable store fake live in `report_readback_test_support.py`. Range responses and
+checkpoint setup stay with their only test owner. Runtime delivery and recovery rules remain
+with the standalone readback source.
+
 Direct-ODM Job tests follow their source owners. The processor suite,
 `test_map_ingestion_direct_odm_batch_jobs.py`, checks resources, recovery dispatch, GDAL setup,
 and quality options. The transfer suite, `test_map_ingestion_direct_odm_transfer_jobs.py`,
