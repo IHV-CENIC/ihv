@@ -47,6 +47,12 @@ guides cover [Map PostGIS](map-postgis-regional-replication.md),
 [regional S3 artifact record](regional-s3-artifacts.md) tracks the tenant-owned Central and
 East buckets, approval archive readback, and enabled log-copy schedules.
 
+## Closed legacy recovery
+
+The legacy Map and Pacific recovery effort is closed with retained verification exceptions. The
+[retention guidance](recovery/legacy-retention.md) preserves original data and guards. It
+records the accepted uncertainty and requirements for any later recovery or retirement task.
+
 ## S3 write guarantees
 
 The [S3 write contract guide](s3-write-contracts.md) identifies each maintained writer, its

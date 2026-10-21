@@ -6,6 +6,12 @@
   External unplug and reconnect leave the gateway inventory unchanged. The same adapter
   enumerates on the Mac. Keep gateway-port diagnosis and radio qualification open.
 
+- Close legacy Map and Pacific recovery per the October 20 user request. Accept incomplete
+  verification and preserve originals and existing guards. Remove deferred follow-ups. Record
+  retained uncertainty and future-change restrictions in the
+  [storage retention guidance](storage/recovery/legacy-retention.md). No runtime or data
+  changes.
+
 - Confirm DLOS8N GPS position reporting with simulated location off. Correct the earlier
   CP2102-to-LA66 attribution and preserve the working GPS input. Record the evidence and
   remaining external-adapter identification in the [GPS guide](sensors/dragino-gateway/GPS.md).
