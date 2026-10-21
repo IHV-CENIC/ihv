@@ -2,6 +2,10 @@
 
 ## 2026-10-21
 
+- Split CVAT cloud-copy tests by redirects, private publication, and uncertain writes. Preserve
+  all 77 cases, exact-version checks, private receipts, and retry bounds. Keep anonymous denial
+  active in every suite and leave runtime behavior unchanged.
+
 - Split sorted-ODM pipeline tests into planning, product, and physical-source suites. Share the
   fresh metadata fixture and keep grouped-source setup local. Preserve test bodies, parameter
   cases, registration safeguards, and source-identity checks.

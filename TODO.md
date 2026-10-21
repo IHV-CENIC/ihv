@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Split CVAT cloud-copy tests by transport and publication contract. Preserve exact
+      versions, private receipts, uncertain-write bounds, and every anonymous-access fixture.
+      Keep local fakes explicit and runtime bytes unchanged. See the
+      [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
+
 - [x] Split readback regression tests by guarded behavior. Keep stream, checkpoint, worker, and
       transport assertions intact. Share only common fakes. Preserve standalone delivery and
       all recovery safeguards. See the

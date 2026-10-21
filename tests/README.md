@@ -65,6 +65,12 @@ Sorted-ODM pipeline coverage follows planning, product registration, and physica
 identity in the `test_map_ingestion_sorted_odm_*` family. The shared metadata builder returns a
 fresh report. Grouped-source builders stay with the source suite.
 
+CVAT cloud-copy tests separate redirect handling, private publication, and uncertain-write
+reconciliation in the `test_cvat_cloud_copy_*` family. Every suite explicitly imports the
+shared `anonymous_denied` fixture so its autouse behavior applies. Bundle setup and uncertain
+store behavior stay with their only consuming suite. Shared store fixtures live in
+`cvat_cloud_copy_test_support.py`.
+
 Direct-ODM Job tests follow their source owners. The processor suite,
 `test_map_ingestion_direct_odm_batch_jobs.py`, checks resources, recovery dispatch, GDAL setup,
 and quality options. The transfer suite, `test_map_ingestion_direct_odm_transfer_jobs.py`,
