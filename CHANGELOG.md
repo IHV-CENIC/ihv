@@ -2,6 +2,9 @@
 
 ## 2026-10-21
 
+- Split JupyterHub profile tests into configuration, image, and notebook workflow suites. Share
+  YAML loading and pinned image fixtures. Preserve all assertions and deployed assets.
+
 - Split CVAT cloud-copy tests by redirects, private publication, and uncertain writes. Preserve
   all 77 cases, exact-version checks, private receipts, and retry bounds. Keep anonymous denial
   active in every suite and leave runtime behavior unchanged.

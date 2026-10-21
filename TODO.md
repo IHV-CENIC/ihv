@@ -27,6 +27,13 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Split JupyterHub profile tests by configuration, notebook workflow, and image contract.
+      Preserve pinned images, read-only storage, placement, and executable notebook assertions.
+      See the [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
+
+  Retain explicit notebook reads after Standards review. File paths and cell selection vary.
+  Revisit a shared loader if repeated schema handling adds behavior beyond one read.
+
 - [x] Split CVAT cloud-copy tests by transport and publication contract. Preserve exact
       versions, private receipts, uncertain-write bounds, and every anonymous-access fixture.
       Keep local fakes explicit and runtime bytes unchanged. See the

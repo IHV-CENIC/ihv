@@ -83,6 +83,11 @@ records in a local factory. Each call returns a fresh list and member dictionari
 shell doubles, local files, and collision, retry, and source-retention assertions stay in their
 test cases.
 
+JupyterHub profile tests follow configuration, image, and notebook workflow contracts in the
+`test_jupyterhub_profile_*` family. Shared YAML loading and pinned images live in
+`jupyterhub_profile_test_support.py`. Storage merging and Dockerfile normalization stay with
+their only suite.
+
 ## Current Coverage
 
 This table indexes the principal suites. It is not a complete file listing, because a split
