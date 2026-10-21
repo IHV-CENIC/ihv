@@ -62,9 +62,11 @@ in a fresh checkout.
   - [x] Record vendor artifacts, local recovery/candidate bundles and serial ownership.
   - [x] Locate Kona SSH and capture readable software and receiver configuration without
         changes.
-  - [ ] Select a repeater architecture that fits the unchanged Kona and existing sensor
-        firmware. DLOS8N-only operation and processing outside Kona remain unverified design
-        options.
+  - [ ] Implement transparent uplink forwarding with the original LoRaWAN frame bytes and
+        unchanged Kona. Verify a raw LA66 transmit path without extra relay or P2P group bytes.
+        Downlinks, OTAA completion and acknowledgments are deferred. Use an already joined
+        sensor with unconfirmed uplinks for initial acceptance. See the
+        [transmit plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/transparent-uplink.md).
   - [ ] Resolve external LA66 USB detection. It enumerates on the Mac, but gateway unplug and
         reconnect checks show no inventory change. The reported label suffix matches the
         gateway hostname. Test its USB port while preserving GPS. See the

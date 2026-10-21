@@ -11,11 +11,19 @@ channel plan and forwarding path are outside the current deployment scope. No fu
 access is planned. Use existing local captures for offline work. Keep the DLOS8N's current
 gateway service running too. The repeater radio trial is on hold.
 
-The earlier paired Dragino trial assumed compatible receiver changes could be considered. That
-assumption no longer fits the user's Kona constraint. No supported, complete solution has been
-qualified for our unchanged Kona and existing sensors. A DLOS8N-only approach or processing
-outside Kona remains a design question, not an approved production change or a working
-implementation.
+The current goal is **transparent uplink forwarding only**. The DLOS8N receives a sensor's
+LoRaWAN frame and passes it to the LA66 for transmission without added bytes. Kona receives
+ordinary LoRaWAN traffic and keeps its current forwarding path. This is the selected goal, not
+a qualified implementation.
+
+Downlinks are deferred under the user's October 21 direction. OTAA completion, network
+acknowledgments and relayed downlinks are not acceptance gates for this phase. Use an already
+joined sensor with unconfirmed uplinks for the first bench test. Existing direct downlinks may
+continue, but this work does not depend on them.
+
+The vendor wrapped relay remains reference code. Its matching receiver processing is not a
+requirement imposed by transparent uplink forwarding. We still need a verified way for the LA66
+to transmit the original frame bytes.
 
 ## Prepared hardware and firmware
 
@@ -34,9 +42,10 @@ relay package.
 
 The
 [October 21 release search](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-repeater-release-search.md)
-found no better new public image or source branch. The closest retained option remains the USB
-forwarder candidate above. Its radio behavior and compatibility with unchanged Kona remain
-unverified. LBT images provide channel checks, not repeater support.
+found no better new public image or source branch. The retained USB forwarder candidate above
+supplies reference behavior, but its wrapper does not meet our transparent-uplink goal
+unchanged. Its source or transmit path needs adaptation. LBT images provide channel checks, not
+repeater support.
 
 A private DLOS8N archive preserves configuration, its managed startup script and selected
 current binaries. A separate local bundle contains the candidate files and manifest. Both
@@ -71,12 +80,33 @@ come from captured configuration. They do not prove actual reception or a qualif
 The present standard-channel mismatch prevents assuming that the DLOS8N defaults fit the
 existing Kona receiver.
 
-## Protocol and downlink requirements
+## Transparent uplink implementation gate
+
+The
+[forwarder plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/transparent-uplink.md)
+owns the transmit contract and offline acceptance work. Preserve the complete LoRaWAN frame,
+including MHDR, MAC fields, encrypted payload and MIC. Do not add the vendor's five-byte relay
+wrapper or an extra P2P group byte. Do not decrypt, re-encrypt or re-sign the sensor frame.
+
+Dragino's
+[P2P data format](https://wiki.dragino.com/docs/LoRaWAN-General-Configuration/instruction-for-la66-peer-to-peer-firmware/#33-data-format)
+describes a TX group byte before the supplied payload. Therefore removing the gateway wrapper
+alone does not prove a transparent radio transmission. Group value zero is documented as an
+accept-any receive group, not proof that transmission omits the group byte. Verify the actual
+v1.2.4 transmit behavior before selecting an implementation. The retained vendor P2P ZIP has
+binaries and a changelog, not a matching P2P source project.
+
+The next software task is to establish this exact-byte transmit path. Test command framing,
+byte identity, size limits, duplicate suppression and loop prevention before a live trial. Keep
+unsupported input rejection explicit. Never truncate a frame to fit a transmit buffer.
+
+## Vendor wrapped relay and deferred downlinks
 
 The public Dragino serial relay wraps each packet with one direction byte and four timestamp
-bytes. Its source assumes compatible border processing. Its public return path also uses a
-serial radio at the border. These observations do not establish equivalent behavior in the
-candidate binary or compatibility with Kona's current forwarding chain.
+bytes. That is a different transport from the current transparent-uplink goal. Its source
+assumes compatible border processing. Its public return path also uses a serial radio at the
+border. These observations do not establish equivalent behavior in the candidate binary or
+compatibility with Kona's current forwarding chain.
 
 The
 [forwarder configuration reference](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/la66-usb-relay-configuration.md)
@@ -89,20 +119,23 @@ downlinks do not by themselves remove the wrapped-uplink processing requirement.
 limited raw repeater example uses fixed radio settings and supports uplinks only. See the
 [alternatives analysis](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-20-usb-relay-artifacts.md#alternatives-with-an-unchanged-upstream-gateway).
 
-## Before a future radio trial
+## Before a future uplink trial
 
-1. Select an architecture that preserves Kona unchanged. Establish receiver and server
-   compatibility using offline analysis first.
-2. Use another test gateway or obtain a DLOS8N maintenance window. Resolve concentrator
-   ownership during that window. Positively identify the LA66 port while preserving GPS.
-3. Preserve fresh gateway and adapter state before any authorized candidate launch. Use the
-   pinned companion libraries and a separate trial configuration.
-4. Test one sensor through a compatible receiver. Distinguish relay reception from direct
-   reception. Verify joins, uplinks, acknowledgments, downlinks and recovery separately.
+1. Establish the exact-byte transmit path above. Use captured or synthetic LoRaWAN frames for
+   offline checks. Do not assume the unmodified vendor binary supplies it.
+2. Resolve external USB detection and identify the LA66 while preserving GPS. Use another test
+   gateway or obtain a DLOS8N maintenance window before taking concentrator ownership.
+3. Preserve fresh gateway and adapter state. Prepare the selected implementation, separate
+   trial configuration and rollback. Keep system binaries and normal boot behavior intact.
+4. Use one already joined bench sensor with unconfirmed uplinks. Match supported radio
+   settings. Prove relay reception separately from direct reception and compare exact frame
+   bytes at the receiver. Verify ChirpStack receipt, duplicate handling, reconnects and
+   rollback.
 
-These are prerequisites, not instructions to start a trial now. The full
-[bench acceptance plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/la66-repeater.md#bench-acceptance)
-also covers payload boundaries, timing, duplicate handling, reconnects and restarts. The
+These are prerequisites, not instructions to start a trial now. The broader vendor
+[bench acceptance reference](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/la66-repeater.md#bench-acceptance)
+contains future bidirectional checks. Its join, acknowledgment and downlink requirements are
+deferred for this uplink phase. The
 [forwarder tracker](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/TODO.md)
 retains imported source frame-handling and HEX encoder defects.
 

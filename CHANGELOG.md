@@ -2,6 +2,10 @@
 
 ## 2026-10-21
 
+- Scope the [DLOS8N repeater](sensors/dragino-gateway/REPEATER.md) to transparent uplinks with
+  unchanged Kona. Defer downlinks, joins and acknowledgment qualification. Record the LA66
+  transmit-framing gate and use an already joined bench sensor with unconfirmed uplinks.
+
 - Recheck Dragino releases and source branches for the
   [DLOS8N repeater](sensors/dragino-gateway/REPEATER.md). No better new public candidate was
   identified. Keep the retained USB forwarder candidate, hardware detection and receiver
