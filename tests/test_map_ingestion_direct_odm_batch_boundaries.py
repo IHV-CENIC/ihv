@@ -89,6 +89,8 @@ def test_direct_odm_batch_uses_the_shared_json_owner_without_writer_facades() ->
         "ingestion/direct_odm_batch_entry.py",
         "ingestion/direct_odm_batch_registration.py",
         "ingestion/direct_odm_batch_retries.py",
+        "ingestion/direct_odm_preflight_retries.py",
+        "ingestion/direct_odm_batch_diagnostics.py",
         "ingestion/direct_odm_batch_runner.py",
     ):
         source = Path(module_path).read_text(encoding="utf-8")

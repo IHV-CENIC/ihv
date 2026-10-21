@@ -119,6 +119,8 @@ def test_whole_second_utc_rendering_has_one_shared_owner() -> None:
         "k8s/k8s_failure_alert_audit.py",
         "k8s/send_k8s_failure_alert.py",
         "ingestion/direct_odm_batch_retries.py",
+        "ingestion/direct_odm_preflight_retries.py",
+        "ingestion/direct_odm_batch_diagnostics.py",
         "ingestion/dataset_contracts.py",
         "ingestion/note_contracts.py",
         "ingestion/local_catalog_dataset_writes.py",

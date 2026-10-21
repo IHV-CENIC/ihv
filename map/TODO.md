@@ -2,6 +2,13 @@
 
 <!-- working-on: Validate the quality-focused ODM policy on new RGB and multispectral work. -->
 
+## Code maintenance
+
+- [x] Separate direct-ODM preflight, processor retry, and diagnostic owners. Share manifest and
+      retry policy without forwarding exports. Preserve reachable legacy manifests, Job
+      identities, audit order, and approval mutations. Validate direct callers and command
+      entrypoints. See the [local record](../tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
+
 ## MVP Checklist
 
 - Upload and register I360 row-video captures.

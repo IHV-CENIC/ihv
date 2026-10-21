@@ -2,6 +2,10 @@
 
 ## 2026-10-21
 
+- Separate direct-ODM preflight, processor retry, and diagnostic actions. Use one owner for
+  manifest selection and retry policy. Preserve legacy entries, Job identity, audit ordering,
+  and approval mutations. Point commands and tests at each direct action owner.
+
 - Separate InfluxDB rehearsal HTTP, native process, and row-parity owners from workflow
   ordering and evidence handoff. Preserve backup guards and command semantics. Verify both
   entrypoints from an isolated copy of the complete runtime payload.

@@ -49,6 +49,12 @@ again and checks their bytes against that cache. After a node eviction, use a ne
 `--exclude-node HOSTNAME` with `--preflight-only` to keep the replacement metadata Job off that
 node. The audit records the exclusion.
 
+`direct_odm_preflight_retries` owns preflight submissions that preserve approval bytes.
+`direct_odm_batch_retries` owns processor submission and approval mutation.
+`direct_odm_batch_diagnostics` owns isolated diagnostic submission with unchanged approval
+bytes. All three use `direct_odm_retry_policy` for exact manifest selection, failed-stage
+identity, retry history, and label formatting.
+
 ## Sensor schema deployment
 
 The sensor API and Influx backfill check existing columns without schema changes. Their checks

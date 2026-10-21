@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from direct_odm_batch_runner_test_support import BatchApiDouble
-from ingestion.direct_odm_batch_retries import diagnose_failed_local_odm_entry
+from ingestion.direct_odm_batch_diagnostics import diagnose_failed_local_odm_entry
 from ingestion.direct_odm_metadata_job import odm_retry_metadata_job_name
 
 

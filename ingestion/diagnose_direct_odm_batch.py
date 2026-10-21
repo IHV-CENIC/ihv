@@ -7,7 +7,7 @@ import argparse
 import json
 from collections.abc import Sequence
 
-from ingestion.direct_odm_batch_retries import diagnose_failed_local_odm_entry
+from ingestion.direct_odm_batch_diagnostics import diagnose_failed_local_odm_entry
 from ingestion.retry_direct_odm_batch import _KubectlBatchApi
 
 

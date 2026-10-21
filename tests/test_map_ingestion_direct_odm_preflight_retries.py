@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-import ingestion.direct_odm_batch_retries as direct_odm_batch_retries
+import ingestion.direct_odm_preflight_retries as direct_odm_preflight_retries
 from direct_odm_batch_runner_test_support import BatchApiDouble
 from ingestion.direct_odm_metadata_job import odm_retry_metadata_job_name
 
@@ -35,7 +35,7 @@ def test_failed_ceph_entry_can_request_orientation_preflight_without_processor(
     api = BatchApiDouble()
     api.states[("ihv-cenic", "map-odm-legacy-rgb")] = "failed"
 
-    result = direct_odm_batch_retries.preflight_failed_direct_odm_entry(
+    result = direct_odm_preflight_retries.preflight_failed_direct_odm_entry(
         approval_manifest_path=manifest_path,
         report_root=tmp_path,
         dataset_id=dataset_id,
@@ -84,7 +84,7 @@ def test_preflight_rejects_an_active_processor(tmp_path: Path) -> None:
     api.states[("ihv-cenic", "map-odm-legacy-rgb")] = "running"
 
     with pytest.raises(ValueError, match="requires a terminal direct ODM Job"):
-        direct_odm_batch_retries.preflight_failed_direct_odm_entry(
+        direct_odm_preflight_retries.preflight_failed_direct_odm_entry(
             approval_manifest_path=manifest_path,
             report_root=tmp_path,
             dataset_id="legacy-rgb",
@@ -125,7 +125,7 @@ def test_node_local_preflight_downloads_sources_and_keeps_token_evidence(
     api = BatchApiDouble()
     api.states[("ihv-cenic", "map-local-odm-failed")] = "failed"
 
-    result = direct_odm_batch_retries.preflight_failed_direct_odm_entry(
+    result = direct_odm_preflight_retries.preflight_failed_direct_odm_entry(
         approval_manifest_path=manifest_path,
         report_root=tmp_path,
         dataset_id=dataset_id,
@@ -192,7 +192,7 @@ def test_preflight_records_an_existing_versioned_job_without_manifest_write(
         ("ihv-cenic", odm_retry_metadata_job_name(dataset_id, "orientation-review-one"))
     ] = "succeeded"
 
-    result = direct_odm_batch_retries.preflight_failed_direct_odm_entry(
+    result = direct_odm_preflight_retries.preflight_failed_direct_odm_entry(
         approval_manifest_path=manifest_path,
         report_root=tmp_path,
         dataset_id=dataset_id,
@@ -239,9 +239,11 @@ def test_preflight_writes_audit_intent_before_submitting_job(
     def fail_audit(*_args: object, **_kwargs: object) -> None:
         raise OSError("audit path unavailable")
 
-    monkeypatch.setattr(direct_odm_batch_retries, "_write_json_object_atomically", fail_audit)
+    monkeypatch.setattr(
+        direct_odm_preflight_retries, "_write_json_object_atomically", fail_audit
+    )
     with pytest.raises(OSError, match="audit path unavailable"):
-        direct_odm_batch_retries.preflight_failed_direct_odm_entry(
+        direct_odm_preflight_retries.preflight_failed_direct_odm_entry(
             approval_manifest_path=manifest_path,
             report_root=tmp_path,
             dataset_id=dataset_id,
@@ -273,7 +275,7 @@ def test_preflight_rejects_a_token_used_by_an_earlier_processor(tmp_path: Path) 
     api = BatchApiDouble()
 
     with pytest.raises(ValueError, match="token was already used"):
-        direct_odm_batch_retries.preflight_failed_direct_odm_entry(
+        direct_odm_preflight_retries.preflight_failed_direct_odm_entry(
             approval_manifest_path=manifest_path,
             report_root=tmp_path,
             dataset_id="legacy-rgb",

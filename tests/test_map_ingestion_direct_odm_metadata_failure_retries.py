@@ -11,10 +11,8 @@ import pytest
 import ingestion.retry_direct_odm_batch as retry_cli
 from direct_odm_batch_runner_test_support import BatchApiDouble
 from ingestion.direct_odm_batch_job_support import direct_odm_retry_job_name
-from ingestion.direct_odm_batch_retries import (
-    preflight_failed_direct_odm_entry,
-    retry_failed_direct_odm_entry,
-)
+from ingestion.direct_odm_batch_retries import retry_failed_direct_odm_entry
+from ingestion.direct_odm_preflight_retries import preflight_failed_direct_odm_entry
 from ingestion.direct_odm_metadata_job import (
     ORIENTATION_PREFLIGHT_VERSION,
     odm_metadata_job_name,

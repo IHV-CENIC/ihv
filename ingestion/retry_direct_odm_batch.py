@@ -17,10 +17,8 @@ import json
 from collections.abc import Sequence
 from typing import Any
 
-from ingestion.direct_odm_batch_retries import (
-    preflight_failed_direct_odm_entry,
-    retry_failed_direct_odm_entry,
-)
+from ingestion.direct_odm_batch_retries import retry_failed_direct_odm_entry
+from ingestion.direct_odm_preflight_retries import preflight_failed_direct_odm_entry
 from k8s.kubectl_job_commands import run_kubectl_job_create, run_kubectl_job_get
 
 
