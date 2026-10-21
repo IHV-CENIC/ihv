@@ -4,6 +4,11 @@
 
 ## Code maintenance
 
+- [x] Split sorted-ODM regression tests by planning and registration concern. Preserve product,
+      physical-source identity, cached reuse, and coverage assertions. Share only the common
+      metadata fixture. See the
+      [local record](../tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
+
 - [x] Give shared kubectl Batch adaptation a direct owner. Remove diagnostic imports from the
       retry command. Preserve JSON decoding, Kubernetes-style error status, command arguments,
       and both operator entrypoints. See the

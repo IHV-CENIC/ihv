@@ -2,6 +2,10 @@
 
 ## 2026-10-21
 
+- Split sorted-ODM pipeline tests into planning, product, and physical-source suites. Share the
+  fresh metadata fixture and keep grouped-source setup local. Preserve test bodies, parameter
+  cases, registration safeguards, and source-identity checks.
+
 - Split readback regressions into guard, stream-read, checkpoint, and worker suites. Share
   common version rows and the store fake; keep single-suite helpers local. Preserve all 75
   cases and assertions, with unchanged standalone runtime and recovery rules.

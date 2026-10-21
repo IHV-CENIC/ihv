@@ -61,6 +61,10 @@ and the immutable store fake live in `report_readback_test_support.py`. Range re
 checkpoint setup stay with their only test owner. Runtime delivery and recovery rules remain
 with the standalone readback source.
 
+Sorted-ODM pipeline coverage follows planning, product registration, and physical-source
+identity in the `test_map_ingestion_sorted_odm_*` family. The shared metadata builder returns a
+fresh report. Grouped-source builders stay with the source suite.
+
 Direct-ODM Job tests follow their source owners. The processor suite,
 `test_map_ingestion_direct_odm_batch_jobs.py`, checks resources, recovery dispatch, GDAL setup,
 and quality options. The transfer suite, `test_map_ingestion_direct_odm_transfer_jobs.py`,
@@ -272,7 +276,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_map_ingestion_split_candidate_routes.py`            | split route eligibility and field precedence                   |
 | `test_map_ingestion_sorted_split_candidate_plan.py`       | direct media assignment and route-safety plans                 |
 | `test_map_ingestion_sorted_datasets.py`                   | sorted-media metadata and registration flows                   |
-| `test_map_ingestion_sorted_odm_pipeline.py`               | direct ODM plan and verified registration boundary             |
+| `test_map_ingestion_sorted_odm_*`                         | direct planning, products, physical sources, and RTK evidence  |
 | `test_map_ingestion_sorted_metadata_report.py`            | report assembly, extraction, CLI, and preview flows            |
 | `test_map_ingestion_sorted_metadata_report_owners.py`     | direct report owners and S3 text transport                     |
 | `test_map_ingestion_sorted_metadata_report_inventory.py`  | sorted S3 inventory filters and fan-out ownership              |
