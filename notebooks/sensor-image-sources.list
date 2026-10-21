@@ -1,5 +1,7 @@
 notebooks/start-sensor-notebook.sh
 sensors/influxdb/sensor_export.py
+sensors/influxdb/sensor_export_records.py
+sensors/influxdb/sensor_export_files.py
 sensors/influxdb/sensor_notebook.py
 sensors/influxdb/sensor_notebook_sources.py
 notebooks/sensor-notebooks/influx-sensor-export.ipynb

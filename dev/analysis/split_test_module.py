@@ -62,13 +62,16 @@ def plan(path: Path) -> None:
 
 
 def alias_index(tree: ast.Module) -> dict[str, tuple[str | None, str]]:
-    """Map each imported alias to its source module and original name."""
+    """Map bound names to source modules and import text, including explicit aliases."""
 
     index: dict[str, tuple[str | None, str]] = {}
     for node in tree.body:
         if isinstance(node, ast.Import):
             for alias in node.names:
-                index[alias.asname or alias.name.split(".")[0]] = (None, alias.name)
+                binding = (
+                    alias.name if alias.asname is None else f"{alias.name} as {alias.asname}"
+                )
+                index[alias.asname or alias.name.split(".")[0]] = (None, binding)
         elif isinstance(node, ast.ImportFrom) and node.module != "__future__":
             for alias in node.names:
                 index[alias.asname or alias.name] = (node.module, alias.name)
@@ -76,7 +79,7 @@ def alias_index(tree: ast.Module) -> dict[str, tuple[str | None, str]]:
 
 
 def render_imports(names: set[str], index: dict[str, tuple[str | None, str]]) -> str:
-    """Render sorted import blocks covering only the aliases a group references."""
+    """Render sorted import blocks that preserve each referenced alias."""
 
     grouped: dict[str, list[str]] = {}
     plain: list[str] = []

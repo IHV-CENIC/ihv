@@ -2,6 +2,10 @@
 
 ## 2026-10-21
 
+- Separate sensor export record decoding and file formats from query and publication lifetimes.
+  Share Excel formula-as-text safety, include both owners in the notebook image, and split
+  export tests by concern. Preserve import aliases in the test-module splitter.
+
 - Scope the [DLOS8N repeater](sensors/dragino-gateway/REPEATER.md) to transparent uplinks with
   unchanged Kona. Defer downlinks, joins and acknowledgment qualification. Record the LA66
   transmit-framing gate and use an already joined bench sensor with unconfirmed uplinks.

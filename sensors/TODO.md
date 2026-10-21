@@ -7,6 +7,12 @@ in a fresh checkout.
 
 ## Analysis maintenance
 
+- [x] Separate sensor export records and file writers from publication. Share Excel text
+      safety. Preserve notebook imports, native values, exclusive outputs, query retries,
+      progress, and publication order. Validate the isolated runtime payload and split tests by
+      their direct owners. See the
+      [local record](../tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
+
 - [x] Separate sensor notebook document rendering from workflow cell sections. Preserve exact
       generated notebook bytes and both generator entrypoints. See the
       [local record](../tmp/tasks/dev/simplify-docs-2026-10-21/README.md).

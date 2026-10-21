@@ -1,4 +1,9 @@
-"""Filter public sensor observations and export their canonical measurement values."""
+"""Select public sensor observations and publish complete exports after all batches succeed.
+
+``sensor_export_records`` owns native decoding and columns. ``sensor_export_files``
+owns frame writers and Excel text safety. This owner keeps public reads, timeout
+subdivision, output reservation, staging, progress, and atomic directory publication.
+"""
 
 from __future__ import annotations
 
@@ -14,7 +19,6 @@ from pathlib import Path
 import pandas as pd
 from influxdb_client import Dialect, InfluxDBClient
 from openpyxl import Workbook
-from openpyxl.cell import WriteOnlyCell
 
 from sensors.influxdb.sensor_notebook import (
     DEFAULT_BUCKET,
@@ -23,92 +27,11 @@ from sensors.influxdb.sensor_notebook import (
     PUBLIC_READ_TOKEN,
 )
 from common.time_helpers import parse_aware_rfc3339_utc
+from . import sensor_export_records as export_records
+from . import sensor_export_files as export_files
 
 
 CATALOG_PATH = Path(__file__).resolve().parents[1] / "device_block_map.json"
-EXCEL_MAX_OBSERVATIONS = 1_048_575
-METADATA_COLUMNS = ["slope", "latitude", "longitude", "label", "altitude_asl_m"]
-COLUMNS = [
-    "timestamp",
-    "device_name",
-    "sensor_type",
-    "block",
-    "measurement",
-    "value",
-    *METADATA_COLUMNS,
-    "value_type",
-    "source_tags_json",
-]
-
-_FLUX_COLUMNS = {
-    "",
-    "result",
-    "table",
-    "_start",
-    "_stop",
-    "_time",
-    "_value",
-    "_field",
-    "_measurement",
-}
-
-
-def _native_records(rows: Iterator[list[str]]) -> Iterator[dict[str, object]]:
-    """Read native annotations, tags, types, and timestamps without dropping precision."""
-    header: list[str] | None = None
-    datatypes: list[str] = []
-    defaults: list[str] = []
-    for row in rows:
-        if not row:
-            continue
-        if row[0] == "#datatype":
-            datatypes = row
-            defaults = []
-            header = None
-            continue
-        if row[0] == "#default":
-            defaults = row
-            continue
-        if row[0] == "#group":
-            continue
-        if row[0] == "" and "error" in row and "reference" in row:
-            raise ValueError("The sensor query returned an error table.")
-        if header is None:
-            if not {"_time", "_value", "_field", "_measurement", "device_name"}.issubset(row):
-                raise ValueError("The sensor query has no native record header.")
-            if not len(row) == len(datatypes) == len(defaults):
-                raise ValueError("The sensor query has incomplete native annotations.")
-            header = row
-            continue
-        if len(row) != len(header):
-            raise ValueError("The sensor query has an incomplete record.")
-        resolved = dict(
-            zip(header, [value or defaults[i] for i, value in enumerate(row)], strict=True)
-        )
-        if resolved["_field"] != "value":
-            raise ValueError("The sensor query returned an unexpected field.")
-        value_type = datatypes[header.index("_value")]
-        raw = resolved["_value"]
-        value: object = raw
-        if value_type == "double":
-            value = float(raw) if raw else None
-        elif value_type in {"long", "unsignedLong"}:
-            value = int(raw) if raw else None
-        elif value_type == "boolean":
-            if raw not in {"true", "false", ""}:
-                raise ValueError("The sensor query returned an invalid boolean.")
-            value = None if not raw else raw == "true"
-        elif value_type != "string":
-            raise ValueError(f"Unsupported sensor value type: {value_type}")
-        tags = {key: value for key, value in resolved.items() if key not in _FLUX_COLUMNS}
-        yield {
-            "timestamp": pd.Timestamp(resolved["_time"]),
-            "device_name": resolved["device_name"],
-            "measurement": resolved["_measurement"],
-            "value": value,
-            "value_type": value_type,
-            "source_tags_json": json.dumps(tags, sort_keys=True, separators=(",", ":")),
-        }
 
 
 @dataclass(frozen=True)
@@ -139,7 +62,7 @@ def sensor_catalog() -> pd.DataFrame:
                 if name.startswith("SE01-LS-")
                 else entry["application_name"],
                 "block": entry["block"],
-                **{column: entry.get(column) for column in METADATA_COLUMNS},
+                **{column: entry.get(column) for column in export_records.METADATA_COLUMNS},
             }
             for name, entry in entries.items()
             if name != "EM300-DI"
@@ -204,7 +127,7 @@ def _load_sensor_interval(filters: ExportFilters) -> pd.DataFrame:
         url=DEFAULT_URL, token=PUBLIC_READ_TOKEN, org=DEFAULT_ORG, timeout=120_000
     ) as client:
         records = list(
-            _native_records(
+            export_records.native_records(
                 client.query_api().query_csv(
                     query="\n".join(query),
                     dialect=Dialect(
@@ -215,90 +138,15 @@ def _load_sensor_interval(filters: ExportFilters) -> pd.DataFrame:
             )
         )
     if not records:
-        return pd.DataFrame(columns=COLUMNS)
+        return pd.DataFrame(columns=export_records.COLUMNS)
     frame = pd.DataFrame.from_records(records)
     # Mixed numeric series must not round integer values through float64.
     frame["value"] = pd.Series([record["value"] for record in records], dtype=object)
     frame["timestamp"] = pd.to_datetime(frame["timestamp"], utc=True)
     frame = frame.merge(catalog, on="device_name", how="inner", validate="many_to_one")
-    return frame[COLUMNS].sort_values(
+    return frame[export_records.COLUMNS].sort_values(
         ["timestamp", "device_name", "measurement"], ignore_index=True
     )
-
-
-def write_sensor_export(frame: pd.DataFrame, destination: Path) -> Path:
-    """Write CSV, JSON, or Excel with UTC text timestamps and no file replacement."""
-    suffix = destination.suffix.lower()
-    if suffix not in {".csv", ".json", ".xlsx"}:
-        raise ValueError("Export format must be CSV, JSON, or XLSX.")
-    if suffix == ".xlsx" and len(frame) > EXCEL_MAX_OBSERVATIONS:
-        raise ValueError(
-            "Excel row limit exceeded. Use write_sensor_exports to split workbooks."
-        )
-    output = frame[COLUMNS].copy()
-    output["timestamp"] = output["timestamp"].map(
-        lambda value: value.isoformat() if isinstance(value, datetime) else value
-    )
-    output = output.astype(object).where(pd.notna(output), None)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    with destination.open("xb") as stream:
-        if suffix == ".csv":
-            stream.write(output.to_csv(index=False).encode("utf-8"))
-        elif suffix == ".json":
-            stream.write(
-                json.dumps(
-                    output.to_dict("records"), ensure_ascii=False, allow_nan=False
-                ).encode("utf-8")
-            )
-        else:
-            workbook = Workbook(write_only=True)
-            sheet = workbook.create_sheet("sensor_data")
-            sheet.append(list(output.columns))
-            for row in output.itertuples(index=False, name=None):
-                cells = []
-                for value in row:
-                    cell = WriteOnlyCell(sheet, value=value)
-                    if cell.data_type == "f":
-                        cell.data_type = "s"
-                    cells.append(cell)
-                sheet.append(cells)
-            workbook.save(stream)
-            workbook.close()
-    return destination
-
-
-def write_sensor_exports(
-    frame: pd.DataFrame, output_dir: Path, formats: tuple[str, ...] = ("csv",)
-) -> list[Path]:
-    """Write selected formats, splitting Excel into bounded, numbered workbooks."""
-    if (
-        not formats
-        or isinstance(formats, str)
-        or any(extension not in {"csv", "json", "xlsx"} for extension in formats)
-    ):
-        raise ValueError('Choose formats such as ("csv",) or ("csv", "xlsx").')
-    if len(set(formats)) != len(formats):
-        raise ValueError("Choose each export format only once.")
-    planned: list[tuple[Path, int, int]] = []
-    for extension in formats:
-        if extension == "xlsx" and len(frame) > EXCEL_MAX_OBSERVATIONS:
-            for part, start in enumerate(range(0, len(frame), EXCEL_MAX_OBSERVATIONS), 1):
-                planned.append(
-                    (
-                        output_dir / f"sensor-data-part-{part:03d}.xlsx",
-                        start,
-                        start + EXCEL_MAX_OBSERVATIONS,
-                    )
-                )
-        else:
-            planned.append((output_dir / f"sensor-data.{extension}", 0, len(frame)))
-    for destination, _, _ in planned:
-        if destination.exists():
-            raise FileExistsError(destination)
-    return [
-        write_sensor_export(frame.iloc[start:stop], destination)
-        for destination, start, stop in planned
-    ]
 
 
 def iter_sensor_export(
@@ -342,7 +190,11 @@ def iter_sensor_export(
 def load_sensor_export(filters: ExportFilters) -> pd.DataFrame:
     """Load batched observations into memory; use export_sensor_selection for large files."""
     frames = [frame for frame in iter_sensor_export(filters) if not frame.empty]
-    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=COLUMNS)
+    return (
+        pd.concat(frames, ignore_index=True)
+        if frames
+        else pd.DataFrame(columns=export_records.COLUMNS)
+    )
 
 
 @dataclass(frozen=True)
@@ -439,9 +291,10 @@ def export_sensor_selection(
     # Reserve the output name before querying. On failure remove the empty reservation.
     output_dir.mkdir(parents=True, exist_ok=False)
     count = 0
-    preview = pd.DataFrame(columns=COLUMNS)
+    preview = pd.DataFrame(columns=export_records.COLUMNS)
 
     def report(phase: str) -> None:
+        """Send current coverage and row totals to the optional status callback."""
         if status:
             status(
                 SensorExportProgress(
@@ -455,6 +308,7 @@ def export_sensor_selection(
             )
 
     def interval_complete(left: datetime, right: datetime) -> None:
+        """Count covered time after a successful interval, including empty results."""
         nonlocal covered_seconds, completed_batches
         covered_seconds += (right - left).total_seconds()
         completed_batches = (
@@ -476,6 +330,7 @@ def export_sensor_selection(
             excel_paths: list[Path] = []
 
             def finish_excel() -> None:
+                """Save and close the active workbook before recording its staged path."""
                 nonlocal workbook
                 if workbook is not None:
                     path = stage / f"sensor-data-part-{len(excel_paths) + 1:03d}.xlsx"
@@ -485,10 +340,11 @@ def export_sensor_selection(
                     workbook = None
 
             def start_excel() -> None:
+                """Start a write-only workbook with the canonical header and zero rows."""
                 nonlocal workbook, sheet, excel_rows
                 workbook = Workbook(write_only=True)
                 sheet = workbook.create_sheet("sensor_data")
-                sheet.append(list(COLUMNS))
+                sheet.append(list(export_records.COLUMNS))
                 excel_rows = 0
 
             with ExitStack() as stack:
@@ -501,7 +357,7 @@ def export_sensor_selection(
                 )
                 csv_writer = csv.writer(csv_stream) if csv_stream else None
                 if csv_writer:
-                    csv_writer.writerow(COLUMNS)
+                    csv_writer.writerow(export_records.COLUMNS)
                 json_stream = (
                     stack.enter_context(
                         (stage / "sensor-data.json").open("w", encoding="utf-8")
@@ -527,7 +383,9 @@ def export_sensor_selection(
                                 if preview.empty
                                 else pd.concat([preview, sample], ignore_index=True)
                             )
-                        for values in frame[COLUMNS].itertuples(index=False, name=None):
+                        for values in frame[export_records.COLUMNS].itertuples(
+                            index=False, name=None
+                        ):
                             row = [
                                 value.isoformat()
                                 if isinstance(value, datetime)
@@ -542,23 +400,17 @@ def export_sensor_selection(
                                 if count:
                                     json_stream.write(",\n")
                                 json.dump(
-                                    dict(zip(COLUMNS, row, strict=True)),
+                                    dict(zip(export_records.COLUMNS, row, strict=True)),
                                     json_stream,
                                     ensure_ascii=False,
                                     allow_nan=False,
                                 )
                             if "xlsx" in formats:
-                                if excel_rows == EXCEL_MAX_OBSERVATIONS:
+                                if excel_rows == export_files.EXCEL_MAX_OBSERVATIONS:
                                     finish_excel()
                                     start_excel()
                                 assert sheet is not None
-                                cells = []
-                                for value in row:
-                                    cell = WriteOnlyCell(sheet, value=value)
-                                    if cell.data_type == "f":
-                                        cell.data_type = "s"
-                                    cells.append(cell)
-                                sheet.append(cells)
+                                export_files.append_excel_row(sheet, row)
                                 excel_rows += 1
                             count += 1
                         if progress:

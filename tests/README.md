@@ -49,6 +49,12 @@ cluster operations, then imports launcher stages from the extracted payload.
 rejection, retained earlier writes after a later failure, and both command entrypoints.
 Commands generate the suite from a disposable payload without reading sensors.
 
+Sensor export tests follow query, file-format, and publication owners in
+`test_sensor_export_queries.py`, `test_sensor_export_files.py`, and
+`test_sensor_export_publication.py`. The isolated notebook image test imports the complete
+runtime payload. `test_split_test_module.py` executes generated modules to protect import
+aliases and dotted import bindings.
+
 Direct-ODM Job tests follow their source owners. The processor suite,
 `test_map_ingestion_direct_odm_batch_jobs.py`, checks resources, recovery dispatch, GDAL setup,
 and quality options. The transfer suite, `test_map_ingestion_direct_odm_transfer_jobs.py`,
