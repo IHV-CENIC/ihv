@@ -121,7 +121,7 @@ spec:
           initContainers: []
           containers:
             - name: deadman
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:26f2f0237d943c493fc86ccb767129f8b7ee4d101876bd8c3ae283c5bf1d2467
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:c6dfe4dcbad21efc83d4cd380dff887813c2b70f4e97340b3b97b6b3383571f6
               imagePullPolicy: IfNotPresent
               workingDir: /opt/ihv-runtime
               command:
@@ -129,6 +129,13 @@ spec:
                 - -m
                 - sensors.chirpstack.chirpstack_archive_deadman
               env:
+                - name: FAILURE_ALERT_AUDIT_URL
+                  value: http://ihv-alert-audit.ihv-cenic.svc:8080/chirpstack-integration?event=alert_delivery
+                - name: FAILURE_ALERT_AUDIT_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: ihv-chirpstack-archive-deadman-token
+                      key: SENSOR_INGESTION_TOKEN
                 - name: PYTHONDONTWRITEBYTECODE
                   value: "1"
                 - name: DEADMAN_HEARTBEAT_STATUS_URL

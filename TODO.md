@@ -1,3 +1,5 @@
+<!-- working-on: Qualify paired runtime and delivery-archive updates for the fourteen CronJob consumers with missing archive settings. Compare the Prometheus bridge runtime separately. Audit the installed external cluster monitor and local archive watchdog. Preserve notification transitions, outboxes, workloads, and retained evidence. Use isolated failure/recovery controls with SMTP acceptance and archive readback. Do not count the sorter's wrapper-only init as a sender-runtime update. Qualify pinned diagnostic images before reuse. See the [consumer audit](tmp/tasks/k8s/failure-alert-consumer-audit-2026-10-18/README.md). -->
+
 # IHV - TODO Tasklist
 
 Keep reusable development tools in `dev/`. Keep task documents, logs, and historical data in
@@ -25,14 +27,22 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
-- [ ] Qualify paired runtime and delivery-archive updates for the fourteen CronJob consumers
-      with missing archive settings. Compare the Prometheus bridge runtime separately. Audit
-      the installed external cluster monitor and local archive watchdog. Preserve notification
-      transitions, outboxes, workloads, and retained evidence. Use isolated failure/recovery
-      controls with SMTP acceptance and archive readback. Do not count the sorter's
-      wrapper-only init as a sender-runtime update. Qualify pinned diagnostic images before
-      reuse. See the
-      [consumer audit](tmp/tasks/k8s/failure-alert-consumer-audit-2026-10-18/README.md).
+- [/] Qualify paired runtime and delivery-archive updates for the fourteen CronJob consumers
+  with missing archive settings. Compare the Prometheus bridge runtime separately. Audit the
+  installed external cluster monitor and local archive watchdog. Preserve notification
+  transitions, outboxes, workloads, and retained evidence. Use isolated failure/recovery
+  controls with SMTP acceptance and archive readback. Do not count the sorter's wrapper-only
+  init as a sender-runtime update. Qualify pinned diagnostic images before reuse. See the
+  [consumer audit](tmp/tasks/k8s/failure-alert-consumer-audit-2026-10-18/README.md).
+
+  - [x] Prepare paired manifests and the watchdog deployer configuration. Audit both Studio
+        installations and compare the Prometheus owner. Retain the baseline and guarded
+        server-dry-run patches in the
+        [qualification record](tmp/tasks/k8s/failure-alert-consumer-qualification-2026-10-20/README.md).
+  - [ ] Apply the reviewed patches after production-change approval. Preserve active Jobs,
+        schedules, notification switches, annotations and outboxes. Update only the watchdog
+        archive settings on Studio. Verify the next scheduled observations. Qualify external
+        SMTP acceptance and production archive readback through isolated controls.
 
 - [ ] Qualify direct-ODM recovery activation after the historical catalog reconciliation.
       Preserve the original 45-candidate approval and 142-file snapshot. Resolve the
@@ -44,6 +54,19 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
       ownership before any activation. Do not reactivate the historical approval or infer H4
       completion from its public object. See the
       [reconciliation record](tmp/tasks/storage/recovery/odm-catalog-reconciliation-2026-10-07.md).
+
+- [ ] Qualify the maintained sorter template with a matching application image. The installed
+      `e4ce7ced` image exposes `scripts.ihv_sorter`, while the maintained template calls
+      `ingestion.sorter`. Preserve the deployed child arguments during alert maintenance.
+      Publish and qualify a matching image before reinstalling the maintained template. See the
+      [import evidence](tmp/tasks/k8s/failure-alert-consumer-qualification-2026-10-20/README.md#sorter-application-hold).
+
+- [ ] Diagnose the local Docker failure-runtime control timeouts before using that path as a
+      release gate. Two 25-second controls stop at different wrapper stages. A separate-process
+      fixture also times out. Native cluster controls pass. Preserve the source-compilation
+      stack and exact failed controls. Do not change wrapper behavior or deadlines without a
+      repeatable cause. See the
+      [qualification record](tmp/tasks/k8s/failure-alert-consumer-qualification-2026-10-20/README.md#local-control-limits).
 
 ### Cleanup and Recovery
 

@@ -225,7 +225,7 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
    FIELD_CAPTURE_COMPONENT=failure-runtime TAG=<release-tag> bash k8s/build_runtime_image_in_k8s.sh
    ```
 
-2. Update all 20 workload definitions with the published image reference:
+2. Update all 23 shared runtime image references with the published image reference:
 
    ```bash
    python3 -m k8s.update_failure_runtime_image "$FAILURE_RUNTIME_IMAGE"
@@ -249,6 +249,27 @@ builds compile the Python files and check their imports. The ConfigMap generator
 available for development and tests; production deployment does not require it.
 
 ## Monitoring
+
+### Pair runtime and archive settings
+
+A sender runtime update needs both archive settings in the sender container. Reference
+`SENSOR_INGESTION_TOKEN` from `map-sensor-ingestion-runtime` in `ihv-cenic`. Use
+`ihv-chirpstack-archive-deadman-token` in `nrp-thingsboard`. Keep each notification switch,
+transition annotation and pending outbox unchanged during a runtime update.
+
+The sorter stages the complete alert package from the shared runtime. Its wrapper starts in
+`/scripts` with `PYTHONPATH=/scripts`, so alert imports select that package. The child command
+adds `/work/repo` for sorter application imports. Copying only the rclone wrapper does not
+update the sender package baked into the sorter image.
+
+The local archive watchdog uses its existing heartbeat credential for the public archive
+endpoint. Its deployer keeps routine SMTP notifications disabled. The external monitor has its
+own archive configuration. Audit installed code and settings before updating either host
+installation. Qualify the Prometheus owner separately from shell wrappers.
+
+Use isolated failure and recovery controls before a production rollout. Verify SMTP acceptance
+and archive readback for both transitions. Check accepted-outbox retry without another SMTP
+send. Local fixture results do not establish production SMTP or archive availability.
 
 ### Dashboard webhook alerts
 

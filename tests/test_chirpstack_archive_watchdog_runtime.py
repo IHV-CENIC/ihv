@@ -289,6 +289,65 @@ def test_launchagent_and_deployer_contract() -> None:
     ]
 
 
+def test_deployer_pairs_private_archive_settings_without_enabling_notifications(
+    tmp_path: Path,
+) -> None:
+    """Generate the real environment with the existing token and keep routine mail disabled."""
+    import base64
+    import shlex
+    import subprocess
+    import sys
+
+    deployer = (ROOT / "sensors/chirpstack/deploy_local_archive_watchdog.sh").read_text()
+    program = deployer.split("<<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
+    keys = (
+        "SMTP_HOST",
+        "SMTP_PORT",
+        "SMTP_SECURITY",
+        "SMTP_USERNAME",
+        "SMTP_PASSWORD",
+        "SMTP_FROM",
+        "ALERT_EMAIL_TO",
+    )
+    smtp = tmp_path / "smtp.json"
+    heartbeat = tmp_path / "heartbeat.json"
+    output = tmp_path / "watchdog.env"
+    smtp.write_text(
+        json.dumps({"data": {key: base64.b64encode(key.encode()).decode() for key in keys}})
+    )
+    heartbeat.write_text(
+        json.dumps(
+            {
+                "data": {
+                    "SENSOR_INGESTION_TOKEN": base64.b64encode(
+                        b"private-fixture-token"
+                    ).decode()
+                }
+            }
+        )
+    )
+    result = subprocess.run(
+        [sys.executable, "-", str(smtp), str(heartbeat), str(output), "2026-10-20T00:00:00Z"],
+        input=program,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout == result.stderr == ""
+    environment = dict(line.split("=", 1) for line in output.read_text().splitlines())
+    environment = {key: shlex.split(value)[0] for key, value in environment.items()}
+    assert (
+        environment["FAILURE_ALERT_AUDIT_TOKEN"]
+        == environment["IHV_ARCHIVE_HEARTBEAT_TOKEN"]
+        == "private-fixture-token"
+    )
+    assert environment["FAILURE_ALERT_AUDIT_URL"] == (
+        "https://map-ihv-cenic.nrp-nautilus.io/alert-delivery-audit?event=alert_delivery"
+    )
+    assert environment["FAILURE_ALERT_AUDIT_REQUIRED"] == "1"
+    assert environment["FAILURE_ALERT_NOTIFICATIONS_ENABLED"] == "0"
+
+
 def test_state_checks_have_one_direct_owner() -> None:
     """Keep state policy out of the host collector and deploy both focused owners."""
 

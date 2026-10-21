@@ -2,6 +2,12 @@
 
 ## 2026-10-20
 
+- Prepare paired archive settings and the qualified sender runtime for fourteen CronJobs.
+  Select the full staged sender for sorter alerts. Add archive settings to the watchdog
+  deployer while keeping routine notifications disabled. Keep production rollout and external
+  delivery qualification open. See the
+  [qualification record](tmp/tasks/k8s/failure-alert-consumer-qualification-2026-10-20/README.md).
+
 - Record controlled LA66 USB comparisons in the [GPS guide](sensors/dragino-gateway/GPS.md).
   External unplug and reconnect leave the gateway inventory unchanged. The same adapter
   enumerates on the Mac. Keep gateway-port diagnosis and radio qualification open.

@@ -6,6 +6,11 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
+QUALIFIED_IMAGE = (
+    "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
+    "c6dfe4dcbad21efc83d4cd380dff887813c2b70f4e97340b3b97b6b3383571f6"
+)
+
 
 def _pod_specs(value):
     if isinstance(value, dict):
@@ -166,3 +171,122 @@ def test_deadman_runs_from_one_image_without_copy_or_second_pull() -> None:
     ]
     assert {v["name"] for v in pod["volumes"]} == {"temporary"}
     assert container["volumeMounts"] == [{"name": "temporary", "mountPath": "/tmp"}]
+
+
+def test_audited_consumers_pair_the_sender_runtime_with_archive_settings() -> None:
+    """Keep all fourteen audited consumers able to archive a future enabled notification."""
+    from k8s.update_failure_runtime_image import DIRECTORIES
+
+    expected = {
+        "cephfs-webdav-restart",
+        "dagster-webdav-restart",
+        "ihv-cephfs-free-space-health",
+        "ihv-mcp-restart",
+        "__CRONJOB_NAME__",
+        "jhub-hub-restart",
+        "jhub-proxy-restart",
+        "map-dagster-restart",
+        "map-dagster-run-pod-health",
+        "map-postgis-restart",
+        "map-stac-api-restart",
+        "qdrant-restart",
+        "ihv-chirpstack-archive-backup-deadman",
+        "ihv-chirpstack-archive-deadman",
+    }
+    found = set()
+    for directory in DIRECTORIES:
+        for path in (ROOT / directory).glob("*.yaml"):
+            if path.name.endswith(".configmap.yaml"):
+                continue
+            for document in yaml.safe_load_all(path.read_text()):
+                if not isinstance(document, dict) or document.get("kind") != "CronJob":
+                    continue
+                name = document["metadata"]["name"]
+                if name not in expected:
+                    continue
+                assert name not in found, path
+                found.add(name)
+                pod = document["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+                for container in pod.get("initContainers", []) + pod["containers"]:
+                    if "ihv-failure-runtime@" in container["image"]:
+                        assert container["image"] == QUALIFIED_IMAGE, path
+                sender = pod["containers"][0]
+                env = {entry["name"]: entry for entry in sender["env"]}
+                assert env["FAILURE_ALERT_AUDIT_URL"]["value"] == (
+                    "http://ihv-alert-audit.ihv-cenic.svc:8080/"
+                    "chirpstack-integration?event=alert_delivery"
+                ), path
+                namespace = document["metadata"].get("namespace")
+                secret = (
+                    "ihv-chirpstack-archive-deadman-token"
+                    if namespace == "nrp-thingsboard"
+                    else "map-sensor-ingestion-runtime"
+                )
+                assert env["FAILURE_ALERT_AUDIT_TOKEN"]["valueFrom"] == {
+                    "secretKeyRef": {"name": secret, "key": "SENSOR_INGESTION_TOKEN"}
+                }, path
+    assert found == expected
+
+
+def test_sorter_selects_the_staged_sender_before_its_baked_package(tmp_path: Path) -> None:
+    """Select the staged sender without changing the child's application imports."""
+    import json
+    import os
+    import shutil
+    import subprocess
+    import sys
+
+    manifest = ROOT / "mcp/k8s/sort-unsorted-cronjob.yaml"
+    job = next(d for d in yaml.safe_load_all(manifest.read_text()) if d["kind"] == "CronJob")
+    container = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    assert container["workingDir"] == "/scripts"
+    scripts = tmp_path / container["workingDir"].lstrip("/")
+    scripts.mkdir()
+    for package in ("k8s", "common"):
+        shutil.copytree(
+            ROOT / package, scripts / package, ignore=shutil.ignore_patterns("__pycache__")
+        )
+    baked = tmp_path / "work/repo/k8s"
+    baked.mkdir(parents=True)
+    (baked / "__init__.py").write_text("")
+    (baked / "send_k8s_failure_alert.py").write_text(
+        "raise RuntimeError('stale baked sender')\n"
+    )
+    environment = {
+        **os.environ,
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONPATH": os.pathsep.join((str(scripts), str(baked.parent))),
+    }
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import json, k8s.send_k8s_failure_alert as sender; "
+            "print(json.dumps(sender.__file__))",
+        ],
+        cwd=scripts,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert Path(json.loads(result.stdout)) == scripts / "k8s/send_k8s_failure_alert.py"
+    stale = subprocess.run(
+        [sys.executable, "-c", "import k8s.send_k8s_failure_alert"],
+        cwd=baked.parent,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert stale.returncode != 0
+    assert "stale baked sender" in stale.stderr
+    patch = yaml.safe_load(
+        (ROOT / "ingestion/sorter/ihv-sort-unsorted-nightly.logging.patch.yaml").read_text()
+    )
+    patch_sender = patch["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    assert patch_sender["workingDir"] == container["workingDir"]
+    assert patch_sender["env"][:3] == container["env"][:3]
+    assert (
+        'export PYTHONPATH="/work/repo${PYTHONPATH:+:${PYTHONPATH}}"' in container["args"][0]
+    )

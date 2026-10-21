@@ -1,4 +1,4 @@
-"""Keep the sorter credential repair separate from its notification runtime."""
+"""Keep credentials out of the sorter init containers during runtime qualification."""
 
 from pathlib import Path
 
@@ -9,9 +9,21 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize("template", ["sort-unsorted-job.yaml", "sort-unsorted-cronjob.yaml"])
-def test_sorter_installs_only_the_repaired_credential_wrapper(template: str) -> None:
-    """Patch the upload wrapper without replacing shared notification helpers."""
+@pytest.mark.parametrize(
+    ("template", "sender_digest"),
+    [
+        (
+            "sort-unsorted-job.yaml",
+            "97e52aa3487d8d65736c04cfc3f5b16022abc8572f5f5652839d99d500ae3113",
+        ),
+        (
+            "sort-unsorted-cronjob.yaml",
+            "c6dfe4dcbad21efc83d4cd380dff887813c2b70f4e97340b3b97b6b3383571f6",
+        ),
+    ],
+)
+def test_sorter_keeps_wrapper_credentials_isolated(template: str, sender_digest: str) -> None:
+    """Preserve the wrapper repair while the scheduled sender receives paired updates."""
     document = yaml.safe_load((ROOT / "mcp/k8s" / template).read_text())
     job = document["spec"].get("jobTemplate", document)
     pod = job["spec"]["template"]["spec"]
@@ -20,9 +32,7 @@ def test_sorter_installs_only_the_repaired_credential_wrapper(template: str) -> 
         "install-runtime-scripts",
         "secure-rclone-failure-wrapper",
     ]
-    assert installers[0]["image"].endswith(
-        "@sha256:97e52aa3487d8d65736c04cfc3f5b16022abc8572f5f5652839d99d500ae3113"
-    )
+    assert installers[0]["image"].endswith("@sha256:" + sender_digest)
     repair = installers[1]
     assert repair["image"].endswith(
         "@sha256:c6dfe4dcbad21efc83d4cd380dff887813c2b70f4e97340b3b97b6b3383571f6"

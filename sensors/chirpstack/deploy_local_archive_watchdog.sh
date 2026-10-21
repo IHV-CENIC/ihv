@@ -91,6 +91,17 @@ values = {
 values.update(
     {
         "FAILURE_ALERT_NOTIFICATIONS_ENABLED": "0",
+        "FAILURE_ALERT_AUDIT_REQUIRED": "1",
+        "FAILURE_ALERT_AUDIT_URL": (
+            "https://map-ihv-cenic.nrp-nautilus.io/"
+            "alert-delivery-audit?event=alert_delivery"
+        ),
+        "FAILURE_ALERT_AUDIT_TOKEN": base64.b64decode(
+            heartbeat_data["SENSOR_INGESTION_TOKEN"], validate=True
+        ).decode("utf-8"),
+        "FAILURE_ALERT_AUDIT_TIMEOUT_SECONDS": "5",
+        "FAILURE_ALERT_AUDIT_ATTEMPTS": "2",
+        "FAILURE_ALERT_AUDIT_RETRY_DELAY_SECONDS": "1",
         "SMTP_TIMEOUT_SECONDS": "30",
         "IHV_ARCHIVE_QOS_CUTOFF": qos_cutoff,
         "IHV_ARCHIVE_RECEIPT_MAX_AGE_SECONDS": "180",
