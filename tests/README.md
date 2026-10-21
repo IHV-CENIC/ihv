@@ -98,6 +98,11 @@ Dagster Kubernetes coverage separates immutable images and Pod contracts in
 `test_map_ingestion_dagster_pod_contract.py`. Both names retain the Makefile discovery pattern
 and run only in the required isolated Dagster test route.
 
+`test_map_static_geojson_exporters.py` owns compact collection and writer contracts for
+boundary and sensor exports. `test_map_frontend_catalog.py` retains public catalog composition,
+assets, pagination, boundary labels, and sensor groups. The existing stylesheet reader remains
+shared.
+
 ## Current Coverage
 
 This table indexes the principal suites. It is not a complete file listing, because a split
@@ -257,7 +262,8 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_chirpstack_local_archive_cutover.py`                | database cutover, deploy, and rollout proofs                      |
 | `test_chirpstack_reconciliation_test_support.py`          | credential-free nested reconciliation-key assertions              |
 | `test_map_frontend_interactions.py`                       | app-state, UI-state policy/storage, catalog owners                |
-| `test_map_frontend_catalog.py`                            | raster, GeoJSON extent/write owners, reference layers             |
+| `test_map_frontend_catalog.py`                            | public raster catalog, reference layers, labels, and pagination   |
+| `test_map_static_geojson_exporters.py`                    | compact GeoJSON collection and persistence contracts              |
 | `test_map_ingestion_catalog_boundaries.py`                | catalog composition and persistence boundaries                    |
 | `test_map_ingestion_catalog_contracts.py`                 | dataset, note, and storage-prefix contracts                       |
 | `test_map_ingestion_catalog_store.py`                     | composed local persistence, STAC, and search                      |

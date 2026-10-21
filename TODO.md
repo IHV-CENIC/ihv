@@ -27,6 +27,10 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Separate static GeoJSON exporter tests from public map catalog tests. Preserve serialized
+      output, public assets, pagination, labels, and executable frontend assertions. See the
+      [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
+
 - [x] Split Dagster Kubernetes tests by immutable image and Pod contract. Preserve isolated
       discovery, dependency pins, worker storage, approval access, and placement safeguards.
       See the [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
