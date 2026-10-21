@@ -107,6 +107,11 @@ shared.
 entrypoints. `test_nightly_upload_payload.py` owns offline installation, wheel integrity,
 private state, and durable claim release. The wheel verifier stays local to the payload suite.
 
+CronJob monitoring tests separate static inventory and routing in
+`test_ihv_cronjob_monitoring_inventory.py` from executable promtool cases in
+`test_ihv_cronjob_monitoring_replay.py`. Both use the same complete rule loaders in
+`cronjob_monitoring_test_support.py`. Replay inputs stay beside their assertions.
+
 ## Current Coverage
 
 This table indexes the principal suites. It is not a complete file listing, because a split
@@ -443,7 +448,8 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_prometheus_alert_bridge_deployment.py`              | bridge manifest, staged harness assets, and audit query             |
 | `test_alert_delivery_audit_query.py`                      | audit sources, read-only SQL, deadlines, and JSON Lines             |
 | `test_chirpstack_archive_deadman.py`                      | external heartbeat, SMTP state, and least privilege                 |
-| `test_ihv_cronjob_monitoring.py`                          | CronJob, deadline, freshness, and CephFS rule coverage              |
+| `test_ihv_cronjob_monitoring_inventory.py`                | CronJob coverage, routing, runbooks, and checked-in rules           |
+| `test_ihv_cronjob_monitoring_replay.py`                   | executable suspension, failure, freshness, and recovery replays     |
 | `test_dagster_artifacts_east_copy.py`                     | East report race, version retention, and publication guards         |
 | `test_external_cluster_monitor.py`                        | Mac-side Prometheus and Alertmanager failure-domain checks          |
 | `test_script_environment.py`                              | raw, normalized, and exact environment parsing ownership            |

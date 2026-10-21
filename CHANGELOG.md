@@ -2,6 +2,9 @@
 
 ## 2026-10-21
 
+- Separate CronJob alert inventory tests from executable promtool replays. Share complete rule
+  loading and preserve coverage, routing, suspension, failure, and recovery controls.
+
 - Split pre-upload reconcile CLI and installed nightly payload tests. Preserve report-failure
   ordering, offline wheel checks, private atomic state, and durable claim release.
 

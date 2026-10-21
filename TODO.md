@@ -27,6 +27,16 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Review remaining simplify candidates after the test-owner sweep. Retain standalone
+      readback and YOLO payloads, the cache lifecycle, the notebook hash payload, the pinned
+      vendor decoder, and supported adapters. Revisit these with a needed owner or payload
+      change and isolated proof. See the
+      [candidate decisions](tmp/tasks/dev/simplify-docs-2026-10-21/evidence/exhaustion-audit.md).
+
+- [x] Split CronJob monitoring tests by static inventory and executable rule replay. Preserve
+      full rule loading, routing, coverage, suspension, failure, and recovery assertions. See
+      the [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
+
 - [x] Separate pre-upload reconcile CLI tests from installed nightly payload tests. Preserve
       required reports, offline dependency integrity, private state, and durable claim release.
       See the [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
