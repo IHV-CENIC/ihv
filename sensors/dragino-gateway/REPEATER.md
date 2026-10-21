@@ -88,17 +88,20 @@ owns the transmit contract and offline acceptance work. Preserve the complete Lo
 including MHDR, MAC fields, encrypted payload and MIC. Do not add the vendor's five-byte relay
 wrapper or an extra P2P group byte. Do not decrypt, re-encrypt or re-sign the sensor frame.
 
-Dragino's
-[P2P data format](https://wiki.dragino.com/docs/LoRaWAN-General-Configuration/instruction-for-la66-peer-to-peer-firmware/#33-data-format)
-describes a TX group byte before the supplied payload. Therefore removing the gateway wrapper
-alone does not prove a transparent radio transmission. Group value zero is documented as an
-accept-any receive group, not proof that transmission omits the group byte. Verify the actual
-v1.2.4 transmit behavior before selecting an implementation. The retained vendor P2P ZIP has
-binaries and a changelog, not a matching P2P source project.
+On 2026-10-21, stock LA66 P2P v1.2.4 passed a bounded transparent transmit check. With TX group
+zero, 32-byte and 59-byte fixtures arrived through the unchanged Kona path with identical
+PHYPayload bytes. Binary replay also confirms that group zero skips the prefix. Nonzero groups
+add a byte. See the
+[LA66 transmit record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66/-/blob/ihv-planning/docs/ihv/2026-10-21-transparent-transmit.md)
+for the image, independent radio receipts and restored configuration. No custom LA66 firmware
+was needed for this framing requirement.
 
-The next software task is to establish this exact-byte transmit path. Test command framing,
-byte identity, size limits, duplicate suppression and loop prevention before a live trial. Keep
-unsupported input rejection explicit. Never truncate a frame to fit a transmit buffer.
+The next software task is the gateway transparent path. Send each complete frame through
+`AT+SEND=0,<HEX>,0,0` with TX group zero. Omit the vendor wrapper and confirm settings and
+command replies. Test size limits, duplicate suppression and loop prevention before a live
+concentrator trial. Reject unsupported input instead of truncating it. The synthetic fixtures
+do not prove authenticated sensor acceptance, all payload lengths or DLOS8N relay operation.
+The retained vendor P2P ZIP still lacks a matching source project.
 
 ## Vendor wrapped relay and deferred downlinks
 

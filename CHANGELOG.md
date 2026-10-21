@@ -2,6 +2,10 @@
 
 ## 2026-10-21
 
+- Verify LA66 P2P group-zero transmission through the unchanged Kona receive path. Both radio
+  fixtures preserve complete frame bytes. Restore the adapter configuration and record the
+  remaining gateway work in the [repeater plan](sensors/dragino-gateway/REPEATER.md).
+
 - Separate CronJob alert inventory tests from executable promtool replays. Share complete rule
   loading and preserve coverage, routing, suspension, failure, and recovery controls.
 

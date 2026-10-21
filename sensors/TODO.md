@@ -68,15 +68,18 @@ in a fresh checkout.
   [gateway tracker](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/TODO.md).
   Use the [local repeater guide](dragino-gateway/REPEATER.md) for the deployment plan and
   [Kona guide](kona/README.md) for access and captured receiver settings. Keep Kona unchanged
-  and current DLOS8N gateway service running. The radio trial is on hold. The LA66 runs P2P
-  v1.2.4 with bootloader v1.4 preserved. A pinned vendor USB candidate exists.
+  and current DLOS8N gateway service running. The concentrator trial is on hold. The LA66 runs
+  P2P v1.2.4 with bootloader v1.4 preserved. A pinned vendor USB candidate exists.
   - [x] Record vendor artifacts, local recovery/candidate bundles and serial ownership.
   - [x] Locate Kona SSH and capture readable software and receiver configuration without
         changes.
+  - [x] Verify initial stock LA66 group-zero transmission. Binary replay and two independent
+        Kona radio receipts preserve complete frame bytes. See the
+        [transmit record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66/-/blob/ihv-planning/docs/ihv/2026-10-21-transparent-transmit.md).
   - [ ] Implement transparent uplink forwarding with the original LoRaWAN frame bytes and
-        unchanged Kona. Verify a raw LA66 transmit path without extra relay or P2P group bytes.
-        Downlinks, OTAA completion and acknowledgments are deferred. Use an already joined
-        sensor with unconfirmed uplinks for initial acceptance. See the
+        unchanged Kona. Use the verified group-zero path without extra relay or P2P group
+        bytes. Downlinks, OTAA completion and acknowledgments are deferred. Use an already
+        joined sensor with unconfirmed uplinks for initial acceptance. See the
         [transmit plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/transparent-uplink.md).
   - [ ] Resolve external LA66 USB detection. It enumerates on the Mac, but gateway unplug and
         reconnect checks show no inventory change. The reported label suffix matches the

@@ -38,6 +38,18 @@ Dragino's adapter manual describes a CP2101 bridge. Our unit enumerates as CP210
 observed descriptor without using this difference to infer a board revision.
 [Source: adapter manual](https://wiki.dragino.com/docs/LoRaWAN-End-Node/lora-modules-accessories/la66-usb-lorawan-adapter/).
 
+## Transparent uplink transmit check
+
+On 2026-10-21, stock P2P v1.2.4 with TX group zero sent complete 32-byte and 59-byte frames
+through the existing Kona receive path. Both raw gateway receipts matched byte for byte. The
+[transmit record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66/-/blob/ihv-planning/docs/ihv/2026-10-21-transparent-transmit.md)
+covers binary replay, radio settings and exact configuration restoration. The documented P2P
+group prefix is omitted by this binary when the TX group is zero.
+
+No custom LA66 firmware was needed for that framing check. The DLOS8N forwarding path, USB
+ownership, other lengths and an authenticated repeated sensor uplink still need qualification.
+Use the [repeater plan](../dragino-gateway/REPEATER.md) for deployment constraints.
+
 ## Hardware specifications
 
 These are vendor specifications for the LA66 USB adapter family, not measurements of our unit.
