@@ -2,6 +2,9 @@
 
 ## 2026-10-21
 
+- Separate Dagster image and Pod contract tests. Preserve isolated test discovery, dependency
+  pins, source payload checks, storage recovery, worker settings, and access rules.
+
 - Split ODM metadata tests into processor admission, source inventory, and multispectral family
   suites. Keep each fixture local and preserve every test case and runtime safeguard.
 

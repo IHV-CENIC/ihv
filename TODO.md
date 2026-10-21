@@ -27,6 +27,13 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Split Dagster Kubernetes tests by immutable image and Pod contract. Preserve isolated
+      discovery, dependency pins, worker storage, approval access, and placement safeguards.
+      See the [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
+
+  Retain direct asset reads and overlapping payload assertions after Standards review. They pin
+  distinct dependency and package contracts. Revisit shared loading if setup grows.
+
 - [x] Split direct ODM metadata tests by processor admission, source inventory, and spectral
       family. Preserve source hashes, orientation holds, RTK evidence, and legacy Job
       rejection. See the [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
