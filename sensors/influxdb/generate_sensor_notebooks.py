@@ -1,8 +1,9 @@
 """Regenerate the audited public InfluxDB sensor notebook suite.
 
 This command owns suite definitions, output names, and ordered file writes.
-``sensor_notebook_documents`` owns rendering. Module and filename invocation
-use the same generator, including rejection of unexpected notebook files.
+The exploration, export, and analysis owners render their own workflows.
+Module and filename invocation use the same generator, including rejection of
+unexpected notebook files.
 """
 
 from __future__ import annotations
@@ -13,10 +14,12 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or __package__:
     from . import sensor_notebook_documents as documents
-    from .sensor_csv_analysis_notebook import ANALYSIS_FILENAME
+    from .sensor_csv_analysis_notebook import ANALYSIS_FILENAME, render_analysis_notebook
+    from .sensor_export_notebook import EXPORT_FILENAME, render_export_notebook
 else:
     import sensor_notebook_documents as documents
-    from sensor_csv_analysis_notebook import ANALYSIS_FILENAME
+    from sensor_csv_analysis_notebook import ANALYSIS_FILENAME, render_analysis_notebook
+    from sensor_export_notebook import EXPORT_FILENAME, render_export_notebook
 
 
 NOTEBOOK_DIR = Path(__file__).resolve().parents[2] / "notebooks/sensor-notebooks"
@@ -126,7 +129,7 @@ def main() -> int:
     """
     NOTEBOOK_DIR.mkdir(parents=True, exist_ok=True)
     expected_names = {definition.filename for definition in DEFINITIONS} | {
-        documents.EXPORT_FILENAME,
+        EXPORT_FILENAME,
         ANALYSIS_FILENAME,
     }
     existing_names = {path.name for path in NOTEBOOK_DIR.glob("*.ipynb")}
@@ -139,11 +142,11 @@ def main() -> int:
         destination = NOTEBOOK_DIR / definition.filename
         document = documents.render_notebook(definition)
         destination.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8")
-    (NOTEBOOK_DIR / documents.EXPORT_FILENAME).write_text(
-        json.dumps(documents.render_export_notebook(), indent=1) + "\n", encoding="utf-8"
+    (NOTEBOOK_DIR / EXPORT_FILENAME).write_text(
+        json.dumps(render_export_notebook(), indent=1) + "\n", encoding="utf-8"
     )
     (NOTEBOOK_DIR / ANALYSIS_FILENAME).write_text(
-        json.dumps(documents.render_analysis_notebook(), indent=1) + "\n",
+        json.dumps(render_analysis_notebook(), indent=1) + "\n",
         encoding="utf-8",
     )
     return 0

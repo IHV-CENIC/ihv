@@ -7,6 +7,10 @@ in a fresh checkout.
 
 ## Analysis maintenance
 
+- [x] Separate sensor notebook document rendering from workflow cell sections. Preserve exact
+      generated notebook bytes and both generator entrypoints. See the
+      [local record](../tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
+
 - [x] Separate sensor CSV decoding from source selection and statistical analysis. Update cache
       callers, packaged sources, and helper hashes. Preserve saved notebook calls, decoded
       values, time bins, missing data, cache reuse, and chart output. Split tests by concern.

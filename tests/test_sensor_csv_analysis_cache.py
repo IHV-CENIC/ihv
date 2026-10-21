@@ -12,7 +12,7 @@ import pandas as pd
 import polars as pl
 import pytest
 
-from sensors.influxdb import sensor_notebook_documents as documents
+from sensors.influxdb import sensor_csv_analysis_notebook as documents
 from sensors.influxdb import sensor_csv_analysis as analysis
 from sensors.influxdb import sensor_csv_decoding as decoding
 from sensors.influxdb import sensor_csv_analysis_cache as cache_module

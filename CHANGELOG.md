@@ -7,6 +7,10 @@
   identified. Keep the retained USB forwarder candidate, hardware detection and receiver
   compatibility requirements separate.
 
+- Give sensor exploration, export, and analysis notebooks direct rendering owners. Split
+  template cells by workflow stage. Preserve all generated notebook bytes, stable cell IDs, and
+  both generator entrypoints.
+
 - Separate sensor CSV decoding from source selection and statistical analysis. Update cache
   callers, packaged sources, and helper hashes. Document decoding contracts and split cache
   tests into their own module. Preserve saved notebook calls, executable calculations, missing

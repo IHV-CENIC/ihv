@@ -70,11 +70,11 @@ decoding, exact-key checks, and quality flags. `sensors.influxdb.sensor_csv_anal
 owns disk receipts, resumable preparation, and the detached worker. A user runtime installed
 under `~/.ihv-analysis-runtime` takes priority over the image payload so saved notebook updates
 can run without a server restart. `sensors.influxdb.matric_response` owns the response framing
-and checksum parser. `sensor_csv_analysis_notebook` supplies the analysis cells to the shared
-document renderer. The suite generator also regenerates this notebook with clean execution
-state. This notebook is available in the checkout and Hub image. Hub startup seeds the analysis
-notebook only when it is absent, so saved analysis edits survive restarts. The export notebook
-still refreshes on every launch.
+and checksum parser. `sensor_csv_analysis_notebook` composes the analysis sections for the
+shared document renderer. The suite generator also regenerates this notebook with clean
+execution state. This notebook is available in the checkout and Hub image. Hub startup seeds
+the analysis notebook only when it is absent, so saved analysis edits survive restarts. The
+export notebook still refreshes on every launch.
 
 ## Explore public observations
 
@@ -137,6 +137,9 @@ Excel permits 1,048,575 observations plus the header. Use CSV or JSON for larger
 
 The shared notebook generator also regenerates this export notebook and clears its outputs.
 
-`sensors.influxdb.sensor_notebook_documents` owns document rendering, stable cell IDs, kernel
-metadata, and cleared execution state. The generator owns audited definitions, output
-filenames, ordered UTF-8 writes, and rejection of unexpected notebooks before any write.
+`sensors.influxdb.sensor_notebook_documents` owns exploration rendering, stable cell IDs,
+kernel metadata, and cleared execution state. `sensor_export_notebook` and
+`sensor_csv_analysis_notebook` compose their workflow sections and use that shared renderer.
+Setup, execution, comparisons, and reference examples have separate cell owners. The generator
+owns audited definitions, output filenames, ordered UTF-8 writes, and rejection of unexpected
+notebooks before any write.

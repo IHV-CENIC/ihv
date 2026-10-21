@@ -10,6 +10,8 @@ import pytest
 
 from sensors.influxdb import generate_sensor_notebooks as generator
 from sensors.influxdb import sensor_notebook_documents as documents
+from sensors.influxdb import sensor_export_notebook as exports
+from sensors.influxdb import sensor_csv_analysis_notebook as analysis
 
 
 @pytest.fixture
@@ -27,8 +29,8 @@ def test_generate_suite_preserves_serialized_documents(notebook_dir):
         definition.filename: documents.render_notebook(definition)
         for definition in generator.DEFINITIONS
     }
-    expected[documents.EXPORT_FILENAME] = documents.render_export_notebook()
-    expected[generator.ANALYSIS_FILENAME] = documents.render_analysis_notebook()
+    expected[exports.EXPORT_FILENAME] = exports.render_export_notebook()
+    expected[generator.ANALYSIS_FILENAME] = analysis.render_analysis_notebook()
     assert {path.name for path in notebook_dir.iterdir()} == set(expected)
     for filename, document in expected.items():
         assert (notebook_dir / filename).read_bytes() == (
@@ -78,6 +80,14 @@ def test_generator_command_uses_isolated_payload(tmp_path, entrypoint):
         "generate_sensor_notebooks.py",
         "sensor_notebook_documents.py",
         "sensor_csv_analysis_notebook.py",
+        "sensor_export_notebook.py",
+        "sensor_export_setup_cells.py",
+        "sensor_export_execution_cells.py",
+        "sensor_export_reference_cells.py",
+        "sensor_analysis_setup_cells.py",
+        "sensor_analysis_summary_cells.py",
+        "sensor_analysis_comparison_cells.py",
+        "sensor_analysis_reference_cells.py",
     ):
         (directory / name).write_bytes(Path("sensors/influxdb", name).read_bytes())
     command = (

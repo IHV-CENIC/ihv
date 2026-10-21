@@ -9,10 +9,9 @@ import pytest
 
 from sensors.influxdb import sensor_notebook, sensor_notebook_sources
 from sensors.influxdb.generate_sensor_notebooks import DEFINITIONS
+from sensors.influxdb.sensor_export_notebook import EXPORT_FILENAME, render_export_notebook
 from sensors.influxdb.sensor_notebook_documents import (
-    EXPORT_FILENAME,
     render_notebook,
-    render_export_notebook,
 )
 from sensors.influxdb.sensor_notebook import (
     PUBLIC_READ_TOKEN,
