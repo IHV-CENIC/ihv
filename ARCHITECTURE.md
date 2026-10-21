@@ -7,6 +7,13 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Sensor CSV analysis
+
+`sensors/influxdb/sensor_csv_analysis.py` owns source selection, aggregation, comparisons, and
+plots. Saved notebooks retain that calculation interface. `sensor_csv_decoding.py` owns row
+decoding, exact-key checks, and quality flags. The persistent cache calls the decoder directly.
+Notebook receipts hash both owners. The sensor image includes both modules.
+
 ## Review image publication
 
 The root `.gitlab-ci.yml` starts publication jobs after default-branch pushes. One GitLab

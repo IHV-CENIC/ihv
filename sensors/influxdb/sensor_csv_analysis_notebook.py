@@ -22,7 +22,8 @@ models.
 
 Install missing packages in this kernel: `%pip install pandas numpy matplotlib
 'polars>=2,<3'`.
-The shared helpers live in `sensors/influxdb/sensor_csv_analysis.py`.
+Source selection, statistics, and plots live in `sensors/influxdb/sensor_csv_analysis.py`.
+Row decoding and quality flags live in `sensors/influxdb/sensor_csv_decoding.py`.
 The matric response parser lives in `sensors/influxdb/matric_response.py`.
 Run in the Sensor Data JupyterHub profile or from an IHV checkout.
 No database access or private credentials are needed.
@@ -980,6 +981,7 @@ manifest = {
         name: analysis.sha256_file(repo_root / "sensors/influxdb" / name)
         for name in (
             "sensor_csv_analysis.py",
+            "sensor_csv_decoding.py",
             "matric_response.py",
             "sensor_notebook_sources.py",
         )

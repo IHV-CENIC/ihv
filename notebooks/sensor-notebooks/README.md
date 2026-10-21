@@ -64,16 +64,17 @@ The streaming scan and working files support the full export. Available disk spa
 native, selected, and decoded Parquet files. Only the first conversion of a source identity
 requires a full CSV scan; new filters read cached native Parquet.
 
-`sensors.influxdb.sensor_csv_analysis` owns reads, data checks, comparisons, and plots.
-`sensors.influxdb.sensor_csv_analysis_cache` owns disk receipts, resumable preparation, and the
-detached worker. A user runtime installed under `~/.ihv-analysis-runtime` takes priority over
-the image payload so saved notebook updates can run without a server restart.
-`sensors.influxdb.matric_response` owns the response framing and checksum parser.
-`sensor_csv_analysis_notebook` supplies the analysis cells to the shared document renderer. The
-suite generator also regenerates this notebook with clean execution state. This notebook is
-available in the checkout and Hub image. Hub startup seeds the analysis notebook only when it
-is absent, so saved analysis edits survive restarts. The export notebook still refreshes on
-every launch.
+`sensors.influxdb.sensor_csv_analysis` owns reads, aggregation, comparisons, and plots. Saved
+notebooks retain that calculation interface. `sensors.influxdb.sensor_csv_decoding` owns row
+decoding, exact-key checks, and quality flags. `sensors.influxdb.sensor_csv_analysis_cache`
+owns disk receipts, resumable preparation, and the detached worker. A user runtime installed
+under `~/.ihv-analysis-runtime` takes priority over the image payload so saved notebook updates
+can run without a server restart. `sensors.influxdb.matric_response` owns the response framing
+and checksum parser. `sensor_csv_analysis_notebook` supplies the analysis cells to the shared
+document renderer. The suite generator also regenerates this notebook with clean execution
+state. This notebook is available in the checkout and Hub image. Hub startup seeds the analysis
+notebook only when it is absent, so saved analysis edits survive restarts. The export notebook
+still refreshes on every launch.
 
 ## Explore public observations
 

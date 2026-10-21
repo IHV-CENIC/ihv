@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-10-21
+
+- Separate sensor CSV decoding from source selection and statistical analysis. Update cache
+  callers, packaged sources, and helper hashes. Document decoding contracts and split cache
+  tests into their own module. Preserve saved notebook calls, executable calculations, missing
+  data, and source files.
+
 ## 2026-10-20
 
 - Prepare paired archive settings and the qualified sender runtime for fourteen CronJobs.

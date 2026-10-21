@@ -11,6 +11,7 @@ import yaml
 
 
 def test_sensor_image_payload_imports_without_the_checkout(tmp_path):
+    """Import export, analysis, decoding, and cache owners from the packaged files."""
     for source in Path("notebooks/sensor-image-sources.list").read_text().splitlines():
         target = tmp_path / source
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -23,6 +24,8 @@ def test_sensor_image_payload_imports_without_the_checkout(tmp_path):
             "assert not sensor_catalog().empty; "
             "from sensors.influxdb import sensor_csv_analysis; "
             "assert sensor_csv_analysis.CsvSelection().bounds(); "
+            "from sensors.influxdb import sensor_csv_decoding; "
+            "assert sensor_csv_decoding.decode_observations; "
             "from sensors.influxdb.sensor_csv_analysis_cache import AnalysisCache; "
             "assert AnalysisCache.prepare",
         ],

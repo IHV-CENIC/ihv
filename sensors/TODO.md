@@ -5,6 +5,14 @@ contents and the [project tracker](../TODO.md) for cross-project work. Completed
 in the [changelog](../CHANGELOG.md). Evidence links under `../tmp/` are local and unavailable
 in a fresh checkout.
 
+## Analysis maintenance
+
+- [x] Separate sensor CSV decoding from source selection and statistical analysis. Update cache
+      callers, packaged sources, and helper hashes. Preserve saved notebook calls, decoded
+      values, time bins, missing data, cache reuse, and chart output. Split tests by concern.
+      Validate and review the slice before committing it. See the
+      [local record](../tmp/tasks/sensors/csv-statistics-owner-2026-10-21/README.md).
+
 ## Firmware and fleet recovery
 
 - [ ] Upgrade SDI-12-LS-US915-1, -2, and -3 from recorded firmware 1.2.0 to 1.3.2, the latest

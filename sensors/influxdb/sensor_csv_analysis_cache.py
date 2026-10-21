@@ -26,6 +26,7 @@ import pandas as pd
 import polars as pl
 
 from . import sensor_csv_analysis as analysis
+from . import sensor_csv_decoding as decoding
 
 PARTITION_BATCH_ROWS = 100_000
 
@@ -293,6 +294,7 @@ class AnalysisCache:
                 name: analysis.sha256_file(Path(analysis.__file__).with_name(name))
                 for name in (
                     "sensor_csv_analysis.py",
+                    "sensor_csv_decoding.py",
                     "matric_response.py",
                     "sensor_notebook_sources.py",
                 )
@@ -303,7 +305,7 @@ class AnalysisCache:
 
             def build(directory, paths=paths):
                 path = directory / "decoded.parquet"
-                analysis.decode_observations(
+                decoding.decode_observations(
                     pl.scan_parquet(paths, hive_partitioning=False)
                 ).sink_parquet(path, compression="zstd", engine="streaming")
                 return {"decoded": path}, {}
@@ -327,7 +329,22 @@ class AnalysisCache:
         return pl.scan_parquet(decoded, hive_partitioning=False), decoded
 
     def aggregate(self, observations, paths, selection, *, minimum_daily_hours=18):
-        """Reuse hourly/daily tables when data and aggregation settings match."""
+        """Reuse hourly and daily tables when data and aggregation settings match.
+
+        Args:
+            observations: Decoded rows produced by this cache.
+            paths: Decoded artifact paths whose metadata identifies the input version.
+            selection: Source selection used to construct the complete hourly grid.
+            minimum_daily_hours: Required observed hours per series and local day.
+
+        Returns:
+            Hourly values, daily values, daily observed hours, and series metadata.
+            Completed tables are read from disk. New tables receive a completion receipt.
+
+        Raises:
+            ValueError: If the analysis owner rejects the selection or daily hours.
+            RuntimeError: If the source CSV changes before a stage can be reused.
+        """
         names = ("hourly", "daily", "daily_hours", "metadata")
 
         def build(directory):
