@@ -8,8 +8,9 @@ component forks own firmware source, binary references and implementation follow
 
 Keep the [Kona gateway](../kona/README.md) unchanged. Its firmware, configuration, services,
 channel plan and forwarding path are outside the current deployment scope. No further Kona
-access is planned. Use existing local captures for offline work. Keep the DLOS8N's current
-gateway service running too. The repeater radio trial is on hold.
+access is planned. Use existing local captures for offline work. The DLOS8N is dedicated to
+repeating for this deployment. The owner permits gateway-service changes and reboots as needed.
+This supersedes the earlier instruction to preserve normal gateway operation.
 
 The current goal is **transparent uplink forwarding only**. The DLOS8N receives a sensor's
 LoRaWAN frame and passes it to the LA66 for transmission without added bytes. Kona receives
@@ -62,8 +63,9 @@ GPS path. Its CP2102 `10c4:ea60` bridge does not uniquely identify the LA66. The
 now appears at physical USB path `1-1.2`, currently `/dev/ttyUSB5`. The EC25 occupies `1-1.1`
 and `/dev/ttyUSB1` through `/dev/ttyUSB4` in this capture. GPIO1 output low powers the external
 socket on our unit. A verified system GPIO-switch section now applies that setting, with the
-boot service already enabled. Boot persistence is configured but has not been tested by a
-reboot. See the
+boot service already enabled. Boot persistence passed a live reboot on October 21. GPIO1
+returned to output low and the LA66, GPS and EC25 all enumerated on their expected USB paths.
+See the
 [USB control record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-usb-power-control.md#verified-result).
 
 A 9600-baud `AT+CFG` read from the LA66 returned `OK` and its expected P2P settings. This
@@ -105,12 +107,24 @@ add a byte. See the
 for the image, independent radio receipts and restored configuration. No custom LA66 firmware
 was needed for this framing requirement.
 
-The next software task is the gateway transparent path. Send each complete frame through
-`AT+SEND=0,<HEX>,0,0` with TX group zero. Omit the vendor wrapper and confirm settings and
-command replies. Test size limits, duplicate suppression and loop prevention before a live
-concentrator trial. Reject unsupported input instead of truncating it. The synthetic fixtures
-do not prove authenticated sensor acceptance, all payload lengths or DLOS8N relay operation.
-The retained vendor P2P ZIP still lacks a matching source project.
+A bounded gateway helper now exists under `tools/transparent-relay/` in the forwarder fork. It
+uses localhost Semtech UDP from the existing concentrator driver and limits traffic to one
+DevAddr. Native Lua, UDP dry and interruption checks pass. Synthetic 32-, 96- and 230-byte
+frames reach Kona unchanged. Live ATMOS repeating and helper boot installation remain open. See
+the
+[runtime checkpoint](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-repeater-runtime.md).
+
+The current software task is to qualify that gateway transparent path. Send each complete frame
+through `AT+SEND=0,<HEX>,0,0` with TX group zero. Omit the vendor wrapper and confirm settings
+and command replies. Test size limits, duplicate suppression and loop prevention before a live
+concentrator trial. Reject unsupported input instead of truncating it. The initial synthetic
+fixtures do not prove authenticated sensor acceptance, all payload lengths or DLOS8N relay
+operation. The selected ATMOS sensor is `SDI-12-LS-US915-3`, EUI ending `5EFB`. ChirpStack
+reports 96-byte unconfirmed frames and current DevAddr `0080BAF9`. The current DLOS8N uses
+US915 sub-band 2. ATMOS frames observed through Kona use sub-band 1. Match that receive plan
+before expecting the concentrator to feed the relay. The fixed SF7/BW125 helper accepts at most
+230 bytes, within the vendor limit. Qualify the 96-byte length on air before claiming ATMOS
+support. The retained vendor P2P ZIP still lacks a matching source project.
 
 ## Vendor wrapped relay and deferred downlinks
 
@@ -135,9 +149,9 @@ limited raw repeater example uses fixed radio settings and supports uplinks only
 
 1. Establish the exact-byte transmit path above. Use captured or synthetic LoRaWAN frames for
    offline checks. Do not assume the unmodified vendor binary supplies it.
-2. Use the verified external LA66 physical path while preserving GPS. Qualify USB reconnect and
-   the configured power setting at boot. Obtain a DLOS8N maintenance window before taking
-   concentrator ownership. The owner cannot power both gateways at once.
+2. Use the verified external LA66 physical path while preserving GPS. Qualify USB reconnect.
+   Boot power is verified. DLOS8N service changes and reboots are authorized. The owner cannot
+   power both gateways at once.
 3. Preserve fresh gateway and adapter state. Prepare the selected implementation, separate
    trial configuration and rollback. Keep system binaries and normal boot behavior intact.
 4. Use one already joined bench sensor with unconfirmed uplinks. Match supported radio
@@ -145,7 +159,8 @@ limited raw repeater example uses fixed radio settings and supports uplinks only
    bytes at the receiver. Verify ChirpStack receipt, duplicate handling, reconnects and
    rollback.
 
-These are prerequisites, not instructions to start a trial now. The broader vendor
+The current trial is authorized on the original DLOS8N. Verify saved state before each run. The
+broader vendor
 [bench acceptance reference](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/la66-repeater.md#bench-acceptance)
 contains future bidirectional checks. Its join, acknowledgment and downlink requirements are
 deferred for this uplink phase. The

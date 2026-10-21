@@ -68,8 +68,8 @@ in a fresh checkout.
   [gateway tracker](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/TODO.md).
   Use the [local repeater guide](dragino-gateway/REPEATER.md) for the deployment plan and
   [Kona guide](kona/README.md) for access and captured receiver settings. Keep Kona unchanged
-  and current DLOS8N gateway service running. The concentrator trial is on hold. The LA66 runs
-  P2P v1.2.4 with bootloader v1.4 preserved. A pinned vendor USB candidate exists.
+  and use DLOS8N as a dedicated repeater. Service changes and reboots are authorized. The LA66
+  runs P2P v1.2.4 with bootloader v1.4 preserved. A pinned vendor USB candidate exists.
   - [x] Record vendor artifacts, local recovery/candidate bundles and serial ownership.
   - [x] Locate Kona SSH and capture readable software and receiver configuration without
         changes.
@@ -86,11 +86,15 @@ in a fresh checkout.
         `1-1.2`/ttyUSB5 and answers read-only `AT+CFG` at 9600 baud. GPS remains separate. See
         the
         [control record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-usb-power-control.md#verified-result).
-  - [ ] Verify boot persistence, USB reconnect and sustained serial operation during a suitable
-        maintenance window. A configured boot service and one console read do not prove these
-        checks or qualify the repeater radio path.
-  - [ ] Arrange a separate test gateway or DLOS8N maintenance window after selecting that
-        architecture. Qualify radio behavior and recovery after identifying the LA66 port.
+  - [x] Verify GPIO1 boot persistence. A new boot ID, output-low GPIO1 and expected LA66, GPS
+        and EC25 enumeration pass after an authorized reboot.
+  - [/] Qualify the bounded localhost UDP relay helper with ATMOS traffic. Native parser, UDP
+    dry-run and interruption checks pass. Synthetic 32-, 96- and 230-byte frames reach Kona
+    unchanged, followed by exact LA66 restoration. Repeated Wi-Fi outages prevent the
+    receiver-route changes and live ATMOS test. See the
+    [runtime checkpoint](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-repeater-runtime.md).
+  - [ ] Qualify USB reconnect, sustained operation, authenticated ATMOS delivery and recovery.
+        Match the ATMOS sub-band before testing. Keep Kona unchanged.
 
 Use the [firmware procedure](FIRMWARE.md), [fleet guide](CHIRPSTACK.md#live-fleet), and
 [component development records](DRAGINO_DEVELOPMENT.md) for the supported scope and remaining
