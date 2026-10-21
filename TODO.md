@@ -27,6 +27,10 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Separate pre-upload reconcile CLI tests from installed nightly payload tests. Preserve
+      required reports, offline dependency integrity, private state, and durable claim release.
+      See the [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
+
 - [x] Separate static GeoJSON exporter tests from public map catalog tests. Preserve serialized
       output, public assets, pagination, labels, and executable frontend assertions. See the
       [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).

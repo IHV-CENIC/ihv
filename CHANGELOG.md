@@ -2,6 +2,9 @@
 
 ## 2026-10-21
 
+- Split pre-upload reconcile CLI and installed nightly payload tests. Preserve report-failure
+  ordering, offline wheel checks, private atomic state, and durable claim release.
+
 - Move static GeoJSON export tests into their own suite. Keep public map catalog and executable
   frontend checks together. Preserve all assertions, serialized bytes, and frontend source.
 
