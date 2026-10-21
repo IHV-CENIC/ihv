@@ -7,6 +7,11 @@ in a fresh checkout.
 
 ## Analysis maintenance
 
+- [x] Separate rehearsal HTTP and native process ownership. Preserve filename and package
+      entrypoints, backup guards, token responses, process deadlines, and workflow ordering.
+      Validate isolated command payloads and direct-owner tests. See the
+      [local record](../tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
+
 - [x] Separate sensor export records and file writers from publication. Share Excel text
       safety. Preserve notebook imports, native values, exclusive outputs, query retries,
       progress, and publication order. Validate the isolated runtime payload and split tests by

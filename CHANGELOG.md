@@ -2,6 +2,10 @@
 
 ## 2026-10-21
 
+- Separate InfluxDB rehearsal HTTP, native process, and row-parity owners from workflow
+  ordering and evidence handoff. Preserve backup guards and command semantics. Verify both
+  entrypoints from an isolated copy of the complete runtime payload.
+
 - Separate sensor export record decoding and file formats from query and publication lifetimes.
   Share Excel formula-as-text safety, include both owners in the notebook image, and split
   export tests by concern. Preserve import aliases in the test-module splitter.
