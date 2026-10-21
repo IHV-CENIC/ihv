@@ -8,7 +8,7 @@ import json
 from collections.abc import Sequence
 
 from ingestion.direct_odm_batch_diagnostics import diagnose_failed_local_odm_entry
-from ingestion.retry_direct_odm_batch import _KubectlBatchApi
+from k8s import kubectl_batch_api
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -37,7 +37,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         dataset_id=args.dataset_id,
         retry_token=args.retry_token,
         reason=args.reason,
-        batch_api=_KubectlBatchApi(),
+        batch_api=kubectl_batch_api.KubectlBatchApi(),
     )
     print(json.dumps(result, sort_keys=True))
     return 0

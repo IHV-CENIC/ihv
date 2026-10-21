@@ -2,64 +2,19 @@
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
 import subprocess
-from typing import Any
+import sys
+
 
 import pytest
 
 import ingestion.retry_direct_odm_batch as retry_direct_odm_batch
 
 
-def test_kubectl_adapter_reads_and_creates_jobs(monkeypatch) -> None:
-    """The operator tool must not require the optional Kubernetes Python package."""
-
-    calls: list[tuple[str, object]] = []
-
-    def fake_get(namespace: str, name: str) -> subprocess.CompletedProcess[str]:
-        calls.append(("get", (namespace, name)))
-        return subprocess.CompletedProcess([], 0, stdout='{"status": {}}', stderr="")
-
-    def fake_create(
-        namespace: str,
-        body: dict[str, Any],
-    ) -> subprocess.CompletedProcess[str]:
-        calls.append(("create", (namespace, body)))
-        return subprocess.CompletedProcess([], 0, stdout="", stderr="")
-
-    monkeypatch.setattr(retry_direct_odm_batch, "run_kubectl_job_get", fake_get)
-    monkeypatch.setattr(retry_direct_odm_batch, "run_kubectl_job_create", fake_create)
-    api = retry_direct_odm_batch._KubectlBatchApi()
-
-    assert api.read_namespaced_job(name="failed-job", namespace="ihv-cenic") == {"status": {}}
-    api.create_namespaced_job(namespace="ihv-cenic", body={"metadata": {"name": "retry"}})
-
-    assert calls == [
-        ("get", ("ihv-cenic", "failed-job")),
-        ("create", ("ihv-cenic", {"metadata": {"name": "retry"}})),
-    ]
-
-
-def test_kubectl_adapter_maps_not_found_to_batch_api_status(monkeypatch) -> None:
-    """A missing retry Job remains creatable through the batch runner's existing protocol."""
-
-    def fake_get(namespace: str, name: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.CompletedProcess(
-            [namespace, name], 1, stdout="", stderr="Error from server (NotFound)"
-        )
-
-    monkeypatch.setattr(retry_direct_odm_batch, "run_kubectl_job_get", fake_get)
-
-    try:
-        retry_direct_odm_batch._KubectlBatchApi().read_namespaced_job(
-            name="missing", namespace="ihv-cenic"
-        )
-    except retry_direct_odm_batch._KubectlApiError as exc:
-        assert exc.status == 404
-    else:
-        raise AssertionError("expected a Kubernetes-style not-found error")
-
-
 def test_cli_preflight_and_retry_share_a_required_token() -> None:
+    """Require an explicit token in both preflight and processor command modes."""
     common = [
         "--manifest",
         "/tmp/approval.json",
@@ -78,3 +33,22 @@ def test_cli_preflight_and_retry_share_a_required_token() -> None:
     assert not retry_direct_odm_batch.parse_args(
         [*common, "--retry-token", "x"]
     ).preflight_only
+
+
+@pytest.mark.parametrize(
+    "module", ["ingestion.retry_direct_odm_batch", "ingestion.diagnose_direct_odm_batch"]
+)
+def test_operator_help_loads_the_shared_batch_adapter(module):
+    """Load both operator commands through the shared Batch adapter."""
+    root = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        [sys.executable, "-m", module, "--help"],
+        cwd=root,
+        env={**os.environ, "PYTHONPATH": f"{root}:{root / 'mcp/src'}"},
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "--dataset-id" in result.stdout
+    assert "--retry-token" in result.stdout

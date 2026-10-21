@@ -15,85 +15,10 @@ from __future__ import annotations
 import argparse
 import json
 from collections.abc import Sequence
-from typing import Any
 
 from ingestion.direct_odm_batch_retries import retry_failed_direct_odm_entry
 from ingestion.direct_odm_preflight_retries import preflight_failed_direct_odm_entry
-from k8s.kubectl_job_commands import run_kubectl_job_create, run_kubectl_job_get
-
-
-class _KubectlApiError(RuntimeError):
-    """Expose a Kubernetes-style status code to the direct retry owner."""
-
-    def __init__(self, status: int, message: str) -> None:
-        """Store the normalized Kubernetes status and operator-visible message.
-
-        Args:
-            status: Kubernetes-style HTTP status code.
-            message: Failure detail returned by ``kubectl``.
-        """
-
-        super().__init__(message)
-        self.status = status
-
-
-class _KubectlBatchApi:
-    """Minimal BatchV1Api adapter for local operators without the Kubernetes Python package."""
-
-    def read_namespaced_job(self, *, name: str, namespace: str) -> dict[str, Any]:
-        """Read one Job JSON document through the configured ``kubectl`` context.
-
-        Args:
-            name: Kubernetes Job name to query.
-            namespace: Namespace containing the Job.
-
-        Returns:
-            Decoded Kubernetes Job object.
-
-        Raises:
-            _KubectlApiError: If ``kubectl get job`` exits nonzero.
-        """
-
-        result = run_kubectl_job_get(namespace, name)
-        if result.returncode:
-            raise _kubectl_error(result.stderr)
-        return json.loads(result.stdout)
-
-    def create_namespaced_job(self, *, namespace: str, body: dict[str, Any]) -> None:
-        """Create one rendered Job through the configured ``kubectl`` context.
-
-        Args:
-            namespace: Namespace where the Job should be created.
-            body: Rendered Kubernetes Job manifest.
-
-        Raises:
-            _KubectlApiError: If ``kubectl create`` exits nonzero.
-        """
-
-        result = run_kubectl_job_create(namespace, body)
-        if result.returncode:
-            raise _kubectl_error(result.stderr)
-
-
-def _kubectl_error(stderr: str) -> _KubectlApiError:
-    """Normalize a ``kubectl`` failure to the retry owner's status protocol.
-
-    Args:
-        stderr: Standard-error text returned by a failed ``kubectl`` command.
-
-    Returns:
-        Error with the status semantics expected by direct-ODM Kubernetes transport.
-    """
-
-    message = stderr.strip() or "kubectl Batch API request failed"
-    lowered = message.lower()
-    if "notfound" in lowered or "not found" in lowered:
-        status = 404
-    elif "alreadyexists" in lowered or "already exists" in lowered:
-        status = 409
-    else:
-        status = 1
-    return _KubectlApiError(status, message)
+from k8s import kubectl_batch_api
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -157,7 +82,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             retry_token=args.retry_token,
             reason=args.reason,
             excluded_node=args.exclude_node,
-            batch_api=_KubectlBatchApi(),
+            batch_api=kubectl_batch_api.KubectlBatchApi(),
         )
     else:
         result = retry_failed_direct_odm_entry(
@@ -166,7 +91,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             dataset_id=args.dataset_id,
             retry_token=args.retry_token,
             reason=args.reason,
-            batch_api=_KubectlBatchApi(),
+            batch_api=kubectl_batch_api.KubectlBatchApi(),
         )
     print(json.dumps(result, sort_keys=True))
     return 0

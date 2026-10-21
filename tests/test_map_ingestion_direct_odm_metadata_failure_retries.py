@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 import ingestion.retry_direct_odm_batch as retry_cli
+from k8s import kubectl_batch_api
 from direct_odm_batch_runner_test_support import BatchApiDouble
 from ingestion.direct_odm_batch_job_support import direct_odm_retry_job_name
 from ingestion.direct_odm_batch_retries import retry_failed_direct_odm_entry
@@ -319,7 +320,7 @@ def test_cli_recovers_metadata_failure_with_the_same_two_step_commands(
     token = "cli-metadata-recovery"
     api = BatchApiDouble()
     api.states[("ihv-cenic", entry["execution"]["odm_metadata_job_name"])] = "failed"
-    monkeypatch.setattr(retry_cli, "_KubectlBatchApi", lambda: api)
+    monkeypatch.setattr(kubectl_batch_api, "KubectlBatchApi", lambda: api)
     manifest_path = tmp_path / "approval.json"
     manifest_path.write_text(json.dumps({"candidates": [entry]}))
     original = manifest_path.read_bytes()

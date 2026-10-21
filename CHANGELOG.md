@@ -2,6 +2,10 @@
 
 ## 2026-10-21
 
+- Give shared kubectl Batch adaptation its own owner. ODM retry and diagnostic commands now
+  import it directly. Preserve captured Job arguments, JSON decoding, and error status; move
+  adapter tests with their implementation and check both operator entrypoints.
+
 - Separate direct-ODM preflight, processor retry, and diagnostic actions. Use one owner for
   manifest selection and retry policy. Preserve legacy entries, Job identity, audit ordering,
   and approval mutations. Point commands and tests at each direct action owner.

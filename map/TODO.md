@@ -4,6 +4,11 @@
 
 ## Code maintenance
 
+- [x] Give shared kubectl Batch adaptation a direct owner. Remove diagnostic imports from the
+      retry command. Preserve JSON decoding, Kubernetes-style error status, command arguments,
+      and both operator entrypoints. See the
+      [local record](../tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
+
 - [x] Separate direct-ODM preflight, processor retry, and diagnostic owners. Share manifest and
       retry policy without forwarding exports. Preserve reachable legacy manifests, Job
       identities, audit order, and approval mutations. Validate direct callers and command
