@@ -27,6 +27,10 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Split direct ODM metadata tests by processor admission, source inventory, and spectral
+      family. Preserve source hashes, orientation holds, RTK evidence, and legacy Job
+      rejection. See the [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
+
 - [x] Split JupyterHub profile tests by configuration, notebook workflow, and image contract.
       Preserve pinned images, read-only storage, placement, and executable notebook assertions.
       See the [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).

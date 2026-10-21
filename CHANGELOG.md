@@ -2,6 +2,9 @@
 
 ## 2026-10-21
 
+- Split ODM metadata tests into processor admission, source inventory, and multispectral family
+  suites. Keep each fixture local and preserve every test case and runtime safeguard.
+
 - Split JupyterHub profile tests into configuration, image, and notebook workflow suites. Share
   YAML loading and pinned image fixtures. Preserve all assertions and deployed assets.
 

@@ -1,24 +1,13 @@
-"""Metadata preflight and source-byte admission checks for direct ODM."""
+"""Source bytes, parsed inventories, orientation holds, and RTK evidence."""
 
 import hashlib
 import json
-import subprocess
 from pathlib import Path
-from types import SimpleNamespace
+import subprocess
 
 import pytest
 
-from direct_odm_batch_runner_test_support import BatchApiDouble
-from ingestion.direct_odm_batch_job_support import DIRECT_ODM_SCRATCH_CLAIM
-from ingestion.direct_odm_batch_transitions import advance_execution_state
-from ingestion.direct_odm_local_job import build_local_odm_job
-from ingestion.direct_odm_metadata_job import (
-    ORIENTATION_PREFLIGHT_VERSION,
-    build_odm_metadata_job,
-    metadata_manifest_script,
-    odm_metadata_job_name,
-    verify_metadata_script,
-)
+from ingestion.direct_odm_metadata_job import metadata_manifest_script, verify_metadata_script
 from ingestion.direct_odm_rtk_summary import (
     SourceRtkSummaryError,
     bind_published_rtk_summary,
@@ -26,44 +15,8 @@ from ingestion.direct_odm_rtk_summary import (
 )
 
 
-def _entry() -> dict:
-    return {
-        "dataset_id": "rgb-example",
-        "set_prefix": "IHV/SORTED/example",
-        "asset_class": "drone_rgb_image",
-        "file_count": 2,
-        "total_size": 2048,
-        "workspace_mode": "node_local",
-        "source_image_scope": "root_native_only",
-    }
-
-
-def test_metadata_job_uses_pinned_dataset_stage_before_large_resources() -> None:
-    job = build_odm_metadata_job(_entry(), batch_id="test")
-    pod = job["spec"]["template"]["spec"]
-    container = pod["containers"][0]
-    assert container["image"] == "docker.io/opendronemap/odm:3.6.2"
-    assert container["resources"]["requests"]["cpu"] == "2"
-    assert container["resources"]["requests"]["memory"] == "16Gi"
-    assert "--end-with dataset" in container["args"][0]
-    assert "odm-metadata-source-sha256.json" in container["args"][0]
-    assert "odm-input-family-review.json" in container["args"][0]
-    assert "odm-orientation-review.json" in container["args"][0]
-    assert job["metadata"]["name"] == odm_metadata_job_name("rgb-example")
-    assert "family" in job["metadata"]["name"]
-    assert "rm -rf -- /workspace/odm-rgb-example/images" in container["args"][0]
-    assert pod["volumes"][0]["persistentVolumeClaim"]["claimName"] == (
-        "map-direct-odm-scratch"
-    )
-    assert (
-        "--end-with dataset"
-        not in build_local_odm_job(_entry(), batch_id="test", require_metadata=True)["spec"][
-            "template"
-        ]["spec"]["initContainers"][1]["args"][0]
-    )
-
-
 def test_hash_manifest_rejects_source_and_cache_changes(tmp_path: Path) -> None:
+    """Reject changed source bytes and metadata caches after manifest creation."""
     images = tmp_path / "images"
     images.mkdir()
     (images / "one.JPG").write_bytes(b"source-one")
@@ -301,6 +254,7 @@ def test_rgb_source_rtk_summary_binds_to_verified_image_inventory(tmp_path: Path
 def test_metadata_preflight_holds_whole_set_with_oblique_or_unknown_pitch(
     tmp_path: Path, second_pitch: int | None, expected: str
 ) -> None:
+    """Hold the entire source set when a photo has oblique or unknown pitch."""
     images = tmp_path / "images"
     images.mkdir()
     (images / "nadir.JPG").write_bytes(b"nadir")
@@ -339,6 +293,7 @@ def test_metadata_preflight_holds_whole_set_with_oblique_or_unknown_pitch(
 
 
 def test_metadata_preflight_rejects_an_unparsed_source_image(tmp_path: Path) -> None:
+    """Reject incomplete parsed image inventories during preflight and admission."""
     images = tmp_path / "images"
     images.mkdir()
     (images / "one.JPG").write_bytes(b"one")
@@ -387,216 +342,3 @@ def test_metadata_preflight_rejects_an_unparsed_source_image(tmp_path: Path) -> 
     )
     assert admission.returncode != 0
     assert "image inventory does not match" in admission.stderr
-
-
-def _write_multispectral_photos(tmp_path: Path, families: dict[str, list[str]]) -> None:
-    images = tmp_path / "images"
-    images.mkdir()
-    photos = []
-    for capture_uuid, bands in families.items():
-        for index, band in enumerate(bands):
-            name = f"{capture_uuid}_{index}_{band}.TIF"
-            (images / name).write_bytes(name.encode())
-            photos.append(
-                {
-                    "filename": name,
-                    "capture_uuid": capture_uuid,
-                    "band_name": band,
-                    "pitch": 0,
-                }
-            )
-    (tmp_path / "images.json").write_text(json.dumps(photos))
-
-
-def test_multispectral_family_preflight_accepts_spectral_only_inputs(
-    tmp_path: Path,
-) -> None:
-    _write_multispectral_photos(
-        tmp_path,
-        {
-            "spectral-only": ["Green", "Red", "RedEdge", "NIR"],
-        },
-    )
-    xmp = (
-        b'<x:xmpmeta xmlns:x="adobe:ns:meta/" '
-        b'xmlns:drone-dji="http://www.dji.com/drone-dji/1.0/" '
-        b'xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
-        b'<rdf:RDF><rdf:Description drone-dji:RtkFlag="34" '
-        b'drone-dji:RtkDiffAge="12.5"/></rdf:RDF></x:xmpmeta>'
-    )
-    next((tmp_path / "images").glob("*_Green.TIF")).write_bytes(b"tiff-header" + xmp)
-
-    subprocess.run(
-        [
-            "bash",
-            "-ec",
-            metadata_manifest_script(str(tmp_path), asset_class="drone_multispectral"),
-        ],
-        check=True,
-    )
-    subprocess.run(
-        [
-            "bash",
-            "-ec",
-            verify_metadata_script(str(tmp_path), asset_class="drone_multispectral"),
-        ],
-        check=True,
-    )
-    review = json.loads((tmp_path / "odm-input-family-review.json").read_text())
-    assert review["complete_four_band_families"] == 1
-    assert review["spectral_photos"] == 4
-    assert review["paired_rgb_photos"] == 0
-    assert review["rgb_only_photos"] == []
-    assert review["multispectral_processing_status"] == "eligible"
-    summary = json.loads((tmp_path / "odm-source-rtk-summary.json").read_text())
-    assert summary["photo_count"] == 4
-    assert summary["solution_counts"] == {"fixed": 0, "float": 1, "unknown": 3}
-    assert summary["correction_age_seconds"]["above_10_count"] == 1
-    assert summary["position_review_required"] is False
-
-
-def test_multispectral_family_preflight_holds_paired_rgb(tmp_path: Path) -> None:
-    _write_multispectral_photos(
-        tmp_path,
-        {"paired": ["RGB", "Green", "Red", "RedEdge", "NIR"]},
-    )
-
-    preflight = subprocess.run(
-        [
-            "bash",
-            "-ec",
-            metadata_manifest_script(str(tmp_path), asset_class="drone_multispectral"),
-        ],
-        capture_output=True,
-        text=True,
-    )
-    assert preflight.returncode != 0
-    assert "1 paired RGB" in preflight.stderr
-    review = json.loads((tmp_path / "odm-input-family-review.json").read_text())
-    assert review["complete_four_band_families"] == 1
-    assert review["paired_rgb_photos"] == 1
-    assert review["multispectral_processing_status"] == "held"
-    assert (tmp_path / "odm-orientation-review.json").is_file()
-
-
-def test_multispectral_family_preflight_keeps_rgb_only_status_and_holds_mixed_input(
-    tmp_path: Path,
-) -> None:
-    _write_multispectral_photos(
-        tmp_path,
-        {
-            "paired": ["RGB", "Green", "Red", "RedEdge", "NIR"],
-            "rgb-only": ["RGB"],
-            "incomplete": ["Green", "Red", "NIR"],
-            "double-rgb": ["RGB", "RGB", "Green", "Red", "RedEdge", "NIR"],
-        },
-    )
-
-    preflight = subprocess.run(
-        [
-            "bash",
-            "-ec",
-            metadata_manifest_script(str(tmp_path), asset_class="drone_multispectral"),
-        ],
-        capture_output=True,
-        text=True,
-    )
-    assert preflight.returncode != 0
-    assert (
-        "ODM input families ineligible: 2 incomplete, 1 paired RGB, 1 RGB-only"
-        in preflight.stderr
-    )
-    review = json.loads((tmp_path / "odm-input-family-review.json").read_text())
-    assert review["complete_four_band_families"] == 1
-    assert review["rgb_only_photos"] == ["rgb-only_0_RGB.TIF"]
-    assert review["rgb_only_processing_status"] == "separate_rgb_review_required"
-    assert review["multispectral_processing_status"] == "held"
-    assert review["incomplete_families"] == [
-        {
-            "capture_uuid": "double-rgb",
-            "bands": {"Green": 1, "NIR": 1, "RGB": 2, "Red": 1, "RedEdge": 1},
-        },
-        {"capture_uuid": "incomplete", "bands": {"Green": 1, "NIR": 1, "Red": 1}},
-    ]
-    assert (tmp_path / "odm-orientation-review.json").is_file()
-    admission = subprocess.run(
-        [
-            "bash",
-            "-ec",
-            verify_metadata_script(str(tmp_path), asset_class="drone_multispectral"),
-        ],
-        capture_output=True,
-        text=True,
-    )
-    assert admission.returncode != 0
-    assert "ODM input families ineligible" in admission.stderr
-
-
-def test_local_processor_waits_for_metadata_and_verifies_download(monkeypatch) -> None:
-    monkeypatch.setattr(
-        "ingestion.direct_odm_batch_transitions._public_asset_is_available",
-        lambda _uri: False,
-    )
-    api = BatchApiDouble()
-    context = SimpleNamespace(batch_api=api, batch_id="test", submit=True)
-    entry = _entry()
-    execution = {"state": "queued"}
-    product = {"public_asset_uri": "s3://missing"}
-
-    advance_execution_state(entry, execution, {}, product, context=context)
-    assert execution["state"] == "odm_download_submitted"
-    assert api.created[-1]["metadata"]["name"].startswith("map-download-")
-    api.states[("ihv-cenic", execution["direct_odm_download_job_name"])] = "succeeded"
-    advance_execution_state(entry, execution, {}, product, context=context)
-    assert execution["state"] == "odm_metadata_submitted"
-    assert execution["odm_metadata_orientation_version"] == ORIENTATION_PREFLIGHT_VERSION
-    assert api.created[-1]["metadata"]["name"].startswith("map-odm-metadata-")
-    api.states[("ihv-cenic", execution["odm_metadata_job_name"])] = "succeeded"
-    advance_execution_state(entry, execution, {}, product, context=context)
-    assert execution["state"] == "local_odm_submitted"
-    pod = api.created[-1]["spec"]["template"]["spec"]
-    assert {
-        "name": "diagnostics",
-        "persistentVolumeClaim": {"claimName": DIRECT_ODM_SCRATCH_CLAIM},
-    } in pod["volumes"]
-    download, process = pod["initContainers"]
-    assert {"name": "diagnostics", "mountPath": "/odm-metadata", "readOnly": True} in process[
-        "volumeMounts"
-    ]
-    assert "verify" not in download["args"][0]  # check is inline Python, not a helper binary
-    assert "ODM source bytes changed" in process["args"][0]
-    assert "odm-source-rtk-summary.json" in process["args"][0]
-    assert "ODM orientation ineligible" in process["args"][0]
-    assert "ODM input families ineligible" in process["args"][0]
-
-
-def test_old_metadata_job_cannot_admit_a_large_processor() -> None:
-    api = BatchApiDouble()
-    old_job = "map-odm-metadata-rgb-example"
-    api.states[("ihv-cenic", old_job)] = "succeeded"
-    execution = {"state": "odm_metadata_submitted", "odm_metadata_job_name": old_job}
-    context = SimpleNamespace(batch_api=api, batch_id="test", submit=True)
-
-    advance_execution_state(_entry(), execution, {}, {}, context=context)
-
-    assert execution["state"] == "failed"
-    assert execution["reason"] == "odm_metadata_orientation_preflight_missing"
-    assert api.created == []
-
-
-def test_version_marker_cannot_admit_an_old_metadata_job() -> None:
-    api = BatchApiDouble()
-    old_job = "map-odm-metadata-rgb-example"
-    api.states[("ihv-cenic", old_job)] = "succeeded"
-    execution = {
-        "state": "odm_metadata_submitted",
-        "odm_metadata_job_name": old_job,
-        "odm_metadata_orientation_version": ORIENTATION_PREFLIGHT_VERSION,
-    }
-    context = SimpleNamespace(batch_api=api, batch_id="test", submit=True)
-
-    advance_execution_state(_entry(), execution, {}, {}, context=context)
-
-    assert execution["state"] == "failed"
-    assert execution["reason"] == "odm_metadata_orientation_preflight_missing"
-    assert api.created == []

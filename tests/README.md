@@ -88,6 +88,11 @@ JupyterHub profile tests follow configuration, image, and notebook workflow cont
 `jupyterhub_profile_test_support.py`. Storage merging and Dockerfile normalization stay with
 their only suite.
 
+Direct ODM metadata tests follow processor admission, source inventories, and multispectral
+families in `test_map_ingestion_odm_metadata_*`. Fresh source entries stay with admission.
+Synthetic photo setup stays with the family suite. Source hashes, orientation holds, and RTK
+assertions remain explicit.
+
 ## Current Coverage
 
 This table indexes the principal suites. It is not a complete file listing, because a split
