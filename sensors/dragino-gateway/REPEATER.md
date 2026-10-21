@@ -32,6 +32,12 @@ records pinned URLs, lengths and SHA-256 values. The vendor feed executable is a
 a qualified DLOS8NR conversion package. The inspected public IPKs did not identify a ready USB
 relay package.
 
+The
+[October 21 release search](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-repeater-release-search.md)
+found no better new public image or source branch. The closest retained option remains the USB
+forwarder candidate above. Its radio behavior and compatibility with unchanged Kona remain
+unverified. LBT images provide channel checks, not repeater support.
+
 A private DLOS8N archive preserves configuration, its managed startup script and selected
 current binaries. A separate local bundle contains the candidate files and manifest. Both
 archives pass their recorded content and hash checks. Neither was uploaded. The

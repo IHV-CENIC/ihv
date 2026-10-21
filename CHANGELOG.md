@@ -2,6 +2,11 @@
 
 ## 2026-10-21
 
+- Recheck Dragino releases and source branches for the
+  [DLOS8N repeater](sensors/dragino-gateway/REPEATER.md). No better new public candidate was
+  identified. Keep the retained USB forwarder candidate, hardware detection and receiver
+  compatibility requirements separate.
+
 - Separate sensor CSV decoding from source selection and statistical analysis. Update cache
   callers, packaged sources, and helper hashes. Document decoding contracts and split cache
   tests into their own module. Preserve saved notebook calls, executable calculations, missing
