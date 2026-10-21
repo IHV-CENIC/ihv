@@ -59,8 +59,17 @@ unchanged. Its potential receiver-change steps are not authorized by the current
 The [GPS investigation](GPS.md) corrects the earlier serial-device attribution. The installed
 forwarder reports GPS position using `/dev/ttyUSB0`, with simulated location off. Preserve this
 GPS path. Its CP2102 `10c4:ea60` bridge does not uniquely identify the LA66. The external LA66
-has not been separately identified in the latest USB inventory. The EC25 occupies
-`/dev/ttyUSB1` through `/dev/ttyUSB4` in the captured enumeration.
+now appears at physical USB path `1-1.2`, currently `/dev/ttyUSB5`. The EC25 occupies `1-1.1`
+and `/dev/ttyUSB1` through `/dev/ttyUSB4` in this capture. GPIO1 output low powers the external
+socket on our unit. A verified system GPIO-switch section now applies that setting, with the
+boot service already enabled. Boot persistence is configured but has not been tested by a
+reboot. See the
+[USB control record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-usb-power-control.md#verified-result).
+
+A 9600-baud `AT+CFG` read from the LA66 returned `OK` and its expected P2P settings. This
+confirms console access, not relay operation. Tty numbers can change after reconnect or
+restart. The GPIO trial and setting application each preserved forwarder PID and GPS ownership
+during their bounded checks. No probe restarted the gateway or forwarder.
 
 Identify the LA66 through a controlled physical-device comparison before assigning a relay
 port. Do not disable GPS or open its serial port from a second program. The `lora_gw` service
@@ -126,8 +135,9 @@ limited raw repeater example uses fixed radio settings and supports uplinks only
 
 1. Establish the exact-byte transmit path above. Use captured or synthetic LoRaWAN frames for
    offline checks. Do not assume the unmodified vendor binary supplies it.
-2. Resolve external USB detection and identify the LA66 while preserving GPS. Use another test
-   gateway or obtain a DLOS8N maintenance window before taking concentrator ownership.
+2. Use the verified external LA66 physical path while preserving GPS. Qualify USB reconnect and
+   the configured power setting at boot. Obtain a DLOS8N maintenance window before taking
+   concentrator ownership. The owner cannot power both gateways at once.
 3. Preserve fresh gateway and adapter state. Prepare the selected implementation, separate
    trial configuration and rollback. Keep system binaries and normal boot behavior intact.
 4. Use one already joined bench sensor with unconfirmed uplinks. Match supported radio

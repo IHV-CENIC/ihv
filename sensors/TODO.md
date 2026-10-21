@@ -81,10 +81,14 @@ in a fresh checkout.
         bytes. Downlinks, OTAA completion and acknowledgments are deferred. Use an already
         joined sensor with unconfirmed uplinks for initial acceptance. See the
         [transmit plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/transparent-uplink.md).
-  - [ ] Resolve external LA66 USB detection. It enumerates on the Mac, but gateway unplug and
-        reconnect checks show no inventory change. The reported label suffix matches the
-        gateway hostname. Test its USB port while preserving GPS. See the
-        [USB comparison](dragino-gateway/GPS.md#external-usb-comparison-on-2026-10-20).
+  - [x] Resolve external LA66 USB power and detection. GPIO1 output low powers the socket. The
+        existing GPIO-switch service now applies that persisted setting. The LA66 appears at
+        `1-1.2`/ttyUSB5 and answers read-only `AT+CFG` at 9600 baud. GPS remains separate. See
+        the
+        [control record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-usb-power-control.md#verified-result).
+  - [ ] Verify boot persistence, USB reconnect and sustained serial operation during a suitable
+        maintenance window. A configured boot service and one console read do not prove these
+        checks or qualify the repeater radio path.
   - [ ] Arrange a separate test gateway or DLOS8N maintenance window after selecting that
         architecture. Qualify radio behavior and recovery after identifying the LA66 port.
 
