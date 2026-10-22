@@ -72,110 +72,14 @@ k8s_image_require_cmd git
 k8s_image_require_cmd python3
 k8s_image_require_cmd tar
 
-case "${FIELD_CAPTURE_COMPONENT}" in
-cvat-postgres)
-    dockerfile_name="Dockerfile.postgres-replica"
-    dockerfile_relative_path="yolo/k8s/${dockerfile_name}"
-    image_name="ihv-cvat-postgres"
-    export_name="CVAT_POSTGRES_REPLICA_IMAGE"
-    sources_file="yolo/k8s/postgres-replica-sources.list"
-    ;;
-postgres-tls)
-    dockerfile_name="Dockerfile.postgres-tls"
-    dockerfile_relative_path="map/k8s/${dockerfile_name}"
-    image_name="ihv-map-postgres-tls"
-    export_name="MAP_POSTGRES_TLS_IMAGE"
-    sources_file="map/k8s/postgres-tls-sources.list"
-    ;;
-api)
-    dockerfile_name="Dockerfile.field-capture"
-    dockerfile_relative_path="map/k8s/${dockerfile_name}"
-    image_name="ihv-map-field-capture"
-    export_name="MAP_FIELD_CAPTURE_IMAGE"
-    ;;
-stt)
-    dockerfile_name="Dockerfile.field-capture-stt"
-    dockerfile_relative_path="map/k8s/${dockerfile_name}"
-    image_name="ihv-map-field-capture-stt"
-    export_name="MAP_FIELD_CAPTURE_STT_IMAGE"
-    ;;
-auth)
-    dockerfile_name="Dockerfile.better-auth"
-    dockerfile_relative_path="map/k8s/${dockerfile_name}"
-    image_name="ihv-map-better-auth"
-    export_name="MAP_BETTER_AUTH_IMAGE"
-    ;;
-sensor)
-    dockerfile_name="Dockerfile.sensor-ingestion"
-    dockerfile_relative_path="ingestion/sensors/k8s/${dockerfile_name}"
-    image_name="ihv-map-sensor-ingestion"
-    export_name="MAP_SENSOR_INGESTION_IMAGE"
-    ;;
-sensor-notebook)
-    dockerfile_name="Dockerfile.sensor-jupyterhub"
-    dockerfile_relative_path="notebooks/${dockerfile_name}"
-    image_name="ihv-sensor-jupyterhub"
-    export_name="SENSOR_NOTEBOOK_IMAGE"
-    sources_file="notebooks/sensor-image-sources.list"
-    ;;
-failure-runtime)
-    dockerfile_name="Dockerfile.failure-runtime"
-    dockerfile_relative_path="k8s/images/${dockerfile_name}"
-    image_name="ihv-failure-runtime"
-    export_name="FAILURE_RUNTIME_IMAGE"
-    ;;
-s3-mirror)
-    dockerfile_name="Dockerfile.s3-mirror"
-    dockerfile_relative_path="storage/k8s/${dockerfile_name}"
-    image_name="ihv-s3-mirror"
-    export_name="S3_MIRROR_IMAGE"
-    sources_file="storage/k8s/s3-mirror-sources.list"
-    ;;
-influx-runtime|influx-restore)
-    dockerfile_name="Dockerfile.python"
-    if [[ "${FIELD_CAPTURE_COMPONENT}" == "influx-restore" ]]; then
-        dockerfile_name="Dockerfile.restore"
-    fi
-    dockerfile_relative_path="sensors/influxdb/runtime/${dockerfile_name}"
-    image_name="ihv-${FIELD_CAPTURE_COMPONENT}"
-    export_name="INFLUX_RUNTIME_IMAGE"
-    if [[ "${FIELD_CAPTURE_COMPONENT}" == "influx-restore" ]]; then
-        export_name="INFLUX_RESTORE_IMAGE"
-    fi
-    sources_file="sensors/influxdb/runtime/image-sources.list"
-    ;;
-operations)
-    dockerfile_name="Dockerfile.operations"
-    dockerfile_relative_path="k8s/images/${dockerfile_name}"
-    image_name="ihv-operations"
-    export_name="IHV_OPERATIONS_IMAGE"
-    sources_file="k8s/images/operations-sources.list"
-    ;;
-collectors)
-    dockerfile_name="Dockerfile.collectors"
-    dockerfile_relative_path="sensors/k8s/${dockerfile_name}"
-    image_name="ihv-environmental-collectors"
-    export_name="ENVIRONMENTAL_COLLECTORS_IMAGE"
-    sources_file="sensors/k8s/collector-sources.list"
-    ;;
-alert-audit-backup)
-    dockerfile_name="Dockerfile.alert-audit-backup"
-    dockerfile_relative_path="storage/recovery/${dockerfile_name}"
-    image_name="ihv-alert-audit-backup"
-    export_name="ALERT_AUDIT_BACKUP_IMAGE"
-    sources_file="storage/recovery/alert-audit-backup-sources.list"
-    ;;
-sensor-reconciliation)
-    dockerfile_name="Dockerfile.reconciliation"
-    dockerfile_relative_path="sensors/chirpstack/${dockerfile_name}"
-    image_name="ihv-sensor-store-reconciliation"
-    export_name="SENSOR_STORE_RECONCILIATION_IMAGE"
-    ;;
-*)
+component_spec="$(k8s_image_component_spec "${root}/k8s/native-image-catalog.tsv" runtime "${FIELD_CAPTURE_COMPONENT}")" || {
     echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, sensor, sensor-notebook, collectors, operations, failure-runtime, s3-mirror, influx-runtime, influx-restore, postgres-tls, cvat-postgres, alert-audit-backup, or sensor-reconciliation, got: ${FIELD_CAPTURE_COMPONENT}" >&2
     exit 2
-    ;;
-esac
+}
+IFS=$'\t' read -r dockerfile_relative_path image_name export_name component_sources_file <<<"${component_spec}"
+if [[ "${component_sources_file}" != "-" ]]; then
+    sources_file="${component_sources_file}"
+fi
 
 dockerfile_path="${root}/${dockerfile_relative_path}"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"

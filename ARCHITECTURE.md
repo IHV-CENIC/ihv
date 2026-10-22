@@ -24,10 +24,11 @@ Notebook receipts hash both owners. The sensor image includes both modules.
 ## Review image publication
 
 The root `.gitlab-ci.yml` starts publication jobs after default-branch pushes. One GitLab
-resource group serializes image builds across pushes. `dev/image_push_pipeline.py` owns the
-image catalog, input hashes, tag reuse, and review receipts. It calls the runtime, Dagster,
-frontend, MCP, and CVAT builders. Each builder owns its context selection and native Kubernetes
-build sequence.
+resource group serializes image builds across pushes. `k8s/native-image-catalog.tsv` owns
+runtime and CVAT identities shared by shell builders and review CI.
+`dev/image_push_pipeline.py` owns the other image entries, input hashes, tag reuse, and review
+receipts. It calls the runtime, Dagster, frontend, MCP, and CVAT builders. Each builder owns
+its context selection and native Kubernetes build sequence.
 
 `k8s/k8s_image_build_common.sh` renders the archive-backed manifest shared by runtime, Dagster,
 frontend, Media SDK, and CVAT builders. It binds archive paths, credential references, disabled

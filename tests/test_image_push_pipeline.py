@@ -78,6 +78,7 @@ def test_recipe_and_builder_override_changes_change_the_input_tag(tmp_path, monk
         "splat/scripts/manifest_rendering.sh",
         "k8s/k8s_runtime_images.sh",
         "k8s/k8s_image_build_common.sh",
+        "k8s/native-image-catalog.tsv",
     ]
     for name in paths:
         path = tmp_path / name
@@ -93,6 +94,10 @@ def test_recipe_and_builder_override_changes_change_the_input_tag(tmp_path, monk
     (tmp_path / paths[1]).write_text("new native build option")
     changed = pipeline.prepare(tmp_path, image, output)
     assert changed != original
+    (tmp_path / "k8s/native-image-catalog.tsv").write_text("changed native image identity")
+    catalog_changed = pipeline.prepare(tmp_path, image, output)
+    assert catalog_changed != changed
+    changed = catalog_changed
     monkeypatch.setenv("KANIKO_IMAGE", "executor@sha256:" + "a" * 64)
     assert pipeline.prepare(tmp_path, image, output) != changed
 
@@ -114,6 +119,7 @@ def test_resource_inputs_only_affect_templates_that_consume_them(
         "splat/scripts/manifest_rendering.sh",
         "k8s/k8s_runtime_images.sh",
         "k8s/k8s_image_build_common.sh",
+        "k8s/native-image-catalog.tsv",
         "k8s/k8s_image_build_resources.sh",
     ]:
         path = tmp_path / name

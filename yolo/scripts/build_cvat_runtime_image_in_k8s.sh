@@ -34,48 +34,18 @@ source "${root}/k8s/k8s_image_build_common.sh"
 : "${IMAGE_ARCHIVE_PUBLISHER_IMAGE:=$(image_archive_publisher_default_image)}"
 : "${IMAGE_PUBLISH_PARALLEL_COPIES:=1}"
 
-case "${CVAT_COMPONENT}" in
-server)
-    dockerfile_name="Dockerfile.cvat-server"
-    image_name="cvat-server-ihv"
-    export_name="CVAT_SERVER_IMAGE"
-    ;;
-sam3)
-    dockerfile_name="Dockerfile.sam3-shim"
-    image_name="cvat-sam3-shim"
-    export_name="CVAT_SAM3_IMAGE"
-    ;;
-yolo26)
-    dockerfile_name="Dockerfile.cvat-yolo26-shim"
-    image_name="cvat-yolo26-shim"
-    export_name="CVAT_YOLO26_IMAGE"
-    ;;
-gateway)
-    dockerfile_name="Dockerfile.cvat-serverless-gateway"
-    image_name="cvat-serverless-gateway"
-    export_name="CVAT_GATEWAY_IMAGE"
-    ;;
-semantic-frontend)
-    dockerfile_name="Dockerfile.cvat-semantic-frontend"
-    image_name="cvat-semantic-frontend"
-    export_name="CVAT_SEMANTIC_FRONTEND_IMAGE"
-    ;;
-semantic-launcher)
-    dockerfile_name="Dockerfile.cvat-semantic-launcher"
-    image_name="cvat-semantic-launcher"
-    export_name="CVAT_SEMANTIC_LAUNCHER_IMAGE"
-    ;;
-*)
+component_spec="$(k8s_image_component_spec "${root}/k8s/native-image-catalog.tsv" cvat "${CVAT_COMPONENT}")" || {
     echo "Unknown CVAT_COMPONENT: ${CVAT_COMPONENT}" >&2
     exit 2
-    ;;
-esac
+}
+IFS=$'\t' read -r dockerfile_relative_path image_name export_name _component_sources_file <<<"${component_spec}"
+dockerfile_name="${dockerfile_relative_path##*/}"
 
 k8s_image_require_cmd kubectl
 k8s_image_require_cmd python3
 k8s_image_require_cmd tar
 
-dockerfile_path="${root}/yolo/k8s/${dockerfile_name}"
+dockerfile_path="${root}/${dockerfile_relative_path}"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
 [[ -f "${dockerfile_path}" ]] || { echo "Missing ${dockerfile_path}" >&2; exit 2; }
 [[ -f "${template_path}" ]] || { echo "Missing ${template_path}" >&2; exit 2; }

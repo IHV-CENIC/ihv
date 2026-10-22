@@ -154,8 +154,11 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
     assert env["CVAT_UPSTREAM_TIMEOUT_SECONDS"] == "120"
     assert 'echo "Unknown CVAT_COMPONENT: ${CVAT_COMPONENT}"' in build_script
     assert "semantic-launcher)" in build_script
-    assert 'image_name="cvat-yolo26-shim"' in build_script
-    assert 'image_name="cvat-serverless-gateway"' in build_script
+    from k8s.native_image_catalog import load_native_image_catalog
+
+    images = {(entry.family, entry.component): entry for entry in load_native_image_catalog()}
+    assert images[("cvat", "yolo26")].name == "cvat-yolo26-shim"
+    assert images[("cvat", "gateway")].name == "cvat-serverless-gateway"
     assert 'cp -R "${root}/yolo/yolo26_shim"' in build_script
     assert 'cp -R "${root}/yolo/serverless_gateway"' in build_script
     assert 'cp "${root}/common/__init__.py"' in build_script

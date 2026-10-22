@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Share native image identities between builders and the review pipeline. Replace parallel
+      runtime and CVAT identity tables with one checkout catalog. Preserve selectors, images,
+      Dockerfiles, exports, source lists, context staging, errors, and build input hash
+      coverage. See the [local record](tmp/tasks/dev/abstract-refactors-2026-10-21/README.md).
+
 - [x] Run retrieval indexing from one request with context-owned progress. Remove copied phase
       requests and the callback adapter. Preserve setup, skip rules, result validation,
       incremental save order, limits, and interruption behavior. See the

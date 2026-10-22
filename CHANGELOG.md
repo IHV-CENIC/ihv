@@ -2,6 +2,10 @@
 
 ## 2026-10-21
 
+- Share native image identities between builders and the review pipeline. Replace parallel
+  runtime and CVAT identity tables with one checkout catalog. Preserve selectors, images,
+  Dockerfiles, exports, source lists, context staging, errors, and build input hash coverage.
+
 - Run retrieval indexing from one request with context-owned progress. Remove copied phase
   requests and the callback adapter. Preserve setup, skip rules, result validation, incremental
   save order, limits, and interruption behavior.

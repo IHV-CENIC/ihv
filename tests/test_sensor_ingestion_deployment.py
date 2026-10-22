@@ -68,7 +68,16 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
         "selector": {"matchLabels": {"app": "map-sensor-ingestion"}},
     }
     assert "${FIELD_CAPTURE_COMPONENT:=api}" in build_script
-    assert "sensor)" in build_script
+    from k8s.native_image_catalog import load_native_image_catalog
+
+    sensor = next(
+        entry
+        for entry in load_native_image_catalog()
+        if entry.family == "runtime" and entry.component == "sensor"
+    )
+    assert sensor.dockerfile == "ingestion/sensors/k8s/Dockerfile.sensor-ingestion"
+    assert sensor.export_name == "MAP_SENSOR_INGESTION_IMAGE"
+    assert "k8s_image_component_spec" in build_script
     for dependency in (
         "sensors/http_transport.py",
         "sensors/influxdb/query_transport.py",

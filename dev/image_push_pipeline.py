@@ -15,6 +15,7 @@ import tempfile
 import urllib.error
 
 from dev.image_build_lifecycle import NativeBuild, reconcile
+from k8s.native_image_catalog import load_native_image_catalog
 
 
 @dataclass(frozen=True)
@@ -26,26 +27,19 @@ class Image:
     environment: tuple[tuple[str, str], ...] = ()
 
 
-RUNTIME_IMAGES = {
-    "api": "ihv-map-field-capture",
-    "stt": "ihv-map-field-capture-stt",
-    "auth": "ihv-map-better-auth",
-    "sensor": "ihv-map-sensor-ingestion",
-    "sensor-notebook": "ihv-sensor-jupyterhub",
-    "collectors": "ihv-environmental-collectors",
-    "operations": "ihv-operations",
-    "alert-audit-backup": "ihv-alert-audit-backup",
-    "failure-runtime": "ihv-failure-runtime",
-    "s3-mirror": "ihv-s3-mirror",
-    "influx-runtime": "ihv-influx-runtime",
-    "influx-restore": "ihv-influx-restore",
-    "postgres-tls": "ihv-map-postgres-tls",
-    "cvat-postgres": "ihv-cvat-postgres",
-    "sensor-reconciliation": "ihv-sensor-store-reconciliation",
+_NATIVE_IMAGES = load_native_image_catalog()
+_NATIVE_BUILDERS = {
+    "runtime": ("k8s/build_runtime_image_in_k8s.sh", "FIELD_CAPTURE_COMPONENT"),
+    "cvat": ("yolo/scripts/build_cvat_runtime_image_in_k8s.sh", "CVAT_COMPONENT"),
 }
 IMAGES = {
-    key: Image(name, "k8s/build_runtime_image_in_k8s.sh", (("FIELD_CAPTURE_COMPONENT", key),))
-    for key, name in RUNTIME_IMAGES.items()
+    entry.review_key: Image(
+        entry.name,
+        _NATIVE_BUILDERS[entry.family][0],
+        ((_NATIVE_BUILDERS[entry.family][1], entry.component),),
+    )
+    for entry in _NATIVE_IMAGES
+    if entry.family == "runtime" and entry.review_key is not None
 }
 IMAGES.update(
     dagster=Image("ihv-map-dagster", "ingestion/dagster/build_dagster_image_in_k8s.sh"),
@@ -65,16 +59,17 @@ for key, dockerfile, name in (
     IMAGES[key] = Image(
         name, "mcp/scripts/build_mcp_image_in_k8s.sh", (("DOCKERFILE", dockerfile),)
     )
-for key, name in (
-    ("server", "cvat-server-ihv"),
-    ("sam3", "cvat-sam3-shim"),
-    ("yolo26", "cvat-yolo26-shim"),
-    ("gateway", "cvat-serverless-gateway"),
-    ("semantic-launcher", "cvat-semantic-launcher"),
-):
-    IMAGES[f"cvat-{key}"] = Image(
-        name, "yolo/scripts/build_cvat_runtime_image_in_k8s.sh", (("CVAT_COMPONENT", key),)
-    )
+IMAGES.update(
+    {
+        entry.review_key: Image(
+            entry.name,
+            _NATIVE_BUILDERS[entry.family][0],
+            ((_NATIVE_BUILDERS[entry.family][1], entry.component),),
+        )
+        for entry in _NATIVE_IMAGES
+        if entry.family == "cvat" and entry.review_key is not None
+    }
+)
 
 
 def context_digest(archive: Path) -> str:
@@ -123,6 +118,8 @@ def prepare(root: Path, image: Image, archive: Path) -> str:
         "k8s/k8s_runtime_images.sh",
         "k8s/k8s_image_build_common.sh",
     ]
+    if image.builder in {builder for builder, _ in _NATIVE_BUILDERS.values()}:
+        recipes.append("k8s/native-image-catalog.tsv")
     override_keys: tuple[str, ...] = (
         "KANIKO_IMAGE",
         "KANIKO_REGISTRY_MIRROR",

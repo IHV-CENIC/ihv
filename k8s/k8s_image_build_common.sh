@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Purpose: Validate build inputs, render archive manifests, and resolve published digests.
+# Purpose: Validate build inputs, select native recipes, render manifests, and resolve digests.
 # Usage: Source from an in-cluster image build or rollout script after enabling its shell mode.
 # Environment: Callers pass required variable names; sanitizers accept values as arguments.
 # Notes: Validation failures exit with code 2 so callers share one operator-facing contract.
@@ -145,4 +145,20 @@ k8s_image_render_archive_job() {
     KANIKO_BUILD_ARGS_BLOCK="" \
     render_kaniko_job_template \
         "${template_path}" "${job_name}" "${destination_image}" "${dockerfile}"
+}
+
+# Select one native image recipe without invoking Python or a cluster command.
+# Args: $1 is the catalog, $2 the family, and $3 the component.
+# Outputs: Tab-separated Dockerfile, image, export, and source-list fields.
+# Returns: 1 when no component matches. Catalog read errors remain failures.
+k8s_image_component_spec() {
+    local catalog="$1" family="$2" component="$3"
+    local row_family row_component dockerfile image export_name sources _review_key
+    while IFS=$'\t' read -r row_family row_component dockerfile image export_name sources _review_key; do
+        if [[ "${row_family}" == "${family}" && "${row_component}" == "${component}" ]]; then
+            printf '%s\t%s\t%s\t%s\n' "${dockerfile}" "${image}" "${export_name}" "${sources}"
+            return 0
+        fi
+    done <"${catalog}"
+    return 1
 }
