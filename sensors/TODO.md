@@ -36,13 +36,13 @@ in a fresh checkout.
 
 ## Firmware and fleet recovery
 
-- [ ] Publish the remaining October 22 Dragino refinements and verify their remote files. The
-      relay fixture's forwarder push succeeded, but its file readback returned HTTP 503.
-      Gateway and main pushes returned server errors. Include the Android prototype cleanup.
-      Retry the IHV fork and main pushes after service stabilizes. Verify all reviewed files at
-      their immutable commits. Keep the
-      [local receipts](../tmp/tasks/sensors/dlos8n-runtime-fixture-2026-10-22/TASK.md). No
-      device access or upstream merge request is needed.
+- [x] Publish the October 22 Dragino refinements to the IHV forks and main repository. Verify
+      all eleven relay-fixture paths and fifteen Android-cleanup paths at immutable commits,
+      including the four deleted Android files. Direct retries resolve the earlier HTTP 500/503
+      failures. Keep the
+      [fixture receipts](../tmp/tasks/sensors/dlos8n-runtime-fixture-2026-10-22/TASK.md) and
+      [Android receipts](../tmp/tasks/sensors/dragino-retire-prototype-2026-10-22/TASK.md). No
+      device access or upstream merge request occurred.
 
 - [ ] Upgrade SDI-12-LS-US915-1, -2, and -3 from recorded firmware 1.2.0 to 1.3.2, the latest
       public release verified on 2026-10-16. See the
