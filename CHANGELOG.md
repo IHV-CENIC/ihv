@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete split-candidate matching and private policy analysis behind the report
+  interface. Remove unused duplicate analysis fields and guards already proven by nonempty
+  evidence while preserving spatial matches, route fallback, shared context, section gates, and
+  report output.
+
 - Bind Dragino numeric artifact workers to one typed source plan across discovery, assembly,
   and worker stages. Keep connection capabilities separate and preserve source lookup timing,
   canonical gzip ordering, counters, worker cleanup, and guarded mutation isolation.

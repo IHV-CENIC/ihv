@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from ingestion import split_candidate_analysis, split_candidate_routes, split_candidates
-from ingestion.split_candidate_analysis import (
-    SplitCandidatePointMatches,
-    analyze_split_candidate_points,
-    match_split_candidate_points,
+from ingestion import split_candidate_routes, split_candidates
+from ingestion.split_candidates import (
+    _SplitCandidatePointMatches as SplitCandidatePointMatches,
+    _analyze_split_candidate_points as analyze_split_candidate_points,
+    _match_split_candidate_points as match_split_candidate_points,
 )
 from ingestion.split_candidate_evidence import GpsEvidence
 from ingestion.split_candidate_policy import SplitCandidatePolicy
@@ -55,7 +55,7 @@ def test_match_split_candidate_points_prefers_fields_and_counts_match_quality() 
 
 
 def test_analyze_split_candidate_points_separates_route_and_home_context() -> None:
-    """The direct analysis owner should expose actionable, route, and context groups."""
+    """Private analysis retains actionable field and shared home-context groups."""
 
     matches = SplitCandidatePointMatches(
         points=tuple(
@@ -70,7 +70,6 @@ def test_analyze_split_candidate_points_separates_route_and_home_context() -> No
 
     analysis = analyze_split_candidate_points(
         matches,
-        total_point_count=8,
         policy=SplitCandidatePolicy(),
     )
 
@@ -79,7 +78,6 @@ def test_analyze_split_candidate_points_separates_route_and_home_context() -> No
     assert analysis.raw_block_counts == {"G": 2, "H2": 1, "N": 2}
     assert analysis.context_blocks == frozenset({"H2"})
     assert [point.block_id for point in analysis.context_points] == ["H2"]
-    assert analysis.route_boundary_counts == {"Big 1/Still boundary": 1}
 
 
 def test_split_candidate_orchestrator_uses_direct_spatial_evidence_owners() -> None:
@@ -89,12 +87,7 @@ def test_split_candidate_orchestrator_uses_direct_spatial_evidence_owners() -> N
     assert "build_block_bounds" not in split_candidates.__dict__
     assert "preferred_point_boundary" not in split_candidates.__dict__
     assert "build_boundary_fit_analysis" not in split_candidates.__dict__
-    assert split_candidate_analysis.__all__ == [
-        "SplitCandidatePointAnalysis",
-        "SplitCandidatePointMatches",
-        "analyze_split_candidate_points",
-        "match_split_candidate_points",
-    ]
+    assert split_candidates.__all__ == ["build_split_candidate"]
     assert split_candidate_routes.__all__ == [
         "attach_route_footprints",
         "nonadjacent_boundary_candidate",

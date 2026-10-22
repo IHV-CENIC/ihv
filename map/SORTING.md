@@ -597,11 +597,12 @@ These focused owners implement the behavior in this document:
 - `unsorted_sorting_candidate.py` and `sorting_candidates.py` - ready/review status and
   payload, including the single owner of the needs-review transition that continuation, mixed
   split, and tiny-capture detection all use to withhold automatic sorting.
-- `split_candidate_evidence.py` and `split_candidate_analysis.py` - ordered GPS/capture
-  evidence plus preferred-boundary matching, route/context filtering, and policy selection.
-- `split_candidate_sections.py`, `split_candidate_routes.py`, `split_candidates.py`, and
-  `split_candidate_policy.py` - contiguous section details, independent route-footprint and
-  disconnected-boundary evidence, report eligibility/payload assembly, and tunable thresholds.
+- `split_candidate_evidence.py` - shared ordered GPS and capture-group evidence.
+- `split_candidates.py` - complete report eligibility, private point matching and context
+  analysis, section admission, and payload assembly.
+- `split_candidate_sections.py`, `split_candidate_routes.py`, and `split_candidate_policy.py` -
+  shared contiguous sections, independent route-footprint and disconnected-boundary evidence,
+  and tunable thresholds.
 - `filename_metadata.py` - capture-token parsing, date/timestamp rendering, and stable
   report-file ordering shared by sorted and unsorted scans, review tables, and split planning.
 - `common.text_values` - present optional-value stripping, lowercase ASCII alphanumeric keys,

@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own complete split-candidate matching and analysis. Keep point policy private and remove
+      redundant match payload and guards behind nonempty public evidence. Preserve spatial
+      matching, route fallback, context, section gates, and report output. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Bind Dragino artifact workers to one typed source plan. Replace repeated target, mapping,
       key, window, and frame arguments across materialization and worker stages. Preserve
       connection capabilities, lookup timing, gzip order, counters, failure cleanup, and
