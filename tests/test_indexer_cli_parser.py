@@ -4,30 +4,26 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ihv.indexer_cli_parser import IndexerCommandParserSpec, build_indexer_command_parser
+from ihv.indexer_cli_parser import IndexerCommandParserSpec
 
 
 def test_indexer_command_parser_spec_builds_common_parser(tmp_path: Path) -> None:
     """Build the shared indexer parser from one typed spec object."""
     state_path = tmp_path / "state.json"
     docs_dir = tmp_path / "docs"
-
-    parser = build_indexer_command_parser(
-        IndexerCommandParserSpec(
-            description="Index docs",
-            path_flag="--docs-dir",
-            path_help="Directory containing docs",
-            path_required=True,
-            collection_default="docs",
-            embedding_model_default="bge",
-            state_flag="--state-path",
-            state_default=state_path,
-            state_help="Path to index state",
-            extensions_default=(".md", ".txt"),
-            extensions_help="Doc extensions",
-        )
-    )
-
+    parser = IndexerCommandParserSpec(
+        description="Index docs",
+        path_flag="--docs-dir",
+        path_help="Directory containing docs",
+        path_required=True,
+        collection_default="docs",
+        embedding_model_default="bge",
+        state_flag="--state-path",
+        state_default=state_path,
+        state_help="Path to index state",
+        extensions_default=(".md", ".txt"),
+        extensions_help="Doc extensions",
+    ).build_parser()
     args = parser.parse_args(
         [
             "--docs-dir",
@@ -48,7 +44,6 @@ def test_indexer_command_parser_spec_builds_common_parser(tmp_path: Path) -> Non
             "--recreate-collection",
         ]
     )
-
     assert args.docs_dir == docs_dir
     assert args.qdrant_url == "http://qdrant"
     assert args.collection == "custom"
@@ -62,24 +57,20 @@ def test_indexer_command_parser_spec_builds_common_parser(tmp_path: Path) -> Non
 
 def test_indexer_command_parser_spec_keeps_custom_force_destination() -> None:
     """Preserve the paper indexer's `--force` destination while using the spec object."""
-    parser = build_indexer_command_parser(
-        IndexerCommandParserSpec(
-            description="Index papers",
-            path_flag="--papers-dir",
-            path_help="Directory containing PDFs",
-            path_default=Path("papers"),
-            collection_default="ihv_chunks",
-            embedding_model_default="bge",
-            state_flag="--state",
-            state_default=Path("data/index_state.json"),
-            state_help="Path to index state",
-            force_flag="--force",
-            force_dest="force",
-        )
-    )
-
+    parser = IndexerCommandParserSpec(
+        description="Index papers",
+        path_flag="--papers-dir",
+        path_help="Directory containing PDFs",
+        path_default=Path("papers"),
+        collection_default="ihv_chunks",
+        embedding_model_default="bge",
+        state_flag="--state",
+        state_default=Path("data/index_state.json"),
+        state_help="Path to index state",
+        force_flag="--force",
+        force_dest="force",
+    ).build_parser()
     args = parser.parse_args(["--force"])
-
     assert args.papers_dir == Path("papers")
     assert args.force is True
     assert not hasattr(args, "force_reindex")

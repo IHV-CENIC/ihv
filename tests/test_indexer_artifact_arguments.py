@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ihv.indexer_cli_arguments import (
+from ihv.indexer_artifact_arguments import (
     add_chunking_args,
     add_toggle_arg_pair,
 )

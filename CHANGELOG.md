@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-10-22
+
+- Own complete shared indexer parsers and lazy command dispatch directly. Remove single-use
+  argument wrappers and the copied dispatch request. Preserve all four commands, help,
+  namespaces, fresh parsers, summaries, errors, and artifact-specific controls.
+
 ## 2026-10-21
 
 - Render complete sorter text records through one cohesive owner. Consolidate failure,

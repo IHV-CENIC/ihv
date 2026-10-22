@@ -7,17 +7,11 @@ from pathlib import Path
 
 from ihv import index_code, index_images, index_papers, index_videos
 from ihv.indexer_cli_parser import IndexerCommandParserSpec
-from ihv.indexer_cli_runner import (
-    IndexerCliRunSpec,
-    build_indexer_run_settings,
-    run_indexer_cli,
-    run_indexer_cli_main,
-)
+from ihv.indexer_cli_runner import build_indexer_run_settings, run_indexer_cli_main
 
 
 def test_indexer_run_settings_map_standard_parser_destinations(tmp_path: Path) -> None:
     """Map the common CLI namespace once, including extensions and positive limits."""
-
     args = argparse.Namespace(
         docs_dir=tmp_path / "docs",
         state_path=tmp_path / "state.json",
@@ -42,9 +36,7 @@ def test_indexer_run_settings_map_standard_parser_destinations(tmp_path: Path) -
         extensions_default=(".md",),
         extensions_help="Document extensions",
     )
-
     settings = build_indexer_run_settings(args, spec)
-
     assert settings.root_dir == tmp_path / "docs"
     assert settings.state_path == tmp_path / "state.json"
     assert settings.qdrant_url == "http://qdrant"
@@ -60,7 +52,6 @@ def test_indexer_run_settings_support_custom_state_and_force_destinations(
     tmp_path: Path,
 ) -> None:
     """Preserve the paper CLI's custom destinations and indexer-owned extensions."""
-
     args = argparse.Namespace(
         papers_dir=tmp_path / "papers",
         state=tmp_path / "paper-state.json",
@@ -84,9 +75,7 @@ def test_indexer_run_settings_support_custom_state_and_force_destinations(
         force_flag="--force",
         force_dest="force",
     )
-
     settings = build_indexer_run_settings(args, spec)
-
     assert settings.root_dir == tmp_path / "papers"
     assert settings.state_path == tmp_path / "paper-state.json"
     assert settings.extensions is None
@@ -95,10 +84,8 @@ def test_indexer_run_settings_support_custom_state_and_force_destinations(
     assert settings.recreate_collection is False
 
 
-def test_indexer_cli_run_spec_dispatches_and_prints_summary(
-    capsys,
-) -> None:
-    """Run the shared CLI flow from one typed run spec object."""
+def test_indexer_cli_main_dispatches_and_prints_summary(capsys) -> None:
+    """Run the complete lazy CLI flow with an explicit summary policy."""
     parser = argparse.ArgumentParser(description="Index docs")
     parser.add_argument("--value", default="demo")
     seen: list[str] = []
@@ -113,16 +100,13 @@ def test_indexer_cli_run_spec_dispatches_and_prints_summary(
             "state_path": "state.json",
         }
 
-    exit_code = run_indexer_cli(
-        IndexerCliRunSpec(
-            parser=parser,
-            run_indexer=run_indexer,
-            summary_style="multiline",
-            summary_label="Done",
-        ),
+    exit_code = run_indexer_cli_main(
+        parser_factory=lambda: parser,
+        run_indexer=run_indexer,
+        summary_style="multiline",
+        summary_label="Done",
         argv=["--value", "custom"],
     )
-
     assert exit_code == 0
     assert seen == ["custom"]
     assert capsys.readouterr().out == (
@@ -136,9 +120,8 @@ def test_indexer_cli_run_spec_dispatches_and_prints_summary(
     )
 
 
-def test_indexer_cli_run_spec_uses_standard_completion_defaults(capsys) -> None:
+def test_indexer_cli_main_uses_standard_completion_defaults(capsys) -> None:
     """Use the shared multiline completion label when an indexer has no special summary."""
-
     parser = argparse.ArgumentParser(description="Index docs")
 
     def run_indexer(_args) -> dict[str, object]:
@@ -151,10 +134,7 @@ def test_indexer_cli_run_spec_uses_standard_completion_defaults(capsys) -> None:
         }
 
     assert (
-        run_indexer_cli(
-            IndexerCliRunSpec(parser=parser, run_indexer=run_indexer),
-            argv=[],
-        )
+        run_indexer_cli_main(parser_factory=lambda: parser, run_indexer=run_indexer, argv=[])
         == 0
     )
     assert capsys.readouterr().out == (
@@ -190,22 +170,17 @@ def test_indexer_cli_main_builds_a_fresh_parser_per_call(capsys) -> None:
     for value in ("first", "second"):
         assert (
             run_indexer_cli_main(
-                ["--value", value],
-                parser_factory=parser_factory,
-                run_indexer=run_indexer,
+                ["--value", value], parser_factory=parser_factory, run_indexer=run_indexer
             )
             == 0
         )
         assert f"  Collection: {value}\n" in capsys.readouterr().out
-
     assert len(built_parsers) == 2
     assert built_parsers[0] is not built_parsers[1]
 
 
 def test_indexer_entrypoints_bind_shared_main_dispatch(
-    monkeypatch,
-    capsys,
-    tmp_path: Path,
+    monkeypatch, capsys, tmp_path: Path
 ) -> None:
     """Preserve each local parser and summary policy through the shared main adapter."""
     cases = (
@@ -214,7 +189,6 @@ def test_indexer_entrypoints_bind_shared_main_dispatch(
         (index_papers, "--papers-dir", "papers_dir", "Indexed PDFs"),
         (index_videos, "--videos-dir", "videos_dir", "Indexing complete"),
     )
-
     for module, path_flag, path_dest, summary_label in cases:
         seen_paths: list[Path] = []
 
@@ -229,7 +203,6 @@ def test_indexer_entrypoints_bind_shared_main_dispatch(
             }
 
         monkeypatch.setitem(module.main.keywords, "run_indexer", run_indexer)
-
         assert module.main([path_flag, str(tmp_path)]) == 0
         assert seen_paths == [tmp_path]
         assert summary_label in capsys.readouterr().out
@@ -237,7 +210,6 @@ def test_indexer_entrypoints_bind_shared_main_dispatch(
 
 def test_standard_indexers_use_shared_summary_defaults() -> None:
     """Keep standard commands free of copied summary settings while PDFs retain theirs."""
-
     for source_path in (
         "mcp/src/ihv/index_code.py",
         "mcp/src/ihv/index_images.py",
@@ -248,7 +220,6 @@ def test_standard_indexers_use_shared_summary_defaults() -> None:
         assert "def main(" not in source
         assert "summary_style=" not in source
         assert "summary_label=" not in source
-
     paper_source = Path("mcp/src/ihv/index_papers.py").read_text(encoding="utf-8")
     assert "run_indexer_cli_main as _run_indexer_cli_main" in paper_source
     assert "def main(" not in paper_source

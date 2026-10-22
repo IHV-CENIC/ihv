@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own complete shared indexer parsers and lazy command dispatch directly. Remove single-use
+      argument wrappers and the copied dispatch request. Preserve all four commands, help,
+      namespaces, fresh parsers, summaries, errors, and artifact-specific controls. See the
+      [local record](tmp/tasks/dev/abstract-refactors-2026-10-21/README.md).
+
 - [x] Render complete sorter text records through one cohesive owner. Consolidate failure,
       provenance, routing, position, waypoint, and seam rendering. Preserve complete text bytes
       and retain the shared range formatter. See the

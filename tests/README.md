@@ -233,7 +233,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_indexing_runtime.py`                                | shared indexer context and loop requests                            |
 | `test_embeddings.py`                                      | embedding config, cache, and adapter owners                         |
 | `test_indexer_entrypoint_helpers.py`                      | typed artifact indexer request boundaries                           |
-| `test_indexer_cli_arguments.py`                           | reusable indexer CLI argument registration                          |
+| `test_indexer_artifact_arguments.py`                      | artifact-specific indexer CLI argument registration                 |
 | `test_indexer_cli_parser.py`                              | shared indexer CLI parser specs                                     |
 | `test_indexer_cli_runner.py`                              | shared indexer dispatch, summaries, and command bindings            |
 | `test_code_extraction.py`                                 | direct metadata and Python symbol owners                            |
