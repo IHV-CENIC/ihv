@@ -249,16 +249,10 @@ Each set entry includes:
 - M3M waypoint-1 status for M3M folder sets
 - GPS seam hints when a folder set spans non-adjacent block regions
 
-The `set_report_seam_analysis.py` module applies one typed strongest-pair selection and payload
-projection. It applies that independently to the readable timestamp gaps and GPS jumps around a
-candidate boundary. Each evidence kind retains its own measurement callback, winning pair,
-report field names, and one-decimal value.
-
-The `set_report_gps_seam.py` module owns only hard block-transition policy. It composes that
-evidence into the structured seam summary. It does not forward the analysis API. Focused helper
-tests separately guard module surfaces, waypoint geometry, position selection, assignment
-summaries, warnings, and nearest-block formatting. Composed record tests retain the final set
-payload behavior.
+The `set_report_gps_seam.py` module owns complete hard block-transition summaries. Boundary
+indexes, strongest-pair selection, and evidence projection stay private. Timestamp gaps and GPS
+jumps retain independent measurements, winning pairs, report fields, and one-decimal values.
+Focused tests cover unknown assignments, ties, missing files, and complete seam payloads.
 
 Set-created dates prefer filename-derived dates. The next source is S3 `LastModified` in S3
 mode, or local mtime in filesystem mode. The last source is cached or freshly extracted

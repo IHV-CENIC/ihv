@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Own complete folder GPS seam reports in one module. Keep boundary indexes and strongest-pair
+  evidence selection private. Remove the analysis stage module. Preserve hard transitions,
+  independent timestamp and GPS measurements, first-pair ties, and missing-file handling.
+
 - Own complete UgCS CSV summary rows in one module. Hide segment decoding and route aggregation
   behind the row interface. Remove two stage modules. Preserve CSV fields, source order,
   coordinate validation, and action filtering.

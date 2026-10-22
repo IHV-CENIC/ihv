@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.sorter import set_report_gps_seam, set_report_seam_analysis
+from ingestion.sorter import set_report_gps_seam
 from ingestion.sorter.models import FileAssignment
 from ingestion.sorter.set_report_gps_seam import build_folder_gps_seam_summary
-from ingestion.sorter.set_report_seam_analysis import locate_seam_boundary
+from ingestion.sorter.set_report_gps_seam import _locate_seam_boundary as locate_seam_boundary
 
 
 # ---------------------------------------------------------------------------
@@ -180,24 +180,10 @@ class TestLocateSeamBoundary:
         result = locate_seam_boundary(asgns, 0, 0, media_files=None)
         assert result == {}
 
-    def test_summary_composes_the_direct_owner_without_forwarding_it(self) -> None:
-        """Keep boundary analysis public only from its direct module."""
-
-        analysis_source = Path(set_report_seam_analysis.__file__).read_text(encoding="utf-8")
-        summary_source = Path(set_report_gps_seam.__file__).read_text(encoding="utf-8")
-
-        assert set_report_seam_analysis.__all__ == ["locate_seam_boundary"]
-        for retired_helper in (
-            "_largest_timestamp_gap",
-            "_largest_gps_distance",
-            "_largest_measure",
-            "_timestamp_seam_payload",
-            "_gps_seam_payload",
-        ):
-            assert retired_helper not in analysis_source
-        assert analysis_source.count("_strongest_seam_payload(") == 3
+    def test_summary_exposes_only_the_complete_folder_operation(self) -> None:
+        """Keep boundary indexes and evidence projections inside the report owner."""
+        assert set_report_gps_seam.__all__ == ["build_folder_gps_seam_summary"]
         assert not hasattr(set_report_gps_seam, "locate_seam_boundary")
-        assert "_set_report_seam_analysis.locate_seam_boundary(" in summary_source
 
 
 # ---------------------------------------------------------------------------
