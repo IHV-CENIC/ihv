@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Run retrieval indexing from one request with context-owned progress. Remove copied phase
+      requests and the callback adapter. Preserve setup, skip rules, result validation,
+      incremental save order, limits, and interruption behavior. See the
+      [local record](tmp/tasks/dev/abstract-refactors-2026-10-21/README.md).
+
 - [x] Assemble complete sorted metadata reports through one direct owner. Remove the
       intermediate report builder module. Preserve shared inspection, cache annotations,
       validation order, and full and fan-out output. See the

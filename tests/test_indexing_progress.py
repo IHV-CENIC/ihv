@@ -9,9 +9,6 @@ import pytest
 
 from ihv.indexing_progress import (
     IndexingRunContext,
-    increment_indexing_count,
-    persist_indexing_result,
-    should_skip_indexing_path,
 )
 from ihv.indexing_results import IndexingPathResult
 
@@ -45,8 +42,7 @@ def test_should_skip_indexing_path_requires_unchanged_error_free_state(
     )
 
     assert (
-        should_skip_indexing_path(
-            context,
+        context.should_skip(
             source_path="source.md",
             mtime_iso="same",
             force_reindex=False,
@@ -54,8 +50,7 @@ def test_should_skip_indexing_path_requires_unchanged_error_free_state(
         is True
     )
     assert (
-        should_skip_indexing_path(
-            context,
+        context.should_skip(
             source_path="source.md",
             mtime_iso="same",
             force_reindex=True,
@@ -65,8 +60,7 @@ def test_should_skip_indexing_path_requires_unchanged_error_free_state(
 
     context.config_changed = True
     assert (
-        should_skip_indexing_path(
-            context,
+        context.should_skip(
             source_path="source.md",
             mtime_iso="same",
             force_reindex=False,
@@ -79,8 +73,7 @@ def test_persist_indexing_result_writes_document_state(tmp_path: Path) -> None:
     """Persist standard result fields and caller-provided extra fields."""
     context = _context(tmp_path)
 
-    persist_indexing_result(
-        context,
+    context.record_result(
         source_path="source.md",
         mtime_iso="2026-07-10T00:00:00Z",
         result=IndexingPathResult(
@@ -102,15 +95,14 @@ def test_persist_indexing_result_writes_document_state(tmp_path: Path) -> None:
     assert persisted["docs"]["source.md"] == expected
 
 
-def test_progress_helpers_reject_invalid_failed_results_and_statuses(
+def test_context_rejects_failed_results_without_error(
     tmp_path: Path,
 ) -> None:
-    """Reject state payloads that cannot be represented in run summaries."""
+    """Reject a failed result before writing any document progress."""
     context = _context(tmp_path)
 
     with pytest.raises(ValueError, match="require an error message"):
-        persist_indexing_result(
-            context,
+        context.record_result(
             source_path="source.md",
             mtime_iso="same",
             result=IndexingPathResult(
@@ -119,9 +111,3 @@ def test_progress_helpers_reject_invalid_failed_results_and_statuses(
                 chunks=0,
             ),
         )
-
-    counts = {"processed": 0, "skipped": 0, "failed": 0}
-    increment_indexing_count(counts, "processed")
-    assert counts["processed"] == 1
-    with pytest.raises(ValueError, match="unknown indexing status"):
-        increment_indexing_count(counts, "unknown")

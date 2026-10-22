@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import copy
+import json
+import pytest
 from pathlib import Path
 from types import SimpleNamespace
 
 from ihv import (
+    indexing_progress,
     indexing_results,
     indexing_runtime,
     indexing_upsert,
     qdrant_embedded_upsert,
 )
-from tests.indexing_test_support import RecordingIndexingPathProcessor
 
 
 def test_unprocessed_result_builder_preserves_disposition_state() -> None:
@@ -47,83 +50,115 @@ def test_unprocessed_result_builder_preserves_disposition_state() -> None:
     assert not hasattr(indexing_results, "build_failed_result")
 
 
-def test_indexing_run_request_drives_context_and_loop(
+@pytest.mark.parametrize("status", ["processed", "unknown"])
+def test_indexer_preserves_skip_failure_limit_and_incremental_saves(
     tmp_path: Path,
     monkeypatch,
+    status: str,
 ) -> None:
-    """Run the shared indexing runtime from one typed request object."""
-    calls: dict[str, object] = {}
-    context = object()
-    source_path = tmp_path / "source.md"
-    processor = RecordingIndexingPathProcessor(calls)
+    """Exercise real setup and iteration while replacing embedding and Qdrant I/O."""
+    paths = [tmp_path / name for name in ("unchanged", "failed", "processed", "limited")]
+    for path in paths:
+        path.write_text("source")
+    unchanged, failed, processed, _limited = paths
+    config = {"schema": 1}
+    state = {
+        "index_config": config,
+        "docs": {
+            unchanged.as_posix(): {
+                "mtime": indexing_runtime._format_file_mtime_utc(unchanged.stat().st_mtime)
+            }
+        },
+    }
+    state_path = tmp_path / "state.json"
+    state_path.write_text(json.dumps(state))
+    embedder, client = object(), object()
+    calls, saves = [], []
+    original_save = indexing_runtime.save_state
 
-    def build_indexing_context(
-        request: indexing_runtime.IndexingContextRequest,
-    ) -> object:
-        calls["context"] = request
-        return context
+    def save(path, value):
+        original_save(path, value)
+        saves.append(copy.deepcopy(value))
 
-    def run_indexing_loop(request: indexing_runtime.IndexingLoopRequest) -> dict[str, int]:
-        calls["loop"] = request
-        calls["result"] = request.process_path(
-            source_path,
-            "docs/source.md",
-            "2026-06-17T00:00:00Z",
-        )
-        return {"processed": 1, "skipped": 0, "failed": 0}
+    def create_embedder(**kwargs):
+        assert kwargs["model_name"] == "fixture"
+        assert kwargs["runtime_config"].batch_size == 8
+        assert kwargs["retry_invalid_protobuf"] is True
+        return embedder
 
-    monkeypatch.setattr(indexing_runtime, "build_indexing_context", build_indexing_context)
-    monkeypatch.setattr(indexing_runtime, "run_indexing_loop", run_indexing_loop)
+    def recreate(value, **kwargs):
+        assert value is client
+        assert kwargs == {"collection": "docs", "recreate_collection": True}
 
-    result = indexing_runtime.run_indexer(
-        indexing_runtime.IndexingRunRequest(
-            state_path=tmp_path / "state.json",
-            current_config={"schema": 1},
-            qdrant_url="http://qdrant",
-            collection="docs",
-            embedding_model="bge",
-            recreate_collection=True,
-            paths=[source_path],
-            force_reindex=True,
-            max_files=3,
-            process_path=processor,
-        )
+    def process(context, path, source, mtime):
+        assert context.embedder is embedder
+        assert context.client is client
+        assert context.embedding_batch_size == 8
+        assert context.docs is context.state["docs"]
+        assert context.config_changed is False
+        assert source == path.as_posix()
+        assert mtime == indexing_runtime._format_file_mtime_utc(path.stat().st_mtime)
+        calls.append(path)
+        if path == failed:
+            raise RuntimeError("source unreadable")
+        return indexing_results.IndexingPathResult(status=status, doc_id="doc-1", chunks=2)
+
+    monkeypatch.setattr(indexing_runtime, "save_state", save)
+    monkeypatch.setattr(indexing_progress, "save_state", save)
+    monkeypatch.setattr(
+        indexing_runtime,
+        "load_embedding_runtime_config",
+        lambda: SimpleNamespace(batch_size=8),
     )
-
+    monkeypatch.setattr(indexing_runtime, "create_text_embedder", create_embedder)
+    monkeypatch.setattr(
+        indexing_runtime.qdrant_transport, "build_qdrant_client", lambda **kwargs: client
+    )
+    monkeypatch.setattr(
+        indexing_runtime.qdrant_transport, "recreate_collection_if_requested", recreate
+    )
+    request = indexing_runtime.IndexingRunRequest(
+        state_path=state_path,
+        current_config=config,
+        qdrant_url="http://qdrant.invalid",
+        collection="docs",
+        embedding_model="fixture",
+        recreate_collection=True,
+        paths=iter(paths),
+        force_reindex=False,
+        max_files=2,
+        process_path=process,
+    )
+    if status == "unknown":
+        with pytest.raises(ValueError, match="unknown indexing status"):
+            indexing_runtime.run_indexer(request)
+        assert calls == [failed, processed]
+        assert len(saves) == 2
+        assert saves[-1]["docs"][processed.as_posix()]["doc_id"] == "doc-1"
+        assert json.loads(state_path.read_text()) == saves[-1]
+        return
+    result = indexing_runtime.run_indexer(request)
     assert result == {
         "processed": 1,
-        "skipped": 0,
-        "failed": 0,
-        "state_path": str(tmp_path / "state.json"),
+        "skipped": 1,
+        "failed": 1,
+        "state_path": str(state_path),
         "collection": "docs",
     }
-    context_call = calls["context"]
-    assert context_call == indexing_runtime.IndexingContextRequest(
-        state_path=tmp_path / "state.json",
-        current_config={"schema": 1},
-        qdrant_url="http://qdrant",
-        collection="docs",
-        embedding_model="bge",
-        recreate_collection=True,
-    )
-
-    loop_call = calls["loop"]
-    assert isinstance(loop_call, indexing_runtime.IndexingLoopRequest)
-    assert loop_call.context is context
-    assert list(loop_call.paths) == [source_path]
-    assert loop_call.force_reindex is True
-    assert loop_call.max_files == 3
-    assert calls["process"] == (
-        context,
-        source_path,
-        "docs/source.md",
-        "2026-06-17T00:00:00Z",
-    )
-    assert calls["result"] == indexing_results.IndexingPathResult(
-        status="processed",
-        doc_id="doc-1",
-        chunks=1,
-    )
+    assert calls == [failed, processed]
+    assert len(saves) == 3
+    assert saves[0]["docs"][failed.as_posix()]["error"] == "RuntimeError: source unreadable"
+    assert processed.as_posix() not in saves[0]["docs"]
+    assert saves[1]["docs"] == saves[2]["docs"]
+    assert saves[-1] == json.loads(state_path.read_text())
+    assert saves[1]["docs"][processed.as_posix()]["doc_id"] == "doc-1"
+    for retired in (
+        "IndexingContextRequest",
+        "IndexingLoopRequest",
+        "build_indexing_context",
+        "run_indexing_loop",
+    ):
+        assert not hasattr(indexing_runtime, retired)
 
 
 def test_processed_chunk_upsert_request_builds_result_and_upserts(
@@ -131,7 +166,7 @@ def test_processed_chunk_upsert_request_builds_result_and_upserts(
     monkeypatch,
 ) -> None:
     """Upsert processed chunks from one typed runtime request object."""
-    context = indexing_runtime.IndexingRunContext(
+    context = indexing_progress.IndexingRunContext(
         state_path=tmp_path / "state.json",
         state={},
         docs={},

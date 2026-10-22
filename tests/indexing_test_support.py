@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import MutableMapping
 from pathlib import Path
 
-from ihv import indexing_results, indexing_runtime
+from ihv import indexing_results
+from ihv.indexing_progress import IndexingRunContext
 
 
 class RecordingIndexingPathProcessor:
@@ -26,7 +27,7 @@ class RecordingIndexingPathProcessor:
 
     def __call__(
         self,
-        context: indexing_runtime.IndexingRunContext,
+        context: IndexingRunContext,
         path: Path,
         source: str,
         mtime_iso: str,
