@@ -7,6 +7,12 @@ in a fresh checkout.
 
 ## Analysis maintenance
 
+- [x] Retire the unregistered Dragino Android Bluetooth prototype and its exclusive resources.
+      Preserve registered entry points and active compiled code after resource-ID
+      normalization. Pass 53 unit tests, lint and APK builds. Remove 36 deleted-file lint
+      exceptions. See the
+      [component record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-22-unused-prototype.md).
+
 - [x] Separate rehearsal HTTP and native process ownership. Preserve filename and package
       entrypoints, backup guards, token responses, process deadlines, and workflow ordering.
       Validate isolated command payloads and direct-owner tests. See the
@@ -30,10 +36,11 @@ in a fresh checkout.
 
 ## Firmware and fleet recovery
 
-- [ ] Publish the October 22 offline relay fixture slice to the IHV forwarder, gateway and main
-      repositories. Git pushes and project API reads return HTTP 503. After service returns,
-      push the local commits and verify all eleven reviewed files at their published commits.
-      Keep the
+- [ ] Publish the remaining October 22 Dragino refinements and verify their remote files. The
+      relay fixture's forwarder push succeeded, but its file readback returned HTTP 503.
+      Gateway and main pushes returned server errors. Include the Android prototype cleanup.
+      Retry the IHV fork and main pushes after service stabilizes. Verify all reviewed files at
+      their immutable commits. Keep the
       [local receipts](../tmp/tasks/sensors/dlos8n-runtime-fixture-2026-10-22/TASK.md). No
       device access or upstream merge request is needed.
 

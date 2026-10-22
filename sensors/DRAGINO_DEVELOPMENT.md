@@ -5,6 +5,16 @@ and open work. Keep deployment policy and fleet procedures in this IHV repositor
 instructions belong in [FIRMWARE.md](FIRMWARE.md). Dated hardware results belong with the
 component that produced them.
 
+## Android source maintenance
+
+The
+[prototype removal](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-22-unused-prototype.md)
+removes an unregistered Bluetooth draft and its exclusive resources. The active Bluetooth
+owner, LA66 reader and registered LoRaWAN console remain. Its 36 deleted-file lint exceptions
+are removed, with 226 existing entries retained. This cleanup does not change firmware,
+configuration coverage or the tablet's installed build. Component validation and remaining
+qualification stay in that record and the app tracker.
+
 ## Repository index
 
 | Component                       | Branch and maintained records                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
