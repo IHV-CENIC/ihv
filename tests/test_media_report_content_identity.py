@@ -6,7 +6,7 @@ import pytest
 
 from ingestion.media_report_content_options import MediaReportContentOptions
 from ingestion.metadata_report_options import MetadataReportOptions
-from ingestion.sorted_set_report_cache import sorted_set_report_cache_path
+from ingestion.sorted_set_report_cache import SortedSetReportCache
 from ingestion.unsorted_intake_options import UnsortedIntakeOptions
 from ingestion.unsorted_set_report_cache import unsorted_set_report_cache_path
 
@@ -20,9 +20,9 @@ CONTENT_FIELDS = [
 def _cache_path(config, revision=None):
     """Use each workflow's public cache path contract with the same empty inventory."""
     if isinstance(config, MetadataReportOptions):
-        return sorted_set_report_cache_path(
+        return SortedSetReportCache(
             config, "bucket", "IHV/SORTED", "set", [], boundary_revision=revision
-        )
+        ).path()
     return unsorted_set_report_cache_path(config, "set", [], boundary_revision=revision)
 
 

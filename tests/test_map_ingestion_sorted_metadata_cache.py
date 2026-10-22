@@ -13,7 +13,7 @@ from ingestion.sorted_metadata_report_fanout import (
 )
 from ingestion.sorted_set_report_cache import (
     SORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
-    sorted_set_report_cache_path,
+    SortedSetReportCache,
 )
 from tests.block_polygon_test_support import h4_block_polygons
 from tests.map_ingestion_unsorted_report_support import (
@@ -38,13 +38,13 @@ def test_sorted_set_report_cache_path_supports_s3_roots() -> None:
         set_report_cache_root="s3://ihv-cenic/cache/sorted-set-reports",
     )
 
-    set_path = sorted_set_report_cache_path(
+    set_path = SortedSetReportCache(
         options,
         "ihv-cenic",
         "IHV/SORTED/BLOCKS",
         "H4/2026-03-25/m3m/DJI_001",
         [object_record],
-    )
+    ).path()
     assert isinstance(set_path, str)
     assert set_path.startswith("s3://ihv-cenic/cache/sorted-set-reports/")
     assert set_path.endswith(".json")
@@ -62,22 +62,22 @@ def test_sorted_set_report_cache_tracks_postgis_boundary_revision(tmp_path: Path
         etag='"etag-image"',
     )
     options = MetadataReportOptions(set_report_cache_root=str(tmp_path))
-    first = sorted_set_report_cache_path(
+    first = SortedSetReportCache(
         options,
         "ihv-cenic",
         "IHV/SORTED/BLOCKS",
         "H4/2026-03-25/m3m/DJI_001",
         [object_record],
         boundary_revision="revision-one",
-    )
-    second = sorted_set_report_cache_path(
+    ).path()
+    second = SortedSetReportCache(
         options,
         "ihv-cenic",
         "IHV/SORTED/BLOCKS",
         "H4/2026-03-25/m3m/DJI_001",
         [object_record],
         boundary_revision="revision-two",
-    )
+    ).path()
 
     assert first != second
 
@@ -94,11 +94,7 @@ def test_sorted_set_report_cache_exposes_only_cache_operations() -> None:
     assert "write_optional_json_report" not in sorted_set_report_cache.__dict__
     assert set(sorted_set_report_cache.__all__) == {
         "SORTED_SET_REPORT_CACHE_SCHEMA_VERSION",
-        "SortedSetReportCacheOptions",
-        "cached_sorted_set_metadata_report",
-        "sorted_set_report_cache_path",
-        "sorted_set_report_signature_payload",
-        "write_sorted_set_metadata_report_cache",
+        "SortedSetReportCache",
     }
 
 

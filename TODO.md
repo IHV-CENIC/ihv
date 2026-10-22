@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Bind per-set report cache operations to one cache scope. Keep source, inventory, options,
+      and boundary revision together across lookup and publication while preserving identity
+      bytes, lazy disabled-cache behavior, transport, and report construction order. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Bind mismatch plan compilation to one planning session. Keep the S3 root, listing
       capability, and accumulators together across ordinary moves, split routing, lineage, and
       duplicate review without changing execution guards or source revalidation. See the

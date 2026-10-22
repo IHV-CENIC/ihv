@@ -25,7 +25,7 @@ def test_metadata_report_owners_expose_only_direct_operations() -> None:
         "S3ObjectLister",
         "S3MediaObject",
         "build_set_records",
-        "cached_sorted_set_metadata_report",
+        "SortedSetReportCache",
         "metadata_report_files",
         "write_json",
         "write_sorted_media_metadata_report",

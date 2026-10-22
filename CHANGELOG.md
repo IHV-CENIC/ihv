@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Bind per-set sorted-report cache lookup and publication to one source scope instead of
+  repeating identity arguments. Preserve signature bytes, current reference observations,
+  disabled-cache evaluation order, optional local/S3 transport, and report construction order.
+
 - Bind mismatch plan compilation to one session across ordinary moves, split routing,
   combination markers, and duplicate review. Remove repeated root and listing arguments and the
   copied split-session root while preserving listing order, collisions, source revalidation,

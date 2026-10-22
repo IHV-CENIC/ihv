@@ -553,6 +553,8 @@ These focused owners implement the behavior in this document:
   readiness, typed sorted/unsorted identity projection, lineage, and assignment policy plus
   source/day/block record projection for I360, iPhone, phone, and glasses.
 - `unsorted_intake_sets.py` - shared media set assembly.
+- `sorted_set_report_cache.py` - one bound per-set cache scope for source, inventory, content
+  options, and boundary revision; identity is recomputed at lookup and publication.
 - `sorted_metadata_report_assembly.py` - complete sorted inspection and adaptation, cache
   annotations, validation, and complete report assembly.
 - `unsorted_embedded_gps_records.py` - eligible unsorted file selection plus extracted,

@@ -25,8 +25,7 @@ from ingestion.sorted_metadata_report_merge import (
     merge_sorted_metadata_report_payloads as _merge_sorted_metadata_report_payloads,
 )
 from ingestion.sorted_set_report_cache import (
-    cached_sorted_set_metadata_report as _cached_sorted_set_metadata_report,
-    write_sorted_set_metadata_report_cache as _write_sorted_set_metadata_report_cache,
+    SortedSetReportCache as _SortedSetReportCache,
 )
 
 if _typing.TYPE_CHECKING:
@@ -99,7 +98,7 @@ def build_sorted_media_metadata_report_for_set(
         config.boundary_source,
         block_polygons=block_polygons,
     )
-    cached_report = _cached_sorted_set_metadata_report(
+    cache = _SortedSetReportCache(
         config,
         bucket,
         sorted_prefix,
@@ -107,6 +106,7 @@ def build_sorted_media_metadata_report_for_set(
         objects,
         boundary_revision=boundary_snapshot.revision if boundary_snapshot else None,
     )
+    cached_report = cache.load()
     if cached_report is not None:
         return cached_report
     report = _build_sorted_metadata_report_from_objects(
@@ -121,15 +121,7 @@ def build_sorted_media_metadata_report_for_set(
         extractor_runner=extractor_runner,
         rasterio_reader=rasterio_reader,
     )
-    _write_sorted_set_metadata_report_cache(
-        config,
-        bucket,
-        sorted_prefix,
-        relative_parent,
-        objects,
-        report,
-        boundary_revision=boundary_snapshot.revision if boundary_snapshot else None,
-    )
+    cache.write(report)
     return report
 
 

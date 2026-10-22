@@ -204,6 +204,9 @@ requirement/report-first, not a full external-tool execution over every object.
   object-to-envelope assembly. `metadata_file_contracts` owns extensions, sidecar-loader
   typing, and file role/kind policy. `metadata_report_files` owns extractor-backed file records
   and sidecar relation payloads.
+- `ingestion.sorted_set_report_cache.SortedSetReportCache` binds source, inventory, options,
+  and boundary revision across per-set lookup and publication. Each operation reads the current
+  referenced inputs; shared optional local/S3 JSON transport keeps its best-effort contract.
 - `ingestion.metadata_set_validation` groups sorted files, classifies each set, and builds
   validation summary counts.
 - `ingestion.metadata_set_validation_findings` compares sorted paths with classifier, split,
