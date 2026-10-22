@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own complete review-row fan-out and fallback. Keep split eligibility, identity, and
+      destination decisions private, return base rows directly when split gates reject, and
+      preserve duplicate evidence, row order, and source counts. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Own complete reviewed split planning and private media assignment. Bind safety gates to
       the assignment result and preserve capture groups, sidecar pairings, unassigned and
       ambiguous media, lineage, and gate precedence. See the

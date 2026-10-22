@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Own complete review-row fan-out with private split admission, identities, and destinations.
+  Return the original base row directly when a split gate rejects while preserving duplicate
+  context, split policy, stable order, and source-row counts.
+
 - Own complete reviewed split plans with private media inventory and section assignment. Bind
   ordered safety gates to the assignment result while preserving capture groups, paired
   sidecars, ambiguity, unresolved media, footprint evidence, and lineage payloads.

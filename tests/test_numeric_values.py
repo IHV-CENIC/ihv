@@ -23,7 +23,7 @@ from ingestion import (
     direct_odm_batch_profiles,
     filename_metadata,
     i360_embedded_metadata,
-    review_table_split_rows,
+    review_table_rows,
     sorted_media_tag_mismatch_rows,
     sorted_media_tag_mismatch_values,
     sorted_split_candidate_plan,
@@ -291,7 +291,7 @@ def test_map_count_consumers_use_repository_numeric_owners() -> None:
         assert getattr(consumer, attribute) is numeric_values.nonnegative_int_or_none
     for consumer in (
         filename_metadata,
-        review_table_split_rows,
+        review_table_rows,
         spatial_best_fit,
         split_candidate_policy,
         split_candidate_sections,

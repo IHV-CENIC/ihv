@@ -67,11 +67,11 @@ def test_split_section_cells_serializes_section_and_shared_context() -> None:
 
 
 def test_split_row_owner_does_not_reexport_cell_helpers() -> None:
-    """Split-row routing should expose only its row-building operation."""
+    """Complete row routing keeps shared split-cell helpers private."""
 
-    module = import_module("ingestion.review_table_split_rows")
+    module = import_module("ingestion.review_table_rows")
 
-    assert module.__all__ == ["split_review_rows"]
+    assert module.__all__ == ["REVIEW_TABLE_COLUMNS", "build_review_rows"]
     assert not hasattr(module, "SPLIT_REVIEW_TABLE_COLUMNS")
     assert not hasattr(module, "empty_split_cells")
     assert not hasattr(module, "split_section_cells")

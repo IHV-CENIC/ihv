@@ -631,9 +631,10 @@ These focused owners implement the behavior in this document:
   preflight, guarded copy/write/delete execution, and report-lifecycle coordination for those
   plans. Raw listing and pagination come from repository-wide `storage.s3_cli` with the
   correction runtime's bounded CLI timeout options.
-- `review_queue.py`, `review_table_base_rows.py`, and `review_table_rows.py` - operator-facing
-  review routing, base evidence cells, and duplicate/sort/count row orchestration.
-- `review_table_split_rows.py` - split-row eligibility, identity, and destination decisions.
+- `review_queue.py` - operator-facing review routing.
+- `review_table_base_rows.py` - flattened base evidence cells.
+- `review_table_rows.py` - complete duplicate-aware row fan-out, private split admission,
+  identities and destinations, normal-row fallback, stable order, and source-row counts.
 - `review_table_split_cells.py` - split-candidate review-table columns, blank cells, and
   section evidence serialization.
 - `review_decisions.py`, `review_sheet_decisions.py`, and `review_action_inputs.py` - direct
