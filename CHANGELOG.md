@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete base review-row evidence projection with private GPS source selection,
+  inferred-point composition, and coordinate formatting. Preserve timestamps, duplicate
+  display, sample order, summary fallbacks, invalid-count failures, and the existing row
+  schema.
+
 - Own complete sorted-media mismatch artifacts with private finding projection and CSV schema.
   Pair Markdown labels and source fields once while preserving artifact bytes, report order,
   split-plan safety evidence, review actions, and shared value formatting.

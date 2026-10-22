@@ -1,33 +1,24 @@
-"""Build non-split operator review-table rows from intake-set evidence.
+"""Project complete intake-set evidence into base operator review rows.
 
-This module owns flattened cells for classification, duplicate context, GPS, timestamps, and
-candidate destinations. :mod:`ingestion.review_table_rows` owns duplicate-context
-lookup, split-row fan-out, ordering, and source-row count annotation.
-"""
+Own normal-row cells, private GPS selection and inferred samples, timestamps,
+classification and duplicate display. Shared metadata, identity, JSON cells and
+split-cell schema retain independent contracts."""
 
 from __future__ import annotations
-
-from typing import Any as _Any, Mapping as _Mapping, cast as _cast
-
+from typing import Any as _Any, Mapping as _Mapping, cast as _cast, Sequence as _Sequence
 from common.text_values import (
     sorted_unique_nonempty_strings as _sorted_unique_nonempty_strings,
 )
-
 from ingestion.filename_metadata import (
     filename_metadata_timestamp as _filename_metadata_timestamp,
 )
-from ingestion.metadata_file_contracts import (
-    is_primary_media_file as _is_primary_media_file,
-)
-from ingestion.report_set_duplicates import (
-    duplicate_review_row_id as _duplicate_review_row_id,
-)
+from ingestion.metadata_file_contracts import is_primary_media_file as _is_primary_media_file
+from ingestion.report_set_duplicates import duplicate_review_row_id as _duplicate_review_row_id
 from ingestion.report_sets import (
     report_relative_set_path as _report_relative_set_path,
     report_set_id as _report_set_id,
 )
 from ingestion.review_table_cells import compact_json_cell as _compact_json_cell
-from ingestion.review_table_gps import build_review_gps_cells as _build_review_gps_cells
 from ingestion.review_table_split_cells import empty_split_cells as _empty_split_cells
 from ingestion.sorting_candidates import (
     sorting_candidate as _sorting_candidate,
@@ -275,6 +266,208 @@ def _average_altitude_cell(altitude: _Mapping[str, _Any]) -> str:
         return f"{float(_cast(str | int | float, value)):.2f}"
     except (TypeError, ValueError):
         return ""
+
+
+def _build_review_gps_cells(
+    sidecar: _Mapping[str, _Any],
+    embedded: _Mapping[str, _Any],
+    inferred: _Mapping[str, _Any] | None = None,
+) -> dict[str, _Any]:
+    """Return GPS-related review-table cells from parsed metadata summaries.
+
+    Sidecar and embedded summaries are expected to follow the shape emitted by the
+    unsorted-intake metadata extraction pipeline: ``point_count`` values are numeric, optional
+    ``points`` entries are ``[lon, lat]`` pairs, and ``first_point`` / ``last_point`` provide
+    fallback coordinates when the full sample list is absent.
+
+    Args:
+        sidecar: GPS summary parsed from sidecar files such as CSV, GPX, or SRT sidecars.
+        embedded: GPS summary parsed from embedded media metadata.
+        inferred: Optional timestamp-matched GPS summary appended after direct
+            evidence. Its last point is retained; direct first coordinates win
+            when the direct summaries report a nonzero combined point count.
+
+    Returns:
+        Review-table cells for ``gps_point_count``, ``gps_source``, first/last longitude and
+        latitude fields, and compact JSON ``gps_sample_points``.
+
+    Raises:
+        TypeError: If a present ``point_count`` value cannot be passed to ``int``.
+        ValueError: If a present ``point_count`` value cannot be coerced to an integer.
+
+    Examples:
+        >>> cells = _build_review_gps_cells(
+        ...     {"point_count": 1, "points": [[-122.4, 38.5]]},
+        ...     {"point_count": 0},
+        ... )
+        >>> cells["gps_source"]
+        'sidecar'
+        >>> cells["first_gps_lon"]
+        '-122.40000000'
+    """
+
+    if inferred and int(inferred.get("point_count") or 0) > 0:
+        cells = _build_review_gps_cells(sidecar, embedded)
+        inferred_cells = _build_review_gps_cells({}, inferred)
+        inferred_cells["gps_point_count"] += cells["gps_point_count"]
+        inferred_cells["gps_source"] = ",".join(
+            source for source in (cells["gps_source"], "i360_timestamp_match") if source
+        )
+        if cells["gps_point_count"]:
+            inferred_cells["first_gps_lon"] = cells["first_gps_lon"]
+            inferred_cells["first_gps_lat"] = cells["first_gps_lat"]
+        inferred_cells["gps_sample_points"] = _compact_json_cell(
+            _gps_sample_points(sidecar, embedded) + _gps_sample_points({}, inferred)
+        )
+        return inferred_cells
+    gps_points = _gps_sample_points(sidecar, embedded)
+    first_point = gps_points[0] if gps_points else _first_summary_point(sidecar, embedded)
+    last_point = gps_points[-1] if gps_points else _last_summary_point(sidecar, embedded)
+    return {
+        "gps_point_count": int(sidecar.get("point_count", 0))
+        + int(embedded.get("point_count", 0)),
+        "gps_source": _gps_source(sidecar, embedded),
+        "first_gps_lon": _point_value(first_point, 0),
+        "first_gps_lat": _point_value(first_point, 1),
+        "last_gps_lon": _point_value(last_point, 0),
+        "last_gps_lat": _point_value(last_point, 1),
+        "gps_sample_points": _compact_json_cell(gps_points),
+    }
+
+
+def _gps_source(
+    sidecar: _Mapping[str, _Any],
+    embedded: _Mapping[str, _Any],
+) -> str:
+    """Return the source classes that contributed GPS evidence.
+
+    Args:
+        sidecar: Sidecar GPS summary.
+        embedded: Embedded metadata GPS summary.
+
+    Returns:
+        A comma-separated source label containing ``sidecar``, ``embedded``, both labels in
+        that order, or an empty string when neither summary reports points.
+    """
+
+    sources = []
+    if int(sidecar.get("point_count") or 0) > 0:
+        sources.append("sidecar")
+    if int(embedded.get("point_count") or 0) > 0:
+        sources.append("embedded")
+    return ",".join(sources)
+
+
+def _gps_sample_points(
+    sidecar: _Mapping[str, _Any],
+    embedded: _Mapping[str, _Any],
+) -> list[list[float]]:
+    """Return serialized GPS point samples from sidecar and embedded summaries.
+
+    Args:
+        sidecar: Sidecar GPS summary that may contain a ``points`` sequence.
+        embedded: Embedded metadata GPS summary that may contain a ``points`` sequence.
+
+    Returns:
+        Valid ``[lon, lat]`` samples in sidecar-then-embedded order.  Malformed point values
+        are skipped so a single bad sample does not remove other review evidence.
+    """
+
+    points: list[list[float]] = []
+    for metadata in (sidecar, embedded):
+        for point in metadata.get("points") or []:
+            normalized = _normalized_point(point)
+            if normalized is not None:
+                points.append(normalized)
+    return points
+
+
+def _first_summary_point(
+    sidecar: _Mapping[str, _Any],
+    embedded: _Mapping[str, _Any],
+) -> list[float] | None:
+    """Return the first GPS summary point when full samples are absent.
+
+    Args:
+        sidecar: Sidecar GPS summary that may include ``first_point``.
+        embedded: Embedded metadata GPS summary that may include ``first_point``.
+
+    Returns:
+        The first normalized fallback coordinate, preferring sidecar evidence over embedded
+        evidence, or ``None`` when no valid fallback exists.
+    """
+
+    for metadata in (sidecar, embedded):
+        point = _normalized_point(metadata.get("first_point"))
+        if point is not None:
+            return point
+    return None
+
+
+def _last_summary_point(
+    sidecar: _Mapping[str, _Any],
+    embedded: _Mapping[str, _Any],
+) -> list[float] | None:
+    """Return the last GPS summary point when full samples are absent.
+
+    Args:
+        sidecar: Sidecar GPS summary that may include ``last_point``.
+        embedded: Embedded metadata GPS summary that may include ``last_point``.
+
+    Returns:
+        The last normalized fallback coordinate, preferring embedded evidence over sidecar
+        evidence to match the sidecar-then-embedded sample append order, or ``None`` when no
+        valid fallback exists.
+    """
+
+    for metadata in (embedded, sidecar):
+        point = _normalized_point(metadata.get("last_point"))
+        if point is not None:
+            return point
+    return None
+
+
+def _normalized_point(value: _Any) -> list[float] | None:
+    """Normalize a serialized GPS point to ``[lon, lat]``.
+
+    Args:
+        value: Candidate coordinate pair.
+
+    Returns:
+        A two-item ``[lon, lat]`` list with float values, or ``None`` when the candidate is not
+        a non-string two-item sequence with numeric coordinates.
+    """
+
+    if not isinstance(value, _Sequence) or isinstance(value, str) or len(value) != 2:
+        return None
+    try:
+        lon = float(value[0])
+        lat = float(value[1])
+    except (TypeError, ValueError):
+        return None
+    return [lon, lat]
+
+
+def _point_value(point: _Sequence[float] | None, index: int) -> str:
+    """Return one coordinate value for CSV output.
+
+    Args:
+        point: Normalized ``[lon, lat]`` coordinate pair, or ``None`` when no point is
+            available.
+        index: Coordinate index to render.
+
+    Returns:
+        A fixed-eight-decimal coordinate string, or an empty string when ``point`` is ``None``.
+
+    Raises:
+        IndexError: If ``index`` does not refer to an item in ``point``.
+        TypeError: If the selected coordinate cannot be converted to ``float``.
+        ValueError: If the selected coordinate cannot be converted to ``float``.
+    """
+
+    if point is None:
+        return ""
+    return f"{float(point[index]):.8f}"
 
 
 __all__ = ["build_base_review_row"]

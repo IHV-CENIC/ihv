@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own complete base review evidence projection. Keep GPS source selection, inferred-point
+      composition, coordinate formatting, timestamps, duplicate cells, and normal-row schema
+      private behind one base-row interface. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Own complete sorted mismatch artifacts and private row schema. Pair Markdown labels with
       their source fields once, and preserve JSON, CSV, Markdown, split plans, action policy,
       percentages, and report ordering. See the

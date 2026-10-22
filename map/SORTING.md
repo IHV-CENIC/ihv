@@ -633,7 +633,8 @@ These focused owners implement the behavior in this document:
   plans. Raw listing and pagination come from repository-wide `storage.s3_cli` with the
   correction runtime's bounded CLI timeout options.
 - `review_queue.py` - operator-facing review routing.
-- `review_table_base_rows.py` - flattened base evidence cells.
+- `review_table_base_rows.py` - complete base evidence projection, including private GPS source
+  selection, inferred samples, coordinate formatting, timestamps, and duplicate cells.
 - `review_table_rows.py` - complete duplicate-aware row fan-out, private split admission,
   identities and destinations, normal-row fallback, stable order, and source-row counts.
 - `review_table_split_cells.py` - split-candidate review-table columns, blank cells, and
