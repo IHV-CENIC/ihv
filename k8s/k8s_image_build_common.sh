@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Purpose: Validate image-build inputs, normalize names, and resolve published digests.
+# Purpose: Validate build inputs, render archive manifests, and resolve published digests.
 # Usage: Source from an in-cluster image build or rollout script after enabling its shell mode.
 # Environment: Callers pass required variable names; sanitizers accept values as arguments.
 # Notes: Validation failures exit with code 2 so callers share one operator-facing contract.
@@ -117,4 +117,32 @@ k8s_image_export_build_context() {
     local archive="$1" output="$2"
     (set -o noclobber; cat "${archive}" >"${output}") || return $?
     printf 'Build context: %s\n' "${output}"
+}
+
+# Render the shared archive-backed Kaniko and publisher contract.
+# Requires: render_kaniko_job_template is loaded by the calling builder.
+# Args: $1 is the template, $2 the Job name, $3 the image, and $4 the Dockerfile.
+# Environment: Registry, S3 context, mirror, retry, and publisher settings select the build.
+# Outputs: Writes the manifest to stdout. No upload or Kubernetes mutation occurs.
+k8s_image_render_archive_job() {
+    local template_path="$1" job_name="$2" destination_image="$3" dockerfile="$4"
+    KANIKO_CONTEXT="/workspace" \
+    IMAGE_TAR_PATH="/image-tar/${job_name}/image.tar" \
+    IMAGE_TAR_VOLUME_BLOCK=$'        - name: image-tar\n          emptyDir: {}' \
+    REGISTRY_SECRET_NAME="${REGISTRY_SECRET_NAME}" \
+    GIT_CLONE_URL="" \
+    GIT_CLONE_REF="" \
+    GIT_AUTH_ENV_BLOCK="" \
+    S3_SECRET_NAME="${S3_SECRET_NAME}" \
+    S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
+    S3_CONTEXT_KEY="${S3_CONTEXT_KEY}" \
+    KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR}" \
+    KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY}" \
+    IMAGE_ARCHIVE_PUBLISHER_IMAGE="${IMAGE_ARCHIVE_PUBLISHER_IMAGE}" \
+    GIT_SSH_ENV_BLOCK="" \
+    GIT_SSH_VOLUME_BLOCK="" \
+    GIT_SSH_VOLUME_MOUNT_BLOCK="" \
+    KANIKO_BUILD_ARGS_BLOCK="" \
+    render_kaniko_job_template \
+        "${template_path}" "${job_name}" "${destination_image}" "${dockerfile}"
 }

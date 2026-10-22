@@ -29,6 +29,11 @@ image catalog, input hashes, tag reuse, and review receipts. It calls the runtim
 frontend, MCP, and CVAT builders. Each builder owns its context selection and native Kubernetes
 build sequence.
 
+`k8s/k8s_image_build_common.sh` renders the archive-backed manifest shared by runtime, Dagster,
+frontend, Media SDK, and CVAT builders. It binds archive paths, credential references, disabled
+Git inputs, and publisher settings. Callers retain context staging, upload, deadlines, digest
+verification, and image exports.
+
 `dev/image_build_lifecycle.py` owns CI build identity and interruption checks. It records a
 native Job name before submission. Cleanup checks the Job UID, captures recent logs, and ends
 an unfinished build through its deadline. Admission and cleanup both require terminal Jobs and

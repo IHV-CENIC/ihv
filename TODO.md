@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Render archive-backed native image build manifests through one shared owner. Consolidate
+      repeated archive, credential, and publisher settings across five builders. Preserve each
+      builder's context staging, upload, wait, digest verification, and exports. See the
+      [local record](tmp/tasks/dev/abstract-refactors-2026-10-21/README.md).
+
 - [x] Configure shared media set inspection directly from sorted and unsorted report settings.
       Remove the intermediate unsorted configuration from sorted report assembly. Preserve
       extraction defaults, cache evidence, typed boundaries, and report output. See the

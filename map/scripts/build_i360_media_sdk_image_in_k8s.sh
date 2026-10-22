@@ -114,24 +114,8 @@ S3_CONTEXT_KEY="${s3_context_key}" \
 bash "${upload_helper}"
 
 job_yaml="${tmpdir}/build-${IMAGE_NAME}.yaml"
-KANIKO_CONTEXT="/workspace" \
-IMAGE_TAR_PATH="/image-tar/${job_name}/image.tar" \
-IMAGE_TAR_VOLUME_BLOCK=$'        - name: image-tar\n          emptyDir: {}' \
-REGISTRY_SECRET_NAME="${REGISTRY_SECRET_NAME}" \
-GIT_CLONE_URL="" \
-GIT_CLONE_REF="" \
-GIT_AUTH_ENV_BLOCK="" \
-S3_SECRET_NAME="${S3_SECRET_NAME}" \
-S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
 S3_CONTEXT_KEY="${s3_context_key}" \
-KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR}" \
-KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY}" \
-IMAGE_ARCHIVE_PUBLISHER_IMAGE="${IMAGE_ARCHIVE_PUBLISHER_IMAGE}" \
-GIT_SSH_ENV_BLOCK="" \
-GIT_SSH_VOLUME_BLOCK="" \
-GIT_SSH_VOLUME_MOUNT_BLOCK="" \
-KANIKO_BUILD_ARGS_BLOCK="" \
-render_kaniko_job_template \
+k8s_image_render_archive_job \
     "${template_path}" \
     "${job_name}" \
     "${destination_image}" \

@@ -169,7 +169,7 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
         '|| "${CVAT_COMPONENT}" == "gateway" ]]; then'
     ) in build_script
     assert "COPY yolo/cvat_shim_routes.py /app/yolo/cvat_shim_routes.py" in gateway_dockerfile
-    assert "render_kaniko_job_template" in build_script
+    assert "k8s_image_render_archive_job" in build_script
     assert "k8s_image_registry_digest" in build_script
     assert 'WAIT_TIMEOUT="${WAIT_TIMEOUT:-60m}"' in build_script
     assert 'IMAGE_PUBLISH_PARALLEL_COPIES="${IMAGE_PUBLISH_PARALLEL_COPIES}"' in build_script

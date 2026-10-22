@@ -2,6 +2,10 @@
 
 ## 2026-10-21
 
+- Render archive-backed build manifests through the shared native image owner. Five builders
+  retain context staging, upload, wait, digest verification, and exports. Preserve complete
+  manifest bytes, environment overrides, credentials, resources, and publisher behavior.
+
 - Let sorted and unsorted metadata reports configure shared media set inspection directly.
   Remove the intermediate unsorted settings copy from sorted assembly. Preserve extraction
   defaults, typed boundaries, cache evidence, and report output.
