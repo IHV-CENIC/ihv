@@ -7,6 +7,13 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Media set inspection
+
+Sorted and unsorted metadata reports configure shared set inspection through
+`ingestion/media_set_record_options.py`. Both report settings satisfy one read-only contract.
+Callers pass the sorting destination prefix explicitly. Sorted assembly adds path validation
+and cache evidence after inspection without constructing an unsorted report configuration.
+
 ## Sensor CSV analysis
 
 `sensors/influxdb/sensor_csv_analysis.py` owns source selection, aggregation, comparisons, and

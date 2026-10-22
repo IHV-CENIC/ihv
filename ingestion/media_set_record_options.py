@@ -1,4 +1,4 @@
-"""Set-record option wiring for unsorted intake report builders."""
+"""Configure shared media set inspection from sorted or unsorted report settings."""
 
 from __future__ import annotations
 
@@ -30,8 +30,8 @@ from ingestion.spatial_kml import BlockPolygons
 from ingestion.unsorted_intake_sets import SetRecordOptions
 
 
-class UnsortedSetRecordOptionsConfig(_MediaReportContentOptions, Protocol):
-    """Unsorted intake option fields that affect set-record construction."""
+class MediaSetRecordOptionsConfig(_MediaReportContentOptions, Protocol):
+    """Read-only settings shared by sorted and unsorted set-record construction."""
 
     @property
     def embedded_gps_cache_root(self) -> str | None: ...
@@ -49,15 +49,13 @@ class UnsortedSetRecordOptionsConfig(_MediaReportContentOptions, Protocol):
     def sample_limit(self) -> int: ...
 
     @property
-    def sorted_prefix(self) -> str: ...
-
-    @property
     def endpoint_url(self) -> str | None: ...
 
 
-def build_unsorted_set_record_options(
-    config: UnsortedSetRecordOptionsConfig,
+def build_media_set_record_options(
+    config: MediaSetRecordOptionsConfig,
     *,
+    sorted_prefix: str,
     max_sets: int | None,
     sidecar_loader: SidecarLoader | None = None,
     block_polygons: BlockPolygons | None = None,
@@ -67,10 +65,11 @@ def build_unsorted_set_record_options(
     extractor_runner: ExtractorRunner | None = None,
     rasterio_reader: RasterioReader | None = None,
 ) -> SetRecordOptions:
-    """Build set-record options shared by full and per-set unsorted reports.
+    """Build shared set inspection options without converting report configurations.
 
     Args:
-        config: Unsorted intake options with the fields that affect set record output.
+        config: Sorted or unsorted report settings that affect set record output.
+        sorted_prefix: Destination prefix used by set sorting proposals.
         max_sets: Optional set limit for the caller; per-set fan-out passes ``None``.
         sidecar_loader: Optional text-object loader used for SRT, MRK, GPX, and CSV sidecars.
         block_polygons: Preloaded physical-block polygons for tests and local callers.
@@ -85,20 +84,16 @@ def build_unsorted_set_record_options(
         :func:`ingestion.unsorted_intake_sets.build_set_records`.
     """
 
-    gps_loader = embedded_gps_loader or _unsorted_embedded_gps_loader(
-        config.embedded_gps_sample_every
-    )
+    gps_loader = embedded_gps_loader or _embedded_gps_loader(config.embedded_gps_sample_every)
     gps_batch_loader = embedded_gps_batch_loader
     if gps_batch_loader is None and embedded_gps_loader is None:
-        gps_batch_loader = _unsorted_embedded_gps_batch_loader(
-            config.embedded_gps_sample_every
-        )
+        gps_batch_loader = _embedded_gps_batch_loader(config.embedded_gps_sample_every)
     snapshot = boundary_snapshot or load_spatial_boundary_snapshot(
         config.boundary_source,
         block_polygons=block_polygons,
     )
     return SetRecordOptions(
-        sorted_prefix=config.sorted_prefix,
+        sorted_prefix=sorted_prefix,
         sample_limit=config.sample_limit,
         max_sets=max_sets,
         endpoint_url=config.endpoint_url,
@@ -131,7 +126,7 @@ def build_unsorted_set_record_options(
     )
 
 
-def _unsorted_embedded_gps_loader(sample_every: int) -> EmbeddedGpsLoader:
+def _embedded_gps_loader(sample_every: int) -> EmbeddedGpsLoader:
     """Return an S3 embedded GPS loader using the configured sampling interval."""
 
     def _load(
@@ -153,7 +148,7 @@ def _unsorted_embedded_gps_loader(sample_every: int) -> EmbeddedGpsLoader:
     return _load
 
 
-def _unsorted_embedded_gps_batch_loader(
+def _embedded_gps_batch_loader(
     sample_every: int,
 ) -> EmbeddedGpsBatchLoader:
     """Return an S3 embedded GPS batch loader using the configured sample cadence."""

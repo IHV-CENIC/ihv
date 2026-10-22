@@ -31,8 +31,8 @@ from ingestion.unsorted_intake_inventory import (
 from ingestion.unsorted_intake_options import (
     UnsortedIntakeOptions as _UnsortedIntakeOptions,
 )
-from ingestion.unsorted_intake_record_options import (
-    build_unsorted_set_record_options as _build_unsorted_set_record_options,
+from ingestion.media_set_record_options import (
+    build_media_set_record_options as _build_media_set_record_options,
 )
 from ingestion.unsorted_intake_report_payload import (
     build_unsorted_intake_report_payload as _build_unsorted_intake_report_payload,
@@ -94,8 +94,9 @@ def build_unsorted_media_intake_report(
         bucket,
         unsorted_prefix,
         objects,
-        options=_build_unsorted_set_record_options(
+        options=_build_media_set_record_options(
             config,
+            sorted_prefix=config.sorted_prefix,
             max_sets=config.max_sets,
             sidecar_loader=sidecar_loader,
             block_polygons=block_polygons,
@@ -207,8 +208,9 @@ def build_unsorted_media_intake_report_for_set(
         bucket,
         unsorted_prefix,
         set_objects,
-        options=_build_unsorted_set_record_options(
+        options=_build_media_set_record_options(
             config,
+            sorted_prefix=config.sorted_prefix,
             max_sets=None,
             sidecar_loader=sidecar_loader,
             block_polygons=block_polygons,
@@ -284,8 +286,11 @@ def _match_glasses(
         reference_files += [f for s in reference.get("sets", []) for f in s.get("files", [])]
     return _match_glasses_to_i360(
         sets,
-        options=_build_unsorted_set_record_options(
-            config, max_sets=None, block_polygons=block_polygons
+        options=_build_media_set_record_options(
+            config,
+            sorted_prefix=config.sorted_prefix,
+            max_sets=None,
+            block_polygons=block_polygons,
         ),
         reference_files=reference_files,
     )

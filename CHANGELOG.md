@@ -2,6 +2,10 @@
 
 ## 2026-10-21
 
+- Let sorted and unsorted metadata reports configure shared media set inspection directly.
+  Remove the intermediate unsorted settings copy from sorted assembly. Preserve extraction
+  defaults, typed boundaries, cache evidence, and report output.
+
 - Verify LA66 P2P group-zero transmission through the unchanged Kona receive path. Both radio
   fixtures preserve complete frame bytes. Restore the adapter configuration and record the
   remaining gateway work in the [repeater plan](sensors/dragino-gateway/REPEATER.md).

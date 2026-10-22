@@ -27,6 +27,18 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Configure shared media set inspection directly from sorted and unsorted report settings.
+      Remove the intermediate unsorted configuration from sorted report assembly. Preserve
+      extraction defaults, cache evidence, typed boundaries, and report output. See the
+      [local record](tmp/tasks/dev/abstract-refactors-2026-10-21/README.md).
+
+- [ ] Diagnose the intermittent startup timeout in the PostgreSQL writer-guard fixture.
+      `test_unfenced_start_preserves_upstream_arguments_and_status` timed out in the full gate
+      and on startup replay 100. The unchanged focused suite and 500 traced starts pass.
+      Capture the blocked step before changing the guard or its three-second test deadline. See
+      the
+      [diagnostic record](tmp/tasks/dev/abstract-refactors-2026-10-21/slice-01/evidence/writer-timeout.md).
+
 - [x] Review remaining simplify candidates after the test-owner sweep. Retain standalone
       readback and YOLO payloads, the cache lifecycle, the notebook hash payload, the pinned
       vendor decoder, and supported adapters. Revisit these with a needed owner or payload

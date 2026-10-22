@@ -1,6 +1,6 @@
-"""Assemble sorted-report records through the current unsorted-intake contract.
+"""Assemble sorted-report records through shared media set inspection.
 
-This module translates sorted-report options into current-intake options. It preserves
+This module configures set inspection directly from sorted-report options. It preserves
 embedded-GPS cache evidence; sorted-path, sidecar, and coordinate adaptation belongs to
 :mod:`ingestion.sorted_metadata_report_adaptation`.
 """
@@ -31,11 +31,8 @@ from ingestion.sorted_metadata_report_adaptation import (
 from ingestion.unsorted_embedded_gps_cache import (
     cached_unsorted_embedded_gps_metadata as _cached_unsorted_embedded_gps_metadata,
 )
-from ingestion.unsorted_intake_options import (
-    UnsortedIntakeOptions as _UnsortedIntakeOptions,
-)
-from ingestion.unsorted_intake_record_options import (
-    build_unsorted_set_record_options as _build_unsorted_set_record_options,
+from ingestion.media_set_record_options import (
+    build_media_set_record_options as _build_media_set_record_options,
 )
 from ingestion.unsorted_intake_sets import build_set_records as _build_set_records
 
@@ -56,7 +53,7 @@ def build_sorted_set_records(
     extractor_runner: _ExtractorRunner | None,
     rasterio_reader: _RasterioReader | None,
 ) -> list[dict[str, Any]]:
-    """Build sorted set records through the current unsorted-intake assembly.
+    """Build sorted set records with shared inspection and sorted-path adaptation.
 
     Args:
         config: Sorted metadata report options shared with the report owner.
@@ -74,32 +71,9 @@ def build_sorted_set_records(
         Set records with sorted-path metadata and cache status ready for validation.
     """
 
-    intake_options = _UnsortedIntakeOptions(
-        uri=config.uri,
-        endpoint_url=config.endpoint_url,
+    record_options = _build_media_set_record_options(
+        config,
         sorted_prefix=sorted_prefix,
-        sample_limit=config.sample_limit,
-        max_sets=None,
-        max_sidecar_bytes=config.max_sidecar_bytes,
-        parse_sidecar_content=config.parse_sidecar_content,
-        boundary_source=config.boundary_source,
-        parse_embedded_gps_content=config.parse_embedded_gps_content,
-        max_embedded_gps_files_per_set=config.max_embedded_gps_files_per_set,
-        max_embedded_gps_sets=config.max_embedded_gps_sets,
-        max_embedded_gps_media_bytes=config.max_embedded_gps_media_bytes,
-        embedded_gps_max_points=config.embedded_gps_max_points,
-        embedded_gps_sample_every=config.embedded_gps_sample_every,
-        skip_embedded_gps_when_sidecar_points=config.skip_embedded_gps_when_sidecar_points,
-        embedded_gps_cache_root=config.embedded_gps_cache_root,
-        record_extractor_outputs=config.record_extractor_outputs,
-        extractor_local_root=config.extractor_local_root,
-        max_extractor_output_bytes=config.max_extractor_output_bytes,
-        extractor_s3_temp_root=config.extractor_s3_temp_root,
-        max_extractor_input_bytes=config.max_extractor_input_bytes,
-        extractor_workers=config.extractor_workers,
-    )
-    record_options = _build_unsorted_set_record_options(
-        intake_options,
         max_sets=None,
         sidecar_loader=sidecar_loader,
         boundary_snapshot=boundary_snapshot,
