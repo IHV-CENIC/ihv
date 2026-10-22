@@ -4,7 +4,9 @@
 
 - Bind shared spatial assignment evidence across point policy, footprint policy, and payload
   construction. Remove repeated argument bundles and unused route-outlier parameters. Preserve
-  decision order, confidence, optional evidence, and complete report output.
+  decision order, confidence, optional evidence, and complete report output. Stop this pass
+  after one substantial slice following the remaining candidate screen. The final full local
+  gate passes. Retain environment-dependent PostGIS and TiTiler test limits.
 
 - Retarget the sorted-cache negative type fixture to the bound cache configuration. Preserve
   all 57 forbidden writes and the minimal structural positive control.
