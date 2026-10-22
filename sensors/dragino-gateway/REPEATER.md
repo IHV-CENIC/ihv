@@ -176,8 +176,8 @@ limited raw repeater example uses fixed radio settings and supports uplinks only
 
 ## Deployment follow-up
 
-1. Retain the verified helper and exact-byte transmit path above. The unmodified vendor wrapped
-   relay remains reference material.
+1. Retain the verified helper and exact-byte transmit path above. The vendor wrapped relay
+   remains reference material.
 2. Use the verified external LA66 physical path while preserving GPS. Qualify USB reconnect.
    Boot power is verified. DLOS8N service changes and reboots are authorized. The owner cannot
    power both gateways at once.
@@ -194,7 +194,12 @@ broader vendor
 contains future bidirectional checks. Its join, acknowledgment and downlink requirements are
 deferred for this uplink phase. The
 [forwarder tracker](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/TODO.md)
-retains imported source frame-handling and HEX encoder defects.
+tracks unresolved short-frame receiver defects and matching SDK qualification. The fork now
+shares one
+[capacity-checked HEX encoder](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/relay-frame.md)
+across both vendor senders. Offline sanitizer checks reject oversized USB copies and preserve
+valid wire bytes. This repair is unbuilt for the gateway and uninstalled. It does not change
+the selected transparent helper or establish wrapped relay or downlink support.
 
 A managed DLOS8N forwarder process replacement occurred during read-only preparation. The later
 service was running with the same executable hash. Its cause is unverified. The gateway tracker

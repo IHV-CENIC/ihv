@@ -103,6 +103,11 @@ in a fresh checkout.
   - [x] Give serial lock lifecycle one owner. Preserve prior traces and pass 30 host scenarios.
         See the
         [ownership record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-serial-ownership.md).
+  - [x] Consolidate the vendor wrapped-relay HEX encoders and reject oversized USB copies.
+        Sanitizer fixtures and valid-byte parity pass in both build modes. See the
+        [encoder record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/relay-frame.md).
+        SDK build and wrapped relay qualification remain open. The transparent helper is
+        unchanged.
   - [ ] Install the complete helper, including radio.lua and ownership.lua, and repeat native
         recovery/live checks.
   - [ ] Enable and qualify boot startup after management access returns. The Mac changed
