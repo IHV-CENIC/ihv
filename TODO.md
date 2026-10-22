@@ -27,6 +27,9 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Retarget the negative cache-option type fixture to the bound cache interface. Preserve
+      all forbidden writes and the minimal structural positive control.
+
 - [x] Bind per-set report cache operations to one cache scope. Keep source, inventory, options,
       and boundary revision together across lookup and publication while preserving identity
       bytes, lazy disabled-cache behavior, transport, and report construction order. See the

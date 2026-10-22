@@ -3,14 +3,16 @@ from typing import Any, NamedTuple
 from ingestion.metadata_report_options import MetadataReportOptions
 from ingestion.unsorted_intake_options import UnsortedIntakeOptions
 from ingestion.sorted_metadata_report_inventory import SortedMetadataReportInventoryOptions
-from ingestion.sorted_set_report_cache import SortedSetReportCacheOptions
+from ingestion.sorted_set_report_cache import SortedSetReportCache
 from ingestion.unsorted_set_report_cache import UnsortedSetReportCacheOptions
 from ingestion.media_set_record_options import MediaSetRecordOptionsConfig
 from ingestion.embedded_gps import EmbeddedGpsBatchLoader
 from ingestion.embedded_gps_s3 import load_s3_embedded_gps_metadata_batch
 
 inventory: SortedMetadataReportInventoryOptions = MetadataReportOptions()
-sorted_cache: SortedSetReportCacheOptions = MetadataReportOptions()
+sorted_cache = SortedSetReportCache(
+    MetadataReportOptions(), "fixture", "IHV/SORTED", "set", []
+).config
 unsorted_cache: UnsortedSetReportCacheOptions = UnsortedIntakeOptions()
 records: MediaSetRecordOptionsConfig = UnsortedIntakeOptions()
 sorted_records: MediaSetRecordOptionsConfig = MetadataReportOptions()
@@ -45,8 +47,8 @@ class MinimalSortedSetReportCacheOptions(NamedTuple):
     skip_embedded_gps_when_sidecar_points: bool
 
 
-def accept_sorted_cache(value: MinimalSortedSetReportCacheOptions) -> SortedSetReportCacheOptions:
-    return value
+def accept_sorted_cache(value: MinimalSortedSetReportCacheOptions) -> SortedSetReportCache:
+    return SortedSetReportCache(value, "fixture", "IHV/SORTED", "set", [])
 
 sorted_cache.boundary_source = None
 sorted_cache.embedded_gps_cache_root = None

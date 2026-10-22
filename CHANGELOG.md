@@ -2,6 +2,9 @@
 
 ## 2026-10-22
 
+- Retarget the sorted-cache negative type fixture to the bound cache configuration. Preserve
+  all 57 forbidden writes and the minimal structural positive control.
+
 - Bind per-set sorted-report cache lookup and publication to one source scope instead of
   repeating identity arguments. Preserve signature bytes, current reference observations,
   disabled-cache evaluation order, optional local/S3 transport, and report construction order.
