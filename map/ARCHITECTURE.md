@@ -340,6 +340,10 @@ verification, conditional source deletion, and stable report assembly.
 copy-then-delete move sequence. Bucket versioning makes the deletion recoverable but does not
 provide a separate move operation.
 
+Local embedded GPS extraction owns its requested ExifTool fields and CSV normalization in
+`embedded_gps_local`. Its single-file and batch APIs retain subprocess injection. Shared text
+GPS parsers, altitude samples, and coordinate sampling remain independent owners.
+
 ### Current and planned processing scope
 
 | Capability                                                            | State                                         | Notes                                                                                                                                                       |

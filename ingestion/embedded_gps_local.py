@@ -1,27 +1,32 @@
-"""Run local ExifTool extraction for embedded GPS and altitude metadata.
+"""Extract complete local embedded GPS and altitude metadata.
 
-The packaged runtime supplies ``exiftool`` on ``PATH``. Callers can pass an explicit executable
-only for direct integration or test injection; environment state never changes the command.
-"""
+Own input batches, ExifTool command fields, CSV normalization, capture
+metadata and expanded video tracks. Shared text parsers, altitude samples and
+coordinate sampling retain their independent contracts."""
 
 from __future__ import annotations
-
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Sequence, Mapping
 from pathlib import Path
 import subprocess
 from typing import Any
-
 from ingestion.embedded_gps import (
     EXPANDED_VIDEO_GPS_EXTENSIONS as _EXPANDED_VIDEO_GPS_EXTENSIONS,
     VIDEO_EXTENSIONS as _VIDEO_EXTENSIONS,
-)
-from ingestion.embedded_gps_exiftool import (
-    update_exiftool_gps_metadata_results as _update_exiftool_gps_metadata_results,
 )
 from ingestion.sorter.gps_exiftool_parsing import (
     parse_insta360_embedded_gps_text as _parse_insta360_embedded_gps_text,
     parse_insta360_timed_gps_text as _parse_insta360_timed_gps_text,
 )
+import csv
+import re
+from ingestion.altitude_samples import (
+    AltitudeSample as _AltitudeSample,
+    altitude_sample as _altitude_sample,
+)
+from ingestion.sorter.gps_coordinates import (
+    coerce_nonzero_gps_point as _coerce_nonzero_gps_point,
+)
+from ingestion.sorter.gps_sampling import sample_gps_points as _sample_gps_points
 
 
 def extract_local_embedded_gps_metadata(
@@ -65,7 +70,7 @@ def extract_local_embedded_gps_metadata_batch(
     max_points: int = 500,
     runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """Extract embedded GPS points and altitude samples with one ExifTool process.
+    """Extract metadata through a shared CSV batch and expanded video reads.
 
     Args:
         media_paths: Local media files to inspect.
@@ -142,7 +147,20 @@ def _extract_expanded_video_gps_metadata(
     max_points: int,
     runner: Callable[..., subprocess.CompletedProcess[str]] | None,
 ) -> None:
-    """Parse expanded ExifTool video telemetry when standard CSV fields are empty."""
+    """Enrich eligible videos with expanded telemetry and retain the longer track.
+
+    Process-launch failures and rejected return codes leave each payload unchanged.
+    Nonempty timed GPS samples replace prior samples. Coordinates replace the
+    existing track only when the expanded track contains more points.
+
+    Args:
+        paths: Original local media paths.
+        results: Path-keyed extraction payloads updated in place.
+        exiftool_cmd: Executable selected by the batch acquisition entrypoint.
+        sample_every: Expanded telemetry sampling cadence.
+        max_points: Maximum expanded points and samples per file.
+        runner: Optional injected subprocess runner.
+    """
 
     command_base = [
         exiftool_cmd,
@@ -180,7 +198,144 @@ def _extract_expanded_video_gps_metadata(
             payload["points"] = points
 
 
-__all__ = [
-    "extract_local_embedded_gps_metadata",
-    "extract_local_embedded_gps_metadata_batch",
-]
+def _update_exiftool_gps_metadata_results(
+    output: str,
+    results: dict[str, dict[str, Any]],
+    *,
+    sample_every: int,
+    max_points: int,
+) -> None:
+    """Accumulate ExifTool CSV rows into path-keyed extraction results.
+
+    Args:
+        output: Captured CSV output from the configured acquisition command.
+        results: Existing path-keyed payloads updated in place; new source paths may be added.
+        sample_every: Retain every nth row per normalized source path when greater than one.
+        max_points: Maximum retained GPS points per payload; nonpositive means unlimited.
+
+    Raises:
+        csv.Error: If the CSV reader rejects the captured output.
+    """
+
+    row_counts: dict[str, int] = {}
+    path_keys = {str(Path(path)): path for path in results}
+    for row in csv.DictReader(output.splitlines()):
+        source = row.get("SourceFile") or ""
+        result_source = source
+        result_payload = results.get(source)
+        if result_payload is None:
+            normalized_source = str(Path(source)) if source else ""
+            result_payload = results.get(normalized_source)
+            result_source = path_keys.get(normalized_source, source)
+        if result_payload is None:
+            if not source:
+                continue
+            result_payload = {"points": [], "altitude_samples": []}
+            results[source] = result_payload
+            result_source = source
+        row_index = row_counts.get(result_source, 0)
+        row_counts[result_source] = row_index + 1
+        if sample_every > 1 and row_index % sample_every != 0:
+            continue
+        altitude = _row_altitude_sample(row)
+        if altitude is not None:
+            result_payload.setdefault("altitude_samples", []).append(altitude)
+        _update_capture_metadata(result_payload, row)
+        points = result_payload.setdefault("points", [])
+        point = _coerce_nonzero_gps_point(row.get("GPSLongitude"), row.get("GPSLatitude"))
+        if point is not None:
+            points.append(point)
+    for result_payload in results.values():
+        points = result_payload.get("points")
+        if isinstance(points, list):
+            result_payload["points"] = _sample_gps_points(points, max_points)
+
+
+def _row_altitude_sample(row: Mapping[str, Any]) -> _AltitudeSample | None:
+    """Select relative, GPS, then absolute altitude.
+
+    The sample constructor infers the reference from the selected tag.
+
+    Args:
+        row: ExifTool CSV row with optional altitude values.
+
+    Returns:
+        First accepted relative, GPS, or absolute sample, or None when none is usable.
+    """
+
+    for key in ("RelativeAltitude", "GPSAltitude", "AbsoluteAltitude"):
+        sample = _altitude_sample(
+            row.get(key),
+            tag=key,
+        )
+        if sample is not None:
+            return sample
+    return None
+
+
+def _update_capture_metadata(
+    result_payload: dict[str, Any],
+    row: Mapping[str, Any],
+) -> None:
+    """Fill absent capture, camera, and duration fields from one CSV row.
+
+    Existing keys remain unchanged. DateTimeOriginal precedes CreateDate when
+    capture_datetime is absent; the first usable row then supplies each field.
+
+    Args:
+        result_payload: Extraction payload updated in place.
+        row: One ExifTool CSV row containing optional capture fields.
+    """
+
+    if "capture_datetime" not in result_payload:
+        for tag in ("DateTimeOriginal", "CreateDate"):
+            capture_datetime = _normalized_exif_datetime(row.get(tag))
+            if capture_datetime is not None:
+                result_payload["capture_datetime"] = capture_datetime
+                result_payload["capture_datetime_source"] = tag
+                break
+    for source_key, target_key in (("Make", "camera_make"), ("Model", "camera_model")):
+        value = row.get(source_key)
+        if (
+            target_key not in result_payload
+            and isinstance(value, str)
+            and (text := value.strip())
+        ):
+            result_payload[target_key] = text
+    if "duration_seconds" not in result_payload:
+        duration = _duration_seconds(row.get("Duration"))
+        if duration is not None:
+            result_payload["duration_seconds"] = duration
+
+
+def _duration_seconds(value: Any) -> float | None:
+    """Return a non-negative numeric ExifTool duration."""
+
+    try:
+        duration = float(value)
+    except (TypeError, ValueError):
+        return None
+    return round(duration, 3) if duration >= 0 else None
+
+
+_EXIF_DATETIME_RE = re.compile(
+    r"^(?P<year>\d{4}):(?P<month>\d{2}):(?P<day>\d{2})[ T]"
+    r"(?P<time>\d{2}:\d{2}:\d{2})(?P<suffix>.*)$"
+)
+
+
+def _normalized_exif_datetime(value: Any) -> str | None:
+    """Normalize an Exif date-time string to an ISO-like report value."""
+
+    if not isinstance(value, str):
+        return None
+    match = _EXIF_DATETIME_RE.match(value.strip())
+    if match is None:
+        return None
+    return (
+        f"{match.group('year')}-{match.group('month')}-{match.group('day')}T"
+        f"{match.group('time')}{match.group('suffix')}"
+    )
+
+
+__all__ = ["extract_local_embedded_gps_metadata", "extract_local_embedded_gps_metadata_batch"]

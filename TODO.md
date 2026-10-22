@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own complete local embedded GPS extraction and its CSV normalization. Remove the unused
+      parse-only facade and hide CSV accumulation. Preserve command flags, accepted return
+      codes, path matching, sampling, altitude precedence, capture metadata, and expanded
+      tracks. See the [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Own complete workbook inventory enrichment. Keep matching, overlays, and missing-device
       synthesis private behind inventory loading and row merging. Preserve workbook filtering,
       match precedence, deployed identities, record order, and input copies. See the

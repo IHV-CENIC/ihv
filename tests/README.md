@@ -280,7 +280,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_map_ingestion_catalog_cli.py`                       | catalog commands and live-loader options                            |
 | `test_map_ingestion_cli_owners.py`                        | shared report parser, dispatch, and registry ownership              |
 | `test_map_ingestion_media_inspection_options.py`          | shared report inspection CLI and config ownership                   |
-| `test_map_ingestion_embedded_gps_exiftool.py`             | ExifTool CSV GPS and altitude parsing                               |
+| `test_map_ingestion_embedded_gps_exiftool.py`             | local acquisition CSV GPS and altitude normalization                |
 | `test_map_ingestion_i360_metadata_attachment.py`          | I360 attachment, shared digest, integrity, and round trips          |
 | `test_yolo26_cvat_shim.py`                                | YOLO26 contract, shared digest, and runtime validation              |
 | `test_map_ingestion_i360_stitch_jobs.py`                  | I360 shared transfer-stage and processor-script contracts           |

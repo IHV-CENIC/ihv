@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete local embedded GPS acquisition and CSV normalization in one module. Remove the
+  unused parse-only facade and keep accumulation private while preserving command fields,
+  return-code policy, path identity, sampling, altitude precedence, capture metadata, and
+  expanded tracks.
+
 - Own complete workbook inventory enrichment in one module. Hide identity matching, overlays,
   and missing-device synthesis behind loading and row merging. Preserve workbook filtering,
   match precedence, deployed identities, stable ordering, and input records.

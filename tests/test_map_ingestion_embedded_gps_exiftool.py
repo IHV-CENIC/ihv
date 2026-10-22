@@ -1,38 +1,38 @@
-"""Tests for embedded GPS ExifTool parser helpers."""
+"""Tests for local embedded GPS CSV normalization."""
 
 from __future__ import annotations
 
-from ingestion import embedded_gps_exiftool
+from ingestion import embedded_gps_local
 from ingestion.altitude_samples import AltitudeSample
-from ingestion.embedded_gps_exiftool import (
-    parse_exiftool_gps_metadata_csv,
-)
+from ingestion.embedded_gps_local import _update_exiftool_gps_metadata_results
 
 
-def test_embedded_gps_exiftool_exposes_only_parser_operations() -> None:
-    """The ExifTool parser should not re-export altitude or sampling helpers."""
+def test_local_embedded_gps_exposes_only_extraction_operations() -> None:
+    """The local extractor keeps shared altitude and sampling helpers private."""
 
-    assert "AltitudeSample" not in embedded_gps_exiftool.__dict__
-    assert "altitude_sample" not in embedded_gps_exiftool.__dict__
-    assert "_row_altitude" not in embedded_gps_exiftool.__dict__
-    assert "coerce_nonzero_gps_point" not in embedded_gps_exiftool.__dict__
-    assert "sample_gps_points" not in embedded_gps_exiftool.__dict__
-    assert set(embedded_gps_exiftool.__all__) == {
-        "parse_exiftool_gps_metadata_csv",
-        "update_exiftool_gps_metadata_results",
-    }
+    assert "AltitudeSample" not in embedded_gps_local.__dict__
+    assert "altitude_sample" not in embedded_gps_local.__dict__
+    assert "_row_altitude" not in embedded_gps_local.__dict__
+    assert "coerce_nonzero_gps_point" not in embedded_gps_local.__dict__
+    assert "sample_gps_points" not in embedded_gps_local.__dict__
+    assert embedded_gps_local.__all__ == [
+        "extract_local_embedded_gps_metadata",
+        "extract_local_embedded_gps_metadata_batch",
+    ]
 
 
-def test_parse_exiftool_gps_metadata_csv_prefers_relative_altitude() -> None:
+def test_local_csv_accumulation_prefers_relative_altitude() -> None:
     """Raw ExifTool CSV parsing should choose relative altitude when present."""
 
-    metadata = parse_exiftool_gps_metadata_csv(
+    metadata = {}
+    _update_exiftool_gps_metadata_results(
         (
             "SourceFile,GPSLatitude,GPSLongitude,GPSAltitude,AbsoluteAltitude,"
             "RelativeAltitude\n"
             "image.jpg,38.5001,-122.4001,91.2,101.2,31.2\n"
             "image.jpg,38.5002,-122.4002,92.2,102.2,\n"
         ),
+        metadata,
         sample_every=1,
         max_points=1,
     )
@@ -46,10 +46,11 @@ def test_parse_exiftool_gps_metadata_csv_prefers_relative_altitude() -> None:
     }
 
 
-def test_parse_exiftool_gps_metadata_csv_downsamples_points_evenly() -> None:
+def test_local_csv_accumulation_downsamples_points_evenly() -> None:
     """CSV metadata parsing should downsample after reading all telemetry rows."""
 
-    metadata = parse_exiftool_gps_metadata_csv(
+    metadata = {}
+    _update_exiftool_gps_metadata_results(
         (
             "SourceFile,GPSLatitude,GPSLongitude,GPSAltitude\n"
             "video.mp4,38.5001,-122.4001,91.2\n"
@@ -57,6 +58,7 @@ def test_parse_exiftool_gps_metadata_csv_downsamples_points_evenly() -> None:
             "video.mp4,38.5003,-122.4003,93.2\n"
             "video.mp4,38.5004,-122.4004,94.2\n"
         ),
+        metadata,
         sample_every=1,
         max_points=2,
     )
@@ -72,16 +74,18 @@ def test_parse_exiftool_gps_metadata_csv_downsamples_points_evenly() -> None:
     }
 
 
-def test_parse_exiftool_gps_metadata_csv_skips_invalid_coordinates() -> None:
+def test_local_csv_accumulation_skips_invalid_coordinates() -> None:
     """CSV metadata parsing should share ExifTool coordinate validity rules."""
 
-    metadata = parse_exiftool_gps_metadata_csv(
+    metadata = {}
+    _update_exiftool_gps_metadata_results(
         (
             "SourceFile,GPSLatitude,GPSLongitude,GPSAltitude\n"
             "video.mp4,0,0,91.2\n"
             "video.mp4,95,-122.4002,92.2\n"
             "video.mp4,38.5003,-122.4003,93.2\n"
         ),
+        metadata,
         sample_every=1,
         max_points=0,
     )
