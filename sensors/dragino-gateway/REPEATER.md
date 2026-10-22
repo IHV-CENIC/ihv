@@ -146,6 +146,12 @@ state and disabled boot startup above. Resume with fresh state capture, exact cl
 source installation, native tests and a pending-journal reboot. See the
 [offline checkpoint](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-offline-recovery.md).
 
+The helper now gives AT configuration one owner in `radio.lua`. All 24 prior lifecycle traces
+are unchanged after the move. Both host interpreters pass 27 lifecycle cases. The installation
+guide includes the new module. The stale bench-only plan and launcher/service comments are
+corrected. These are source changes only. See the
+[protocol-owner record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-radio-owner.md).
+
 ## Vendor wrapped relay and deferred downlinks
 
 The public Dragino serial relay wraps each packet with one direction byte and four timestamp

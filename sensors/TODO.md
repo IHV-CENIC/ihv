@@ -97,7 +97,11 @@ in a fresh checkout.
   - [x] Add offline runner lifecycle coverage and fix false restoration reporting when the LA66
         is missing with a pending journal. See the
         [offline record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-offline-recovery.md).
-  - [ ] Install the updated runner and repeat native missing-USB recovery and live checks.
+  - [x] Give LA66 configuration one protocol owner and reconcile helper docs. Preserve prior
+        lifecycle traces and pass 27 host scenarios. See the
+        [protocol-owner record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-radio-owner.md).
+  - [ ] Install the complete helper, including radio.lua, and repeat native recovery/live
+        checks.
   - [ ] Enable and qualify boot startup after management access returns. The Mac changed
         networks before the reboot command connected. Current service runs; boot is disabled.
   - [ ] Qualify physical USB reconnect, sustained operation and sole-path application delivery.
