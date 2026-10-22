@@ -118,6 +118,11 @@ in a fresh checkout.
         [encoder record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/relay-frame.md).
         SDK build and wrapped relay qualification remain open. The transparent helper is
         unchanged.
+  - [x] Separate the offline gateway fixture from relay lifecycle scenarios. Preserve all 33
+        cases and 1,106 assertions. Exact traces and 48 final run states match on both Lua
+        interpreters. See the
+        [test ownership record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-22-runtime-fixture.md).
+        Production source and device installation are unchanged.
   - [ ] Install the complete helper, including radio.lua, ownership.lua and semtech.lua, and
         repeat native recovery/live checks.
   - [ ] Enable and qualify boot startup after management access returns. The Mac changed

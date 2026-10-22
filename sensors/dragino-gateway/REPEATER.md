@@ -149,7 +149,7 @@ source installation, native tests and a pending-journal reboot. See the
 The helper keeps AT configuration in `radio.lua`, serial ownership in `ownership.lua` and local
 UDP envelope rules in `semtech.lua`. The runner coordinates socket lifetime, deadlines, packet
 iteration and private persistence. Both host interpreters pass 1,108 direct input checks and 33
-lifecycle scenarios. All 30 cases before the latest split preserve their operation/event
+lifecycle scenarios. All 30 cases before the UDP input split preserve their operation/event
 traces. Install the complete helper set when access returns. These source changes remain
 uninstalled. See the
 [input-owner record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-semtech-input.md),
@@ -157,6 +157,12 @@ the earlier
 [ownership record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-serial-ownership.md)
 and
 [protocol-owner record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-radio-owner.md).
+
+The later
+[test ownership split](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-22-runtime-fixture.md)
+separates the simulated gateway environment from those 33 lifecycle scenarios. All assertions,
+selected I/O traces, events and 48 final simulated run states match the prior suite on each
+interpreter. The fixture stays outside device installation. Production files are unchanged.
 
 ## Vendor wrapped relay and deferred downlinks
 
