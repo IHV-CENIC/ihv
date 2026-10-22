@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own complete UgCS route summary rows in one module. Hide segment normalization and
+      aggregation behind the row interface. Preserve CSV fields, source order, coordinates, and
+      action filtering. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Own sorter report output and progress through one run-scoped owner. Remove copied
       final-output requests and repeated run state. Preserve output bytes, write order, failure
       handling, and cleanup. See the

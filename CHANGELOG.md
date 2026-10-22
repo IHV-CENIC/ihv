@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Own complete UgCS CSV summary rows in one module. Hide segment decoding and route aggregation
+  behind the row interface. Remove two stage modules. Preserve CSV fields, source order,
+  coordinate validation, and action filtering.
+
 - Own sorter report output and progress through one run-scoped owner. Remove the copied final
   request and two stage modules. Bind paths and run state once. Preserve startup, discovery,
   per-set progress, summary and JSON write order, failure handling, and temporary-source

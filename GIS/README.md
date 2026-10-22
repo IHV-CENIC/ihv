@@ -201,13 +201,10 @@ The route implementation keeps direct ownership boundaries:
 
 For CSV summaries:
 
-- `ugcs_route_segment_values.py` normalizes one segment waypoint, polygon, pattern, altitude,
-  camera, and action values.
-- `ugcs_route_summary_segments.py` aggregates those typed values across a route.
+- `ugcs_route_summary_rows.py` owns complete mission-to-row transformation. Segment decoding,
+  action filtering, and ordered aggregation stay private within that owner.
 - `ugcs_route_summary_values.py` renders stable JSON, scalar, timestamp, and joined-value
   cells.
-- `ugcs_route_summary_rows.py` selects mission, route, and vehicle fields and assembles each
-  row.
 
 Shared repository owners support both route commands:
 

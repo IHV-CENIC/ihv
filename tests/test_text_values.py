@@ -8,7 +8,6 @@ from importlib.util import find_spec
 import pytest
 
 from GIS.scripts import (
-    ugcs_route_segment_values,
     ugcs_route_summary_rows,
     ugcs_route_summary_values,
 )
@@ -290,7 +289,6 @@ def test_map_and_ugcs_consumers_use_the_repository_text_owner() -> None:
         "unique_stripped_texts",
     ]
     for owner in (
-        ugcs_route_segment_values,
         ugcs_route_summary_rows,
         asset_organizer,
         derivative_planning,

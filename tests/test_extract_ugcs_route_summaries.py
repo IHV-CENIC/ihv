@@ -10,9 +10,7 @@ from pathlib import Path
 import pytest
 
 from GIS.scripts import (
-    ugcs_route_segment_values,
     ugcs_route_summary_rows,
-    ugcs_route_summary_segments,
 )
 from GIS.scripts.extract_ugcs_route_summaries import export_route_summaries
 from GIS.scripts.ugcs_route_summary_rows import route_summary_rows
@@ -97,27 +95,19 @@ def _source() -> SourcePayload:
 
 
 def test_route_segment_summary_has_one_direct_owner() -> None:
-    """Keep segment interpretation outside mission and vehicle CSV row assembly."""
+    """Keep segment interpretation private within the complete row owner."""
 
     segments = _source().payload["mission"]["routes"][0]["segments"]
-    summary = ugcs_route_summary_segments.summarize_route_segments(
+    summary = ugcs_route_summary_rows._summarize_route_segments(
         segments,
         coordinate_unit="auto",
     )
-    pattern = ugcs_route_segment_values.normalize_route_segment(
+    pattern = ugcs_route_summary_rows._normalize_route_segment(
         segments[1],
         segment_index=2,
         coordinate_unit="auto",
     )
 
-    assert ugcs_route_segment_values.__all__ == [
-        "RouteSegmentValues",
-        "normalize_route_segment",
-    ]
-    assert ugcs_route_summary_segments.__all__ == [
-        "RouteSegmentSummary",
-        "summarize_route_segments",
-    ]
     assert ugcs_route_summary_rows.__all__ == ["route_summary_rows"]
     assert {
         "_actions",
@@ -149,20 +139,13 @@ def test_route_segment_summary_has_one_direct_owner() -> None:
     assert pattern.waypoint is None
 
 
-def test_route_segment_normalizer_owns_coordinate_validation() -> None:
-    """Keep invalid coordinate modes at the single-segment normalization boundary."""
-
+@pytest.mark.parametrize("segments", [[], [{"type": "Waypoint"}]])
+def test_route_rows_validate_coordinates_before_segment_work(segments) -> None:
+    """Reject invalid coordinate modes for both empty and populated routes."""
+    source = _source()
+    source.payload["mission"]["routes"][0]["segments"] = segments
     with pytest.raises(ValueError, match="Unsupported coordinate unit: yards"):
-        ugcs_route_segment_values.normalize_route_segment(
-            {"type": "Photogrammetry"},
-            segment_index=1,
-            coordinate_unit="yards",
-        )
-
-    summary_source = Path(ugcs_route_summary_segments.__file__).read_text(encoding="utf-8")
-    assert "coerce_route_point" not in summary_source
-    assert "clean_actions" not in summary_source
-    assert "clean_mapping" not in summary_source
+        route_summary_rows(source, coordinate_unit="yards")
 
 
 def test_route_summary_rows_capture_route_parameters_and_kml_link() -> None:
