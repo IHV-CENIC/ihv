@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 from importlib import import_module
+from pathlib import Path
+from types import SimpleNamespace
 
-from ingestion import stac_dataset_enrichment, stac_dataset_metadata
-from ingestion.stac_dataset_enrichment import build_dataset_metadata_enrichment
-from ingestion.stac_dataset_metadata import group_derivative_jobs_by_set
+from ingestion import stac_registrar
 
 
-def test_assigned_unsorted_source_retains_actual_storage_prefix() -> None:
+def test_assigned_unsorted_source_retains_actual_storage_prefix(monkeypatch) -> None:
     """A reviewed block assignment must not invent a sorted source location."""
 
     prefix = "IHV_UPLOAD/_unsorted/M3M/DJI_202607031213_003/"
-    metadata, reason = stac_dataset_metadata.build_dataset_metadata(
+    metadata = _registered_metadata(
+        monkeypatch,
         {
             "dataset_id": "drone-multispectral-20260703-p-dji-202607031213-003",
             "set_id": "drone-multispectral-20260703-p-dji-202607031213-003",
@@ -31,18 +32,16 @@ def test_assigned_unsorted_source_retains_actual_storage_prefix() -> None:
             "extracted_metadata": {},
         },
         bucket="ihv-cenic",
-        jobs_by_set={},
         report_uri="s3://ihv-cenic/reviewed-plan.json",
     )
 
-    assert reason == ""
     assert metadata is not None
     assert metadata["block_id"] == "P"
     assert metadata["storage_uri"] == "s3://ihv-cenic/" + prefix
     assert metadata["ihv_storage_prefix"] == prefix
 
 
-def test_build_dataset_metadata_enrichment_preserves_optional_evidence() -> None:
+def test_registration_preserves_optional_dataset_evidence(monkeypatch) -> None:
     """The enrichment owner should retain geometry priority and optional catalog evidence."""
 
     capture_path = {"type": "LineString", "coordinates": [[0.0, 0.0], [1.0, 1.0]]}
@@ -56,7 +55,8 @@ def test_build_dataset_metadata_enrichment_preserves_optional_evidence() -> None
         "destination_uri": "s3://ihv-cenic/derived/ndvi.tif",
     }
 
-    enrichment = build_dataset_metadata_enrichment(
+    enrichment = _enriched_metadata(
+        monkeypatch,
         asset_class="drone_multispectral",
         extracted={
             "i360_segment_group": {
@@ -99,19 +99,21 @@ def test_build_dataset_metadata_enrichment_preserves_optional_evidence() -> None
     ]
 
 
-def test_dataset_enrichment_reuses_existing_multispectral_product_links() -> None:
+def test_registration_reuses_existing_multispectral_product_links(monkeypatch) -> None:
     """Existing vegetation links should remain a multispectral-only fallback."""
 
     existing = [{"destination_uri": "s3://ihv-cenic/derived/existing-ndvi.tif"}]
 
-    enrichment = build_dataset_metadata_enrichment(
+    enrichment = _enriched_metadata(
+        monkeypatch,
         asset_class="drone_multispectral",
         extracted={"vegetation_index_products": existing},
         capture_geometry={},
         spatial_assignment={},
         planned_jobs=[],
     )
-    rgb_enrichment = build_dataset_metadata_enrichment(
+    rgb_enrichment = _enriched_metadata(
+        monkeypatch,
         asset_class="drone_rgb_image",
         extracted={"vegetation_index_products": existing},
         capture_geometry={},
@@ -123,22 +125,27 @@ def test_dataset_enrichment_reuses_existing_multispectral_product_links() -> Non
     assert "vegetation_index_products" not in rgb_enrichment
 
 
-def test_group_derivative_jobs_by_set_ignores_malformed_rows() -> None:
-    """Derivative planning rows should group by set ID without leaking malformed values."""
+def test_registration_groups_only_matching_valid_derivative_rows(monkeypatch) -> None:
+    """Keep valid matching jobs and omit malformed or unrelated rows."""
 
-    assert group_derivative_jobs_by_set(
-        [
+    metadata = _enriched_metadata(
+        monkeypatch,
+        asset_class="drone_rgb_image",
+        extracted={},
+        capture_geometry={},
+        spatial_assignment={},
+        planned_jobs=[
             {"set_id": "m3m-001", "product_name": "cog"},
             {"set_id": "m3m-001", "product_name": "thumbnail"},
+            {"set_id": "another-set", "product_name": "cog"},
             {"product_name": "missing-set"},
             "invalid-row",
-        ]
-    ) == {
-        "m3m-001": [
-            {"set_id": "m3m-001", "product_name": "cog"},
-            {"set_id": "m3m-001", "product_name": "thumbnail"},
-        ]
-    }
+        ],
+    )
+    assert metadata["planned_derivative_jobs"] == [
+        {"set_id": "m3m-001", "product_name": "cog"},
+        {"set_id": "m3m-001", "product_name": "thumbnail"},
+    ]
 
 
 def test_stac_registrar_exposes_only_registration_operations() -> None:
@@ -154,9 +161,56 @@ def test_stac_registrar_exposes_only_registration_operations() -> None:
     assert not hasattr(module, "group_derivative_jobs_by_set")
 
 
-def test_optional_dataset_enrichment_has_one_direct_owner() -> None:
-    """Keep optional catalog evidence outside required metadata assembly."""
+def test_complete_registration_has_one_direct_owner() -> None:
+    """Keep intermediate metadata stages private to complete registration."""
 
-    assert "vegetation_index_product_links" not in stac_dataset_metadata.__dict__
-    assert "_existing_vegetation_index_products" not in stac_dataset_metadata.__dict__
-    assert stac_dataset_enrichment.__all__ == ["build_dataset_metadata_enrichment"]
+    assert not hasattr(stac_registrar, "build_dataset_metadata_enrichment")
+    assert not Path("ingestion/stac_dataset_metadata.py").exists()
+    assert not Path("ingestion/stac_dataset_enrichment.py").exists()
+
+
+def _enriched_metadata(
+    monkeypatch, *, asset_class, extracted, capture_geometry, spatial_assignment, planned_jobs
+):
+    """Capture complete registration metadata at the existing catalog-writer seam."""
+
+    return _registered_metadata(
+        monkeypatch,
+        {
+            "set_id": "m3m-001",
+            "asset_class": asset_class,
+            "modality": "rgb",
+            "sorting_candidate": {
+                "status": "ready",
+                "capture_date": "2026-10-22",
+                "source": "m3m",
+                "destination_prefix": "IHV/SORTED/BLOCKS/H4/2026-10-22/m3m/set/",
+            },
+            "extracted_metadata": {
+                **extracted,
+                "capture_geometry": capture_geometry,
+                "spatial_assignment": spatial_assignment,
+            },
+        },
+        jobs=planned_jobs,
+    )
+
+
+def _registered_metadata(monkeypatch, item, *, bucket="ihv-cenic", jobs=(), report_uri=None):
+    """Read projected metadata through a successful complete registration call."""
+
+    captured = []
+
+    def register(metadata, _store):
+        """Record the catalog-writer input and return its stable dataset identity."""
+        captured.append(metadata)
+        return SimpleNamespace(dataset_id=metadata["dataset_id"])
+
+    monkeypatch.setattr(stac_registrar, "register_dataset", register)
+    result = stac_registrar.register_report_stac_items(
+        {"source": {"bucket": bucket}, "sets": [item], "derivative_jobs": jobs},
+        object(),
+        report_uri=report_uri,
+    )
+    assert result["summary"]["registered_dataset_count"] == 1
+    return captured[0]

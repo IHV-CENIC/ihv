@@ -53,7 +53,7 @@ from ingestion import (
     sorted_paths,
     sorted_set_duplicate_lineage,
     sorted_split_candidate_plan,
-    stac_dataset_metadata,
+    stac_registrar,
     storage_locations,
     unsorted_intake_paths,
     unsorted_intake_sidecar_gps,
@@ -296,7 +296,7 @@ def test_map_and_ugcs_consumers_use_the_repository_text_owner() -> None:
         sorted_odm_planning,
         sorted_odm_publication,
         sorted_odm_registration,
-        stac_dataset_metadata,
+        stac_registrar,
         storage_locations,
     ):
         assert owner._stripped_text is text_values.stripped_text
@@ -378,7 +378,7 @@ def test_map_identity_consumers_use_the_repository_text_owner() -> None:
         single_block_source_grouping_policy,
         sorted_odm_contracts,
         sorted_paths,
-        stac_dataset_metadata,
+        stac_registrar,
         unsorted_intake_paths,
     ):
         assert consumer._identifier_slug is text_values.identifier_slug
@@ -387,7 +387,7 @@ def test_map_identity_consumers_use_the_repository_text_owner() -> None:
     assert "_slug" not in sorted_odm_contracts.__dict__
     assert "_slug" not in single_block_source_grouping_policy.__dict__
     assert "DATASET_ID_RE" not in sorted_paths.__dict__
-    assert "DATASET_ID_RE" not in stac_dataset_metadata.__dict__
+    assert "DATASET_ID_RE" not in stac_registrar.__dict__
 
 
 def test_map_report_consumers_use_the_repository_text_owner() -> None:

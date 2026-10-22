@@ -21,6 +21,13 @@ reports. Product selection, source facts, and I360 processing contracts stay pri
 owner. CLI and Dagster callers use it directly. Planning preserves product order and copies
 source reports before adding derivative evidence.
 
+## Report catalog registration
+
+`ingestion/stac_registrar.py` owns complete registration of prepared reports. Required dataset
+identity, optional geometry and telemetry evidence, and derivative grouping stay private to
+that owner. The catalog writer remains the persistence adapter. File and in-memory callers
+receive the same registration summaries and skipped-set reasons.
+
 ## Media set inspection
 
 Sorted and unsorted metadata reports configure shared set inspection through

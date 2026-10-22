@@ -21,6 +21,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete report-to-STAC registration and private metadata projection. Preserve
+      validation order, optional evidence, geometry precedence, copies, writer calls, and
+      report results. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete derivative planning, product selection, and report loading in one module.
       Preserve product order, source identity, I360 contracts, report copies, and public
       commands. See the [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).

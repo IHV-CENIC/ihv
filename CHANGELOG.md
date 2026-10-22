@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete report-to-STAC registration in one module. Keep required metadata, optional
+  evidence, and derivative grouping private. Remove two metadata stage modules and inline the
+  enrichment dispatcher. Preserve validation order, geometry precedence, I360 fields, source
+  copies, catalog-writer calls, and registration results.
+
 - Own complete derivative reports in one planning module. Keep source facts and product rules
   private, inline the single-use product dispatcher, and call the planner directly from CLI and
   Dagster. Remove the product and file-loading stage modules. Preserve product order, report
