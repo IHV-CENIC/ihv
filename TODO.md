@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Project shared media content settings once for both cache identities. Preserve complete
+      cache identities, schemas, hash algorithms, paths, and transport behavior. Keep
+      workflow-specific inventory and settings with each cache owner. See the
+      [local record](tmp/tasks/dev/abstract-refactors-2026-10-21/README.md).
+
 - [x] Share native image identities between builders and the review pipeline. Replace parallel
       runtime and CVAT identity tables with one checkout catalog. Preserve selectors, images,
       Dockerfiles, exports, source lists, context staging, errors, and build input hash

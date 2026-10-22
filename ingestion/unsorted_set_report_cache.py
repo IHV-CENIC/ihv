@@ -12,6 +12,7 @@ from typing import Any, Mapping, Protocol, Sequence
 
 from ingestion.media_report_content_options import (
     MediaReportContentOptions as _MediaReportContentOptions,
+    media_report_content_identity as _media_report_content_identity,
 )
 from ingestion.dagster.dagster_artifact_io import (
     ArtifactLocation as _ArtifactLocation,
@@ -51,6 +52,7 @@ def unsorted_set_report_cache_path(
         config: Unsorted intake options that define report cache identity.
         relative_set_path: Grouped unsorted set path relative to the unsorted prefix.
         objects: Current S3 inventory for the grouped set.
+        boundary_revision: Revision of the boundary snapshot used for inspection.
 
     Returns:
         Local or S3 cache object path, or ``None`` when set report caching is disabled.
@@ -70,24 +72,9 @@ def unsorted_set_report_cache_path(
             for item in sorted(objects, key=lambda value: value.key)
         ],
         "options": {
+            **_media_report_content_identity(config, boundary_revision=boundary_revision),
             "sorted_prefix": config.sorted_prefix,
             "sample_limit": config.sample_limit,
-            "max_sidecar_bytes": config.max_sidecar_bytes,
-            "parse_sidecar_content": config.parse_sidecar_content,
-            "boundary_source": config.boundary_source,
-            "boundary_revision": boundary_revision,
-            "parse_embedded_gps_content": config.parse_embedded_gps_content,
-            "max_embedded_gps_files_per_set": config.max_embedded_gps_files_per_set,
-            "max_embedded_gps_sets": config.max_embedded_gps_sets,
-            "max_embedded_gps_media_bytes": config.max_embedded_gps_media_bytes,
-            "embedded_gps_max_points": config.embedded_gps_max_points,
-            "embedded_gps_sample_every": config.embedded_gps_sample_every,
-            "skip_embedded_gps_when_sidecar_points": (
-                config.skip_embedded_gps_when_sidecar_points
-            ),
-            "record_extractor_outputs": config.record_extractor_outputs,
-            "extractor_local_root": config.extractor_local_root,
-            "max_extractor_output_bytes": config.max_extractor_output_bytes,
         },
         "schema_version": UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
     }

@@ -12,6 +12,7 @@ from typing import Any, Mapping, Protocol, Sequence
 
 from ingestion.media_report_content_options import (
     MediaReportContentOptions as _MediaReportContentOptions,
+    media_report_content_identity as _media_report_content_identity,
 )
 from ingestion.dagster.dagster_artifact_io import (
     ArtifactLocation as _ArtifactLocation,
@@ -71,6 +72,7 @@ def cached_sorted_set_metadata_report(
         sorted_prefix: Normalized sorted media prefix under the bucket.
         relative_parent: Set path relative to ``sorted_prefix``.
         objects: Current S3 inventory for the set.
+        boundary_revision: Revision of the boundary snapshot used for inspection.
 
     Returns:
         Cached report payload when the cache entry exists and is readable; otherwise ``None``.
@@ -113,6 +115,7 @@ def write_sorted_set_metadata_report_cache(
         relative_parent: Set path relative to ``sorted_prefix``.
         objects: Current S3 inventory for the set.
         report: Per-set metadata report to cache.
+        boundary_revision: Revision of the boundary snapshot used for inspection.
     """
 
     cache_path = sorted_set_report_cache_path(
@@ -156,6 +159,7 @@ def sorted_set_report_cache_path(
         sorted_prefix: Normalized sorted media prefix under the bucket.
         relative_parent: Set path relative to ``sorted_prefix``.
         objects: Current S3 inventory for the set.
+        boundary_revision: Revision of the boundary snapshot used for inspection.
 
     Returns:
         Local or S3 cache object path, or ``None`` when set report caching is disabled.
@@ -192,6 +196,7 @@ def sorted_set_report_signature_payload(
         sorted_prefix: Normalized sorted media prefix under the bucket.
         relative_parent: Set path relative to ``sorted_prefix``.
         objects: Current S3 inventory for the set.
+        boundary_revision: Revision of the boundary snapshot used for inspection.
 
     Returns:
         JSON-serializable signature payload used to derive the cache key.
@@ -208,28 +213,13 @@ def sorted_set_report_signature_payload(
             for item in sorted(objects, key=lambda item: item.key)
         ],
         "options": {
-            "boundary_source": config.boundary_source,
-            "boundary_revision": boundary_revision,
+            **_media_report_content_identity(config, boundary_revision=boundary_revision),
             "embedded_gps_cache_root": config.embedded_gps_cache_root,
-            "embedded_gps_max_points": config.embedded_gps_max_points,
-            "embedded_gps_sample_every": config.embedded_gps_sample_every,
-            "extractor_local_root": config.extractor_local_root,
             "extractor_s3_temp_root": config.extractor_s3_temp_root,
             "exclude_derivative_outputs": config.exclude_derivative_outputs,
             "max_extractor_input_bytes": config.max_extractor_input_bytes,
             "extractor_workers": config.extractor_workers,
             "max_extractor_media_files": config.max_extractor_media_files,
-            "max_embedded_gps_files_per_set": config.max_embedded_gps_files_per_set,
-            "max_embedded_gps_media_bytes": config.max_embedded_gps_media_bytes,
-            "max_embedded_gps_sets": config.max_embedded_gps_sets,
-            "max_extractor_output_bytes": config.max_extractor_output_bytes,
-            "max_sidecar_bytes": config.max_sidecar_bytes,
-            "parse_embedded_gps_content": config.parse_embedded_gps_content,
-            "parse_sidecar_content": config.parse_sidecar_content,
-            "record_extractor_outputs": config.record_extractor_outputs,
-            "skip_embedded_gps_when_sidecar_points": (
-                config.skip_embedded_gps_when_sidecar_points
-            ),
         },
         "relative_set_path": relative_parent,
         "sorted_prefix": sorted_prefix,

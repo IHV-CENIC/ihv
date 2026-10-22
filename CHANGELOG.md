@@ -2,6 +2,10 @@
 
 ## 2026-10-21
 
+- Project shared media content settings once for both cache identities. Preserve complete cache
+  identities, schemas, hash algorithms, paths, and transport behavior. Keep workflow-specific
+  inventory and settings with each cache owner.
+
 - Share native image identities between builders and the review pipeline. Replace parallel
   runtime and CVAT identity tables with one checkout catalog. Preserve selectors, images,
   Dockerfiles, exports, source lists, context staging, errors, and build input hash coverage.
