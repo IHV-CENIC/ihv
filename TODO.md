@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own complete bounded ExifTool GPS extraction in one module. Keep command construction and
+      track selection private. Preserve shared parsers, return-code rules, proxy selection,
+      timeout handling, sampling, and track identity. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Own complete KSTS archive normalization in one module. Keep daily observation recovery
       private to CSV-to-telemetry conversion. Preserve daily precedence, hourly weights, units,
       trace rain, timestamps, and GDD totals. See the

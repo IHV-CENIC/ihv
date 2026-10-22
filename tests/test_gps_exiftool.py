@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pytest
 from ingestion.sorter import gps_exiftool
-from ingestion.sorter import gps_exiftool_track_policy as track_policy
 from ingestion.sorter.scan_discovery_media import VIDEO_EXTS
 from subprocess_test_support import (
     RecordingTextCommandRunner,
@@ -16,25 +15,13 @@ from subprocess_test_support import (
 )
 
 
-def test_exiftool_track_policy_is_direct_without_runtime_forwarding() -> None:
-    """Keep command and track selection public only from their policy owner."""
-
-    assert track_policy.__all__ == [
-        "compact_gps_command",
-        "expanded_insta360_gps_command",
-        "needs_expanded_insta360_track",
-        "prefer_more_complete_track",
-        "usable_stdout",
+def test_exiftool_exposes_complete_extraction_without_policy_forwarders() -> None:
+    """Keep command construction and track selection private to extraction."""
+    assert gps_exiftool.__all__ == [
+        "exiftool_points",
+        "insv_lrv_proxy",
     ]
-    for name in track_policy.__all__:
-        assert not hasattr(gps_exiftool, name)
     runtime_source = Path(gps_exiftool.__file__).read_text(encoding="utf-8")
-    assert "_track_policy.compact_gps_command(" in runtime_source
-    assert "_track_policy.expanded_insta360_gps_command(" in runtime_source
-    assert "_track_policy.prefer_more_complete_track(" in runtime_source
-    assert "def _extract_points(" in runtime_source
-    assert "def _extract_compact_points(" not in runtime_source
-    assert "def _extract_expanded_points(" not in runtime_source
     assert "_gps_exiftool_parsing.parse_exiftool_latlon_lines" in runtime_source
     assert "_gps_exiftool_parsing.parse_insta360_embedded_gps_text" in runtime_source
 
@@ -43,12 +30,12 @@ def test_exiftool_track_policy_builds_commands_and_selects_usable_output() -> No
     """Cover compact/expanded commands, accepted warnings, and track preference directly."""
 
     media_file = Path("VID_20260107_120100_00_023.insv")
-    compact_command = track_policy.compact_gps_command(
+    compact_command = gps_exiftool._compact_gps_command(
         "exiftool",
         media_file,
         embedded_track=True,
     )
-    expanded_command = track_policy.expanded_insta360_gps_command("exiftool", media_file)
+    expanded_command = gps_exiftool._expanded_insta360_gps_command("exiftool", media_file)
     warning_process = subprocess.CompletedProcess(
         compact_command,
         1,
@@ -75,15 +62,15 @@ def test_exiftool_track_policy_builds_commands_and_selects_usable_output() -> No
         str(media_file),
     ]
     assert expanded_command[-3:] == ["-GPSLatitude", "-GPSLongitude", str(media_file)]
-    assert track_policy.usable_stdout(warning_process) == "38.5001,-122.4001\n"
-    assert track_policy.usable_stdout(failed_process) is None
-    assert track_policy.usable_stdout(None) is None
-    assert track_policy.needs_expanded_insta360_track(media_file)
-    assert not track_policy.needs_expanded_insta360_track(Path("DJI_0001.mp4"))
-    assert track_policy.prefer_more_complete_track(compact_points, expanded_points) is (
+    assert gps_exiftool._usable_stdout(warning_process) == "38.5001,-122.4001\n"
+    assert gps_exiftool._usable_stdout(failed_process) is None
+    assert gps_exiftool._usable_stdout(None) is None
+    assert gps_exiftool._needs_expanded_insta360_track(media_file)
+    assert not gps_exiftool._needs_expanded_insta360_track(Path("DJI_0001.mp4"))
+    assert gps_exiftool._prefer_more_complete_track(compact_points, expanded_points) is (
         expanded_points
     )
-    assert track_policy.prefer_more_complete_track(compact_points, compact_points[:]) is (
+    assert gps_exiftool._prefer_more_complete_track(compact_points, compact_points[:]) is (
         compact_points
     )
 

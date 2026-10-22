@@ -307,10 +307,9 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
   local-name owner while retaining its format and coordinate policy. `gps_sidecar.py` and
   `gps_localization.py` own local/S3 discovery
 
-- `gps_exiftool.py`, `gps_exiftool_track_policy.py`, and `gps_exiftool_parsing.py`: one bounded
-  execution and parser-dispatch path, plus direct command/result/expanded-track policy. They
-  also own direct compact/expanded GPS text parsing with coordinate validation and bounded
-  downsampling
+- `gps_exiftool.py` and `gps_exiftool_parsing.py`: one bounded execution and parser-dispatch
+  path, plus direct command/result/expanded-track policy. They also own direct compact/expanded
+  GPS text parsing with coordinate validation and bounded downsampling
 
 - `block_polygon_lookup.py` and `block_hit_summaries.py`: direct polygon containment/bounds and
   block-hit counting/ranking/report contracts. The `kml_distance.py` module owns nearest-block

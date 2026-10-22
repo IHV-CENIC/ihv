@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete bounded ExifTool GPS extraction in one module. Keep command construction,
+  return-code admission, and track selection private. Remove the separate track-policy module.
+  Preserve shared parsers, proxy selection, timeout diagnostics, sampling, and returned track
+  identity.
+
 - Own complete KSTS archive normalization in one module. Keep typed daily observation recovery
   private to CSV-to-telemetry conversion. Remove the observation stage module. Preserve daily
   precedence, hourly weights, source units, trace rain, local timestamps, and GDD totals.

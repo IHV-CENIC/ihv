@@ -1,24 +1,22 @@
-"""ExifTool-backed embedded GPS extraction helpers for sorter media files.
+"""Extract sampled GPS through complete bounded ExifTool command policy.
 
-Video suffix classification comes from ``scan_discovery_media`` so discovery, GPS
-assignment, and ExifTool sampling agree on which media types need embedded-track extraction.
-"""
+Own compact and expanded commands, usable output, track selection, execution paths,
+proxies, and timeouts. Shared text parsers and discovery suffixes retain their owners."""
 
 from __future__ import annotations
-
 import os
 import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
-
 from ihv.subprocess_helpers import run_text_command
 import ingestion.sorter.gps_exiftool_parsing as _gps_exiftool_parsing
-import ingestion.sorter.gps_exiftool_track_policy as _track_policy
 from ingestion.sorter.scan_discovery_i360 import i360_lrv_proxy_name
 from ingestion.sorter.scan_discovery_media import VIDEO_EXTS as _VIDEO_EXTS
 
+
 DEFAULT_EXIFTOOL_TIMEOUT_SECONDS = 900.0
+
 
 _NETWORK_FSTYPES = frozenset({"ceph", "cephfs", "fuse.ceph", "fuse.cephfs", "nfs", "nfs4"})
 
@@ -78,7 +76,15 @@ def _run_exiftool(
     *,
     media_file: Path,
 ) -> subprocess.CompletedProcess[str] | None:
-    """Run ExifTool with a bounded timeout and preserve a diagnostic on timeout."""
+    """Run ExifTool with a timeout and preserve a diagnostic on timeout.
+
+    Args:
+        command: Complete ExifTool argument vector.
+        media_file: Original media path used in timeout diagnostics.
+
+    Returns:
+        The process result, or None after a timeout or process-launch failure.
+    """
     timeout = _exiftool_timeout_seconds()
     try:
         return run_text_command(command, timeout=timeout)
@@ -113,7 +119,7 @@ def exiftool_points(
     is_video = media_file.suffix.lower() in _VIDEO_EXTS
     exec_path = _gps_execution_path(media_file, is_video=is_video)
     compact_points = _extract_points(
-        _track_policy.compact_gps_command(
+        _compact_gps_command(
             exiftool_cmd,
             exec_path,
             embedded_track=is_video,
@@ -125,10 +131,10 @@ def exiftool_points(
     )
     if compact_points is None:
         return []
-    if not _track_policy.needs_expanded_insta360_track(media_file):
+    if not _needs_expanded_insta360_track(media_file):
         return compact_points
     expanded_points = _extract_points(
-        _track_policy.expanded_insta360_gps_command(exiftool_cmd, exec_path),
+        _expanded_insta360_gps_command(exiftool_cmd, exec_path),
         media_file=media_file,
         parser=_gps_exiftool_parsing.parse_insta360_embedded_gps_text,
         sample_every=sample_every,
@@ -136,7 +142,7 @@ def exiftool_points(
     )
     if expanded_points is None:
         return []
-    return _track_policy.prefer_more_complete_track(compact_points, expanded_points)
+    return _prefer_more_complete_track(compact_points, expanded_points)
 
 
 def _gps_execution_path(media_file: Path, *, is_video: bool) -> Path:
@@ -179,7 +185,7 @@ def _extract_points(
     Returns:
         Parsed points, or ``None`` when ExifTool produced no usable output.
     """
-    stdout = _track_policy.usable_stdout(_run_exiftool(command, media_file=media_file))
+    stdout = _usable_stdout(_run_exiftool(command, media_file=media_file))
     if stdout is None:
         return None
     return parser(
@@ -189,7 +195,114 @@ def _extract_points(
     )
 
 
-__all__ = [
-    "exiftool_points",
-    "insv_lrv_proxy",
-]
+_USABLE_RETURN_CODES = frozenset({0, 1})
+
+
+_EXPANDED_TRACK_SUFFIXES = frozenset({".insv"})
+
+
+def _compact_gps_command(
+    exiftool_cmd: str,
+    media_file: Path,
+    *,
+    embedded_track: bool,
+) -> list[str]:
+    """Build the compact latitude/longitude extraction command.
+
+    Args:
+        exiftool_cmd: ExifTool executable or command path.
+        media_file: Media path ExifTool should inspect.
+        embedded_track: Whether ExifTool should expand timed metadata records.
+
+    Returns:
+        Argument vector for compact numeric latitude/longitude output.
+    """
+
+    command = [exiftool_cmd]
+    if embedded_track:
+        command.append("-ee")
+    command.extend(
+        [
+            "-n",
+            "-GPSLatitude",
+            "-GPSLongitude",
+            "-p",
+            "$GPSLatitude,$GPSLongitude",
+            str(media_file),
+        ]
+    )
+    return command
+
+
+def _expanded_insta360_gps_command(exiftool_cmd: str, media_file: Path) -> list[str]:
+    """Build the expanded Insta360 GPS-only extraction command.
+
+    Args:
+        exiftool_cmd: ExifTool executable or command path.
+        media_file: Insta360 media path ExifTool should inspect.
+
+    Returns:
+        Argument vector for grouped repeated GPS fields without unrelated telemetry.
+    """
+
+    return [
+        exiftool_cmd,
+        "-ee",
+        "-G3",
+        "-s",
+        "-a",
+        "-u",
+        "-GPSLatitude",
+        "-GPSLongitude",
+        str(media_file),
+    ]
+
+
+def _usable_stdout(process: subprocess.CompletedProcess[str] | None) -> str | None:
+    """Return output from a successful or warning-only ExifTool process.
+
+    Args:
+        process: Completed ExifTool process, or ``None`` when execution failed.
+
+    Returns:
+        Standard output for return codes zero and one; otherwise ``None``.
+    """
+
+    if process is None or process.returncode not in _USABLE_RETURN_CODES:
+        return None
+    return process.stdout
+
+
+def _needs_expanded_insta360_track(media_file: Path) -> bool:
+    """Return whether a media suffix needs the expanded Insta360 GPS pass.
+
+    Args:
+        media_file: Original media path being sampled.
+
+    Returns:
+        ``True`` only for formats whose compact output can omit timed GPS records.
+    """
+
+    return media_file.suffix.lower() in _EXPANDED_TRACK_SUFFIXES
+
+
+def _prefer_more_complete_track(
+    compact_points: list[tuple[float, float]],
+    expanded_points: list[tuple[float, float]],
+) -> list[tuple[float, float]]:
+    """Choose expanded points only when they contain more track records.
+
+    Args:
+        compact_points: Points parsed from compact numeric output.
+        expanded_points: Points parsed from expanded Insta360 telemetry.
+
+    Returns:
+        The more complete list, retaining compact output when counts tie.
+    """
+
+    if len(expanded_points) > len(compact_points):
+        return expanded_points
+    return compact_points
+
+
+__all__ = ["exiftool_points", "insv_lrv_proxy"]
