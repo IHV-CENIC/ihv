@@ -6,7 +6,7 @@ from pathlib import Path
 
 from ingestion.sorter import (
     orchestration_set_processing,
-    orchestration_support,
+    run_outputs,
     reporting_io,
     set_report_failures,
 )
@@ -121,7 +121,7 @@ def test_append_completed_set_report_appends_and_updates_progress(
         "_append_report_set",
         lambda report_path, set_record: appended_records.append(set_record),
     )
-    progress = orchestration_support.SorterProgressTracker(
+    progress = run_outputs.SorterRunOutputs(
         progress_path=progress_path,
         unsorted_root=unsorted_root,
         run_date="2026-04-22",
@@ -222,7 +222,7 @@ def test_process_discovered_sets_continues_after_one_failure(
         lambda report_path, set_record: appended_records.append(set_record),
     )
 
-    progress = orchestration_support.SorterProgressTracker(
+    progress = run_outputs.SorterRunOutputs(
         progress_path=progress_path,
         unsorted_root=unsorted_root,
         run_date="2026-04-22",
@@ -337,7 +337,7 @@ def test_process_discovered_sets_reuses_unchanged_previous_record(
         lambda report_path, set_record: appended_records.append(set_record),
     )
 
-    progress = orchestration_support.SorterProgressTracker(
+    progress = run_outputs.SorterRunOutputs(
         progress_path=progress_path,
         unsorted_root=unsorted_root,
         run_date="2026-06-10",

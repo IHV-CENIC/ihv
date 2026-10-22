@@ -288,9 +288,12 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
 - `runtime_s3.py`: sorter-specific S3 inventory filtering and input-context construction
 
 - `orchestration_discovery.py`, `orchestration_run_setup.py`, `orchestration_gps_settings.py`,
-  `orchestration_inventory.py`, `orchestration_initial_outputs.py`,
-  `orchestration_final_outputs.py`: discovery helpers, run setup, path validation, ExifTool/GPS
-  settings, inventory preparation, and initial/final output emission
+  `orchestration_inventory.py`: discovery helpers, run setup, path validation, ExifTool/GPS
+  settings, and inventory preparation
+
+- `run_outputs.py`: run-scoped report output and progress. Setup binds paths and source state
+  once. Startup loads the prior report before text output. Discovery, per-set progress, and
+  final writes share the same owner
 
 - `orchestration_set_processing.py`: complete fresh, reused, and failed set execution, report
   appends, and progress updates. The CLI supplies its typed request directly

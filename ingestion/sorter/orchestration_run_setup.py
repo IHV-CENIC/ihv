@@ -6,8 +6,8 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
-from ingestion.sorter.models import SorterInputContext, SorterOutputPaths
-from ingestion.sorter.orchestration_support import SorterProgressTracker
+from ingestion.sorter.models import SorterInputContext
+from ingestion.sorter.run_outputs import SorterRunOutputs
 from ingestion.sorter.reporting_paths import build_source_payload, resolve_output_paths
 from ingestion.sorter.runtime_s3 import resolve_sorter_input_context
 
@@ -37,13 +37,11 @@ class SorterRunSetup:
 
     Attributes:
         input_context: Local or S3-backed input context for the run.
-        output_paths: Report and progress output paths selected for the run.
-        progress: Progress tracker initialized with source and output metadata.
+        outputs: Report and progress owner initialized with source and output metadata.
     """
 
     input_context: SorterInputContext
-    output_paths: SorterOutputPaths
-    progress: SorterProgressTracker
+    outputs: SorterRunOutputs
 
 
 def resolve_sorter_run_setup(args: argparse.Namespace) -> SorterRunSetup:
@@ -73,18 +71,19 @@ def resolve_sorter_run_setup(args: argparse.Namespace) -> SorterRunSetup:
         unsorted_root=unsorted_root,
         s3_mode=input_context.s3_mode,
     )
-    progress = SorterProgressTracker(
+    outputs = SorterRunOutputs(
         progress_path=output_paths.progress_report_path,
         unsorted_root=unsorted_root,
         run_date=args.date,
         source=build_source_payload(unsorted_root, input_context.s3ctx),
         report_text_path=output_paths.report_text_path,
         json_report_path=output_paths.json_report_path,
+        previous_json_path=output_paths.previous_json_path,
+        s3ctx=input_context.s3ctx,
     )
     return SorterRunSetup(
         input_context=input_context,
-        output_paths=output_paths,
-        progress=progress,
+        outputs=outputs,
     )
 
 

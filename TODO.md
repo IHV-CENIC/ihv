@@ -27,6 +27,15 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own sorter report output and progress through one run-scoped owner. Remove copied
+      final-output requests and repeated run state. Preserve output bytes, write order, failure
+      handling, and cleanup. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
+  Follow-up: bind the set-processing report path to the output owner when that pipeline next
+  changes. Its current caller supplies the same path. Keep the input and report policy
+  explicit.
+
 - [x] Own complete set-level GPS assignment in one module. Consolidate sidecar loading,
       alignment, sampled projection, and assignment ordering. Remove the intermediate
       projection module. Preserve sampling, metadata overlay, nearest-sample ties, independent

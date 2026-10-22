@@ -21,6 +21,13 @@ construction, and shared limits. Local and S3 traversal supply source inventorie
 `scan_discovery_media.py` owns supported suffixes and media collection. I360 capture keys and
 proxy naming stay with `scan_discovery_i360.py` for discovery and reuse.
 
+## Sorter run output
+
+`ingestion/sorter/run_outputs.py` binds report paths, run state, and progress for one sorter
+run. Startup, discovery, per-set updates, and final output share that owner. Final output
+writes summary text and JSON before the completed heartbeat. The CLI retains error handling and
+temporary-source cleanup.
+
 ## Sorter GPS assignment
 
 `ingestion/sorter/gps_assignment_sets.py` owns set-level sidecar loading, alignment, metadata

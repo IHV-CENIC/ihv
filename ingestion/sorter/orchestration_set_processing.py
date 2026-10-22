@@ -13,7 +13,7 @@ from typing import Any
 
 from ingestion.sorter.gps_assignment_sets import GpsAssignmentSettings
 from ingestion.sorter.models import MediaSet
-from ingestion.sorter.orchestration_support import SorterProgressTracker
+from ingestion.sorter.run_outputs import SorterRunOutputs
 from ingestion.sorter.set_reuse import reusable_set_record
 from ingestion.sorter.set_reuse import build_set_reuse_index
 from ingestion.sorter.set_reuse import build_inventory_path_index
@@ -59,7 +59,7 @@ class SorterSetProcessingRequest:
     inventory: dict[str, dict[str, Any]]
     media_metadata: dict[str, dict[str, Any]]
     block_order: dict[str, int] | None
-    progress: SorterProgressTracker
+    progress: SorterRunOutputs
 
 
 def process_discovered_sets(
@@ -217,7 +217,7 @@ def _process_media_set_for_report(
 
 
 def _mark_set_processed(
-    progress: SorterProgressTracker,
+    progress: SorterRunOutputs,
     *,
     message: str,
     current_set: str | None = None,
@@ -245,7 +245,7 @@ def _append_completed_set_report(
     set_record: dict[str, Any],
     *,
     report_text_path: Path,
-    progress: SorterProgressTracker,
+    progress: SorterRunOutputs,
 ) -> dict[str, Any]:
     """Append a freshly processed set record and update run progress.
 
@@ -269,7 +269,7 @@ def _append_reused_set_report(
     *,
     unsorted_root: Path,
     report_text_path: Path,
-    progress: SorterProgressTracker,
+    progress: SorterRunOutputs,
 ) -> dict[str, Any]:
     """Append a reused set record and update run progress.
 
@@ -302,7 +302,7 @@ def _append_failed_set_report(
     *,
     unsorted_root: Path,
     report_text_path: Path,
-    progress: SorterProgressTracker,
+    progress: SorterRunOutputs,
 ) -> dict[str, Any]:
     """Append a failed set record and update run progress.
 

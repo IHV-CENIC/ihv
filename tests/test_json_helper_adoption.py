@@ -120,7 +120,7 @@ REPOSITORY_CANONICAL_JSON_WRITERS = (
     "sensors/dashboard/thingsboard/thingsboard_generated_dashboard_export.py",
     "sensors/thingsboard/thingsboard_rule_chain_reconciliation.py",
     "ingestion/i360_metadata_attachment.py",
-    "ingestion/sorter/orchestration_final_outputs.py",
+    "ingestion/sorter/run_outputs.py",
     "ingestion/sorter/reporting_io.py",
     "k8s/k8s_failure_bundle_artifacts.py",
     "k8s/k8s_failure_capture.py",

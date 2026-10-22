@@ -14,15 +14,7 @@ Outputs a report named `SORTED <date>.txt` by default.
 from __future__ import annotations
 
 from ingestion.sorter.orchestration_discovery import discover_sorter_media_sets
-from ingestion.sorter.orchestration_final_outputs import (
-    FinalSorterOutputRequest,
-    write_final_sorter_outputs,
-)
 from ingestion.sorter.orchestration_inventory import prepare_sorter_inventory
-from ingestion.sorter.orchestration_initial_outputs import (
-    initialize_sorter_outputs,
-    write_discovered_sets_output,
-)
 from ingestion.sorter.orchestration_support import load_block_context
 from ingestion.sorter.orchestration_gps_settings import build_gps_assignment_settings
 from ingestion.sorter.orchestration_run_setup import resolve_sorter_run_setup
@@ -47,15 +39,10 @@ def main() -> int:
     unsorted_root = input_context.unsorted_root
     s3ctx = input_context.s3ctx
     temp_dir_ctx = input_context.temp_dir_ctx
-    output_paths = run_setup.output_paths
-    progress = run_setup.progress
+    outputs = run_setup.outputs
 
     try:
-        previous_report = initialize_sorter_outputs(
-            output_paths,
-            progress=progress,
-            unsorted_root=unsorted_root,
-        )
+        previous_report = outputs.initialize()
 
         block_polygons, block_bounds, block_order = load_block_context()
 
@@ -73,12 +60,7 @@ def main() -> int:
             s3ctx=s3ctx,
         )
 
-        progress.total_sets = len(discovered_sets)
-        write_discovered_sets_output(
-            output_paths.report_text_path,
-            unsorted_root=unsorted_root,
-            discovered_count=progress.total_sets,
-        )
+        outputs.record_discovery(len(discovered_sets))
 
         gps_settings = build_gps_assignment_settings(
             args,
@@ -91,42 +73,34 @@ def main() -> int:
             discovered_sets,
             request=SorterSetProcessingRequest(
                 unsorted_root=unsorted_root,
-                report_text_path=output_paths.report_text_path,
+                report_text_path=outputs.report_text_path,
                 default_date=args.date,
                 max_files_per_set=args.max_files_per_set,
                 gps_settings=gps_settings,
                 inventory=inventory,
                 media_metadata=media_metadata,
                 block_order=block_order,
-                progress=progress,
+                progress=outputs,
             ),
             previous_report=previous_report,
         )
 
-        write_final_sorter_outputs(
-            FinalSorterOutputRequest(
-                output_paths=output_paths,
-                progress=progress,
-                previous_report=previous_report,
-                changes=changes,
-                unsorted_root=unsorted_root,
-                run_date=args.date,
-                inventory=inventory,
-                tree=tree,
-                set_reports=set_reports,
-                s3ctx=s3ctx,
-                media_metadata=media_metadata,
-            )
+        outputs.finish(
+            changes=changes,
+            inventory=inventory,
+            tree=tree,
+            set_reports=set_reports,
+            media_metadata=media_metadata,
         )
 
-        print(f"WROTE {output_paths.report_text_path}")
-        print(f"JSON {output_paths.json_report_path}")
-        print(f"SETS {progress.processed_sets}")
+        print(f"WROTE {outputs.report_text_path}")
+        print(f"JSON {outputs.json_report_path}")
+        print(f"SETS {outputs.processed_sets}")
         print(f"REUSED {count_reused_set_reports(set_reports)}")
         return 0
     except Exception as exc:
         try:
-            progress.write(
+            outputs.write(
                 status="failed",
                 phase="failed",
                 message=str(exc),

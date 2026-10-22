@@ -39,16 +39,14 @@ def test_resolve_sorter_run_setup_builds_local_paths_and_progress(
 
     assert setup.input_context.unsorted_root == unsorted_root.resolve()
     assert setup.input_context.s3_mode is False
-    assert setup.output_paths.report_text_path == unsorted_root / "SORTED_2026-04-20.txt"
-    assert (
-        setup.output_paths.previous_json_path == unsorted_root / "unsorted_media_report.json"
-    )
-    assert setup.progress.unsorted_root == unsorted_root.resolve()
-    assert setup.progress.source == {
+    assert setup.outputs.report_text_path == unsorted_root / "SORTED_2026-04-20.txt"
+    assert setup.outputs.previous_json_path == unsorted_root / "unsorted_media_report.json"
+    assert setup.outputs.unsorted_root == unsorted_root.resolve()
+    assert setup.outputs.source == {
         "mode": "filesystem",
         "path": str(unsorted_root.resolve()),
     }
-    assert setup.progress.report_text_path == setup.output_paths.report_text_path
+    assert setup.outputs.json_report_path == unsorted_root / "unsorted_media_report.json"
 
 
 def test_resolve_sorter_run_setup_rejects_missing_local_root(tmp_path: Path) -> None:

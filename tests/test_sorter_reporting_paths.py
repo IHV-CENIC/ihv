@@ -7,11 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from ingestion.sorter.models import SorterOutputPaths
-from ingestion.sorter.orchestration_final_outputs import (
-    FinalSorterOutputRequest,
-    write_final_sorter_outputs,
-)
-from ingestion.sorter.orchestration_support import SorterProgressTracker
+from ingestion.sorter.run_outputs import SorterRunOutputs
 from ingestion.sorter.reporting_payload import build_json_report_payload
 from ingestion.sorter.reporting_paths import build_source_payload, resolve_output_paths
 
@@ -130,7 +126,7 @@ def test_write_final_sorter_outputs_writes_summary_json_and_completion(
         progress_report_path=tmp_path / "unsorted_media_progress.json",
         previous_json_path=None,
     )
-    progress = SorterProgressTracker(
+    progress = SorterRunOutputs(
         progress_path=output_paths.progress_report_path,
         unsorted_root=tmp_path / "unsorted",
         run_date="2026-04-20",
@@ -141,20 +137,16 @@ def test_write_final_sorter_outputs_writes_summary_json_and_completion(
         total_sets=1,
     )
 
-    write_final_sorter_outputs(
-        FinalSorterOutputRequest(
-            output_paths=output_paths,
-            progress=progress,
-            previous_report={"generated_at": "2026-04-19T00:00:00Z"},
-            changes={"added": [], "changed": [], "deleted": []},
-            unsorted_root=tmp_path / "unsorted",
-            run_date="2026-04-20",
-            inventory={},
-            tree={},
-            set_reports=[{"set": "M3M/set-1", "reused_from_previous_report": True}],
-            s3ctx=None,
-            media_metadata={},
-        )
+    previous = tmp_path / "previous.json"
+    previous.write_text('{"generated_at": "2026-04-19T00:00:00Z"}', encoding="utf-8")
+    progress.previous_json_path = previous
+    progress.initialize()
+    progress.finish(
+        changes={"added": [], "changed": [], "deleted": []},
+        inventory={},
+        tree={},
+        set_reports=[{"set": "M3M/set-1", "reused_from_previous_report": True}],
+        media_metadata={},
     )
 
     report_text = output_paths.report_text_path.read_text(encoding="utf-8")

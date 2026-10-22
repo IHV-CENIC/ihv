@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from ingestion.sorter.gps_assignment_sets import GpsAssignmentSettings
 from ingestion.sorter.models import SorterOutputPaths
 from ingestion.sorter import sort_unsorted_media_by_block as entrypoint
-from ingestion.sorter.orchestration_support import SorterProgressTracker
+from ingestion.sorter.run_outputs import SorterRunOutputs
 
 
 def test_entrypoint_passes_one_request_with_resolved_run_state(
@@ -21,7 +21,7 @@ def test_entrypoint_passes_one_request_with_resolved_run_state(
         progress_report_path=tmp_path / "unsorted_media_progress.json",
         previous_json_path=None,
     )
-    progress = SorterProgressTracker(
+    progress = SorterRunOutputs(
         progress_path=output_paths.progress_report_path,
         unsorted_root=tmp_path / "unsorted",
         run_date="2026-04-20",
@@ -56,11 +56,10 @@ def test_entrypoint_passes_one_request_with_resolved_run_state(
             input_context=SimpleNamespace(
                 unsorted_root=unsorted_root, s3ctx=None, temp_dir_ctx=None
             ),
-            output_paths=output_paths,
-            progress=progress,
+            outputs=progress,
         ),
     )
-    monkeypatch.setattr(entrypoint, "initialize_sorter_outputs", lambda *a, **kw: None)
+    monkeypatch.setattr(progress, "initialize", lambda: None)
     monkeypatch.setattr(entrypoint, "load_block_context", lambda: ({}, {}, block_order))
     monkeypatch.setattr(
         entrypoint,
@@ -68,11 +67,11 @@ def test_entrypoint_passes_one_request_with_resolved_run_state(
         lambda *a, **kw: (inventory, media_metadata, {}, {}),
     )
     monkeypatch.setattr(entrypoint, "discover_sorter_media_sets", lambda *a, **kw: discovered)
-    monkeypatch.setattr(entrypoint, "write_discovered_sets_output", lambda *a, **kw: None)
+    monkeypatch.setattr(progress, "record_discovery", lambda count: None)
     monkeypatch.setattr(
         entrypoint, "build_gps_assignment_settings", lambda *a, **kw: gps_settings
     )
-    monkeypatch.setattr(entrypoint, "write_final_sorter_outputs", lambda _: None)
+    monkeypatch.setattr(progress, "finish", lambda **kw: None)
     monkeypatch.setattr(entrypoint, "count_reused_set_reports", lambda _: 0)
 
     def process(sets, *, request, previous_report):

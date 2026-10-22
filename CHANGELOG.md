@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own sorter report output and progress through one run-scoped owner. Remove the copied final
+  request and two stage modules. Bind paths and run state once. Preserve startup, discovery,
+  per-set progress, summary and JSON write order, failure handling, and temporary-source
+  cleanup.
+
 - Own complete set-level GPS assignment in one module. Consolidate sidecar loading, alignment,
   sampled projection, and assignment ordering. Remove the intermediate projection module.
   Preserve sampling, metadata overlay, nearest-sample ties, independent mutable values, local

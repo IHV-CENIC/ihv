@@ -6,11 +6,7 @@ import json
 from pathlib import Path
 
 from ingestion.sorter.models import SorterOutputPaths
-from ingestion.sorter.orchestration_initial_outputs import (
-    initialize_sorter_outputs,
-    write_discovered_sets_output,
-)
-from ingestion.sorter.orchestration_support import SorterProgressTracker
+from ingestion.sorter.run_outputs import SorterRunOutputs
 
 
 def _output_paths(tmp_path: Path, *, previous_json_path: Path | None) -> SorterOutputPaths:
@@ -23,15 +19,16 @@ def _output_paths(tmp_path: Path, *, previous_json_path: Path | None) -> SorterO
     )
 
 
-def _progress(output_paths: SorterOutputPaths, unsorted_root: Path) -> SorterProgressTracker:
+def _progress(output_paths: SorterOutputPaths, unsorted_root: Path) -> SorterRunOutputs:
     """Build a progress tracker for initial-output tests."""
-    return SorterProgressTracker(
+    return SorterRunOutputs(
         progress_path=output_paths.progress_report_path,
         unsorted_root=unsorted_root,
         run_date="2026-04-20",
         source={"mode": "filesystem", "path": str(unsorted_root)},
         report_text_path=output_paths.report_text_path,
         json_report_path=output_paths.json_report_path,
+        previous_json_path=output_paths.previous_json_path,
     )
 
 
@@ -47,11 +44,7 @@ def test_initialize_sorter_outputs_loads_previous_report_and_starts_progress(
     )
     output_paths = _output_paths(tmp_path, previous_json_path=previous_json_path)
 
-    previous_report = initialize_sorter_outputs(
-        output_paths,
-        progress=_progress(output_paths, unsorted_root),
-        unsorted_root=unsorted_root,
-    )
+    previous_report = _progress(output_paths, unsorted_root).initialize()
 
     assert previous_report == {"generated_at": "2026-04-19T00:00:00Z", "sets": []}
     report_text = output_paths.report_text_path.read_text(encoding="utf-8")
@@ -74,11 +67,9 @@ def test_write_discovered_sets_output_rewrites_header_and_count(
     output_paths.report_text_path.write_text("old report\n", encoding="utf-8")
     unsorted_root = tmp_path / "unsorted"
 
-    write_discovered_sets_output(
-        output_paths.report_text_path,
-        unsorted_root=unsorted_root,
-        discovered_count=3,
-    )
+    outputs = _progress(output_paths, unsorted_root)
+    outputs.record_discovery(3)
+    assert outputs.total_sets == 3
 
     report_text = output_paths.report_text_path.read_text(encoding="utf-8")
     assert "old report" not in report_text
