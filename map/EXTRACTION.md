@@ -200,7 +200,7 @@ requirement/report-first, not a full external-tool execution over every object.
   Dagster fan-out.
 - `ingestion.metadata_report.build_sorted_media_metadata_report` owns the full-inventory
   sorted-report entrypoint. `sorted_metadata_report_fanout` owns per-set discovery, cache
-  routing, construction, and merging. `sorted_metadata_report_builder` owns shared
+  routing, construction, and merging. `sorted_metadata_report_assembly` owns shared
   object-to-envelope assembly. `metadata_file_contracts` owns extensions, sidecar-loader
   typing, and file role/kind policy. `metadata_report_files` owns extractor-backed file records
   and sidecar relation payloads.
@@ -298,7 +298,6 @@ requirement/report-first, not a full external-tool execution over every object.
 - [ingestion/metadata_file_contracts.py](ingestion/metadata_file_contracts.py)
 - [ingestion/metadata_report_files.py](ingestion/metadata_report_files.py)
 - [ingestion/metadata_report.py](ingestion/metadata_report.py)
-- [ingestion/sorted_metadata_report_builder.py](ingestion/sorted_metadata_report_builder.py)
 - [ingestion/sorted_metadata_report_fanout.py](ingestion/sorted_metadata_report_fanout.py)
 - [ingestion/sorted_metadata_report_payload.py](ingestion/sorted_metadata_report_payload.py)
 - [ingestion/single_block_source_grouping_policy.py](ingestion/single_block_source_grouping_policy.py)

@@ -12,7 +12,7 @@ from ingestion.s3_media_objects import S3ObjectLister as _S3ObjectLister
 from ingestion.spatial_boundary_source import (
     load_spatial_boundary_snapshot as _load_spatial_boundary_snapshot,
 )
-from ingestion.sorted_metadata_report_builder import (
+from ingestion.sorted_metadata_report_assembly import (
     build_sorted_metadata_report_from_objects as _build_sorted_metadata_report_from_objects,
 )
 from ingestion.sorted_metadata_report_inventory import (

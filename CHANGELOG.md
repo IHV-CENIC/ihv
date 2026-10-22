@@ -2,6 +2,10 @@
 
 ## 2026-10-21
 
+- Assemble complete sorted metadata reports through one direct owner. Remove the intermediate
+  report builder module. Preserve shared inspection, cache annotations, validation order, and
+  full and fan-out output.
+
 - Own fresh, reused, and failed sorter sets in one execution module. Consolidate per-set
   assignment, report append, and progress handling. Preserve ordering, failures, reuse, CLI
   settings, and shared state identities.

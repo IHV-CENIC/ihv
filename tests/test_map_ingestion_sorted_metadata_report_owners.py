@@ -8,7 +8,6 @@ import pytest
 from ingestion import (
     metadata_report,
     metadata_report_files,
-    sorted_metadata_report_builder,
     sorted_metadata_report_fanout,
 )
 from ingestion import (
@@ -42,7 +41,7 @@ def test_metadata_report_owners_expose_only_direct_operations() -> None:
     assert fanout_names.isdisjoint(metadata_report.__dict__)
     assert set(sorted_metadata_report_fanout.__all__) == fanout_names
     assert "build_sorted_media_metadata_report" not in sorted_metadata_report_fanout.__dict__
-    assert sorted_metadata_report_builder.__all__ == [
+    assert sorted_metadata_report_assembly.__all__ == [
         "build_sorted_metadata_report_from_objects"
     ]
     assert "build_sorted_metadata_report_from_objects" not in metadata_report.__dict__
@@ -66,7 +65,11 @@ def test_sorted_metadata_report_owners_are_direct_and_bounded() -> None:
     """Assembly and adaptation are separate direct owners with no mixed facade."""
 
     assert importlib.util.find_spec("ingestion.sorted_metadata_report_records") is None
-    assert sorted_metadata_report_assembly.__all__ == ["build_sorted_set_records"]
+    assert sorted_metadata_report_assembly.__all__ == [
+        "build_sorted_metadata_report_from_objects"
+    ]
+    assert importlib.util.find_spec("ingestion.sorted_metadata_report_builder") is None
+    assert "build_sorted_set_records" not in sorted_metadata_report_assembly.__dict__
     assert sorted_metadata_report_adaptation.__all__ == [
         "adapt_sorted_set_record_for_validation"
     ]

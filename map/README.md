@@ -2006,7 +2006,7 @@ one ExifTool process per media file.
 
 `ingestion.metadata_report` owns the full-inventory entrypoint,
 `ingestion.sorted_metadata_report_fanout` owns per-set discovery, cache routing, construction,
-and merging, and `ingestion.sorted_metadata_report_builder` owns shared object-to-envelope
+and merging, and `ingestion.sorted_metadata_report_assembly` owns shared object-to-envelope
 assembly.
 
 `ingestion.metadata_report_options` owns the immutable sorted-report configuration shared by
@@ -2019,10 +2019,11 @@ only discovers and annotates those relationships.
 full report assembly and mismatch artifact coverage.
 
 `ingestion.unsorted_intake_options` owns the corresponding unsorted source and extraction
-contract without importing S3 orchestration. `ingestion.sorted_metadata_report_assembly` adapts
-sorted-report options to the maintained unsorted-intake assembly and preserves embedded-GPS
-cache status. Its output passes through `ingestion.sorted_metadata_report_adaptation` for
-sorted-path, sidecar, and coordinate evidence.
+contract without importing S3 orchestration. `ingestion.sorted_metadata_report_assembly`
+configures shared set inspection directly from native sorted-report settings and preserves
+embedded-GPS cache status. It adapts set records through
+`ingestion.sorted_metadata_report_adaptation` for sorted-path, sidecar, and coordinate evidence
+before validation and complete report assembly.
 
 `ingestion.metadata_file_contracts` owns shared extensions, sidecar-loader typing, and file
 role/kind policy without importing extractor execution.

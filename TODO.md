@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Assemble complete sorted metadata reports through one direct owner. Remove the
+      intermediate report builder module. Preserve shared inspection, cache annotations,
+      validation order, and full and fan-out output. See the
+      [local record](tmp/tasks/dev/abstract-refactors-2026-10-21/README.md).
+
 - [x] Own fresh, reused, and failed sorter sets in one execution module. Consolidate per-set
       assignment, report append, and progress handling. Preserve ordering, failures, reuse, CLI
       settings, and shared state identities. See the
@@ -41,6 +46,12 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
       Remove the intermediate unsorted configuration from sorted report assembly. Preserve
       extraction defaults, cache evidence, typed boundaries, and report output. See the
       [local record](tmp/tasks/dev/abstract-refactors-2026-10-21/README.md).
+
+- [ ] Diagnose the intermittent Mypy deadline failure in the negative typing fixture. The
+      unchanged InfluxDB API case exceeded its 120-second deadline during the report slice.
+      Host load was high when captured. Locate the blocked step before changing the fixture
+      deadline. See the
+      [diagnostic record](tmp/tasks/dev/abstract-refactors-2026-10-21/slice-04/evidence/typing-timeout.md).
 
 - [ ] Diagnose the intermittent startup timeout in the PostgreSQL writer-guard fixture.
       `test_unfenced_start_preserves_upstream_arguments_and_status` timed out in the full gate

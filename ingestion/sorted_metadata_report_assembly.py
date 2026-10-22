@@ -1,6 +1,7 @@
-"""Assemble sorted-report records through shared media set inspection.
+"""Assemble complete sorted metadata reports through shared media set inspection.
 
-This module configures set inspection directly from sorted-report options. It preserves
+This module owns sorted inspection, cache annotations, validation, and the report envelope.
+It configures set inspection directly from sorted-report options and preserves
 embedded-GPS cache evidence; sorted-path, sidecar, and coordinate adaptation belongs to
 :mod:`ingestion.sorted_metadata_report_adaptation`.
 """
@@ -36,11 +37,18 @@ from ingestion.media_set_record_options import (
 )
 from ingestion.unsorted_intake_sets import build_set_records as _build_set_records
 
+from ingestion.metadata_set_validation import (
+    build_sorted_set_validation as _build_sorted_set_validation,
+)
+from ingestion.sorted_metadata_report_merge import (
+    merge_sorted_metadata_report_payloads as _merge_sorted_metadata_report_payloads,
+)
+
 if TYPE_CHECKING:
     from ingestion.metadata_report_options import MetadataReportOptions
 
 
-def build_sorted_set_records(
+def _build_sorted_set_records(
     config: MetadataReportOptions,
     bucket: str,
     sorted_prefix: str,
@@ -116,7 +124,16 @@ def _annotate_embedded_gps_cache_status(
     config: MetadataReportOptions,
     cached_keys: set[str],
 ) -> None:
-    """Preserve sorted-report cache hit/miss metadata around current intake records."""
+    """Update existing embedded-GPS metadata dictionaries with cache evidence.
+
+    When caching is enabled, select a reused source key before the current file key.
+    Mark it as a hit only when it belongs to the cache snapshot taken before inspection.
+
+    Args:
+        records: Set records whose nested metadata dictionaries will be updated.
+        config: Sorted report settings that enable or disable cache annotations.
+        cached_keys: Matching local cache keys captured before this set build.
+    """
 
     if not config.embedded_gps_cache_root:
         return
@@ -136,7 +153,17 @@ def _local_cached_embedded_gps_keys(
     bucket: str,
     objects: Sequence[_S3MediaObject],
 ) -> set[str]:
-    """Return embedded-GPS keys cached before the current set build starts."""
+    """Snapshot matching local cache keys before inspecting the current objects.
+
+    Args:
+        config: Cache location and embedded-GPS sampling settings.
+        bucket: Bucket that owns the inventory objects.
+        objects: Current set inventory used to validate local cache entries.
+
+    Returns:
+        Keys with matching local entries for GPS-capable objects. Return an empty
+        set when caching is disabled or the cache root uses S3.
+    """
 
     if not config.embedded_gps_cache_root or str(config.embedded_gps_cache_root).startswith(
         "s3:"
@@ -162,4 +189,75 @@ def _local_cached_embedded_gps_keys(
     }
 
 
-__all__ = ["build_sorted_set_records"]
+def build_sorted_metadata_report_from_objects(
+    config: MetadataReportOptions,
+    bucket: str,
+    sorted_prefix: str,
+    objects: Sequence[_S3MediaObject],
+    *,
+    sidecar_loader: _SidecarLoader | None,
+    embedded_gps_loader: _EmbeddedGpsLoader | None,
+    embedded_gps_batch_loader: _EmbeddedGpsBatchLoader | None,
+    boundary_snapshot: _SpatialBoundarySnapshot | None,
+    extractor_runner: _ExtractorRunner | None,
+    rasterio_reader: _RasterioReader | None,
+) -> dict[str, Any]:
+    """Build a report payload from already listed sorted objects.
+
+    Sorted validation keeps its path-versus-evidence checks, but set assembly intentionally
+    uses the same current intake builder as the unsorted report. This keeps classification,
+    sidecar pairing, embedded-GPS handling, split candidates, capture geometry, and I360
+    grouping on one runtime path.
+
+    Args:
+        config: Sorted metadata report options.
+        bucket: Source object bucket.
+        sorted_prefix: Normalized sorted-media prefix.
+        objects: Already listed sorted-media objects.
+        sidecar_loader: Optional text-sidecar loader.
+        embedded_gps_loader: Optional single-file embedded-GPS loader.
+        embedded_gps_batch_loader: Optional batch embedded-GPS loader.
+        boundary_snapshot: Optional typed boundary source snapshot for spatial assignment.
+        extractor_runner: Optional external extractor runner.
+        rasterio_reader: Optional Rasterio reader.
+
+    Returns:
+        Standard sorted metadata report envelope.
+    """
+
+    set_records = _build_sorted_set_records(
+        config,
+        bucket,
+        sorted_prefix,
+        objects,
+        sidecar_loader=sidecar_loader,
+        embedded_gps_loader=embedded_gps_loader,
+        embedded_gps_batch_loader=embedded_gps_batch_loader,
+        boundary_snapshot=boundary_snapshot,
+        extractor_runner=extractor_runner,
+        rasterio_reader=rasterio_reader,
+    )
+    files = [
+        file_record
+        for set_record in set_records
+        for file_record in set_record.get("files", [])
+    ]
+    set_metadata_by_parent = {
+        str(set_record["relative_set_path"]): dict(set_record.get("extracted_metadata") or {})
+        for set_record in set_records
+    }
+    set_validation = _build_sorted_set_validation(
+        bucket,
+        files,
+        sorted_prefix=sorted_prefix,
+        set_metadata_by_parent=set_metadata_by_parent,
+    )
+    return _merge_sorted_metadata_report_payloads(
+        [{"files": files, "set_validation": set_validation}],
+        bucket=bucket,
+        sorted_prefix=sorted_prefix,
+        uri=config.uri,
+    )
+
+
+__all__ = ["build_sorted_metadata_report_from_objects"]

@@ -543,8 +543,6 @@ These focused owners implement the behavior in this document:
 - `metadata_report.py` - full-inventory sorted-report entrypoint.
 - `sorted_metadata_report_fanout.py` - per-set discovery, cache routing, construction, and
   merge entrypoints for parallel and selected-set workflows.
-- `sorted_metadata_report_builder.py` - shared object-to-envelope assembly and path-specific
-  validation handoff.
 - `dagster_production_assets.py` - ordered production stages.
 - `unsorted_intake_options.py` - unsorted source defaults and immutable discovery, extraction,
   cache, and report settings shared without importing S3 orchestration.
@@ -554,8 +552,9 @@ These focused owners implement the behavior in this document:
 - `single_block_source_grouping_policy.py` and `single_block_source_grouping.py` - canonical
   readiness, typed sorted/unsorted identity projection, lineage, and assignment policy plus
   source/day/block record projection for I360, iPhone, phone, and glasses.
-- `unsorted_intake_sets.py` and `sorted_metadata_report_assembly.py` - current-intake set
-  assembly plus embedded-GPS cache-status preservation for sorted reports.
+- `unsorted_intake_sets.py` - shared media set assembly.
+- `sorted_metadata_report_assembly.py` - sorted inspection, embedded-GPS cache annotations,
+  validation, and complete report assembly.
 - `unsorted_embedded_gps_records.py` - eligible unsorted file selection plus extracted,
   oversized, and sidecar-satisfied record metadata.
 - `unsorted_embedded_gps.py` - typed extraction limits, cache coordination, and single/batch
