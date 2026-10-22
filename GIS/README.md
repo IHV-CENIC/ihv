@@ -283,19 +283,16 @@ field-GPS projections. `gis.map_catalog_gis_archives`, `gis.map_catalog_gis_feat
 placemarks. Use `python -m ingestion.cli --store-kind live migrate-gis-reference` only to
 repeat or verify the historical migration. Downstream workflows read PostGIS.
 
-Five modules own the archive contract:
+The archive contract has three owners:
 
-- `ingestion.gis_reference_archive` owns KMZ integrity, entry manifests, original binary
-  payloads, and embedded-resource retention.
-- `gis_reference_kml` parses retained payloads and composes their summary.
+- `ingestion.gis_reference_archive` owns the complete retained archive, KML projections,
+  hierarchy, feature identity, embedded references, resource joins, and binary parity.
 - `gis_reference_kml_queries` owns document and definition queries over the shared XML
   local-name contract.
-- `gis_reference_feature_records` owns hierarchy, Placemark metadata, embedded references, and
-  archive resource-path normalization.
-- `gis_reference_geometry` remains the direct recursive geometry owner.
+- `gis_reference_geometry` owns recursive geometry conversion and coordinate counts.
 
-The archive command consumes those contracts without exposing XML parsing through the ZIP
-boundary.
+The archive command and catalog save consume the complete archive result. Intermediate KML and
+feature projections remain private to archive construction.
 
 ### field_capture/
 

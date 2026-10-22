@@ -137,7 +137,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_kmz_io.py`                                          | shared archive and ElementTree rewrite lifecycle                    |
 | `test_create_sensor_block_kmz.py`                         | direct shared KML query ownership and export pruning                |
 | `test_kml_polygon_geometry.py`                            | coordinate-bounds, polygon, tree, and label owners                  |
-| `test_map_ingestion_gis_reference_feature_records.py`     | shared XML names, KML queries, and feature projections              |
+| `test_map_ingestion_gis_reference_feature_records.py`     | shared XML names, KML queries, and archive feature projections      |
 | `test_map_ingestion_gis_reference_geometry.py`            | direct GIS reference geometry conversion owner                      |
 | `test_map_ingestion_live_catalog_owners.py`               | aggregate, dataset, and shared pgSTAC read surfaces                 |
 | `test_map_ingestion_live_catalog_store.py`                | live persistence and SQL integration behavior                       |

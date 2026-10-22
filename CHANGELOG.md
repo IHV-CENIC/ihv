@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Own complete retained KMZ archive construction and private KML feature projections in one
+  module. Preserve archive and resource bytes, traversal identity, geometry, resource joins,
+  and catalog behavior while retaining shared XML queries and geometry owners.
+
 - Own complete ThingsBoard rule-chain commands and snapshot-protected reconciliation in one
   module. Keep statuses private, remove the redundant planner type alias, and preserve tenant
   tests, recovery snapshots before mutation, dry-run decisions, transport failures, and exact

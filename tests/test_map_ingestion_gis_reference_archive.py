@@ -13,7 +13,7 @@ from ingestion.gis_reference_archive import (
     archive_summary,
     build_gis_reference_archive,
 )
-from ingestion.gis_reference_kml import parse_gis_reference_kml
+from ingestion.gis_reference_archive import _parse_gis_reference_kml
 from ingestion.live_catalog import LiveCatalogStore
 
 
@@ -81,7 +81,7 @@ def test_kml_parser_composes_hierarchy_geometry_and_embedded_references() -> Non
 </kml>
 """
 
-    parsed = parse_gis_reference_kml(payload, archive_id="fixture-archive")
+    parsed = _parse_gis_reference_kml(payload, archive_id="fixture-archive")
 
     assert parsed.document_name == "Fixture GIS"
     assert [container["path"] for container in parsed.containers] == [
@@ -100,15 +100,19 @@ def test_kml_parser_composes_hierarchy_geometry_and_embedded_references() -> Non
     assert feature["extended_data"] == [{"kind": "Data", "name": "acreage", "value": "4.5"}]
 
 
-def test_archive_owner_delegates_all_xml_normalization() -> None:
-    """Prevent KML parsing helpers from returning to the ZIP archive owner."""
-    source = ARCHIVE_MODULE.read_text(encoding="utf-8")
+def test_archive_owner_hides_projection_stages_and_keeps_geometry_independent() -> None:
+    """Expose the retained archive contract while keeping reusable geometry separate."""
+    from ingestion import gis_reference_archive as owner
 
-    assert "parse_gis_reference_kml" in source
-    assert "gis_reference_feature_records import normalize_kmz_resource_path" in source
-    assert "import xml.etree.ElementTree" not in source
-    assert "ET." not in source
-    assert "def _feature_records" not in source
+    assert owner.__all__ == [
+        "DEFAULT_GIS_REFERENCE_ID",
+        "DEFAULT_GIS_REFERENCE_SOURCE",
+        "GisReferenceArchive",
+        "archive_summary",
+        "build_gis_reference_archive",
+    ]
+    source = ARCHIVE_MODULE.read_text(encoding="utf-8")
+    assert "_geometry_owner.parse_kml_geometry" in source
     assert "def _geometry(" not in source
 
 

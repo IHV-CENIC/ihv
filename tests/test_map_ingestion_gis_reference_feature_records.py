@@ -6,10 +6,10 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 from GIS.scripts.xml_namespaces import local_name
-from ingestion import gis_reference_feature_records, gis_reference_kml_queries
-from ingestion.gis_reference_feature_records import (
-    feature_records,
-    normalize_kmz_resource_path,
+from ingestion import gis_reference_archive, gis_reference_kml_queries
+from ingestion.gis_reference_archive import (
+    _feature_records,
+    _normalize_kmz_resource_path,
 )
 from ingestion.gis_reference_kml_queries import (
     direct_text,
@@ -19,7 +19,7 @@ from ingestion.gis_reference_kml_queries import (
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-KML_MODULE = REPO_ROOT / "ingestion/gis_reference_kml.py"
+KML_MODULE = REPO_ROOT / "ingestion/gis_reference_archive.py"
 
 
 def _root() -> ET.Element:
@@ -58,7 +58,7 @@ def test_query_owner_reads_namespaced_document_metadata_and_definitions() -> Non
 
 def test_feature_owner_projects_hierarchy_geometry_and_local_resources() -> None:
     """Keep feature identity, hierarchy, geometry, and resource joins together."""
-    features, containers = feature_records(_root(), "fixture-archive")
+    features, containers = _feature_records(_root(), "fixture-archive")
 
     assert [container["path"] for container in containers] == [
         ["Fixture GIS"],
@@ -69,7 +69,7 @@ def test_feature_owner_projects_hierarchy_geometry_and_local_resources() -> None
     assert features[0]["feature_kind"] == "Point"
     assert features[0]["coordinate_count"] == 1
     assert features[0]["resource_references"] == ["files/photo.jpg"]
-    assert normalize_kmz_resource_path("./files/photo.jpg") == "files/photo.jpg"
+    assert _normalize_kmz_resource_path("./files/photo.jpg") == "files/photo.jpg"
 
 
 def test_projection_owners_are_direct_without_parser_forwarding() -> None:
@@ -83,12 +83,7 @@ def test_projection_owners_are_direct_without_parser_forwarding() -> None:
     ]
     assert not hasattr(gis_reference_kml_queries, "local_name")
     assert gis_reference_kml_queries._local_name is local_name
-    assert gis_reference_feature_records._local_name is local_name
-    assert gis_reference_feature_records.__all__ == [
-        "feature_records",
-        "normalize_kmz_resource_path",
-    ]
-    assert "_feature_owner.feature_records" in source
+    assert gis_reference_archive._local_name is local_name
+    assert "def _feature_records(" in source
     assert "_query_owner.serialized_elements" in source
-    assert "def _feature_records(" not in source
     assert "def _direct_text(" not in source
