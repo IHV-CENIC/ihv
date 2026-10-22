@@ -1,7 +1,7 @@
 """Materialize corrected block, slope-air, and quad-soil GDD telemetry.
 
 Credential-free evidence construction belongs to
-:mod:`sensors.thingsboard.block_gdd_reporting`; this command owns live collection, optional
+:mod:`sensors.thingsboard.block_gdd_plan`; this command owns live collection, optional
 writes, exact readback verification, report persistence, and CLI orchestration.
 """
 
@@ -12,14 +12,12 @@ from datetime import date
 from pathlib import Path
 from typing import Any, NoReturn
 
-from sensors.thingsboard.block_gdd_plan import build_block_gdd_plan
-from sensors.thingsboard.block_gdd_reporting import build_block_gdd_report
+from sensors.thingsboard.block_gdd_plan import prepare_block_gdd
 from sensors.thingsboard.block_gdd_sources import resolve_block_gdd_sources
 from sensors.thingsboard.block_gdd_telemetry import (
     collect_daily_means,
     verify_plan_readback,
 )
-from sensors.thingsboard.gdd_daily_contract import iter_dates
 from sensors.thingsboard.gdd_cli_dates import (
     add_credentials_argument,
     add_season_window_arguments,
@@ -193,21 +191,15 @@ def main() -> int:
         start_date=start_date,
         end_date=args.end_date,
     )
-    plan = build_block_gdd_plan(
+    prepared = prepare_block_gdd(
         sources,
-        days=iter_dates(start_date, args.end_date),
-        daily_means=daily_means,
-        ksts_temperatures=ksts_temperatures,
-    )
-    report = build_block_gdd_report(
-        sources,
-        daily_means,
-        ksts_temperatures,
-        plan,
         start_date=start_date,
         end_date=args.end_date,
+        daily_means=daily_means,
+        ksts_temperatures=ksts_temperatures,
         apply=args.apply,
     )
+    plan, report = prepared.plan, prepared.report
     _persist_report(args.report, report)
 
     unresolved = {

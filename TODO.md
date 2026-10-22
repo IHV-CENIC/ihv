@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Prepare block GDD telemetry and its initial evidence from one season input. Keep
+      intermediate plan and report builders private. Share fallback specifications and preserve
+      numerical corrections, device placement, coverage, ordering, and live command gates. See
+      the [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Bind fleet-backfill reporting to the typed execution plan. Keep credential-free report
       assembly private and remove repeated plan-field arguments. Preserve source windows,
       database close-before-write order, replay admission, verification, and complete report

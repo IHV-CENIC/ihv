@@ -12,7 +12,7 @@ from sensors.influxdb import (
 )
 from sensors.thingsboard import (
     backfill_hybrid_gdd,
-    block_gdd_reporting,
+    block_gdd_plan,
     ksts_archive_source,
 )
 from ingestion import review_table_rendering
@@ -103,7 +103,7 @@ def test_dashboard_consumers_use_the_repository_summary_owner_directly() -> None
 
     for consumer in (
         backfill_hybrid_gdd,
-        block_gdd_reporting,
+        block_gdd_plan,
         fleet_backfill_execution,
         fleet_backfill_source_planning,
         ksts_archive_source,

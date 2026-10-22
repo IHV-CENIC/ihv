@@ -9,9 +9,7 @@ from typing import Any
 import sensors.thingsboard.block_gdd as core_owner
 import sensors.thingsboard.block_gdd_materialization as materialization_owner
 import sensors.thingsboard.block_gdd_plan as plan_owner
-import sensors.thingsboard.block_gdd_reporting as reporting_owner
 import pytest
-from sensors.thingsboard import backfill_block_gdd as backfill_command
 from sensors.thingsboard.block_gdd import (
     build_corrected_gdd_series,
     build_ksts_fallback,
@@ -25,10 +23,9 @@ from sensors.thingsboard.block_gdd_materialization import (
     SOIL_MEAN_TEMPERATURE_KEY,
     SOIL_TEMPERATURE_SOURCE_KEY,
 )
-from sensors.thingsboard.block_gdd_plan import build_block_gdd_plan
-from sensors.thingsboard.block_gdd_reporting import (
-    build_block_gdd_report,
-    build_co2_coverage_report,
+from sensors.thingsboard.block_gdd_plan import (
+    _build_co2_coverage_report as build_co2_coverage_report,
+    prepare_block_gdd,
 )
 from sensors.thingsboard.block_gdd_sources import (
     BlockGddSources,
@@ -48,7 +45,6 @@ from common.json_helpers import load_json_object
 
 BLOCK_GDD_CORE = Path("sensors/thingsboard/block_gdd.py")
 BLOCK_GDD_PLAN = Path("sensors/thingsboard/block_gdd_plan.py")
-BLOCK_GDD_REPORTING = Path("sensors/thingsboard/block_gdd_reporting.py")
 BLOCK_GDD_COMMAND = Path("sensors/thingsboard/backfill_block_gdd.py")
 
 
@@ -83,7 +79,7 @@ def test_materialization_owner_is_direct_without_plan_reexports() -> None:
     """Keep telemetry contracts and record merging out of source-specific planning."""
     source = BLOCK_GDD_PLAN.read_text(encoding="utf-8")
 
-    assert plan_owner.__all__ == ["build_block_gdd_plan"]
+    assert plan_owner.__all__ == ["PreparedBlockGdd", "prepare_block_gdd"]
     assert "BlockGddMaterializer" in materialization_owner.__all__
     assert "BlockGddPlan" in materialization_owner.__all__
     assert "BlockGddSeriesKind" in materialization_owner.__all__
@@ -126,28 +122,20 @@ def test_materializer_rejects_unknown_series_kinds_before_mutation() -> None:
     assert materializer.result().series == {}
 
 
-def test_reporting_owner_is_direct_and_credential_free() -> None:
-    """Keep stable evidence construction out of live command orchestration."""
-
-    reporting_source = BLOCK_GDD_REPORTING.read_text(encoding="utf-8")
+def test_preparation_owner_binds_plan_and_evidence_without_live_dependencies() -> None:
+    """Keep complete season preparation outside the live command lifecycle."""
+    source = BLOCK_GDD_PLAN.read_text(encoding="utf-8")
     command_source = BLOCK_GDD_COMMAND.read_text(encoding="utf-8")
-
-    assert reporting_owner.__all__ == [
-        "build_block_gdd_report",
-        "build_co2_coverage_report",
-    ]
-    assert "block_gdd_reporting import build_block_gdd_report" in command_source
-    assert "def build_block_gdd_report(" not in command_source
-    assert "def build_co2_coverage_report(" not in command_source
-    assert "def _series_report(" not in command_source
-    assert not hasattr(backfill_command, "build_co2_coverage_report")
+    assert "block_gdd_plan import prepare_block_gdd" in command_source
     for live_dependency in (
         "argparse",
         "load_authenticated_session",
         "write_batch_with_retries",
         "write_json",
     ):
-        assert live_dependency not in reporting_source
+        assert live_dependency not in source
+    assert not hasattr(plan_owner, "build_block_gdd_plan")
+    assert not hasattr(plan_owner, "build_block_gdd_report")
 
 
 def test_tracked_inventory_resolves_exact_block_temperature_sources() -> None:
@@ -351,12 +339,15 @@ def test_block_plan_writes_corrected_slope_block_and_four_probe_soil_fields() ->
         },
     }
 
-    plan = build_block_gdd_plan(
+    prepared = prepare_block_gdd(
         sources,
-        days=days,
+        start_date=days[0],
+        end_date=days[-1],
         daily_means=daily_means,
         ksts_temperatures={days[0]: 30.0, days[1]: 15.0},
+        apply=False,
     )
+    plan = prepared.plan
 
     up_latest = plan.records_by_device["up-id"][-1]["values"]
     assert up_latest[CUMULATIVE_GDD_KEY] == 27.0
@@ -371,15 +362,7 @@ def test_block_plan_writes_corrected_slope_block_and_four_probe_soil_fields() ->
     assert soil_latest[SOIL_CUMULATIVE_GDD_KEY] == 14.85
     assert soil_latest[SOIL_TEMPERATURE_SOURCE_KEY] == "SE0X+KSTS-corrected(+4C)"
 
-    report = build_block_gdd_report(
-        sources,
-        daily_means,
-        {days[0]: 30.0, days[1]: 15.0},
-        plan,
-        start_date=days[0],
-        end_date=days[-1],
-        apply=False,
-    )
+    report = prepared.report
     assert report["daysConsidered"] == 2
     assert report["blocks"] == [
         {

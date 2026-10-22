@@ -115,8 +115,9 @@ credentials.
   fallback specification and builder for the exact CO2/soil offsets and provenance. Its
   complete-until-gap cumulative policy continues auditing later unresolved dates
 
-- `sensors/thingsboard/block_gdd_plan.py`: deterministic block, slope, and quad-soil corrected
-  series planning across exact source assignments
+- `sensors/thingsboard/block_gdd_plan.py`: complete season preparation binding deterministic
+  block, slope, and quad-soil corrected telemetry to matching credential-free coverage and
+  correction evidence
 
 - `sensors/thingsboard/block_gdd_materialization.py`: one typed curve-kind materializer over
   the exact telemetry key families, plan contract, and deterministic per-device timestamp
@@ -125,9 +126,6 @@ credentials.
 - `sensors/thingsboard/block_gdd_telemetry.py`: exact vineyard-local server-side daily source
   averages plus derived-field readback verification over repository-wide finite-float
   normalization
-
-- `sensors/thingsboard/block_gdd_reporting.py`: credential-free block/source inventory,
-  native-versus-KSTS coverage, corrected-series summaries, and initial report envelope
 
 - `sensors/thingsboard/backfill_block_gdd.py`: dry-run-first live collection, optional block
   GDD materialization, exact readback verification, intermediate failure persistence, and CLI

@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Prepare block GDD telemetry and its initial evidence from one inclusive season input. Remove
+  the report-stage module and duplicate fallback specifications, keep intermediate builders
+  private, and preserve numerical corrections, device placement, coverage, ordering, and live
+  execution gates.
+
 - Bind fleet-backfill report assembly to its typed execution plan. Remove the report-stage
   module and repeated plan-field arguments while preserving source windows, database
   close-before-write order, replay admission, identity verification, credential exclusion, and
