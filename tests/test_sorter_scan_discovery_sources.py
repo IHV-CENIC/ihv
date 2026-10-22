@@ -6,18 +6,17 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.sorter import scan_discovery_sources
+from ingestion.sorter import scan_discovery_policy
 from ingestion.sorter import scan_discovery_media
 from ingestion.sorter.models import MediaSet, S3Context
 from ingestion.sorter.scan_discovery_local import discover_local_media_sets
 from ingestion.sorter.scan_discovery_policy import discover_media_sets
 from ingestion.sorter.scan_discovery_s3 import discover_s3_media_sets
-from ingestion.sorter.scan_discovery_sources import (
-    MEDIA_EXTS,
+from ingestion.sorter.scan_discovery_media import MEDIA_EXTS, VIDEO_EXTS
+from ingestion.sorter.scan_discovery_policy import (
     MINI_TIMESTAMP_SET_MODE,
-    VIDEO_EXTS,
-    build_m3m_folder_sets,
-    build_mini_timestamp_sets,
+    _build_m3m_folder_sets as build_m3m_folder_sets,
+    _build_mini_timestamp_sets as build_mini_timestamp_sets,
 )
 from ingestion.sorter.set_report_chunks import build_destination_path
 
@@ -269,8 +268,8 @@ def test_m3m_source_sets_keep_mixed_child_media_together() -> None:
 def test_retired_generic_drone_dispatch_does_not_return() -> None:
     """Keep discovery on direct traversal and source-specific owners."""
     for name in ("_build_folder_drone_source_sets", "build_drone_source_sets"):
-        assert name not in scan_discovery_sources.__all__
-        assert not hasattr(scan_discovery_sources, name)
+        assert name not in scan_discovery_policy.__all__
+        assert not hasattr(scan_discovery_policy, name)
     assert "build_drone_sets_from_groups" not in scan_discovery_media.__all__
     assert not hasattr(scan_discovery_media, "build_drone_sets_from_groups")
     assert not (REPO_ROOT / "ingestion/sorter/scan_discovery.py").exists()

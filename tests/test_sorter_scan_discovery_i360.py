@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ingestion.sorter import scan_discovery_i360
-from ingestion.sorter import scan_discovery_sources
+from ingestion.sorter import scan_discovery_policy
 from ingestion.sorter.scan_discovery_i360 import (
     build_i360_video_sets,
     canonical_i360_video_key,
@@ -63,6 +63,6 @@ def test_generic_source_owner_does_not_reexport_i360_capture_policy() -> None:
         "canonical_i360_video_key",
         "i360_lrv_proxy_name",
     ):
-        assert name not in scan_discovery_sources.__all__
-        assert not hasattr(scan_discovery_sources, name)
+        assert name not in scan_discovery_policy.__all__
+        assert not hasattr(scan_discovery_policy, name)
     assert not hasattr(scan_discovery_i360, "i360_lrv_proxy_names")

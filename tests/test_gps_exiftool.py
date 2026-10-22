@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from ingestion.sorter import gps_exiftool
 from ingestion.sorter import gps_exiftool_track_policy as track_policy
-from ingestion.sorter.scan_discovery_sources import VIDEO_EXTS
+from ingestion.sorter.scan_discovery_media import VIDEO_EXTS
 from subprocess_test_support import (
     RecordingTextCommandRunner,
     SequencedTextCommandRunner,

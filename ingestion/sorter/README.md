@@ -296,12 +296,13 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
   appends, and progress updates. The CLI supplies its typed request directly
 
 - `scan_discovery_local.py`, `scan_discovery_s3.py`, `scan_discovery_policy.py`,
-  `scan_discovery_media.py`, `scan_discovery_i360.py`, `scan_discovery_sources.py`,
-  `scan_inventory.py`, and `scan_inventory_reports.py`: direct filesystem/S3 traversal and
-  shared source filtering/routing/set limits. They own media grouping, I360 capture
-  grouping/LRV proxy naming, and direct Mini timestamp and M3M folder set construction. They
-  own generic set construction, inventory snapshots, and inventory report payloads. Filesystem
-  snapshots use the repository time owner and retain their persisted `+00:00` mtime
+  `scan_discovery_media.py`, `scan_discovery_i360.py`, `scan_inventory.py`, and
+  `scan_inventory_reports.py`: direct filesystem/S3 traversal and shared source
+  filtering/routing/set limits. The policy owns media grouping and source-specific set
+  construction. The media owner supplies shared suffixes and collection. I360 capture grouping
+  and LRV proxy naming remain separate. The policy builds Mini timestamp and M3M folder sets.
+  They own generic set construction, inventory snapshots, and inventory report payloads.
+  Filesystem snapshots use the repository time owner and retain their persisted `+00:00` mtime
   representation
 
 - `gps_coordinates.py` and `gps_sidecar_parsing.py`: repository-wide coordinate bounds over

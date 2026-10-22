@@ -14,6 +14,13 @@ Sorted and unsorted metadata reports configure shared set inspection through
 Callers pass the sorting destination prefix explicitly. Sorted assembly adds path validation
 and cache evidence after inspection without constructing an unsorted report configuration.
 
+## Sorter source discovery
+
+`ingestion/sorter/scan_discovery_policy.py` owns lazy source filtering, media grouping, set
+construction, and shared limits. Local and S3 traversal supply source inventories.
+`scan_discovery_media.py` owns supported suffixes and media collection. I360 capture keys and
+proxy naming stay with `scan_discovery_i360.py` for discovery and reuse.
+
 ## Sorter set dates
 
 `ingestion/sorter/set_date_resolution.py` owns candidate collection, metadata sampling, date

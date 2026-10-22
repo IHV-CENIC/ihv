@@ -27,6 +27,15 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own complete sorter source routing in the shared discovery policy. Consolidate media
+      grouping and source-specific set construction. Keep filesystem and S3 traversal separate.
+      Give shared suffixes one media owner. Preserve lazy filtering, order, limits, Mini
+      captures, M3M folders, and I360 selection. See the
+      [local record](tmp/tasks/dev/simplify-docs-2026-10-22/README.md).
+
+  Follow-up: consider passing grouped media directly to the Mini and M3M builders when either
+  builder changes. Keep their explicit inputs for this mechanical move.
+
 - [x] Own complete sorter set-date resolution in one module. Consolidate candidate collection,
       metadata sampling, and resolution recording. Move cache loading to cache bookkeeping.
       Remove unused stage arguments. Preserve date priority, metadata reuse, localization,

@@ -1,6 +1,6 @@
 """ExifTool-backed embedded GPS extraction helpers for sorter media files.
 
-Video suffix classification comes from ``scan_discovery_sources`` so discovery, GPS
+Video suffix classification comes from ``scan_discovery_media`` so discovery, GPS
 assignment, and ExifTool sampling agree on which media types need embedded-track extraction.
 """
 
@@ -16,7 +16,7 @@ from ihv.subprocess_helpers import run_text_command
 import ingestion.sorter.gps_exiftool_parsing as _gps_exiftool_parsing
 import ingestion.sorter.gps_exiftool_track_policy as _track_policy
 from ingestion.sorter.scan_discovery_i360 import i360_lrv_proxy_name
-from ingestion.sorter.scan_discovery_sources import VIDEO_EXTS as _VIDEO_EXTS
+from ingestion.sorter.scan_discovery_media import VIDEO_EXTS as _VIDEO_EXTS
 
 DEFAULT_EXIFTOOL_TIMEOUT_SECONDS = 900.0
 

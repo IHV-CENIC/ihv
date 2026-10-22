@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete sorter source routing in the shared discovery policy. Consolidate media grouping
+  and source-specific set construction. Keep filesystem and S3 traversal separate. Give shared
+  suffixes one media owner. Preserve lazy filtering, order, limits, Mini captures, M3M folders,
+  and I360 selection.
+
 - Own complete sorter set-date resolution in one module. Consolidate candidate collection,
   metadata sampling, and resolution recording. Move cache loading to cache bookkeeping. Remove
   unused stage arguments. Preserve date priority, metadata reuse, localization, cache updates,

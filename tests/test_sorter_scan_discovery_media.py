@@ -6,9 +6,12 @@ from pathlib import Path
 
 from ingestion.sorter.models import S3Context
 from ingestion.sorter.scan_discovery_media import (
-    folder_media_files,
     media_paths_from_s3_keys,
-    source_media_groups,
+)
+
+from ingestion.sorter.scan_discovery_policy import (
+    _folder_media_files as folder_media_files,
+    _source_media_groups as source_media_groups,
 )
 
 

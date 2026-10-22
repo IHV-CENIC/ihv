@@ -1,31 +1,24 @@
-"""Media collection and grouping helpers for sorter discovery entrypoints."""
+"""Supported media suffixes and transport collection for sorter discovery."""
 
 from __future__ import annotations
 
 import subprocess
-from dataclasses import dataclass
 from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
 from ingestion.sorter.models import S3Context
-from ingestion.sorter.scan_discovery_sources import (
-    MEDIA_EXTS,
-)
 
-
-@dataclass(frozen=True)
-class SourceMediaGroups:
-    """Media files partitioned into direct source-specific set-builder inputs.
-
-    Attributes:
-        source_root: Local or virtual root for the discovered source.
-        child_media_files: Child folders mapped to their discovered media files.
-        loose_media: Media files found directly under ``source_root``.
-    """
-
-    source_root: Path
-    child_media_files: dict[Path, list[Path]]
-    loose_media: list[Path]
+IMAGE_EXTS = {
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".heic",
+    ".dng",
+    ".tif",
+    ".tiff",
+}
+VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".insv", ".avi", ".mkv", ".lrf"}
+MEDIA_EXTS = IMAGE_EXTS | VIDEO_EXTS
 
 
 def collect_media_files_via_find(root: Path, recursive: bool) -> list[Path]:
@@ -76,60 +69,10 @@ def media_paths_from_s3_keys(s3ctx: S3Context, rel_keys: list[str]) -> list[Path
     ]
 
 
-def folder_media_files(media_files: list[Path]) -> dict[Path, list[Path]]:
-    """Group media files by their parent folder for folder-set discovery.
-
-    Args:
-        media_files: Media paths to group.
-
-    Returns:
-        Mapping of parent folder to media files in that folder.
-    """
-
-    folders: dict[Path, list[Path]] = {}
-    for media_file in media_files:
-        folders.setdefault(media_file.parent, []).append(media_file)
-    return folders
-
-
-def source_media_groups(
-    source_root: Path,
-    media_files: list[Path],
-    *,
-    recursive_child_folders: bool,
-) -> SourceMediaGroups:
-    """Partition source media into child-folder and loose media groups.
-
-    Args:
-        source_root: Local or virtual root for one source such as ``Mini`` or ``M3M``.
-        media_files: Media paths already filtered to the source tree.
-        recursive_child_folders: When true, any nested parent folder can become a child group.
-            When false, only media directly inside an immediate child folder is grouped.
-
-    Returns:
-        Source media grouped into the shape consumed by drone set builders.
-    """
-
-    child_media_files: dict[Path, list[Path]] = {}
-    loose_media: list[Path] = []
-
-    for media_file in media_files:
-        if media_file.parent == source_root:
-            loose_media.append(media_file)
-        elif recursive_child_folders or media_file.parent.parent == source_root:
-            child_media_files.setdefault(media_file.parent, []).append(media_file)
-
-    return SourceMediaGroups(
-        source_root=source_root,
-        child_media_files=child_media_files,
-        loose_media=loose_media,
-    )
-
-
 __all__ = [
-    "SourceMediaGroups",
+    "IMAGE_EXTS",
+    "VIDEO_EXTS",
+    "MEDIA_EXTS",
     "collect_media_files_via_find",
-    "folder_media_files",
     "media_paths_from_s3_keys",
-    "source_media_groups",
 ]

@@ -29,7 +29,7 @@ from ingestion.sorter.gps_sidecar import (
     extract_sidecar_points_with_diagnostics,
 )
 from ingestion.sorter.models import FileAssignment, S3Context
-from ingestion.sorter.scan_discovery_sources import VIDEO_EXTS
+from ingestion.sorter.scan_discovery_media import VIDEO_EXTS
 from ingestion.sorter.s3_media_localization import ensure_s3_media_local
 
 
