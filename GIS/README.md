@@ -255,11 +255,10 @@ Focused modules own the enrichment internals:
   geometry and resolves each row to its normalized source evidence.
 - `sensor_inventory_names` owns shared name normalization, family keys, and default
   descriptions.
-- `enrich_sensor_sheet_inventory` loads workbook records using those naming rules.
-- `enrich_sensor_sheet_inventory_matching` owns EUI, unique-name, suffix-hint, and placeholder
-  family resolution.
-- `enrich_sensor_sheet_inventory_rows` owns matched overlays, missing-device row synthesis, and
-  ordered inventory merging.
+- `enrich_sensor_sheet_inventory` owns complete workbook inventory enrichment: filtering,
+  ordered EUI, hint, name, and placeholder matching, deployed-name preservation, overlays,
+  missing-device synthesis, and stable row merging. Only loading and merging are public.
+
 - `enrich_sensor_sheet_rows` owns CSV headers and projects normalized evidence into output
   fields and block suggestions.
 

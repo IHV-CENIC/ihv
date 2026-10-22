@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Own complete workbook inventory enrichment in one module. Hide identity matching, overlays,
+  and missing-device synthesis behind loading and row merging. Preserve workbook filtering,
+  match precedence, deployed identities, stable ordering, and input records.
+
 - Own complete device/block map collection and export in one command module. Share resolved
   field projection across both indexes, hide intermediate helpers, and remove unreachable
   empty-group selection handling while preserving matching precedence, stable ties, fields,

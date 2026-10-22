@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own complete workbook inventory enrichment. Keep matching, overlays, and missing-device
+      synthesis private behind inventory loading and row merging. Preserve workbook filtering,
+      match precedence, deployed identities, record order, and input copies. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Own complete device/block map export and share resolved-record projection across indexes.
       Hide intermediate matching and payload helpers. Remove unreachable empty-group selection
       handling. Preserve precedence, ties, ordering, fields, and command entrypoints. See the

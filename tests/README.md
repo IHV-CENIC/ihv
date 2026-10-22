@@ -130,7 +130,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_container_dependency_pins.py`                       | reviewed container package and image versions                       |
 | `test_container_build_contracts.py`                       | build, installer, and publication contracts                         |
 | `test_enrich_sensor_sheet.py`                             | typed sensor-sheet source and row enrichment policy                 |
-| `test_enrich_sensor_sheet_inventory.py`                   | direct inventory matching and row-merge owners                      |
+| `test_enrich_sensor_sheet_inventory.py`                   | complete inventory enrichment and private matching policy           |
 | `test_enrich_sensor_sheet_postgis.py`                     | canonical PostGIS sensor and block reference loading                |
 | `test_sensor_sheet_command.py`                            | shared GIS sensor-sheet CLI and failure lifecycle                   |
 | `test_kmz_command.py`                                     | shared ElementTree KMZ CLI and failure lifecycle                    |

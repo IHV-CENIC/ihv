@@ -76,8 +76,6 @@ COLLAPSED_TEXT_CONSUMER_MODULES = (
     "GIS.scripts.enrich_sensor_sheet",
     "GIS.scripts.enrich_sensor_sheet_blocks",
     "GIS.scripts.enrich_sensor_sheet_inventory",
-    "GIS.scripts.enrich_sensor_sheet_inventory_matching",
-    "GIS.scripts.enrich_sensor_sheet_inventory_rows",
     "GIS.scripts.enrich_sensor_sheet_postgis",
     "GIS.scripts.enrich_sensor_sheet_reference",
     "GIS.scripts.enrich_sensor_sheet_rows",

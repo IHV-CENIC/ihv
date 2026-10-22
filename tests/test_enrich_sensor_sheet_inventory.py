@@ -4,19 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from GIS.scripts import (
-    enrich_sensor_sheet_inventory_matching,
-    enrich_sensor_sheet_inventory_rows,
-)
-from GIS.scripts.enrich_sensor_sheet_inventory import load_inventory_records
-from GIS.scripts.enrich_sensor_sheet_inventory_matching import (
-    inventory_record_by_eui,
-    match_inventory_record,
-    unique_inventory_name_map,
-)
-from GIS.scripts.enrich_sensor_sheet_inventory_rows import (
-    apply_inventory_record,
+from GIS.scripts import enrich_sensor_sheet_inventory as inventory_owner
+from GIS.scripts.enrich_sensor_sheet_inventory import (
+    load_inventory_records,
     merge_rows_with_inventory,
+    _inventory_record_by_eui as inventory_record_by_eui,
+    _match_inventory_record as match_inventory_record,
+    _unique_inventory_name_map as unique_inventory_name_map,
+    _apply_inventory_record as apply_inventory_record,
 )
 from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
 
@@ -187,30 +182,12 @@ def test_checked_in_inventory_loader_omits_other_location_devices() -> None:
     )
 
 
-def test_inventory_row_owner_is_direct_without_matcher_forwarding() -> None:
-    """Keep row overlay and merge APIs off the identity-matching surface."""
-    command_source = ENRICHMENT_COMMAND.read_text(encoding="utf-8")
-
-    assert enrich_sensor_sheet_inventory_matching.__all__ == [
-        "inventory_name_candidates",
-        "inventory_record_by_eui",
-        "match_inventory_record",
-        "match_inventory_record_by_eui_hint",
-        "match_inventory_record_by_placeholder_family",
-        "unique_inventory_match",
-        "unique_inventory_name_map",
-    ]
-    assert enrich_sensor_sheet_inventory_rows.__all__ == [
+def test_inventory_owner_exposes_complete_load_and_merge_contracts() -> None:
+    """Keep intermediate identity and row-overlay policy private to inventory enrichment."""
+    assert inventory_owner.__all__ == ["load_inventory_records", "merge_rows_with_inventory"]
+    for name in (
         "apply_inventory_record",
-        "build_missing_inventory_row",
-        "merge_rows_with_inventory",
-    ]
-    assert not set(enrich_sensor_sheet_inventory_rows.__all__).intersection(
-        enrich_sensor_sheet_inventory_matching.__dict__
-    )
-    assert "_matching_owner.match_inventory_record" in Path(
-        enrich_sensor_sheet_inventory_rows.__file__
-    ).read_text(encoding="utf-8")
-    assert (
-        "enrich_sensor_sheet_inventory_rows import merge_rows_with_inventory" in command_source
-    )
+        "match_inventory_record",
+        "unique_inventory_name_map",
+    ):
+        assert not hasattr(inventory_owner, name)

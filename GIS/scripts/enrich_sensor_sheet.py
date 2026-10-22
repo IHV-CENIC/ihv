@@ -12,8 +12,10 @@ from pathlib import Path
 
 
 from GIS.scripts import enrich_sensor_sheet_rows
-from GIS.scripts.enrich_sensor_sheet_inventory import load_inventory_records
-from GIS.scripts.enrich_sensor_sheet_inventory_rows import merge_rows_with_inventory
+from GIS.scripts.enrich_sensor_sheet_inventory import (
+    load_inventory_records,
+    merge_rows_with_inventory,
+)
 from GIS.scripts.enrich_sensor_sheet_postgis import (
     load_postgis_reference,
     merge_rows_with_postgis,
