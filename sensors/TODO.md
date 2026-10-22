@@ -30,6 +30,13 @@ in a fresh checkout.
 
 ## Firmware and fleet recovery
 
+- [ ] Publish the October 22 offline relay fixture slice to the IHV forwarder, gateway and main
+      repositories. Git pushes and project API reads return HTTP 503. After service returns,
+      push the local commits and verify all eleven reviewed files at their published commits.
+      Keep the
+      [local receipts](../tmp/tasks/sensors/dlos8n-runtime-fixture-2026-10-22/TASK.md). No
+      device access or upstream merge request is needed.
+
 - [ ] Upgrade SDI-12-LS-US915-1, -2, and -3 from recorded firmware 1.2.0 to 1.3.2, the latest
       public release verified on 2026-10-16. See the
       [firmware audit](../tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md). Use
