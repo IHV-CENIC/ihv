@@ -24,7 +24,7 @@ from ingestion import (
     filename_metadata,
     i360_embedded_metadata,
     review_table_rows,
-    sorted_media_tag_mismatch_rows,
+    sorted_media_tag_mismatches,
     sorted_media_tag_mismatch_values,
     sorted_split_candidate_plan,
     spatial_best_fit,
@@ -284,7 +284,7 @@ def test_map_count_consumers_use_repository_numeric_owners() -> None:
 
     for consumer, attribute in (
         (direct_odm_batch_profiles, "_nonnegative_int"),
-        (sorted_media_tag_mismatch_rows, "_parse_positive_int"),
+        (sorted_media_tag_mismatches, "_parse_positive_int"),
         (sorted_media_tag_mismatch_values, "_positive_int"),
         (sorted_split_candidate_plan, "_positive_int"),
     ):

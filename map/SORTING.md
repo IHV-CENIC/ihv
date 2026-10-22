@@ -616,9 +616,10 @@ These focused owners implement the behavior in this document:
   guarded one-decimal percentages shared by direct-ODM inventory tiers, split planning,
   mismatch rows, and spatial analysis while those modules retain resource, availability, and
   report policy.
-- `sorted_media_tag_mismatch_rows.py` and `sorted_media_tag_mismatch_values.py` - flattened
-  sorted-path mismatch rows plus domain-specific percentage, block-count, and split-section
-  formatting.
+- `sorted_media_tag_mismatches.py` - complete mismatch reports, private finding projection, CSV
+  schema, paired Markdown labels and fields, and ordered artifact writes.
+- `sorted_media_tag_mismatch_values.py` - domain-specific percentage, block-count, and
+  split-section formatting.
 - `sorted_mismatch_contracts.py` and `sorted_mismatch_generated_objects.py` - shared S3
   identity and mutable plan-state contracts plus collision-safe generated text objects.
 - `sorted_mismatch_plan_builder.py`, `sorted_mismatch_plan_split.py`, and

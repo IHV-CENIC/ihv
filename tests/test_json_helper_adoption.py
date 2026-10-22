@@ -58,7 +58,6 @@ REPOSITORY_TOLERANT_MAPPING_CONSUMERS = (
     "ingestion/single_block_source_grouping_policy.py",
     "ingestion/sorted_combination_lineage.py",
     "ingestion/sorted_media_set_relations.py",
-    "ingestion/sorted_media_tag_mismatch_rows.py",
     "ingestion/sorted_media_tag_mismatches.py",
     "ingestion/sorted_metadata_report_merge.py",
     "ingestion/sorted_set_duplicate_lineage.py",

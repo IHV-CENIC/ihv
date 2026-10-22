@@ -4,19 +4,21 @@ from __future__ import annotations
 
 import json
 
-from ingestion import sorted_media_tag_mismatch_rows
+from ingestion import sorted_media_tag_mismatches
 from ingestion import sorted_media_tag_mismatch_values
-from ingestion.sorted_media_tag_mismatch_rows import sorted_tag_mismatch_rows
+from ingestion.sorted_media_tag_mismatches import (
+    _sorted_tag_mismatch_rows as sorted_tag_mismatch_rows,
+)
 
 
 def test_sorted_mismatch_values_only_publish_report_cell_formatting() -> None:
     """Generic value coercion should stay on the shared normalization owner."""
 
-    assert "mapping_value" not in sorted_media_tag_mismatch_rows.__dict__
-    assert "format_percent" not in sorted_media_tag_mismatch_rows.__dict__
-    assert set(sorted_media_tag_mismatch_rows.__all__) == {
-        "TAG_MISMATCH_COLUMNS",
-        "sorted_tag_mismatch_rows",
+    assert "mapping_value" not in sorted_media_tag_mismatches.__dict__
+    assert "format_percent" not in sorted_media_tag_mismatches.__dict__
+    assert set(sorted_media_tag_mismatches.__all__) == {
+        "build_sorted_media_tag_mismatch_report",
+        "write_sorted_media_tag_mismatch_reports",
     }
     assert "Config" not in sorted_media_tag_mismatch_values.__dict__
     assert set(sorted_media_tag_mismatch_values.__all__) == {

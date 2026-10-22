@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Own complete sorted-media mismatch artifacts with private finding projection and CSV schema.
+  Pair Markdown labels and source fields once while preserving artifact bytes, report order,
+  split-plan safety evidence, review actions, and shared value formatting.
+
 - Own complete review-row fan-out with private split admission, identities, and destinations.
   Return the original base row directly when a split gate rejects while preserving duplicate
   context, split policy, stable order, and source-row counts.
