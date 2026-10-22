@@ -246,13 +246,10 @@ credentials.
   exact-integer normalization. The PurpleAir, ChirpStack replay, ThingsBoard, fleet recovery,
   Weather.gov, NOAA, sensor history, UgCS, GPS, and altitude adapters reuse it
 
-- `sensors/thingsboard/ksts_archive_observations.py`: pure NOAA KSTS CSV parsing, unit
-  conversion, daily-summary selection, one equal-weighted day/hour aggregator shared by
-  temperature and humidity fallbacks, and typed precipitation trace recovery
-
-- `sensors/thingsboard/ksts_archive_normalization.py`: local-day timestamp, telemetry-key,
-  rounding, and cumulative GDD serialization for recovered KSTS observations over the shared
-  GDD calculation contract
+- `sensors/thingsboard/ksts_archive_normalization.py`: complete NOAA KSTS CSV normalization. It
+  owns unit conversion, daily-summary selection, equal-weighted day/hour aggregation for
+  temperature and humidity, trace rain, local-day timestamps, telemetry keys, rounding, and
+  cumulative GDD over the shared calculation contract. Typed daily recovery remains private
 
 - `sensors/thingsboard/ksts_archive_source.py`: official LCD version/URL selection, NOAA
   download, inclusive year-range orchestration, and normalized coverage reporting
@@ -1913,13 +1910,14 @@ fabricating a value.
 
 Internally, `ksts_archive_source.py` owns only the NOAA generation/URL boundary, source request
 policy, multi-year orchestration, and coverage report. `http_transport.py` performs the shared
-GET and UTF-8-SIG decode. `ksts_archive_observations.py` converts decoded CSV rows into typed
-daily observations, and `ksts_archive_normalization.py` serializes those observations with
-telemetry keys, local timestamps, and cumulative GDD. The historical backfill command consumes
-the source owner, while hybrid GDD imports its KSTS telemetry keys from the normalization
-owner. KSTS coverage, hybrid and block GDD evidence, and fleet-backfill reports reuse
-`common.summary_values` for deterministic string-count mappings while retaining their own
-report fields and value selection. Neither KSTS module forwards the observation API.
+GET and UTF-8-SIG decode. `ksts_archive_normalization.py` converts decoded CSV rows into daily
+observations and serializes them with telemetry keys, local timestamps, and cumulative GDD. Its
+daily observation types and recovery helpers stay private. The historical backfill command
+consumes the source owner, while hybrid GDD imports its KSTS telemetry keys from the
+normalization owner. KSTS coverage, hybrid and block GDD evidence, and fleet-backfill reports
+reuse `common.summary_values` for deterministic string-count mappings while retaining their own
+report fields and value selection. The normalization owner does not expose the internal
+observation API.
 
 The current KSTS cumulative telemetry contains 216 contiguous January 1–August 4 daily points.
 The two handoff gaps on July 20–21 were recovered from the official NCEI Data Service daily

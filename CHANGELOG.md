@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Own complete KSTS archive normalization in one module. Keep typed daily observation recovery
+  private to CSV-to-telemetry conversion. Remove the observation stage module. Preserve daily
+  precedence, hourly weights, source units, trace rain, local timestamps, and GDD totals.
+
 - Own sidecar coordinate and altitude decoding through one paired format policy. Remove the
   separate altitude module and parallel format switches. Preserve coordinate-only coverage
   callers, source-ordered altitude provenance, loading guards, and sampled report points.

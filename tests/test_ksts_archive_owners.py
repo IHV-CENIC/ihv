@@ -9,12 +9,11 @@ from pathlib import Path
 import pytest
 
 import sensors.thingsboard.hybrid_gdd_backfill as hybrid_gdd
-import sensors.thingsboard.ksts_archive_observations as ksts_observations
 import sensors.thingsboard.ksts_archive_normalization as ksts_normalization
 import sensors.thingsboard.ksts_archive_source as ksts_source
-from sensors.thingsboard.ksts_archive_observations import (
-    KstsDailyObservation,
-    parse_ksts_daily_observations,
+from sensors.thingsboard.ksts_archive_normalization import (
+    _KstsDailyObservation as KstsDailyObservation,
+    _parse_ksts_daily_observations as parse_ksts_daily_observations,
 )
 from sensors.thingsboard.ksts_archive_normalization import (
     AIR_TEMPERATURE_KEY,
@@ -63,7 +62,7 @@ def _csv_text(rows: list[dict[str, str]]) -> str:
 
 
 def test_daily_observation_recovery_has_a_direct_typed_surface() -> None:
-    """Keep NOAA row recovery separate from telemetry keys and cumulative GDD."""
+    """Keep typed daily recovery private within the complete archive normalizer."""
 
     observations, uv_available = parse_ksts_daily_observations(
         _csv_text(
@@ -82,10 +81,6 @@ def test_daily_observation_recovery_has_a_direct_typed_surface() -> None:
         source_version="LCDv1",
     )
 
-    assert ksts_observations.__all__ == [
-        "KstsDailyObservation",
-        "parse_ksts_daily_observations",
-    ]
     assert observations == [
         KstsDailyObservation(
             day_text="2020-01-01",
@@ -300,7 +295,7 @@ def test_ksts_archive_owners_do_not_restore_the_aggregate_import_surface() -> No
     """Protect the direct source and normalization boundaries from recombination."""
 
     retired_owner = Path("sensors/thingsboard/ksts_historical_import.py")
-    observation_source = Path(ksts_observations.__file__).read_text(encoding="utf-8")
+    observation_source = Path(ksts_normalization.__file__).read_text(encoding="utf-8")
     consumer_source = "\n".join(
         Path(path).read_text(encoding="utf-8")
         for path in (

@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own complete KSTS archive normalization in one module. Keep daily observation recovery
+      private to CSV-to-telemetry conversion. Preserve daily precedence, hourly weights, units,
+      trace rain, timestamps, and GDD totals. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Own sidecar coordinate and altitude decoding through one format policy. Keep four paired
       parsers behind the GPS report owner. Preserve coordinate-only callers, altitude
       provenance, loading guards, and point sampling. See the
