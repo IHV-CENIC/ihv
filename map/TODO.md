@@ -2,6 +2,43 @@
 
 <!-- working-on: Validate the quality-focused ODM policy on new RGB and multispectral work. -->
 
+## Sensor charts and map overlays
+
+- [ ] Add linked sensor charts and optional map overlays with Apache ECharts and MapLibre.
+  - [ ] Define the sensor data contract and shared controls.
+    - [ ] Resolve map inventory IDs and reading identities through an approved public or
+          authenticated contract. Preserve public API privacy limits.
+    - [ ] Query sensor history with bounded time windows, paging, caching, and suitable
+          aggregation. Keep credentials on the server.
+    - [ ] Share measurement, time window, aggregation, sensor selection, units, and color scale
+          between charts and overlays.
+  - [ ] Add Apache ECharts for sensor history and comparison.
+    - [ ] Load only required chart modules when the panel opens. Handle updates, resizing, and
+          cleanup in React.
+    - [ ] Open a chart panel from a sensor or block selection. Compare sensors and historical
+          windows with clear units.
+    - [ ] Show missing readings as gaps. Mark stale data and show the observation time.
+  - [ ] Add sensor overlays through native MapLibre layers.
+    - [ ] Color sensor markers by the selected reading or statistic. Shade vineyard blocks
+          using defined same-unit summaries.
+    - [ ] Add layer toggles, opacity, and a legend with a stable color scale. Keep labels
+          visible above imagery and overlays.
+    - [ ] Connect overlays to the shared time controls. Open matching chart history when a
+          sensor or block is selected.
+  - [ ] Keep support for later spatial overlays.
+    - [ ] Define optional interpolated surfaces and contours with an explicit spatial method,
+          coverage limits, and uncertainty. Label estimated values separately from
+          measurements.
+    - [ ] Evaluate deck.gl only when native MapLibre layers cannot meet a defined overlay
+          requirement. Check MapLibre compatibility and layer order.
+  - [ ] Verify the charts and overlays with real sensor data.
+    - [ ] Check sensor identity, units, aggregation, missing readings, stale readings, and
+          chart/map selection across representative time windows.
+    - [ ] Check mobile layouts, accessible controls, loading and error states, query volume,
+          and rendering performance.
+    - [ ] Update the map guide with verified chart and overlay capabilities after
+          implementation.
+
 ## Code maintenance
 
 - [x] Split sorted-ODM regression tests by planning and registration concern. Preserve product,
@@ -557,6 +594,9 @@
       that needs conversion. Verify each derivative's source link and public access.
 
 ## Phase 4: Sensor Overlay
+
+Use the [priority visualization task](#sensor-charts-and-map-overlays) for the chart and
+overlay implementation.
 
 - [ ] Query sensor locations from PostGIS.
 - [ ] Query sensor readings from InfluxDB.
