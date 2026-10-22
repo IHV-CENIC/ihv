@@ -5,7 +5,6 @@ from __future__ import annotations
 from importlib.util import find_spec
 
 from ingestion import (
-    review_action_copy_execution,
     review_action_copy_report,
     review_action_copy_requests,
     review_action_execution_reports,
@@ -130,15 +129,10 @@ def test_copy_move_summary_keeps_untriggered_selection_zero() -> None:
 
 
 def test_copy_and_rollback_request_owners_have_direct_surfaces() -> None:
-    """Keep direct request policy separate from grouped S3 mutations and artifact writes."""
+    """Keep complete copy requests separate from storage, rollback and artifact writes."""
 
     assert find_spec("ingestion.review_action_copy_move") is None
     assert review_action_copy_report.__all__ == ["copy_move_summary", "copy_result_row"]
-    assert review_action_copy_execution.__all__ == [
-        "copy_worker_count",
-        "execute_copy_move_groups",
-        "generated_object_results",
-    ]
     assert review_action_copy_requests.__all__ == ["run_copy_tagging_request"]
     assert s3_operation_reports.__all__ == [
         "S3OperationReportSpec",
@@ -157,10 +151,10 @@ def test_copy_and_rollback_request_owners_have_direct_surfaces() -> None:
         "execute_source_delete",
     ):
         assert not hasattr(review_action_copy_report, name)
-        assert not hasattr(review_action_copy_execution, name)
+        assert not hasattr(review_action_copy_requests, name)
     for name in ("copy_move_summary", "copy_result_row"):
-        assert not hasattr(review_action_copy_execution, name)
-    for name in review_action_copy_execution.__all__:
+        assert not hasattr(review_action_copy_requests, name)
+    for name in review_action_copy_requests.__all__:
         assert not hasattr(review_action_execution_reports, name)
     for name in ("run_copy_tagging_request", "run_rollback_request"):
         assert not hasattr(review_action_execution_reports, name)

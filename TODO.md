@@ -27,6 +27,12 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own approved copy requests as one guarded marker-copy-delete lifecycle. Inline the
+      single-use report dispatcher and keep execution and grouping private. Preserve
+      authorization, limits, source retention, identity checks, concurrency, result order, and
+      rollback boundaries. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Own complete i360 metadata row projection. Keep category, format, scope, and description
       policy private behind complete summary rows. Preserve field ordering, classification
       precedence, samples, counts, and CSV output. See the

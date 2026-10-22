@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ingestion.review_action_copy_groups import copy_move_groups
+from ingestion.review_action_copy_requests import _copy_move_groups
 
 
 def test_copy_move_groups_preserve_source_order_and_delete_only_complete_selection() -> None:
@@ -15,7 +15,7 @@ def test_copy_move_groups_preserve_source_order_and_delete_only_complete_selecti
     ]
     selected = all_operations[:2]
 
-    groups = copy_move_groups(selected, all_operations)
+    groups = _copy_move_groups(selected, all_operations)
 
     assert [group["source_key"] for group in groups] == ["source-a", "source-b"]
     assert groups[0]["delete_source"] is False
@@ -32,7 +32,7 @@ def test_copy_move_groups_allow_same_size_duplicate_destinations() -> None:
         _copy_operation("duplicate", "source-b", "dest-shared", size=100),
     ]
 
-    groups = copy_move_groups(all_operations, all_operations)
+    groups = _copy_move_groups(all_operations, all_operations)
 
     grouped_operations = [operation for group in groups for _, _, operation in group["items"]]
     assert all(
@@ -49,7 +49,7 @@ def test_copy_move_groups_reject_mixed_size_duplicate_destinations() -> None:
         _copy_operation("large", "source-b", "dest-shared", size=101),
     ]
 
-    groups = copy_move_groups(all_operations, all_operations)
+    groups = _copy_move_groups(all_operations, all_operations)
 
     grouped_operations = [operation for group in groups for _, _, operation in group["items"]]
     assert all(

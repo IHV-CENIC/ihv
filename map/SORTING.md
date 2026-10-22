@@ -644,9 +644,9 @@ These focused owners implement the behavior in this document:
   `sorting_approval.py`, and `sorting_approval_workflow.py` - canonical destinations, forward
   copy plans, guarded rollback deletes, composed approval payloads, and manifest filesystem
   writes.
-- `review_action_copy_requests.py`, `review_action_copy_report.py`, and
-  `review_action_copy_execution.py` - approved-operation selection, copy report envelopes,
-  result payloads, and grouped marker/copy/delete execution.
+- `review_action_copy_requests.py` - complete approved marker/copy/delete lifecycle, bounded
+  source-group concurrency, selection-complete deletion, and stable report assembly.
+- `review_action_copy_report.py` - pure copy result payloads and summary counts.
 - `review_action_rollback_requests.py`, `review_action_execution_reports.py`,
   `review_action_s3_operations.py`, `review_action_s3_transport.py`, and
   `review_action_s3_config.py` - rollback report execution, workflow artifact composition,

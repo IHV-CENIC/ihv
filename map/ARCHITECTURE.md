@@ -332,13 +332,13 @@ sheet accepts approval, rejection, block override, or split decisions.
 audit reports. It defaults to dry-run behavior and must remain guarded when running against
 production media. `sorting_approval_candidates` owns candidate construction plus ordered
 approved-status selection shared by manifest summaries, rollback planning, copy requests, and
-local alignment. `review_action_copy_requests` owns approved-candidate projection into copy and
-marker operations, marker prerequisites, and copy/tagging report assembly.
+local alignment. `review_action_copy_requests` owns the complete guarded copy lifecycle:
+approved selection, marker prerequisites, source grouping, bounded concurrency, destination
+verification, conditional source deletion, and stable report assembly.
 `review_action_rollback_requests` owns guarded rollback report execution.
-`review_action_execution_reports` only composes their workflow artifacts, while
-`review_action_copy_execution` owns grouped lineage-marker writes, destination verification,
-and source deletion in general-purpose S3's copy-then-delete move sequence. Bucket versioning
-makes the deletion recoverable but does not provide a separate move operation.
+`review_action_execution_reports` composes their workflow artifacts. General-purpose S3 uses a
+copy-then-delete move sequence. Bucket versioning makes the deletion recoverable but does not
+provide a separate move operation.
 
 ### Current and planned processing scope
 

@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own approved review-action copies as one guarded marker-copy-delete lifecycle. Inline the
+  single-use report dispatcher and hide grouping and concurrency policy. Preserve
+  authorization, operation limits, source identity and retention, verified-copy ordering,
+  rollback boundaries, and stable results.
+
 - Own complete i360 metadata catalog row projection in one module. Hide individual
   classification policies behind complete rows and preserve field ordering, precedence,
   samples, counts, and CSV bytes.
