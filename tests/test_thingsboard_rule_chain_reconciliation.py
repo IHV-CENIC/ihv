@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from sensors.thingsboard import thingsboard_rule_chain_reconciliation as owner
+from sensors.thingsboard import thingsboard_rule_chain_command as owner
 from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 from tests.thingsboard_test_support import probe_session
 
@@ -23,14 +23,14 @@ def test_reconciliation_reports_current_without_requiring_an_apply_snapshot(
     metadata = {"ruleChainId": {"id": "root"}, "nodes": []}
     monkeypatch.setattr(owner, "_fetch_root_rule_chain_metadata", lambda _session: metadata)
 
-    status = owner.reconcile_root_rule_chain(
+    status = owner._reconcile_root_rule_chain(
         _session(),
         plan_update=lambda current: (current, False),
         apply=True,
         snapshot_path=None,
     )
 
-    assert status is owner.RuleChainReconciliationStatus.CURRENT
+    assert status is owner._RuleChainReconciliationStatus.CURRENT
 
 
 def test_reconciliation_reports_a_changed_dry_run_as_ready(
@@ -41,14 +41,14 @@ def test_reconciliation_reports_a_changed_dry_run_as_ready(
     updated = {**metadata, "nodes": [{"name": "Transform"}]}
     monkeypatch.setattr(owner, "_fetch_root_rule_chain_metadata", lambda _session: metadata)
 
-    status = owner.reconcile_root_rule_chain(
+    status = owner._reconcile_root_rule_chain(
         _session(),
         plan_update=lambda _current: (updated, True),
         apply=False,
         snapshot_path=None,
     )
 
-    assert status is owner.RuleChainReconciliationStatus.READY
+    assert status is owner._RuleChainReconciliationStatus.READY
 
 
 def test_reconciliation_requires_a_snapshot_for_a_changed_apply(
@@ -60,7 +60,7 @@ def test_reconciliation_requires_a_snapshot_for_a_changed_apply(
     monkeypatch.setattr(owner, "_fetch_root_rule_chain_metadata", lambda _session: metadata)
 
     with pytest.raises(ValueError, match="--apply requires --snapshot"):
-        owner.reconcile_root_rule_chain(
+        owner._reconcile_root_rule_chain(
             _session(),
             plan_update=lambda _current: (updated, True),
             apply=True,
@@ -94,15 +94,48 @@ def test_reconciliation_snapshots_before_posting_changed_metadata(
         ),
     )
 
-    status = owner.reconcile_root_rule_chain(
+    status = owner._reconcile_root_rule_chain(
         session,
         plan_update=lambda _current: (updated, True),
         apply=True,
         snapshot_path=snapshot_path,
     )
 
-    assert status is owner.RuleChainReconciliationStatus.APPLIED
+    assert status is owner._RuleChainReconciliationStatus.APPLIED
     assert calls == [
         ("snapshot", snapshot_path, metadata, True),
         ("request", session, "/api/ruleChain/metadata", "POST", updated),
     ]
+
+
+@pytest.mark.parametrize("failure", ["snapshot", "request"])
+def test_reconciliation_stops_at_the_failed_write(
+    failure: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep recovery snapshot failure ahead of tenant mutation and propagate either failure."""
+    metadata = {"nodes": []}
+    updated = {"nodes": [{"name": "Transform"}]}
+    events: list[str] = []
+    monkeypatch.setattr(owner, "_fetch_root_rule_chain_metadata", lambda _session: metadata)
+
+    def write_snapshot(*_args: object, **_kwargs: object) -> None:
+        events.append("snapshot")
+        if failure == "snapshot":
+            raise OSError("snapshot failed")
+
+    def post_metadata(*_args: object, **_kwargs: object) -> None:
+        events.append("request")
+        raise OSError("request failed")
+
+    monkeypatch.setattr(owner, "_write_json", write_snapshot)
+    monkeypatch.setattr(owner, "_session_request", post_metadata)
+    with pytest.raises(OSError, match=f"{failure} failed"):
+        owner._reconcile_root_rule_chain(
+            _session(),
+            plan_update=lambda _current: (updated, True),
+            apply=True,
+            snapshot_path=tmp_path / "root.json",
+        )
+    assert events == (["snapshot"] if failure == "snapshot" else ["snapshot", "request"])

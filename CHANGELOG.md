@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete ThingsBoard rule-chain commands and snapshot-protected reconciliation in one
+  module. Keep statuses private, remove the redundant planner type alias, and preserve tenant
+  tests, recovery snapshots before mutation, dry-run decisions, transport failures, and exact
+  output.
+
 - Bind per-set report appends, counters, and heartbeats to the sorter output owner. Remove the
   duplicate report path and four stage helpers. Preserve fresh, reused, and failed outcomes,
   independent source roots, partial writes, error formatting, and update order.

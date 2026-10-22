@@ -10,8 +10,8 @@ import pytest
 from sensors.thingsboard import sync_atmos41_telemetry_normalizer as normalizer_command
 from sensors.thingsboard import sync_sensor_telemetry_sanitizer as sanitizer_command
 from sensors.thingsboard import thingsboard_rule_chain_command as command_owner
-from sensors.thingsboard.thingsboard_rule_chain_reconciliation import (
-    RuleChainReconciliationStatus,
+from sensors.thingsboard.thingsboard_rule_chain_command import (
+    _RuleChainReconciliationStatus,
 )
 from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 from sensors.thingsboard.thingsboard_rule_chain_scripts import load_rule_chain_script
@@ -75,16 +75,16 @@ def test_command_prints_tenant_test_json_without_reconciling(
 @pytest.mark.parametrize(
     ("status", "expected_output"),
     (
-        (RuleChainReconciliationStatus.CURRENT, "already current\n"),
-        (RuleChainReconciliationStatus.READY, "ready to apply\n"),
+        (_RuleChainReconciliationStatus.CURRENT, "already current\n"),
+        (_RuleChainReconciliationStatus.READY, "ready to apply\n"),
         (
-            RuleChainReconciliationStatus.APPLIED,
+            _RuleChainReconciliationStatus.APPLIED,
             "applied after snapshot snapshots/root.json\n",
         ),
     ),
 )
 def test_command_dispatches_reconciliation_status_messages(
-    status: RuleChainReconciliationStatus,
+    status: _RuleChainReconciliationStatus,
     expected_output: str,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -107,7 +107,7 @@ def test_command_dispatches_reconciliation_status_messages(
         plan_update: object,
         apply: bool,
         snapshot_path: Path | None,
-    ) -> RuleChainReconciliationStatus:
+    ) -> _RuleChainReconciliationStatus:
         """Record shared reconciliation arguments and return the requested terminal status."""
 
         calls.append((current_session, plan_update, apply, snapshot_path))

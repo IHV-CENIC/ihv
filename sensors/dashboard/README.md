@@ -566,12 +566,9 @@ credentials.
 - `sensors/thingsboard/atmos41_normalizer_rule_chain.py`: checked-in script and fail-closed
   filter ownership plus consolidated, idempotent filter/transform node and connection planning
 
-- `sensors/thingsboard/thingsboard_rule_chain_reconciliation.py`: shared authenticated root
-  readback, dry-run/apply classification, recovery snapshot, and metadata mutation transport
-
-- `sensors/thingsboard/thingsboard_rule_chain_command.py`: shared credentials/snapshot/apply
-  arguments, authenticated session setup, tenant-test JSON output, reconciliation dispatch, and
-  terminal status selection
+- `sensors/thingsboard/thingsboard_rule_chain_command.py`: complete authenticated command
+  lifecycle, tenant-test JSON output, root readback, dry-run/apply classification, required
+  recovery snapshot before mutation, and exact terminal status selection
 
 - `sensors/thingsboard/sync_atmos41_telemetry_normalizer.py`: ATMOS tenant test input,
   graph-planner selection, and exact operator messages configured through the shared command

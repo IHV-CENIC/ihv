@@ -1,41 +1,37 @@
-"""Compose ThingsBoard rule-chain commands through one authenticated lifecycle.
+"""Run ThingsBoard rule-chain commands through one authenticated lifecycle.
 
-Rule-chain commands retain their tenant test arguments, test-input validation, graph planners,
-and exact operator messages. This module owns their shared credentials, snapshot and apply
-arguments, authenticated session setup, canonical test-result output, reconciliation dispatch,
-and terminal status selection.
-"""
+Own shared credentials, tenant-test dispatch, root reads, dry-run classification,
+recovery snapshots, metadata mutation and terminal messages. Branch-specific graph
+planners and authenticated transport retain their independent contracts."""
 
 from __future__ import annotations
-
 import argparse as _argparse
 from collections.abc import Callable as _Callable, Sequence as _Sequence
 from dataclasses import dataclass as _dataclass
 import json as _json
 from pathlib import Path as _Path
 from typing import Any as _Any, Protocol
-
 from sensors.thingsboard.thingsboard_auth import (
     THINGSBOARD_CREDENTIALS_PATH as _THINGSBOARD_CREDENTIALS_PATH,
-)
-from sensors.thingsboard.thingsboard_auth import (
     load_authenticated_session as _load_authenticated_session,
-)
-from sensors.thingsboard.thingsboard_rule_chain_reconciliation import (
-    RuleChainReconciliationStatus as _RuleChainReconciliationStatus,
-)
-from sensors.thingsboard.thingsboard_rule_chain_reconciliation import (
-    reconcile_root_rule_chain as _reconcile_root_rule_chain,
 )
 from sensors.thingsboard.thingsboard_transport import (
     ThingsBoardSession as _ThingsBoardSession,
+    session_request as _session_request,
 )
+from enum import StrEnum as _StrEnum
+from sensors.thingsboard.thingsboard_rule_chain_metadata import (
+    fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata,
+)
+from common.json_helpers import write_json as _write_json
 
 
 _MetadataUpdate = _Callable[
     [dict[str, _Any]],
     tuple[dict[str, _Any], bool],
 ]
+
+
 _TestRunner = _Callable[
     [_argparse.Namespace, _ThingsBoardSession],
     dict[str, _Any] | None,
@@ -137,6 +133,61 @@ def build_rule_chain_command(
         print(messages.applied_template.format(snapshot=args.snapshot))
 
     return run_rule_chain_command
+
+
+class _RuleChainReconciliationStatus(_StrEnum):
+    """Describe the terminal state of one root-rule-chain reconciliation."""
+
+    CURRENT = "current"
+    READY = "ready"
+    APPLIED = "applied"
+
+
+def _reconcile_root_rule_chain(
+    session: _ThingsBoardSession,
+    *,
+    plan_update: _MetadataUpdate,
+    apply: bool,
+    snapshot_path: _Path | None,
+) -> _RuleChainReconciliationStatus:
+    """Plan and optionally apply one snapshot-protected root-rule-chain update.
+
+    Args:
+        session: Authenticated ThingsBoard connection used for the read and optional write.
+        plan_update: Pure branch-specific planner returning updated metadata and whether it
+            differs from the current root rule chain.
+        apply: Whether a changed plan may be persisted.
+        snapshot_path: Required pre-change metadata destination when ``apply`` is true and the
+            plan has changes.
+
+    Returns:
+        ``CURRENT`` when no change is needed, ``READY`` for a changed dry run, or ``APPLIED``
+        after the recovery snapshot and metadata mutation succeed.
+
+    Raises:
+        OSError: If the snapshot cannot be written or the authenticated request fails.
+        ValueError: If root metadata is invalid, planning fails, or a changed apply lacks a
+            snapshot path.
+    """
+
+    metadata = _fetch_root_rule_chain_metadata(session)
+    updated, changed = plan_update(metadata)
+    if not changed:
+        return _RuleChainReconciliationStatus.CURRENT
+    if not apply:
+        return _RuleChainReconciliationStatus.READY
+    if snapshot_path is None:
+        raise ValueError(
+            "--apply requires --snapshot so the prior root rule chain is recoverable"
+        )
+    _write_json(snapshot_path, metadata, create_parents=True)
+    _session_request(
+        session,
+        path="/api/ruleChain/metadata",
+        method="POST",
+        payload=updated,
+    )
+    return _RuleChainReconciliationStatus.APPLIED
 
 
 __all__ = ["RuleChainCommandMessages", "build_rule_chain_command"]

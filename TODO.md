@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own the complete ThingsBoard rule-chain command lifecycle. Keep snapshot-protected
+      reconciliation private to command dispatch. Preserve tenant tests, authenticated reads,
+      dry runs, required recovery snapshots, write order, and exact messages. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Bind per-set report appends and progress to the sorter output owner. Remove the duplicate
       report path and four stage helpers. Preserve fresh, reused, and failed records, partial
       writes, counters, and heartbeat order. See the

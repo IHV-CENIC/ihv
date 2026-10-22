@@ -115,9 +115,6 @@ def test_synchronizers_use_the_shared_rule_chain_owners() -> None:
     owner_source = Path("sensors/thingsboard/thingsboard_rule_chain_metadata.py").read_text(
         encoding="utf-8"
     )
-    reconciliation_source = Path(
-        "sensors/thingsboard/thingsboard_rule_chain_reconciliation.py"
-    ).read_text(encoding="utf-8")
     command_owner_source = Path(
         "sensors/thingsboard/thingsboard_rule_chain_command.py"
     ).read_text(encoding="utf-8")
@@ -147,7 +144,7 @@ def test_synchronizers_use_the_shared_rule_chain_owners() -> None:
         assert "fetch_root_rule_chain_metadata" not in source
         assert "/api/ruleChain/testScript" not in source
         assert "/api/ruleChain/metadata" not in source
-    assert "reconcile_root_rule_chain as _reconcile_root_rule_chain" in command_owner_source
+    assert "def _reconcile_root_rule_chain" in command_owner_source
     assert "load_authenticated_session as _load_authenticated_session" in command_owner_source
     assert "rule_chain_connection_exists as _rule_chain_connection_exists" not in (
         normalizer_plan_source
@@ -159,9 +156,8 @@ def test_synchronizers_use_the_shared_rule_chain_owners() -> None:
     assert "sync_atmos41_telemetry_normalizer import" not in sanitizer_plan_source
     assert "def sanitizer_metadata_update" not in sanitizer_command_source
     assert "def fetch_root_rule_chain_metadata" not in normalizer_plan_source
-    assert "def reconcile_root_rule_chain" in reconciliation_source
     assert "fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata" in (
-        reconciliation_source
+        command_owner_source
     )
     for symbol in (
         "append_missing_connections",
