@@ -1258,8 +1258,9 @@ Primitive Influx transport stays in `fleet_backfill_influx.py`.
 `fleet_backfill_reconciliation.py` shares ordinary, selected-device, and forced full-history
 window selection across frame-time and payload-presence reads. It owns exact post-write
 identity comparison. `fleet_backfill_execution.py` retains ThingsBoard orchestration and
-guarded writes. Focused tests keep pure packet, source, time, point, and line policy separate
-from effectful execution, replay admission, and direct-owner source guards.
+guarded writes, with private credential-free report assembly bound to its typed execution plan.
+Focused tests keep pure packet, source, time, point, and line policy separate from effectful
+execution, replay admission, and direct-owner source guards.
 
 ### In-cluster sensor-store reconciliation
 

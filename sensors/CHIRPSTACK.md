@@ -1103,10 +1103,10 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
 - `sensors/influxdb/fleet_backfill_contracts.py` owns immutable execution settings plus
   timestamp-window and replay admission. `fleet_backfill_execution.py` owns the ThingsBoard
   connection lifecycle, target/source orchestration, full-history exception, planning, optional
-  writes, and exact identity verification, and `fleet_backfill_reporting.py` owns measurement
-  selection and credential-free report assembly while reusing `common.summary_values` for
-  deterministic counts. `backfill_thingsboard_fleet.py` retains only CLI defaults and
-  arguments, environment credentials, report persistence, and diagnostics.
+  writes, exact identity verification, and credential-free report assembly over its private
+  typed execution plan. It reuses `common.summary_values` for deterministic counts.
+  `backfill_thingsboard_fleet.py` retains only CLI defaults and arguments, environment
+  credentials, report persistence, and diagnostics.
 - `sensors/influxdb/dragino_numeric_schema.py` owns the numeric field names shared by source
   selection, packet planning, and fleet serialization.
 - `sensors/influxdb/dragino_numeric_planning.py` owns numeric value validation,

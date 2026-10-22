@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Bind fleet-backfill reporting to the typed execution plan. Keep credential-free report
+      assembly private and remove repeated plan-field arguments. Preserve source windows,
+      database close-before-write order, replay admission, verification, and complete report
+      content. See the [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Own complete local embedded GPS extraction and its CSV normalization. Remove the unused
       parse-only facade and hide CSV accumulation. Preserve command flags, accepted return
       codes, path matching, sampling, altitude precedence, capture metadata, and expanded

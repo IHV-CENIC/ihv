@@ -13,7 +13,6 @@ from sensors.influxdb import (
     fleet_backfill_execution,
     fleet_backfill_planning,
     fleet_backfill_reconciliation,
-    fleet_backfill_reporting,
     fleet_backfill_source_planning,
     fleet_backfill_sources,
 )
@@ -268,9 +267,6 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     contracts_source = (repository / "sensors/influxdb/fleet_backfill_contracts.py").read_text(
         encoding="utf-8"
     )
-    reporting_source = (repository / "sensors/influxdb/fleet_backfill_reporting.py").read_text(
-        encoding="utf-8"
-    )
     reconciliation_source = (
         repository / "sensors/influxdb/fleet_backfill_reconciliation.py"
     ).read_text(encoding="utf-8")
@@ -313,8 +309,7 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     assert "def read_fleet_payload_presence(" in reconciliation_source
     assert reconciliation_source.count("_fleet_history_windows(") == 3
     assert "def missing_planned_points(" in reconciliation_source
-    assert "def build_fleet_backfill_report(" in reporting_source
-    assert "def measurement_counts(" not in reporting_source
+    assert "def _build_fleet_backfill_report(" in execution_source
     assert "build_fleet_backfill_report(" in execution_source
     assert "class FleetBackfillSettings" not in execution_source
     assert "def _validated_window(" not in execution_source
@@ -323,7 +318,6 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     for pure_owner in (
         contracts_source,
         reconciliation_source,
-        reporting_source,
         source_planning_source,
     ):
         assert "psycopg2" not in pure_owner
@@ -358,8 +352,7 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
         "read_fleet_payload_presence",
     ]
     assert fleet_backfill_source_planning.__all__ == ["plan_source_points"]
-    assert fleet_backfill_reporting.__all__ == ["build_fleet_backfill_report"]
-    assert not hasattr(fleet_backfill_reporting, "measurement_counts")
+    assert not hasattr(fleet_backfill_execution, "measurement_counts")
     assert fleet_backfill_planning.__all__ == [
         "PlannedPoint",
         "nearest_frame_timestamp",

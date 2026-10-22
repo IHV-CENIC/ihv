@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Bind fleet-backfill report assembly to its typed execution plan. Remove the report-stage
+  module and repeated plan-field arguments while preserving source windows, database
+  close-before-write order, replay admission, identity verification, credential exclusion, and
+  complete reports.
+
 - Own complete local embedded GPS acquisition and CSV normalization in one module. Remove the
   unused parse-only facade and keep accumulation private while preserving command fields,
   return-code policy, path identity, sampling, altitude precedence, capture metadata, and
