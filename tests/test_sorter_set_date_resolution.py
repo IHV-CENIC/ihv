@@ -4,21 +4,25 @@ from __future__ import annotations
 
 import datetime as dt
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from ingestion.sorter import set_date_candidates
 
 from ingestion.sorter.set_date_cache import (
     MediaCacheDetails,
-)
-from ingestion.sorter.set_date_candidate_collection import (
-    collect_set_date_candidates,
+    load_media_metadata_cache,
 )
 from ingestion.sorter.set_date_candidates import (
     SetDateCandidate,
     infer_filename_date_for_path,
 )
-from ingestion.sorter.set_date_metadata_resolution import (
-    load_media_metadata_cache,
-    record_created_date_resolution,
-    resolve_metadata_date_candidate,
+from ingestion.sorter.set_date_resolution import (
+    _collect_set_date_candidates as collect_set_date_candidates,
+    _record_created_date_resolution as record_created_date_resolution,
+    _resolve_metadata_date_candidate as resolve_metadata_date_candidate,
+    build_set_date_info,
 )
 
 
@@ -64,9 +68,6 @@ def test_resolve_metadata_date_candidate_uses_cached_metadata_first() -> None:
 
     candidate, metadata_from_cache = resolve_metadata_date_candidate(
         [media_file],
-        unsorted_root=Path("unused"),
-        inventory={},
-        media_metadata={},
         media_details={
             media_file: MediaCacheDetails(
                 rel_posix="set/file.jpg",
@@ -167,3 +168,82 @@ def test_record_created_date_resolution_updates_selected_cache_entry() -> None:
     assert cache_entry["created_date"] == "2026-05-30"
     assert cache_entry["resolved_via"] == "filename"
     assert isinstance(cache_entry.get("updated_at"), str)
+
+
+@pytest.mark.parametrize(
+    ("filename", "modified", "cached", "date", "source"),
+    [
+        ("DJI_20260501.jpg", "2026-05-02", "2026-04-20", "2026-05-01", "filename"),
+        ("image.jpg", "2026-05-02", "2026-04-20", "2026-05-02", "S3 LastModified"),
+        ("image.jpg", None, "2026-04-20", "2026-04-20", "embedded metadata cache"),
+        ("image.jpg", None, None, "2026-04-20", "embedded metadata"),
+    ],
+)
+def test_complete_date_resolution_preserves_priority_and_sampling(
+    monkeypatch: pytest.MonkeyPatch,
+    filename: str,
+    modified: str | None,
+    cached: str | None,
+    date: str,
+    source: str,
+) -> None:
+    """Keep date priority, local sampling, complete provenance, and selected cache updates."""
+    from contextlib import nullcontext
+
+    root = Path("unsorted")
+    media = root / "set" / filename
+    key = f"prefix/set/{filename}#etag"
+    cache = {} if cached is None else {key: {"metadata_date": cached}}
+    localized = []
+    commands = []
+
+    def localize(context, path):
+        """Record the file that requires remote localization."""
+        localized.append((context.prefix, path))
+        return nullcontext(path)
+
+    def read_metadata(command):
+        """Return a fixed metadata date and record the exact reader command."""
+        commands.append(command)
+        return SimpleNamespace(
+            returncode=0, stdout='[{"DateTimeOriginal": "2026:04:20 10:00:00"}]'
+        )
+
+    monkeypatch.setattr(set_date_candidates, "run_text_command", read_metadata)
+    info = build_set_date_info(
+        SimpleNamespace(media_files=[media], set_path=media.parent),
+        "2026-06-01",
+        root,
+        {f"set/{filename}": {"etag": "etag", "modified": modified}},
+        cache,
+        _S3Context("prefix"),
+        True,
+        "metadata-reader",
+        s3_key_from_rel=lambda prefix, rel: f"{prefix}/{rel}",
+        ensure_s3_media_local=localize,
+    )
+
+    assert info.created_date == date
+    assert info.resolved_via == source
+    assert info.metadata_date == "2026-04-20"
+    assert info.metadata_file == filename
+    assert cache[key]["created_date"] == date
+    assert cache[key]["resolved_via"] == source
+    assert (
+        info.discrepancy_note is not None
+        if source == "filename"
+        else info.discrepancy_note is None
+    )
+    if cached is None:
+        assert localized == [("prefix", media)]
+        assert commands == [
+            [
+                "metadata-reader",
+                "-json",
+                *[f"-{tag}" for tag in set_date_candidates.METADATA_DATE_TAGS],
+                str(media),
+            ]
+        ]
+    else:
+        assert localized == []
+        assert commands == []

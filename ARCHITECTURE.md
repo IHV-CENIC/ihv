@@ -14,6 +14,12 @@ Sorted and unsorted metadata reports configure shared set inspection through
 Callers pass the sorting destination prefix explicitly. Sorted assembly adds path validation
 and cache evidence after inspection without constructing an unsorted report configuration.
 
+## Sorter set dates
+
+`ingestion/sorter/set_date_resolution.py` owns candidate collection, metadata sampling, date
+selection, and provenance. `set_date_cache.py` owns inventory filtering, cache keys, and entry
+updates. Parsing and ExifTool reads stay in `set_date_candidates.py`.
+
 ## Sensor CSV analysis
 
 `sensors/influxdb/sensor_csv_analysis.py` owns source selection, aggregation, comparisons, and

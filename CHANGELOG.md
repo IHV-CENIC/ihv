@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete sorter set-date resolution in one module. Consolidate candidate collection,
+  metadata sampling, and resolution recording. Move cache loading to cache bookkeeping. Remove
+  unused stage arguments. Preserve date priority, metadata reuse, localization, cache updates,
+  and report fields.
+
 - Own complete shared indexer parsers and lazy command dispatch directly. Remove single-use
   argument wrappers and the copied dispatch request. Preserve all four commands, help,
   namespaces, fresh parsers, summaries, errors, and artifact-specific controls.

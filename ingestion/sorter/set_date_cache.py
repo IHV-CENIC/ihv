@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
+from ingestion.sorter.field_extraction import as_dict
+
 from common.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 
 
@@ -185,7 +187,58 @@ def build_media_cache_details(
     )
 
 
+def load_media_metadata_cache(
+    previous_report: dict[str, Any] | None,
+    current_inventory: dict[str, dict[str, Any]],
+    s3ctx: Any,
+    *,
+    s3_key_from_rel: Callable[[str, str], str] | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Copy previous cache entries that still match current S3 file identities.
+
+    Args:
+        previous_report: Prior report with optional media metadata.
+        current_inventory: Current inventory keyed by relative path.
+        s3ctx: Remote context, or ``None`` to disable cache reuse.
+        s3_key_from_rel: Callback that joins the remote prefix and relative path.
+
+    Returns:
+        Fresh entry dictionaries for nonempty cache entries with current file keys.
+
+    Raises:
+        ValueError: If a current S3 file has an ETag but lacks the key callback.
+    """
+    if previous_report is None or s3ctx is None:
+        return {}
+
+    raw_cache = as_dict(previous_report.get("media_metadata"))
+    if not raw_cache:
+        return {}
+
+    valid_keys: set[str] = set()
+    for rel_path, entry in current_inventory.items():
+        if entry.get("type") != "file":
+            continue
+        cache_key = build_media_metadata_cache_key(
+            rel_path,
+            entry,
+            s3ctx,
+            s3_key_from_rel=s3_key_from_rel,
+        )
+        if cache_key is not None:
+            valid_keys.add(cache_key)
+
+    media_metadata: dict[str, dict[str, Any]] = {}
+    for cache_key, entry in raw_cache.items():
+        entry = as_dict(entry)
+        if cache_key not in valid_keys or not entry:
+            continue
+        media_metadata[cache_key] = dict(entry)
+    return media_metadata
+
+
 __all__ = [
+    "load_media_metadata_cache",
     "MediaCacheDetails",
     "build_media_cache_details",
     "build_media_metadata_cache_key",

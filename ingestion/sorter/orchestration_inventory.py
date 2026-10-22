@@ -15,7 +15,7 @@ from ingestion.sorter.scan_inventory_reports import (
     build_inventory_tree,
     diff_inventory,
 )
-from ingestion.sorter.set_date_metadata_resolution import load_media_metadata_cache
+from ingestion.sorter.set_date_cache import load_media_metadata_cache
 
 
 def prepare_sorter_inventory(
