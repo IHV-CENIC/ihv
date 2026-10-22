@@ -27,7 +27,6 @@ from ingestion import (
     sorted_media_tag_mismatch_rows,
     sorted_media_tag_mismatch_values,
     sorted_split_candidate_plan,
-    sorted_split_media_assignment,
     spatial_best_fit,
     split_candidate_policy,
     split_candidate_sections,
@@ -287,7 +286,7 @@ def test_map_count_consumers_use_repository_numeric_owners() -> None:
         (direct_odm_batch_profiles, "_nonnegative_int"),
         (sorted_media_tag_mismatch_rows, "_parse_positive_int"),
         (sorted_media_tag_mismatch_values, "_positive_int"),
-        (sorted_split_media_assignment, "_positive_int"),
+        (sorted_split_candidate_plan, "_positive_int"),
     ):
         assert getattr(consumer, attribute) is numeric_values.nonnegative_int_or_none
     for consumer in (
@@ -305,4 +304,3 @@ def test_map_count_consumers_use_repository_numeric_owners() -> None:
         sorted_media_tag_mismatch_values._percentage_or_zero
         is numeric_values.percentage_or_zero
     )
-    assert "_positive_int" not in sorted_split_candidate_plan.__dict__

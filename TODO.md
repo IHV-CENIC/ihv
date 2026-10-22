@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own complete reviewed split planning and private media assignment. Bind safety gates to
+      the assignment result and preserve capture groups, sidecar pairings, unassigned and
+      ambiguous media, lineage, and gate precedence. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Own complete split-candidate matching and analysis. Keep point policy private and remove
       redundant match payload and guards behind nonempty public evidence. Preserve spatial
       matching, route fallback, context, section gates, and report output. See the

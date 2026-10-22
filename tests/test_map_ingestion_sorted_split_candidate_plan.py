@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from ingestion import sorted_split_candidate_plan, sorted_split_media_assignment
+from ingestion import sorted_split_candidate_plan
 from ingestion.sorted_split_candidate_plan import build_split_candidate_plan
-from ingestion.sorted_split_media_assignment import (
-    SplitMediaAssignment,
-    assign_split_media,
+from ingestion.sorted_split_candidate_plan import (
+    _SplitMediaAssignment as SplitMediaAssignment,
+    _assign_split_media as assign_split_media,
 )
 
 
-def test_split_media_assignment_is_the_direct_assignment_owner() -> None:
-    """Keep file inventory, grouping, and section resolution out of plan assembly."""
+def test_private_split_media_assignment_retains_complete_evidence() -> None:
+    """Retain file inventory, grouping, and section resolution in complete split planning."""
 
     media_a = "H4/flight/DJI_20260325150238_0001_D.JPG"
     media_b = "H5/flight/DJI_20260325150239_0002_D.JPG"
@@ -71,20 +71,7 @@ def test_split_media_assignment_is_the_direct_assignment_owner() -> None:
         ambiguous_media_paths=(),
         empty_blocks=("H6",),
     )
-    assert sorted_split_media_assignment.__all__ == [
-        "SplitMediaAssignment",
-        "assign_split_media",
-    ]
     assert sorted_split_candidate_plan.__all__ == ["build_split_candidate_plan"]
-    assert sorted_split_candidate_plan._assign_split_media is assign_split_media
-    for moved_name in (
-        "_files_by_relative_path",
-        "_media_paths_for_section_indexes",
-        "_ordered_media_groups",
-        "_paths_for_role",
-        "_section_media_paths",
-    ):
-        assert moved_name not in sorted_split_candidate_plan.__dict__
 
 
 def test_build_split_candidate_plan_assigns_media_and_duplicates_sidecars() -> None:

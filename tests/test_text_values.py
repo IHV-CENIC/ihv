@@ -54,7 +54,6 @@ from ingestion import (
     sorted_paths,
     sorted_set_duplicate_lineage,
     sorted_split_candidate_plan,
-    sorted_split_media_assignment,
     stac_dataset_metadata,
     storage_locations,
     unsorted_intake_paths,
@@ -406,7 +405,6 @@ def test_map_report_consumers_use_the_repository_text_owner() -> None:
         (sorted_metadata_report_merge, "_text"),
         (sorted_set_duplicate_lineage, "_text"),
         (sorted_split_candidate_plan, "_text"),
-        (sorted_split_media_assignment, "_text"),
     ):
         assert getattr(consumer, attribute) is text_values.report_text
     for consumer in (sorted_media_set_relations, sorted_media_tag_mismatches):

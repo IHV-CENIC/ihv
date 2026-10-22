@@ -597,6 +597,8 @@ These focused owners implement the behavior in this document:
 - `unsorted_sorting_candidate.py` and `sorting_candidates.py` - ready/review status and
   payload, including the single owner of the needs-review transition that continuation, mixed
   split, and tiny-capture detection all use to withhold automatic sorting.
+- `sorted_split_candidate_plan.py` - complete reviewed split plans with private media inventory
+  and section assignment, ordered safety gates, sidecar duplication, and lineage.
 - `split_candidate_evidence.py` - shared ordered GPS and capture-group evidence.
 - `split_candidates.py` - complete report eligibility, private point matching and context
   analysis, section admission, and payload assembly.

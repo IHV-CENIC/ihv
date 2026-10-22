@@ -63,7 +63,6 @@ REPOSITORY_TOLERANT_MAPPING_CONSUMERS = (
     "ingestion/sorted_metadata_report_merge.py",
     "ingestion/sorted_set_duplicate_lineage.py",
     "ingestion/sorted_split_candidate_plan.py",
-    "ingestion/sorted_split_media_assignment.py",
     "ingestion/sorting_candidates.py",
     "ingestion/spatial_set_relations.py",
     "ingestion/split_candidate_evidence.py",

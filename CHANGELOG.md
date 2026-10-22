@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Own complete reviewed split plans with private media inventory and section assignment. Bind
+  ordered safety gates to the assignment result while preserving capture groups, paired
+  sidecars, ambiguity, unresolved media, footprint evidence, and lineage payloads.
+
 - Own complete split-candidate matching and private policy analysis behind the report
   interface. Remove unused duplicate analysis fields and guards already proven by nonempty
   evidence while preserving spatial matches, route fallback, shared context, section gates, and
