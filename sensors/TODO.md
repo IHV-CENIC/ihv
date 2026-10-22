@@ -76,11 +76,11 @@ in a fresh checkout.
   - [x] Verify initial stock LA66 group-zero transmission. Binary replay and two independent
         Kona radio receipts preserve complete frame bytes. See the
         [transmit record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66/-/blob/ihv-planning/docs/ihv/2026-10-21-transparent-transmit.md).
-  - [ ] Implement transparent uplink forwarding with the original LoRaWAN frame bytes and
-        unchanged Kona. Use the verified group-zero path without extra relay or P2P group
-        bytes. Downlinks, OTAA completion and acknowledgments are deferred. Use an already
-        joined sensor with unconfirmed uplinks for initial acceptance. See the
-        [transmit plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/transparent-uplink.md).
+  - [/] Implement transparent uplink forwarding with the original LoRaWAN frame bytes and
+    unchanged Kona. Use the verified group-zero path without extra relay or P2P group bytes.
+    Downlinks, OTAA completion and acknowledgments are deferred. Use an already joined sensor
+    with unconfirmed uplinks for initial acceptance. See the
+    [transmit plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/transparent-uplink.md).
   - [x] Resolve external LA66 USB power and detection. GPIO1 output low powers the socket. The
         existing GPIO-switch service now applies that persisted setting. The LA66 appears at
         `1-1.2`/ttyUSB5 and answers read-only `AT+CFG` at 9600 baud. GPS remains separate. See
@@ -88,13 +88,16 @@ in a fresh checkout.
         [control record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-usb-power-control.md#verified-result).
   - [x] Verify GPIO1 boot persistence. A new boot ID, output-low GPIO1 and expected LA66, GPS
         and EC25 enumeration pass after an authorized reboot.
-  - [/] Qualify the bounded localhost UDP relay helper with ATMOS traffic. Native parser, UDP
-    dry-run and interruption checks pass. Synthetic 32-, 96- and 230-byte frames reach Kona
-    unchanged, followed by exact LA66 restoration. Repeated Wi-Fi outages prevent the
-    receiver-route changes and live ATMOS test. See the
-    [runtime checkpoint](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-repeater-runtime.md).
-  - [ ] Qualify USB reconnect, sustained operation, authenticated ATMOS delivery and recovery.
-        Match the ATMOS sub-band before testing. Keep Kona unchanged.
+  - [x] Qualify the bounded localhost UDP helper with actual ATMOS traffic. Three 96-byte
+        frames reach Kona byte for byte, with one application event each. Own-radio repeats are
+        suppressed; exact LA66 restoration passes. See the
+        [ATMOS checkpoint](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-atmos-relay.md).
+  - [x] Install continuous operation and verify native startup interruption, worker recovery,
+        exact radio restoration and managed ATMOS repeating. Preserve Kona and GPS.
+  - [ ] Enable and qualify boot startup after management access returns. The Mac changed
+        networks before the reboot command connected. Current service runs; boot is disabled.
+  - [ ] Qualify physical USB reconnect, sustained operation and sole-path application delivery.
+        Downlinks remain deferred.
 
 Use the [firmware procedure](FIRMWARE.md), [fleet guide](CHIRPSTACK.md#live-fleet), and
 [component development records](DRAGINO_DEVELOPMENT.md) for the supported scope and remaining
