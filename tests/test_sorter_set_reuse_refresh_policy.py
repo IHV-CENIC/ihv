@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ingestion.sorter import set_reuse_refresh_policy
+from ingestion.sorter import set_reuse
 from ingestion.sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
 
 
@@ -25,7 +25,7 @@ def test_unversioned_unknown_with_sidecar_needs_refresh() -> None:
         },
     }
 
-    assert set_reuse_refresh_policy.needs_sidecar_aware_refresh(
+    assert set_reuse._needs_sidecar_aware_refresh(
         previous_record,
         current_fingerprint=_fingerprint_with_entries("M3M/set/file.SRT"),
     )
@@ -34,7 +34,7 @@ def test_unversioned_unknown_with_sidecar_needs_refresh() -> None:
 def test_stale_outside_polygon_note_needs_refresh_without_sidecar() -> None:
     """Old outside-polygon wording should refresh even without sidecar evidence."""
 
-    assert set_reuse_refresh_policy.needs_sidecar_aware_refresh(
+    assert set_reuse._needs_sidecar_aware_refresh(
         {
             "routing_note": "No known block hits found",
             "gps_assignment_version": GPS_ASSIGNMENT_REPORT_VERSION - 1,
@@ -46,7 +46,7 @@ def test_stale_outside_polygon_note_needs_refresh_without_sidecar() -> None:
 def test_versioned_unknown_with_sidecar_can_be_reused() -> None:
     """Current-version UNKNOWN records have already passed the sidecar-aware policy."""
 
-    assert not set_reuse_refresh_policy.needs_sidecar_aware_refresh(
+    assert not set_reuse._needs_sidecar_aware_refresh(
         {
             "assigned_blocks": "UNKNOWN",
             "primary_block": "UNKNOWN",
@@ -60,7 +60,7 @@ def test_versioned_unknown_with_sidecar_can_be_reused() -> None:
 def test_unversioned_unknown_without_sidecar_can_be_reused() -> None:
     """Unversioned UNKNOWN records only refresh when current evidence can improve them."""
 
-    assert not set_reuse_refresh_policy.needs_sidecar_aware_refresh(
+    assert not set_reuse._needs_sidecar_aware_refresh(
         {
             "assigned_blocks": "UNKNOWN",
             "primary_block": "UNKNOWN",

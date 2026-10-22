@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ingestion.sorter import set_reuse_inventory
+from ingestion.sorter import set_reuse
 from ingestion.sorter.models import MediaSet
 
 
@@ -42,10 +42,10 @@ def test_relevant_inventory_paths_include_file_sidecars_and_lrv_proxy(
         media_files=[unsorted_root / media_rel],
     )
 
-    paths = set_reuse_inventory.relevant_inventory_paths(
+    paths = set_reuse._relevant_inventory_paths(
         media_set,
         unsorted_root=unsorted_root,
-        inventory_index=set_reuse_inventory.build_inventory_path_index(inventory),
+        inventory_index=set_reuse.build_inventory_path_index(inventory),
     )
 
     assert paths == [proxy_rel, media_rel, sidecar_rel]
@@ -71,10 +71,10 @@ def test_relevant_inventory_paths_exclude_legacy_proxy_for_segmented_insv(
         media_files=[unsorted_root / media_rel],
     )
 
-    paths = set_reuse_inventory.relevant_inventory_paths(
+    paths = set_reuse._relevant_inventory_paths(
         media_set,
         unsorted_root=unsorted_root,
-        inventory_index=set_reuse_inventory.build_inventory_path_index(inventory),
+        inventory_index=set_reuse.build_inventory_path_index(inventory),
     )
 
     assert paths == [proxy_rel, media_rel]
@@ -99,10 +99,10 @@ def test_folder_set_fingerprint_uses_descendant_inventory(tmp_path: Path) -> Non
         media_files=[unsorted_root / image_rel],
     )
 
-    fingerprint = set_reuse_inventory.set_inventory_fingerprint(
+    fingerprint = set_reuse._set_inventory_fingerprint(
         media_set,
         unsorted_root=unsorted_root,
-        inventory_index=set_reuse_inventory.build_inventory_path_index(inventory),
+        inventory_index=set_reuse.build_inventory_path_index(inventory),
     )
 
     assert fingerprint is not None

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ingestion.sorter import set_reuse_fingerprints
+from ingestion.sorter import set_reuse
 
 
 def test_fingerprint_match_tolerates_one_sided_etag() -> None:
@@ -33,7 +33,7 @@ def test_fingerprint_match_tolerates_one_sided_etag() -> None:
         ],
     }
 
-    assert set_reuse_fingerprints.set_inventory_fingerprints_match(
+    assert set_reuse._set_inventory_fingerprints_match(
         current,
         previous,
     )

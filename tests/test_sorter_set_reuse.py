@@ -6,29 +6,24 @@ from pathlib import Path
 
 from ingestion.sorter.models import MediaSet
 from ingestion.sorter import set_reuse
-from ingestion.sorter import set_reuse_index
-from ingestion.sorter import set_reuse_inventory
 from ingestion.sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
 
 from sorter_reporting_support import build_media_set
 
 
-def test_reuse_modules_expose_only_their_declared_surfaces() -> None:
-    """Keep reuse helpers private to the decision and index owners."""
-
-    assert "reuse_fingerprints" not in set_reuse.__dict__
-    assert "reuse_inventory" not in set_reuse.__dict__
-    assert "reuse_refresh_policy" not in set_reuse.__dict__
-    assert "SetReuseIndex" not in set_reuse.__dict__
+def test_reuse_owner_exposes_only_the_run_contract() -> None:
+    """Keep fingerprint comparison and refresh policy private to the complete owner."""
     assert set(set_reuse.__all__) == {
+        "InventoryPathIndex",
+        "SetReuseIndex",
+        "build_inventory_path_index",
+        "build_set_reuse_index",
         "count_reused_set_reports",
+        "media_set_relative_path",
         "reusable_set_record",
     }
-    assert "reuse_inventory" not in set_reuse_index.__dict__
-    assert set(set_reuse_index.__all__) == {
-        "SetReuseIndex",
-        "build_set_reuse_index",
-    }
+    for name in ("_reuse_inventory", "_reuse_fingerprints", "_reuse_refresh_policy"):
+        assert not hasattr(set_reuse, name)
 
 
 def _entry(path: str, *, size: int = 10, modified: str = "2026-06-02T00:00:00Z"):
@@ -62,7 +57,7 @@ def test_reusable_set_record_copies_unchanged_previous_record(tmp_path: Path) ->
         "M3M/DJI_001/DJI_0001.JPG": _entry("M3M/DJI_001/DJI_0001.JPG"),
         "M3M/DJI_001/flight.srt": _entry("M3M/DJI_001/flight.srt", size=5),
     }
-    previous = set_reuse_index.build_set_reuse_index(
+    previous = set_reuse.build_set_reuse_index(
         {
             "generated_at": "2026-06-02T01:00:00Z",
             "inventory": inventory,
@@ -73,7 +68,7 @@ def test_reusable_set_record_copies_unchanged_previous_record(tmp_path: Path) ->
     reused = set_reuse.reusable_set_record(
         media_set,
         unsorted_root=unsorted_root,
-        current_inventory=set_reuse_inventory.build_inventory_path_index(inventory),
+        current_inventory=set_reuse.build_inventory_path_index(inventory),
         previous=previous,
     )
 
@@ -113,13 +108,13 @@ def test_reusable_set_record_rejects_changed_or_failed_previous_record(
             size=6,
         ),
     }
-    previous = set_reuse_index.build_set_reuse_index(
+    previous = set_reuse.build_set_reuse_index(
         {
             "inventory": inventory,
             "sets": [{"set": "I360/Camera01/VID_20260602_120000_00_001.insv"}],
         }
     )
-    failed_previous = set_reuse_index.build_set_reuse_index(
+    failed_previous = set_reuse.build_set_reuse_index(
         {
             "inventory": inventory,
             "sets": [
@@ -135,9 +130,7 @@ def test_reusable_set_record_rejects_changed_or_failed_previous_record(
         set_reuse.reusable_set_record(
             media_set,
             unsorted_root=unsorted_root,
-            current_inventory=set_reuse_inventory.build_inventory_path_index(
-                changed_inventory
-            ),
+            current_inventory=set_reuse.build_inventory_path_index(changed_inventory),
             previous=previous,
         )
         is None
@@ -146,7 +139,7 @@ def test_reusable_set_record_rejects_changed_or_failed_previous_record(
         set_reuse.reusable_set_record(
             media_set,
             unsorted_root=unsorted_root,
-            current_inventory=set_reuse_inventory.build_inventory_path_index(inventory),
+            current_inventory=set_reuse.build_inventory_path_index(inventory),
             previous=failed_previous,
         )
         is None
@@ -183,7 +176,7 @@ def test_reusable_set_record_tolerates_s3_previous_and_local_current_metadata(
             "etag": "68bc6c7767d2339073b9769c4cf5c1e8-3",
         },
     }
-    previous = set_reuse_index.build_set_reuse_index(
+    previous = set_reuse.build_set_reuse_index(
         {
             "inventory": previous_inventory,
             "sets": [{"set": rel_path, "assigned_blocks": "A"}],
@@ -193,7 +186,7 @@ def test_reusable_set_record_tolerates_s3_previous_and_local_current_metadata(
     reused = set_reuse.reusable_set_record(
         media_set,
         unsorted_root=unsorted_root,
-        current_inventory=set_reuse_inventory.build_inventory_path_index(current_inventory),
+        current_inventory=set_reuse.build_inventory_path_index(current_inventory),
         previous=previous,
     )
 
@@ -219,7 +212,7 @@ def test_reusable_set_record_reprocesses_unversioned_unknown_with_sidecar(
         rel_path: _entry(rel_path, size=3_735_442_479),
         sidecar_rel: _entry(sidecar_rel, size=4_194_304),
     }
-    previous = set_reuse_index.build_set_reuse_index(
+    previous = set_reuse.build_set_reuse_index(
         {
             "inventory": inventory,
             "sets": [
@@ -242,7 +235,7 @@ def test_reusable_set_record_reprocesses_unversioned_unknown_with_sidecar(
         set_reuse.reusable_set_record(
             media_set,
             unsorted_root=unsorted_root,
-            current_inventory=set_reuse_inventory.build_inventory_path_index(inventory),
+            current_inventory=set_reuse.build_inventory_path_index(inventory),
             previous=previous,
         )
         is None
@@ -264,7 +257,7 @@ def test_reusable_set_record_reprocesses_stale_outside_polygon_note(
         media_files=[unsorted_root / media_file_rel],
     )
     inventory = {media_file_rel: _entry(media_file_rel, size=123)}
-    previous = set_reuse_index.build_set_reuse_index(
+    previous = set_reuse.build_set_reuse_index(
         {
             "inventory": inventory,
             "sets": [
@@ -283,7 +276,7 @@ def test_reusable_set_record_reprocesses_stale_outside_polygon_note(
         set_reuse.reusable_set_record(
             media_set,
             unsorted_root=unsorted_root,
-            current_inventory=set_reuse_inventory.build_inventory_path_index(inventory),
+            current_inventory=set_reuse.build_inventory_path_index(inventory),
             previous=previous,
         )
         is None
@@ -308,7 +301,7 @@ def test_reusable_set_record_reuses_versioned_unknown_with_sidecar(
         rel_path: _entry(rel_path, size=3_735_442_479),
         sidecar_rel: _entry(sidecar_rel, size=4_194_304),
     }
-    previous = set_reuse_index.build_set_reuse_index(
+    previous = set_reuse.build_set_reuse_index(
         {
             "inventory": inventory,
             "sets": [
@@ -326,7 +319,7 @@ def test_reusable_set_record_reuses_versioned_unknown_with_sidecar(
     reused = set_reuse.reusable_set_record(
         media_set,
         unsorted_root=unsorted_root,
-        current_inventory=set_reuse_inventory.build_inventory_path_index(inventory),
+        current_inventory=set_reuse.build_inventory_path_index(inventory),
         previous=previous,
     )
 

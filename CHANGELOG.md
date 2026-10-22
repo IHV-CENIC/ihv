@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete sorter set reuse in one module. Consolidate previous-report indexes, inventory
+  fingerprints, comparison, and refresh policy. Remove four internal stage modules. Preserve
+  prior report support, sidecar and proxy coverage, ETag rules, failed-record rejection, copied
+  records, and timestamps.
+
 - Own complete sorter source routing in the shared discovery policy. Consolidate media grouping
   and source-specific set construction. Keep filesystem and S3 traversal separate. Give shared
   suffixes one media owner. Preserve lazy filtering, order, limits, Mini captures, M3M folders,

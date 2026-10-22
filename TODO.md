@@ -27,6 +27,15 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own complete sorter set reuse in one module. Consolidate previous-report indexes,
+      inventory fingerprints, comparison, and refresh policy. Remove four internal stage
+      modules. Preserve prior report support, sidecar and proxy coverage, ETag rules,
+      failed-record rejection, copied records, and timestamps. See the
+      [local record](tmp/tasks/dev/simplify-docs-2026-10-22/README.md).
+
+  Retain the old-report refresh policy while earlier reports remain accepted. Remove it only
+  after report admission excludes those versions.
+
 - [x] Own complete sorter source routing in the shared discovery policy. Consolidate media
       grouping and source-specific set construction. Keep filesystem and S3 traversal separate.
       Give shared suffixes one media owner. Preserve lazy filtering, order, limits, Mini

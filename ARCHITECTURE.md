@@ -21,6 +21,13 @@ construction, and shared limits. Local and S3 traversal supply source inventorie
 `scan_discovery_media.py` owns supported suffixes and media collection. I360 capture keys and
 proxy naming stay with `scan_discovery_i360.py` for discovery and reuse.
 
+## Sorter set reuse
+
+`ingestion/sorter/set_reuse.py` owns previous-report indexes, inventory path lookup,
+fingerprints, comparison, and refresh policy. Set execution uses that owner directly. Reuse
+retains support for prior reports, sidecars, I360 proxies, and independent copies of reused
+records.
+
 ## Sorter set dates
 
 `ingestion/sorter/set_date_resolution.py` owns candidate collection, metadata sampling, date

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ingestion.sorter import set_reuse_index
+from ingestion.sorter import set_reuse
 
 
 def test_build_set_reuse_index_filters_records_and_indexes_inventory() -> None:
@@ -26,7 +26,7 @@ def test_build_set_reuse_index_filters_records_and_indexes_inventory() -> None:
         ],
     }
 
-    index = set_reuse_index.build_set_reuse_index(previous_report)
+    index = set_reuse.build_set_reuse_index(previous_report)
 
     assert index.generated_at == "2026-06-02T01:00:00Z"
     assert list(index.records) == ["M3M/DJI_001"]
@@ -36,7 +36,7 @@ def test_build_set_reuse_index_filters_records_and_indexes_inventory() -> None:
 
 def test_build_set_reuse_index_handles_missing_previous_report() -> None:
     """Create an empty reuse index when no previous report payload is available."""
-    index = set_reuse_index.build_set_reuse_index(None)
+    index = set_reuse.build_set_reuse_index(None)
 
     assert index.generated_at is None
     assert index.records == {}

@@ -76,7 +76,7 @@ def test_operational_callers_do_not_restore_local_s3_metadata_helpers() -> None:
         "ingestion/s3_scanner.py",
         "ingestion/sorted_mismatch_contracts.py",
         "ingestion/sorter/scan_inventory.py",
-        "ingestion/sorter/set_reuse_fingerprints.py",
+        "ingestion/sorter/set_reuse.py",
     )
     for relative_path in etag_callers:
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")

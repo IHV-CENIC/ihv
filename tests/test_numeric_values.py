@@ -41,7 +41,7 @@ from ingestion.dagster import (
 )
 from ingestion.sensors import influx_history
 from common import numeric_values
-from ingestion.sorter import set_reuse_refresh_policy as sorter_set_reuse_refresh_policy
+from ingestion.sorter import set_reuse as sorter_set_reuse_refresh_policy
 
 
 @pytest.mark.parametrize(

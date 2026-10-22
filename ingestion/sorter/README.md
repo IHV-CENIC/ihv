@@ -327,8 +327,8 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
   resolution, and final date-provenance records. Cache updates reuse the repository time owner
   while retaining their explicit `+00:00` timestamps
 
-- `set_report_*.py` and `set_reuse*.py` modules: set-level report records and unchanged-set
-  reuse policy. Reused-record timestamps share that same explicit-offset owner. Persisted
+- `set_report_*.py` and `set_reuse.py`: set-level report records and unchanged-set reuse
+  policy. Reused-record timestamps share that same explicit-offset owner. Persisted
   GPS-assignment versions reuse repository invalid-as-zero integer coercion, and refresh
   decisions stay in the sorter
 
@@ -397,3 +397,7 @@ Run the focused suite with:
   tests/test_sorter_reporting_rendering.py \
   tests/test_sorter_runtime.py
 ```
+
+`set_reuse.py` owns previous-report indexes, relevant inventory paths, fingerprints,
+comparison, and refresh policy. Older GPS reports retain their sidecar and nearest-block
+refresh rules.

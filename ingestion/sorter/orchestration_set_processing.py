@@ -15,8 +15,8 @@ from ingestion.sorter.gps_assignment_sets import GpsAssignmentSettings
 from ingestion.sorter.models import MediaSet
 from ingestion.sorter.orchestration_support import SorterProgressTracker
 from ingestion.sorter.set_reuse import reusable_set_record
-from ingestion.sorter.set_reuse_index import build_set_reuse_index
-from ingestion.sorter.set_reuse_inventory import build_inventory_path_index
+from ingestion.sorter.set_reuse import build_set_reuse_index
+from ingestion.sorter.set_reuse import build_inventory_path_index
 
 from ingestion.sorter.gps_assignment_sets import assign_media_set as _assign_media_set
 from ingestion.sorter.gps_localization import first_file_gps_point as _first_file_gps_point
@@ -30,7 +30,7 @@ from ingestion.sorter.reporting_io import append_report_set as _append_report_se
 from ingestion.sorter.set_report_failures import (
     build_failed_set_report_record as _build_failed_set_report_record,
 )
-from ingestion.sorter.set_reuse_inventory import (
+from ingestion.sorter.set_reuse import (
     media_set_relative_path as _media_set_relative_path,
 )
 
