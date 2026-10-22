@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete sorted-report inspection and private adaptation in one module. Inline the
+  single-use set-build dispatcher while preserving cache snapshots, shared intake inspection,
+  sorted paths, sidecar links, coordinate evidence, validation, and deterministic report
+  output.
+
 - Prepare block GDD telemetry and its initial evidence from one inclusive season input. Remove
   the report-stage module and duplicate fallback specifications, keep intermediate builders
   private, and preserve numerical corrections, device placement, coverage, ordering, and live

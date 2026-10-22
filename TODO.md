@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own complete sorted-report inspection and adaptation. Inline the single-use set-build
+      dispatcher and keep adaptation private. Preserve cache snapshots, current intake
+      inspection, sidecar links, coordinate evidence, validation, and report ordering. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Prepare block GDD telemetry and its initial evidence from one season input. Keep
       intermediate plan and report builders private. Share fallback specifications and preserve
       numerical corrections, device placement, coverage, ordering, and live command gates. See

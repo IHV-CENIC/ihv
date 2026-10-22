@@ -2019,8 +2019,7 @@ full report assembly and mismatch artifact coverage.
 `ingestion.unsorted_intake_options` owns the corresponding unsorted source and extraction
 contract without importing S3 orchestration. `ingestion.sorted_metadata_report_assembly`
 configures shared set inspection directly from native sorted-report settings and preserves
-embedded-GPS cache status. It adapts set records through
-`ingestion.sorted_metadata_report_adaptation` for sorted-path, sidecar, and coordinate evidence
+embedded-GPS cache status. It privately adds sorted-path, sidecar, and coordinate evidence
 before validation and complete report assembly.
 
 `ingestion.metadata_file_contracts` owns shared extensions, sidecar-loader typing, and file

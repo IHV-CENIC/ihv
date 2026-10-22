@@ -209,9 +209,9 @@ requirement/report-first, not a full external-tool execution over every object.
 - `ingestion.metadata_set_validation_findings` compares sorted paths with classifier, split,
   and spatial evidence to produce the set's review findings.
 - `ingestion.sorted_metadata_report_assembly` reuses current unsorted-intake set assembly for
-  sorted reports and preserves embedded-GPS cache status before validation runs.
-- `ingestion.sorted_metadata_report_adaptation` adds sorted-path metadata, sidecar links,
-  sidecar content evidence, and coordinate summaries to those set records.
+  sorted reports and preserves embedded-GPS cache status before validation runs. It also adds
+  sorted-path metadata, sidecar links, sidecar content evidence, and coordinate summaries to
+  those set records.
 - `ingestion/dagster/k8s/Dockerfile.dagster` packages the cluster runtime tools, product Python
   packages, and immutable fixtures used by extractor-capable Dagster jobs. Run pods do not
   overlay source from ConfigMaps.
@@ -312,7 +312,6 @@ requirement/report-first, not a full external-tool execution over every object.
 - [ingestion/metadata_set_validation_findings.py](ingestion/metadata_set_validation_findings.py)
 - [ingestion/sorted_metadata_report_inventory.py](ingestion/sorted_metadata_report_inventory.py)
 - [ingestion/sorted_metadata_report_assembly.py](ingestion/sorted_metadata_report_assembly.py)
-- [ingestion/sorted_metadata_report_adaptation.py](ingestion/sorted_metadata_report_adaptation.py)
 - [ingestion/asset_organizer.py](ingestion/asset_organizer.py)
 - [ingestion/derivative_planning.py](ingestion/derivative_planning.py)
 - [ingestion/derivative_generator.py](ingestion/derivative_generator.py)

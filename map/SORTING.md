@@ -553,8 +553,8 @@ These focused owners implement the behavior in this document:
   readiness, typed sorted/unsorted identity projection, lineage, and assignment policy plus
   source/day/block record projection for I360, iPhone, phone, and glasses.
 - `unsorted_intake_sets.py` - shared media set assembly.
-- `sorted_metadata_report_assembly.py` - sorted inspection, embedded-GPS cache annotations,
-  validation, and complete report assembly.
+- `sorted_metadata_report_assembly.py` - complete sorted inspection and adaptation, cache
+  annotations, validation, and complete report assembly.
 - `unsorted_embedded_gps_records.py` - eligible unsorted file selection plus extracted,
   oversized, and sidecar-satisfied record metadata.
 - `unsorted_embedded_gps.py` - typed extraction limits, cache coordination, and single/batch
@@ -563,8 +563,6 @@ These focused owners implement the behavior in this document:
   persistence, and local/S3 dispatch for sorted and unsorted extraction.
 - `embedded_gps_cache_s3.py` - reusable bounded boto3 client, cache-URI validation, streaming
   GET cleanup, PUT serialization, and direct-S3 error translation.
-- `sorted_metadata_report_adaptation.py` - sorted-path, sidecar, and coordinate adaptation for
-  sorted reports.
 - `metadata_set_validation.py` and `metadata_set_validation_findings.py` - sorted-set grouping
   and classification plus path, classifier, split, and spatial review-finding policy.
 - `spatial_boundary_source.py` and `postgis_reference.py` - typed current boundary loading and

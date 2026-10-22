@@ -11,7 +11,6 @@ from ingestion import (
     sorted_metadata_report_fanout,
 )
 from ingestion import (
-    sorted_metadata_report_adaptation,
     sorted_metadata_report_assembly,
 )
 from ingestion.s3_text_objects import load_s3_text_object
@@ -62,29 +61,26 @@ def test_metadata_report_options_exposes_only_the_configuration_contract() -> No
 
 
 def test_sorted_metadata_report_owners_are_direct_and_bounded() -> None:
-    """Assembly and adaptation are separate direct owners with no mixed facade."""
+    """Complete sorted inspection and adaptation use one bounded report interface."""
 
     assert importlib.util.find_spec("ingestion.sorted_metadata_report_records") is None
     assert sorted_metadata_report_assembly.__all__ == [
         "build_sorted_metadata_report_from_objects"
     ]
     assert importlib.util.find_spec("ingestion.sorted_metadata_report_builder") is None
-    assert "build_sorted_set_records" not in sorted_metadata_report_assembly.__dict__
-    assert sorted_metadata_report_adaptation.__all__ == [
+    assert "_build_sorted_set_records" not in sorted_metadata_report_assembly.__dict__
+    assert (
         "adapt_sorted_set_record_for_validation"
-    ]
-    for module in (
-        sorted_metadata_report_assembly,
-        sorted_metadata_report_adaptation,
+        not in sorted_metadata_report_assembly.__dict__
+    )
+    for name in (
+        "MetadataReportOptions",
+        "build_set_records",
+        "cached_unsorted_embedded_gps_metadata",
+        "metadata_report_files",
+        "write_json",
     ):
-        for name in (
-            "MetadataReportOptions",
-            "build_set_records",
-            "cached_unsorted_embedded_gps_metadata",
-            "metadata_report_files",
-            "write_json",
-        ):
-            assert name not in module.__dict__
+        assert name not in sorted_metadata_report_assembly.__dict__
 
 
 def test_load_s3_text_object_uses_configured_aws_cli(
