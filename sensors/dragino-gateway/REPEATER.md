@@ -119,9 +119,9 @@ reservation checkpoint. The
 [helper guide](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/transparent-uplink.md)
 owns installation, private settings and rollback. Native tests cover interrupted lock startup
 and cleanup, worker crash, checkpoint recovery and exact clean-stop restoration. Managed ATMOS
-traffic also passes. Boot startup remains disabled: the Mac changed networks before the
-enable/reboot command connected. The service currently runs independently, but startup after a
-power cycle is still unqualified. Keep that next gate in the checkpoint above.
+traffic also passes. At the last check, boot startup was disabled. The Mac changed networks
+before the enable/reboot command connected. The service was running independently then. Startup
+after a power cycle remains unqualified. Keep that next gate in the checkpoint above.
 
 The current helper accepts only unconfirmed application uplinks for one selected joined
 DevAddr. A rejoin can change that address. Maximum PHYPayload is 230 bytes at the fixed radio
@@ -146,10 +146,13 @@ state and disabled boot startup above. Resume with fresh state capture, exact cl
 source installation, native tests and a pending-journal reboot. See the
 [offline checkpoint](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-offline-recovery.md).
 
-The helper now gives AT configuration one owner in `radio.lua`. All 24 prior lifecycle traces
-are unchanged after the move. Both host interpreters pass 27 lifecycle cases. The installation
-guide includes the new module. The stale bench-only plan and launcher/service comments are
-corrected. These are source changes only. See the
+The helper keeps AT configuration in `radio.lua` and serial lock lifecycle in `ownership.lua`.
+The runner coordinates transport and private persistence. Both host interpreters pass 30
+lifecycle scenarios. All 27 cases before the latest split preserve their operation/event
+traces. Install both modules with the runner when access returns. These source changes remain
+uninstalled. See the
+[ownership record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-serial-ownership.md)
+and earlier
 [protocol-owner record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-radio-owner.md).
 
 ## Vendor wrapped relay and deferred downlinks
