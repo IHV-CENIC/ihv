@@ -401,3 +401,7 @@ Run the focused suite with:
 `set_reuse.py` owns previous-report indexes, relevant inventory paths, fingerprints,
 comparison, and refresh policy. Older GPS reports retain their sidecar and nearest-block
 refresh rules.
+
+`gps_assignment_sets.py` owns set-level sidecar loading, alignment, metadata sampling, and
+projection. Per-file block assignment stays in `gps_assignment.py`. Metadata replaces a sidecar
+assignment only when it resolves a block or supplies GPS points.

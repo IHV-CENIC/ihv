@@ -2,7 +2,7 @@
 
 The module assigns individual media files to blocks by combining parsed sidecar points,
 optional exiftool samples, and S3-backed localization helpers. Set-level sidecar alignment
-and sampled-assignment projection live in ``gps_assignment_projection``.
+and sampled-assignment projection live in ``gps_assignment_sets``.
 """
 
 from __future__ import annotations

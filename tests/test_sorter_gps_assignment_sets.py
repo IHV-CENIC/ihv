@@ -5,8 +5,13 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-from ingestion.sorter import gps_assignment_projection
-from ingestion.sorter.models import FileAssignment
+from dataclasses import replace
+from types import SimpleNamespace
+
+import pytest
+
+from ingestion.sorter import gps_assignment_sets
+from ingestion.sorter.models import FileAssignment, MediaSet
 
 
 def _assignment(file_name: str, block: str) -> FileAssignment:
@@ -31,7 +36,7 @@ def test_expand_sampled_assignments_projects_nearest_sample() -> None:
         4: _assignment("DJI_0004.JPG", "H4"),
     }
 
-    assignments = gps_assignment_projection.expand_sampled_assignments(media_files, sampled)
+    assignments = gps_assignment_sets._expand_sampled_assignments(media_files, sampled)
 
     assert [item.dominant_block for item in assignments] == [
         "H2",
@@ -45,6 +50,10 @@ def test_expand_sampled_assignments_projects_nearest_sample() -> None:
     assert assignments[1].derived_from_file == "DJI_0000.JPG"
     assert assignments[4].derived_from_file == ""
     assert assignments[1].gps_warnings == ["sample warning"]
+    assignments[1].block_counts["H2"] = 99
+    assignments[1].gps_warnings.append("derived warning")
+    assert sampled[0].block_counts["H2"] == 1
+    assert sampled[0].gps_warnings == ["sample warning"]
 
 
 def test_assign_folder_files_from_sidecar_aligns_points_to_files(monkeypatch) -> None:
@@ -65,12 +74,12 @@ def test_assign_folder_files_from_sidecar_aligns_points_to_files(monkeypatch) ->
         return _assignment(file_name, f"block-{len(seen)}")
 
     monkeypatch.setattr(
-        gps_assignment_projection,
+        gps_assignment_sets,
         "assignment_for_point",
         fake_assignment_for_point,
     )
 
-    assignments = gps_assignment_projection.assign_folder_files_from_sidecar(
+    assignments = gps_assignment_sets._assign_folder_files_from_sidecar(
         [Path("a.jpg"), Path("b.jpg"), Path("c.jpg")],
         [
             (-122.0, 38.0),
@@ -92,3 +101,58 @@ def test_assign_folder_files_from_sidecar_aligns_points_to_files(monkeypatch) ->
         "block-2",
         "block-3",
     ]
+
+
+@pytest.mark.parametrize("force_metadata", [False, True])
+def test_set_assignment_overlays_only_more_specific_metadata(
+    monkeypatch, force_metadata
+) -> None:
+    """Keep sidecar assignments unless sampled metadata supplies a block or GPS points."""
+    files = [Path("media") / name for name in ("a.jpg", "b.jpg", "c.jpg")]
+    sampled = []
+    events = []
+    progress = SimpleNamespace(current_file=None, write=lambda **event: events.append(event))
+    monkeypatch.setattr(
+        gps_assignment_sets,
+        "parse_folder_sidecar_points",
+        lambda path: [(-122.0, 38.0)] * 3,
+    )
+    monkeypatch.setattr(
+        gps_assignment_sets,
+        "assignment_for_point",
+        lambda filename, *args, **kwargs: _assignment(filename, "H2"),
+    )
+
+    def read_metadata(path, **kwargs):
+        """Return unknown metadata, retaining whether the read found GPS evidence."""
+        sampled.append(path)
+        return replace(
+            _assignment(path.name, "UNKNOWN"), point_count=1 if path == files[-1] else 0
+        )
+
+    monkeypatch.setattr(gps_assignment_sets, "assign_media_file_to_block", read_metadata)
+    settings = gps_assignment_sets.GpsAssignmentSettings(
+        s3ctx=None,
+        block_polygons={},
+        use_exiftool=True,
+        exiftool_cmd="exiftool",
+        sample_every=1,
+        max_points=10,
+        block_bounds=None,
+        folder_density=2,
+        force_sidecar_and_metadata=force_metadata,
+    )
+    assignments = gps_assignment_sets.assign_media_set(
+        MediaSet(source="M3M", mode="folder-set", set_path=Path("media"), media_files=files),
+        media_files=files,
+        settings=settings,
+        progress=progress,
+    )
+    assert [assignment.dominant_block for assignment in assignments] == (
+        ["H2", "H2", "UNKNOWN"] if force_metadata else ["H2"] * 3
+    )
+    assert sampled == ([files[0], files[-1]] if force_metadata else [])
+    assert [event["phase"] for event in events] == (
+        ["analyzing_file"] * 2 if force_metadata else []
+    )
+    assert progress.current_file == ("c.jpg" if force_metadata else None)

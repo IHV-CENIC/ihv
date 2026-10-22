@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete set-level GPS assignment in one module. Consolidate sidecar loading, alignment,
+  sampled projection, and assignment ordering. Remove the intermediate projection module.
+  Preserve sampling, metadata overlay, nearest-sample ties, independent mutable values, local
+  and S3 reads, and progress updates.
+
 - Own complete sorter set reuse in one module. Consolidate previous-report indexes, inventory
   fingerprints, comparison, and refresh policy. Remove four internal stage modules. Preserve
   prior report support, sidecar and proxy coverage, ETag rules, failed-record rejection, copied

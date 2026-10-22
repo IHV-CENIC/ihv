@@ -21,6 +21,12 @@ construction, and shared limits. Local and S3 traversal supply source inventorie
 `scan_discovery_media.py` owns supported suffixes and media collection. I360 capture keys and
 proxy naming stay with `scan_discovery_i360.py` for discovery and reuse.
 
+## Sorter GPS assignment
+
+`ingestion/sorter/gps_assignment_sets.py` owns set-level sidecar loading, alignment, metadata
+sampling, projection, and progress. Per-file GPS assignment stays in `gps_assignment.py`.
+Sampled metadata replaces sidecar values only when it adds a block or GPS evidence.
+
 ## Sorter set reuse
 
 `ingestion/sorter/set_reuse.py` owns previous-report indexes, inventory path lookup,
