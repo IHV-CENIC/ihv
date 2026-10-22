@@ -40,52 +40,6 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       the
       [diagnostic record](tmp/tasks/dev/abstract-refactors-2026-10-21/slice-01/evidence/writer-timeout.md).
 
-- [x] Review remaining simplify candidates after the test-owner sweep. Retain standalone
-      readback and YOLO payloads, the cache lifecycle, the notebook hash payload, the pinned
-      vendor decoder, and supported adapters. Revisit these with a needed owner or payload
-      change and isolated proof. See the
-      [candidate decisions](tmp/tasks/dev/simplify-docs-2026-10-21/evidence/exhaustion-audit.md).
-
-- [x] Split CronJob monitoring tests by static inventory and executable rule replay. Preserve
-      full rule loading, routing, coverage, suspension, failure, and recovery assertions. See
-      the [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
-
-- [x] Separate pre-upload reconcile CLI tests from installed nightly payload tests. Preserve
-      required reports, offline dependency integrity, private state, and durable claim release.
-      See the [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
-
-- [x] Separate static GeoJSON exporter tests from public map catalog tests. Preserve serialized
-      output, public assets, pagination, labels, and executable frontend assertions. See the
-      [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
-
-- [x] Split Dagster Kubernetes tests by immutable image and Pod contract. Preserve isolated
-      discovery, dependency pins, worker storage, approval access, and placement safeguards.
-      See the [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
-
-  Retain direct asset reads and overlapping payload assertions after Standards review. They pin
-  distinct dependency and package contracts. Revisit shared loading if setup grows.
-
-- [x] Split direct ODM metadata tests by processor admission, source inventory, and spectral
-      family. Preserve source hashes, orientation holds, RTK evidence, and legacy Job
-      rejection. See the [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
-
-- [x] Split JupyterHub profile tests by configuration, notebook workflow, and image contract.
-      Preserve pinned images, read-only storage, placement, and executable notebook assertions.
-      See the [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
-
-  Retain explicit notebook reads after Standards review. File paths and cell selection vary.
-  Revisit a shared loader if repeated schema handling adds behavior beyond one read.
-
-- [x] Split CVAT cloud-copy tests by transport and publication contract. Preserve exact
-      versions, private receipts, uncertain-write bounds, and every anonymous-access fixture.
-      Keep local fakes explicit and runtime bytes unchanged. See the
-      [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
-
-- [x] Split readback regression tests by guarded behavior. Keep stream, checkpoint, worker, and
-      transport assertions intact. Share only common fakes. Preserve standalone delivery and
-      all recovery safeguards. See the
-      [local record](tmp/tasks/dev/simplify-docs-2026-10-21/README.md).
-
 - [/] Qualify paired runtime and delivery-archive updates for the fourteen CronJob consumers
   with missing archive settings. Compare the Prometheus bridge runtime separately. Audit the
   installed external cluster monitor and local archive watchdog. Preserve notification
@@ -93,15 +47,6 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   controls with SMTP acceptance and archive readback. Do not count the sorter's wrapper-only
   init as a sender-runtime update. Qualify pinned diagnostic images before reuse. See the
   [consumer audit](tmp/tasks/k8s/failure-alert-consumer-audit-2026-10-18/README.md).
-
-  - [x] Prepare paired manifests and the watchdog deployer configuration. Audit both Studio
-        installations and compare the Prometheus owner. Retain the baseline and guarded
-        server-dry-run patches in the
-        [qualification record](tmp/tasks/k8s/failure-alert-consumer-qualification-2026-10-20/README.md).
-  - [ ] Apply the reviewed patches after production-change approval. Preserve active Jobs,
-        schedules, notification switches, annotations and outboxes. Update only the watchdog
-        archive settings on Studio. Verify the next scheduled observations. Qualify external
-        SMTP acceptance and production archive readback through isolated controls.
 
 - [ ] Qualify direct-ODM recovery activation after the historical catalog reconciliation.
       Preserve the original 45-candidate approval and 142-file snapshot. Resolve the
@@ -128,13 +73,5 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       [qualification record](tmp/tasks/k8s/failure-alert-consumer-qualification-2026-10-20/README.md#local-control-limits).
 
 ### Cleanup and Recovery
-
-- [x] Close legacy recovery with accepted verification exceptions. Close Map and Pacific
-      investigations per the October 20 user request. Full parity, 13 original file contents,
-      and original Map shutdown/history remain unverified. Preserve originals, evidence,
-      fences, quarantine, current West services, and the separate scratch Job holds. Stop
-      automatic audits, retries, and host-return follow-ups. The
-      [retention decision](storage/recovery/legacy-retention.md) permits no deletion, claim
-      reuse, promotion, or old-writer restart.
 
 ### Deferred Tasks
