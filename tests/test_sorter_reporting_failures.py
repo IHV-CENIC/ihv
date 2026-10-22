@@ -5,9 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ingestion.sorter import (
-    orchestration_set_fresh,
     orchestration_set_processing,
-    orchestration_set_results,
     orchestration_support,
     reporting_io,
     set_report_failures,
@@ -19,19 +17,14 @@ from sorter_reporting_support import build_media_set
 
 
 def test_orchestration_modules_keep_sibling_owners_private() -> None:
-    """Keep orchestration entrypoints separate from sibling module attributes."""
+    """Expose one typed request and one complete set-processing operation."""
+    import importlib.util
 
-    assert "orchestration_set_fresh" not in orchestration_set_processing.__dict__
-    assert "orchestration_set_results" not in orchestration_set_processing.__dict__
+    assert importlib.util.find_spec("ingestion.sorter.orchestration_set_fresh") is None
+    assert importlib.util.find_spec("ingestion.sorter.orchestration_set_results") is None
     assert set(orchestration_set_processing.__all__) == {
         "SorterSetProcessingRequest",
-        "build_set_processing_request",
         "process_discovered_sets",
-    }
-    assert "orchestration_set_results" not in orchestration_set_fresh.__dict__
-    assert set(orchestration_set_fresh.__all__) == {
-        "media_files_for_analysis",
-        "process_media_set_for_report",
     }
 
 
@@ -43,13 +36,7 @@ def test_report_emission_modules_expose_only_owned_operations() -> None:
         "build_failed_set_report_record",
         "media_set_relative_path",
     ):
-        assert name not in orchestration_set_results.__dict__
-    assert set(orchestration_set_results.__all__) == {
-        "append_completed_set_report",
-        "append_failed_set_report",
-        "append_reused_set_report",
-        "mark_set_processed",
-    }
+        assert name not in orchestration_set_processing.__dict__
     assert "build_set_report_lines" not in reporting_io.__dict__
     assert "write_json_report" not in reporting_io.__dict__
     assert set(reporting_io.__all__) == {
@@ -130,7 +117,7 @@ def test_append_completed_set_report_appends_and_updates_progress(
     json_report_path = tmp_path / "report.json"
     appended_records: list[dict[str, object]] = []
     monkeypatch.setattr(
-        orchestration_set_results,
+        orchestration_set_processing,
         "_append_report_set",
         lambda report_path, set_record: appended_records.append(set_record),
     )
@@ -145,7 +132,7 @@ def test_append_completed_set_report_appends_and_updates_progress(
     )
     set_record = {"set": "I360/set-1", "status": "complete"}
 
-    result = orchestration_set_results.append_completed_set_report(
+    result = orchestration_set_processing._append_completed_set_report(
         set_record,
         report_text_path=report_path,
         progress=progress,
@@ -167,13 +154,13 @@ def test_media_files_for_analysis_honors_zero_as_all_files(tmp_path: Path) -> No
     )
 
     assert (
-        orchestration_set_fresh.media_files_for_analysis(
+        orchestration_set_processing._media_files_for_analysis(
             media_set,
             max_files_per_set=0,
         )
         == media_set.media_files
     )
-    assert orchestration_set_fresh.media_files_for_analysis(
+    assert orchestration_set_processing._media_files_for_analysis(
         media_set,
         max_files_per_set=1,
     ) == [tmp_path / "a.insv"]
@@ -225,12 +212,12 @@ def test_process_discovered_sets_continues_after_one_failure(
         return {"set": media_set.set_path.name, "status": "complete"}
 
     monkeypatch.setattr(
-        orchestration_set_fresh,
-        "process_media_set_for_report",
+        orchestration_set_processing,
+        "_process_media_set_for_report",
         fake_process_media_set_for_report,
     )
     monkeypatch.setattr(
-        orchestration_set_results,
+        orchestration_set_processing,
         "_append_report_set",
         lambda report_path, set_record: appended_records.append(set_record),
     )
@@ -340,12 +327,12 @@ def test_process_discovered_sets_reuses_unchanged_previous_record(
         return {"set": media_set.set_path.relative_to(unsorted_root).as_posix()}
 
     monkeypatch.setattr(
-        orchestration_set_fresh,
-        "process_media_set_for_report",
+        orchestration_set_processing,
+        "_process_media_set_for_report",
         fake_process_media_set_for_report,
     )
     monkeypatch.setattr(
-        orchestration_set_results,
+        orchestration_set_processing,
         "_append_report_set",
         lambda report_path, set_record: appended_records.append(set_record),
     )

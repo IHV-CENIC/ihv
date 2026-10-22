@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own fresh, reused, and failed sorter sets in one execution module. Consolidate per-set
+      assignment, report append, and progress handling. Preserve ordering, failures, reuse, CLI
+      settings, and shared state identities. See the
+      [local record](tmp/tasks/dev/abstract-refactors-2026-10-21/README.md).
+
 - [x] Render archive-backed native image build manifests through one shared owner. Consolidate
       repeated archive, credential, and publisher settings across five builders. Preserve each
       builder's context staging, upload, wait, digest verification, and exports. See the

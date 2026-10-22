@@ -2,6 +2,10 @@
 
 ## 2026-10-21
 
+- Own fresh, reused, and failed sorter sets in one execution module. Consolidate per-set
+  assignment, report append, and progress handling. Preserve ordering, failures, reuse, CLI
+  settings, and shared state identities.
+
 - Render archive-backed build manifests through the shared native image owner. Five builders
   retain context staging, upload, wait, digest verification, and exports. Preserve complete
   manifest bytes, environment overrides, credentials, resources, and publisher behavior.

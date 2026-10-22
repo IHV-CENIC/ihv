@@ -27,7 +27,7 @@ from ingestion.sorter.orchestration_support import load_block_context
 from ingestion.sorter.orchestration_gps_settings import build_gps_assignment_settings
 from ingestion.sorter.orchestration_run_setup import resolve_sorter_run_setup
 from ingestion.sorter.orchestration_set_processing import (
-    build_set_processing_request,
+    SorterSetProcessingRequest,
     process_discovered_sets,
 )
 from ingestion.sorter.sorter_cli import parse_args
@@ -80,18 +80,21 @@ def main() -> int:
             discovered_count=progress.total_sets,
         )
 
+        gps_settings = build_gps_assignment_settings(
+            args,
+            s3ctx=s3ctx,
+            block_polygons=block_polygons,
+            block_bounds=block_bounds,
+        )
+
         set_reports = process_discovered_sets(
             discovered_sets,
-            request=build_set_processing_request(
-                args,
+            request=SorterSetProcessingRequest(
                 unsorted_root=unsorted_root,
-                output_paths=output_paths,
-                gps_settings=build_gps_assignment_settings(
-                    args,
-                    s3ctx=s3ctx,
-                    block_polygons=block_polygons,
-                    block_bounds=block_bounds,
-                ),
+                report_text_path=output_paths.report_text_path,
+                default_date=args.date,
+                max_files_per_set=args.max_files_per_set,
+                gps_settings=gps_settings,
                 inventory=inventory,
                 media_metadata=media_metadata,
                 block_order=block_order,

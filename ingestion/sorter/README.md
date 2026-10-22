@@ -289,11 +289,11 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
 
 - `orchestration_discovery.py`, `orchestration_run_setup.py`, `orchestration_gps_settings.py`,
   `orchestration_inventory.py`, `orchestration_initial_outputs.py`,
-  `orchestration_final_outputs.py`, `orchestration_set_processing.py`,
-  `orchestration_set_fresh.py`, and `orchestration_set_results.py`: discovery helpers, run
-  setup, and path validation. They also own ExifTool/GPS settings, inventory prep, and
-  initial/final output emission. They own per-set processing flow, result appends, and progress
-  tracking
+  `orchestration_final_outputs.py`: discovery helpers, run setup, path validation, ExifTool/GPS
+  settings, inventory preparation, and initial/final output emission
+
+- `orchestration_set_processing.py`: complete fresh, reused, and failed set execution, report
+  appends, and progress updates. The CLI supplies its typed request directly
 
 - `scan_discovery_local.py`, `scan_discovery_s3.py`, `scan_discovery_policy.py`,
   `scan_discovery_media.py`, `scan_discovery_i360.py`, `scan_discovery_sources.py`,
