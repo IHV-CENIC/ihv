@@ -1,12 +1,13 @@
-"""Build spatial-assignment decision payloads for map-ingestion reports.
+"""Bind shared spatial evidence to point and footprint decision payloads.
 
-The immutable decision contract and stable optional-field serialization belong to
-``spatial_assignment_contract``.
+Policies select identities, reasons, and confidence. This owner keeps source,
+counts, outliers, and footprint evidence together through stable serialization.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 from ingestion.spatial_assignment_contract import (
     BlockAssignment as _BlockAssignment,
@@ -16,180 +17,167 @@ from ingestion.spatial_assignment_outliers import TAKEOFF_LANDING_OUTLIER_RATIO
 from ingestion.sorter.block_hit_summaries import ordered_block_count_payload
 
 
-def build_review_assignment(
-    *,
-    assignment_method: str,
-    point_count: int,
-    unmatched_point_count: int,
-    boundary_source: str | None,
-    reason: str,
-    block_counts: Mapping[str, int] | None = None,
-    route_boundary_counts: Mapping[str, int] | None = None,
-    ignored_block_counts: Mapping[str, int] | None = None,
-    ignored_route_boundary_counts: Mapping[str, int] | None = None,
-    suggested_block_id: str | None = None,
-    suggested_route_boundary_id: str | None = None,
-    nearest_block: tuple[str, float] | None = None,
-    best_fit: Mapping[str, object] | None = None,
-    boundary_fit: Mapping[str, object] | None = None,
-) -> dict[str, object]:
-    """Build a common needs-review payload for GPS assignment branches.
+@dataclass(frozen=True, kw_only=True)
+class SpatialAssignmentEvidence:
+    """Bind one capture's shared evidence without copying or changing its mappings.
 
-    Args:
-        assignment_method: Stable method label for the review branch.
-        point_count: Number of valid GPS points considered.
-        unmatched_point_count: Number of valid points outside every boundary.
-        boundary_source: Optional typed boundary source identifier.
-        reason: Operator-facing reason explaining why auto-routing is blocked.
-        block_counts: Optional physical-block hit counts from polygon matching.
-        route_boundary_counts: Optional UgCS route-envelope hit counts.
-        ignored_block_counts: Optional outlier block hit counts excluded from
-            the assignment calculation.
-        ignored_route_boundary_counts: Optional excluded route hit counts.
-        suggested_block_id: Optional block to show as an operator hint.
-        suggested_route_boundary_id: Optional route envelope to show as review evidence.
-        nearest_block: Optional nearest block and distance for outside-polygon GPS.
-        best_fit: Optional report-only best-fit evidence for the assignment.
-        boundary_fit: Optional GPS-footprint containment evidence.
-
-    Returns:
-        JSON-compatible assignment payload for review queues and reports.
+    Attributes:
+        point_count: Number of valid GPS points.
+        unmatched_point_count: Points outside all applicable polygons.
+        boundary_source: Optional boundary source recorded in reports.
+        block_counts: Physical-block hits retained after outlier filtering.
+        route_boundary_counts: Separately typed UgCS route-envelope hits.
+        ignored_block_counts: Physical-block hits excluded as endpoint outliers.
+        boundary_fit: Optional precomputed footprint containment evidence.
     """
-    nearest_block_id = nearest_block[0] if nearest_block is not None else None
-    nearest_block_distance = nearest_block[1] if nearest_block is not None else None
-    review_suggestion = suggested_block_id or nearest_block_id
-    return _block_assignment_payload(
-        _BlockAssignment(
-            block_id=None,
-            route_boundary_id=None,
-            assignment_confidence="needs_review",
-            assignment_method=assignment_method,
-            point_count=point_count,
-            block_counts=ordered_block_count_payload(block_counts or {}),
-            route_boundary_counts=ordered_block_count_payload(route_boundary_counts or {}),
-            unmatched_point_count=unmatched_point_count,
-            ignored_block_counts=ordered_block_count_payload(ignored_block_counts or {}),
-            ignored_route_boundary_counts=ordered_block_count_payload(
-                ignored_route_boundary_counts or {}
-            ),
-            ignored_block_outlier_threshold_ratio=TAKEOFF_LANDING_OUTLIER_RATIO,
-            suggested_block_id=review_suggestion,
-            suggested_route_boundary_id=suggested_route_boundary_id,
-            nearest_block=nearest_block_id,
-            nearest_block_distance_m=nearest_block_distance,
-            best_fit=best_fit,
-            boundary_fit=boundary_fit,
-            boundary_source=boundary_source,
-            reasons=(reason,),
+
+    point_count: int
+    unmatched_point_count: int
+    boundary_source: str | None
+    block_counts: Mapping[str, int] = field(default_factory=dict)
+    route_boundary_counts: Mapping[str, int] = field(default_factory=dict)
+    ignored_block_counts: Mapping[str, int] = field(default_factory=dict)
+    boundary_fit: Mapping[str, object] | None = None
+
+    def review(
+        self,
+        *,
+        assignment_method: str,
+        reason: str,
+        suggested_block_id: str | None = None,
+        suggested_route_boundary_id: str | None = None,
+        nearest_block: tuple[str, float] | None = None,
+        best_fit: Mapping[str, object] | None = None,
+    ) -> dict[str, object]:
+        """Build review output from this evidence and the selected policy reason.
+
+        Args:
+            assignment_method: Stable label for the decision branch.
+            reason: Reason that prevents automatic routing.
+            suggested_block_id: Optional physical-block hint.
+            suggested_route_boundary_id: Optional route-envelope hint.
+            nearest_block: Optional nearest physical block and distance in metres.
+            best_fit: Optional branch-specific best-fit evidence.
+
+        Returns:
+            The stable review payload, including bound evidence and optional hints.
+        """
+        nearest_block_id = nearest_block[0] if nearest_block is not None else None
+        nearest_block_distance = nearest_block[1] if nearest_block is not None else None
+        review_suggestion = suggested_block_id or nearest_block_id
+        return _block_assignment_payload(
+            _BlockAssignment(
+                block_id=None,
+                route_boundary_id=None,
+                assignment_confidence="needs_review",
+                assignment_method=assignment_method,
+                point_count=self.point_count,
+                block_counts=ordered_block_count_payload(self.block_counts or {}),
+                route_boundary_counts=ordered_block_count_payload(
+                    self.route_boundary_counts or {}
+                ),
+                unmatched_point_count=self.unmatched_point_count,
+                ignored_block_counts=ordered_block_count_payload(
+                    self.ignored_block_counts or {}
+                ),
+                ignored_block_outlier_threshold_ratio=TAKEOFF_LANDING_OUTLIER_RATIO,
+                suggested_block_id=review_suggestion,
+                suggested_route_boundary_id=suggested_route_boundary_id,
+                nearest_block=nearest_block_id,
+                nearest_block_distance_m=nearest_block_distance,
+                best_fit=best_fit,
+                boundary_fit=self.boundary_fit,
+                boundary_source=self.boundary_source,
+                reasons=(reason,),
+            )
         )
-    )
 
+    def block(
+        self,
+        *,
+        block_id: str,
+        best_fit: Mapping[str, object] | None,
+        assignment_method: str = "gps_polygon_intersection",
+        assignment_confidence: str | None = None,
+        block_counts: Mapping[str, int] | None = None,
+    ) -> dict[str, object]:
+        """Build a positive block output from this evidence and the winning identity.
 
-def build_block_assignment(
-    *,
-    block_id: str,
-    point_count: int,
-    block_counts: Mapping[str, int],
-    route_boundary_counts: Mapping[str, int],
-    unmatched_point_count: int,
-    boundary_source: str | None,
-    best_fit: Mapping[str, object] | None,
-    ignored_block_counts: Mapping[str, int] | None,
-    ignored_route_boundary_counts: Mapping[str, int] | None = None,
-    boundary_fit: Mapping[str, object] | None = None,
-    assignment_method: str = "gps_polygon_intersection",
-    assignment_confidence: str | None = None,
-) -> dict[str, object]:
-    """Build a high- or medium-confidence assignment payload.
+        Args:
+            block_id: Winning physical vineyard block.
+            best_fit: Optional branch-specific best-fit evidence.
+            assignment_method: Stable label for the positive decision.
+            assignment_confidence: Optional override of unmatched-point confidence.
+            block_counts: Optional winning-only counts used by point policy.
 
-    Args:
-        block_id: Winning physical vineyard-block identifier.
-        point_count: Number of valid GPS points considered.
-        block_counts: Ordered physical-block hit counts retained for the assignment.
-        route_boundary_counts: Ordered UgCS route hit counts retained as evidence.
-        unmatched_point_count: Number of valid points outside every boundary.
-        boundary_source: Optional typed boundary source identifier.
-        best_fit: Optional report-only best-fit evidence.
-        ignored_block_counts: Optional outlier block counts excluded from routing.
-        ignored_route_boundary_counts: Optional route counts excluded from evidence.
-        boundary_fit: Optional GPS-footprint containment evidence.
-        assignment_method: Stable policy label for this positive assignment.
-        assignment_confidence: Optional confidence override for a positive
-            boundary-containment match.
-
-    Returns:
-        JSON-compatible assignment payload for sorting and review consumers.
-    """
-    return _block_assignment_payload(
-        _BlockAssignment(
-            block_id=block_id,
-            route_boundary_id=None,
-            suggested_block_id=block_id,
-            assignment_confidence=(
-                assignment_confidence or ("high" if unmatched_point_count == 0 else "medium")
-            ),
-            assignment_method=assignment_method,
-            point_count=point_count,
-            block_counts=ordered_block_count_payload(block_counts),
-            route_boundary_counts=ordered_block_count_payload(route_boundary_counts),
-            unmatched_point_count=unmatched_point_count,
-            ignored_block_counts=ordered_block_count_payload(ignored_block_counts or {}),
-            ignored_route_boundary_counts=ordered_block_count_payload(
-                ignored_route_boundary_counts or {}
-            ),
-            ignored_block_outlier_threshold_ratio=TAKEOFF_LANDING_OUTLIER_RATIO,
-            best_fit=best_fit,
-            boundary_fit=boundary_fit,
-            boundary_source=boundary_source,
+        Returns:
+            The stable positive payload with this evidence and the winning block.
+        """
+        return _block_assignment_payload(
+            _BlockAssignment(
+                block_id=block_id,
+                route_boundary_id=None,
+                suggested_block_id=block_id,
+                assignment_confidence=assignment_confidence
+                or ("high" if self.unmatched_point_count == 0 else "medium"),
+                assignment_method=assignment_method,
+                point_count=self.point_count,
+                block_counts=ordered_block_count_payload(
+                    self.block_counts if block_counts is None else block_counts
+                ),
+                route_boundary_counts=ordered_block_count_payload(self.route_boundary_counts),
+                unmatched_point_count=self.unmatched_point_count,
+                ignored_block_counts=ordered_block_count_payload(
+                    self.ignored_block_counts or {}
+                ),
+                ignored_block_outlier_threshold_ratio=TAKEOFF_LANDING_OUTLIER_RATIO,
+                best_fit=best_fit,
+                boundary_fit=self.boundary_fit,
+                boundary_source=self.boundary_source,
+            )
         )
-    )
 
+    def route(
+        self,
+        *,
+        route_boundary_id: str,
+        best_fit: Mapping[str, object] | None,
+        assignment_method: str,
+    ) -> dict[str, object]:
+        """Build review output for a route envelope that spans physical blocks.
 
-def build_route_boundary_assignment(
-    *,
-    route_boundary_id: str,
-    point_count: int,
-    block_counts: Mapping[str, int],
-    route_boundary_counts: Mapping[str, int],
-    unmatched_point_count: int,
-    boundary_source: str | None,
-    best_fit: Mapping[str, object] | None,
-    ignored_block_counts: Mapping[str, int] | None,
-    ignored_route_boundary_counts: Mapping[str, int] | None = None,
-    boundary_fit: Mapping[str, object] | None = None,
-    assignment_method: str,
-) -> dict[str, object]:
-    """Build review-only evidence for a UgCS envelope spanning multiple blocks."""
+        Args:
+            route_boundary_id: Selected UgCS route envelope.
+            best_fit: Optional branch-specific best-fit evidence.
+            assignment_method: Stable label for the route decision.
 
-    return _block_assignment_payload(
-        _BlockAssignment(
-            block_id=None,
-            route_boundary_id=route_boundary_id,
-            assignment_confidence="needs_review",
-            assignment_method=assignment_method,
-            point_count=point_count,
-            block_counts=ordered_block_count_payload(block_counts),
-            route_boundary_counts=ordered_block_count_payload(route_boundary_counts),
-            unmatched_point_count=unmatched_point_count,
-            ignored_block_counts=ordered_block_count_payload(ignored_block_counts or {}),
-            ignored_route_boundary_counts=ordered_block_count_payload(
-                ignored_route_boundary_counts or {}
-            ),
-            ignored_block_outlier_threshold_ratio=TAKEOFF_LANDING_OUTLIER_RATIO,
-            suggested_block_id=None,
-            suggested_route_boundary_id=route_boundary_id,
-            best_fit=best_fit,
-            boundary_fit=boundary_fit,
-            boundary_source=boundary_source,
-            reasons=(
-                f"UgCS route boundary {route_boundary_id} spans multiple vineyard blocks",
-            ),
+        Returns:
+            The stable route-review payload with bound evidence.
+        """
+        return _block_assignment_payload(
+            _BlockAssignment(
+                block_id=None,
+                route_boundary_id=route_boundary_id,
+                assignment_confidence="needs_review",
+                assignment_method=assignment_method,
+                point_count=self.point_count,
+                block_counts=ordered_block_count_payload(self.block_counts),
+                route_boundary_counts=ordered_block_count_payload(self.route_boundary_counts),
+                unmatched_point_count=self.unmatched_point_count,
+                ignored_block_counts=ordered_block_count_payload(
+                    self.ignored_block_counts or {}
+                ),
+                ignored_block_outlier_threshold_ratio=TAKEOFF_LANDING_OUTLIER_RATIO,
+                suggested_block_id=None,
+                suggested_route_boundary_id=route_boundary_id,
+                best_fit=best_fit,
+                boundary_fit=self.boundary_fit,
+                boundary_source=self.boundary_source,
+                reasons=(
+                    f"UgCS route boundary {route_boundary_id} spans multiple vineyard blocks",
+                ),
+            )
         )
-    )
 
 
-__all__ = [
-    "build_block_assignment",
-    "build_review_assignment",
-    "build_route_boundary_assignment",
-]
+__all__ = ["SpatialAssignmentEvidence"]

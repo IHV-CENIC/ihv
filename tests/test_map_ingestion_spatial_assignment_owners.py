@@ -69,11 +69,7 @@ def test_spatial_assignment_contract_owns_serialization_without_legacy_exports()
         "BlockAssignment",
         "block_assignment_payload",
     ]
-    assert spatial_assignment_payload.__all__ == [
-        "build_block_assignment",
-        "build_review_assignment",
-        "build_route_boundary_assignment",
-    ]
+    assert spatial_assignment_payload.__all__ == ["SpatialAssignmentEvidence"]
     assert "BlockAssignment" not in spatial_assignment_payload.__dict__
     assert not hasattr(assignment, "to_dict")
     assert payload["route_boundary_counts"] == {"Route 1": 2}

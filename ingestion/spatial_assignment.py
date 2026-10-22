@@ -11,19 +11,16 @@ payload builders stay private to this orchestration owner.
 from __future__ import annotations
 
 from collections.abc import Mapping as _Mapping, Sequence as _Sequence
-
 from ingestion.spatial_assignment_outliers import (
     split_takeoff_landing_outlier_counts as _split_takeoff_landing_outlier_counts,
 )
 from ingestion.spatial_assignment_payload import (
-    build_review_assignment as _build_review_assignment,
+    SpatialAssignmentEvidence as _SpatialAssignmentEvidence,
 )
 from ingestion.spatial_boundary_fit import (
     build_boundary_fit_analysis as _build_boundary_fit_analysis,
 )
-from ingestion.spatial_capture_context import (
-    SpatialCaptureContext as _SpatialCaptureContext,
-)
+from ingestion.spatial_capture_context import SpatialCaptureContext as _SpatialCaptureContext
 from ingestion.spatial_kml import Coordinate as _Coordinate
 from ingestion.spatial_kml import SpatialBoundaryPolygons as _SpatialBoundaryPolygons
 from ingestion.spatial_footprint_assignment import (
@@ -60,7 +57,6 @@ def candidate_block_id_for_assignment(
         The assignment ``block_id`` when confidence allows automated routing, or
         ``None`` when the set still needs review.
     """
-
     if not spatial_assignment:
         return None
     if (
@@ -99,48 +95,42 @@ def assign_points_to_block(
         JSON-compatible assignment payload consumed by sorting candidates,
         review queues, and spatial classification reports.
     """
-
     valid_points = _valid_lon_lat_points(points)
     if not valid_points:
-        return _build_review_assignment(
+        return _SpatialAssignmentEvidence(
+            point_count=0, unmatched_point_count=0, boundary_source=boundary_source
+        ).review(
             assignment_method="no_gps_points",
-            point_count=0,
-            unmatched_point_count=0,
-            boundary_source=boundary_source,
             reason="no GPS points available for block assignment",
         )
-    if not boundaries.vineyard_blocks and not boundaries.ugcs_route_boundaries:
-        return _build_review_assignment(
-            assignment_method="missing_block_boundaries",
+    if not boundaries.vineyard_blocks and (not boundaries.ugcs_route_boundaries):
+        return _SpatialAssignmentEvidence(
             point_count=len(valid_points),
             unmatched_point_count=len(valid_points),
             boundary_source=boundary_source,
+        ).review(
+            assignment_method="missing_block_boundaries",
             reason="block boundaries were not loaded",
         )
-
     context = capture_context or _SpatialCaptureContext()
-    use_footprint_assignment = (
-        capture_context is not None and not context.requires_single_block()
+    use_footprint_assignment = capture_context is not None and (
+        not context.requires_single_block()
     )
     assignment_boundaries = context.applicable_boundaries(boundaries)
-    if (
-        not assignment_boundaries.vineyard_blocks
-        and not assignment_boundaries.ugcs_route_boundaries
+    if not assignment_boundaries.vineyard_blocks and (
+        not assignment_boundaries.ugcs_route_boundaries
     ):
-        return _build_review_assignment(
-            assignment_method="missing_applicable_block_boundaries",
+        return _SpatialAssignmentEvidence(
             point_count=len(valid_points),
             unmatched_point_count=len(valid_points),
             boundary_source=boundary_source,
+        ).review(
+            assignment_method="missing_applicable_block_boundaries",
             reason="no applicable block boundaries were loaded for this capture type",
         )
-
     block_bounds = _build_block_bounds(assignment_boundaries.vineyard_blocks)
     block_hits = _count_point_block_hits(
-        valid_points,
-        assignment_boundaries.vineyard_blocks,
-        block_bounds,
-        unmatched_label=None,
+        valid_points, assignment_boundaries.vineyard_blocks, block_bounds, unmatched_label=None
     )
     route_bounds = _build_block_bounds(assignment_boundaries.ugcs_route_boundaries)
     route_hits = _count_point_block_hits(
@@ -152,65 +142,55 @@ def assign_points_to_block(
     block_counts = block_hits.block_counts
     route_boundary_counts = route_hits.block_counts
     unmatched_count = sum(
-        not _blocks_for_point(
-            point[0],
-            point[1],
-            assignment_boundaries.vineyard_blocks,
-            block_bounds=block_bounds,
+        (
+            not _blocks_for_point(
+                point[0],
+                point[1],
+                assignment_boundaries.vineyard_blocks,
+                block_bounds=block_bounds,
+            )
+            and (
+                not _blocks_for_point(
+                    point[0],
+                    point[1],
+                    assignment_boundaries.ugcs_route_boundaries,
+                    block_bounds=route_bounds,
+                )
+            )
+            for point in valid_points
         )
-        and not _blocks_for_point(
-            point[0],
-            point[1],
-            assignment_boundaries.ugcs_route_boundaries,
-            block_bounds=route_bounds,
-        )
-        for point in valid_points
     )
     boundary_fit = _build_boundary_fit_analysis(valid_points, assignment_boundaries)
-
     assignment_counts, ignored_block_counts = (
         _split_takeoff_landing_outlier_counts(block_counts, len(valid_points))
         if block_counts
         else ({}, {})
     )
+    evidence = _SpatialAssignmentEvidence(
+        block_counts=assignment_counts,
+        route_boundary_counts=route_boundary_counts,
+        ignored_block_counts=ignored_block_counts,
+        point_count=len(valid_points),
+        unmatched_point_count=unmatched_count,
+        boundary_source=boundary_source,
+        boundary_fit=boundary_fit,
+    )
     if use_footprint_assignment:
-        footprint_assignment = _build_footprint_assignment(
-            assignment_counts,
-            route_boundary_counts,
-            ignored_block_counts,
-            point_count=len(valid_points),
-            unmatched_point_count=unmatched_count,
-            boundary_source=boundary_source,
-            boundary_fit=boundary_fit,
-        )
+        footprint_assignment = _build_footprint_assignment(evidence)
         if footprint_assignment is not None:
             return footprint_assignment
-
-    if not block_counts and not route_boundary_counts:
+    if not block_counts and (not route_boundary_counts):
         nearest = (
             _nearest_block_across_points(valid_points, assignment_boundaries.vineyard_blocks)
             if assignment_boundaries.vineyard_blocks
             else None
         )
-        return _build_review_assignment(
+        return evidence.review(
             assignment_method="nearest_block_review",
-            point_count=len(valid_points),
-            unmatched_point_count=unmatched_count,
-            boundary_source=boundary_source,
             reason="GPS points do not intersect any vineyard-block polygons",
             nearest_block=nearest,
-            boundary_fit=boundary_fit,
         )
-    return _build_point_assignment(
-        assignment_counts,
-        route_boundary_counts,
-        ignored_block_counts,
-        point_count=len(valid_points),
-        unmatched_point_count=unmatched_count,
-        boundary_source=boundary_source,
-        boundary_fit=boundary_fit,
-        capture_context=context,
-    )
+    return _build_point_assignment(evidence, capture_context=context)
 
 
 __all__ = ["assign_points_to_block", "candidate_block_id_for_assignment"]

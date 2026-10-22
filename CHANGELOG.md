@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Bind shared spatial assignment evidence across point policy, footprint policy, and payload
+  construction. Remove repeated argument bundles and unused route-outlier parameters. Preserve
+  decision order, confidence, optional evidence, and complete report output.
+
 - Retarget the sorted-cache negative type fixture to the bound cache configuration. Preserve
   all 57 forbidden writes and the minimal structural positive control.
 

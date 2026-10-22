@@ -21,6 +21,14 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Bind shared spatial assignment evidence across point policy, footprint policy, and
+      payload construction. Preserve decision order, optional fields, confidence, and complete
+      report output. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
+  Retain explicit decision constructors for this slice. Review their shared field projection
+  when the decision contract next changes. The current serialization remains unchanged.
+
 - [ ] Diagnose the intermittent job-watcher fixture deadline failure. The complete-outcome case
       in `test_wait_job_failure_logging.py` exceeded its three-second deadline in a full gate.
       The script and fixture have no changes. Capture the blocked step before changing the

@@ -7,6 +7,13 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Spatial assignment evidence
+
+`ingestion/spatial_assignment_payload.py` binds point counts, source, outliers, and footprint
+fit in `SpatialAssignmentEvidence`. Point and footprint policies receive that same evidence.
+They select identities and reasons through its block, route, and review methods. The existing
+assignment contract retains stable report serialization.
+
 ## Media set inspection
 
 Sorted and unsorted metadata reports configure shared set inspection through

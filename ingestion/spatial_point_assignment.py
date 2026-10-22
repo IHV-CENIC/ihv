@@ -7,64 +7,33 @@ block. Drone footprint-containment decisions live in
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from functools import partial
 
-from ingestion.spatial_assignment_payload import (
-    build_block_assignment,
-    build_review_assignment,
-)
-from ingestion.spatial_best_fit import (
-    best_fit_block_suggestion,
-    build_best_fit_analysis,
-)
+from ingestion.spatial_assignment_payload import SpatialAssignmentEvidence
+from ingestion.spatial_best_fit import best_fit_block_suggestion, build_best_fit_analysis
 from ingestion.spatial_capture_context import SpatialCaptureContext
 from ingestion.sorter.block_hit_summaries import ranked_block_counts
 
 
 def build_point_assignment(
-    block_counts: Mapping[str, int],
-    route_boundary_counts: Mapping[str, int],
-    ignored_block_counts: Mapping[str, int],
-    *,
-    point_count: int,
-    unmatched_point_count: int,
-    boundary_source: str | None,
-    boundary_fit: Mapping[str, object] | None,
-    capture_context: SpatialCaptureContext,
+    evidence: SpatialAssignmentEvidence, *, capture_context: SpatialCaptureContext
 ) -> dict[str, object]:
-    """Build an assignment from ranked point-in-polygon counts.
+    """Build point-vote output from one capture's shared evidence.
 
     Args:
-        block_counts: Non-empty point hit counts retained after outlier filtering.
-        route_boundary_counts: UgCS envelope hits retained as non-block evidence.
-        ignored_block_counts: Endpoint outlier counts excluded from assignment policy.
-        point_count: Total number of valid GPS points considered.
-        unmatched_point_count: Valid points outside every applicable boundary.
-        boundary_source: Optional typed boundary source identifier included in the payload.
-        boundary_fit: Precomputed footprint evidence retained for review reports.
-        capture_context: Capture-type policy used for strict single-block sources.
+        evidence: Counts, source, outliers, and footprint evidence for this capture.
+        capture_context: Capture policy used for strict single-block sources.
 
     Returns:
-        A positive assignment for one clear block or strict single-block majority, otherwise
-        a review assignment describing the ambiguous point evidence.
+        A positive output for a clear block or strict majority, otherwise review output.
     """
-
-    best_fit = build_best_fit_analysis(block_counts, route_boundary_counts, point_count)
-    review_assignment = partial(
-        build_review_assignment,
-        point_count=point_count,
-        unmatched_point_count=unmatched_point_count,
-        boundary_source=boundary_source,
-        block_counts=block_counts,
-        route_boundary_counts=route_boundary_counts,
-        ignored_block_counts=ignored_block_counts,
-        best_fit=best_fit,
-        boundary_fit=boundary_fit,
+    best_fit = build_best_fit_analysis(
+        evidence.block_counts, evidence.route_boundary_counts, evidence.point_count
     )
-    ranked = ranked_block_counts(block_counts)
+    review_assignment = partial(evidence.review, best_fit=best_fit)
+    ranked = ranked_block_counts(evidence.block_counts)
     if not ranked:
-        route_ranked = ranked_block_counts(route_boundary_counts)
+        route_ranked = ranked_block_counts(evidence.route_boundary_counts)
         top_route = route_ranked[0][0]
         return review_assignment(
             assignment_method="route_boundary_gps_intersection",
@@ -89,18 +58,11 @@ def build_point_assignment(
     if (
         len(ranked) > 1
         and capture_context.requires_single_block()
-        and top_count * 2 > point_count
+        and (top_count * 2 > evidence.point_count)
     ):
-        return build_block_assignment(
+        return evidence.block(
             block_id=top_block,
-            point_count=point_count,
-            block_counts=block_counts,
-            route_boundary_counts=route_boundary_counts,
-            unmatched_point_count=unmatched_point_count,
-            boundary_source=boundary_source,
             best_fit=best_fit,
-            ignored_block_counts=ignored_block_counts,
-            boundary_fit=boundary_fit,
             assignment_method=_single_block_majority_method(capture_context),
         )
     if len(ranked) > 1:
@@ -109,22 +71,13 @@ def build_point_assignment(
             reason="GPS points intersect multiple blocks",
             suggested_block_id=suggested_block,
         )
-    return build_block_assignment(
-        block_id=top_block,
-        point_count=point_count,
-        block_counts={top_block: top_count},
-        route_boundary_counts=route_boundary_counts,
-        unmatched_point_count=unmatched_point_count,
-        boundary_source=boundary_source,
-        best_fit=best_fit,
-        ignored_block_counts=ignored_block_counts,
-        boundary_fit=boundary_fit,
+    return evidence.block(
+        block_id=top_block, block_counts={top_block: top_count}, best_fit=best_fit
     )
 
 
 def _single_block_majority_method(context: SpatialCaptureContext) -> str:
     """Return the source-specific strict-majority assignment method label."""
-
     if str(context.asset_class or "") == "i360_row_video":
         return "i360_majority_gps_polygon_intersection"
     return "single_block_source_majority_gps_polygon_intersection"
