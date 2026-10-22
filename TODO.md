@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Render complete sorter text records through one cohesive owner. Consolidate failure,
+      provenance, routing, position, waypoint, and seam rendering. Preserve complete text bytes
+      and retain the shared range formatter. See the
+      [local record](tmp/tasks/dev/abstract-refactors-2026-10-21/README.md).
+
 - [x] Own complete successful sorter records in their existing assembly module. Consolidate
       assignment counts, warnings, waypoint handling, and positions. Preserve report fields,
       policy, and output while retaining shared record, chunk, and seam owners. See the
@@ -66,6 +71,12 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
       Remove the intermediate unsorted configuration from sorted report assembly. Preserve
       extraction defaults, cache evidence, typed boundaries, and report output. See the
       [local record](tmp/tasks/dev/abstract-refactors-2026-10-21/README.md).
+
+- [ ] Diagnose the intermittent job-watcher fixture deadline failure. The complete-outcome case
+      in `test_wait_job_failure_logging.py` exceeded its three-second deadline in a full gate.
+      The script and fixture have no changes. Capture the blocked step before changing the
+      deadline or watcher cleanup rules. See the
+      [diagnostic record](tmp/tasks/dev/abstract-refactors-2026-10-21/slice-09/evidence/wait-job-timeout.md).
 
 - [ ] Diagnose the intermittent Mypy deadline failure in the negative typing fixture. The
       unchanged InfluxDB API case exceeded its 120-second deadline during the report slice.

@@ -4,11 +4,6 @@ from __future__ import annotations
 
 from ingestion.sorter import (
     report_section_chunks,
-    report_section_failed_set,
-    report_section_gps_seam,
-    report_section_positions,
-    report_section_routing_detail,
-    report_section_set_created,
     reporting,
 )
 
@@ -40,7 +35,7 @@ def test_build_set_report_lines_includes_failed_set() -> None:
         "mode": "i360-video-set",
         "error": "Failed to download s3://bucket/object after 3 attempts",
     }
-    lines = report_section_failed_set.build_failed_set_report_lines(record)
+    lines = reporting._build_failed_set_report_lines(record)
 
     assert lines == [
         "Set: I360/DCIM/Camera01/VID_20251003_142015_00_014.insv",
@@ -55,7 +50,7 @@ def test_build_set_report_lines_includes_failed_set() -> None:
 
 def test_build_set_created_report_lines_includes_hint_details() -> None:
     """Render the full set-created subsection when every hint source is present."""
-    lines = report_section_set_created.build_set_created_report_lines(
+    lines = reporting._build_set_created_report_lines(
         minimal_set_record(
             set_created={
                 "resolved_via": "metadata",
@@ -156,7 +151,7 @@ def test_build_video_point_chunk_report_lines_uses_nearest_block_display() -> No
 
 def test_build_gps_seam_report_line_includes_timestamp_and_distance() -> None:
     """Render the seam summary with both timestamp and GPS distance details."""
-    line = report_section_gps_seam.build_gps_seam_report_line(
+    line = reporting._build_gps_seam_report_line(
         {
             "gps_seam": {
                 "detected": True,
@@ -188,14 +183,14 @@ def test_build_gps_seam_report_line_includes_timestamp_and_distance() -> None:
 def test_build_set_report_lines_waypoint1_true() -> None:
     """Render a positive waypoint-1 status when the record is in-zone."""
     record = minimal_set_record(waypoint_1={"has_gps": True, "in_zone": True})
-    lines = report_section_routing_detail.build_routing_detail_report_lines(record)
+    lines = reporting._build_routing_detail_report_lines(record)
     assert "Waypoint 1?: true" in lines
 
 
 def test_build_set_report_lines_waypoint1_false_out_of_zone() -> None:
     """Render a negative waypoint-1 status without the no-GPS suffix when out of zone."""
     record = minimal_set_record(waypoint_1={"has_gps": True, "in_zone": False})
-    lines = report_section_routing_detail.build_routing_detail_report_lines(record)
+    lines = reporting._build_routing_detail_report_lines(record)
     assert "Waypoint 1?: false" in lines
     assert "Waypoint 1?: false (no GPS)" not in lines
 
@@ -203,14 +198,14 @@ def test_build_set_report_lines_waypoint1_false_out_of_zone() -> None:
 def test_build_set_report_lines_waypoint1_false_no_gps() -> None:
     """Render the no-GPS waypoint-1 text when the record has no waypoint coordinates."""
     record = minimal_set_record(waypoint_1={"has_gps": False, "in_zone": None})
-    lines = report_section_routing_detail.build_routing_detail_report_lines(record)
+    lines = reporting._build_routing_detail_report_lines(record)
     assert "Waypoint 1?: false (no GPS)" in lines
 
 
 def test_build_set_report_lines_no_waypoint1_when_field_absent() -> None:
     """Omit waypoint-1 text entirely when the field is absent from the record."""
     record = minimal_set_record()
-    lines = report_section_routing_detail.build_routing_detail_report_lines(record)
+    lines = reporting._build_routing_detail_report_lines(record)
     assert not any(line.startswith("Waypoint 1?:") for line in lines)
 
 
@@ -224,7 +219,7 @@ def test_build_set_report_lines_includes_gps_warnings() -> None:
         ],
     )
 
-    lines = report_section_routing_detail.build_routing_detail_report_lines(record)
+    lines = reporting._build_routing_detail_report_lines(record)
 
     assert (
         "GPS warning: GPS sidecar DJI_20260325120628_0291_D_point40.SRT has "
@@ -243,7 +238,7 @@ def test_build_set_report_lines_includes_start_position() -> None:
             "block": "F",
         }
     )
-    lines = report_section_positions.build_set_position_report_lines(record)
+    lines = reporting._build_set_position_report_lines(record)
 
     assert any(line.startswith("Start position:") for line in lines)
     start_line = next(line for line in lines if line.startswith("Start position:"))
@@ -263,7 +258,7 @@ def test_build_set_report_lines_includes_end_position() -> None:
             "block": "H",
         }
     )
-    lines = report_section_positions.build_set_position_report_lines(record)
+    lines = reporting._build_set_position_report_lines(record)
 
     assert any(line.startswith("End position:") for line in lines)
     end_line = next(line for line in lines if line.startswith("End position:"))
@@ -276,7 +271,7 @@ def test_build_set_report_lines_includes_end_position() -> None:
 def test_build_set_report_lines_omits_positions_when_absent() -> None:
     """Omit start and end lines when the record has no position payloads."""
     record = minimal_set_record()
-    lines = report_section_positions.build_set_position_report_lines(record)
+    lines = reporting._build_set_position_report_lines(record)
 
     assert not any(line.startswith("Start position:") for line in lines)
     assert not any(line.startswith("End position:") for line in lines)

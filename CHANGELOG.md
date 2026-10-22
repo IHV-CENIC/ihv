@@ -2,6 +2,10 @@
 
 ## 2026-10-21
 
+- Render complete sorter text records through one cohesive owner. Consolidate failure,
+  provenance, routing, position, waypoint, and seam rendering. Preserve complete text bytes and
+  retain the shared range formatter.
+
 - Own complete successful sorter records in their existing assembly module. Consolidate
   assignment counts, warnings, waypoint handling, and positions. Preserve report fields,
   policy, and output while retaining shared record, chunk, and seam owners.
