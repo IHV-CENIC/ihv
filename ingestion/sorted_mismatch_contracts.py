@@ -42,8 +42,26 @@ ObjectLister = _Callable[[str, SortedMismatchS3Root], list[dict[str, _Any]]]
 
 
 @_dataclass
-class SortedMismatchPlanState:
-    """Mutable accumulators shared by focused sorted-mismatch plan owners."""
+class SortedMismatchPlanningSession:
+    """Bind one source namespace and listing capability to plan accumulators.
+
+    Construction stores references and performs no listing or validation. Each
+    row compiler uses this session; final execution retains its separate guards.
+
+    Attributes:
+        root: Source bucket and sorted-media namespace for this build.
+        list_objects: Listing capability invoked only when a row needs inventory.
+        source_prefixes: Ordered source summaries and reviewed evidence.
+        destination_prefixes: Unique planned destination prefixes.
+        planned_by_dest_key: Destination collision index retaining source metadata.
+        copy_operations: Ordered object-copy operations.
+        generated_objects: Ordered generated text objects.
+        source_delete_keys: Planned source deletions, finalized in sorted order.
+        kept_source_keys: Sources retained in place, finalized in sorted order.
+    """
+
+    root: SortedMismatchS3Root
+    list_objects: ObjectLister
 
     source_prefixes: list[dict[str, str]] = _field(default_factory=list)
     destination_prefixes: set[str] = _field(default_factory=set)
@@ -54,7 +72,7 @@ class SortedMismatchPlanState:
     kept_source_keys: set[str] = _field(default_factory=set)
 
     def correction_plan(self) -> SortedMismatchCorrectionPlan:
-        """Freeze the accumulated mutable state as a deterministic execution plan."""
+        """Return a deterministic plan retaining the mutable operation containers."""
 
         return SortedMismatchCorrectionPlan(
             copy_operations=self.copy_operations,
@@ -144,7 +162,7 @@ def record_planned_destination(
 __all__ = [
     "ObjectLister",
     "SortedMismatchCorrectionPlan",
-    "SortedMismatchPlanState",
+    "SortedMismatchPlanningSession",
     "SortedMismatchS3Root",
     "record_planned_destination",
     "same_object",

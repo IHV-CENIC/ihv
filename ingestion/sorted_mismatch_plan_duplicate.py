@@ -9,7 +9,7 @@ from typing import Any as _Any
 
 from ingestion.sorted_mismatch_contracts import (
     ObjectLister as _ObjectLister,
-    SortedMismatchPlanState as _SortedMismatchPlanState,
+    SortedMismatchPlanningSession as _SortedMismatchPlanningSession,
     SortedMismatchS3Root as _SortedMismatchS3Root,
 )
 
@@ -24,11 +24,17 @@ _SHA256_PATTERN = _re.compile(r"[0-9a-f]{64}")
 def add_duplicate_cleanup_plan(
     row: dict[str, str],
     *,
-    root: _SortedMismatchS3Root,
-    list_objects: _ObjectLister,
-    state: _SortedMismatchPlanState,
+    state: _SortedMismatchPlanningSession,
 ) -> None:
-    """Add one explicitly reviewed duplicate-prefix retirement plan."""
+    """Re-list reviewed duplicate evidence and add its source retirement plan.
+
+    Args:
+        row: Approved source and retained paths with exact inventory and exception evidence.
+        state: Build session binding source root, listing capability, and accumulators.
+
+    Raises:
+        ValueError: If approval, paths, inventory, or content-backed exceptions are invalid.
+    """
 
     if str(row.get("review_action") or "") != "delete_duplicate_source":
         raise ValueError("duplicate cleanup row is not approved for source retirement")
@@ -36,10 +42,10 @@ def add_duplicate_cleanup_plan(
     retained_path = _relative_set_path(row, "retained_relative_set_path")
     if relative_path == retained_path:
         raise ValueError(f"duplicate cleanup source equals retained set: {relative_path}")
-    source_prefix = f"{root.prefix}/{relative_path}/"
-    destination_prefix = f"{root.prefix}/{retained_path}/"
-    source_objects = list_objects(source_prefix, root)
-    destination_objects = list_objects(destination_prefix, root)
+    source_prefix = f"{state.root.prefix}/{relative_path}/"
+    destination_prefix = f"{state.root.prefix}/{retained_path}/"
+    source_objects = state.list_objects(source_prefix, state.root)
+    destination_objects = state.list_objects(destination_prefix, state.root)
     evidence = _verified_evidence(
         row,
         source_prefix=source_prefix,

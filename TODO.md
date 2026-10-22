@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Bind mismatch plan compilation to one planning session. Keep the S3 root, listing
+      capability, and accumulators together across ordinary moves, split routing, lineage, and
+      duplicate review without changing execution guards or source revalidation. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Own complete base review evidence projection. Keep GPS source selection, inferred-point
       composition, coordinate formatting, timestamps, duplicate cells, and normal-row schema
       private behind one base-row interface. See the

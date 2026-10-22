@@ -18,7 +18,7 @@ from ingestion.sorted_mismatch_contracts import (
     SortedMismatchCorrectionPlan as _SortedMismatchCorrectionPlan,
 )
 from ingestion.sorted_mismatch_contracts import (
-    SortedMismatchPlanState as _SortedMismatchPlanState,
+    SortedMismatchPlanningSession as _SortedMismatchPlanningSession,
 )
 from ingestion.sorted_mismatch_contracts import (
     SortedMismatchS3Root as _SortedMismatchS3Root,
@@ -48,7 +48,7 @@ def build_sorted_mismatch_correction_plan(
     """Build a deterministic object-copy and delete plan from approved mismatch rows.
 
     Args:
-        rows: Approved spatial-discrepancy or split-candidate review rows.
+        rows: Approved move, split, combination-marker, or duplicate-retirement rows.
         root: Bucket and prefix containing the sorted-media objects.
         list_objects: S3 listing callback used to resolve each approved source set.
 
@@ -57,51 +57,44 @@ def build_sorted_mismatch_correction_plan(
 
     Raises:
         ValueError: If an approved row has an unsupported category or invalid path data.
+        RuntimeError: If planned destinations or generated content conflict.
     """
 
-    state = _SortedMismatchPlanState()
+    state = _SortedMismatchPlanningSession(root=root, list_objects=list_objects)
     for row in rows:
         category = str(row.get("finding_category") or "").strip()
         relation_type = str(row.get("relation_type") or "").strip()
         if relation_type == "combination":
-            _add_combination_marker_plan(row, root=root, state=state)
+            _add_combination_marker_plan(row, state=state)
             continue
         if relation_type == "duplicate_cleanup":
-            _add_duplicate_cleanup_plan(
-                row,
-                root=root,
-                list_objects=list_objects,
-                state=state,
-            )
+            _add_duplicate_cleanup_plan(row, state=state)
             continue
         if category == "split_candidate":
-            _add_split_candidate_plan(
-                row,
-                root=root,
-                list_objects=list_objects,
-                state=state,
-            )
+            _add_split_candidate_plan(row, state=state)
             continue
         if category != "spatial_discrepancy":
             relative_path = str(row.get("relative_set_path") or "").strip("/")
             raise ValueError(f"unsupported finding category for {relative_path}: {category}")
-        _add_spatial_discrepancy_plan(
-            row,
-            root=root,
-            list_objects=list_objects,
-            state=state,
-        )
+        _add_spatial_discrepancy_plan(row, state=state)
     return state.correction_plan()
 
 
 def _add_spatial_discrepancy_plan(
     row: dict[str, str],
     *,
-    root: _SortedMismatchS3Root,
-    list_objects: _ObjectLister,
-    state: _SortedMismatchPlanState,
+    state: _SortedMismatchPlanningSession,
 ) -> None:
-    """Add prefix-sync and destination evidence for one ordinary spatial discrepancy."""
+    """Add prefix-sync and destination evidence for one spatial discrepancy.
+
+    Args:
+        row: Reviewed source path, current block, and proposed destination block.
+        state: Build session binding source root, listing capability, and accumulators.
+
+    Raises:
+        ValueError: If the path or proposed destination is invalid.
+        RuntimeError: If distinct source objects collide at a planned destination.
+    """
 
     relative_path = str(row.get("relative_set_path") or "").strip("/")
     path_block = str(row.get("path_block") or "").strip()
@@ -115,13 +108,13 @@ def _add_spatial_discrepancy_plan(
     if not relative_path.startswith("BLOCKS/"):
         destination_path = destination_path.removeprefix("BLOCKS/")
     destination_path += parts[1]
-    source_prefix = f"{root.prefix}/{relative_path}/"
+    source_prefix = f"{state.root.prefix}/{relative_path}/"
     destination_prefix = _sorted_destination_prefix(
-        root,
+        state.root,
         suggested_block,
         parts[1],
     )
-    source_objects = list_objects(source_prefix, root)
+    source_objects = state.list_objects(source_prefix, state.root)
     state.source_prefixes.append(
         {
             "source": relative_path,

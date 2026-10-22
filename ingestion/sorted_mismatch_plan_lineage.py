@@ -5,8 +5,7 @@ from __future__ import annotations
 import json
 
 from ingestion.sorted_mismatch_contracts import (
-    SortedMismatchPlanState,
-    SortedMismatchS3Root,
+    SortedMismatchPlanningSession,
 )
 from ingestion.sorted_mismatch_generated_objects import record_generated_text_object
 
@@ -14,10 +13,18 @@ from ingestion.sorted_mismatch_generated_objects import record_generated_text_ob
 def add_combination_marker_plan(
     row: dict[str, str],
     *,
-    root: SortedMismatchS3Root,
-    state: SortedMismatchPlanState,
+    state: SortedMismatchPlanningSession,
 ) -> None:
-    """Add one reviewed reciprocal combo marker as a generated object."""
+    """Add one reviewed reciprocal combination marker as a generated object.
+
+    Args:
+        row: Approved marker action, source path, and serialized marker evidence.
+        state: Build session supplying the source root and generated-object accumulators.
+
+    Raises:
+        ValueError: If the approval, path, or marker payload is invalid.
+        RuntimeError: If generated content conflicts at the same destination.
+    """
 
     if str(row.get("review_action") or "") != "write_lineage_marker":
         raise ValueError("combination marker row is not approved for marker planning")
@@ -36,7 +43,7 @@ def add_combination_marker_plan(
     content = str(marker.get("content") or "")
     if not file_name or "/" in file_name or not content:
         raise ValueError(f"invalid combination lineage marker for {relative_path}")
-    destination_prefix = f"{root.prefix}/{relative_path}/"
+    destination_prefix = f"{state.root.prefix}/{relative_path}/"
     destination_key = f"{destination_prefix}{file_name}"
     record_generated_text_object(
         state.generated_objects,

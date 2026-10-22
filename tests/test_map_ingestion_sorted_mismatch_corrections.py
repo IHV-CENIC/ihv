@@ -34,7 +34,7 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
     assert sorted_mismatch_contracts.__all__ == [
         "ObjectLister",
         "SortedMismatchCorrectionPlan",
-        "SortedMismatchPlanState",
+        "SortedMismatchPlanningSession",
         "SortedMismatchS3Root",
         "record_planned_destination",
         "same_object",
@@ -91,7 +91,7 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
     assert "def _prepare_copy_conflicts" not in execution_source
     assert "def _prepare_generated_object_conflicts" not in execution_source
     assert not hasattr(sorted_mismatch_execution, "SortedMismatchExecution")
-    assert "class _SortedMismatchPlanState" not in builder_source
+    assert "class _SortedMismatchPlanningSession" not in builder_source
     assert "planned generated-object collision" not in split_source
     assert "planned generated-object collision" in generated_source
     for module in (

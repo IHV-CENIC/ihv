@@ -621,7 +621,8 @@ These focused owners implement the behavior in this document:
 - `sorted_media_tag_mismatch_values.py` - domain-specific percentage, block-count, and
   split-section formatting.
 - `sorted_mismatch_contracts.py` and `sorted_mismatch_generated_objects.py` - shared S3
-  identity and mutable plan-state contracts plus collision-safe generated text objects.
+  identity and planning-session contracts plus collision-safe generated text objects. The
+  session binds the source root, listing capability, and accumulated plan across row types.
 - `sorted_mismatch_plan_builder.py`, `sorted_mismatch_plan_split.py`, and
   `sorted_mismatch_plan_lineage.py` - ordinary move coordination, per-child split object
   routing, and approved combination-marker planning.

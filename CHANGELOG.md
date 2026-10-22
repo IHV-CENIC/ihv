@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Bind mismatch plan compilation to one session across ordinary moves, split routing,
+  combination markers, and duplicate review. Remove repeated root and listing arguments and the
+  copied split-session root while preserving listing order, collisions, source revalidation,
+  execution guards, and deterministic plans.
+
 - Own complete base review-row evidence projection with private GPS source selection,
   inferred-point composition, and coordinate formatting. Preserve timestamps, duplicate
   display, sample order, summary fallbacks, invalid-count failures, and the existing row

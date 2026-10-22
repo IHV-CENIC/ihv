@@ -15,10 +15,7 @@ from typing import Any as _Any
 from ingestion.prefixes import sorted_block_path_parts as _sorted_block_path_parts
 
 from ingestion.sorted_mismatch_contracts import (
-    ObjectLister as _ObjectLister,
-)
-from ingestion.sorted_mismatch_contracts import (
-    SortedMismatchPlanState as _SortedMismatchPlanState,
+    SortedMismatchPlanningSession as _SortedMismatchPlanningSession,
 )
 from ingestion.sorted_mismatch_contracts import (
     SortedMismatchS3Root as _SortedMismatchS3Root,
@@ -36,10 +33,22 @@ from ingestion.sorted_mismatch_generated_objects import (
 
 @_dataclass
 class _SplitPlanSession:
-    """Validated inputs and mutable progress for one split-candidate plan."""
+    """Retain validated source evidence and mutable progress for one split row.
 
-    root: _SortedMismatchS3Root
-    state: _SortedMismatchPlanState
+    Attributes:
+        state: Enclosing build session with root, listing capability, and accumulators.
+        relative_path: Reviewed source-set path under the root.
+        relative_suffix: Date, source, and set suffix used for child destinations.
+        block_plans: Mapping-valued reviewed child plans in source order.
+        source_prefix: Full source prefix used for the inventory listing.
+        source_objects: Listed source records retained for summary counts.
+        source_by_key: Last nonempty-key source record for each key.
+        planned_source_keys: Source objects referenced by child plans.
+        kept_source_keys: Referenced sources whose destination is the same key.
+        planned_destinations: Number of planned object destinations, including repeats.
+    """
+
+    state: _SortedMismatchPlanningSession
     relative_path: str
     relative_suffix: str
     block_plans: list[dict[str, _Any]]
@@ -54,24 +63,20 @@ class _SplitPlanSession:
 def add_split_candidate_plan(
     row: dict[str, str],
     *,
-    root: _SortedMismatchS3Root,
-    list_objects: _ObjectLister,
-    state: _SortedMismatchPlanState,
+    state: _SortedMismatchPlanningSession,
 ) -> None:
     """Add object-level copy and delete work for one accepted split-candidate row.
 
     Args:
         row: Approved review-table row containing the split-plan JSON payload.
-        root: Bucket and prefix that contain the sorted source objects.
-        list_objects: S3 listing callback supplied by the correction service.
-        state: Mutable plan accumulators owned by the plan builder.
+        state: Build session binding source root, listing capability, and accumulators.
 
     Raises:
         ValueError: If the review row or split-plan payload is invalid or references a missing
             source object.
     """
 
-    session = _split_plan_session(row, root=root, list_objects=list_objects, state=state)
+    session = _split_plan_session(row, state=state)
     for block_plan in session.block_plans:
         _add_split_block_plan(block_plan, session)
     _finalize_split_plan(session)
@@ -80,21 +85,29 @@ def add_split_candidate_plan(
 def _split_plan_session(
     row: dict[str, str],
     *,
-    root: _SortedMismatchS3Root,
-    list_objects: _ObjectLister,
-    state: _SortedMismatchPlanState,
+    state: _SortedMismatchPlanningSession,
 ) -> _SplitPlanSession:
-    """Validate one split review row and load its complete source-object inventory."""
+    """Validate one split row and load its complete source-object inventory.
+
+    Args:
+        row: Reviewed set path and serialized ready split plan.
+        state: Enclosing session binding source root, listing capability, and accumulators.
+
+    Returns:
+        Split-local evidence and progress retaining the enclosing session.
+
+    Raises:
+        ValueError: If the path, ready split payload, or child-plan container is invalid.
+    """
     relative_path = str(row.get("relative_set_path") or "").strip("/")
     path_block = str(row.get("path_block") or "").strip()
     parts = _sorted_block_path_parts(relative_path, path_block)
     split_plan = _split_plan_from_row(row)
     if split_plan.get("relative_set_path") != relative_path:
         raise ValueError(f"split plan path mismatch for {relative_path}")
-    source_prefix = f"{root.prefix}/{relative_path}/"
-    source_objects = list_objects(source_prefix, root)
+    source_prefix = f"{state.root.prefix}/{relative_path}/"
+    source_objects = state.list_objects(source_prefix, state.root)
     return _SplitPlanSession(
-        root=root,
         state=state,
         relative_path=relative_path,
         relative_suffix=parts[1],
@@ -118,7 +131,7 @@ def _add_split_block_plan(
     if not block_id:
         raise ValueError(f"split plan block is missing for {session.relative_path}")
     destination_prefix = _sorted_destination_prefix(
-        session.root,
+        session.state.root,
         block_id,
         session.relative_suffix,
     )
@@ -147,7 +160,7 @@ def _add_split_source_object(
     source_key = _source_key_for_relative_path(
         source_relative_path,
         relative_path=session.relative_path,
-        root=session.root,
+        root=session.state.root,
     )
     source = session.source_by_key.get(source_key)
     if source is None:
