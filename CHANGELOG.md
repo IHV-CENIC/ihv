@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete derivative reports in one planning module. Keep source facts and product rules
+  private, inline the single-use product dispatcher, and call the planner directly from CLI and
+  Dagster. Remove the product and file-loading stage modules. Preserve product order, report
+  copies, I360 contracts, error behavior, and public commands.
+
 - Bind shared spatial assignment evidence across point policy, footprint policy, and payload
   construction. Remove repeated argument bundles and unused route-outlier parameters. Preserve
   decision order, confidence, optional evidence, and complete report output. Stop this pass

@@ -21,6 +21,10 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete derivative planning, product selection, and report loading in one module.
+      Preserve product order, source identity, I360 contracts, report copies, and public
+      commands. See the [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Bind shared spatial assignment evidence across point policy, footprint policy, and
       payload construction. Preserve decision order, optional fields, confidence, and complete
       report output. See the
@@ -28,8 +32,8 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
   Retain explicit decision constructors for this slice. Review their shared field projection
   when the decision contract next changes. The current serialization remains unchanged. The
-  remaining candidate screen found no further substantial slice. The final full gate passes.
-  Keep the candidate decisions and validation limits in the local record.
+  initial pass closed after this slice. The user reopened the candidate search. Keep the
+  candidate decisions and validation limits in the local record.
 
 - [ ] Diagnose the intermittent job-watcher fixture deadline failure. The complete-outcome case
       in `test_wait_job_failure_logging.py` exceeded its three-second deadline in a full gate.

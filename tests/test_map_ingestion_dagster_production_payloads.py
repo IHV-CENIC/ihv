@@ -156,7 +156,7 @@ def test_production_ingestion_payload_writes_intermediate_reports(
         fake_organize,
     )
     monkeypatch.setattr(
-        "ingestion.derivative_generator.build_derivative_generation_report",
+        "ingestion.derivative_planning.build_derivative_generation_report",
         fake_derivatives,
     )
     monkeypatch.setattr(

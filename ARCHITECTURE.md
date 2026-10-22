@@ -14,6 +14,13 @@ fit in `SpatialAssignmentEvidence`. Point and footprint policies receive that sa
 They select identities and reasons through its block, route, and review methods. The existing
 assignment contract retains stable report serialization.
 
+## Derivative planning
+
+`ingestion/derivative_planning.py` owns complete derivative reports from files or in-memory
+reports. Product selection, source facts, and I360 processing contracts stay private to that
+owner. CLI and Dagster callers use it directly. Planning preserves product order and copies
+source reports before adding derivative evidence.
+
 ## Media set inspection
 
 Sorted and unsorted metadata reports configure shared set inspection through

@@ -9,7 +9,7 @@ from ingestion.dagster.dagster_artifact_io import ArtifactLocation as _ArtifactL
 import ingestion.asset_organizer as _asset_organizer
 import ingestion.catalog_backends as _catalog_backends
 import ingestion.dagster.dagster_report_writers as _dagster_report_writers
-import ingestion.derivative_generator as _derivative_generator
+import ingestion.derivative_planning as _derivative_planning
 import ingestion.publish_service as _publish_service
 import ingestion.spatial_classifier as _spatial_classifier
 import ingestion.stac_registrar as _stac_registrar
@@ -57,7 +57,7 @@ def derivative_generation_report_output(
 ) -> tuple[_ArtifactLocation, dict[str, Any]]:
     """Build and write the production derivative-planning stage report."""
 
-    report = _derivative_generator.build_derivative_generation_report(organized_report_path)
+    report = _derivative_planning.build_derivative_generation_report(organized_report_path)
     return _dagster_report_writers.write_configured_report(
         config, "derivative_report_output_path", report
     )

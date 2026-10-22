@@ -10,7 +10,7 @@ from typing import Any
 
 from ingestion.cli_output import report_command_result
 from ingestion.cli_report_parser import add_report_command_parser
-from ingestion.derivative_generator import build_derivative_generation_report
+from ingestion.derivative_planning import build_derivative_generation_report
 from ingestion.i360_stitch_job_support import I360_STITCH_SCRATCH_CLAIM
 from ingestion.i360_stitch_manifest import write_i360_stitch_kubernetes_list
 from ingestion.i360_stitch_runner import run_i360_stitch_jobs

@@ -1,28 +1,17 @@
-"""Tests for direct derivative-product policy ownership."""
+"""Protect product policy through complete derivative planning operations."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 import ingestion.derivative_planning as derivative_planning
-import ingestion.derivative_products as derivative_products
-from ingestion.derivative_products import DerivativeSource, build_derivative_jobs
+from ingestion.derivative_planning import plan_derivatives_for_report
 
 
 def test_i360_product_policy_builds_media_sdk_contract_and_outputs() -> None:
     """The direct product owner enriches only the I360 panorama Job."""
 
-    jobs = build_derivative_jobs(
-        DerivativeSource(
-            asset_class="i360_row_video",
-            set_id="i360-2026-01-07-vid-022",
-            source_prefix=("IHV/SORTED/BLOCKS/H4/2026-01-07/i360/20260107_120100_022/"),
-            source_uri=(
-                "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-07/i360/20260107_120100_022/"
-            ),
-        ),
-        bucket="ihv-cenic",
-    )
+    jobs = _plan_products("i360_row_video")["derivative_jobs"]
 
     assert [job["product_name"] for job in jobs] == [
         "panorama",
@@ -72,32 +61,44 @@ def test_i360_product_policy_builds_media_sdk_contract_and_outputs() -> None:
 def test_unsupported_source_class_has_no_derivative_product_policy() -> None:
     """Unsupported asset classes produce no planned Job rows."""
 
-    source = DerivativeSource(
-        asset_class="unknown",
-        set_id="unknown-set",
-        source_prefix="IHV/SORTED/UNKNOWN/",
-        source_uri="s3://ihv-cenic/IHV/SORTED/UNKNOWN/",
-    )
+    report = _plan_products("unknown")
 
-    assert build_derivative_jobs(source, bucket="ihv-cenic") == []
-
-
-def test_derivative_planner_does_not_reexport_product_policy() -> None:
-    """Keep product rules and modality payloads on their direct owner."""
-
-    planning_source = Path(derivative_planning.__file__).read_text(encoding="utf-8")
-    product_source = Path(derivative_products.__file__).read_text(encoding="utf-8")
-
-    for symbol in (
-        "_DERIVATIVE_RULES",
-        "_DerivativeProductRule",
-        "_i360_stitch_contract",
-        "_i360_stitch_outputs",
-    ):
-        assert symbol not in planning_source
-        assert symbol in product_source
-    assert set(derivative_planning.__all__) == {"plan_derivatives_for_report"}
-    assert set(derivative_products.__all__) == {
-        "DerivativeSource",
-        "build_derivative_jobs",
+    assert report["derivative_jobs"] == []
+    assert report["summary"]["derivative_generation"]["by_skip_reason"] == {
+        "unsupported_asset_class": 1
     }
+
+
+def test_derivative_planner_owns_complete_product_policy() -> None:
+    """Keep intermediate source facts and product policy private to complete planning."""
+
+    assert derivative_planning.__all__ == [
+        "build_derivative_generation_report",
+        "plan_derivatives_for_report",
+    ]
+    assert not hasattr(derivative_planning, "DerivativeSource")
+    assert not hasattr(derivative_planning, "build_derivative_jobs")
+    assert not Path("ingestion/derivative_products.py").exists()
+    assert not Path("ingestion/derivative_generator.py").exists()
+
+
+def _plan_products(asset_class: str) -> dict:
+    """Exercise product selection through a complete ready-set report."""
+
+    prefix = "IHV/SORTED/BLOCKS/H4/2026-01-07/i360/20260107_120100_022/"
+    return plan_derivatives_for_report(
+        {
+            "source": {"bucket": "ihv-cenic"},
+            "sets": [
+                {
+                    "set_id": "i360-2026-01-07-vid-022",
+                    "asset_class": asset_class,
+                    "sorting_candidate": {
+                        "status": "ready",
+                        "destination_prefix": prefix,
+                        "destination_uri": "s3://ihv-cenic/" + prefix,
+                    },
+                }
+            ],
+        }
+    )
