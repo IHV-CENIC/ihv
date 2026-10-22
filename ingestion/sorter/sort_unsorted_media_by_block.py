@@ -73,14 +73,13 @@ def main() -> int:
             discovered_sets,
             request=SorterSetProcessingRequest(
                 unsorted_root=unsorted_root,
-                report_text_path=outputs.report_text_path,
                 default_date=args.date,
                 max_files_per_set=args.max_files_per_set,
                 gps_settings=gps_settings,
                 inventory=inventory,
                 media_metadata=media_metadata,
                 block_order=block_order,
-                progress=outputs,
+                outputs=outputs,
             ),
             previous_report=previous_report,
         )

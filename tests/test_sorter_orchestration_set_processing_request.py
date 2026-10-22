@@ -85,11 +85,11 @@ def test_entrypoint_passes_one_request_with_resolved_run_state(
     request = seen["request"]
 
     assert request.unsorted_root == tmp_path / "unsorted"
-    assert request.report_text_path == output_paths.report_text_path
+    assert request.outputs.report_text_path == output_paths.report_text_path
     assert request.default_date == "2026-04-20"
     assert request.max_files_per_set == 3
     assert request.gps_settings is gps_settings
     assert request.inventory is inventory
     assert request.media_metadata is media_metadata
     assert request.block_order is block_order
-    assert request.progress is progress
+    assert request.outputs is progress

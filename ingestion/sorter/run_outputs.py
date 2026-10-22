@@ -7,9 +7,10 @@ from pathlib import Path
 from typing import Any
 
 from common.json_helpers import write_json as _write_json
-from ingestion.sorter.models import S3Context
+from ingestion.sorter.models import S3Context, MediaSet
 from ingestion.sorter.reporting_io import (
     append_change_summary,
+    append_report_set as _append_report_set,
     write_progress_update,
     write_report_header,
 )
@@ -20,7 +21,10 @@ from ingestion.sorter.reporting_payload import (
 )
 from ingestion.sorter.reporting_paths import build_source_payload
 from ingestion.sorter.scan_inventory_reports import inventory_counts, load_json_report
-from ingestion.sorter.set_reuse import count_reused_set_reports
+from ingestion.sorter.set_reuse import (
+    count_reused_set_reports,
+    media_set_relative_path as _media_set_relative_path,
+)
 
 
 @dataclass
@@ -126,6 +130,86 @@ class SorterRunOutputs:
         with self.report_text_path.open("a", encoding="utf-8") as handle:
             handle.write(f"Discovered sets: {count}\n\n")
             handle.flush()
+
+    def append_set_report(self, set_record: dict[str, Any]) -> dict[str, Any]:
+        """Append one completed set record before advancing progress.
+
+        Args:
+            set_record: Complete record selected by set execution.
+
+        Returns:
+            The same record after its append and heartbeat succeed.
+
+        Raises:
+            OSError: If text append or heartbeat writing fails.
+        """
+        _append_report_set(self.report_text_path, set_record)
+        self._mark_set_processed(message="set complete")
+        return set_record
+
+    def append_failed_set_report(
+        self, set_record: dict[str, Any], error: Exception
+    ) -> dict[str, Any]:
+        """Append a failed record before formatting its error detail and progress.
+
+        Args:
+            set_record: Failed record constructed by set execution.
+            error: Processing exception included in the heartbeat after the text append.
+
+        Returns:
+            The same failed record after its append and heartbeat succeed.
+
+        Raises:
+            OSError: If text append or heartbeat writing fails.
+            Exception: If formatting error raises, after the text append succeeds.
+        """
+        _append_report_set(self.report_text_path, set_record)
+        self._mark_set_processed(message=f"set failed; continuing: {error}")
+        return set_record
+
+    def append_reused_set_report(
+        self,
+        set_record: dict[str, Any],
+        *,
+        media_set: MediaSet,
+        source_root: Path,
+    ) -> dict[str, Any]:
+        """Append a reused record before deriving its label and advancing progress.
+
+        Args:
+            set_record: Independent record selected from the previous report.
+            media_set: Reused source set whose path supplies the active label.
+            source_root: Execution root used for relative labels, independent of display paths.
+
+        Returns:
+            The same reused record after its append and heartbeat succeed.
+
+        Raises:
+            OSError: If text append or heartbeat writing fails.
+            ValueError: If the set path is outside source_root, after the append succeeds.
+        """
+        _append_report_set(self.report_text_path, set_record)
+        self._mark_set_processed(
+            message="reused unchanged set from previous report",
+            current_set=_media_set_relative_path(media_set, source_root),
+        )
+        return set_record
+
+    def _mark_set_processed(self, *, message: str, current_set: str | None = None) -> None:
+        """Advance counters and write a heartbeat after a successful text append.
+
+        Args:
+            message: Completion detail for the heartbeat.
+            current_set: Reused set label, or None to retain the current label.
+
+        Raises:
+            OSError: If heartbeat writing fails after the counters advance.
+        """
+        self.processed_sets += 1
+        if current_set is not None:
+            self.current_set = current_set
+        self.current_file = None
+        self.write(status="running", phase="processing_sets", message=message)
 
     def finish(
         self,

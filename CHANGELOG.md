@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Bind per-set report appends, counters, and heartbeats to the sorter output owner. Remove the
+  duplicate report path and four stage helpers. Preserve fresh, reused, and failed outcomes,
+  independent source roots, partial writes, error formatting, and update order.
+
 - Own complete bounded ExifTool GPS extraction in one module. Keep command construction,
   return-code admission, and track selection private. Remove the separate track-policy module.
   Preserve shared parsers, proxy selection, timeout diagnostics, sampling, and returned track

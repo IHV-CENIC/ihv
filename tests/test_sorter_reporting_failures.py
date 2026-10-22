@@ -106,7 +106,7 @@ def test_build_failed_set_report_record_uses_complete_default_shape(tmp_path: Pa
     assert first["assignment_stats"] is not second["assignment_stats"]
 
 
-def test_append_completed_set_report_appends_and_updates_progress(
+def test_output_owner_appends_completed_set_and_updates_progress(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
@@ -117,7 +117,7 @@ def test_append_completed_set_report_appends_and_updates_progress(
     json_report_path = tmp_path / "report.json"
     appended_records: list[dict[str, object]] = []
     monkeypatch.setattr(
-        orchestration_set_processing,
+        run_outputs,
         "_append_report_set",
         lambda report_path, set_record: appended_records.append(set_record),
     )
@@ -132,11 +132,7 @@ def test_append_completed_set_report_appends_and_updates_progress(
     )
     set_record = {"set": "I360/set-1", "status": "complete"}
 
-    result = orchestration_set_processing._append_completed_set_report(
-        set_record,
-        report_text_path=report_path,
-        progress=progress,
-    )
+    result = progress.append_set_report(set_record)
 
     assert result is set_record
     assert appended_records == [set_record]
@@ -217,7 +213,7 @@ def test_process_discovered_sets_continues_after_one_failure(
         fake_process_media_set_for_report,
     )
     monkeypatch.setattr(
-        orchestration_set_processing,
+        run_outputs,
         "_append_report_set",
         lambda report_path, set_record: appended_records.append(set_record),
     )
@@ -236,7 +232,6 @@ def test_process_discovered_sets_continues_after_one_failure(
         discovered_sets,
         request=orchestration_set_processing.SorterSetProcessingRequest(
             unsorted_root=unsorted_root,
-            report_text_path=report_path,
             default_date="2026-04-22",
             max_files_per_set=0,
             gps_settings=GpsAssignmentSettings(
@@ -253,7 +248,7 @@ def test_process_discovered_sets_continues_after_one_failure(
             inventory={},
             media_metadata={},
             block_order=None,
-            progress=progress,
+            outputs=progress,
         ),
     )
 
@@ -332,7 +327,7 @@ def test_process_discovered_sets_reuses_unchanged_previous_record(
         fake_process_media_set_for_report,
     )
     monkeypatch.setattr(
-        orchestration_set_processing,
+        run_outputs,
         "_append_report_set",
         lambda report_path, set_record: appended_records.append(set_record),
     )
@@ -351,7 +346,6 @@ def test_process_discovered_sets_reuses_unchanged_previous_record(
         [reused_set, fresh_set],
         request=orchestration_set_processing.SorterSetProcessingRequest(
             unsorted_root=unsorted_root,
-            report_text_path=report_path,
             default_date="2026-06-10",
             max_files_per_set=0,
             gps_settings=GpsAssignmentSettings(
@@ -368,7 +362,7 @@ def test_process_discovered_sets_reuses_unchanged_previous_record(
             inventory=inventory,
             media_metadata={},
             block_order=None,
-            progress=progress,
+            outputs=progress,
         ),
         previous_report=previous_report,
     )

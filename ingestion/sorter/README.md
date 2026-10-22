@@ -289,8 +289,8 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
   once. Startup loads the prior report before text output. Discovery, per-set progress, and
   final writes share the same owner
 
-- `orchestration_set_processing.py`: complete fresh, reused, and failed set execution, report
-  appends, and progress updates. The CLI supplies its typed request directly
+- `orchestration_set_processing.py`: complete fresh, reused, and failed set execution. Its
+  typed request binds one output owner for report appends, counters, and heartbeats
 
 - `scan_discovery_local.py`, `scan_discovery_s3.py`, `scan_discovery_policy.py`,
   `scan_discovery_media.py`, `scan_discovery_i360.py`, `scan_inventory.py`, and

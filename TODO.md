@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Bind per-set report appends and progress to the sorter output owner. Remove the duplicate
+      report path and four stage helpers. Preserve fresh, reused, and failed records, partial
+      writes, counters, and heartbeat order. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Own complete bounded ExifTool GPS extraction in one module. Keep command construction and
       track selection private. Preserve shared parsers, return-code rules, proxy selection,
       timeout handling, sampling, and track identity. See the
@@ -56,10 +61,6 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
       final-output requests and repeated run state. Preserve output bytes, write order, failure
       handling, and cleanup. See the
       [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
-
-  Follow-up: bind the set-processing report path to the output owner when that pipeline next
-  changes. Its current caller supplies the same path. Keep the input and report policy
-  explicit.
 
 - [x] Own complete set-level GPS assignment in one module. Consolidate sidecar loading,
       alignment, sampled projection, and assignment ordering. Remove the intermediate

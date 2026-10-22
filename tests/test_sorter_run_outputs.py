@@ -80,3 +80,78 @@ def test_initialize_preserves_prior_read_before_truncation(
         with pytest.raises(OSError, match=failure):
             outputs.initialize()
         assert calls == stages[: stages.index(failure) + 1]
+
+
+@pytest.mark.parametrize("failure", ["append", "heartbeat"])
+def test_set_append_preserves_partial_state_on_failure(tmp_path, monkeypatch, failure):
+    """Advance counters only after text succeeds, before the heartbeat write."""
+    outputs = _outputs(tmp_path)
+    outputs.processed_sets = 2
+    outputs.current_file = "previous.jpg"
+    calls = []
+
+    def record(stage):
+        calls.append(stage)
+        if stage == failure:
+            raise OSError(stage)
+
+    monkeypatch.setattr(run_outputs, "_append_report_set", lambda *a: record("append"))
+    monkeypatch.setattr(outputs, "write", lambda **kw: record("heartbeat"))
+    with pytest.raises(OSError, match=failure):
+        outputs.append_set_report({"set": "one"})
+    assert calls == (["append"] if failure == "append" else ["append", "heartbeat"])
+    assert outputs.processed_sets == (2 if failure == "append" else 3)
+    assert outputs.current_file == ("previous.jpg" if failure == "append" else None)
+
+
+@pytest.mark.parametrize("valid_root", [False, True])
+def test_reused_label_uses_execution_root_after_text_append(tmp_path, monkeypatch, valid_root):
+    """Keep independent source roots and the original path-error write order."""
+    from ingestion.sorter.models import MediaSet
+
+    outputs = _outputs(tmp_path)
+    outputs.processed_sets = 2
+    outputs.current_set = "previous"
+    outputs.current_file = "previous.jpg"
+    source = tmp_path / "source"
+    media_set = MediaSet("I360", "i360-video-set", source / "one", [])
+    calls = []
+    monkeypatch.setattr(run_outputs, "_append_report_set", lambda *a: calls.append("append"))
+    monkeypatch.setattr(outputs, "write", lambda **kw: calls.append("heartbeat"))
+    record = {"set": "one"}
+    if valid_root:
+        assert (
+            outputs.append_reused_set_report(record, media_set=media_set, source_root=source)
+            is record
+        )
+        assert calls == ["append", "heartbeat"]
+        assert outputs.processed_sets == 3
+        assert outputs.current_set == "one"
+        assert outputs.current_file is None
+    else:
+        with pytest.raises(ValueError):
+            outputs.append_reused_set_report(
+                record, media_set=media_set, source_root=tmp_path / "wrong"
+            )
+        assert calls == ["append"]
+        assert outputs.processed_sets == 2
+        assert outputs.current_set == "previous"
+        assert outputs.current_file == "previous.jpg"
+
+
+def test_failed_report_formats_error_after_text_append(tmp_path, monkeypatch):
+    """Keep text output when later error formatting fails before counter updates."""
+    outputs = _outputs(tmp_path)
+    calls = []
+
+    class FormattingError(Exception):
+        def __str__(self):
+            calls.append("format")
+            raise RuntimeError("format failed")
+
+    monkeypatch.setattr(run_outputs, "_append_report_set", lambda *a: calls.append("append"))
+    monkeypatch.setattr(outputs, "write", lambda **kw: calls.append("heartbeat"))
+    with pytest.raises(RuntimeError, match="format failed"):
+        outputs.append_failed_set_report({"set": "failed"}, FormattingError())
+    assert calls == ["append", "format"]
+    assert outputs.processed_sets == 0
