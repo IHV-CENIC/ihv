@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from ingestion import unsorted_intake_sidecar_altitude
+from ingestion import unsorted_intake_sidecar_gps
 from ingestion.altitude_samples import AltitudeSample
-from ingestion.unsorted_intake_sidecar_altitude import (
-    parse_sidecar_altitude_samples_text,
+from ingestion.unsorted_intake_sidecar_gps import (
+    _parse_sidecar_altitude_samples_text as parse_sidecar_altitude_samples_text,
 )
 
 
@@ -61,6 +61,6 @@ def test_labeled_sidecar_parsing_keeps_per_format_label_and_value_order() -> Non
 
 
 def test_sidecar_altitude_parser_does_not_restore_raw_value_wrapper() -> None:
-    """The sample parser is the only public sidecar altitude contract."""
+    """Altitude parsing stays private to the shared sidecar report owner."""
 
-    assert not hasattr(unsorted_intake_sidecar_altitude, "parse_sidecar_altitudes_text")
+    assert not hasattr(unsorted_intake_sidecar_gps, "parse_sidecar_altitudes_text")

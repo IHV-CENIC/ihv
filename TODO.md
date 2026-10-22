@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own sidecar coordinate and altitude decoding through one format policy. Keep four paired
+      parsers behind the GPS report owner. Preserve coordinate-only callers, altitude
+      provenance, loading guards, and point sampling. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Own complete folder GPS seam reports in one module. Keep boundary indexes and evidence
       selection private. Preserve hard transitions, independent measurements, ties, and
       missing-file handling. See the

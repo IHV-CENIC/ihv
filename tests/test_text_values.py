@@ -58,7 +58,7 @@ from ingestion import (
     stac_dataset_metadata,
     storage_locations,
     unsorted_intake_paths,
-    unsorted_intake_sidecar_altitude,
+    unsorted_intake_sidecar_gps,
 )
 from ingestion.dagster import dagster_upload_watcher_snapshot, dagster_upload_watcher_state
 from common import text_values
@@ -360,12 +360,12 @@ def test_matching_key_consumers_use_the_repository_text_owner() -> None:
     for owner in (
         altitude_samples,
         source_normalization,
-        unsorted_intake_sidecar_altitude,
+        unsorted_intake_sidecar_gps,
         gps_sidecar_parsing,
     ):
         assert owner._ascii_alphanumeric_key is text_values.ascii_alphanumeric_key
     assert not hasattr(altitude_samples, "_normalize_altitude_tag")
-    assert not hasattr(unsorted_intake_sidecar_altitude, "_normalize_altitude_label")
+    assert not hasattr(unsorted_intake_sidecar_gps, "_normalize_altitude_label")
     assert not hasattr(gps_sidecar_parsing, "_normalize_csv_key")
 
 

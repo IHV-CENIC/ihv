@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Own sidecar coordinate and altitude decoding through one paired format policy. Remove the
+  separate altitude module and parallel format switches. Preserve coordinate-only coverage
+  callers, source-ordered altitude provenance, loading guards, and sampled report points.
+
 - Own complete folder GPS seam reports in one module. Keep boundary indexes and strongest-pair
   evidence selection private. Remove the analysis stage module. Preserve hard transitions,
   independent timestamp and GPS measurements, first-pair ties, and missing-file handling.

@@ -14,6 +14,12 @@ Sorted and unsorted metadata reports configure shared set inspection through
 Callers pass the sorting destination prefix explicitly. Sorted assembly adds path validation
 and cache evidence after inspection without constructing an unsorted report configuration.
 
+## Sidecar GPS reports
+
+`ingestion/unsorted_intake_sidecar_gps.py` owns coordinate and altitude decoding for intake
+sidecars. One format policy pairs their parsers. Coverage estimates retain coordinate-only
+parsing. Text loading, guards, point sampling, and altitude provenance keep their behavior.
+
 ## Sorter source discovery
 
 `ingestion/sorter/scan_discovery_policy.py` owns lazy source filtering, media grouping, set
