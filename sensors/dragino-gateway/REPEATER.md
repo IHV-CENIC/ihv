@@ -134,6 +134,18 @@ application delivery with the direct path absent is still open. Qualify physical
 and sustained operation before treating this as a field deployment. The retained vendor P2P ZIP
 still lacks matching source. Downlinks remain deferred.
 
+## Offline recovery work
+
+Without device access, the forwarder suite now executes the production runner in 24 lifecycle
+scenarios. It reproduces and fixes a false `config_restored=true` report when a journal exists
+but the LA66 is absent. Host Lua and LuaJIT checks pass. These use isolated I/O substitutes.
+They do not prove physical USB reconnect, native service behavior or RF performance.
+
+The source fix still needs installation and native qualification. Keep the last verified device
+state and disabled boot startup above. Resume with fresh state capture, exact clean stop,
+source installation, native tests and a pending-journal reboot. See the
+[offline checkpoint](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-offline-recovery.md).
+
 ## Vendor wrapped relay and deferred downlinks
 
 The public Dragino serial relay wraps each packet with one direction byte and four timestamp
