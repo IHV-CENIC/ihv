@@ -27,6 +27,12 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Bind Dragino artifact workers to one typed source plan. Replace repeated target, mapping,
+      key, window, and frame arguments across materialization and worker stages. Preserve
+      connection capabilities, lookup timing, gzip order, counters, failure cleanup, and
+      mutation isolation. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Own complete sorted-report inspection and adaptation. Inline the single-use set-build
       dispatcher and keep adaptation private. Preserve cache snapshots, current intake
       inspection, sidecar links, coordinate evidence, validation, and report ordering. See the

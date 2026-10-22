@@ -163,12 +163,14 @@ def test_numeric_artifact_joins_target_parts_in_canonical_order(
 
     counts = dragino_numeric_artifact.assemble_numeric_artifact(
         output,
-        targets=(TARGET, second_target),
-        matches={TARGET: "tb-1", second_target: "tb-2"},
-        source_keys={1: "data_temp_SOIL", 2: "f_cnt", 3: "f_port"},
-        start_ms=0,
-        end_ms=2_000,
-        frames={},
+        dragino_numeric_artifact.NumericArtifactPlan(
+            targets=(TARGET, second_target),
+            matches={TARGET: "tb-1", second_target: "tb-2"},
+            source_keys={1: "data_temp_SOIL", 2: "f_cnt", 3: "f_port"},
+            start_ms=0,
+            end_ms=2000,
+            frames={},
+        ),
         connection_factory=connection_factory,
     )
 
@@ -200,12 +202,14 @@ def test_numeric_artifact_cleans_failed_target_part(
     with pytest.raises(ValueError, match="source failed"):
         dragino_numeric_artifact.assemble_numeric_artifact(
             output,
-            targets=(TARGET,),
-            matches={TARGET: "tb-1"},
-            source_keys={1: "data_temp_SOIL"},
-            start_ms=0,
-            end_ms=2_000,
-            frames={},
+            dragino_numeric_artifact.NumericArtifactPlan(
+                targets=(TARGET,),
+                matches={TARGET: "tb-1"},
+                source_keys={1: "data_temp_SOIL"},
+                start_ms=0,
+                end_ms=2000,
+                frames={},
+            ),
             connection_factory=lambda: connection,
         )
 

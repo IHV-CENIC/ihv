@@ -1359,7 +1359,9 @@ modules split it:
 - `dragino_numeric_planning.py` owns numeric value validation and timestamp policy.
 - `dragino_numeric_sources.py` owns bounded ThingsBoard cursors.
 - `dragino_numeric_artifact.py` owns per-target database lifecycles, concurrent gzip-member
-  construction, deterministic joining, and partial-file cleanup.
+  construction, deterministic joining, and partial-file cleanup. One typed source plan binds
+  target order, matches, key IDs, inclusive bounds, and frame timestamps across every worker.
+  The independent connection factory stays outside that credential-free plan.
 - `dragino_numeric_materialization.py` discovers the eight exact sources and collects canonical
   frame timestamps. It hashes and reports the assembled artifact without mutation.
 - `dragino_numeric_mutation.py` admits apply or replay only after it verifies the persisted

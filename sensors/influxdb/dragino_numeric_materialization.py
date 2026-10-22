@@ -19,7 +19,10 @@ from typing import Any
 import psycopg2
 
 from sensors.chirpstack.client import load_settings
-from sensors.influxdb.dragino_numeric_artifact import assemble_numeric_artifact
+from sensors.influxdb.dragino_numeric_artifact import (
+    NumericArtifactPlan as _NumericArtifactPlan,
+    assemble_numeric_artifact,
+)
 from sensors.influxdb.fleet_backfill_influx import frame_times, merge_frame_times
 from sensors.influxdb.fleet_backfill_sources import (
     discover_chirpstack_targets,
@@ -143,12 +146,14 @@ def materialize_numeric_history(
 
     counts = assemble_numeric_artifact(
         settings.output,
-        targets=targets,
-        matches=matches,
-        source_keys=source_keys,
-        start_ms=start_ms,
-        end_ms=end_ms,
-        frames=frames,
+        _NumericArtifactPlan(
+            targets=targets,
+            matches=matches,
+            source_keys=source_keys,
+            start_ms=start_ms,
+            end_ms=end_ms,
+            frames=frames,
+        ),
         connection_factory=lambda: _connect_thingsboard(settings, tb_password),
     )
 

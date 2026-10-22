@@ -8,6 +8,8 @@ source discovery, Influx frame lookup, artifact hashing, and reporting remain in
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 import concurrent.futures
@@ -27,6 +29,32 @@ from sensors.influxdb.fleet_backfill_packets import (
 
 ConnectionFactory = Callable[[], Any]
 FrameTimes = Mapping[tuple[str, int], Sequence[int]]
+
+
+@dataclass(frozen=True)
+class NumericArtifactPlan:
+    """Bind the source evidence shared by every numeric artifact worker.
+
+    A usable plan has at least one target and a match for every target. Construction
+    stores references without validation. Assembly preserves failure timing: empty
+    targets fail when the executor is created; missing matches fail before that
+    worker is submitted.
+
+    Attributes:
+        targets: Canonical target sequence controlling final member order.
+        matches: Target-to-ThingsBoard identifiers resolved before submission.
+        source_keys: Retained telemetry key IDs and names.
+        start_ms: Inclusive source lower bound in Unix milliseconds.
+        end_ms: Inclusive source upper bound in Unix milliseconds.
+        frames: Canonical Influx frame timestamps used by packet planning.
+    """
+
+    targets: Sequence[ChirpStackTarget]
+    matches: Mapping[ChirpStackTarget, str]
+    source_keys: dict[int, str]
+    start_ms: int
+    end_ms: int
+    frames: FrameTimes
 
 
 class _ByteSink(Protocol):
@@ -81,23 +109,17 @@ def _write_target_part(
     *,
     temp_path: Path,
     device_id: str,
-    source_keys: dict[int, str],
-    start_ms: int,
-    end_ms: int,
-    frames: FrameTimes,
+    plan: NumericArtifactPlan,
     connection_factory: ConnectionFactory,
 ) -> Counter[str]:
-    """Write one target's source rows to a temporary gzip member.
+    """Write one target member and close its independent source connection.
 
     Args:
         target: Canonical device and application identity.
         temp_path: Target-specific temporary gzip path.
-        device_id: Matched ThingsBoard entity identifier.
-        source_keys: ThingsBoard key IDs mapped to telemetry names.
-        start_ms: Inclusive Unix-millisecond lower bound.
-        end_ms: Inclusive Unix-millisecond upper bound.
-        frames: Existing Influx timestamps keyed by device and frame counter.
-        connection_factory: Callable returning a ThingsBoard database connection.
+        device_id: Source identifier resolved before worker submission.
+        plan: Shared source keys, inclusive bounds, and canonical frames.
+        connection_factory: Capability returning an independent worker connection.
 
     Returns:
         Counts contributed by this target.
@@ -106,16 +128,15 @@ def _write_target_part(
         ValueError: If a source row or packet violates the numeric history contract.
         OSError: If the temporary gzip member cannot be written.
     """
-
     connection = connection_factory()
     counts: Counter[str] = Counter()
     try:
         rows = stream_numeric_rows(
             connection,
             device_id=device_id,
-            key_ids=source_keys,
-            start_ms=start_ms,
-            end_ms=end_ms,
+            key_ids=plan.source_keys,
+            start_ms=plan.start_ms,
+            end_ms=plan.end_ms,
         )
         with gzip.open(temp_path, "wb", compresslevel=6) as output:
             for timestamp_ms, values in _timestamp_packets(rows):
@@ -124,7 +145,7 @@ def _write_target_part(
                     target=target,
                     timestamp_ms=timestamp_ms,
                     values=values,
-                    frames=frames,
+                    frames=plan.frames,
                     counts=counts,
                 )
     finally:
@@ -167,54 +188,35 @@ def _timestamp_packets(
 
 
 def assemble_numeric_artifact(
-    output_path: Path,
-    *,
-    targets: Sequence[ChirpStackTarget],
-    matches: Mapping[ChirpStackTarget, str],
-    source_keys: dict[int, str],
-    start_ms: int,
-    end_ms: int,
-    frames: FrameTimes,
-    connection_factory: ConnectionFactory,
+    output_path: Path, plan: NumericArtifactPlan, *, connection_factory: ConnectionFactory
 ) -> Counter[str]:
-    """Build and deterministically join concurrent per-target gzip members.
+    """Build and join concurrent gzip members from one consistent source plan.
 
     Args:
         output_path: Destination gzip line-protocol artifact.
-        targets: Canonically ordered Dragino source identities.
-        matches: Target-to-ThingsBoard-entity mapping.
-        source_keys: ThingsBoard key IDs mapped to telemetry names.
-        start_ms: Inclusive Unix-millisecond lower bound.
-        end_ms: Inclusive Unix-millisecond upper bound.
-        frames: Existing Influx timestamps keyed by device and frame counter.
-        connection_factory: Callable returning an independent worker database connection.
+        plan: Target order, matches, source keys, inclusive bounds, and canonical frames.
+        connection_factory: Capability returning an independent worker connection; kept
+            outside the credential-free source plan.
 
     Returns:
         Aggregate line, device, measurement, and timestamp-source counts.
 
     Raises:
-        KeyError: If a target has no matched source identifier.
-        ValueError: If a source row or packet violates the numeric history contract.
+        KeyError: If a plan target has no match, before that worker is submitted.
+        ValueError: If the plan has no targets, or a source row or packet violates
+            the numeric history contract.
         OSError: If a part or final artifact cannot be written.
     """
-
     output_path.parent.mkdir(parents=True, exist_ok=True)
     temp_paths = {
         target: output_path.with_name(f"{output_path.name}.{target.device_name}.part.gz")
-        for target in targets
+        for target in plan.targets
     }
     try:
         counts = _write_parts(
-            targets,
-            temp_paths=temp_paths,
-            matches=matches,
-            source_keys=source_keys,
-            start_ms=start_ms,
-            end_ms=end_ms,
-            frames=frames,
-            connection_factory=connection_factory,
+            plan, temp_paths=temp_paths, connection_factory=connection_factory
         )
-        _join_parts(output_path, targets, temp_paths)
+        _join_parts(output_path, plan.targets, temp_paths)
     finally:
         for temp_path in temp_paths.values():
             temp_path.unlink(missing_ok=True)
@@ -222,56 +224,42 @@ def assemble_numeric_artifact(
 
 
 def _write_parts(
-    targets: Sequence[ChirpStackTarget],
+    plan: NumericArtifactPlan,
     *,
     temp_paths: Mapping[ChirpStackTarget, Path],
-    matches: Mapping[ChirpStackTarget, str],
-    source_keys: dict[int, str],
-    start_ms: int,
-    end_ms: int,
-    frames: FrameTimes,
     connection_factory: ConnectionFactory,
 ) -> Counter[str]:
-    """Write every target's part concurrently and total the resulting counts.
+    """Write target parts concurrently and aggregate their counters.
 
-    Each worker opens its own database connection, so one target's read never
-    waits on another's. The first worker failure propagates, and the caller owns
-    removing the parts.
+    Match lookup stays in the submitting thread before each worker is submitted.
+    Executor shutdown waits for workers before the caller removes their parts.
 
     Args:
-        targets: Canonically ordered Dragino source identities.
+        plan: Shared source identities, keys, bounds, and canonical frame snapshot.
         temp_paths: Target-specific temporary gzip paths.
-        matches: Target-to-ThingsBoard-entity mapping.
-        source_keys: ThingsBoard key IDs mapped to telemetry names.
-        start_ms: Inclusive Unix-millisecond lower bound.
-        end_ms: Inclusive Unix-millisecond upper bound.
-        frames: Existing Influx timestamps keyed by device and frame counter.
-        connection_factory: Callable returning an independent worker database connection.
+        connection_factory: Capability returning an independent worker connection.
 
     Returns:
         Aggregate counts contributed by every target.
 
     Raises:
-        KeyError: If a target has no matched source identifier.
-        ValueError: If a source row or packet violates the numeric history contract.
+        KeyError: If a plan target has no match, before that worker is submitted.
+        ValueError: If the plan has no targets, or a source row or packet violates
+            the numeric history contract.
         OSError: If a part cannot be written.
     """
-
     counts: Counter[str] = Counter()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=len(targets)) as executor:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(plan.targets)) as executor:
         futures = [
             executor.submit(
                 _write_target_part,
                 target,
                 temp_path=temp_paths[target],
-                device_id=matches[target],
-                source_keys=source_keys,
-                start_ms=start_ms,
-                end_ms=end_ms,
-                frames=frames,
+                device_id=plan.matches[target],
+                plan=plan,
                 connection_factory=connection_factory,
             )
-            for target in targets
+            for target in plan.targets
         ]
         for future in concurrent.futures.as_completed(futures):
             counts.update(future.result())
@@ -303,4 +291,4 @@ def _join_parts(
                 shutil.copyfileobj(source, output)
 
 
-__all__ = ["assemble_numeric_artifact"]
+__all__ = ["NumericArtifactPlan", "assemble_numeric_artifact"]

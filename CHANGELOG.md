@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Bind Dragino numeric artifact workers to one typed source plan across discovery, assembly,
+  and worker stages. Keep connection capabilities separate and preserve source lookup timing,
+  canonical gzip ordering, counters, worker cleanup, and guarded mutation isolation.
+
 - Own complete sorted-report inspection and private adaptation in one module. Inline the
   single-use set-build dispatcher while preserving cache snapshots, shared intake inspection,
   sorted paths, sidecar links, coordinate evidence, validation, and deterministic report
