@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own complete i360 metadata row projection. Keep category, format, scope, and description
+      policy private behind complete summary rows. Preserve field ordering, classification
+      precedence, samples, counts, and CSV output. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Own complete KMZ archive construction and its KML projections. Hide intermediate parsing
       and feature records behind the archive result. Preserve retained bytes, hierarchy,
       feature IDs, geometry, resource joins, and error behavior. See the

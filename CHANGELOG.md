@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Own complete i360 metadata catalog row projection in one module. Hide individual
+  classification policies behind complete rows and preserve field ordering, precedence,
+  samples, counts, and CSV bytes.
+
 - Own complete retained KMZ archive construction and private KML feature projections in one
   module. Preserve archive and resource bytes, traversal identity, geometry, resource joins,
   and catalog behavior while retaining shared XML queries and geometry owners.

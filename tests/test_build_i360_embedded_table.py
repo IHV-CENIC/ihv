@@ -6,7 +6,6 @@ from collections import Counter
 from pathlib import Path
 
 from ingestion.sorter.build_i360_embedded_table import INPUT_FILES, OUT_FILE, REPO_ROOT
-from ingestion.sorter import embedded_table_field_policy as field_policy
 from ingestion.sorter import embedded_table_summary as summary
 from ingestion.sorter.embedded_table_summary import build_summary_rows
 
@@ -80,18 +79,14 @@ def test_build_summary_rows_preserves_embedded_field_classification() -> None:
     )
 
 
-def test_embedded_field_policy_is_direct_without_summary_forwarding() -> None:
-    """Keep category and format inference public only from their policy owner."""
-
-    assert field_policy.__all__ == ["infer_category", "infer_format"]
-    assert summary.__all__ == [
-        "TELEMETRY_KEYS",
-        "build_summary_rows",
-        "infer_description",
+def test_summary_owner_exposes_only_complete_rows() -> None:
+    """Keep individual field policies private to complete row construction."""
+    assert summary.__all__ == ["build_summary_rows"]
+    for name in (
+        "infer_category",
+        "infer_format",
         "infer_scope",
-    ]
-    assert not hasattr(summary, "infer_category")
-    assert not hasattr(summary, "infer_format")
-    source = Path(summary.__file__).read_text(encoding="utf-8")
-    assert "_field_policy.infer_category(" in source
-    assert "_field_policy.infer_format(" in source
+        "infer_description",
+        "TELEMETRY_KEYS",
+    ):
+        assert not hasattr(summary, name)
