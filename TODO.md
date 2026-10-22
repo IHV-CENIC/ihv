@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own complete successful sorter records in their existing assembly module. Consolidate
+      assignment counts, warnings, waypoint handling, and positions. Preserve report fields,
+      policy, and output while retaining shared record, chunk, and seam owners. See the
+      [local record](tmp/tasks/dev/abstract-refactors-2026-10-21/README.md).
+
 - [x] Project shared media content settings once for both cache identities. Preserve complete
       cache identities, schemas, hash algorithms, paths, and transport behavior. Keep
       workflow-specific inventory and settings with each cache owner. See the

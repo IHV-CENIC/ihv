@@ -2,6 +2,10 @@
 
 ## 2026-10-21
 
+- Own complete successful sorter records in their existing assembly module. Consolidate
+  assignment counts, warnings, waypoint handling, and positions. Preserve report fields,
+  policy, and output while retaining shared record, chunk, and seam owners.
+
 - Project shared media content settings once for both cache identities. Preserve complete cache
   identities, schemas, hash algorithms, paths, and transport behavior. Keep workflow-specific
   inventory and settings with each cache owner.
