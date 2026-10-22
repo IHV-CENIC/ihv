@@ -27,6 +27,11 @@ Sensor firmware, fleet recovery, database reliability, and analysis requirements
 
 ### Maintenance Tasks
 
+- [x] Own complete device/block map export and share resolved-record projection across indexes.
+      Hide intermediate matching and payload helpers. Remove unreachable empty-group selection
+      handling. Preserve precedence, ties, ordering, fields, and command entrypoints. See the
+      [local record](tmp/tasks/dev/substantial-simplify-2026-10-22/README.md).
+
 - [x] Own approved copy requests as one guarded marker-copy-delete lifecycle. Inline the
       single-use report dispatcher and keep execution and grouping private. Preserve
       authorization, limits, source retention, identity checks, concurrency, result order, and

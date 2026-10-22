@@ -65,7 +65,7 @@ def test_collect_mapping_omits_internal_matching_fields(
     monkeypatch.setitem(collect_mapping.__globals__, "REPO_ROOT", tmp_path)
     monkeypatch.setitem(
         collect_mapping.__globals__,
-        "load_live_devices",
+        "_load_live_devices",
         lambda _config_path, _page_size: [
             {
                 "device_name": "EM500-CO2-915M-1",

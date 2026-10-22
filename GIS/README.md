@@ -294,6 +294,11 @@ The archive contract has three owners:
 The archive command and catalog save consume the complete archive result. Intermediate KML and
 feature projections remain private to archive construction.
 
+The `GIS.scripts.generate_device_block_map` command owns complete row resolution and map
+export. Its two resolved indexes share one ordered field projection. Intermediate matching,
+selection, and payload helpers are private; live attributes, coordinate parsing, text policy,
+and the shared sensor-sheet command parser retain their owners.
+
 ### field_capture/
 
 Checked-in planning and validation assets used by

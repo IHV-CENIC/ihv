@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from GIS.scripts.device_block_map_payload import select_preferred_device_record
-from GIS.scripts.generate_device_block_map import resolve_entry
+from GIS.scripts.generate_device_block_map import _build_by_device_name
+from GIS.scripts.generate_device_block_map import _resolve_entry as resolve_entry
 
 
 def test_resolve_entry_matches_exact_device_name() -> None:
@@ -86,9 +86,12 @@ def test_resolve_entry_matches_dev_eui_suffix() -> None:
 
 def test_select_preferred_device_record_prefers_parent_exact_match() -> None:
     """Prefer the parent exact-name record over a looser child-sensor match."""
-    selected = select_preferred_device_record(
+    selected = _build_by_device_name(
         [
             {
+                "dev_eui": "abc",
+                "block": "F",
+                "application_name": "soil",
                 "gis_device_name": "SE0X-LS-1 Sensor 4",
                 "device_name": "SE0X-LS-1",
                 "resolution": "dev-eui-suffix",
@@ -96,6 +99,9 @@ def test_select_preferred_device_record_prefers_parent_exact_match() -> None:
                 "longitude": -122.898497068,
             },
             {
+                "dev_eui": "abc",
+                "block": "F",
+                "application_name": "soil",
                 "gis_device_name": "SE0X-LS-1",
                 "device_name": "SE0X-LS-1",
                 "resolution": "exact-device-name",
@@ -105,7 +111,7 @@ def test_select_preferred_device_record_prefers_parent_exact_match() -> None:
         ]
     )
 
-    assert selected["gis_device_name"] == "SE0X-LS-1"
+    selected = selected["SE0X-LS-1"]
     assert selected["latitude"] == 38.462145901
     assert selected["longitude"] == -122.898487708
 

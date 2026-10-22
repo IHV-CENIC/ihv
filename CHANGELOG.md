@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete device/block map collection and export in one command module. Share resolved
+  field projection across both indexes, hide intermediate helpers, and remove unreachable
+  empty-group selection handling while preserving matching precedence, stable ties, fields,
+  ordering, and entrypoints.
+
 - Own approved review-action copies as one guarded marker-copy-delete lifecycle. Inline the
   single-use report dispatcher and hide grouping and concurrency policy. Preserve
   authorization, operation limits, source identity and retention, verified-copy ordering,

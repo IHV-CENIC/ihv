@@ -22,7 +22,7 @@ from GIS.scripts.enrich_sensor_sheet import (
 )
 from GIS.scripts.generate_device_block_map import (
     DEVICE_BLOCK_ATTRIBUTE_KEYS as device_map_attribute_keys,
-    load_live_devices,
+    _load_live_devices as load_live_devices,
 )
 from GIS.scripts.text_normalization import normalize_eui_hint, normalize_optional_text
 from common.text_values import collapsed_text

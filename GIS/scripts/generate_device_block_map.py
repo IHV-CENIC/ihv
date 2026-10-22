@@ -1,16 +1,15 @@
-#!/usr/bin/env python3
-"""Generate a normalized device/block mapping artifact for dashboard planning."""
+"""Generate complete device/block mapping artifacts for dashboard planning.
+
+Own row resolution, preferred-record selection, shared resolved-field projection
+and export indexes. Shared live attribute reads, text, coordinates and command
+parsing retain their independent owners."""
 
 from __future__ import annotations
-
 import csv
 from argparse import Namespace
 from pathlib import Path
 from typing import Any
-
-# Import shared helpers first (before local imports that use them)
 from GIS.scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
-from GIS.scripts.device_block_map_payload import build_mapping_payload
 from GIS.scripts.enrich_sensor_sheet_rows import parse_float
 from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts.sensor_sheet_command import (
@@ -24,12 +23,17 @@ from sensors.thingsboard.thingsboard_device_attribute_records import (
     load_device_attribute_records,
 )
 
+
 DEFAULT_OUTPUT = REPO_ROOT / "sensors/device_block_map.json"
+
+
 DEVICE_BLOCK_ATTRIBUTE_KEYS = ("dev_eui", "application_name", "device_name")
+
+
 ALTITUDE_ASL_HEADER = "Altitude ASL (m, NAVD88)"
 
 
-def load_live_devices(config_path: Path, page_size: int) -> list[dict[str, str]]:
+def _load_live_devices(config_path: Path, page_size: int) -> list[dict[str, str]]:
     """Load the live ThingsBoard devices plus the attributes used for GIS matching."""
     devices: list[dict[str, str]] = []
     for record in load_device_attribute_records(
@@ -54,7 +58,7 @@ def load_live_devices(config_path: Path, page_size: int) -> list[dict[str, str]]
     return sorted(devices, key=lambda item: item["device_name"])
 
 
-def resolve_entry(
+def _resolve_entry(
     row: dict[str, str],
     *,
     devices_by_name: dict[str, dict[str, str]],
@@ -122,8 +126,21 @@ def collect_mapping(
     config_path: Path,
     page_size: int,
 ) -> dict[str, Any]:
-    """Build the full device/block mapping payload from GIS and live device data."""
-    live_devices = load_live_devices(config_path, page_size)
+    """Collect the complete mapping from the GIS sheet and live device inventory.
+
+    Args:
+        csv_path: Source GIS sensor sheet beneath the repository root.
+        config_path: ThingsBoard credentials path beneath the repository root.
+        page_size: Live inventory query page size.
+
+    Returns:
+        Complete mapping indexes, candidates, unresolved rows, and source counts.
+
+    Raises:
+        OSError: If source files or live device requests fail.
+        ValueError: If source paths are outside the repository root or input is invalid.
+    """
+    live_devices = _load_live_devices(config_path, page_size)
     devices_by_name = {item["device_name"]: item for item in live_devices}
     devices_by_dev_eui = {item["dev_eui"]: item for item in live_devices}
 
@@ -133,7 +150,7 @@ def collect_mapping(
         reader = csv.DictReader(handle)
         for raw_row in reader:
             row = {key: value or "" for key, value in raw_row.items() if key}
-            resolved, unresolved = resolve_entry(
+            resolved, unresolved = _resolve_entry(
                 row,
                 devices_by_name=devices_by_name,
                 devices_by_dev_eui=devices_by_dev_eui,
@@ -143,7 +160,7 @@ def collect_mapping(
             elif unresolved is not None:
                 unresolved_entries.append(unresolved)
 
-    return build_mapping_payload(
+    return _build_mapping_payload(
         repo_root=REPO_ROOT,
         csv_path=csv_path,
         config_path=config_path,
@@ -173,6 +190,226 @@ main = _build_sensor_sheet_command(
     default_output=DEFAULT_OUTPUT,
     failure_label="Device/block mapping generation",
 )
+
+
+def _resolution_priority(value: str | None) -> int:
+    """Rank resolution methods from strongest to weakest match quality."""
+    if value == "exact-device-name":
+        return 2
+    if value == "dev-eui-suffix":
+        return 1
+    return 0
+
+
+def _selection_priority(entry: dict[str, Any]) -> tuple[int, int, int, int]:
+    """Build the precedence tuple consumed by max for preferred records.
+
+    Args:
+        entry: Resolved GIS row with matching evidence and optional coordinates.
+
+    Returns:
+        Higher resolution rank first, then exact GIS/device-name agreement,
+        available coordinates, and shorter GIS names. Index builders retain the
+        first supplied entry when all four values tie.
+    """
+    gis_device_name = str(entry.get("gis_device_name") or "")
+    device_name_value = str(entry.get("device_name") or "")
+    return (
+        _resolution_priority(entry.get("resolution")),
+        int(gis_device_name == device_name_value),
+        int(entry.get("latitude") is not None and entry.get("longitude") is not None),
+        -len(gis_device_name),
+    )
+
+
+def _resolved_entry_details(item: dict[str, Any]) -> dict[str, Any]:
+    """Return the common ordered fields used by both resolved indexes.
+
+    Args:
+        item: Resolved row with required block and application-name fields.
+
+    Returns:
+        Shared labels, deployment metadata, and canonical coordinates.
+
+    Raises:
+        KeyError: If a required block or application-name field is missing.
+    """
+    return {
+        "block": item["block"],
+        "label": item.get("label"),
+        "slope": item.get("slope"),
+        "fix": item.get("fix"),
+        "description": item.get("description"),
+        "application_name": item["application_name"],
+        "latitude": item.get("latitude"),
+        "longitude": item.get("longitude"),
+        "altitude_asl_m": item.get("altitude_asl_m"),
+    }
+
+
+def _serialize_resolved_entry(item: dict[str, Any]) -> dict[str, Any]:
+    """Drop internal matching metadata from one resolved mapping record."""
+    return {"dev_eui": item["dev_eui"], **_resolved_entry_details(item)}
+
+
+def _serialize_device(item: dict[str, Any]) -> dict[str, Any]:
+    """Project one resolved mapping record into the exported device-candidate shape."""
+    return {
+        "block": item["block"],
+        "label": item.get("label"),
+        "slope": item.get("slope"),
+        "fix": item.get("fix"),
+        "description": item["description"],
+        "eui_hint": item.get("eui_hint"),
+        "latitude": item.get("latitude"),
+        "longitude": item.get("longitude"),
+        "altitude_asl_m": item.get("altitude_asl_m"),
+        "device_name": item["device_name"],
+        "dev_eui": item["dev_eui"],
+        "application_name": item["application_name"],
+    }
+
+
+def _serialize_unresolved_entry(item: dict[str, Any]) -> dict[str, Any]:
+    """Project one unresolved GIS row into the exported review-queue shape."""
+    return {
+        "device_name": item["gis_device_name"],
+        "block": item["block"],
+        "label": item.get("label"),
+        "slope": item.get("slope"),
+        "fix": item.get("fix"),
+        "description": item["description"],
+        "eui_hint": item.get("eui_hint"),
+        "latitude": item.get("latitude"),
+        "longitude": item.get("longitude"),
+        "altitude_asl_m": item.get("altitude_asl_m"),
+    }
+
+
+def _build_by_device_name(
+    resolved_entries: list[dict[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    """Index records by device name, retaining the first supplied entry on tied priority.
+
+    Args:
+        resolved_entries: Resolved records in supplied order.
+
+    Returns:
+        Each name mapped to its highest-priority record projection.
+    """
+    by_device_name_candidates: dict[str, list[dict[str, Any]]] = {}
+    for item in resolved_entries:
+        by_device_name_candidates.setdefault(item["device_name"], []).append(item)
+    return {
+        device_name_value: _serialize_resolved_entry(max(entries, key=_selection_priority))
+        for device_name_value, entries in by_device_name_candidates.items()
+    }
+
+
+def _build_by_dev_eui(resolved_entries: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Index records by EUI, retaining the first supplied entry on tied priority.
+
+    Args:
+        resolved_entries: Resolved records in supplied order.
+
+    Returns:
+        Each EUI mapped to its highest-priority record projection.
+    """
+    by_dev_eui_candidates: dict[str, list[dict[str, Any]]] = {}
+    for item in resolved_entries:
+        by_dev_eui_candidates.setdefault(item["dev_eui"], []).append(item)
+
+    by_dev_eui: dict[str, dict[str, Any]] = {}
+    for dev_eui, entries in by_dev_eui_candidates.items():
+        selected = max(entries, key=_selection_priority)
+        by_dev_eui[dev_eui] = {
+            "device_name": selected["device_name"],
+            **_resolved_entry_details(selected),
+        }
+    return by_dev_eui
+
+
+def _build_by_block(resolved_entries: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """Group resolved mapping records by vineyard block for dashboard planning."""
+    by_block: dict[str, list[dict[str, Any]]] = {}
+    for item in resolved_entries:
+        current_block = item["block"] or "UNASSIGNED"
+        device_summary: dict[str, Any] = {
+            "device_name": item["device_name"],
+            "dev_eui": item["dev_eui"],
+            "label": item.get("label"),
+            "slope": item.get("slope"),
+            "fix": item.get("fix"),
+            "description": item.get("description"),
+            "latitude": item.get("latitude"),
+            "longitude": item.get("longitude"),
+            "altitude_asl_m": item.get("altitude_asl_m"),
+        }
+        by_block.setdefault(current_block, []).append(device_summary)
+
+    for devices in by_block.values():
+        devices.sort(key=lambda item: item["device_name"])
+    return by_block
+
+
+def _build_mapping_payload(
+    *,
+    repo_root: Path,
+    csv_path: Path,
+    config_path: Path,
+    live_devices: list[dict[str, str]],
+    resolved_entries: list[dict[str, Any]],
+    unresolved_entries: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Build the exported map from resolved and unresolved source rows.
+
+    Args:
+        repo_root: Root used for relative source paths.
+        csv_path: GIS sheet source path.
+        config_path: Live device configuration source path.
+        live_devices: Complete filtered live inventory used for summary counts.
+        resolved_entries: Matched records in source order before stable sorting.
+        unresolved_entries: Unmatched rows retained for review.
+
+    Returns:
+        Source metadata, counts, indexes, device candidates, and unresolved rows.
+
+    Raises:
+        ValueError: If a source path is outside repo_root.
+        KeyError: If a normalized record lacks a required export field.
+    """
+    sorted_resolved_entries = sorted(resolved_entries, key=lambda item: item["device_name"])
+    sorted_unresolved_entries = sorted(
+        unresolved_entries,
+        key=lambda item: item["gis_device_name"],
+    )
+    by_device_name = _build_by_device_name(sorted_resolved_entries)
+    by_dev_eui = _build_by_dev_eui(sorted_resolved_entries)
+    by_block = _build_by_block(sorted_resolved_entries)
+
+    return {
+        "sources": {
+            "gis_csv": str(csv_path.relative_to(repo_root)),
+            "thingsboard_config": str(config_path.relative_to(repo_root)),
+            "canonical_postgis": "postgresql://gis.map_catalog_sensors",
+        },
+        "summary": {
+            "live_device_count": len(live_devices),
+            "resolved_count": len(sorted_resolved_entries),
+            "unresolved_count": len(sorted_unresolved_entries),
+            "block_count": len(by_block),
+        },
+        "by_device_name": by_device_name,
+        "by_dev_eui": by_dev_eui,
+        "by_block": by_block,
+        "devices": [_serialize_device(item) for item in sorted_resolved_entries],
+        "unresolved": [
+            _serialize_unresolved_entry(item) for item in sorted_unresolved_entries
+        ],
+    }
+
+
+__all__ = ["collect_mapping", "main"]
 
 
 if __name__ == "__main__":
