@@ -194,11 +194,11 @@ broader vendor
 contains future bidirectional checks. Its join, acknowledgment and downlink requirements are
 deferred for this uplink phase. The
 [forwarder tracker](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/TODO.md)
-tracks unresolved short-frame receiver defects and matching SDK qualification. The fork now
-shares one
-[capacity-checked HEX encoder](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/relay-frame.md)
-across both vendor senders. Offline sanitizer checks reject oversized USB copies and preserve
-valid wire bytes. This repair is unbuilt for the gateway and uninstalled. It does not change
+tracks matching SDK and device qualification. The fork now shares one
+[capacity-checked frame codec](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/relay-frame.md)
+across the vendor senders and receivers. Offline checks reject invalid receive lengths before
+header reads and reject oversized USB copies. Valid wire bytes and received packet state are
+preserved. These source repairs are unbuilt for the gateway and uninstalled. They do not change
 the selected transparent helper or establish wrapped relay or downlink support.
 
 A managed DLOS8N forwarder process replacement occurred during read-only preparation. The later
