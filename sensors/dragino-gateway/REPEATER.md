@@ -146,13 +146,16 @@ state and disabled boot startup above. Resume with fresh state capture, exact cl
 source installation, native tests and a pending-journal reboot. See the
 [offline checkpoint](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-offline-recovery.md).
 
-The helper keeps AT configuration in `radio.lua` and serial lock lifecycle in `ownership.lua`.
-The runner coordinates transport and private persistence. Both host interpreters pass 30
-lifecycle scenarios. All 27 cases before the latest split preserve their operation/event
-traces. Install both modules with the runner when access returns. These source changes remain
+The helper keeps AT configuration in `radio.lua`, serial ownership in `ownership.lua` and local
+UDP envelope rules in `semtech.lua`. The runner coordinates socket lifetime, deadlines, packet
+iteration and private persistence. Both host interpreters pass 1,108 direct input checks and 33
+lifecycle scenarios. All 30 cases before the latest split preserve their operation/event
+traces. Install the complete helper set when access returns. These source changes remain
 uninstalled. See the
+[input-owner record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-semtech-input.md),
+the earlier
 [ownership record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-serial-ownership.md)
-and earlier
+and
 [protocol-owner record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-radio-owner.md).
 
 ## Vendor wrapped relay and deferred downlinks

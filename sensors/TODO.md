@@ -103,6 +103,11 @@ in a fresh checkout.
   - [x] Give serial lock lifecycle one owner. Preserve prior traces and pass 30 host scenarios.
         See the
         [ownership record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-serial-ownership.md).
+  - [x] Separate local UDP input handling from transparent relay orchestration. All 30 prior
+        traces match on both interpreters. Pass direct protocol fixtures and 33 lifecycle
+        cases. See the
+        [input-owner record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/docs/validation/2026-10-21-semtech-input.md).
+        Native loading remains open.
   - [x] Share wrapped-frame decoding and receive-length checks across both vendor receivers.
         Host fixtures and valid-state comparisons pass in both modes. See the
         [frame record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/relay-frame.md).
@@ -113,8 +118,8 @@ in a fresh checkout.
         [encoder record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/relay-frame.md).
         SDK build and wrapped relay qualification remain open. The transparent helper is
         unchanged.
-  - [ ] Install the complete helper, including radio.lua and ownership.lua, and repeat native
-        recovery/live checks.
+  - [ ] Install the complete helper, including radio.lua, ownership.lua and semtech.lua, and
+        repeat native recovery/live checks.
   - [ ] Enable and qualify boot startup after management access returns. The Mac changed
         networks before the reboot command connected. At the last check, service ran with boot
         startup disabled.
