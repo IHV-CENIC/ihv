@@ -1,141 +1,185 @@
-"""Regression coverage for local Splat video-frame processing mechanics."""
+"""Exercise frame selection and probe policy through the complete extraction command."""
 
 from __future__ import annotations
 
-from importlib import import_module
-from pathlib import Path
+import subprocess
+from types import SimpleNamespace
 
 import pytest
 
-from splat.scripts.video_frame_processing import (
-    FrameExtractionSettings,
-    VideoInfo,
-    build_frame_extraction_command,
-    build_video_info_command,
-    output_prefix_for_video,
-    parse_video_info,
-)
+from splat.scripts import extract_video_frames as command
 
 
-def test_frame_extraction_command_uses_fps_and_jpeg_quality() -> None:
-    """The direct owner builds the existing fps selection and JPEG output arguments."""
+@pytest.fixture
+def extraction(tmp_path, monkeypatch):
+    """Capture command vectors and progress without launching media processes."""
+    source = tmp_path / "source.mp4"
+    source.write_bytes(b"source")
+    output = tmp_path / "frames"
+    calls = []
+    progress = []
 
-    command = build_frame_extraction_command(
-        Path("source.mp4"),
-        FrameExtractionSettings(
-            output_dir=Path("frames"),
-            fps=2.5,
-            quality=95,
-            prefix="capture",
-        ),
+    def run(argv, *, check):
+        """Return representative ffprobe metadata and record every checked invocation."""
+        assert check is True
+        calls.append(argv)
+        return SimpleNamespace(stdout="30000/1001,12.5,375\n")
+
+    monkeypatch.setattr(command, "run_text_command", run)
+    monkeypatch.setattr(command, "log", progress.append)
+    return source, output, calls, progress
+
+
+def test_frame_extraction_command_uses_fps_and_jpeg_quality(extraction) -> None:
+    """Select fps and JPEG quality through the complete source extraction operation."""
+    source, output, calls, _ = extraction
+    assert (
+        command.main(
+            [
+                "--input",
+                str(source),
+                "--output",
+                str(output),
+                "--fps",
+                "2.5",
+                "--quality",
+                "95",
+                "--prefix",
+                "capture",
+            ]
+        )
+        == 0
     )
-
-    assert command == [
+    assert calls[0] == [
+        "ffprobe",
+        "-v",
+        "error",
+        "-select_streams",
+        "v:0",
+        "-count_frames",
+        "-show_entries",
+        "stream=nb_read_frames,r_frame_rate,duration",
+        "-of",
+        "csv=p=0",
+        str(source),
+    ]
+    assert calls[1] == [
         "ffmpeg",
         "-i",
-        "source.mp4",
+        str(source),
         "-vf",
         "fps=2.5",
         "-q:v",
         "6",
-        "frames/capture_%06d.jpg",
+        str(output / "capture_%06d.jpg"),
     ]
 
 
-def test_frame_extraction_command_uses_interval_selection() -> None:
-    """Interval extraction retains the prior select filter and variable-frame-rate mode."""
-
-    command = build_frame_extraction_command(
-        Path("source.mp4"),
-        FrameExtractionSettings(output_dir=Path("frames"), interval=30),
+def test_frame_extraction_command_uses_interval_selection(extraction) -> None:
+    """Retain the select filter and variable-frame-rate mode through complete extraction."""
+    source, output, calls, _ = extraction
+    assert (
+        command.main(["--input", str(source), "--output", str(output), "--interval", "30"])
+        == 0
     )
-
-    assert command[3:7] == [
-        "-vf",
-        "select='not(mod(n\\,30))'",
-        "-vsync",
-        "vfr",
-    ]
+    assert calls[1][3:7] == ["-vf", "select='not(mod(n\\,30))'", "-vsync", "vfr"]
 
 
 @pytest.mark.parametrize(
-    ("settings", "message"),
+    "options, message",
     [
-        (
-            FrameExtractionSettings(output_dir=Path("frames"), fps=1, interval=30),
-            "--fps and --interval are mutually exclusive",
-        ),
-        (
-            FrameExtractionSettings(output_dir=Path("frames"), quality=101),
-            "--quality must be between 1 and 100",
-        ),
+        (["--fps", "1", "--interval", "30"], "--fps and --interval are mutually exclusive"),
+        (["--quality", "101"], "--quality must be between 1 and 100"),
     ],
 )
-def test_frame_extraction_settings_reject_invalid_cli_values(
-    settings: FrameExtractionSettings,
-    message: str,
+def test_frame_extraction_rejects_invalid_values_before_source_admission(
+    extraction, options, message
 ) -> None:
-    """The shared validation contract protects direct callers as well as the CLI."""
-
-    assert settings.validation_error() == message
-    with pytest.raises(ValueError, match=message):
-        build_frame_extraction_command(Path("source.mp4"), settings)
-
-
-def test_video_info_command_and_parser_preserve_fractional_rates() -> None:
-    """The ffprobe command and parser retain the established stream CSV protocol."""
-
-    assert build_video_info_command(Path("source.mp4"))[-1] == "source.mp4"
-    assert parse_video_info("30000/1001,12.5,375\n") == VideoInfo(
-        fps=30000 / 1001,
-        duration=12.5,
-        frame_count=375,
-    )
+    """Validate modes and quality before checking source paths or starting processes."""
+    source, output, calls, progress = extraction
+    source.unlink()
+    assert command.main(["--input", str(source), "--output", str(output), *options]) == 1
+    assert calls == []
+    assert progress == [f"ERROR: {message}"]
+    assert not output.exists()
 
 
-def test_video_info_parser_handles_empty_and_malformed_payloads() -> None:
-    """Missing fields return no metadata while invalid numeric fields remain observable."""
+@pytest.mark.parametrize(
+    "payload, expected",
+    [
+        ("30000/1001,12.5,375\n", "  Native FPS: 29.97"),
+        ("", None),
+        ("not-a-rate,12.5,375", "WARNING: Could not parse video info"),
+    ],
+)
+def test_video_info_preserves_fractional_rates_and_nonfatal_errors(
+    extraction, monkeypatch, payload, expected
+) -> None:
+    """Keep source metadata advisory when ffprobe omits or malforms numeric fields."""
+    source, output, calls, progress = extraction
+    original = command.run_text_command
 
-    assert parse_video_info("") is None
-    with pytest.raises(ValueError):
-        parse_video_info("not-a-rate,12.5,375")
+    def run(argv, *, check):
+        result = original(argv, check=check)
+        return SimpleNamespace(stdout=payload) if argv[0] == "ffprobe" else result
+
+    monkeypatch.setattr(command, "run_text_command", run)
+    assert command.main(["--input", str(source), "--output", str(output)]) == 0
+    assert [argv[0] for argv in calls] == ["ffprobe", "ffmpeg"]
+    if expected is not None:
+        assert any(expected in line for line in progress)
+    else:
+        assert not any("Native FPS:" in line for line in progress)
 
 
-def test_multi_video_prefix_includes_the_source_stem() -> None:
-    """Multiple inputs retain distinct prefixes while one input keeps its requested prefix."""
-
-    video = Path("capture-01.mp4")
-
-    assert output_prefix_for_video("frame", video, video_count=1) == "frame"
-    assert output_prefix_for_video("frame", video, video_count=2) == "frame_capture-01_"
-
-
-def test_cli_keeps_processing_contract_in_the_direct_owner() -> None:
-    """Prevent the old ffmpeg and ffprobe helpers from returning to the CLI module."""
-
-    module = import_module("splat.scripts.extract_video_frames")
-
-    for name in ("extract_frames_ffmpeg", "get_video_info"):
-        assert not hasattr(module, name)
-
-
-def test_cli_uses_shared_validation_before_inspecting_input_paths() -> None:
-    """Conflicting modes retain the prior nonzero CLI result without invoking ffmpeg."""
-
-    module = import_module("splat.scripts.extract_video_frames")
-
+def test_multiple_video_prefixes_reuse_selection_settings(extraction) -> None:
+    """Keep every selection setting while adding each source stem to the prefix."""
+    source, output, calls, _ = extraction
+    second = source.with_name("capture-02.mp4")
+    second.write_bytes(b"second")
     assert (
-        module.main(
+        command.main(
             [
                 "--input",
-                "missing.mp4",
+                str(source),
+                str(second),
                 "--output",
-                "frames",
+                str(output),
                 "--fps",
-                "1",
-                "--interval",
-                "30",
+                "2.5",
+                "--quality",
+                "80",
+                "--prefix",
+                "shot",
             ]
         )
-        == 1
+        == 0
     )
+    ffmpeg = [argv for argv in calls if argv[0] == "ffmpeg"]
+    assert [argv[-1] for argv in ffmpeg] == [
+        str(output / "shot_source__%06d.jpg"),
+        str(output / "shot_capture-02__%06d.jpg"),
+    ]
+    assert all(argv[3:7] == ["-vf", "fps=2.5", "-q:v", "21"] for argv in ffmpeg)
+
+
+def test_failed_extraction_continues_later_sources_and_reports_partial_success(
+    extraction, monkeypatch
+) -> None:
+    """Continue the batch after ffmpeg failure while retaining the failed exit status."""
+    source, output, calls, progress = extraction
+    second = source.with_name("second.mp4")
+    second.write_bytes(b"second")
+    original = command.run_text_command
+
+    def run(argv, *, check):
+        result = original(argv, check=check)
+        if argv[0] == "ffmpeg" and argv[2] == str(source):
+            raise subprocess.CalledProcessError(2, argv, stderr="fixture failure")
+        return result
+
+    monkeypatch.setattr(command, "run_text_command", run)
+    assert command.main(["--input", str(source), str(second), "--output", str(output)]) == 1
+    assert len(calls) == 4
+    assert "stderr: fixture failure" in progress
+    assert "  Videos processed: 1/2" in progress

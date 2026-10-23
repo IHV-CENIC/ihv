@@ -21,6 +21,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete local video-frame extraction with private selection and probe policy. Reuse
+      validated settings for each source and remove the processing stage module. Preserve
+      argument vectors, probe errors, selection precedence, prefixes, progress, exit status,
+      and staged runtime delivery. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete Weather Station widget construction with private payload mutation. Bind
       rainfall legend, axes, and rolling totals in one ordered operation. Preserve source
       binding, conversions, chart order, errors, copies, and complete export output. See the

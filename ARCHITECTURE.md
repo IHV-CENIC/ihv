@@ -7,6 +7,14 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Local video-frame extraction
+
+`splat/scripts/extract_video_frames.py` owns selection validation, source probing, ffmpeg
+commands, progress, and batch exit status. Probe parsing and selection policy stay private.
+Multi-source extraction reuses validated settings and adds the source stem to the prefix. The
+shared COLMAP context stager carries this complete owner and its CLI and subprocess
+dependencies.
+
 ## Weather Station widgets
 
 `sensors/dashboard/thingsboard/weather_station_dashboard_widgets.py` owns complete widget

@@ -64,13 +64,11 @@ COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
 ## Python CLI owners
 
 - `cli_utils.py`: shared parser-to-handler dispatch for the local Python package commands
-- `extract_video_frames.py`: bind local frame-extraction parsing and execution to the shared
-  Python CLI owner
+- `extract_video_frames.py`: own complete local extraction with private selection, probe
+  parsing, ffmpeg commands, progress, and shared CLI dispatch
 - `submit_scene_config.py`: bind checked-in scene parsing and `submit_scene.sh` execution to
   the shared Python CLI owner. Run
   `python3 -m splat.scripts.submit_scene_config <scene-config.yaml>` from the repo root
-- `video_frame_processing.py`: own ffmpeg command construction and ffprobe parsing for local
-  frame extraction
 
 ## Configuration loaders
 

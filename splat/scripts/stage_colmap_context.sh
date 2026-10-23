@@ -22,8 +22,7 @@ for relative in \
     images/colmap-runner/run_colmap.sh \
     images/splat-trainer/pipeline_common.sh \
     scripts/extract_video_frames.py \
-    scripts/cli_utils.py \
-    scripts/video_frame_processing.py; do
+    scripts/cli_utils.py; do
     mkdir -p "$destination/$(dirname "$relative")"
     cp "$source_root/splat/$relative" "$destination/$relative"
 done

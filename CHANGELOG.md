@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete local frame extraction with private selection, probing, and command policy.
+  Remove the processing stage module and reuse validated settings per source. Inline the probe
+  command and prefix selector. Preserve media commands, progress, errors, and exit status. Keep
+  local and native COLMAP contexts complete.
+
 - Own complete Weather Station widget construction with private template validation and payload
   mutation. Bind rainfall legend, axes, and rolling totals in one ordered operation. Remove the
   partial chart-policy module while preserving conversions, source binding, chart output,

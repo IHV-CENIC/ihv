@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Extract video frames for local COLMAP preprocessing.
+"""Own complete local video-frame extraction for COLMAP preprocessing.
 
-This package entrypoint handles local video inputs; in-cluster jobs invoke their own runtime
-wrapper.
+This owner validates selection once, probes each source, builds ffmpeg commands, and
+reports extraction results. In-cluster jobs invoke their own runtime wrapper.
 
 Examples:
     PYTHONPATH=mcp/src python3 -m splat.scripts.extract_video_frames \
@@ -15,25 +15,132 @@ from __future__ import annotations
 
 import argparse
 import subprocess
+from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
 from splat.scripts.cli_utils import prefixed_stderr_logger, run_cli as _run_cli
-from splat.scripts.video_frame_processing import (
-    FrameExtractionSettings,
-    VideoInfo,
-    build_frame_extraction_command,
-    build_video_info_command,
-    output_prefix_for_video,
-    parse_video_info,
-)
+
+
+@dataclass(frozen=True)
+class _FrameExtractionSettings:
+    """Frame-selection and JPEG-output settings for one or more source videos.
+
+    Attributes:
+        output_dir: Directory where JPEG frames are written.
+        fps: Optional output frame rate. It cannot be combined with ``interval``.
+        interval: Optional source-frame interval. It cannot be combined with ``fps``.
+        quality: JPEG quality from 1 through 100.
+        prefix: Prefix used before the six-digit output frame number.
+    """
+
+    output_dir: Path
+    fps: float | None = None
+    interval: int | None = None
+    quality: int = 95
+    prefix: str = "frame"
+
+    def validation_error(self) -> str | None:
+        """Return an operator-facing validation error, or ``None`` when settings are valid.
+
+        Returns:
+            A stable CLI error message when settings are invalid, otherwise ``None``.
+        """
+
+        if self.fps is not None and self.interval is not None:
+            return "--fps and --interval are mutually exclusive"
+        if not 1 <= self.quality <= 100:
+            return "--quality must be between 1 and 100"
+        return None
+
+
+@dataclass(frozen=True)
+class _VideoInfo:
+    """Metadata parsed from the selected video stream's ffprobe CSV response.
+
+    Attributes:
+        fps: Native video frame rate in frames per second.
+        duration: Video duration in seconds.
+        frame_count: Reported video-frame count, or zero when ffprobe omits it.
+    """
+
+    fps: float
+    duration: float
+    frame_count: int
+
+
+def _build_frame_extraction_command(
+    input_video: Path,
+    settings: _FrameExtractionSettings,
+) -> list[str]:
+    """Build the ffmpeg command for one source video.
+
+    Args:
+        input_video: Existing or planned source video path.
+        settings: Validated frame-selection and output settings.
+
+    Returns:
+        The ffmpeg command, including its JPEG output pattern.
+    """
+
+    command = ["ffmpeg", "-i", str(input_video)]
+    if settings.fps is not None:
+        command.extend(["-vf", f"fps={settings.fps}"])
+    elif settings.interval is not None:
+        command.extend(["-vf", f"select='not(mod(n\\,{settings.interval}))'", "-vsync", "vfr"])
+    command.extend(["-q:v", str(101 - settings.quality)])
+    command.append(str(settings.output_dir / f"{settings.prefix}_%06d.jpg"))
+    return command
+
+
+def _parse_video_info(payload: str) -> _VideoInfo | None:
+    """Parse ffprobe's CSV response into normalized frame metadata.
+
+    Args:
+        payload: Stdout from the video-stream ffprobe command.
+
+    Returns:
+        Parsed frame metadata, or ``None`` when ffprobe omits the required fps and duration
+        fields.
+
+    Raises:
+        ValueError: If a present fps, duration, or frame-count field is not numeric.
+    """
+
+    parts = payload.strip().split(",")
+    if len(parts) < 2:
+        return None
+    return _VideoInfo(
+        fps=_parse_frame_rate(parts[0]),
+        duration=float(parts[1]),
+        frame_count=int(parts[2]) if len(parts) > 2 else 0,
+    )
+
+
+def _parse_frame_rate(value: str) -> float:
+    """Parse one ffprobe frame-rate field, including fractional frame rates.
+
+    Args:
+        value: Decimal or numerator/denominator frame-rate field from ffprobe.
+
+    Returns:
+        The numeric frame rate, with a zero denominator represented as ``0.0``.
+
+    Raises:
+        ValueError: If the field is not a valid decimal or fraction.
+    """
+
+    if "/" not in value:
+        return float(value)
+    numerator, denominator = map(float, value.split("/"))
+    return numerator / denominator if denominator != 0 else 0.0
 
 
 log = prefixed_stderr_logger("extract_frames")
 
 
-def _extract_frames(input_video: Path, settings: FrameExtractionSettings) -> bool:
+def _extract_frames(input_video: Path, settings: _FrameExtractionSettings) -> bool:
     """Run the documented frame-processing command and report its result for the CLI.
 
     Args:
@@ -47,7 +154,7 @@ def _extract_frames(input_video: Path, settings: FrameExtractionSettings) -> boo
     settings.output_dir.mkdir(parents=True, exist_ok=True)
     log(f"Extracting frames from {input_video.name}")
     try:
-        run_text_command(build_frame_extraction_command(input_video, settings), check=True)
+        run_text_command(_build_frame_extraction_command(input_video, settings), check=True)
     except subprocess.CalledProcessError as exc:
         log(f"ERROR: Failed to extract frames from {input_video.name}")
         if exc.stderr:
@@ -58,7 +165,7 @@ def _extract_frames(input_video: Path, settings: FrameExtractionSettings) -> boo
     return True
 
 
-def _get_video_info(video_path: Path) -> VideoInfo | None:
+def _get_video_info(video_path: Path) -> _VideoInfo | None:
     """Run the documented video-info probe and report failures for the CLI.
 
     Args:
@@ -69,7 +176,22 @@ def _get_video_info(video_path: Path) -> VideoInfo | None:
     """
 
     try:
-        result = run_text_command(build_video_info_command(video_path), check=True)
+        result = run_text_command(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-select_streams",
+                "v:0",
+                "-count_frames",
+                "-show_entries",
+                "stream=nb_read_frames,r_frame_rate,duration",
+                "-of",
+                "csv=p=0",
+                str(video_path),
+            ],
+            check=True,
+        )
     except subprocess.CalledProcessError as exc:
         log(f"WARNING: Could not get video info for {video_path.name}")
         if exc.stderr:
@@ -77,7 +199,7 @@ def _get_video_info(video_path: Path) -> VideoInfo | None:
         return None
 
     try:
-        return parse_video_info(result.stdout)
+        return _parse_video_info(result.stdout)
     except ValueError as exc:
         log(f"WARNING: Could not parse video info for {video_path.name}: {exc}")
         return None
@@ -135,7 +257,7 @@ def run_with_args(args: argparse.Namespace) -> int:
 
     output_dir = Path(args.output)
     video_paths = [Path(v) for v in args.input]
-    settings = FrameExtractionSettings(
+    settings = _FrameExtractionSettings(
         output_dir=output_dir,
         fps=args.fps,
         interval=args.interval,
@@ -172,15 +294,12 @@ def run_with_args(args: argparse.Namespace) -> int:
 
         success = _extract_frames(
             video_path,
-            FrameExtractionSettings(
-                output_dir=settings.output_dir,
-                fps=settings.fps,
-                interval=settings.interval,
-                quality=settings.quality,
-                prefix=output_prefix_for_video(
-                    settings.prefix,
-                    video_path,
-                    video_count=len(video_paths),
+            replace(
+                settings,
+                prefix=(
+                    f"{settings.prefix}_{video_path.stem}_"
+                    if len(video_paths) > 1
+                    else settings.prefix
                 ),
             ),
         )
