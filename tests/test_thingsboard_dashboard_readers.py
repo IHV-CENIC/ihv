@@ -334,7 +334,7 @@ def test_dashboard_generators_share_the_data_key_post_processing_owner() -> None
     generator_paths = (
         Path("sensors/dashboard/purpleair/dashboard_generation.py"),
         Path("sensors/dashboard/thingsboard/gdd_dashboard_series.py"),
-        Path("sensors/dashboard/thingsboard/weather_station_chart_policy.py"),
+        Path("sensors/dashboard/thingsboard/weather_station_dashboard_widgets.py"),
     )
     for path in generator_paths:
         source = path.read_text(encoding="utf-8")

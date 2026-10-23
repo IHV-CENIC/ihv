@@ -7,6 +7,13 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Weather Station widgets
+
+`sensors/dashboard/thingsboard/weather_station_dashboard_widgets.py` owns complete widget
+construction with private template validation and payload mutation. Rainfall legend, axes, and
+rolling totals share one ordered operation. The immutable series catalog remains separate.
+Export preparation and saved-layout preservation stay with the dashboard generator.
+
 ## Cumulative-GDD chart series
 
 `CumulativeGddSeries` in `sensors/dashboard/thingsboard/gdd_dashboard_series.py` binds device

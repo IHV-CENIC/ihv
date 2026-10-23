@@ -21,6 +21,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete Weather Station widget construction with private payload mutation. Bind
+      rainfall legend, axes, and rolling totals in one ordered operation. Preserve source
+      binding, conversions, chart order, errors, copies, and complete export output. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Bind cumulative-GDD series to complete cloned datasource construction. Remove repeated
       nested data-key and datasource assembly from overview and detail charts. Preserve source
       identity, series order, labels, colors, dashed policy, errors, and detached templates.

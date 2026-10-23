@@ -596,13 +596,10 @@ credentials.
 - `sensors/dashboard/thingsboard/weather_station_chart_specs.py`: immutable owner for ATMOS
   telemetry series, imperial conversion scripts, and stable chart-axis assignments
 
-- `sensors/dashboard/thingsboard/weather_station_chart_policy.py`: direct owner for exported
-  chart template validation, data-key cloning, axis mutation, legend settings, and
-  interval/rolling rainfall binding
-
-- `sensors/dashboard/thingsboard/weather_station_dashboard_widgets.py`: direct owner for ATMOS
-  conditions, wind, pressure/humidity, rainfall/lightning, and orientation widget composition
-  from the specification, chart-policy, and live-template contracts
+- `sensors/dashboard/thingsboard/weather_station_dashboard_widgets.py`: complete ATMOS widget
+  construction with private template validation, data-key cloning, axis and legend mutation,
+  and ordered interval/rolling rainfall binding. Immutable specifications and live templates
+  supply the chart contracts
 
 - `sensors/dashboard/thingsboard/weather_station_dashboard_generation.py`: the
   export-composition owner. It validates the live weather templates, applies the unaggregated

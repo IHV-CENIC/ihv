@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete Weather Station widget construction with private template validation and payload
+  mutation. Bind rainfall legend, axes, and rolling totals in one ordered operation. Remove the
+  partial chart-policy module while preserving conversions, source binding, chart output,
+  copies, and errors.
+
 - Bind cumulative-GDD source and curve metadata to complete cloned datasource construction.
   Overview and detail charts share one typed series record. Remove their repeated nested
   assembly while preserving chart output, ordering, line styles, errors, and copies.

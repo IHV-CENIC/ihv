@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-import sensors.dashboard.thingsboard.weather_station_chart_policy as policy
+import sensors.dashboard.thingsboard.weather_station_dashboard_widgets as widgets
 import sensors.dashboard.thingsboard.weather_station_chart_specs as specs
 
 
@@ -60,19 +60,11 @@ def test_axis_catalog_assigns_only_declared_lightning_axes() -> None:
     ]
 
 
-def test_chart_policy_does_not_reexport_the_specification_catalog() -> None:
+def test_widget_owner_keeps_the_specification_catalog_private() -> None:
     """Prevent mutable payload policy from becoming an aggregate chart facade."""
-    source = Path(policy.__file__).read_text(encoding="utf-8")
+    source = Path(widgets.__file__).read_text(encoding="utf-8")
 
     assert "LineSeriesSpec(" not in source
     assert "AxisSpec(" not in source
-    assert set(policy.__all__) == {
-        "build_line_data_keys",
-        "configure_rainfall_legend",
-        "configure_rolling_rainfall",
-        "configure_wind_speed_series",
-        "configure_y_axes",
-        "data_key_template",
-    }
     for name in specs.__all__:
-        assert name not in policy.__dict__
+        assert name not in widgets.__dict__
