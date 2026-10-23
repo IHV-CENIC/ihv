@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-import ingestion.i360_stitch_manifest as i360_stitch_manifest
+import ingestion.i360_stitch_runner as i360_stitch_runner
 import ingestion.i360_stitch_transfer_jobs as i360_stitch_transfer_jobs
 from ingestion.cli import main as ingestion_main
 from ingestion.i360_stitch_job_support import (
@@ -24,7 +24,7 @@ from ingestion.i360_stitch_transfer_jobs import (
     build_i360_stitch_transfer_job,
     i360_stitch_transfer_job_name,
 )
-from ingestion.i360_stitch_manifest import build_i360_stitch_kubernetes_list
+from ingestion.i360_stitch_runner import build_i360_stitch_kubernetes_list
 
 
 PROCESS_IMAGE = (
@@ -301,7 +301,7 @@ def test_i360_stitch_manifest_ignores_non_i360_derivatives() -> None:
 def test_i360_stitch_manifest_composes_direct_stage_owners() -> None:
     """Keep the retired aggregate renderer absent from production and imports."""
 
-    source = Path(i360_stitch_manifest.__file__).read_text(encoding="utf-8")
+    source = Path(i360_stitch_runner.__file__).read_text(encoding="utf-8")
 
     assert find_spec("ingestion.i360_stitch_jobs") is None
     assert "from ingestion.i360_stitch_process_job import" in source

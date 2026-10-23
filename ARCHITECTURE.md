@@ -28,6 +28,14 @@ identity, optional geometry and telemetry evidence, and derivative grouping stay
 that owner. The catalog writer remains the persistence adapter. File and in-memory callers
 receive the same registration summaries and skipped-set reasons.
 
+## I360 stitch operations
+
+`ingestion/i360_stitch_runner.py` owns manifest construction, file output, and serial
+execution. Selection, summaries, and validated Job records stay private. Process and transfer
+builders retain concrete Job rendering. Execution validates every dataset before the first
+submission, then creates and waits for source download, Media SDK stitching, and publication in
+order.
+
 ## Media set inspection
 
 Sorted and unsorted metadata reports configure shared set inspection through

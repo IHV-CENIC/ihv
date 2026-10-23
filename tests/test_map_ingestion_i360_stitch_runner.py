@@ -7,8 +7,9 @@ from typing import Any
 
 import pytest
 
-from ingestion import i360_stitch_execution_plan, i360_stitch_runner
-from ingestion.i360_stitch_execution_plan import plan_i360_stitch_jobs
+from pathlib import Path
+
+from ingestion import i360_stitch_runner
 from ingestion.i360_stitch_runner import run_i360_stitch_jobs
 
 
@@ -29,17 +30,25 @@ def _job(stage: str, *, dataset: str = "i360-proof") -> dict[str, object]:
     }
 
 
-def test_i360_stitch_execution_owners_have_direct_surfaces() -> None:
-    """Keep validation and ordering off the kubectl runtime without forwarding exports."""
+def test_complete_i360_stitch_operations_keep_intermediates_private() -> None:
+    """Keep selection and admission details behind complete operations."""
 
-    assert i360_stitch_execution_plan.__all__ == [
+    assert i360_stitch_runner.__all__ == [
+        "build_i360_stitch_kubernetes_list",
+        "run_i360_stitch_jobs",
+        "write_i360_stitch_kubernetes_list",
+    ]
+    for name in (
+        "ordered_i360_stitch_jobs",
         "I360_STITCH_STAGE_ORDER",
         "PlannedI360StitchJob",
         "plan_i360_stitch_jobs",
-    ]
-    assert i360_stitch_runner.__all__ == ["run_i360_stitch_jobs"]
-    assert not hasattr(i360_stitch_runner, "ordered_i360_stitch_jobs")
-    assert not hasattr(i360_stitch_runner, "I360_STITCH_STAGE_ORDER")
+        "i360_stitch_derivative_jobs",
+        "summarize_i360_stitch_kubernetes_list",
+    ):
+        assert not hasattr(i360_stitch_runner, name)
+    assert not Path("ingestion/i360_stitch_execution_plan.py").exists()
+    assert not Path("ingestion/i360_stitch_manifest.py").exists()
 
 
 def test_run_i360_stitch_jobs_creates_and_waits_in_stage_order() -> None:
@@ -83,10 +92,12 @@ def test_i360_stitch_plan_rejects_an_incomplete_dataset() -> None:
     """Publication can never be submitted without its prior stages."""
 
     with pytest.raises(ValueError, match="missing media-sdk-stitch, publish"):
-        plan_i360_stitch_jobs({"items": [_job("source-download")]})
+        run_i360_stitch_jobs(
+            {"items": [_job("source-download")]}, command_runner=_reject_submission
+        )
 
 
-def test_i360_stitch_plan_preserves_dataset_order_and_types_validated_metadata() -> None:
+def test_i360_stitch_execution_preserves_dataset_order_and_validated_metadata() -> None:
     """Group by first-seen dataset while ordering every dataset's three stages."""
 
     manifest = {
@@ -100,9 +111,12 @@ def test_i360_stitch_plan_preserves_dataset_order_and_types_validated_metadata()
         ]
     }
 
-    planned = plan_i360_stitch_jobs(manifest)
+    result = run_i360_stitch_jobs(manifest, command_runner=lambda *_args, **_kwargs: None)
+    planned = result["completed_jobs"]
 
-    assert [(job.dataset, job.stage) for job in planned] == [
+    assert [
+        (job["name"].removesuffix("-" + job["stage"]), job["stage"]) for job in planned
+    ] == [
         ("second-seen-first", "source-download"),
         ("second-seen-first", "media-sdk-stitch"),
         ("second-seen-first", "publish"),
@@ -110,8 +124,8 @@ def test_i360_stitch_plan_preserves_dataset_order_and_types_validated_metadata()
         ("later", "media-sdk-stitch"),
         ("later", "publish"),
     ]
-    assert planned[0].name == "second-seen-first-source-download"
-    assert planned[0].namespace == "ihv-cenic"
+    assert planned[0]["name"] == "second-seen-first-source-download"
+    assert planned[0]["namespace"] == "ihv-cenic"
 
 
 @pytest.mark.parametrize(
@@ -139,4 +153,9 @@ def test_i360_stitch_plan_rejects_invalid_manifest_contracts(
     """Reject malformed Jobs before the runtime can create any Kubernetes resources."""
 
     with pytest.raises(ValueError, match=message):
-        plan_i360_stitch_jobs(manifest)
+        run_i360_stitch_jobs(manifest, command_runner=_reject_submission)
+
+
+def _reject_submission(*_args, **_kwargs):
+    """Fail if malformed input reaches the subprocess seam."""
+    raise AssertionError("Invalid manifests must be rejected before any submission")

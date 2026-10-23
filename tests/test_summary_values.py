@@ -23,7 +23,7 @@ from ingestion.sorter import report_section_chunks
 MAP_COUNT_CONSUMERS = (
     "ingestion.asset_organizer",
     "ingestion.derivative_planning",
-    "ingestion.i360_stitch_manifest",
+    "ingestion.i360_stitch_runner",
     "ingestion.metadata_set_validation",
     "ingestion.publish_service",
     "ingestion.report_update_helpers",

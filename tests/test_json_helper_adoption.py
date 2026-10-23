@@ -77,7 +77,7 @@ MAP_OBJECT_REPORT_READERS = (
     "ingestion/dagster/dagster_cluster_smoke.py",
     "ingestion/dagster/dagster_outputs.py",
     "ingestion/derivative_planning.py",
-    "ingestion/i360_stitch_manifest.py",
+    "ingestion/i360_stitch_runner.py",
     "ingestion/pipeline.py",
     "ingestion/processed_unsorted_sources.py",
     "ingestion/publish_service.py",

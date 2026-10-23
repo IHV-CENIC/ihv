@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete I360 stitch manifest construction and serial execution in one module. Keep
+  selection, summaries, and validated Job records private. Remove the manifest and execution
+  plan stage modules. Preserve complete admission before submission, dataset and stage order,
+  concrete Job builders, exact kubectl commands, and partial-failure behavior.
+
 - Own complete report-to-STAC registration in one module. Keep required metadata, optional
   evidence, and derivative grouping private. Remove two metadata stage modules and inline the
   enrichment dispatcher. Preserve validation order, geometry precedence, I360 fields, source

@@ -21,6 +21,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete I360 stitch manifest construction and serial execution. Keep selection,
+      summaries, and validated Job records private while preserving admission before
+      submission, stage order, command bytes, and failures. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete report-to-STAC registration and private metadata projection. Preserve
       validation order, optional evidence, geometry precedence, copies, writer calls, and
       report results. See the
