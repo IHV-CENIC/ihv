@@ -7,6 +7,13 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## I360 timing calibration
+
+`GIS/field_capture/i360_calibration.py` owns complete timing calibration with private
+classified evidence and bound report construction. Manual timings, acreage exclusions, block
+overrides, summaries, and planner output share this owner. Report and ffprobe duration readers
+retain their direct source adapters.
+
 ## Hybrid search ranking
 
 `HybridSearch` in `mcp/src/ihv/retrieval_search.py` owns complete cached search with private

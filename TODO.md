@@ -21,6 +21,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete i360 calibration with private classified evidence and bound reporting.
+      Remove the partial observation and reporting interfaces. Preserve source order,
+      exclusions, manual overrides, ratios, report fields, copies, and failures. See the
+      [local record](tmp/tasks/dev/simplify-docs-followon-2026-10-22/README.md).
+
 - [x] Own complete hybrid-search ranking inside `HybridSearch`. Remove the single-caller
       ranking stage and redundant rerank request. Preserve fusion, ties, parent deduplication,
       rerank windows, failure order, cache lifetime, and formatted results. See the

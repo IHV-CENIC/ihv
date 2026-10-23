@@ -11,15 +11,10 @@
   cached-payload persistence. `drone_schedule_inputs_sources.py` retains sensor CSV and live
   PostGIS source loading.
 
-- The i360 calibration modules divide into four direct owners and one composition root.
-
-  - `i360_report_sources.py` owns optional sorter-report sections and point-chunk parsing.
-  - `i360_duration_sources.py` independently owns ffprobe duration-dump loading.
-  - `i360_calibration_observations.py` combines those direct source records with maintained
-    manual timings. It classifies acreage-rate, exact-override, and excluded evidence.
-  - `i360_calibration_reporting.py` aggregates the classified evidence into the stable
-    minutes-per-acre payload.
-  - `i360_calibration.py` is only their source-to-policy composition root.
+- `i360_calibration.py` owns complete timing calibration. Private classified evidence binds
+  acreage-rate eligibility, exact block overrides, excluded observations, and report output.
+  `i360_report_sources.py` retains optional sorter-report and point-chunk parsing.
+  `i360_duration_sources.py` retains ffprobe duration-dump loading.
 
 - `IHV_doc.kml` is a historical roundtrip artifact. The planning helper does not read it.
 

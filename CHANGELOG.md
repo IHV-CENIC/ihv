@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete i360 timing calibration with private classified evidence and bound reporting.
+  Remove the partial observation and reporting modules. Preserve source order, full-block
+  eligibility, H5 exclusions, manual overrides, ratios, report fields, copies, and failures.
+  Keep concrete report and duration readers separate.
+
 - Own complete hybrid-search ranking with bound settings and embedder. Remove the partial
   ranking module and repeated rerank request. Preserve normalization, fusion, ties, parent
   deduplication, rerank windows, failure order, cache lifetime, and formatted results. Test

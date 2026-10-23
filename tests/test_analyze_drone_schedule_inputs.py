@@ -15,10 +15,6 @@ from GIS.field_capture import (
     i360_report_sources,
 )
 from GIS.field_capture.drone_schedule_inputs_sources import classify_style, parse_style_color
-from GIS.field_capture.i360_calibration_observations import (
-    collect_i360_calibration_evidence,
-)
-from GIS.field_capture.i360_calibration_reporting import build_i360_calibration_report
 from GIS.field_capture.i360_duration_sources import parse_i360_duration_dumps
 from GIS.field_capture.i360_report_sources import (
     parse_i360_report_candidates,
@@ -102,7 +98,7 @@ def test_parse_i360_report_candidates_keeps_video_point_chunks(tmp_path: Path) -
 
 
 def test_calibration_builder_uses_direct_evidence_source_owners() -> None:
-    """Keep each source format, observation policy, and reporting outside composition."""
+    """Keep concrete source readers separate while owning complete calibration."""
 
     calibration_source = Path(i360_calibration.__file__).read_text(encoding="utf-8")
     retired_source_bundle = Path(i360_calibration.__file__).with_name(
@@ -134,21 +130,23 @@ def test_calibration_builder_uses_direct_evidence_source_owners() -> None:
         "I360_REPORT_CANDIDATES",
         "parse_i360_report_candidates",
     ]
-    assert "def collect_i360_calibration_evidence" in observation_owner.read_text(
-        encoding="utf-8"
-    )
-    assert "def build_i360_calibration_report" in report_owner.read_text(encoding="utf-8")
+    assert not observation_owner.exists()
+    assert not report_owner.exists()
+    assert i360_calibration.__all__ == ["build_i360_calibration"]
 
 
-def test_i360_calibration_direct_owners_classify_and_aggregate_evidence() -> None:
+def test_complete_i360_calibration_classifies_and_aggregates_evidence(
+    monkeypatch, tmp_path
+) -> None:
     """Use only eligible timings for acreage rate while retaining overrides and exclusions."""
 
-    evidence = collect_i360_calibration_evidence(
-        {
-            "H4": {"acres": 2.0},
-            "H5": {"acres": 4.0},
-        },
-        report_records={
+    report_path = tmp_path / "report.txt"
+    report_path.write_text("retained source")
+    monkeypatch.setattr(i360_calibration, "I360_REPORT_CANDIDATES", (report_path,))
+    monkeypatch.setattr(
+        i360_calibration,
+        "parse_i360_report_candidates",
+        lambda: {
             "included.insv": {
                 "assigned_blocks": "H4",
                 "report_path": "report.txt",
@@ -160,28 +158,42 @@ def test_i360_calibration_direct_owners_classify_and_aggregate_evidence() -> Non
                 "video_point_chunks": [{"block": "H5"}],
             },
         },
-        duration_seconds_by_file={
+    )
+    monkeypatch.setattr(
+        i360_calibration,
+        "parse_i360_duration_dumps",
+        lambda: {
             "included.insv": 600.0,
             "excluded.insv": 1200.0,
         },
-        acreage_exclusions={"H5": "not a validated full-block pass"},
-        manual_observations={
+    )
+    monkeypatch.setattr(
+        i360_calibration,
+        "_I360_ACREAGE_CALIBRATION_EXCLUSIONS",
+        {
+            "H5": "not a validated full-block pass",
+        },
+    )
+    monkeypatch.setattr(
+        i360_calibration,
+        "_MANUAL_I360_OBSERVATIONS",
+        {
             "H4": (
                 {
                     "duration_minutes": 20.0,
                     "source": "manual validation",
                     "use_for_calibration": False,
                 },
-            )
+            ),
         },
     )
-
-    report = build_i360_calibration_report(
-        evidence,
-        report_candidate_names=["report.txt"],
-        duration_dump_count=2,
+    report = i360_calibration.build_i360_calibration(
+        {"H4": {"acres": 2.0}, "H5": {"acres": 4.0}},
         drone_minutes_per_acre=2.5,
     )
+    assert report["report_candidates"] == ["report.txt"]
+    assert report["duration_dump_count"] == 2
+    assert report_path.read_text() == "retained source"
 
     assert report["minutes_per_acre"] == 5.0
     assert report["relative_to_drone_rate"] == 2.0
@@ -274,3 +286,46 @@ def test_schedule_inputs_keep_partial_planning_stages_private() -> None:
         assert not hasattr(analyze_drone_schedule_inputs, name)
     for name in ("drone_schedule_blocks.py", "drone_schedule_cadence.py"):
         assert not Path(analyze_drone_schedule_inputs.__file__).with_name(name).exists()
+
+
+@pytest.mark.parametrize("failed_source", ["report", "duration"])
+def test_calibration_source_failures_keep_read_order(monkeypatch, failed_source):
+    """Propagate a source failure before a later source or report can run."""
+    calls = []
+
+    def reports():
+        calls.append("report")
+        if failed_source == "report":
+            raise OSError("report failed")
+        return {}
+
+    def durations():
+        calls.append("duration")
+        raise OSError("duration failed")
+
+    monkeypatch.setattr(i360_calibration, "parse_i360_report_candidates", reports)
+    monkeypatch.setattr(i360_calibration, "parse_i360_duration_dumps", durations)
+    with pytest.raises(OSError, match=failed_source + " failed"):
+        i360_calibration.build_i360_calibration({}, drone_minutes_per_acre=0)
+    assert calls == (["report"] if failed_source == "report" else ["report", "duration"])
+
+
+def test_calibration_empty_evidence_and_detached_results(monkeypatch):
+    """Keep empty totals and prevent result changes from mutating maintained evidence."""
+    monkeypatch.setattr(i360_calibration, "parse_i360_report_candidates", lambda: {})
+    monkeypatch.setattr(i360_calibration, "parse_i360_duration_dumps", lambda: {})
+    empty = i360_calibration.build_i360_calibration({}, drone_minutes_per_acre=0)
+    assert empty["observation_count"] == 0
+    assert empty["minutes_per_acre"] == empty["relative_to_drone_rate"] == 0
+    first = i360_calibration.build_i360_calibration(
+        {"H4": {"acres": 2}}, drone_minutes_per_acre=0
+    )
+    assert first["minutes_per_acre"] == 22.5
+    assert first["observed_minutes_by_block"] == {"H4": 45}
+    first["all_observations"][0]["source_note"] = "changed result"
+    first["notes"].clear()
+    second = i360_calibration.build_i360_calibration(
+        {"H4": {"acres": 2}}, drone_minutes_per_acre=0
+    )
+    assert second["all_observations"][0]["source_note"] == "manual full-block walk covering H4"
+    assert second["notes"]
