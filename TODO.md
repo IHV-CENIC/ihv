@@ -21,16 +21,31 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
-- [x] Bind staged streaming sensor files to the existing file adapter. Remove nested workbook lifecycle from the query publisher. Preserve row conversion, format bytes, workbook limits, progress, cleanup, failure order, and atomic publication. See the
+- [ ] Qualify compatibility retirement before removing current operational paths. Keep the
+      service-account TLS adapter until the cluster CA passes strict validation in each
+      consumer. Keep upload baselines, flat replay fields, and explicit old-database query
+      selection until current consumers and persisted data have retirement proof. Then remove
+      each adapter with its obsolete tests. No live change is authorized by this item. See the
+      [candidate audit](tmp/tasks/dev/simplify-docs-followon-2026-10-22/candidate-closeout.md).
+
+- [x] Bind staged streaming sensor files to the existing file adapter. Remove nested workbook
+      lifecycle from the query publisher. Preserve row conversion, format bytes, workbook
+      limits, progress, cleanup, failure order, and atomic publication. See the
       [local record](tmp/tasks/dev/simplify-docs-followon-2026-10-22/README.md).
 
-- [x] Own complete spatial assignment policy with one private evidence-bound decision record. Remove partial point and footprint interfaces. Preserve geometry calls, confidence, source scoping, review reasons, payload order, and input evidence. See the
+- [x] Own complete spatial assignment policy with one private evidence-bound decision record.
+      Remove partial point and footprint interfaces. Preserve geometry calls, confidence,
+      source scoping, review reasons, payload order, and input evidence. See the
       [local record](tmp/tasks/dev/simplify-docs-followon-2026-10-22/README.md).
 
-- [x] Own complete review-action artifacts and private bound decisions. Remove partial input, report-file, and execution-report interfaces. Preserve decision precedence, filenames, artifact bytes, effect order, errors, and execution gates. See the
+- [x] Own complete review-action artifacts and private bound decisions. Remove partial input,
+      report-file, and execution-report interfaces. Preserve decision precedence, filenames,
+      artifact bytes, effect order, errors, and execution gates. See the
       [local record](tmp/tasks/dev/simplify-docs-followon-2026-10-22/README.md).
 
-- [x] Own complete block-GDD dashboard content with one private template-bound chart builder. Remove partial overview, detail, and guide interfaces. Preserve IDs, payloads, ordering, layouts, source isolation, and tracked export bytes. See the
+- [x] Own complete block-GDD dashboard content with one private template-bound chart builder.
+      Remove partial overview, detail, and guide interfaces. Preserve IDs, payloads, ordering,
+      layouts, source isolation, and tracked export bytes. See the
       [local record](tmp/tasks/dev/simplify-docs-followon-2026-10-22/README.md).
 
 - [x] Own complete per-object extractor execution with private bound local inputs. Move shared

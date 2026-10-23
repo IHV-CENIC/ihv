@@ -2,6 +2,9 @@
 
 ## 2026-10-23
 
+- Close the simplify/docs pass after ten reviewed refactors and the remaining-candidate audit.
+  Record concrete reasons for retained adapters and operational compatibility retirement gates.
+
 - Bind streaming sensor formats and bounded workbook state in the existing file adapter.
   Remove nested writer lifecycle from the query publisher. Preserve row conversion, file
   bytes, workbook limits, partial-row counts, callbacks, cleanup, and atomic publication.
