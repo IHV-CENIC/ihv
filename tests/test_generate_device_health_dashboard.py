@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import copy
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -10,9 +12,11 @@ from GIS.scripts import generate_device_health_dashboard as dashboard_command
 from sensors.thingsboard.thingsboard_device_health_generation import generate_dashboard
 
 
-def test_generate_device_health_dashboard_uses_shared_data_key_builder() -> None:
-    """Generate metric data keys with the shared ThingsBoard data-key contract."""
-    template = {
+@pytest.fixture
+def health_template() -> dict[str, Any]:
+    """Return a chart export with nested visual defaults and one data key."""
+
+    return {
         "configuration": {
             "settings": {"showEntitiesSelect": True},
             "widgets": {
@@ -44,6 +48,13 @@ def test_generate_device_health_dashboard_uses_shared_data_key_builder() -> None
             },
         }
     }
+
+
+def test_generate_device_health_dashboard_uses_shared_data_key_builder(
+    health_template: dict[str, Any],
+) -> None:
+    """Generate metric data keys with the shared ThingsBoard data-key contract."""
+    template = health_template
     telemetry_inventory = {
         "devices": [
             {
@@ -113,3 +124,64 @@ def test_device_health_command_reuses_generated_dashboard_cli(
     )
     assert calls == [({"template": True}, {"devices": ["sensor-1"]})]
     assert output_path.read_text(encoding="utf-8") == '{\n  "generated": true\n}\n'
+
+
+def test_device_health_metrics_keep_preference_order_colors_and_detached_templates(
+    health_template: dict[str, Any],
+) -> None:
+    """Preserve the complete fleet chart contract with all metrics and color reuse."""
+
+    keys = [
+        "status_battery_level",
+        "data_battery",
+        "data_BAT",
+        "data_BatV",
+        "rssi",
+        "snr",
+        "status_margin",
+        "f_cnt",
+        "data_device_status",
+    ]
+    inventory = {
+        "devices": [
+            {"id": f"id-{i:02}", "name": f"Device {i:02}", "timeseries_keys": keys[:]}
+            for i in reversed(range(13))
+        ]
+        + [{"name": "Invalid", "timeseries_keys": None}, "invalid"]
+    }
+    before = copy.deepcopy((health_template, inventory))
+
+    generated = generate_dashboard(health_template, inventory)
+
+    assert (health_template, inventory) == before
+    widgets = list(generated["configuration"]["widgets"].values())
+    assert [widget["config"]["title"] for widget in widgets] == [
+        "Battery Level",
+        "Battery Telemetry",
+        "Battery Voltage",
+        "RSSI",
+        "SNR",
+        "Link Margin",
+        "Frame Counter",
+        "Device Status",
+    ]
+    assert [
+        widget["config"]["datasources"][0]["dataKeys"][0]["name"] for widget in widgets
+    ] == [
+        "status_battery_level",
+        "data_BAT",
+        "data_BatV",
+        "rssi",
+        "snr",
+        "status_margin",
+        "f_cnt",
+        "data_device_status",
+    ]
+    for widget in widgets:
+        sources = widget["config"]["datasources"]
+        assert [source["deviceId"] for source in sources] == [f"id-{i:02}" for i in range(13)]
+        assert sources[0]["dataKeys"][0]["color"] == sources[12]["dataKeys"][0]["color"]
+        assert sources[0]["dataKeys"][0]["color"] != sources[1]["dataKeys"][0]["color"]
+    widgets[0]["config"]["datasources"][0]["dataKeys"][0]["label"] = "changed"
+    assert widgets[1]["config"]["datasources"][0]["dataKeys"][0]["label"] == "Device 00"
+    assert (health_template, inventory) == before

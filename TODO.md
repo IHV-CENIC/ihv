@@ -21,6 +21,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete device-health dashboard generation with private metric selection and
+      rendering. Reuse the shared chart-template record and remove the redundant render-request
+      interface. Preserve metric preference, device order, colors, widget identities, layout
+      gaps, copies, and complete output. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete paired alignment artifacts with private Bash rendering. Preserve approval
       selection, plan-before-script ordering, sequence paths, exact script bytes, executable
       permissions, and failures. See the

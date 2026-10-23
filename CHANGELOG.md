@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Own complete device-health dashboard generation with private metric selection and widget
+  rendering. Reuse chart template parts and remove the separate metric and render-request
+  interfaces. Preserve generated exports, metric preference, device order, colors, and layout.
+
 - Own paired local-alignment JSON and executable Bash artifacts in one module. Keep rendering
   private and inline the script writer and timestamp wrapper. Remove both intermediate stage
   modules. Preserve approval selection, sequence paths, plan-before-script writes, exact Bash

@@ -7,6 +7,13 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Device-health dashboards
+
+`sensors/thingsboard/thingsboard_device_health_generation.py` owns complete fleet-health
+exports. Metric preferences, device selection, colors, widget identities, and layout stay
+private. Rendering uses the shared chart-template parts directly. Template traversal and export
+replacement retain their common ThingsBoard contracts.
+
 ## Spatial assignment evidence
 
 `ingestion/spatial_assignment_payload.py` binds point counts, source, outliers, and footprint
