@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete device/block mapping with private live-device projection. Remove the generic
+  attribute-record stage and duplicate name admission. Preserve source requests, attribute-name
+  precedence, identity exclusions, sorting, matching, ties, map fields, source files, and
+  failures.
+
 - Own complete i360 embedded metadata catalogs with bound per-field observations. Replace three
   parallel count/sample/group maps with one field record and remove the summary stage. Reuse
   the description table across rows. Preserve scan order, first nonempty samples, group ties,

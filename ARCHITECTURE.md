@@ -7,6 +7,14 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Device/block mapping
+
+`GIS/scripts/generate_device_block_map.py` owns complete live-device projection, GIS row
+resolution, preferred-record selection, and map indexes. Attribute names take precedence over
+device-info names. It retains source request order, identity exclusions, sorted duplicate
+precedence, and shared resolved fields. Authenticated queries, coordinate parsing, identity and
+text policy, and sensor-sheet command handling retain their direct owners.
+
 ## Embedded metadata catalogs
 
 `ingestion/sorter/build_i360_embedded_table.py` owns complete i360 field catalogs from sampled

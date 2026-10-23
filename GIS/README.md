@@ -295,9 +295,12 @@ The archive command and catalog save consume the complete archive result. Interm
 feature projections remain private to archive construction.
 
 The `GIS.scripts.generate_device_block_map` command owns complete row resolution and map
-export. Its two resolved indexes share one ordered field projection. Intermediate matching,
-selection, and payload helpers are private; live attributes, coordinate parsing, text policy,
-and the shared sensor-sheet command parser retain their owners.
+export, including private live-device projection from authenticated snapshots and attributes.
+Its two resolved indexes share one ordered field projection. Attribute names take precedence
+over device-info names; unusable and non-IHV identities are excluded before matching.
+Intermediate matching, selection, and payload helpers are private. Authenticated queries,
+coordinate parsing, text policy, and the shared sensor-sheet command parser retain their
+owners.
 
 ### field_capture/
 

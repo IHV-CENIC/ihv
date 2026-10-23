@@ -83,7 +83,6 @@ COLLAPSED_TEXT_CONSUMER_MODULES = (
     "GIS.scripts.ugcs_route_boundaries",
     "GIS.scripts.ugcs_route_outputs",
     "GIS.scripts.ugcs_route_sources",
-    "sensors.thingsboard.thingsboard_device_attribute_records",
     "ingestion.postgis_reference",
     "ingestion.sensor_catalog",
 )

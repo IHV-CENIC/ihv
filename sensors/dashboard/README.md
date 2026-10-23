@@ -74,9 +74,10 @@ credentials.
   identity and name-index projection, server-scope attribute reads, and shared session/snapshot
   ownership
 
-- `sensors/thingsboard/thingsboard_device_attribute_records.py`: normalized device and
-  caller-selected attribute records consumed by the GIS device-map and sensor-sheet workflows.
-  Device names use the repository whitespace-collapse owner directly
+- `GIS/scripts/generate_device_block_map.py`: complete live-device projection and GIS mapping.
+  It selects attribute names before device-info names, excludes unusable and non-IHV
+  identities, and preserves sorted duplicate precedence. It shares authenticated queries and
+  text policy
 
 - `sensors/thingsboard/thingsboard_device_block_sync_inventory.py`: sync-specific live device
   ID/name/DevEUI projection plus shared non-IHV identity exclusion

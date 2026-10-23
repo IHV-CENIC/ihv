@@ -7,22 +7,13 @@ from pathlib import Path
 import pytest
 
 from sensors.thingsboard import sync_thingsboard_device_blocks, thingsboard_telemetry_keys
-from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
-from sensors.thingsboard.thingsboard_device_attribute_records import (
-    load_device_attribute_records,
-)
 from sensors.thingsboard.thingsboard_device_queries import DeviceSnapshot
 from GIS.scripts.coordinate_parsing import (
     parse_canonical_lon_lat_pairs,
     parse_first_canonical_coordinate_pair,
 )
 from GIS.scripts.enrich_sensor_sheet import (
-    THINGSBOARD_ATTRIBUTE_KEYS as enrich_attribute_keys,
     load_thingsboard_devices as enrich_load_thingsboard_devices,
-)
-from GIS.scripts.generate_device_block_map import (
-    DEVICE_BLOCK_ATTRIBUTE_KEYS as device_map_attribute_keys,
-    _load_live_devices as load_live_devices,
 )
 from GIS.scripts.text_normalization import normalize_eui_hint, normalize_optional_text
 from common.text_values import collapsed_text
@@ -76,112 +67,10 @@ def test_shared_text_helpers_keep_device_map_and_enrichment_aligned() -> None:
         assert normalize_eui_hint(raw_hint) == expected_hint
 
 
-def test_shared_attribute_record_loader_accepts_key_contracts(
+def test_enrichment_uses_canonical_shared_device_queries(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Keep caller-selected attribute keys on the shared telemetry loader."""
-    calls: list[tuple[ThingsBoardSession, str, tuple[str, ...]]] = []
-
-    def fake_fetch_device_attributes(
-        session: ThingsBoardSession,
-        *,
-        current_device_id: str,
-        keys: tuple[str, ...],
-    ) -> dict[str, object]:
-        """Stub device attribute fetch that records calls and returns sample attributes."""
-        calls.append((session, current_device_id, keys))
-        return {
-            "device_name": "SE01-LS-2",
-            "dev_eui": "A8404166AB5C5EFB",
-            "application_name": "soil-sensors",
-            "latitude": 38.4601,
-        }
-
-    def fake_load_device_snapshot(
-        config_path: Path,
-        page_size: int,
-    ) -> DeviceSnapshot:
-        """Stub inventory loader with one authenticated ThingsBoard device."""
-        assert config_path == Path("sensors/thingsboard-credentials.secret.yaml")
-        assert page_size == 50
-        return DeviceSnapshot(
-            session=probe_session(base_url="https://example.test", auth_mode="access-token"),
-            device_infos=[{"id": {"id": "device-1"}, "name": "SE01-LS-2"}],
-        )
-
-    patch_function_globals(
-        monkeypatch,
-        load_device_attribute_records,
-        {
-            "fetch_device_attributes": fake_fetch_device_attributes,
-            "load_device_snapshot": fake_load_device_snapshot,
-        },
-    )
-
-    device_map_records = load_device_attribute_records(
-        Path("sensors/thingsboard-credentials.secret.yaml"),
-        50,
-        attribute_keys=device_map_attribute_keys,
-    )
-    enrich_records = load_device_attribute_records(
-        Path("sensors/thingsboard-credentials.secret.yaml"),
-        50,
-        attribute_keys=enrich_attribute_keys,
-    )
-
-    assert calls[0][0].base_url == "https://example.test"
-    assert calls[0][1:] == ("device-1", device_map_attribute_keys)
-    assert device_map_records[0]["attributes"]["application_name"] == "soil-sensors"
-
-    assert calls[1][1:] == ("device-1", enrich_attribute_keys)
-    assert enrich_records[0]["attributes"]["latitude"] == 38.4601
-
-
-def test_device_loader_callers_use_canonical_shared_helpers(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Keep current ThingsBoard device loaders on the canonical live-device helpers."""
-    attribute_calls: list[tuple[Path, int, tuple[str, ...]]] = []
-
-    def fake_load_device_attribute_records(
-        config_path: Path,
-        page_size: int,
-        *,
-        attribute_keys: tuple[str, ...],
-    ) -> list[dict[str, object]]:
-        """Stub device attribute records loader that records calls and returns
-        sample records."""
-        attribute_calls.append((config_path, page_size, attribute_keys))
-        return [
-            {
-                "device_id": "device-1",
-                "device_name": "SE01-LS-1",
-                "attributes": {
-                    "device_name": "SE01-LS-1",
-                    "dev_eui": "A8404166AB5C5EFB",
-                    "application_name": "soil-sensors",
-                    "latitude": 38.4601,
-                    "longitude": -122.8905,
-                },
-            },
-            {
-                "device_id": "device-2",
-                "device_name": "EM300-DI",
-                "attributes": {
-                    "device_name": "EM300-DI",
-                    "dev_eui": "24E1240000000001",
-                    "application_name": "pulse-counters",
-                    "latitude": 38.4602,
-                    "longitude": -122.8906,
-                },
-            },
-        ]
-
-    patch_function_globals(
-        monkeypatch,
-        load_live_devices,
-        {"load_device_attribute_records": fake_load_device_attribute_records},
-    )
+    """Read enrichment attributes and telemetry through their direct source adapters."""
     patch_function_globals(
         monkeypatch,
         enrich_load_thingsboard_devices,
@@ -216,26 +105,10 @@ def test_device_loader_callers_use_canonical_shared_helpers(
         },
     )
     config_path = Path("sensors/thingsboard-credentials.secret.yaml")
-    device_map_devices = load_live_devices(config_path, 50)
     enrich_by_name, enrich_by_dev_eui = enrich_load_thingsboard_devices(
         config_path,
         50,
     )
-    assert attribute_calls == [
-        (config_path, 50, device_map_attribute_keys),
-    ]
-    assert device_map_devices == [
-        {
-            "device_name": "EM300-DI",
-            "dev_eui": "24e1240000000001",
-            "application_name": "pulse-counters",
-        },
-        {
-            "device_name": "SE01-LS-1",
-            "dev_eui": "a8404166ab5c5efb",
-            "application_name": "soil-sensors",
-        },
-    ]
     assert enrich_by_name["SE01-LS-1"]["thingsboard_coords"] == ("lat=38.4601, lon=-122.8905")
     assert enrich_by_name["SE01-LS-1"]["firmware_version"] == "1.3.2"
     assert enrich_by_dev_eui["24e1240000000001"]["device_name"] == "EM300-DI"

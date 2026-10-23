@@ -1,8 +1,8 @@
 """Generate complete device/block mapping artifacts for dashboard planning.
 
 Own row resolution, preferred-record selection, shared resolved-field projection
-and export indexes. Shared live attribute reads, text, coordinates and command
-parsing retain their independent owners."""
+and export indexes. Authenticated queries, text, coordinates and command parsing retain their
+independent owners."""
 
 from __future__ import annotations
 import csv
@@ -19,8 +19,11 @@ from GIS.scripts.sensor_sheet_command import (
 from GIS.scripts import text_normalization
 from common.json_helpers import write_json
 from common.text_values import collapsed_text as _collapsed_text
-from sensors.thingsboard.thingsboard_device_attribute_records import (
-    load_device_attribute_records,
+from sensors.thingsboard.thingsboard_entities import entity_id_from_item
+from sensors.thingsboard.thingsboard_device_queries import (
+    device_name,
+    fetch_device_attributes,
+    load_device_snapshot,
 )
 
 
@@ -34,17 +37,37 @@ ALTITUDE_ASL_HEADER = "Altitude ASL (m, NAVD88)"
 
 
 def _load_live_devices(config_path: Path, page_size: int) -> list[dict[str, str]]:
-    """Load the live ThingsBoard devices plus the attributes used for GIS matching."""
+    """Project one authenticated snapshot into the sorted GIS matching inventory.
+
+    Attribute names take precedence over device-info names. Skip missing IDs, empty
+    names or EUIs, and excluded identities. Keep source query order and duplicate
+    records so complete mapping retains its existing last-record precedence.
+
+    Args:
+        config_path: ThingsBoard credentials configuration.
+        page_size: Device-info pagination size.
+
+    Returns:
+        Normalized names, EUIs, and applications ordered by display name.
+    """
+    snapshot = load_device_snapshot(config_path, page_size)
     devices: list[dict[str, str]] = []
-    for record in load_device_attribute_records(
-        config_path,
-        page_size,
-        attribute_keys=DEVICE_BLOCK_ATTRIBUTE_KEYS,
-    ):
-        current_name = record["device_name"]
-        attributes = record["attributes"]
+    for info in snapshot.device_infos:
+        current_device_id = entity_id_from_item(info)
+        if not current_device_id:
+            continue
+        attributes = fetch_device_attributes(
+            snapshot.session,
+            current_device_id=current_device_id,
+            keys=DEVICE_BLOCK_ATTRIBUTE_KEYS,
+        )
+        current_name = _collapsed_text(attributes.get("device_name")) or _collapsed_text(
+            device_name(info)
+        )
+        if not current_name:
+            continue
         dev_eui = _collapsed_text(attributes.get("dev_eui")).lower()
-        if not current_name or not dev_eui:
+        if not dev_eui:
             continue
         if is_ignored_sensor_identity(device_name=current_name, dev_eui=dev_eui):
             continue

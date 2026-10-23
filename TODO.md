@@ -21,6 +21,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete device/block mapping with private live-device projection. Remove the generic
+      attribute-record stage and duplicate admission. Preserve authenticated source reads, name
+      precedence, identity exclusions, sorting, matching, ties, map fields, source files, and
+      failures. See the [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete i360 embedded metadata catalogs with bound per-field observations. Replace
       parallel count, sample, and group maps with one field record. Remove the summary stage
       interface. Preserve scan order, first nonempty samples, group ties, classifications,

@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 
 from sensors.thingsboard import (
-    thingsboard_device_attribute_records,
     thingsboard_device_queries,
     thingsboard_telemetry_inventory,
 )
@@ -112,7 +111,7 @@ def test_collect_telemetry_inventory_keeps_device_and_global_keys_stable(
 
 
 def test_device_owners_expose_narrow_documented_public_surfaces() -> None:
-    """Keep endpoint, attribute-record, and report consumers on distinct direct owners."""
+    """Keep endpoint and telemetry-report consumers on their direct owners."""
 
     assert set(thingsboard_device_queries.__all__) == {
         "DeviceSnapshot",
@@ -123,10 +122,6 @@ def test_device_owners_expose_narrow_documented_public_surfaces() -> None:
     }
     for moved_name in ("fetch_latest_timeseries_values", "fetch_timeseries_keys"):
         assert not hasattr(thingsboard_device_queries, moved_name)
-    assert set(thingsboard_device_attribute_records.__all__) == {
-        "DeviceAttributeRecord",
-        "load_device_attribute_records",
-    }
     assert thingsboard_telemetry_inventory.__all__ == ["collect_telemetry_inventory"]
     assert not (
         Path(__file__).parents[1] / "sensors/thingsboard/thingsboard_device_inventory.py"
