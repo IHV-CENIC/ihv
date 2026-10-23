@@ -1,13 +1,16 @@
 """Source-date scope for mixed physical capture folders."""
 
 from ingestion.capture_date_scope import same_date_capture_files
-from ingestion.capture_gallery_records import gallery_records
+from ingestion.capture_gallery import publish_report_gallery
+from tests.capture_gallery_support import gallery_publisher as gallery_publisher
 from ingestion.unsorted_intake import build_unsorted_media_intake_report
 from ingestion.unsorted_intake_options import UnsortedIntakeOptions
 from tests.map_ingestion_unsorted_report_support import object_lister, s3_object
 
 
-def test_nested_other_date_is_excluded_from_gps_but_preserved_in_inventory() -> None:
+def test_nested_other_date_is_excluded_from_gps_but_preserved_in_inventory(
+    gallery_publisher,
+) -> None:
     """August 7 media below an August 4 set must not extend the source GPS geometry."""
 
     root = "IHV_UPLOAD/_unsorted/M3M/DJI_202608041242_006"
@@ -37,7 +40,8 @@ def test_nested_other_date_is_excluded_from_gps_but_preserved_in_inventory() -> 
         -122.4,
         38.5,
     ]
-    gallery = gallery_records({"sets": [row]}, "unsorted")[0]
+    publish_report_gallery({"sets": [row]}, "unsorted")
+    gallery = gallery_publisher.rendered_records[0]
     assert gallery["files"] == 2
     assert [track["points"] for track in gallery["tracks"]] == [[[-122.4, 38.5]]]
 
@@ -57,12 +61,12 @@ def test_same_day_nested_folder_and_unmarked_support_files_remain_scoped() -> No
     assert len(files) == 4
 
 
-def test_sorted_nested_capture_gets_its_own_gallery_date() -> None:
+def test_sorted_nested_capture_gets_its_own_gallery_date(gallery_publisher) -> None:
     """A nested August 7 physical folder is not labelled as August 4."""
 
     root = "IHV/SORTED/BLOCKS/F/2026-08-04/m3m/DJI_202608041242_006"
     nested = f"{root}/DJI_202608071139_001"
-    records = gallery_records(
+    publish_report_gallery(
         {
             "files": [
                 {"key": f"{root}/root.JPG"},
@@ -71,7 +75,7 @@ def test_sorted_nested_capture_gets_its_own_gallery_date() -> None:
         },
         "sorted",
     )
-    assert {(row["path"], row["date"]) for row in records} == {
+    assert {(row["path"], row["date"]) for row in gallery_publisher.rendered_records} == {
         (root, "2026-08-04"),
         (nested, "2026-08-07"),
     }

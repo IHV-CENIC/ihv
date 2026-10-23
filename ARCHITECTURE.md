@@ -7,6 +7,13 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Capture gallery publication
+
+`ingestion/capture_gallery.py` owns report admission, private GPS/date projection, deferred
+inventories, and complete publication. It renders content-addressed images before reconciling
+the manifest under the existing database lock. Replacement watermarks stay inside that
+transaction. Plot rendering, boundary lookup, and storage retain their real adapters.
+
 ## Field-capture schedule inputs
 
 `GIS/field_capture/analyze_drone_schedule_inputs.py` owns complete schedule inputs with private

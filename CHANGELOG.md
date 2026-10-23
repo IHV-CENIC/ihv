@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete capture-gallery publication with private report and deferred-inventory
+  projection. Inline manifest reconciliation under its existing database lock and remove
+  partial record interfaces. Preserve GPS/date scope, image hashes, replacement admission,
+  watermarks, timestamp order, retries, and failure behavior.
+
 - Own complete field-capture schedule inputs with private drone calibration, block ranking,
   tier totals, and cadence policy. Remove two policy stages and inline single-use record
   helpers with repeated argument bundles. Preserve measured overrides, priority order, floating
