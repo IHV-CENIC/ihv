@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable as _Callable
+from collections.abc import Callable as _Callable, Mapping as _Mapping, Sequence as _Sequence
 from dataclasses import dataclass as _dataclass
 from pathlib import Path as _Path
 
-from ingestion.extractor_execution_contracts import (
-    ExtractorRunner as _ExtractorRunner,
-    RasterioReader as _RasterioReader,
-)
+from typing import Any as _Any, TYPE_CHECKING as _TYPE_CHECKING
+
+if _TYPE_CHECKING:
+    from subprocess import CompletedProcess as _CompletedProcess
+
+
+ExtractorRunner = _Callable[[_Sequence[str]], "_CompletedProcess[str]"]
+RasterioReader = _Callable[[_Path], _Mapping[str, _Any]]
 
 
 S3ObjectMaterializer = _Callable[[str, str, _Path, str | None], None]
@@ -34,8 +38,8 @@ class ExtractorOutputConfig:
     enabled: bool = False
     local_root: _Path | None = None
     max_output_bytes: int = 64_000
-    runner: _ExtractorRunner | None = None
-    rasterio_reader: _RasterioReader | None = None
+    runner: ExtractorRunner | None = None
+    rasterio_reader: RasterioReader | None = None
     s3_temp_root: _Path | None = None
     max_input_bytes: int = 0
     endpoint_url: str | None = None
@@ -61,8 +65,8 @@ def build_extractor_output_config(
     enabled: bool,
     local_root: str | _Path | None,
     max_output_bytes: int = 64_000,
-    runner: _ExtractorRunner | None = None,
-    rasterio_reader: _RasterioReader | None = None,
+    runner: ExtractorRunner | None = None,
+    rasterio_reader: RasterioReader | None = None,
     s3_temp_root: str | _Path | None = None,
     max_input_bytes: int = 0,
     endpoint_url: str | None = None,
@@ -98,4 +102,10 @@ def build_extractor_output_config(
     )
 
 
-__all__ = ["ExtractorOutputConfig", "S3ObjectMaterializer", "build_extractor_output_config"]
+__all__ = [
+    "ExtractorOutputConfig",
+    "ExtractorRunner",
+    "RasterioReader",
+    "S3ObjectMaterializer",
+    "build_extractor_output_config",
+]

@@ -17,7 +17,7 @@ from ingestion.embedded_gps import (
     EmbeddedGpsBatchLoader as _EmbeddedGpsBatchLoader,
     EmbeddedGpsLoader as _EmbeddedGpsLoader,
 )
-from ingestion.extractor_execution_contracts import (
+from ingestion.extractor_recording_config import (
     ExtractorRunner as _ExtractorRunner,
     RasterioReader as _RasterioReader,
 )

@@ -7,6 +7,14 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Per-object extractor recording
+
+`ingestion/extractor_object_recording.py` owns complete input admission, supported commands,
+Rasterio inspection, bounded output decoding, and normalized per-object outcomes. Private local
+execution binds the selected path and real settings. Recording config owns shared callback
+types. The single-implementation protocol and partial local executor are removed. S3
+acquisition, concurrent attachment, and pure report summaries retain their adapters.
+
 ## Sorted mismatch planning
 
 `ingestion/sorted_mismatch_plan_builder.py` owns complete move, split-object, and combination

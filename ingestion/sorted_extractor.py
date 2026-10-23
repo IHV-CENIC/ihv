@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from ingestion.extractor_execution_contracts import (
+from ingestion.extractor_recording_config import (
     ExtractorRunner,
     RasterioReader,
 )

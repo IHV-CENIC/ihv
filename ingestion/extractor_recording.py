@@ -1,11 +1,9 @@
 """Attach bounded metadata-extractor records to report file collections.
 
-Local command construction, Rasterio inspection, and output decoding are owned by
-``ingestion.extractor_execution``; per-report aggregation belongs to
-``ingestion.extractor_output_summary``; immutable recording options belong to
-``ingestion.extractor_recording_config``; per-object mounted or temporary-S3 input
-selection belongs to ``ingestion.extractor_object_recording``. This module owns threaded
-attachment of the resulting records to report file payloads.
+Complete per-object execution belongs to ``ingestion.extractor_object_recording``.
+Pure per-report aggregation belongs to ``ingestion.extractor_output_summary``. Immutable
+settings and injectable callback types belong to ``ingestion.extractor_recording_config``.
+This module owns threaded attachment of resulting records to report file payloads.
 """
 
 from __future__ import annotations

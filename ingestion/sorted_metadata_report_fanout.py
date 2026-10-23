@@ -30,7 +30,7 @@ from ingestion.sorted_set_report_cache import (
 
 if _typing.TYPE_CHECKING:
     from ingestion.embedded_gps import EmbeddedGpsBatchLoader, EmbeddedGpsLoader
-    from ingestion.extractor_execution_contracts import ExtractorRunner, RasterioReader
+    from ingestion.extractor_recording_config import ExtractorRunner, RasterioReader
     from ingestion.spatial_kml import BlockPolygons
 
 

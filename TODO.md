@@ -21,6 +21,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete per-object extractor execution with private bound local inputs. Move shared
+      callback types to recording config and remove the single-implementation execution
+      protocol. Preserve admission, commands, output bounds, errors, temporary cleanup, and
+      attachment order. Repair affected extraction-guide source links. See the
+      [local record](tmp/tasks/dev/simplify-docs-followon-2026-10-22/README.md).
+
 - [ ] Diagnose the intermittent job-watcher fixture deadline failure. The complete-outcome case
       in `test_wait_job_failure_logging.py` exceeded its three-second deadline in a full gate.
       The script and fixture have no changes. Capture the blocked step before changing the

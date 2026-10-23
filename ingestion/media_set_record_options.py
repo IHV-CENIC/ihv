@@ -13,7 +13,7 @@ from ingestion.embedded_gps_s3 import (
     load_s3_embedded_gps_metadata,
     load_s3_embedded_gps_metadata_batch,
 )
-from ingestion.extractor_execution_contracts import (
+from ingestion.extractor_recording_config import (
     ExtractorRunner,
     RasterioReader,
 )

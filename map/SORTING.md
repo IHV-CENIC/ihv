@@ -530,15 +530,13 @@ These focused owners implement the behavior in this document:
   downstream report stages and lineage reconciliation, including the normalized capture source
   resolved across extracted, path, and candidate projections and the set reference used to name
   cross-set candidate members.
-- `extractor_execution_contracts.py` - injectable runner, Rasterio-reader, and execution-config
-  typing without runtime execution policy.
-- `extractor_execution.py` - local command execution, Rasterio reads, bounded output decoding,
-  and normalized result records.
+- `extractor_recording_config.py` - immutable recording options, shared runner,
+  Rasterio-reader, and S3-materializer types, and config construction without
+  temporary-download effects.
+- `extractor_object_recording.py` - complete per-object admission, command and Rasterio
+  execution, bounded output decoding, and normalized outcomes. Private local execution binds
+  one selected input and actual settings. S3 acquisition retains its concrete adapter.
 - `extractor_output_summary.py` - pure per-report status and tool aggregation.
-- `extractor_recording_config.py` - immutable recording options, materializer typing, and
-  config construction without temporary-download effects.
-- `extractor_object_recording.py` - mounted or temporary-S3 input selection and normalized
-  per-object outcomes.
 - `extractor_recording.py` - threaded output attachment to report file collections.
 - `metadata_report.py` - full-inventory sorted-report entrypoint.
 - `sorted_metadata_report_fanout.py` - per-set discovery, cache routing, construction, and

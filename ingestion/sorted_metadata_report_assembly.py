@@ -12,7 +12,7 @@ from ingestion.embedded_gps import (
     EmbeddedGpsLoader as _EmbeddedGpsLoader,
     media_supports_embedded_gps as _media_supports_embedded_gps,
 )
-from ingestion.extractor_execution_contracts import (
+from ingestion.extractor_recording_config import (
     ExtractorRunner as _ExtractorRunner,
     RasterioReader as _RasterioReader,
 )

@@ -7,9 +7,9 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from ingestion import (
-    extractor_execution,
-    extractor_execution_contracts,
     extractor_object_recording,
     extractor_output_summary as extractor_output_summary_owner,
     extractor_recording,
@@ -31,25 +31,20 @@ from subprocess_test_support import RecordingTextCommandRunner
 
 
 def test_extractor_recording_and_execution_have_direct_owners() -> None:
-    """Keep contracts, S3 recording, and local extractor execution directly owned."""
+    """Keep complete object execution and shared config separate from report attachment."""
 
     root = Path(__file__).resolve().parents[1]
 
-    moved_names = {"ExtractorExecutionConfig", "ExtractorRunner", "RasterioReader"}
-    assert set(extractor_execution_contracts.__all__) == moved_names
-    assert moved_names.isdisjoint(extractor_execution.__dict__)
-    assert set(extractor_execution.__all__) == {
-        "extractor_outputs_for_path",
-        "read_rasterio_metadata",
-    }
-    assert "extractor_output_summary" not in extractor_execution.__dict__
+    assert not (root / "ingestion/extractor_execution.py").exists()
+    assert not (root / "ingestion/extractor_execution_contracts.py").exists()
+    assert "ExtractorExecutionConfig" not in extractor_recording_config.__dict__
     assert extractor_output_summary_owner.__all__ == ["extractor_output_summary"]
     for name in ("Any", "Mapping", "Sequence"):
         assert name not in extractor_output_summary_owner.__dict__
-    for name in ("Any", "Callable", "Mapping", "Path", "Protocol", "Sequence", "subprocess"):
-        assert name not in extractor_execution_contracts.__dict__
     recording_config_names = {
         "ExtractorOutputConfig",
+        "ExtractorRunner",
+        "RasterioReader",
         "S3ObjectMaterializer",
         "build_extractor_output_config",
     }
@@ -365,3 +360,68 @@ def test_extractor_outputs_record_missing_tool_failure(tmp_path: Path) -> None:
             "tool": "exiftool",
         }
     ]
+
+
+@pytest.mark.parametrize(
+    "stdout,limit,expected",
+    [
+        (None, 3, None),
+        ("", 3, None),
+        ("[]", 1, "["),
+        ('{"ok":1}', 0, {"ok": 1}),
+        ('{"ok":1}', -1, {"ok": 1}),
+        ("éX", 1, "�"),
+        ("éX", 2, "é"),
+        ("éX", 3, "éX"),
+        (b"\xffX", 1, "�"),
+        (b"false", 99, False),
+    ],
+)
+def test_complete_extraction_bounds_utf8_before_json_decode(tmp_path, stdout, limit, expected):
+    """Preserve Unicode boundaries, empty streams, unlimited output, and JSON scalars."""
+    (tmp_path / "input.jpg").write_text("source")
+
+    def runner(command):
+        return subprocess.CompletedProcess(command, 0, stdout=stdout, stderr=None)
+
+    result = extractor_outputs_for_key(
+        "input.jpg",
+        [{"tool": "exiftool"}],
+        ExtractorOutputConfig(
+            enabled=True, local_root=tmp_path, max_output_bytes=limit, runner=runner
+        ),
+    )
+    assert result[0]["stdout"] == expected
+    assert result[0]["stderr"] is None
+    assert (tmp_path / "input.jpg").read_text() == "source"
+
+
+@pytest.mark.parametrize("error_type", [OSError, ValueError])
+def test_materializer_failures_remove_temporary_inputs(tmp_path, error_type):
+    """Normalize download I/O failures, propagate other errors, and clean both attempts."""
+
+    def materializer(bucket, key, destination, endpoint):
+        destination.write_text("partial download")
+        raise error_type("download failed")
+
+    config = ExtractorOutputConfig(
+        enabled=True, s3_temp_root=tmp_path, s3_materializer=materializer
+    )
+    if error_type is ValueError:
+        with pytest.raises(ValueError, match="download failed"):
+            extractor_outputs_for_key(
+                "input.jpg", [{"tool": "exiftool"}], config, bucket="test"
+            )
+    else:
+        result = extractor_outputs_for_key(
+            "input.jpg", [{"tool": "exiftool"}], config, bucket="test"
+        )
+        assert result == [
+            {
+                "tool": "exiftool",
+                "package": "",
+                "status": "failed",
+                "reason": "S3 materialization failed: download failed",
+            }
+        ]
+    assert list(tmp_path.iterdir()) == []

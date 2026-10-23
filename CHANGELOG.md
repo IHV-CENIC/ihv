@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-10-23
+
+- Own complete per-object extractor execution with private bound local inputs and actual
+  recording settings. Move shared callback types to recording config and remove the partial
+  local executor and single-implementation protocol. Preserve optional execution, command
+  vectors, bounded output, errors, temporary cleanup, and attachment order. Repair
+  extraction-guide source links, including three moved Dagster targets.
+
 ## 2026-10-22
 
 - Own complete sorted mismatch move, split-object, and combination-marker planning. Bind split

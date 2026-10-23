@@ -845,12 +845,11 @@ the map owner retains size admission and decoding. The intake can optionally rec
 extractor outputs from local files. It does not execute those external extractors across full
 media files by default or automatically execute derivative processors.
 
-Injectable runner and Rasterio-reader typing lives in
-`ingestion.extractor_execution_contracts`. Local command and output-normalization policy lives
-in `ingestion.extractor_execution`. Pure report aggregation lives in
-`ingestion.extractor_output_summary`. Immutable recording options and materializer typing live
-in `ingestion.extractor_recording_config`. Mounted/S3-temporary per-object recording lives in
-`ingestion.extractor_object_recording`.
+Immutable recording settings and injectable runner, Rasterio-reader, and materializer types
+live in `ingestion.extractor_recording_config`. Complete per-object input admission, command
+execution, Rasterio inspection, and bounded output normalization live in
+`ingestion.extractor_object_recording`. Pure report aggregation lives in
+`ingestion.extractor_output_summary`. Concurrent file attachment retains its direct owner.
 
 The pipeline can now write a derivative-generation plan for ready organized sets. The
 `map_ingestion_production_pipeline_job` materializes the production path as numbered Dagster
