@@ -9,24 +9,24 @@ entry points. The Map application has [its own architecture guide](map/ARCHITECT
 
 ## Streaming sensor export files
 
-`sensors/influxdb/sensor_export_files.py` owns staged CSV, JSON, and bounded Excel streams.
-A private writer binds format handles, workbook rollover, and the completed-row count.
-The publisher in `sensor_export.py` retains query retries, reservation, temporary staging,
+`sensors/influxdb/sensor_export_files.py` owns staged CSV, JSON, and bounded Excel streams. A
+private writer binds format handles, workbook rollover, and the completed-row count. The
+publisher in `sensor_export.py` retains query retries, reservation, temporary staging,
 progress, and atomic directory publication. Frame exports keep their existing exclusive writes.
 
 ## Review-action artifacts
 
-`ingestion/review_actions.py` owns complete review-action artifacts. Private normalized
-review decisions bind candidate amendment and metadata. Report loading, stable amended
-names, and ordered persistence share this owner. Decision parsers, pure amendment,
-alignment artifacts, guarded copy requests, and guarded rollback requests remain separate.
+`ingestion/review_actions.py` owns complete review-action artifacts. Private normalized review
+decisions bind candidate amendment and metadata. Report loading, stable amended names, and
+ordered persistence share this owner. Decision parsers, pure amendment, alignment artifacts,
+guarded copy requests, and guarded rollback requests remain separate.
 
 ## Block-GDD dashboard content
 
-`sensors/dashboard/thingsboard/block_gdd_dashboard_widgets.py` owns complete charts, guide,
-and layout cells. Its private chart builder binds one template across overview, block, and
-reference curves. Source resolution, reusable cumulative series, cloning, season policy,
-and export replacement remain separate adapters. Chart stages have no public interface.
+`sensors/dashboard/thingsboard/block_gdd_dashboard_widgets.py` owns complete charts, guide, and
+layout cells. Its private chart builder binds one template across overview, block, and
+reference curves. Source resolution, reusable cumulative series, cloning, season policy, and
+export replacement remain separate adapters. Chart stages have no public interface.
 
 ## Per-object extractor recording
 
@@ -221,9 +221,9 @@ replacement retain their common ThingsBoard contracts.
 
 `ingestion/spatial_assignment_payload.py` binds point counts, source, outliers, and footprint
 fit in `SpatialAssignmentEvidence`. `ingestion/spatial_assignment.py` binds that evidence to
-private point and footprint policy. The complete operation owns selection and review fallthrough.
-Policies select identities and reasons through the evidence record's block, route, and review
-methods. The existing assignment contract retains stable report serialization.
+private point and footprint policy. The complete operation owns selection and review
+fallthrough. Policies select identities and reasons through the evidence record's block, route,
+and review methods. The existing assignment contract retains stable report serialization.
 
 ## Derivative planning
 

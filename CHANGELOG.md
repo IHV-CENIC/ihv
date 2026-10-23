@@ -5,9 +5,9 @@
 - Close the simplify/docs pass after ten reviewed refactors and the remaining-candidate audit.
   Record concrete reasons for retained adapters and operational compatibility retirement gates.
 
-- Bind streaming sensor formats and bounded workbook state in the existing file adapter.
-  Remove nested writer lifecycle from the query publisher. Preserve row conversion, file
-  bytes, workbook limits, partial-row counts, callbacks, cleanup, and atomic publication.
+- Bind streaming sensor formats and bounded workbook state in the existing file adapter. Remove
+  nested writer lifecycle from the query publisher. Preserve row conversion, file bytes,
+  workbook limits, partial-row counts, callbacks, cleanup, and atomic publication.
 
 - Bind complete spatial assignment policy to shared evidence in one private decision record.
   Remove partial point and footprint modules. Preserve geometry, source scoping, confidence,
@@ -17,9 +17,9 @@
   Remove three partial modules. Preserve input precedence, stable filenames, artifact bytes,
   report order, errors, and existing execution gates.
 
-- Bind complete block-GDD chart, guide, and layout construction in one content owner.
-  Remove three partial modules and keep template details private. Preserve chart IDs,
-  curve order, correction descriptions, layout positions, and tracked dashboard bytes.
+- Bind complete block-GDD chart, guide, and layout construction in one content owner. Remove
+  three partial modules and keep template details private. Preserve chart IDs, curve order,
+  correction descriptions, layout positions, and tracked dashboard bytes.
 
 - Own complete per-object extractor execution with private bound local inputs and actual
   recording settings. Move shared callback types to recording config and remove the partial

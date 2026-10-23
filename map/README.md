@@ -929,11 +929,12 @@ Current limitations:
 
   `spatial_footprint_geometry.py` owns segmented convex-footprint construction,
   `spatial_boundary_geometry.py` owns polygon coverage and field adjacency, and
-  `spatial_boundary_fit.py` composes the stable fit report. `ingestion.spatial_assignment`
-  owns complete assignment with private evidence-bound containment and point voting.
+  `spatial_boundary_fit.py` composes the stable fit report. `ingestion.spatial_assignment` owns
+  complete assignment with private evidence-bound containment and point voting.
   `spatial_assignment_contract.py` retains immutable report contracts and serialization.
-  `spatial_assignment_payload.py` retains shared decision builders. Full default media extraction and multi-block split/approval
-  logic still need to be added before broad automated sorting/tagging.
+  `spatial_assignment_payload.py` retains shared decision builders. Full default media
+  extraction and multi-block split/approval logic still need to be added before broad automated
+  sorting/tagging.
 
 - Review is represented as structured JSON queue records, editable review-table decisions, and
   guarded approval/rollback action manifests. A richer user-facing review UI is still pending.
