@@ -39,7 +39,6 @@ COPY common/json_helpers.py /opt/ihv/common/json_helpers.py
 COPY map/__init__.py /opt/ihv/map/__init__.py
 COPY ingestion/__init__.py /opt/ihv/ingestion/__init__.py
 COPY ingestion/i360_media_sdk_adapter.py /opt/ihv/ingestion/i360_media_sdk_adapter.py
-COPY ingestion/i360_media_sdk_command.py /opt/ihv/ingestion/i360_media_sdk_command.py
 COPY ingestion/i360_metadata_attachment.py /opt/ihv/ingestion/i360_metadata_attachment.py
 COPY ingestion/i360_metadata_attachment_contracts.py /opt/ihv/ingestion/i360_metadata_attachment_contracts.py
 COPY ingestion/i360_metadata_attachment_decoder.py /opt/ihv/ingestion/i360_metadata_attachment_decoder.py

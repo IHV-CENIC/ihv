@@ -1,7 +1,8 @@
 """Run the repo-owned Insta360 Desktop MediaSDK command adapter.
 
-CLI parsing, environment defaults, source probing, and subprocess execution live here. Pure
-command validation and assembly belong to ``i360_media_sdk_command``.
+CLI admission, environment defaults, source probing, private sizing and model policy,
+and subprocess execution share this complete operation. Parsed stitch choices and SDK
+names use one vocabulary. Image delivery packages this owner directly.
 """
 
 from __future__ import annotations
@@ -10,11 +11,190 @@ import argparse
 import json
 import os
 import subprocess
-
-from ingestion import i360_media_sdk_command
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 
 DEFAULT_SDK_BINARY = "ins_mediasdk_stitcher"
+_SDK_STITCH_TYPES = {
+    "template": "template",
+    "optflow": "optflow",
+    "dynamicstitch": "dynamicstitch",
+    "aiflow": "aistitch",
+}
+
+
+@dataclass(frozen=True)
+class _MediaSdkCommandSettings:
+    """Describe one resolved Desktop MediaSDK stitching invocation.
+
+    Attributes:
+        inputs: Ordered raw Insta360 source paths for one segment.
+        output: Destination MP4 path.
+        stitch_type: Stable repository stitch strategy name.
+        enable_flowstate: Whether to apply camera stabilization.
+        encoding: Requested H.264 or H.265 output codec.
+        output_bitrate: ``source`` or a positive numeric bitrate.
+        output_size: Explicit validated output dimensions.
+        sdk_binary: Desktop MediaSDK sample executable.
+        model_root_dir: Resolved AI stitching model directory, when available.
+        software_encode: Whether MediaSDK must use software encoding.
+        software_decode: Whether MediaSDK must use software decoding.
+    """
+
+    inputs: tuple[str, ...]
+    output: str
+    stitch_type: str
+    enable_flowstate: bool
+    encoding: str
+    output_bitrate: str
+    output_size: str
+    sdk_binary: str
+    model_root_dir: str | None
+    software_encode: bool = False
+    software_decode: bool = False
+
+
+def _resolve_output_size(
+    value: str,
+    *,
+    source_size: tuple[int, int] | None = None,
+) -> str:
+    """Resolve an explicit or source-derived MediaSDK output size.
+
+    Args:
+        value: ``auto`` or an explicit ``WIDTHxHEIGHT`` value.
+        source_size: Probed source width and height, required for ``auto``.
+
+    Returns:
+        Validated dimensions, with automatic results normalized to an even 2:1 frame.
+
+    Raises:
+        ValueError: If dimensions are absent, malformed, or non-positive.
+    """
+
+    if value != "auto":
+        width, height = _parse_size(value)
+        return f"{width}x{height}"
+    if source_size is None:
+        raise ValueError("automatic output size requires source dimensions")
+    width = _positive_int(source_size[0], "source width")
+    height = _positive_int(source_size[1], "source height")
+    if width >= height * 1.8:
+        output_width, output_height = width, height
+    else:
+        output_width, output_height = width * 2, height
+    return _even_2_to_1_size(output_width, output_height)
+
+
+def _build_mediasdk_command(settings: _MediaSdkCommandSettings) -> list[str]:
+    """Build the official Desktop MediaSDK sample command line.
+
+    Args:
+        settings: Settings admitted by the adapter parser with normalized output dimensions.
+
+    Returns:
+        Executable and ordered argument vector for ``subprocess``.
+
+    Raises:
+        ValueError: If an output, bitrate, or model contract is invalid.
+    """
+
+    if not settings.output.endswith(".mp4"):
+        raise ValueError("--output must end with .mp4 for video stitching")
+    stitch_type = _SDK_STITCH_TYPES[settings.stitch_type]
+    output_size = settings.output_size
+    command = [
+        settings.sdk_binary,
+        "-inputs",
+        *settings.inputs,
+        "-output",
+        settings.output,
+        "-stitch_type",
+        stitch_type,
+        "-output_size",
+        output_size,
+    ]
+    command.extend(_model_args(settings.model_root_dir, stitch_type=stitch_type))
+    if settings.enable_flowstate:
+        command.append("-enable_flowstate")
+    command.extend(_codec_args(settings))
+    command.extend(_bitrate_args(settings.output_bitrate))
+    return command
+
+
+def _model_args(model_root_dir: str | None, *, stitch_type: str) -> list[str]:
+    """Return model flags or reject AI stitching without a model root."""
+
+    if model_root_dir:
+        return ["-model_root_dir", model_root_dir]
+    if stitch_type == "aistitch":
+        raise ValueError(
+            "AI stitching requires --model-root-dir, --ai-stitching-model, "
+            "or I360_MEDIASDK_MODEL_ROOT"
+        )
+    return []
+
+
+def _codec_args(settings: _MediaSdkCommandSettings) -> list[str]:
+    """Return validated MediaSDK codec-selection flags."""
+
+    args: list[str] = []
+    if settings.software_encode:
+        args.append("-enable_soft_encode")
+    if settings.software_decode:
+        args.append("-enable_soft_decode")
+    if settings.encoding == "h265":
+        args.append("-enable_h265_encoder")
+    return args
+
+
+def _bitrate_args(output_bitrate: str) -> list[str]:
+    """Return a validated explicit bitrate or preserve the source bitrate."""
+
+    if output_bitrate == "source":
+        return []
+    return ["-bitrate", str(_positive_int(output_bitrate, "--output-bitrate"))]
+
+
+def _parse_size(value: str) -> tuple[int, int]:
+    """Parse and validate an explicit output size string."""
+
+    try:
+        width_text, height_text = value.lower().split("x", 1)
+    except ValueError as error:
+        raise ValueError(f"invalid --output-size: {value}") from error
+    return (
+        _positive_int(width_text, "output width"),
+        _positive_int(height_text, "output height"),
+    )
+
+
+def _even_2_to_1_size(width: int, height: int) -> str:
+    """Return an even 2:1 size accepted by MediaSDK."""
+
+    width -= width % 2
+    height -= height % 2
+    if width != height * 2:
+        height = width // 2
+        height -= height % 2
+        width = height * 2
+    if width <= 0 or height <= 0:
+        raise ValueError("resolved output size must be positive")
+    return f"{width}x{height}"
+
+
+def _positive_int(value: Any, label: str) -> int:
+    """Return a positive integer value or raise a labeled error."""
+
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"{label} must be an integer") from error
+    if parsed <= 0:
+        raise ValueError(f"{label} must be positive")
+    return parsed
 
 
 def run_adapter(argv: list[str] | None = None) -> int:
@@ -22,26 +202,26 @@ def run_adapter(argv: list[str] | None = None) -> int:
 
     args = _parser().parse_args(argv)
     source_size = _source_video_size(args.input[0]) if args.output_size == "auto" else None
-    settings = i360_media_sdk_command.MediaSdkCommandSettings(
+    settings = _MediaSdkCommandSettings(
         inputs=tuple(args.input),
         output=args.output,
         stitch_type=args.stitch_type,
         enable_flowstate=args.enable_flowstate,
         encoding=args.encoding,
         output_bitrate=args.output_bitrate,
-        output_size=i360_media_sdk_command.resolve_output_size(
+        output_size=_resolve_output_size(
             args.output_size,
             source_size=source_size,
         ),
         sdk_binary=args.sdk_binary,
-        model_root_dir=i360_media_sdk_command.resolve_model_root(
-            args.model_root_dir,
-            args.ai_stitching_model,
+        model_root_dir=(
+            args.model_root_dir
+            or (str(Path(args.ai_stitching_model).parent) if args.ai_stitching_model else None)
         ),
         software_encode=args.software_encode,
         software_decode=args.software_decode,
     )
-    command = i360_media_sdk_command.build_mediasdk_command(settings)
+    command = _build_mediasdk_command(settings)
     subprocess.run(command, check=True)
     return 0
 
@@ -56,7 +236,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--output", required=True)
     parser.add_argument(
         "--stitch-type",
-        choices=("template", "optflow", "dynamicstitch", "aiflow"),
+        choices=tuple(_SDK_STITCH_TYPES),
         default="aiflow",
     )
     parser.add_argument("--enable-flowstate", action="store_true")

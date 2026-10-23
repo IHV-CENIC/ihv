@@ -4,40 +4,43 @@ from __future__ import annotations
 
 import json
 import subprocess
-from pathlib import Path
 
 import pytest
 
 from ingestion import i360_media_sdk_adapter as adapter
-from ingestion.i360_media_sdk_command import (
-    MediaSdkCommandSettings,
-    build_mediasdk_command,
-    resolve_model_root,
-    resolve_output_size,
-)
 
 
-def test_build_mediasdk_command_maps_stable_settings_to_desktop_sample() -> None:
+def test_adapter_maps_stable_settings_to_desktop_sample(monkeypatch) -> None:
     """The direct command owner emits the official Desktop MediaSDK sample flags."""
 
-    command = build_mediasdk_command(
-        MediaSdkCommandSettings(
-            inputs=(
-                "VID_20260107_120100_00_001.insv",
-                "VID_20260107_120100_10_001.insv",
-            ),
-            output="segment-001.mp4",
-            stitch_type="aiflow",
-            enable_flowstate=True,
-            encoding="h265",
-            output_bitrate="source",
-            output_size=resolve_output_size("auto", source_size=(1920, 1080)),
-            sdk_binary="ins_mediasdk_stitcher",
-            model_root_dir="/opt/insta360/models",
-            software_encode=True,
-            software_decode=True,
-        )
+    commands = []
+    monkeypatch.setattr(
+        subprocess,
+        "check_output",
+        lambda *args, **kwargs: json.dumps(
+            {"streams": [{"codec_type": "video", "width": 1920, "height": 1080}]}
+        ),
     )
+    monkeypatch.setattr(subprocess, "run", lambda command, *, check: commands.append(command))
+    assert (
+        adapter.run_adapter(
+            [
+                "--input",
+                "VID_20260107_120100_00_001.insv",
+                "--input",
+                "VID_20260107_120100_10_001.insv",
+                "--output",
+                "segment-001.mp4",
+                "--enable-flowstate",
+                "--model-root-dir",
+                "/opt/insta360/models",
+                "--software-encode",
+                "--software-decode",
+            ]
+        )
+        == 0
+    )
+    (command,) = commands
 
     assert command == [
         "ins_mediasdk_stitcher",
@@ -59,22 +62,36 @@ def test_build_mediasdk_command_maps_stable_settings_to_desktop_sample() -> None
     ]
 
 
-def test_build_mediasdk_command_preserves_explicit_bitrate_and_size() -> None:
+def test_adapter_preserves_explicit_bitrate_and_size(monkeypatch) -> None:
     """Explicit bitrate and size controls require no source-dimension probe."""
 
-    command = build_mediasdk_command(
-        MediaSdkCommandSettings(
-            inputs=("single.insv",),
-            output="stitched.mp4",
-            stitch_type="optflow",
-            enable_flowstate=False,
-            encoding="h264",
-            output_bitrate="50000000",
-            output_size=resolve_output_size("7680x3840"),
-            sdk_binary="ins_mediasdk_stitcher",
-            model_root_dir=None,
-        )
+    commands = []
+    monkeypatch.setattr(
+        subprocess,
+        "check_output",
+        lambda *args, **kwargs: pytest.fail("Explicit dimensions must skip ffprobe"),
     )
+    monkeypatch.setattr(subprocess, "run", lambda command, *, check: commands.append(command))
+    assert (
+        adapter.run_adapter(
+            [
+                "--input",
+                "single.insv",
+                "--output",
+                "stitched.mp4",
+                "--stitch-type",
+                "optflow",
+                "--encoding",
+                "h264",
+                "--output-bitrate",
+                "50000000",
+                "--output-size",
+                "7680x3840",
+            ]
+        )
+        == 0
+    )
+    (command,) = commands
 
     assert command == [
         "ins_mediasdk_stitcher",
@@ -97,18 +114,15 @@ def test_build_mediasdk_command_requires_model_for_ai_stitching() -> None:
     """AI stitching cannot silently run without the SDK model file."""
 
     with pytest.raises(ValueError, match="AI stitching requires"):
-        build_mediasdk_command(
-            MediaSdkCommandSettings(
-                inputs=("single.insv",),
-                output="stitched.mp4",
-                stitch_type="aiflow",
-                enable_flowstate=True,
-                encoding="h265",
-                output_bitrate="source",
-                output_size="3840x1920",
-                sdk_binary="ins_mediasdk_stitcher",
-                model_root_dir=None,
-            )
+        adapter.run_adapter(
+            [
+                "--input",
+                "single.insv",
+                "--output",
+                "stitched.mp4",
+                "--output-size",
+                "3840x1920",
+            ]
         )
 
 
@@ -175,15 +189,47 @@ def test_adapter_rejects_removed_noop_options(removed_option: tuple[str, ...]) -
     assert error.value.code == 2
 
 
-def test_mediasdk_command_has_direct_ownership_without_adapter_exports() -> None:
-    """Keep moved command and sizing policy out of runtime orchestration."""
-
-    adapter_source = Path(adapter.__file__).read_text(encoding="utf-8")
-
-    assert adapter.__all__ == ["DEFAULT_SDK_BINARY", "main", "run_adapter"]
-    assert "def build_mediasdk_command(" not in adapter_source
-    assert "def resolve_output_size(" not in adapter_source
-    assert "i360_media_sdk_command.build_mediasdk_command(" in adapter_source
-    assert resolve_model_root(None, "/opt/insta360/models/aistitch.bin") == (
-        "/opt/insta360/models"
+@pytest.mark.parametrize(
+    "option,value", [("--stitch-type", "unsupported"), ("--encoding", "unsupported")]
+)
+def test_adapter_rejects_unsupported_vocabulary_before_processes(
+    monkeypatch, option, value
+) -> None:
+    """Keep unsupported stitch and codec values at parser admission."""
+    monkeypatch.setattr(
+        subprocess,
+        "check_output",
+        lambda *args, **kwargs: pytest.fail("Invalid vocabulary must skip ffprobe"),
     )
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda *args, **kwargs: pytest.fail("Invalid vocabulary must skip SDK execution"),
+    )
+    with pytest.raises(SystemExit) as error:
+        adapter.run_adapter(
+            ["--input", "single.insv", "--output", "stitched.mp4", option, value]
+        )
+    assert error.value.code == 2
+
+
+def test_adapter_uses_model_parent_without_overriding_explicit_root(monkeypatch) -> None:
+    """Use the model file's parent only when no explicit model root was selected."""
+    commands = []
+    monkeypatch.setattr(subprocess, "run", lambda command, *, check: commands.append(command))
+    args = [
+        "--input",
+        "single.insv",
+        "--output",
+        "stitched.mp4",
+        "--output-size",
+        "3840x1920",
+        "--ai-stitching-model",
+        "/opt/models/aistitch.bin",
+    ]
+    assert adapter.run_adapter(args) == 0
+    assert adapter.run_adapter([*args, "--model-root-dir", "/explicit"]) == 0
+    assert [command[command.index("-model_root_dir") + 1] for command in commands] == [
+        "/opt/models",
+        "/explicit",
+    ]

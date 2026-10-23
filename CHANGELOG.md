@@ -2,6 +2,12 @@
 
 ## 2026-10-22
 
+- Own complete MediaSDK adapter admission and command construction. Share one parsed stitch
+  vocabulary and remove duplicate command-stage validation and model-root forwarding. Keep
+  probe order, size normalization, model precedence, codec/bitrate flags, and errors. Remove
+  the command stage from image delivery. Reconcile derivative, stitch, and registrar ownership
+  references in the extraction and architecture guides.
+
 - Own complete local frame extraction with private selection, probing, and command policy.
   Remove the processing stage module and reuse validated settings per source. Inline the probe
   command and prefix selector. Preserve media commands, progress, errors, and exit status. Keep

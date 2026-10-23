@@ -93,7 +93,6 @@ for source_path in \
   map/__init__.py \
   ingestion/__init__.py \
   ingestion/i360_media_sdk_adapter.py \
-  ingestion/i360_media_sdk_command.py \
   ingestion/i360_metadata_attachment.py \
   ingestion/i360_metadata_attachment_contracts.py \
   ingestion/i360_metadata_attachment_decoder.py \

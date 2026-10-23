@@ -21,6 +21,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete MediaSDK adapter admission and command construction. Share parsed stitch
+      vocabulary and remove repeated command-stage validation. Preserve probe order, size
+      resolution, model precedence, codec and bitrate flags, subprocess calls, errors, and
+      runtime delivery. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete local video-frame extraction with private selection and probe policy. Reuse
       validated settings for each source and remove the processing stage module. Preserve
       argument vectors, probe errors, selection precedence, prefixes, progress, exit status,

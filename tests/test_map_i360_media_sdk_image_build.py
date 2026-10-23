@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -26,7 +31,8 @@ def test_i360_mediasdk_dockerfile_packages_sdk_adapter_and_models() -> None:
     assert "common/__init__.py /opt/ihv/common/__init__.py" in source
     assert "common/file_hashes.py /opt/ihv/common/file_hashes.py" in source
     assert "common/json_helpers.py /opt/ihv/common/json_helpers.py" in source
-    assert "i360_media_sdk_command.py" in source
+    assert "i360_media_sdk_command.py" not in source
+    assert "i360_media_sdk_adapter.py" in source
     assert "i360_metadata_attachment.py" in source
     assert "i360_metadata_attachment_contracts.py" in source
     assert "i360_metadata_attachment_decoder.py" in source
@@ -48,7 +54,8 @@ def test_i360_mediasdk_build_script_uses_cluster_image_build_contract() -> None:
     assert "common/__init__.py" in source
     assert "common/file_hashes.py" in source
     assert "common/json_helpers.py" in source
-    assert "i360_media_sdk_command.py" in source
+    assert "i360_media_sdk_command.py" not in source
+    assert "i360_media_sdk_adapter.py" in source
     assert "i360_metadata_attachment.py" in source
     assert "i360_metadata_attachment_contracts.py" in source
     assert "i360_metadata_attachment_decoder.py" in source
@@ -60,3 +67,63 @@ def test_i360_mediasdk_build_script_uses_cluster_image_build_contract() -> None:
     assert "k8s_image_render_archive_job" in source
     assert "k8s_image_registry_digest" in source
     assert "export MAP_I360_STITCH_IMAGE=${immutable_image}" in source
+
+
+def test_staged_mediasdk_adapter_executes_without_command_stage_dependency(tmp_path) -> None:
+    """Run the packaged adapter with a fixture SDK from an isolated source tree."""
+
+    package = tmp_path / "ingestion"
+    package.mkdir()
+    for name in ("__init__.py", "i360_media_sdk_adapter.py"):
+        shutil.copyfile(REPO_ROOT / "ingestion" / name, package / name)
+    executable = tmp_path / "fixture-sdk"
+    executable.write_text(
+        f"#!{sys.executable}\nimport json,sys\nprint(json.dumps(sys.argv[1:]))\n",
+        encoding="utf-8",
+    )
+    executable.chmod(0o755)
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(tmp_path)
+    env.pop("I360_MEDIASDK_MODEL_ROOT", None)
+    env.pop("I360_AI_STITCHING_MODEL", None)
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-S",
+            "-m",
+            "ingestion.i360_media_sdk_adapter",
+            "--input",
+            "single.insv",
+            "--output",
+            "stitched.mp4",
+            "--output-size",
+            "7680x3840",
+            "--stitch-type",
+            "optflow",
+            "--encoding",
+            "h264",
+            "--output-bitrate",
+            "50000000",
+            "--sdk-binary",
+            str(executable),
+        ],
+        cwd=tmp_path,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    assert json.loads(result.stdout) == [
+        "-inputs",
+        "single.insv",
+        "-output",
+        "stitched.mp4",
+        "-stitch_type",
+        "optflow",
+        "-output_size",
+        "7680x3840",
+        "-bitrate",
+        "50000000",
+    ]

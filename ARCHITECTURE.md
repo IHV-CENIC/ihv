@@ -7,6 +7,13 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## MediaSDK adapter
+
+`ingestion/i360_media_sdk_adapter.py` owns complete CLI admission, source probing, private
+sizing and model policy, SDK command construction, and execution. One stitch vocabulary drives
+parser choices and SDK names. Parsed values remove repeated command-stage checks. The image and
+native build context package this complete owner directly.
+
 ## Local video-frame extraction
 
 `splat/scripts/extract_video_frames.py` owns selection validation, source probing, ffmpeg

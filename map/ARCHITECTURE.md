@@ -856,40 +856,40 @@ upload. I360 source download and verified publication share one stage-parameteri
 Job owner in `i360_stitch_transfer_jobs.py` while retaining their distinct containers and
 labels. The GPU-scheduled Media SDK stage belongs to `i360_stitch_process_job.py`.
 `i360_stitch_job_support.py` owns only their shared derivative validation, workspace, PVC, and
-naming contracts. `i360_stitch_manifest.py` invokes the same transfer owner for source download
-and publication around the direct process-stage owner, without an aggregate renderer facade.
-`derivative_products.py` owns the supported asset-class product catalog, deterministic planned
-Job rows, and the I360 MediaSDK output and processing contracts. `i360_media_sdk_command.py`
-owns typed, pure MediaSDK sizing, model, codec, bitrate, and command assembly.
-`i360_media_sdk_adapter.py` retains environment defaults, source probing, subprocess execution,
-and CLI behavior without re-exporting that policy. `i360_metadata_attachment_contracts.py` owns
-typed source/stabilization inputs, schema markers, source validation, and telemetry summaries.
-`i360_metadata_attachment_encoder.py` owns deterministic gzip+base64 payload construction,
-while `i360_metadata_attachment_decoder.py` owns attachment integrity checks and exact XMP
-readback parity. `i360_metadata_attachment.py` retains command orchestration while using the
-repository file-digest and JSON document owners. The generated processor imports the decoder
-directly, and the MediaSDK image packages every direct dependency, including
-`common.file_hashes` and `common.json_helpers`. The generated processor script emits only
-options consumed by this active contract. `derivative_planning.py` retains set eligibility,
-canonical source extraction, report metadata, events, and summaries without re-exporting the
-product-policy surface. `common.text_values` owns surrounding and internal whitespace collapse
-shared by GIS, dashboard, and map sensor/reference adapters. Present optional conversion,
-optional stripped text, strict nonempty provider strings, and first-seen stripped-text
-deduplication shared by catalog, S3 inventory, spatial, metadata, review/publish, and
-upload-watcher adapters. Lowercase ASCII alphanumeric keys shared by GPS headers, altitude
-tags/labels, and capture-source alias matching, and false-like report text, lowercase ASCII
-identifier slugs, and Markdown report-cell escaping shared by map dataset identity, lineage,
-split-planning, and mismatch artifacts. Map and sorter callers retain placeholder,
-field-selection, format-parsing, source-classification, fallback, stable-ID length, and report
-policy. `common.summary_values` owns string coercion, counting, and lexical key order shared by
-map report summaries and dashboard evidence. The Dagster image stages that direct dependency.
-`common.numeric_values` owns finite-float, exact-integer, invalid-as-default, loose
-non-negative, zero-clamping positive, and guarded one-decimal percentage normalization shared
-by bounded sensor-history reconstruction, dashboard source adapters, altitude and I360 count
-projections, sorter persisted assignment versions, direct-ODM inventory facts, split planning,
-mismatch artifacts, and spatial analysis. Those consumers retain raw conversion diagnostics,
-resource tiers, report decisions, refresh policy, and unavailable-total rendering. The Dagster,
-sensor-ingestion, and sorter images stage the direct owner.
+naming contracts. `i360_stitch_runner.py` owns complete manifest construction and serial
+execution with private selection, summaries, and validated Job records. It invokes source
+transfer, processing, and publication in order after admission. `derivative_planning.py` owns
+complete derivative reports with private source facts, product rules, and I360 processing
+contracts. `i360_media_sdk_adapter.py` owns complete CLI admission, environment defaults,
+source probing, private sizing and model policy, command construction, and execution. Its
+stitch vocabulary drives both parser choices and SDK names.
+`i360_metadata_attachment_contracts.py` owns typed source/stabilization inputs, schema markers,
+source validation, and telemetry summaries. `i360_metadata_attachment_encoder.py` owns
+deterministic gzip+base64 payload construction, while `i360_metadata_attachment_decoder.py`
+owns attachment integrity checks and exact XMP readback parity. `i360_metadata_attachment.py`
+retains command orchestration while using the repository file-digest and JSON document owners.
+The generated processor imports the decoder directly, and the MediaSDK image packages every
+direct dependency, including `common.file_hashes` and `common.json_helpers`. The generated
+processor script emits only options consumed by this active contract. Derivative reports retain
+set eligibility, source identity, report metadata, events, and summaries. `common.text_values`
+owns surrounding and internal whitespace collapse shared by GIS, dashboard, and map
+sensor/reference adapters. Present optional conversion, optional stripped text, strict nonempty
+provider strings, and first-seen stripped-text deduplication shared by catalog, S3 inventory,
+spatial, metadata, review/publish, and upload-watcher adapters. Lowercase ASCII alphanumeric
+keys shared by GPS headers, altitude tags/labels, and capture-source alias matching, and
+false-like report text, lowercase ASCII identifier slugs, and Markdown report-cell escaping
+shared by map dataset identity, lineage, split-planning, and mismatch artifacts. Map and sorter
+callers retain placeholder, field-selection, format-parsing, source-classification, fallback,
+stable-ID length, and report policy. `common.summary_values` owns string coercion, counting,
+and lexical key order shared by map report summaries and dashboard evidence. The Dagster image
+stages that direct dependency. `common.numeric_values` owns finite-float, exact-integer,
+invalid-as-default, loose non-negative, zero-clamping positive, and guarded one-decimal
+percentage normalization shared by bounded sensor-history reconstruction, dashboard source
+adapters, altitude and I360 count projections, sorter persisted assignment versions, direct-ODM
+inventory facts, split planning, mismatch artifacts, and spatial analysis. Those consumers
+retain raw conversion diagnostics, resource tiers, report decisions, refresh policy, and
+unavailable-total rendering. The Dagster, sensor-ingestion, and sorter images stage the direct
+owner.
 
 `path_helpers.py` owns relative-parent normalization shared by sorted reports, scanners, and
 unsorted grouping. `filename_metadata.py` owns capture-token parsing, date/timestamp rendering,

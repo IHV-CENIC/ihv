@@ -117,8 +117,8 @@ requirement/report-first, not a full external-tool execution over every object.
 - `ingestion.asset_organizer` rewrites ready sorting candidates from an intake report into
   `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/` destinations for approval planning.
 - `ingestion.derivative_planning` builds planned COG, NDVI COG, thumbnail, frame-sample,
-  proxy-video, panorama, and OpenDroneMap product jobs for ready organized sets, while
-  `ingestion.derivative_generator` owns JSON report loading and writing.
+  proxy-video, panorama, and OpenDroneMap product jobs for ready organized sets. It owns
+  complete file and in-memory reports with private source facts and product rules.
 - `ingestion.kubernetes_job_identity` owns bounded names, slugs, and stage labels.
   `ingestion.kubernetes_job_manifest` owns the shared `batch/v1` Job envelope, resource
   requirements, and volume mounts, and `ingestion.kubernetes_rclone_container` owns the
@@ -134,17 +134,14 @@ requirement/report-first, not a full external-tool execution over every object.
 - `ingestion.i360_stitch_transfer_jobs` owns raw-source download and verified stitched-output
   publication, while `ingestion.i360_stitch_process_job` owns the GPU-scheduled Media SDK
   stage. `ingestion.i360_stitch_job_support` owns only their shared derivative validation,
-  batch workspace identity, PVC contract, and bounded names. `ingestion.i360_stitch_manifest`
-  composes those direct owners in stage order, and `ingestion.i360_stitch_execution_plan`
-  validates the rendered Job metadata, groups datasets, and produces typed three-stage
-  execution plans. `ingestion.i360_stitch_runner` consumes those plans to create and wait for
-  Jobs serially so the GPU allocation does not idle during transfers. The runtime does not
-  re-export planning APIs.
+  batch workspace identity, PVC contract, and bounded names. `ingestion.i360_stitch_runner`
+  owns complete manifest construction and serial execution with private selection, summaries,
+  and validated Job records. It admits every dataset before submission, then creates and waits
+  for source download, stitching, and publication in order.
 - `ingestion.i360_stitch_process_scripts` owns the processor script contract for the
-  `ihv-i360-media-sdk-stitch` adapter. `ingestion.i360_media_sdk_command` owns typed, pure
-  output sizing, model selection, codec/bitrate validation, and Desktop MediaSDK command
-  assembly. `ingestion.i360_media_sdk_adapter` retains environment defaults, source probing,
-  subprocess execution, and CLI behavior without forwarding that policy.
+  `ihv-i360-media-sdk-stitch` adapter. `ingestion.i360_media_sdk_adapter` owns complete
+  admission, environment defaults, probing, private sizing and model policy, command
+  construction, and execution. One stitch vocabulary drives parser choices and SDK names.
   `ingestion.i360_metadata_attachment_contracts` owns typed inputs, schema markers, source
   validation, and telemetry summaries. Direct encoder and decoder modules own deterministic
   payload construction and complete integrity/readback validation, respectively.
@@ -169,10 +166,9 @@ requirement/report-first, not a full external-tool execution over every object.
   metadata writer.
 - `ingestion.storage_locations` writes a non-destructive manifest of raw source objects,
   sorted-copy destinations, and planned processed-output locations.
-- `ingestion.stac_dataset_metadata` owns dataset readiness, required identity, and base source
-  metadata. `ingestion.stac_dataset_enrichment` owns optional geometry, spatial, I360,
-  derivative-job, and vegetation-index fields, and `ingestion.stac_registrar` owns catalog
-  writes, skip reporting, and local STAC or live pgSTAC registration.
+- `ingestion.stac_registrar` owns complete report registration with private readiness, required
+  identity, optional geometry and telemetry evidence, and derivative grouping. Catalog writers
+  remain persistence adapters for local STAC and live pgSTAC registration.
 - `ingestion.stac_query` owns the normalized STAC-style query contract and query payload.
   `ingestion.stac_collections` owns collection definitions and stable IDs.
   `ingestion.stac_items` owns dataset item/asset serialization, and `ingestion.stac` owns local
@@ -317,20 +313,15 @@ requirement/report-first, not a full external-tool execution over every object.
 - [ingestion/sorted_metadata_report_assembly.py](ingestion/sorted_metadata_report_assembly.py)
 - [ingestion/asset_organizer.py](ingestion/asset_organizer.py)
 - [ingestion/derivative_planning.py](ingestion/derivative_planning.py)
-- [ingestion/derivative_generator.py](ingestion/derivative_generator.py)
 - [ingestion/direct_odm_batch_job_support.py](ingestion/direct_odm_batch_job_support.py)
 - [ingestion/direct_odm_batch_process_job.py](ingestion/direct_odm_batch_process_job.py)
 - [ingestion/direct_odm_batch_transfer_jobs.py](ingestion/direct_odm_batch_transfer_jobs.py)
-- [ingestion/i360_stitch_manifest.py](ingestion/i360_stitch_manifest.py)
 - [ingestion/i360_stitch_job_support.py](ingestion/i360_stitch_job_support.py)
 - [ingestion/i360_stitch_process_job.py](ingestion/i360_stitch_process_job.py)
 - [ingestion/i360_stitch_transfer_jobs.py](ingestion/i360_stitch_transfer_jobs.py)
-- [ingestion/i360_stitch_execution_plan.py](ingestion/i360_stitch_execution_plan.py)
 - [ingestion/i360_stitch_runner.py](ingestion/i360_stitch_runner.py)
 - [ingestion/i360_stitch_process_scripts.py](ingestion/i360_stitch_process_scripts.py)
 - [ingestion/storage_locations.py](ingestion/storage_locations.py)
-- [ingestion/stac_dataset_enrichment.py](ingestion/stac_dataset_enrichment.py)
-- [ingestion/stac_dataset_metadata.py](ingestion/stac_dataset_metadata.py)
 - [ingestion/sorted_media_registration.py](ingestion/sorted_media_registration.py)
 - [ingestion/stac_query.py](ingestion/stac_query.py)
 - [ingestion/stac_collections.py](ingestion/stac_collections.py)
