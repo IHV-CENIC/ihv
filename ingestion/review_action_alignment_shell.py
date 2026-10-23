@@ -120,9 +120,11 @@ def _render_shell_suffix(move_count: int) -> str:
 
 
 def _shell_double_quote(value: str) -> str:
-    """Escape a path segment embedded inside generated double quotes."""
+    """Escape substitution and quote characters in a double-quoted path."""
 
-    return value.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$")
+    return (
+        value.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$").replace("`", "\\`")
+    )
 
 
 __all__ = ["render_alignment_shell_script"]

@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
+
+import pytest
 from pathlib import Path
 import subprocess
 
@@ -145,3 +148,52 @@ def test_write_review_action_workflow_sequences_alignment_artifacts(
     assert Path(second["alignment_script_output"]).name == (
         "align_local_sorted_to_s3_moves-20260624T153000Z-002.sh"
     )
+
+
+@pytest.mark.parametrize("quoted_side", ["source", "destination"])
+@pytest.mark.parametrize("destination_kind", ["BLOCKS/H4", "UGCS/route"])
+def test_alignment_dry_run_keeps_backtick_filenames_literal(
+    tmp_path: Path, quoted_side: str, destination_kind: str
+) -> None:
+    """Backticks in approved paths must stay literal in both destination layouts."""
+
+    quoted = "frame`printf EVALUATED`.JPG"
+    source_name = quoted if quoted_side == "source" else "frame.JPG"
+    destination_name = quoted if quoted_side == "destination" else "frame.JPG"
+    source_key = "IHV_UPLOAD/_unsorted/" + source_name
+    destination_key = "IHV/SORTED/" + destination_kind + "/" + destination_name
+    root = tmp_path / "IHV-UPLOAD"
+    root.mkdir()
+    source = root / "_unsorted" / source_name
+    source.parent.mkdir()
+    source.write_text("original source")
+    approval = tmp_path / "approval.json"
+    approval.write_text(
+        json.dumps(
+            {
+                "approval_candidates": [
+                    {
+                        "approval": {"status": "approved"},
+                        "set_id": "quoted",
+                        "copy_operations": [
+                            {"source_key": source_key, "destination_key": destination_key}
+                        ],
+                    }
+                ]
+            }
+        )
+    )
+    artifacts = alignment.write_review_action_alignment_artifacts(approval)
+    result = subprocess.run(
+        ["bash", artifacts["alignment_script_output"]],
+        cwd=root,
+        env={**os.environ, "DRY_RUN": "1"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert quoted in result.stdout
+    assert source.read_text() == "original source"
+    assert not (tmp_path / destination_key).exists()

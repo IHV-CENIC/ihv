@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Escape backticks in generated local-alignment paths. A literal filename previously evaluated
+  a backtick substitution even during dry run. Keep approved source and destination names
+  literal for block and route destinations, with source bytes retained during dry runs.
+
 - Own complete unsorted intake reports with private finalization, summaries, and review
   projection. Remove the payload stage module, summary dispatcher, and redundant post-match
   path index. Preserve last-source precedence before glasses matching, path normalization, set

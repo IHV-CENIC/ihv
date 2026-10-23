@@ -21,6 +21,10 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Escape literal backticks in generated alignment paths. Prove source and destination names
+      stay literal in block and route dry runs. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete unsorted intake reports and private payload construction. Remove redundant
       post-match indexing while preserving path precedence, grouping, inference, summaries,
       review queues, cache order, and output. See the
