@@ -2,6 +2,10 @@
 
 ## 2026-10-23
 
+- Bind complete block-GDD chart, guide, and layout construction in one content owner.
+  Remove three partial modules and keep template details private. Preserve chart IDs,
+  curve order, correction descriptions, layout positions, and tracked dashboard bytes.
+
 - Own complete per-object extractor execution with private bound local inputs and actual
   recording settings. Move shared callback types to recording config and remove the partial
   local executor and single-implementation protocol. Preserve optional execution, command

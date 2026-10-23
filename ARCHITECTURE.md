@@ -7,6 +7,13 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Block-GDD dashboard content
+
+`sensors/dashboard/thingsboard/block_gdd_dashboard_widgets.py` owns complete charts, guide,
+and layout cells. Its private chart builder binds one template across overview, block, and
+reference curves. Source resolution, reusable cumulative series, cloning, season policy,
+and export replacement remain separate adapters. Chart stages have no public interface.
+
 ## Per-object extractor recording
 
 `ingestion/extractor_object_recording.py` owns complete input admission, supported commands,

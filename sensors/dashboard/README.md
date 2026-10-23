@@ -125,17 +125,9 @@ credentials.
   GDD materialization, exact readback verification, intermediate failure persistence, and CLI
   orchestration over the repository JSON report emitter
 
-- `sensors/dashboard/thingsboard/block_gdd_dashboard_overview.py`: stable air/soil overview
-  IDs, per-block datasource binding, and corrected ATMOS/KSTS reference-line policy
-
-- `sensors/dashboard/thingsboard/block_gdd_dashboard_detail.py`: stable per-block IDs and
-  five-line slope air/soil plus corrected-weather chart construction
-
-- `sensors/dashboard/thingsboard/block_gdd_dashboard_guide.py`: the static responsive
-  correction-guide HTML, CSS, stable ID, and ThingsBoard card payload
-
-- `sensors/dashboard/thingsboard/block_gdd_dashboard_widgets.py`: thin chart/guide composition
-  with matching main-layout cells
+- `sensors/dashboard/thingsboard/block_gdd_dashboard_widgets.py`: complete air, soil, block,
+  reference, guide, and layout content. A private chart builder binds one template. IDs,
+  correction descriptions, curve order, and matching layout cells share this owner.
 
 - `sensors/dashboard/thingsboard/block_gdd_dashboard_generation.py`: source resolution, export
   metadata, timewindow configuration, generated-widget replacement, and declarations for the

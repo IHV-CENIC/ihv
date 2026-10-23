@@ -5,10 +5,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-import sensors.dashboard.thingsboard.block_gdd_dashboard_detail as detail_owner
 import sensors.dashboard.thingsboard.block_gdd_dashboard_generation as generation_owner
-import sensors.dashboard.thingsboard.block_gdd_dashboard_guide as guide_owner
-import sensors.dashboard.thingsboard.block_gdd_dashboard_overview as overview_owner
 import sensors.dashboard.thingsboard.block_gdd_dashboard_widgets as composition_owner
 from sensors.thingsboard.block_gdd_materialization import (
     BLOCK_CUMULATIVE_GDD_KEY,
@@ -19,15 +16,7 @@ from sensors.dashboard.thingsboard.block_gdd_dashboard_generation import (
     DASHBOARD_DESCRIPTION,
     build_block_gdd_dashboard,
 )
-from sensors.dashboard.thingsboard.block_gdd_dashboard_detail import block_widget_id
-from sensors.dashboard.thingsboard.block_gdd_dashboard_overview import (
-    OVERVIEW_WIDGET_ID,
-    SOIL_OVERVIEW_WIDGET_ID,
-)
-from sensors.dashboard.thingsboard.block_gdd_dashboard_guide import (
-    CORRECTION_GUIDE_HTML,
-    CORRECTION_GUIDE_WIDGET_ID,
-)
+from sensors.dashboard.thingsboard.thingsboard_widget_shells import stable_widget_id
 from sensors.thingsboard.gdd_daily_contract import (
     ATMOS41_DEVICE_ID,
     DAY_MS,
@@ -43,38 +32,27 @@ from common.json_helpers import load_json_object
 from tests.thingsboard_test_support import dashboard_widget_by_id
 
 
+OVERVIEW_WIDGET_ID = stable_widget_id("block-gdd", "overview")
+SOIL_OVERVIEW_WIDGET_ID = stable_widget_id("block-gdd", "soil-overview")
+CORRECTION_GUIDE_WIDGET_ID = stable_widget_id("block-gdd", "correction-guide")
+
 DASHBOARD_PATH = Path("sensors/dashboard/thingsboard/block_growing_degree_days.json")
 SOURCE_PATH = Path("sensors/dashboard/thingsboard/growing_degree_days.json")
 INVENTORY_PATH = Path("sensors/thingsboard/thingsboard_telemetry_keys.json")
 MAPPING_PATH = Path("sensors/device_block_map.json")
 
 
-def test_block_gdd_dashboard_modules_expose_direct_owner_surfaces() -> None:
-    """Keep overview, detail, and guide APIs off the composition module."""
+def test_block_gdd_content_has_one_complete_owner_surface() -> None:
+    """Keep the private chart and guide stages behind complete content construction."""
 
-    assert set(overview_owner.__all__) == {
-        "OVERVIEW_WIDGET_ID",
-        "SOIL_OVERVIEW_WIDGET_ID",
-        "build_overview_widgets",
-    }
-    assert set(detail_owner.__all__) == {"block_widget_id", "build_block_widget"}
-    assert set(guide_owner.__all__) == {
-        "CORRECTION_GUIDE_CSS",
-        "CORRECTION_GUIDE_HTML",
-        "CORRECTION_GUIDE_WIDGET_ID",
-        "build_correction_guide_widget",
-    }
     assert composition_owner.__all__ == [
         "BlockGddDashboardContent",
         "build_block_gdd_dashboard_content",
     ]
-    for moved_name in (*overview_owner.__all__, *detail_owner.__all__, *guide_owner.__all__):
-        assert not hasattr(composition_owner, moved_name)
-    assert not (Path(detail_owner.__file__).parent / "block_gdd_dashboard_charts.py").exists()
-    for owner in (overview_owner, detail_owner):
-        source = Path(owner.__file__).read_text(encoding="utf-8")
-        assert "gdd_daily_contract import" in source
-        assert "gdd_dashboard_widgets import" not in source
+    for retired in ("detail", "overview", "guide"):
+        assert not (
+            Path(composition_owner.__file__).parent / f"block_gdd_dashboard_{retired}.py"
+        ).exists()
 
 
 def test_tracked_block_gdd_dashboard_is_reproducible() -> None:
@@ -232,7 +210,7 @@ def test_each_block_card_has_both_slopes_air_and_soil_plus_weather_station() -> 
     ]
 
     for block, device_ids in expected_device_ids.items():
-        widget = dashboard_widget_by_id(payload, block_widget_id(block))
+        widget = dashboard_widget_by_id(payload, stable_widget_id("block-gdd", block))
         datasources = widget["config"]["datasources"]
         assert [source["deviceId"] for source in datasources] == device_ids
         assert [source["dataKeys"][0]["label"] for source in datasources] == expected_labels
@@ -257,7 +235,7 @@ def test_bottom_guide_describes_every_corrected_line_family() -> None:
     assert guide["typeFullFqn"] == "system.cards.html_card"
     assert guide["type"] == "static"
     assert guide["config"]["title"] == "Corrected GDD Line Descriptions"
-    assert guide["config"]["settings"]["cardHtml"] == CORRECTION_GUIDE_HTML
+    html = guide["config"]["settings"]["cardHtml"]
     for label in (
         "Block corrected air",
         "Block corrected soil",
@@ -268,7 +246,7 @@ def test_bottom_guide_describes_every_corrected_line_family() -> None:
         "Corrected ATMOS 41 / Weather Station",
         "KSTS reference",
     ):
-        assert label in CORRECTION_GUIDE_HTML
+        assert label in html
 
 
 def test_block_dashboard_uses_daily_current_season_window_and_two_column_layout() -> None:
@@ -294,7 +272,10 @@ def test_block_dashboard_uses_daily_current_season_window_and_two_column_layout(
         layouts[SOIL_OVERVIEW_WIDGET_ID]["col"],
     ) == (14, 0)
     assert [
-        (layouts[block_widget_id(block)]["row"], layouts[block_widget_id(block)]["col"])
+        (
+            layouts[stable_widget_id("block-gdd", block)]["row"],
+            layouts[stable_widget_id("block-gdd", block)]["col"],
+        )
         for block in ("B North", "F", "Ca-Cc", "P")
     ] == [(28, 0), (28, 12), (40, 0), (40, 12)]
     assert (
@@ -302,3 +283,23 @@ def test_block_dashboard_uses_daily_current_season_window_and_two_column_layout(
         layouts[CORRECTION_GUIDE_WIDGET_ID]["col"],
     ) == (52, 0)
     assert layouts[CORRECTION_GUIDE_WIDGET_ID]["sizeY"] == 7
+
+
+def test_generated_charts_and_layouts_do_not_mutate_the_template() -> None:
+    """Keep returned chart shells independent of source and sibling payloads."""
+
+    from copy import deepcopy
+
+    source = load_json_object(SOURCE_PATH)
+    baseline = deepcopy(source)
+    generated = build_block_gdd_dashboard(
+        source, load_json_object(INVENTORY_PATH), load_json_object(MAPPING_PATH)
+    )
+    assert source == baseline
+    widgets = generated["configuration"]["widgets"]
+    widgets[OVERVIEW_WIDGET_ID]["config"]["datasources"][0]["dataKeys"][0]["label"] = "changed"
+    assert (
+        widgets[SOIL_OVERVIEW_WIDGET_ID]["config"]["datasources"][0]["dataKeys"][0]["label"]
+        != "changed"
+    )
+    assert source == baseline

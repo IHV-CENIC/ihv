@@ -1,8 +1,8 @@
 """Generate the deterministic vineyard block growing-degree-day dashboard.
 
 The command composes source resolution, shared season-timewindow policy, block
-chart/layout construction, and generated-export replacement. Each lower-level
-payload surface remains owned by its dedicated module.
+chart/layout construction, and generated-export replacement. Complete chart, guide, and layout
+content binds one template privately. Reusable payload adapters retain their own modules.
 """
 
 from __future__ import annotations

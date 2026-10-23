@@ -21,6 +21,9 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete block-GDD dashboard content with one private template-bound chart builder. Remove partial overview, detail, and guide interfaces. Preserve IDs, payloads, ordering, layouts, source isolation, and tracked export bytes. See the
+      [local record](tmp/tasks/dev/simplify-docs-followon-2026-10-22/README.md).
+
 - [x] Own complete per-object extractor execution with private bound local inputs. Move shared
       callback types to recording config and remove the single-implementation execution
       protocol. Preserve admission, commands, output bounds, errors, temporary cleanup, and
