@@ -10,7 +10,6 @@ from sensors.influxdb import (
     influxdb_auth,
     influxdb_bucket_inventory,
     influxdb_flux,
-    influxdb_variable_inventory,
     influxdb_variables,
 )
 from tests.dashboard_probe_influxdb_support import JsonResponse, request_context
@@ -93,7 +92,6 @@ def test_influxdb_measurement_helpers_share_one_contract(
     monkeypatch.setattr(influxdb_flux, "api_flux_query", fake_api_flux_query)
     context = request_context()
     assert not hasattr(influxdb_bucket_inventory, "measurement_names")
-    assert not hasattr(influxdb_variable_inventory, "measurement_names")
 
     inventory_measurements = influxdb_flux.measurement_names(
         context,

@@ -1493,15 +1493,15 @@ The last redacted live inventory reports are stored at
 `tmp/tasks/sensors/influxdb/evidence/influxdb_inventory.json` and
 `tmp/tasks/sensors/influxdb/evidence/influxdb_variables.json`. The human-readable variable
 inventory checked into this repo is `sensors/influxdb/VARIABLES`, refreshed by
-`sensors/influxdb/influxdb_variables.py`. That package command composes
-`influxdb_variable_inventory` for live measurement/tag collection through one private Flux
-schema-query path and `influxdb_variable_markdown` for report rendering without forwarding
-either API. Its common JSON/Markdown output and handled-failure lifecycle is shared with the
-ThingsBoard variable probe through `sensors.inventory_command`. Likewise,
-`sensors/influxdb/influxdb_inventory.py` composes `influxdb_bucket_inventory` for live bucket,
-measurement, and field collection with `influxdb_inventory_summary` for console output, then
-uses the same command owner for configuration parsing, expected failures, and optional
-canonical JSON output.
+`sensors/influxdb/influxdb_variables.py`. That complete owner collects live measurements and
+non-system tag inventories. A private schema window binds authenticated context, bucket, and
+range once, with key/value query choice derived from the requested tag. The real
+`influxdb_variable_markdown` adapter retains report rendering. Common JSON/Markdown output and
+the handled-failure lifecycle are shared with the ThingsBoard variable probe through
+`sensors.inventory_command`. Likewise, `sensors/influxdb/influxdb_inventory.py` composes
+`influxdb_bucket_inventory` for live bucket, measurement, and field collection with
+`influxdb_inventory_summary` for console output, then uses the same command owner for
+configuration parsing, expected failures, and optional canonical JSON output.
 
 ### ChirpStack Outage Recovery
 

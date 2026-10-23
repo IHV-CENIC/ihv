@@ -8,7 +8,6 @@ import pytest
 
 from sensors.influxdb import (
     influxdb_auth,
-    influxdb_variable_inventory,
     influxdb_variable_markdown,
     influxdb_variables,
 )
@@ -27,31 +26,37 @@ def test_variable_probe_reuses_one_loaded_request_context(
         query: str,
     ) -> str:
         calls.append((received_context, query))
-        value = "device_name" if "measurementTagKeys" in query else "sensor-1"
-        return f",result,table,_value\n,,0,{value}\n"
+        values = (
+            ["_measurement", "_start", "device_name"]
+            if "measurementTagKeys" in query
+            else ["sensor-1"]
+        )
+        return ",result,table,_value\n" + "".join(f",,0,{value}\n" for value in values)
 
-    monkeypatch.setattr(influxdb_variable_inventory, "load_request_context", lambda _: context)
+    monkeypatch.setattr(influxdb_variables, "load_request_context", lambda _: context)
     monkeypatch.setattr(
-        influxdb_variable_inventory,
+        influxdb_variables,
         "_measurement_names",
         lambda received_context, *, bucket_name, range_start: (
             calls.append((received_context, bucket_name, range_start)) or ["device_uplink"]
         ),
     )
     monkeypatch.setattr(
-        influxdb_variable_inventory,
+        influxdb_variables,
         "_api_flux_query",
         fake_api_flux_query,
     )
 
-    inventory = influxdb_variable_inventory.collect_inventory(
-        Path("influx.yaml"), "ihv", "-30d"
-    )
+    inventory = influxdb_variables.collect_inventory(Path("influx.yaml"), "ihv", "-30d")
 
     assert inventory["base_url"] == context.base_url
     assert inventory["auth_mode"] == "token"
     assert inventory["measurements"] == [
         {"name": "device_uplink", "tags": [{"name": "device_name", "values": ["sensor-1"]}]},
+    ]
+    assert len(calls) == 3
+    assert inventory["global_tags"] == [
+        {"name": "device_name", "measurements": ["device_uplink"], "values": ["sensor-1"]}
     ]
     assert all(call[0] is context for call in calls)
     assert calls[1][1] == (
@@ -73,11 +78,8 @@ def test_variable_probe_reuses_one_loaded_request_context(
     )
 
 
-def test_render_influxdb_variables_markdown_handles_empty_values_and_system_tags() -> None:
-    """Render tag inventories cleanly and keep system-tag filtering behavior explicit."""
-    assert influxdb_variable_inventory.is_system_tag("_measurement") is True
-    assert influxdb_variable_inventory.is_system_tag("device_name") is False
-
+def test_render_influxdb_variables_markdown_handles_empty_values() -> None:
+    """Render tag inventories cleanly when a measurement tag has no values."""
     inventory = {
         "base_url": "https://influx.example.invalid",
         "bucket": "ihv",
@@ -108,23 +110,10 @@ def test_render_influxdb_variables_markdown_handles_empty_values_and_system_tags
     assert "- `empty_tag`: No values returned" in rendered
 
 
-def test_influxdb_variable_owners_are_direct_without_command_forwarding() -> None:
-    """Keep collection and Markdown APIs off the stable package command surface."""
-    command_source = Path(influxdb_variables.__file__).read_text(encoding="utf-8")
-
-    assert influxdb_variable_inventory.__all__ == [
-        "collect_inventory",
-        "is_system_tag",
-    ]
-    assert not hasattr(influxdb_variable_inventory, "measurement_tag_keys")
-    assert not hasattr(influxdb_variable_inventory, "measurement_tag_values")
+def test_influxdb_variables_owns_complete_collection_and_retains_markdown_adapter() -> None:
+    """Keep the complete inventory public and share the real Markdown renderer."""
+    assert influxdb_variables.__all__ == ["collect_inventory", "main"]
     assert influxdb_variable_markdown.__all__ == ["render_variables_markdown"]
-    assert influxdb_variables.__all__ == ["main"]
-    assert not set(influxdb_variable_inventory.__all__).intersection(
-        influxdb_variables.__dict__
-    )
-    assert not set(influxdb_variable_markdown.__all__).intersection(
-        influxdb_variables.__dict__
-    )
-    assert "collect_inventory as _collect_inventory" in command_source
-    assert "render_variables_markdown as _render_variables_markdown" in command_source
+    assert not hasattr(influxdb_variables, "is_system_tag")
+    assert not hasattr(influxdb_variables, "measurement_tag_keys")
+    assert not hasattr(influxdb_variables, "measurement_tag_values")

@@ -87,7 +87,7 @@ def test_influxdb_command_keeps_domain_arguments(
     calls: list[tuple[Path, str, str]] = []
     monkeypatch.setattr(
         influxdb_variables,
-        "_collect_inventory",
+        "collect_inventory",
         lambda config, bucket, range_start: (
             calls.append((config, bucket, range_start)) or {"service": "influxdb"}
         ),

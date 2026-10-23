@@ -21,6 +21,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete InfluxDB variable inventories with a bound tag-schema window. Bind
+      authenticated context, bucket, and range once; derive key/value query choice from the
+      requested tag. Remove the partial inventory module and system-tag wrapper. Preserve Flux
+      bytes, source order, redaction, system-tag exclusion, ordering, output, and failures. See
+      the [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete KMZ normalization with private mutations and shared placemark roles. Compute
       device eligibility and style eligibility once as independent facts. Remove partial
       normalization interfaces and repeated summary arguments. Preserve classification, names,

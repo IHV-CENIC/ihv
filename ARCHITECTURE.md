@@ -7,6 +7,14 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## InfluxDB variable inventories
+
+`sensors/influxdb/influxdb_variables.py` owns complete measurement/tag inventories and command
+admission. A private tag-schema window binds authenticated context, bucket, and range. The
+requested tag selects key or value queries. System tags are excluded before value queries. Flux
+transport, annotated CSV parsing, authentication, Markdown rendering, and shared inventory
+command output retain their owners.
+
 ## KMZ normalization and placemark roles
 
 `GIS/kmz/normalize_ihv_kmz.py` owns complete normalization with private container, name, style,

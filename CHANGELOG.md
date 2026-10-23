@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete InfluxDB variable inventories with a bound tag-schema window. Bind authenticated
+  context, bucket, and range once; derive key/value query choice from the requested tag. Remove
+  the partial inventory module and system-tag wrapper. Preserve Flux bytes, query order,
+  redaction, system-tag exclusion, sorted records, Markdown/JSON output, and failures.
+
 - Own complete KMZ normalization with private mutations and shared placemark roles. Compute
   independent device and style eligibility once across normalization and both sensor exports.
   Remove partial normalization interfaces and repeated summary arguments. Keep the shared text
