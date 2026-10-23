@@ -7,6 +7,14 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Sorted mismatch planning
+
+`ingestion/sorted_mismatch_plan_builder.py` owns complete move, split-object, and combination
+marker planning. Private split sessions bind validated source evidence to child routing,
+lineage markers, source retention, and summary counts. Shared object identity, generated-text
+collision checks, duplicate-retirement verification, and authenticated execution retain their
+owners. Complete plans preserve source listing and final operation order.
+
 ## Review-table artifacts
 
 `ingestion/review_table.py` owns complete Markdown, CSV, editable decision CSV, and JSON

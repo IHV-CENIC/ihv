@@ -342,3 +342,66 @@ def _write_rows(path: Path, rows: list[dict[str, str]]) -> None:
         writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(rows)
+
+
+def test_split_retains_a_source_used_by_an_in_place_child() -> None:
+    """Keep a source key when one child stays in place and another child copies it."""
+    root = SortedMismatchS3Root("fixture", "IHV/SORTED/BLOCKS")
+    relative = "H4/day/camera/set"
+    key = f"{root.prefix}/{relative}/image.jpg"
+    source = {"Key": key, "Size": 10, "ETag": "same"}
+    row = {
+        "finding_category": "split_candidate",
+        "relative_set_path": relative,
+        "path_block": "H4",
+        "split_candidate_plan_json": json.dumps(
+            {
+                "action": "split_block",
+                "status": "ready",
+                "relative_set_path": relative,
+                "blocks": [
+                    {"block_id": block, "media_relative_paths": [relative + "/image.jpg"]}
+                    for block in ["H4", "H5"]
+                ],
+            }
+        ),
+    }
+    plan = build_sorted_mismatch_correction_plan([row], root, lambda *_: [source])
+    assert plan.kept_source_keys == [key]
+    assert plan.source_delete_keys == []
+    assert len(plan.copy_operations) == 1
+    assert plan.copy_operations[0]["source_key"] == key
+    assert (
+        plan.copy_operations[0]["destination_key"]
+        == "IHV/SORTED/BLOCKS/H5/day/camera/set/image.jpg"
+    )
+    assert plan.source_prefixes[0]["planned_destination_count"] == "2"
+    assert plan.source_prefixes[0]["planned_delete_count"] == "0"
+
+
+def test_split_lists_inventory_before_rejecting_missing_child_plans() -> None:
+    """Preserve source-read order when an otherwise admitted split has no child plans."""
+    root = SortedMismatchS3Root("fixture", "IHV/SORTED/BLOCKS")
+    relative = "H4/day/camera/set"
+    calls = []
+
+    def listing(prefix, selected_root):
+        calls.append((prefix, selected_root))
+        return []
+
+    row = {
+        "finding_category": "split_candidate",
+        "relative_set_path": relative,
+        "path_block": "H4",
+        "split_candidate_plan_json": json.dumps(
+            {
+                "action": "split_block",
+                "status": "ready",
+                "relative_set_path": relative,
+                "blocks": [],
+            }
+        ),
+    }
+    with pytest.raises(ValueError, match="has no block plans"):
+        build_sorted_mismatch_correction_plan([row], root, listing)
+    assert calls == [(f"{root.prefix}/{relative}/", root)]

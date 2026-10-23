@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete sorted mismatch move, split-object, and combination-marker planning. Bind split
+  operations to their private session and remove both partial split/lineage modules. Preserve
+  admission, listing order, collisions, source retention, plan ordering, and failures. Keep
+  shared duplicate-retirement verification and authenticated execution separate.
+
 - Own complete review-table artifacts with private saved decisions and Markdown rendering.
   Remove the decision-sheet and rendering stage modules. Bind exact-key ignore filtering and
   regenerated decision rows to one saved collection. Preserve operator decisions, stale

@@ -21,6 +21,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete sorted mismatch move, split, and marker planning. Bind split operations to
+      their private session and remove partial split/lineage interfaces. Preserve admission,
+      listing order, collisions, source retention, plan order, and failures. See the
+      [local record](tmp/tasks/dev/simplify-docs-followon-2026-10-22/README.md).
+
 - [x] Own complete review-table artifacts with private saved decisions and Markdown rendering.
       Remove the partial decision-sheet and rendering interfaces. Preserve exact decision keys,
       stale ignores, source-set counts, write order, artifact bytes, and failures. See the

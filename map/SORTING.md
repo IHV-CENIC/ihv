@@ -625,9 +625,10 @@ These focused owners implement the behavior in this document:
 - `sorted_mismatch_contracts.py` and `sorted_mismatch_generated_objects.py` - shared S3
   identity and planning-session contracts plus collision-safe generated text objects. The
   session binds the source root, listing capability, and accumulated plan across row types.
-- `sorted_mismatch_plan_builder.py`, `sorted_mismatch_plan_split.py`, and
-  `sorted_mismatch_plan_lineage.py` - ordinary move coordination, per-child split object
-  routing, and approved combination-marker planning.
+- `sorted_mismatch_plan_builder.py` - complete move, split-object, and combination-marker
+  planning. Private split sessions bind source admission, child routing, lineage markers,
+  source retention, and summary counts. Duplicate-retirement verification retains its shared
+  owner because both planning and execution use it.
 - `sorted_mismatch_s3_transport.py`, `sorted_mismatch_s3_verification.py`,
   `sorted_mismatch_execution_context.py`, `sorted_mismatch_destination_preflight.py`,
   `sorted_mismatch_execution.py`, and `sorted_mismatch_corrections.py` - operation-specific AWS

@@ -15,7 +15,6 @@ from ingestion import (
     sorted_mismatch_generated_objects,
     sorted_mismatch_plan_builder,
     sorted_mismatch_plan_duplicate,
-    sorted_mismatch_plan_split,
 )
 from ingestion import (
     sorted_mismatch_s3_transport as s3_transport,
@@ -27,7 +26,7 @@ from ingestion.sorted_mismatch_contracts import (
 
 
 def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
-    """Planning contracts, moves, and splits should have direct focused modules."""
+    """Keep complete planning, shared contracts, and execution adapters direct and bounded."""
 
     assert importlib.util.find_spec("ingestion.sorted_mismatch_plan") is None
     assert importlib.util.find_spec("ingestion.sorted_mismatch_s3") is None
@@ -47,7 +46,9 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
         "inventory_sha256",
         "verify_duplicate_cleanup_plans",
     ]
-    assert sorted_mismatch_plan_split.__all__ == ["add_split_candidate_plan"]
+    assert importlib.util.find_spec("ingestion.sorted_mismatch_plan_split") is None
+    assert importlib.util.find_spec("ingestion.sorted_mismatch_plan_lineage") is None
+    assert len(Path(sorted_mismatch_plan_builder.__file__).read_text().splitlines()) < 500
     assert sorted_mismatch_generated_objects.__all__ == ["record_generated_text_object"]
     assert sorted_mismatch_execution_context.__all__ == ["SortedMismatchExecutionContext"]
     assert sorted_mismatch_destination_preflight.__all__ == ["prepare_destination_conflicts"]
@@ -80,7 +81,6 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
     )
     execution_source = Path(sorted_mismatch_execution.__file__).read_text(encoding="utf-8")
     builder_source = Path(sorted_mismatch_plan_builder.__file__).read_text(encoding="utf-8")
-    split_source = Path(sorted_mismatch_plan_split.__file__).read_text(encoding="utf-8")
     generated_source = Path(sorted_mismatch_generated_objects.__file__).read_text(
         encoding="utf-8"
     )
@@ -92,7 +92,7 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
     assert "def _prepare_generated_object_conflicts" not in execution_source
     assert not hasattr(sorted_mismatch_execution, "SortedMismatchExecution")
     assert "class _SortedMismatchPlanningSession" not in builder_source
-    assert "planned generated-object collision" not in split_source
+    assert "planned generated-object collision" not in builder_source
     assert "planned generated-object collision" in generated_source
     for module in (
         sorted_mismatch_contracts,
@@ -101,7 +101,6 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
         sorted_mismatch_generated_objects,
         sorted_mismatch_plan_builder,
         sorted_mismatch_plan_duplicate,
-        sorted_mismatch_plan_split,
     ):
         for name in ("Callable", "dataclass", "json", "sorted_mismatch_plan"):
             assert name not in module.__dict__
