@@ -21,6 +21,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Preserve set-validation records when sorted metadata partials are a one-shot iterable.
+      Retain file-before-validation error order, source traversal, reconciliation, and complete
+      list-input output. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete MediaSDK adapter admission and command construction. Share parsed stitch
       vocabulary and remove repeated command-stage validation. Preserve probe order, size
       resolution, model precedence, codec and bitrate flags, subprocess calls, errors, and

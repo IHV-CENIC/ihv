@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Keep set-validation records when sorted metadata partials arrive through a one-shot iterable.
+  Give file and validation passes separate lazy views while retaining file admission before
+  later source generation. Preserve complete list-input results.
+
 - Own complete MediaSDK adapter admission and command construction. Share one parsed stitch
   vocabulary and remove duplicate command-stage validation and model-root forwarding. Keep
   probe order, size normalization, model precedence, codec/bitrate flags, and errors. Remove

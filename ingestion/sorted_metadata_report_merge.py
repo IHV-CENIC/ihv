@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
+from itertools import tee
 
 from ingestion.metadata_set_validation_findings import (
     build_sorted_relation_findings as _build_sorted_relation_findings,
@@ -46,7 +47,7 @@ def merge_sorted_metadata_report_payloads(
     """Reconcile partial reports and return the standard sorted report payload.
 
     Args:
-        reports: Per-set report payloads in any order.
+        reports: Per-set report payloads in any order, including one-shot iterables.
         bucket: S3 bucket containing the sorted media.
         sorted_prefix: Canonical sorted-media object prefix.
         uri: Complete source URI recorded in the final report.
@@ -55,10 +56,11 @@ def merge_sorted_metadata_report_payloads(
         Deduplicated, relation-annotated, grouped, and summarized report payload.
     """
 
+    file_reports, validation_reports = tee(reports)
     files = _unique_records_by_string_key(
         (
             dict(file_record)
-            for report in reports
+            for report in file_reports
             for file_record in report.get("files", [])
             if isinstance(file_record, Mapping)
         ),
@@ -67,7 +69,7 @@ def merge_sorted_metadata_report_payloads(
     set_records = _unique_records_by_string_key(
         (
             dict(set_record)
-            for report in reports
+            for report in validation_reports
             for set_record in dict(report.get("set_validation") or {}).get("sets", [])
             if isinstance(set_record, Mapping)
         ),

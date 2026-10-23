@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
+from ingestion.sorted_metadata_report_fanout import merge_sorted_media_metadata_reports
+
 from ingestion.sorted_metadata_report_merge import (
     merge_sorted_metadata_report_payloads,
 )
@@ -357,3 +361,41 @@ def _route_continuation_partial(
             ]
         },
     }
+
+
+def test_sorted_report_keeps_sets_from_one_shot_partial_iterables() -> None:
+    """Consume partials once while retaining files, sibling policy, and set validation."""
+
+    partials = [_split_sibling_partial("H4", "H5"), _split_sibling_partial("H5", "H4")]
+    yielded = []
+
+    def reports():
+        """Record the single traversal of complete partial report values."""
+        for partial in partials:
+            yielded.append(partial)
+            yield partial
+
+    expected = merge_sorted_media_metadata_reports(partials)
+    actual = merge_sorted_media_metadata_reports(reports())
+
+    assert actual == expected
+    assert yielded == partials
+    assert actual["summary"]["file_count"] == 4
+    assert actual["set_validation"]["set_count"] == 2
+    assert [item["status"] for item in actual["set_validation"]["sets"]] == ["ready", "ready"]
+
+
+def test_sorted_report_keeps_lazy_file_error_before_later_partial_generation() -> None:
+    """Reject malformed first-file admission before advancing the source iterator."""
+
+    visited = []
+
+    def reports():
+        """Fail if eager materialization reads past the invalid file collection."""
+        visited.append("first")
+        yield {"files": None}
+        pytest.fail("File admission must stop before generating the next partial")
+
+    with pytest.raises(TypeError, match="NoneType"):
+        merge_sorted_media_metadata_reports(reports())
+    assert visited == ["first"]
