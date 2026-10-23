@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from ingestion import review_actions as workflow_owner
+
 from ingestion import (
     review_action_candidate_updates,
     review_action_split_sets,
@@ -249,3 +251,59 @@ def test_review_action_workflow_ignores_prior_temp_reports(tmp_path: Path) -> No
     assert result["summary"]["ready_candidate_count"] == 1
     assert stable_report.exists()
     assert recursive_outputs == [recursive_report]
+
+
+@pytest.mark.parametrize("failed_step", [None, "alignment", "copy", "rollback"])
+def test_complete_workflow_preserves_artifact_and_failure_order(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failed_step: str | None
+) -> None:
+    """Stop at failed adapters after retaining all earlier workflow artifacts."""
+
+    paths = review_workflow_paths(tmp_path)
+    write_intake_report(paths.report)
+    steps: list[str] = []
+    write_json = workflow_owner.write_json
+
+    def record_write(path, payload, **kwargs):
+        steps.append(Path(path).name)
+        return write_json(path, payload, **kwargs)
+
+    def adapter(name, result):
+        def run(*args, **kwargs):
+            steps.append(name)
+            if failed_step == name:
+                raise RuntimeError(f"{name} failed")
+            return result
+
+        return run
+
+    monkeypatch.setattr(workflow_owner, "write_json", record_write)
+    monkeypatch.setattr(
+        workflow_owner, "write_review_action_alignment_artifacts", adapter("alignment", {})
+    )
+    monkeypatch.setattr(
+        workflow_owner, "_run_copy_tagging_request", adapter("copy", {"summary": {}})
+    )
+    monkeypatch.setattr(
+        workflow_owner, "_run_rollback_request", adapter("rollback", {"summary": {}})
+    )
+    request = review_action_workflow_request(paths)
+    if failed_step:
+        with pytest.raises(RuntimeError, match=f"{failed_step} failed"):
+            write_review_action_workflow(request)
+    else:
+        write_review_action_workflow(request)
+    expected = [
+        "report.review-actions.json",
+        "alignment",
+        "rollback.json",
+        "copy",
+        "copy-report.json",
+        "rollback",
+        "sorting-rollback-report.json",
+    ]
+    stop = expected.index(failed_step) + 1 if failed_step else len(expected)
+    assert steps == expected[:stop]
+    assert paths.approval.exists()
+    assert paths.rollback.exists() == ("rollback.json" in steps)
+    assert paths.copy_report.exists() == ("copy-report.json" in steps)

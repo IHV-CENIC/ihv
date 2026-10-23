@@ -16,7 +16,7 @@ from ingestion import (
     extractor_s3_materialization,
     review_action_copy_report,
     review_action_copy_requests,
-    review_action_execution_reports,
+    review_actions,
     review_action_requests,
     review_action_rollback_requests,
     review_action_s3_operations,
@@ -98,7 +98,7 @@ def test_review_actions_do_not_restore_cli_runtime_dispatch() -> None:
     for module in (
         review_action_copy_report,
         review_action_copy_requests,
-        review_action_execution_reports,
+        review_actions,
         review_action_rollback_requests,
         review_action_s3_operations,
         review_action_s3_transport,

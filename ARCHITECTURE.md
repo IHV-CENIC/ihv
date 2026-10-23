@@ -7,6 +7,13 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Review-action artifacts
+
+`ingestion/review_actions.py` owns complete review-action artifacts. Private normalized
+review decisions bind candidate amendment and metadata. Report loading, stable amended
+names, and ordered persistence share this owner. Decision parsers, pure amendment,
+alignment artifacts, guarded copy requests, and guarded rollback requests remain separate.
+
 ## Block-GDD dashboard content
 
 `sensors/dashboard/thingsboard/block_gdd_dashboard_widgets.py` owns complete charts, guide,

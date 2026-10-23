@@ -7,7 +7,7 @@ from importlib.util import find_spec
 from ingestion import (
     review_action_copy_report,
     review_action_copy_requests,
-    review_action_execution_reports,
+    review_actions,
     review_action_rollback_requests,
     s3_operation_reports,
 )
@@ -144,7 +144,7 @@ def test_copy_and_rollback_request_owners_have_direct_surfaces() -> None:
         is s3_operation_reports.limited_operations
     )
     assert review_action_rollback_requests.__all__ == ["run_rollback_request"]
-    assert review_action_execution_reports.__all__ == ["write_review_action_execution_reports"]
+    assert find_spec("ingestion.review_action_execution_reports") is None
     for name in (
         "execute_copy_operation",
         "execute_generated_text_object",
@@ -155,9 +155,9 @@ def test_copy_and_rollback_request_owners_have_direct_surfaces() -> None:
     for name in ("copy_move_summary", "copy_result_row"):
         assert not hasattr(review_action_copy_requests, name)
     for name in review_action_copy_requests.__all__:
-        assert not hasattr(review_action_execution_reports, name)
+        assert not hasattr(review_actions, name)
     for name in ("run_copy_tagging_request", "run_rollback_request"):
-        assert not hasattr(review_action_execution_reports, name)
+        assert not hasattr(review_actions, name)
     assert not hasattr(review_action_copy_requests, "run_rollback_request")
     assert not hasattr(review_action_rollback_requests, "run_copy_tagging_request")
 

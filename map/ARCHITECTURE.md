@@ -336,7 +336,8 @@ local alignment. `review_action_copy_requests` owns the complete guarded copy li
 approved selection, marker prerequisites, source grouping, bounded concurrency, destination
 verification, conditional source deletion, and stable report assembly.
 `review_action_rollback_requests` owns guarded rollback report execution.
-`review_action_execution_reports` composes their workflow artifacts. General-purpose S3 uses a
+`review_actions` binds normalized decisions to amendment and metadata. It owns complete
+workflow artifacts, stable amended names, and report persistence order. General-purpose S3 uses a
 copy-then-delete move sequence. Bucket versioning makes the deletion recoverable but does not
 provide a separate move operation.
 

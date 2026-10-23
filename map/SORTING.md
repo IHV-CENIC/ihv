@@ -641,8 +641,10 @@ These focused owners implement the behavior in this document:
   identities and destinations, normal-row fallback, stable order, and source-row counts.
 - `review_table_split_cells.py` - split-candidate review-table columns, blank cells, and
   section evidence serialization.
-- `review_decisions.py`, `review_sheet_decisions.py`, and `review_action_inputs.py` - direct
-  form normalization, typed editable-sheet action policy, and workflow-input merging.
+- `review_decisions.py` and `review_sheet_decisions.py` - direct form normalization and
+  typed editable-sheet action policy.
+- `review_actions.py` - complete workflow artifacts with private decision merging, candidate
+  amendment, metadata, stable filenames, and ordered report persistence.
 - `review_action_candidate_updates.py`, `review_action_split_sets.py`, and
   `review_action_updates.py` - reviewed block destination mutation, safe split-child
   materialization, and top-level decision routing.
@@ -653,9 +655,8 @@ These focused owners implement the behavior in this document:
 - `review_action_copy_requests.py` - complete approved marker/copy/delete lifecycle, bounded
   source-group concurrency, selection-complete deletion, and stable report assembly.
 - `review_action_copy_report.py` - pure copy result payloads and summary counts.
-- `review_action_rollback_requests.py`, `review_action_execution_reports.py`,
-  `review_action_s3_operations.py`, `review_action_s3_transport.py`, and
-  `review_action_s3_config.py` - rollback report execution, workflow artifact composition,
+- `review_action_rollback_requests.py`, `review_action_s3_operations.py`,
+  `review_action_s3_transport.py`, and `review_action_s3_config.py` - rollback report execution,
   guarded mutations, source/client transport, and bounded client configuration.
 
 When behavior changes, update this document together with the owning module's tests and

@@ -2,6 +2,10 @@
 
 ## 2026-10-23
 
+- Bind complete review-action artifacts and private normalized decisions in the workflow.
+  Remove three partial modules. Preserve input precedence, stable filenames, artifact bytes,
+  report order, errors, and existing execution gates.
+
 - Bind complete block-GDD chart, guide, and layout construction in one content owner.
   Remove three partial modules and keep template details private. Preserve chart IDs,
   curve order, correction descriptions, layout positions, and tracked dashboard bytes.
