@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Own complete sorted metadata reconciliation and report output. Remove the payload stage,
+  inline its single-use envelope, and keep summaries private to the merger. Preserve source
+  precedence, relation and lineage order, grouping, quality flags, one-shot inputs, and output.
+
 - Keep set-validation records when sorted metadata partials arrive through a one-shot iterable.
   Give file and validation passes separate lazy views while retaining file admission before
   later source generation. Preserve complete list-input results.

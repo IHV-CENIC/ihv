@@ -1,8 +1,8 @@
 """Merge and reconcile partial sorted-media metadata reports.
 
 This owner deduplicates per-set extraction results, applies cross-set spatial and lineage
-policy, groups compatible source sets, suppresses findings covered by sorted siblings, and
-hands the reconciled records to the final report-payload owner.
+policy, groups compatible source sets, suppresses findings covered by sorted siblings,
+and owns the final envelope and private summaries.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from ingestion.set_quality_flags import (
 from ingestion.sorted_combination_lineage import (
     annotate_sorted_combination_lineage as _annotate_sorted_combination_lineage,
 )
-from ingestion.sorted_metadata_report_payload import metadata_report_payload
+from ingestion.extractor_output_summary import extractor_output_summary
 from ingestion.sorted_set_duplicate_lineage import (
     annotate_sorted_set_duplicates as _annotate_sorted_set_duplicates,
 )
@@ -85,13 +85,17 @@ def merge_sorted_metadata_report_payloads(
     set_records = _refresh_quality_flags_with_files(set_records, files)
     set_records = _suppress_split_findings_for_sorted_siblings(set_records)
     set_validation = _merged_set_validation(set_records)
-    return metadata_report_payload(
-        bucket,
-        sorted_prefix,
-        uri,
-        files,
-        set_validation,
-    )
+    return {
+        "schema_version": 1,
+        "source": {
+            "bucket": bucket,
+            "prefix": sorted_prefix,
+            "uri": uri,
+        },
+        "summary": _sorted_metadata_summary(files, set_validation),
+        "set_validation": set_validation,
+        "files": files,
+    }
 
 
 def _refresh_quality_flags_with_files(
@@ -344,6 +348,40 @@ def _split_candidate_blocks(set_record: Mapping[str, Any]) -> set[str]:
     if not isinstance(blocks, Sequence) or isinstance(blocks, str):
         return set()
     return {text for block in blocks if (text := _text(block))}
+
+
+def _sorted_metadata_summary(
+    files: Sequence[Mapping[str, Any]],
+    set_validation: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Aggregate high-level counts across sorted metadata records.
+
+    Args:
+        files: Final per-file metadata records.
+        set_validation: Reconciled validation counts and set records.
+
+    Returns:
+        File, size, role, extension, media, sidecar, extractor, and set-validation summaries.
+    """
+
+    sidecar_link_count = sum(len(item.get("sidecar_keys", [])) for item in files)
+    return {
+        "file_count": len(files),
+        "total_size": sum(int(item["size"]) for item in files),
+        "by_role": sorted_string_counts(item["role"] for item in files),
+        "by_extension": sorted_string_counts(item["extension"] for item in files),
+        "by_media_kind": sorted_string_counts(item["media_kind"] for item in files),
+        "media_sidecar_link_count": sidecar_link_count,
+        "extractor_outputs": extractor_output_summary(files),
+        "set_validation": {
+            "set_count": int(set_validation.get("set_count", 0)),
+            "ready_set_count": int(set_validation.get("ready_set_count", 0)),
+            "review_needed_set_count": int(set_validation.get("review_needed_set_count", 0)),
+            "by_finding_category": dict(set_validation.get("by_finding_category") or {}),
+            "by_priority": dict(set_validation.get("by_priority") or {}),
+            "by_set_flag": dict(set_validation.get("by_set_flag") or {}),
+        },
+    }
 
 
 __all__ = ["merge_sorted_metadata_report_payloads"]

@@ -45,7 +45,6 @@ from ingestion import (
     sorted_media_tag_mismatch_values,
     sorted_media_tag_mismatches,
     sorted_metadata_report_merge,
-    sorted_metadata_report_payload,
     sorted_odm_contracts,
     sorted_odm_planning,
     sorted_odm_publication,
@@ -408,9 +407,6 @@ def test_map_report_consumers_use_the_repository_text_owner() -> None:
     for consumer in (sorted_media_set_relations, sorted_media_tag_mismatches):
         assert consumer._markdown_cell is text_values.markdown_report_cell
     assert "_markdown" not in sorted_media_set_relations.__dict__
-    assert (
-        "merge_sorted_metadata_report_payloads" not in sorted_metadata_report_payload.__dict__
-    )
     for retired_name in ("mapping_value", "positive_int", "text_value"):
         assert retired_name not in sorted_media_tag_mismatch_values.__dict__
         assert retired_name not in sorted_media_tag_mismatch_values.__all__

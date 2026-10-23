@@ -906,5 +906,5 @@ section-path resolution, and assignment-gap evidence. `sorted_split_candidate_pl
 route and combination safety gates, status selection, lineage markers, and the stable review
 plan. `sorted_metadata_report_merge.py` owns partial file/set deduplication and the ordered
 cross-set spatial, combination, grouping, sibling-split, and duplicate-lineage reconciliation
-pipeline. It passes final records to `sorted_metadata_report_payload.py`, which owns only the
-source envelope and aggregate file/set summary.
+pipeline. It owns the final source envelope and private aggregate file/set summaries. Separate
+lazy views retain files and set records from one-shot partial iterables.

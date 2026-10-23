@@ -21,6 +21,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete sorted metadata reconciliation and final report output. Remove the payload
+      stage and keep summaries private. Preserve one-shot inputs, first-source precedence,
+      relation and lineage order, grouping, quality flags, summaries, copies, and error order.
+      See the [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Preserve set-validation records when sorted metadata partials are a one-shot iterable.
       Retain file-before-validation error order, source traversal, reconciliation, and complete
       list-input output. See the

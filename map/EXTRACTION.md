@@ -298,7 +298,7 @@ requirement/report-first, not a full external-tool execution over every object.
 - [ingestion/metadata_report_files.py](ingestion/metadata_report_files.py)
 - [ingestion/metadata_report.py](ingestion/metadata_report.py)
 - [ingestion/sorted_metadata_report_fanout.py](ingestion/sorted_metadata_report_fanout.py)
-- [ingestion/sorted_metadata_report_payload.py](ingestion/sorted_metadata_report_payload.py)
+- [ingestion/sorted_metadata_report_merge.py](ingestion/sorted_metadata_report_merge.py)
 - [ingestion/single_block_source_grouping_policy.py](ingestion/single_block_source_grouping_policy.py)
 - [ingestion/single_block_source_grouping.py](ingestion/single_block_source_grouping.py)
 - [ingestion/spatial_boundary_fit.py](ingestion/spatial_boundary_fit.py)

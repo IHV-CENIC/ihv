@@ -7,6 +7,14 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Sorted metadata reports
+
+`ingestion/sorted_metadata_report_merge.py` owns complete cross-set reconciliation, final
+envelopes, and private file/set summaries. Both full and per-set workflows use that operation.
+Separate lazy views retain one-shot partials through file admission and set validation.
+Grouping, lineage, spatial relations, quality refresh, and sibling suppression keep their
+order.
+
 ## MediaSDK adapter
 
 `ingestion/i360_media_sdk_adapter.py` owns complete CLI admission, source probing, private
