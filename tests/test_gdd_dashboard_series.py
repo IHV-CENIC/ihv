@@ -10,6 +10,9 @@ import pytest
 
 import sensors.dashboard.thingsboard.gdd_dashboard_series as series
 import sensors.dashboard.thingsboard.gdd_dashboard_widgets as widgets
+from sensors.dashboard.thingsboard.thingsboard_dashboard_templates import (
+    ChartWidgetTemplateParts,
+)
 
 
 def _data_key_template() -> dict[str, object]:
@@ -98,7 +101,7 @@ def test_public_data_key_builders_share_chart_constructor() -> None:
         assert "build_data_key(" not in builder_source
 
 
-def test_cumulative_gdd_line_key_normalizes_nested_line_style() -> None:
+def test_cumulative_gdd_datasource_normalizes_nested_line_style() -> None:
     """Keep shared block-chart stroke policy in the direct GDD series owner."""
 
     template = _data_key_template()
@@ -108,14 +111,23 @@ def test_cumulative_gdd_line_key_normalizes_nested_line_style() -> None:
     settings["lineType"] = "legacy-top-level-value"
     original = copy.deepcopy(template)
 
-    data_key = series.build_cumulative_gdd_line_key(
-        template,
+    datasource_template = {"name": "old", "deviceId": "old-device", "extra": {"keep": True}}
+    datasource_before = copy.deepcopy(datasource_template)
+    datasource = series.CumulativeGddSeries(
+        name="Corrected weather",
+        device_id="weather-device",
         key_name="cumulativeGdd",
         label="Corrected cumulative GDD",
         color="#2e7d32",
         dashed=True,
-    )
+    ).datasource(ChartWidgetTemplateParts({}, {}, datasource_template, template))
+    (data_key,) = datasource["dataKeys"]
 
+    assert datasource["name"] == "Corrected weather"
+    assert datasource["deviceId"] == "weather-device"
+    assert datasource["extra"] == {"keep": True}
+    datasource["extra"]["keep"] = False
+    assert datasource_template == datasource_before
     assert template == original
     assert data_key["settings"] == {
         "yAxisId": "default",
@@ -192,12 +204,13 @@ def test_series_policy_rejects_missing_template_mappings() -> None:
         series.configure_gdd_axes({"settings": {}})
 
     with pytest.raises(ValueError, match="has no lineSettings object"):
-        series.build_cumulative_gdd_line_key(
-            _data_key_template(),
+        series.CumulativeGddSeries(
+            name="weather",
+            device_id="weather-device",
             key_name="cumulativeGdd",
             label="Cumulative GDD",
             color="#2e7d32",
-        )
+        ).datasource(ChartWidgetTemplateParts({}, {}, {}, _data_key_template()))
 
 
 def test_widget_owner_imports_series_policy_without_reexporting_it() -> None:

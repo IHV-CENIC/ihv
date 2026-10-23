@@ -153,7 +153,8 @@ credentials.
 
 - `sensors/dashboard/thingsboard/gdd_dashboard_series.py`: the direct owner for GDD
   post-processing scripts, shared chart data-key construction behind the public temperature and
-  materialized-GDD builders, cumulative-line styling, and chart-axis policy
+  materialized-GDD builders, complete cumulative datasources through `CumulativeGddSeries`, and
+  chart-axis policy
 
 - `sensors/dashboard/thingsboard/gdd_dashboard_widgets.py`: the direct owner for GDD stable
   widget IDs, chart construction, and synchronized selectors embedded in both single-season
@@ -1875,14 +1876,15 @@ dashboard-instance payload without re-exporting their asset surfaces. The shared
 into the identical tenant widget-type descriptor envelope.
 
 Internally, `gdd_dashboard_series.py` owns the post-processing scripts, telemetry data-key
-construction, and daily-versus-cumulative axis policy. `gdd_dashboard_widgets.py` consumes that
-owner directly and retains stable widget IDs and chart payloads. `gdd_dashboard_layout.py`
-independently owns their matching main-layout cells. `gdd_daily_contract.py` is the direct
-owner for the tracked 2020–2026 season range, exact January-through-September bounds, vineyard
-timezone, ATMOS/KSTS device identities, and unrounded base-50-F accumulation consumed by the
-Python generators and embedded JavaScript assets. `growing_degree_days_dashboard_generation.py`
-remains the composition root for the selected-year timewindow. Strict chart selection belongs
-to `thingsboard_dashboard_templates.py`, while `thingsboard_generated_dashboard_export.py` owns
+construction, complete cumulative datasource cloning, and daily-versus-cumulative axis policy.
+`gdd_dashboard_widgets.py` consumes that owner directly and retains stable widget IDs and chart
+payloads. `gdd_dashboard_layout.py` independently owns their matching main-layout cells.
+`gdd_daily_contract.py` is the direct owner for the tracked 2020–2026 season range, exact
+January-through-September bounds, vineyard timezone, ATMOS/KSTS device identities, and
+unrounded base-50-F accumulation consumed by the Python generators and embedded JavaScript
+assets. `growing_degree_days_dashboard_generation.py` remains the composition root for the
+selected-year timewindow. Strict chart selection belongs to
+`thingsboard_dashboard_templates.py`, while `thingsboard_generated_dashboard_export.py` owns
 export metadata, server-assigned field cleanup, and the shared source/output CLI. The generator
 consumes those owners and both direct widget/layout maps without re-exporting any lower-level
 construction surface.

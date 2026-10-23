@@ -2,6 +2,10 @@
 
 ## 2026-10-22
 
+- Bind cumulative-GDD source and curve metadata to complete cloned datasource construction.
+  Overview and detail charts share one typed series record. Remove their repeated nested
+  assembly while preserving chart output, ordering, line styles, errors, and copies.
+
 - Own complete device-health dashboard generation with private metric selection and widget
   rendering. Reuse chart template parts and remove the separate metric and render-request
   interfaces. Preserve generated exports, metric preference, device order, colors, and layout.

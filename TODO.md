@@ -21,6 +21,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Bind cumulative-GDD series to complete cloned datasource construction. Remove repeated
+      nested data-key and datasource assembly from overview and detail charts. Preserve source
+      identity, series order, labels, colors, dashed policy, errors, and detached templates.
+      See the [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete device-health dashboard generation with private metric selection and
       rendering. Reuse the shared chart-template record and remove the redundant render-request
       interface. Preserve metric preference, device order, colors, widget identities, layout

@@ -1,7 +1,8 @@
 """Own Growing Degree Days chart-series policy for generated dashboards.
 
 This module builds the temperature and GDD telemetry keys used by the dashboard
-widgets, supplies their ThingsBoard post-processing scripts, and configures the
+widgets, binds cumulative curves to cloned datasources, supplies their
+ThingsBoard post-processing scripts, and configures the
 independent daily and cumulative axes. Widget payload and layout assembly live in
 :mod:`sensors.dashboard.thingsboard.gdd_dashboard_widgets`.
 """
@@ -10,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import json
+from dataclasses import dataclass
 from typing import Any
 
 from sensors.thingsboard.gdd_daily_contract import (
@@ -21,8 +23,12 @@ from sensors.thingsboard.gdd_daily_contract import (
 from sensors.thingsboard.thingsboard_datasource_payloads import (
     build_data_key,
     configure_data_key_post_processing,
+    retarget_datasource,
 )
 from common.json_helpers import required_json_container as _required_json_container
+from sensors.dashboard.thingsboard.thingsboard_dashboard_templates import (
+    ChartWidgetTemplateParts as _ChartWidgetTemplateParts,
+)
 
 
 _SEASON_MONTH_JAVASCRIPT = """var timestamp = Number(time);
@@ -210,53 +216,67 @@ def build_gdd_data_key(
     )
 
 
-def build_cumulative_gdd_line_key(
-    template: dict[str, Any],
-    *,
-    key_name: str,
-    label: str,
-    color: str,
-    dashed: bool = False,
-) -> dict[str, Any]:
-    """Build one cumulative-GDD line with normalized ThingsBoard line styling.
+@dataclass(frozen=True)
+class CumulativeGddSeries:
+    """Bind one cumulative curve's source and presentation to datasource construction.
 
-    Args:
-        template: ThingsBoard data-key payload to clone.
-        key_name: Materialized cumulative-GDD telemetry key to read.
-        label: Series label rendered in the chart.
-        color: Series color.
-        dashed: Whether to distinguish the line with a dashed stroke.
-
-    Returns:
-        A detached cumulative-GDD line payload on the default chart axis.
-
-    Raises:
-        ValueError: If the template lacks object-shaped settings or line settings.
+    Attributes:
+        name: Datasource name shown in the chart.
+        device_id: ThingsBoard device carrying the materialized curve.
+        key_name: Cumulative-GDD telemetry key to read.
+        label: Curve label shown in the legend.
+        color: Curve color.
+        dashed: Distinguish air-derived curves with a dashed stroke.
     """
 
-    data_key = build_gdd_data_key(
-        template,
-        key_name=key_name,
-        label=label,
-        color=color,
-        axis_id="default",
-        chart_type="line",
-    )
-    settings = _required_json_container(
-        data_key.get("settings"),
-        "settings",
-        dict,
-        error_message="Block GDD line-chart template has no settings object",
-    )
-    line_settings = _required_json_container(
-        settings.get("lineSettings"),
-        "lineSettings",
-        dict,
-        error_message="Block GDD line-chart template has no lineSettings object",
-    )
-    line_settings["lineType"] = "dashed" if dashed else "solid"
-    settings.pop("lineType", None)
-    return data_key
+    name: str
+    device_id: str
+    key_name: str
+    label: str
+    color: str
+    dashed: bool = False
+
+    def datasource(self, template: _ChartWidgetTemplateParts) -> dict[str, Any]:
+        """Clone one direct-device datasource and normalize its cumulative line.
+
+        Args:
+            template: Shared datasource and data-key template parts to clone.
+
+        Returns:
+            A detached datasource with one line on the default chart axis.
+
+        Raises:
+            ValueError: If the data key lacks object-shaped settings or line settings.
+        """
+
+        data_key = build_gdd_data_key(
+            template.datakey,
+            key_name=self.key_name,
+            label=self.label,
+            color=self.color,
+            axis_id="default",
+            chart_type="line",
+        )
+        settings = _required_json_container(
+            data_key.get("settings"),
+            "settings",
+            dict,
+            error_message="Block GDD line-chart template has no settings object",
+        )
+        line_settings = _required_json_container(
+            settings.get("lineSettings"),
+            "lineSettings",
+            dict,
+            error_message="Block GDD line-chart template has no lineSettings object",
+        )
+        line_settings["lineType"] = "dashed" if self.dashed else "solid"
+        settings.pop("lineType", None)
+        return retarget_datasource(
+            template.datasource,
+            name=self.name,
+            device_id=self.device_id,
+            data_keys=[data_key],
+        )
 
 
 def configure_gdd_axes(config: dict[str, Any]) -> None:
@@ -317,7 +337,7 @@ def configure_gdd_axes(config: dict[str, Any]) -> None:
 __all__ = [
     "ATMOS_AVAILABLE_YEAR_POST_FUNC",
     "SEASON_TEMPERATURE_POST_FUNC",
-    "build_cumulative_gdd_line_key",
+    "CumulativeGddSeries",
     "build_gdd_data_key",
     "build_post_processed_temperature_key",
     "configure_gdd_axes",

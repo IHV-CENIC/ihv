@@ -21,7 +21,7 @@ from sensors.thingsboard.gdd_daily_contract import (
     KSTS_DEVICE_ID as _KSTS_DEVICE_ID,
 )
 from sensors.dashboard.thingsboard.gdd_dashboard_series import (
-    build_cumulative_gdd_line_key as _build_cumulative_gdd_line_key,
+    CumulativeGddSeries as _CumulativeGddSeries,
 )
 from sensors.thingsboard.hybrid_gdd_records import (
     CUMULATIVE_GDD_KEY as _CUMULATIVE_GDD_KEY,
@@ -31,9 +31,6 @@ from sensors.thingsboard.ksts_archive_normalization import (
 )
 from sensors.dashboard.thingsboard.thingsboard_dashboard_templates import (
     ChartWidgetTemplateParts as _ChartWidgetTemplateParts,
-)
-from sensors.thingsboard.thingsboard_datasource_payloads import (
-    retarget_datasource as _retarget_datasource,
 )
 from sensors.dashboard.thingsboard.thingsboard_widget_shells import (
     clone_timeseries_widget_shell as _clone_timeseries_widget_shell,
@@ -66,34 +63,22 @@ def _reference_datasources(
     """
 
     return [
-        _retarget_datasource(
-            template.datasource,
+        _CumulativeGddSeries(
             name="ATMOS 41",
             device_id=_ATMOS41_DEVICE_ID,
-            data_keys=[
-                _build_cumulative_gdd_line_key(
-                    template.datakey,
-                    key_name=_CUMULATIVE_GDD_KEY,
-                    label="Corrected ATMOS 41 GDD",
-                    color="#2e7d32",
-                    dashed=True,
-                )
-            ],
-        ),
-        _retarget_datasource(
-            template.datasource,
+            key_name=_CUMULATIVE_GDD_KEY,
+            label="Corrected ATMOS 41 GDD",
+            color="#2e7d32",
+            dashed=True,
+        ).datasource(template),
+        _CumulativeGddSeries(
             name="NWS KSTS (5.43 mi)",
             device_id=_KSTS_DEVICE_ID,
-            data_keys=[
-                _build_cumulative_gdd_line_key(
-                    template.datakey,
-                    key_name=_KSTS_CUMULATIVE_GDD_KEY,
-                    label="KSTS GDD",
-                    color="#1565c0",
-                    dashed=True,
-                )
-            ],
-        ),
+            key_name=_KSTS_CUMULATIVE_GDD_KEY,
+            label="KSTS GDD",
+            color="#1565c0",
+            dashed=True,
+        ).datasource(template),
     ]
 
 
@@ -140,20 +125,14 @@ def _overview_widget(
     for block in sources:
         source = block.upslope_soil if soil else block.upslope
         datasources.append(
-            _retarget_datasource(
-                template.datasource,
+            _CumulativeGddSeries(
                 name=block.block,
                 device_id=source.device_id,
-                data_keys=[
-                    _build_cumulative_gdd_line_key(
-                        template.datakey,
-                        key_name=key_name,
-                        label=f"{block.block} corrected block {source_kind} GDD",
-                        color=_BLOCK_COLORS[block.block],
-                        dashed=not soil,
-                    )
-                ],
-            )
+                key_name=key_name,
+                label=f"{block.block} corrected block {source_kind} GDD",
+                color=_BLOCK_COLORS[block.block],
+                dashed=not soil,
+            ).datasource(template)
         )
     datasources.extend(_reference_datasources(template))
     parts.config["datasources"] = datasources

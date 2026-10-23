@@ -7,6 +7,13 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Cumulative-GDD chart series
+
+`CumulativeGddSeries` in `sensors/dashboard/thingsboard/gdd_dashboard_series.py` binds device
+identity and curve metadata to complete datasource construction. It clones datasource and
+data-key templates, normalizes nested line styling, and preserves chart defaults. Block
+overview and detail renderers use that record while retaining their distinct layouts.
+
 ## Device-health dashboards
 
 `sensors/thingsboard/thingsboard_device_health_generation.py` owns complete fleet-health

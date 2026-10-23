@@ -17,16 +17,13 @@ from sensors.thingsboard.gdd_daily_contract import (
     ATMOS41_DEVICE_ID as _ATMOS41_DEVICE_ID,
 )
 from sensors.dashboard.thingsboard.gdd_dashboard_series import (
-    build_cumulative_gdd_line_key as _build_cumulative_gdd_line_key,
+    CumulativeGddSeries as _CumulativeGddSeries,
 )
 from sensors.thingsboard.hybrid_gdd_records import (
     CUMULATIVE_GDD_KEY as _CUMULATIVE_GDD_KEY,
 )
 from sensors.dashboard.thingsboard.thingsboard_dashboard_templates import (
     ChartWidgetTemplateParts as _ChartWidgetTemplateParts,
-)
-from sensors.thingsboard.thingsboard_datasource_payloads import (
-    retarget_datasource as _retarget_datasource,
 )
 from sensors.dashboard.thingsboard.thingsboard_widget_shells import (
     clone_timeseries_widget_shell as _clone_timeseries_widget_shell,
@@ -82,74 +79,44 @@ def build_block_widget(
     parts.config["title"] = f"{block.block} - Corrected Air and Soil GDD"
     parts.config["useDashboardTimewindow"] = True
     parts.config["datasources"] = [
-        _retarget_datasource(
-            template.datasource,
+        _CumulativeGddSeries(
             name="Upslope EM500-CO2",
             device_id=block.upslope.device_id,
-            data_keys=[
-                _build_cumulative_gdd_line_key(
-                    template.datakey,
-                    key_name=_CUMULATIVE_GDD_KEY,
-                    label="Upslope air GDD (corrected)",
-                    color=_SLOPE_COLORS["upslope-air"],
-                    dashed=True,
-                )
-            ],
-        ),
-        _retarget_datasource(
-            template.datasource,
+            key_name=_CUMULATIVE_GDD_KEY,
+            label="Upslope air GDD (corrected)",
+            color=_SLOPE_COLORS["upslope-air"],
+            dashed=True,
+        ).datasource(template),
+        _CumulativeGddSeries(
             name=block.upslope_soil.device_name,
             device_id=block.upslope_soil.device_id,
-            data_keys=[
-                _build_cumulative_gdd_line_key(
-                    template.datakey,
-                    key_name=_SOIL_CUMULATIVE_GDD_KEY,
-                    label="Upslope soil GDD (corrected)",
-                    color=_SLOPE_COLORS["upslope-soil"],
-                )
-            ],
-        ),
-        _retarget_datasource(
-            template.datasource,
+            key_name=_SOIL_CUMULATIVE_GDD_KEY,
+            label="Upslope soil GDD (corrected)",
+            color=_SLOPE_COLORS["upslope-soil"],
+        ).datasource(template),
+        _CumulativeGddSeries(
             name="Downslope EM500-CO2",
             device_id=block.downslope.device_id,
-            data_keys=[
-                _build_cumulative_gdd_line_key(
-                    template.datakey,
-                    key_name=_CUMULATIVE_GDD_KEY,
-                    label="Downslope air GDD (corrected)",
-                    color=_SLOPE_COLORS["downslope-air"],
-                    dashed=True,
-                )
-            ],
-        ),
-        _retarget_datasource(
-            template.datasource,
+            key_name=_CUMULATIVE_GDD_KEY,
+            label="Downslope air GDD (corrected)",
+            color=_SLOPE_COLORS["downslope-air"],
+            dashed=True,
+        ).datasource(template),
+        _CumulativeGddSeries(
             name=block.downslope_soil.device_name,
             device_id=block.downslope_soil.device_id,
-            data_keys=[
-                _build_cumulative_gdd_line_key(
-                    template.datakey,
-                    key_name=_SOIL_CUMULATIVE_GDD_KEY,
-                    label="Downslope soil GDD (corrected)",
-                    color=_SLOPE_COLORS["downslope-soil"],
-                )
-            ],
-        ),
-        _retarget_datasource(
-            template.datasource,
+            key_name=_SOIL_CUMULATIVE_GDD_KEY,
+            label="Downslope soil GDD (corrected)",
+            color=_SLOPE_COLORS["downslope-soil"],
+        ).datasource(template),
+        _CumulativeGddSeries(
             name="ATMOS 41",
             device_id=_ATMOS41_DEVICE_ID,
-            data_keys=[
-                _build_cumulative_gdd_line_key(
-                    template.datakey,
-                    key_name=_CUMULATIVE_GDD_KEY,
-                    label="Weather Station GDD (corrected)",
-                    color=_SLOPE_COLORS["weather"],
-                    dashed=True,
-                )
-            ],
-        ),
+            key_name=_CUMULATIVE_GDD_KEY,
+            label="Weather Station GDD (corrected)",
+            color=_SLOPE_COLORS["weather"],
+            dashed=True,
+        ).datasource(template),
     ]
     return parts.widget
 
