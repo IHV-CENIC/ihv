@@ -2,6 +2,14 @@
 
 ## 2026-10-22
 
+- Complete 25 ownership refactor slices with a separate commit for each slice. Retire 33
+  replaced runtime modules and retain concrete source, persistence, geometry, and delivery
+  adapters. Commit the alignment path-quoting and one-shot sorted-report iterable repairs
+  separately. Reconcile the remaining sorted-report architecture and test-inventory text. The
+  completion gate passes: 5,691 general tests with eight existing environment skips, 148
+  isolated Dagster tests, nine JavaScript tests, and all shell, build, lint, type, and prose
+  checks. The root-skipped RTK test also passes in the isolated Dagster environment.
+
 - Own complete InfluxDB variable inventories with a bound tag-schema window. Bind authenticated
   context, bucket, and range once; derive key/value query choice from the requested tag. Remove
   the partial inventory module and system-tag wrapper. Preserve Flux bytes, query order,

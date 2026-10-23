@@ -2031,8 +2031,9 @@ band reuse.
 
 `ingestion.sorted_metadata_report_merge` owns partial file/set deduplication and the ordered
 spatial-relation, combination-lineage, source-grouping, sibling-split, and duplicate-lineage
-reconciliation pipeline. It passes final records to `ingestion.sorted_metadata_report_payload`,
-which owns only the versioned source envelope and aggregate file/set summary.
+reconciliation pipeline. It also owns the final versioned source envelope and private aggregate
+file/set summaries. Full and per-set workflows share complete reconciliation. One-shot partial
+iterables retain their set records through file admission and validation.
 
 `ingestion.report_sets` owns stable report source, set, path, and filename projection.
 Combination and duplicate-lineage owners share its explicit or path-derived filename contract

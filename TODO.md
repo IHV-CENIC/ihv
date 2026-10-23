@@ -21,6 +21,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Reconcile the final sorted-report architecture and test-inventory descriptions. Record
+      all 25 completed ownership slices and the final validation result. Preserve the original
+      alert task and retained constructor follow-up. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete InfluxDB variable inventories with a bound tag-schema window. Bind
       authenticated context, bucket, and range once; derive key/value query choice from the
       requested tag. Remove the partial inventory module and system-tag wrapper. Preserve Flux

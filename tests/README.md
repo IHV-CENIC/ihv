@@ -294,7 +294,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_map_ingestion_live_catalog_schema.py`               | immutable DDL plan and cursor execution ownership                                 |
 | `test_map_ingestion_live_catalog_store.py`                | live kind-selected spatial and PostGIS/pgSTAC contracts                           |
 | `test_map_ingestion_live_catalog_sources.py`              | live boundary and sensor source-record adapters                                   |
-| `test_map_ingestion_stac_dataset_metadata.py`             | base/enrichment metadata ownership and job grouping                               |
+| `test_map_ingestion_stac_dataset_metadata.py`             | complete registration metadata and job grouping                                   |
 | `test_map_ingestion_stac_registrar.py`                    | report-set catalog registration and skip behavior                                 |
 | `test_map_ingestion_stac_items.py`                        | collection ownership and browser-loadable items                                   |
 | `test_map_ingestion_spatial_boundary_fit.py`              | capture, record, and fit geometry owner boundaries                                |
