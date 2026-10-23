@@ -10,10 +10,8 @@ from pathlib import Path
 
 from GIS.kmz.kmz_command import run_kmz_cli as _run_kmz_cli
 from GIS.kmz.kmz_io import rewrite_kmz_tree
-from GIS.kmz.kmz_placemark_normalization import (
-    is_device_point_placemark,
-    sanitize_kml_payload,
-)
+from GIS.kmz.kmz_placemark_roles import classify_placemark
+from GIS.kmz.kml_text_helpers import sanitize_kml_payload
 from GIS.kmz.kml_style_helpers import (
     collect_placemark_style_ids,
     collect_style_dependencies,
@@ -53,7 +51,7 @@ def prune_container(node: ET.Element, summary: dict[str, int]) -> None:
             if has_polygon_geometry(child):
                 summary["block_polygon_placemarks"] += 1
                 continue
-            if is_device_point_placemark(child):
+            if classify_placemark(child).device_point:
                 summary["sensor_placemarks"] += 1
                 continue
             node.remove(child)

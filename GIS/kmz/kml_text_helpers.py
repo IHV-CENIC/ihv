@@ -13,6 +13,11 @@ FIX_QUALITY_RE = re.compile(r"(?:^|\b)FIX QUALITY:\s*(.+)$", re.IGNORECASE)
 FIX_METADATA_SPLIT_RE = r"\b(?:EUID|Device Name|Block|Label|Slope|Fix Quality):"
 EUID_RE = re.compile(r"\beuid\s*(?:=|:)\s*([0-9a-f]+)\b", re.IGNORECASE)
 
+_BAD_NS_LINK_RE = re.compile(
+    r"<ns\d+:link\b[^>]*/>|<ns\d+:link\b[^>]*>.*?</ns\d+:link>",
+    re.DOTALL | re.IGNORECASE,
+)
+
 
 def clean_kml_text(value: Any) -> str:
     """Strip HTML markup from KML text and normalize surrounding whitespace."""
@@ -53,3 +58,10 @@ def extract_description_euid(value: Any) -> str:
 def is_photo_description(value: Any) -> bool:
     """Return whether a KML description embeds an inline image preview."""
     return "<img" in str(value or "").lower()
+
+
+def sanitize_kml_payload(kml_payload: bytes) -> bytes:
+    """Strip invalid namespaced link elements that break XML parsing."""
+    text = kml_payload.decode("utf-8", errors="ignore")
+    cleaned = _BAD_NS_LINK_RE.sub("", text)
+    return cleaned.encode("utf-8")

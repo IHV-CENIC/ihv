@@ -64,6 +64,12 @@ Rebuild the `Block Labels` folder of the archived snapshot inside `IHV-2026-06-2
 block polygons and preserves the dedicated block-label styles. It consumes any temporary
 `<Block> Label Here` point placemarks that operators used as one-off manual anchors.
 
+Normalization owns its private container, device-name, style, description, and presence
+mutations. `kmz_placemark_roles` classifies device inclusion and style eligibility once before
+mutation. Sensor/block and sensor-label exports share that classification. A device marker can
+use a protected block-label style: exports retain it while normalization preserves its style.
+`kml_text_helpers` owns the payload sanitizer shared by all three commands.
+
 ### KMZ geometry and XML owners
 
 KMZ geometry and complete block-label updates use four owners:

@@ -7,6 +7,14 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## KMZ normalization and placemark roles
+
+`GIS/kmz/normalize_ihv_kmz.py` owns complete normalization with private container, name, style,
+description, and device-presence mutations. `kmz_placemark_roles.py` binds independent device
+and style eligibility before mutation. Sensor/block and sensor-label exports share that
+classification, including devices with protected block-label styles. Shared text sanitation,
+description fields, geometry, command handling, and atomic archive I/O retain their owners.
+
 ## Device/block mapping
 
 `GIS/scripts/generate_device_block_map.py` owns complete live-device projection, GIS row

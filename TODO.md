@@ -21,6 +21,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete KMZ normalization with private mutations and shared placemark roles. Compute
+      device eligibility and style eligibility once as independent facts. Remove partial
+      normalization interfaces and repeated summary arguments. Preserve classification, names,
+      descriptions, styles, presence counts, XML/archive bytes, resources, commands, and
+      failures. See the [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete device/block mapping with private live-device projection. Remove the generic
       attribute-record stage and duplicate admission. Preserve authenticated source reads, name
       precedence, identity exclusions, sorting, matching, ties, map fields, source files, and

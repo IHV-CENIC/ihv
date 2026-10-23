@@ -2,6 +2,12 @@
 
 ## 2026-10-22
 
+- Own complete KMZ normalization with private mutations and shared placemark roles. Compute
+  independent device and style eligibility once across normalization and both sensor exports.
+  Remove partial normalization interfaces and repeated summary arguments. Keep the shared text
+  sanitizer with text policy. Preserve names, descriptions, styles, presence counts, XML and
+  archive bytes, resources, commands, and failures.
+
 - Own complete device/block mapping with private live-device projection. Remove the generic
   attribute-record stage and duplicate name admission. Preserve source requests, attribute-name
   precedence, identity exclusions, sorting, matching, ties, map fields, source files, and

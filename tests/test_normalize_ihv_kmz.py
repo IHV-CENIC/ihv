@@ -11,13 +11,8 @@ import pytest
 
 import GIS.kmz.normalize_ihv_kmz as normalize_command
 from GIS.kmz.normalize_ihv_kmz import update_kmz
-from GIS.kmz.kmz_placemark_normalization import (
-    normalize_container_names,
-    normalize_device_placemarks,
-    sanitize_kml_payload,
-)
 from GIS.kmz.kmz_sensor_description import load_sensor_rows, resolve_block_field
-from GIS.kmz.kml_text_helpers import extract_description_euid
+from GIS.kmz.kml_text_helpers import extract_description_euid, sanitize_kml_payload
 from GIS.kmz.kml_tree_queries import (
     child_text,
     find_kml_child_by_name,
@@ -33,7 +28,7 @@ from GIS.scripts.se0x_names import (
     se0x_sensor_number,
 )
 from common.text_values import collapsed_text
-from tests.kmz_test_support import write_kmz_doc
+from tests.kmz_test_support import read_kmz_root, write_kmz_doc
 
 
 KML = """<?xml version="1.0" encoding="UTF-8"?>
@@ -168,9 +163,8 @@ def test_extract_description_euid_accepts_exported_colon_separator() -> None:
     assert extract_description_euid("euid=a8404166ab5c5efb") == "a8404166ab5c5efb"
 
 
-def test_normalize_device_placemarks_renames_and_restyles_targets() -> None:
+def test_update_kmz_renames_and_restyles_targets(tmp_path: Path) -> None:
     """Rename targeted sensor placemarks and restyle them to the reference marker style."""
-    root = ET.fromstring(KML)
     sensor_rows = {
         "SE0X-LS-2": {
             "Device Name": "SE0X-LS-2",
@@ -190,7 +184,17 @@ def test_normalize_device_placemarks_renames_and_restyles_targets() -> None:
         },
     }
 
-    summary = normalize_device_placemarks(root, sensor_rows=sensor_rows)
+    source = write_kmz_doc(tmp_path / "input.kmz", KML, {"files/icon.png": b"icon"})
+    source_bytes = source.read_bytes()
+    sensors_csv = tmp_path / "sensors.csv"
+    with sensors_csv.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(next(iter(sensor_rows.values()))))
+        writer.writeheader()
+        writer.writerows(sensor_rows.values())
+    output = tmp_path / "output.kmz"
+    summary = update_kmz(source, output, sensors_csv=sensors_csv)
+    assert source.read_bytes() == source_bytes
+    root = read_kmz_root(output)
 
     placemarks = list(iter_placemarks(root))
     names = [visible_name(placemark) for placemark in placemarks]
@@ -251,28 +255,22 @@ def test_update_kmz_rejects_malformed_doc_kml(tmp_path: Path) -> None:
         update_kmz(kmz_path, tmp_path / "out.kmz", sensors_csv=sensors_csv)
 
 
-def test_normalize_container_names_strips_kml_suffixes() -> None:
+def test_update_kmz_strips_container_kml_suffixes(tmp_path: Path) -> None:
     """Strip trailing .kml from visible Folder and Document names only."""
-    root = ET.fromstring(
-        """<?xml version="1.0" encoding="UTF-8"?>
-<kml xmlns="http://www.opengis.net/kml/2.2">
-  <Document>
-    <name>IHV.kmz</name>
-    <Folder>
-      <name>Blocks.kml</name>
-      <Document>
-        <name>Ca.kml</name>
-      </Document>
-      <Placemark>
-        <name>Point 1.kml</name>
-      </Placemark>
-    </Folder>
-  </Document>
-</kml>
-"""
+    # A reference placemark is required by the complete normalization operation.
+    kml = KML.replace("<Document>", "<Document><name>IHV.kmz</name>", 1)
+    kml = kml.replace(
+        "</Document>",
+        "<Folder><name>Blocks.kml</name><Document><name>Ca.kml</name>"
+        "<Placemark><name>Point 1.kml</name></Placemark></Document></Folder></Document>",
+        1,
     )
-
-    renamed_count = normalize_container_names(root)
+    source = write_kmz_doc(tmp_path / "input.kmz", kml)
+    sensors_csv = tmp_path / "sensors.csv"
+    sensors_csv.write_text("Device Name,Block\n", encoding="utf-8")
+    output = tmp_path / "output.kmz"
+    summary = update_kmz(source, output, sensors_csv=sensors_csv)
+    root = read_kmz_root(output)
 
     document_root = require_document(root)
     folder = find_kml_child_by_name(document_root, "Folder", "Blocks")
@@ -281,7 +279,8 @@ def test_normalize_container_names_strips_kml_suffixes() -> None:
     assert document is not None
     placemark = next(iter_kml_descendants(folder, "Placemark"), None)
     assert placemark is not None
-    assert renamed_count == 2
+    assert summary["container_name_count"] == 2
+    assert visible_name(document_root) == "IHV.kmz"
     assert visible_name(folder) == "Blocks"
     assert visible_name(document) == "Ca"
     assert visible_name(placemark) == "Point 1.kml"

@@ -10,10 +10,8 @@ from typing import Literal
 
 from GIS.kmz.kmz_command import run_kmz_cli as _run_kmz_cli
 from GIS.kmz.kmz_io import rewrite_kmz_tree
-from GIS.kmz.kmz_placemark_normalization import (
-    is_device_point_placemark,
-    sanitize_kml_payload,
-)
+from GIS.kmz.kmz_placemark_roles import classify_placemark
+from GIS.kmz.kml_text_helpers import sanitize_kml_payload
 from GIS.kmz.kmz_sensor_description import load_sensor_rows
 from GIS.kmz.kml_style_helpers import (
     clone_style_selector_tree,
@@ -106,7 +104,7 @@ def update_sensor_labels(
     style_cache: dict[StyleMode, dict[str, str]] = {}
 
     for placemark in iter_placemarks(root):
-        if not is_device_point_placemark(placemark):
+        if not classify_placemark(placemark).device_point:
             continue
         summary["sensor_placemarks"] += 1
 
