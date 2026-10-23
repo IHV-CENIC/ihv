@@ -7,6 +7,13 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Field-capture schedule inputs
+
+`GIS/field_capture/analyze_drone_schedule_inputs.py` owns complete schedule inputs with private
+drone calibration, block ranking, effort estimates, tier totals, and cadence scenarios.
+Single-use record calculations share their caller context. Sensor CSV, live PostGIS, and i360
+calibration evidence retain their source adapters. The command writes the same JSON cache.
+
 ## PurpleAir comparison reports
 
 `sensors/purpleair/atmos41_comparison.py` owns complete reports with private exact alignment,

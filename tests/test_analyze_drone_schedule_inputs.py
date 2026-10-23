@@ -6,21 +6,13 @@ import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import pytest
+
 from GIS.field_capture import (
     analyze_drone_schedule_inputs,
-    drone_schedule_blocks,
-    drone_schedule_cadence,
     i360_calibration,
     i360_duration_sources,
     i360_report_sources,
-)
-from GIS.field_capture.drone_schedule_blocks import (
-    build_drone_calibration,
-    build_ranked_blocks,
-)
-from GIS.field_capture.drone_schedule_cadence import (
-    build_cadence_scenarios,
-    build_tier_summaries,
 )
 from GIS.field_capture.drone_schedule_inputs_sources import classify_style, parse_style_color
 from GIS.field_capture.i360_calibration_observations import (
@@ -204,25 +196,43 @@ def test_i360_calibration_direct_owners_classify_and_aggregate_evidence() -> Non
     ]
 
 
-def test_direct_schedule_owners_rank_blocks_and_build_cadence() -> None:
-    """Compose independent block and cadence policy from supplied records."""
+@pytest.fixture
+def schedule_from_records(monkeypatch):
+    """Build complete schedule inputs with isolated source and i360 adapters."""
+
+    def build(blocks, sensors, i360):
+        monkeypatch.setattr(analyze_drone_schedule_inputs, "parse_blocks", lambda: blocks)
+        monkeypatch.setattr(
+            analyze_drone_schedule_inputs, "parse_sensor_blocks", lambda: sensors
+        )
+        monkeypatch.setattr(
+            analyze_drone_schedule_inputs,
+            "build_i360_calibration",
+            lambda _blocks, *, drone_minutes_per_acre: i360,
+        )
+        return analyze_drone_schedule_inputs.build_schedule_inputs()
+
+    return build
+
+
+def test_complete_schedule_ranks_blocks_and_builds_cadence(schedule_from_records) -> None:
+    """Rank blocks and calculate cumulative cadence through complete schedule inputs."""
     blocks = {
         "P": {"acres": 2.0, "style_class": "other"},
         "I": {"acres": 0.5, "style_class": "other"},
         "G": {"acres": 1.0, "style_class": "green-shaded"},
     }
     sensor_blocks = {"P": ["soil-1"], "I": ["weather-1"]}
-    calibration = build_drone_calibration(blocks)
-
-    ranked_blocks, style_counts = build_ranked_blocks(
+    report = schedule_from_records(
         blocks,
         sensor_blocks,
-        drone_minutes_per_acre=float(calibration["minutes_per_acre"]),
-        i360_minutes_per_acre=4.0,
-        observed_i360_minutes_by_block={"G": 7.0},
+        {"minutes_per_acre": 4.0, "observed_minutes_by_block": {"G": 7.0}},
     )
-    tier_summaries = build_tier_summaries(ranked_blocks)
-    cadence_scenarios = build_cadence_scenarios(tier_summaries)
+    calibration = report["calibration"]
+    ranked_blocks = report["ranked_blocks"]
+    style_counts = report["style_counts"]
+    tier_summaries = report["tier_summaries"]
+    cadence_scenarios = report["cadence_scenarios"]
 
     assert calibration["minutes_per_acre"] == 26.0
     assert style_counts == {"other": 2, "green-shaded": 1}
@@ -233,7 +243,7 @@ def test_direct_schedule_owners_rank_blocks_and_build_cadence() -> None:
     assert cadence_scenarios[0]["tiers"][1]["weeks_per_cycle"] == 47.0 / 480.0
 
 
-def test_direct_schedule_owners_reproduce_checked_in_payload() -> None:
+def test_complete_schedule_reproduces_checked_in_payload(schedule_from_records) -> None:
     """Preserve every cached planning record while moving policy between owners."""
     payload_path = Path(analyze_drone_schedule_inputs.__file__).with_name(
         "drone_schedule_inputs.json"
@@ -246,52 +256,21 @@ def test_direct_schedule_owners_reproduce_checked_in_payload() -> None:
         }
         for item in expected["ranked_blocks"]
     }
-    calibration = expected["calibration"]
-    i360_calibration = expected["i360_calibration"]
-    ranked_blocks, style_counts = build_ranked_blocks(
-        blocks,
-        expected["sensor_blocks"],
-        drone_minutes_per_acre=float(calibration["minutes_per_acre"]),
-        i360_minutes_per_acre=float(i360_calibration["minutes_per_acre"]),
-        observed_i360_minutes_by_block=i360_calibration["observed_minutes_by_block"],
+    assert (
+        schedule_from_records(blocks, expected["sensor_blocks"], expected["i360_calibration"])
+        == expected
     )
-    tier_summaries = build_tier_summaries(ranked_blocks)
-
-    assert {
-        "calibration": calibration,
-        "i360_calibration": i360_calibration,
-        "sensor_blocks": expected["sensor_blocks"],
-        "style_counts": style_counts,
-        "tier_summaries": tier_summaries,
-        "cadence_scenarios": build_cadence_scenarios(tier_summaries),
-        "ranked_blocks": ranked_blocks,
-    } == expected
 
 
-def test_schedule_input_command_keeps_only_source_and_output_orchestration() -> None:
-    """Compose both policy owners directly and remove the aggregate planner."""
-    command_source = Path(analyze_drone_schedule_inputs.__file__).read_text(encoding="utf-8")
-    retired_planning_path = Path(analyze_drone_schedule_inputs.__file__).with_name(
-        "drone_schedule_planning.py"
-    )
-    block_source = Path(drone_schedule_blocks.__file__).read_text(encoding="utf-8")
-    cadence_source = Path(drone_schedule_cadence.__file__).read_text(encoding="utf-8")
-
-    assert "from GIS.field_capture.drone_schedule_blocks import (" in command_source
-    assert "from GIS.field_capture.drone_schedule_cadence import (" in command_source
-    assert "def build_ranked_blocks" not in command_source
-    assert "def build_tier_summaries" not in command_source
-    assert 'if __name__ == "__main__":' in command_source
-    assert command_source.count('if __name__ == "__main__":') == 1
-    assert not retired_planning_path.exists()
-    assert "def build_ranked_blocks" in block_source
-    assert "def build_tier_summaries" in cadence_source
-    assert "def build_cadence_scenarios" in cadence_source
-    assert drone_schedule_blocks.__all__ == [
+def test_schedule_inputs_keep_partial_planning_stages_private() -> None:
+    """Expose complete schedule construction after retiring policy stage modules."""
+    assert analyze_drone_schedule_inputs.__all__ == ["build_schedule_inputs", "main"]
+    for name in (
         "build_drone_calibration",
         "build_ranked_blocks",
-    ]
-    assert drone_schedule_cadence.__all__ == [
-        "build_cadence_scenarios",
         "build_tier_summaries",
-    ]
+        "build_cadence_scenarios",
+    ):
+        assert not hasattr(analyze_drone_schedule_inputs, name)
+    for name in ("drone_schedule_blocks.py", "drone_schedule_cadence.py"):
+        assert not Path(analyze_drone_schedule_inputs.__file__).with_name(name).exists()

@@ -190,17 +190,17 @@ If flights need to start now, use this order:
 The planning analysis helper now lives at
 [field_capture/analyze_drone_schedule_inputs.py](../field_capture/analyze_drone_schedule_inputs.py).
 Run `python -m GIS.field_capture.analyze_drone_schedule_inputs` from the repo root after
-updating the GIS CSV or KMZ to refresh the planning inputs in
+updating the GIS sensor CSV or imported PostGIS reference. The command requires the configured
+live PostGIS block reference. It writes
 [field_capture/drone_schedule_inputs.json](../field_capture/drone_schedule_inputs.json). The
-checked-in [field_capture/IHV_doc.kml](../field_capture/IHV_doc.kml) source, any optional local
-i360 calibration reports placed beside the helper, and the saved metadata samples under
-[field_capture/metadata_dumps](../field_capture/metadata_dumps) now live together under
-[field_capture/](../field_capture/).
+checked-in [field_capture/IHV_doc.kml](../field_capture/IHV_doc.kml) is a historical snapshot;
+the helper does not read it. Optional local i360 calibration reports belong beside the helper.
+Keep saved metadata samples under
+[field_capture/metadata_dumps](../field_capture/metadata_dumps).
 
-The command coordinates those checked-in sources and writes the cache. It composes
-`field_capture/drone_schedule_blocks.py` for drone calibration, block ranking, and per-block
-effort with `field_capture/drone_schedule_cadence.py` for priority-tier totals and weekly
-cadence calculations.
+The command owns complete schedule inputs with private drone calibration, block ranking,
+per-block effort, priority-tier totals, and weekly cadence calculations. Source loading and
+i360 calibration evidence retain their format-specific owners.
 
 The helper now refreshes both the drone and i360 planning inputs. For the i360 side, keep any
 local sorter reports beside the helper and any saved `*.ffprobe.json` dumps under

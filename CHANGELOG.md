@@ -2,6 +2,12 @@
 
 ## 2026-10-22
 
+- Own complete field-capture schedule inputs with private drone calibration, block ranking,
+  tier totals, and cadence policy. Remove two policy stages and inline single-use record
+  helpers with repeated argument bundles. Preserve measured overrides, priority order, floating
+  totals, source/calibration order, and cached payload parity. Correct the planning guide to
+  identify the live PostGIS block source and historical KML snapshot.
+
 - Own complete PurpleAir/ATMOS comparison reports with private alignment and statistics. Reuse
   corrected summaries for the siting assessments, reducing summary calculations from ten to
   eight per successful report. Remove the metrics stage while preserving report fields,

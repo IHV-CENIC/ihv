@@ -303,11 +303,9 @@ and the shared sensor-sheet command parser retain their owners.
 Checked-in planning and validation assets used by
 [`_archive/Field Capture Schedule.md`](_archive/Field%20Capture%20Schedule.md):
 
-- `analyze_drone_schedule_inputs.py`: refreshes the cached field-capture planning inputs
-  through the repository JSON artifact writer.
-- `drone_schedule_inputs_sources.py`: parses PostGIS sensor and physical-block planning data.
-- `drone_schedule_blocks.py`: calibrates drone timing and builds ranked per-block estimates.
-- `drone_schedule_cadence.py`: aggregates ranked blocks into tier and weekly-cadence records.
+- `analyze_drone_schedule_inputs.py`: owns complete planning inputs with private drone timing,
+  ranking, tier totals, and cadence policy. It writes the cache through the shared JSON owner.
+- `drone_schedule_inputs_sources.py`: loads sensor CSV assignments and live PostGIS block data.
 - `IHV_doc.kml`: retained historical planning snapshot, not an operational GIS input.
 - `drone_schedule_inputs.json`: cached planning payload for the field-capture notes.
 

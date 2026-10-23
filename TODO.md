@@ -21,6 +21,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete field-capture schedule inputs with private ranking, tier totals, and cadence
+      policy. Inline single-use record helpers with repeated argument bundles. Preserve
+      source/calibration order, measured overrides, priorities, floating totals, output fields,
+      and cached payload parity. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete PurpleAir and ATMOS comparison reports with private statistics. Reuse
       corrected summaries for assessments while preserving exact alignment, local-hour policy,
       clock and error order, report fields, thresholds, and input copies. See the
