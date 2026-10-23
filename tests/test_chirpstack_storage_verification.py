@@ -248,7 +248,7 @@ def test_missing_storage_does_not_block_next_delivery(monkeypatch):
     monkeypatch.setattr(replay.delivery_sinks, "deliver", deliver)
     result = replay.run_once(settings, cast(Any, Ledger()), cast(Any, Integrations()))
     assert outcomes == [("failed", "thingsboard"), ("delivered", "influxdb")]
-    assert result["claimed"] == 2 and result["failed"] == 1 and result["delivered"] == 1
+    assert result["batch"] == {"claimed": 2, "failed": 1, "delivered": 1, "blocked": 0}
 
 
 def test_cached_name_does_not_cache_credential_validation(monkeypatch):

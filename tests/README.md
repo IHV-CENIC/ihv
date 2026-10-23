@@ -267,6 +267,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_chirpstack_local_archive_contracts.py`              | archive, delivery, and schema storage contracts                                   |
 | `test_chirpstack_local_archive_mqtt.py`                   | MQTT dispatch and durable subscriber identity                                     |
 | `test_chirpstack_local_archive_replay.py`                 | replay rendering, delivery, and disabled state                                    |
+| `test_chirpstack_replay_cli.py`                           | one-shot replay with native PostgreSQL and nested batch/ledger output             |
 | `test_chirpstack_local_archive_installation.py`           | config edits and installation runtime                                             |
 | `test_chirpstack_local_archive_cutover.py`                | database cutover, deploy, and rollout proofs                                      |
 | `test_chirpstack_reconciliation_test_support.py`          | credential-free nested reconciliation-key assertions                              |

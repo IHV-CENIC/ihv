@@ -2,6 +2,27 @@
 
 ## 2026-10-23
 
+- Build and qualify the replay-only candidate on Studio with the user's authorization. Pass
+  seven isolated controls, including SIGTERM during an outstanding request. Preserve all ten
+  production containers, their configuration, and the running replay image.
+
+- Qualify isolated replay upgrade, retry, lease preservation, graceful stop, and rollback.
+  Prepare a replay-only Studio build context after finding unrelated changes in the general
+  rebuild. Keep the TLS adapter within tenant-user scope and retain the separate release gates.
+
+- Retire unused flat replay fields and the legacy database-query transport after the managed
+  consumer audit and confirmation of no outside consumers. Keep canonical batch/ledger counts,
+  both current history sources, verified query TLS, read-only sessions, and existing limits.
+  Leave Studio image rollout separate from local source qualification.
+
+- Compare complete retained Map and current archive alert inventories. Their 1,489 and 1,626
+  delivery identities have no overlap. Clarify that current archive reads cannot replace Map
+  history. Record the unchanged aggregate's passing replay without claiming an I/O repair.
+
+- Capture current compatibility-retirement gates through read-only cluster and Studio checks.
+  Retain all four paths. Strict TLS fails, and Studio retains 430,641 upload-baseline rows.
+  Record the history-count I/O timeout and retained failed health-check Jobs for diagnosis.
+
 - Close the simplify/docs pass after ten reviewed refactors and the remaining-candidate audit.
   Record concrete reasons for retained adapters and operational compatibility retirement gates.
 

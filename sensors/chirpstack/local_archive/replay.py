@@ -74,7 +74,7 @@ def run_once(
     delivery_repository: ArchiveDeliveryRepository,
     integration_repository: ArchiveIntegrationRepository,
 ) -> dict[str, Any]:
-    """Return batch outcomes and ledger counts while preserving legacy flat fields."""
+    """Return separate batch outcomes and cumulative ledger counts."""
 
     refreshed = integration_repository.snapshot_integrations()
     batch = {"claimed": 0, "delivered": 0, "failed": 0, "blocked": 0}
@@ -82,9 +82,7 @@ def run_once(
         ledger = delivery_repository.summary()
         return {
             "enabled": False,
-            "claimed": 0,
             "configuration_snapshots_refreshed": refreshed,
-            **ledger,
             "batch": batch,
             "ledger": ledger,
         }
@@ -130,9 +128,7 @@ def run_once(
     ledger = delivery_repository.summary()
     return {
         "enabled": True,
-        **batch,
         "configuration_snapshots_refreshed": refreshed,
-        **ledger,
         "batch": batch,
         "ledger": ledger,
     }

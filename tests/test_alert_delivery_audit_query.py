@@ -52,46 +52,6 @@ def test_selected_application_query_preserves_rows_and_bounds(
     assert "PASSWORD" not in " ".join(command)
 
 
-def test_explicit_legacy_resource_keeps_psql_parameter_binding() -> None:
-    """Preserve the original resource override and add server-side read deadlines."""
-
-    calls = []
-
-    def run(command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
-        calls.append((command, options))
-        return subprocess.CompletedProcess(command, 0, "")
-
-    assert (
-        query.query_audit(
-            "legacy",
-            namespace="other",
-            since="2026-10-01",
-            limit=1000,
-            legacy_resource="pod/retained-map",
-            run=run,
-        )
-        == ""
-    )
-    command, options = calls[0]
-    assert command[:9] == [
-        "kubectl",
-        "-n",
-        "other",
-        "exec",
-        "-i",
-        "pod/retained-map",
-        "-c",
-        "postgis",
-        "--",
-    ]
-    assert "--set=audit_since=2026-10-01" in command
-    assert "--set=audit_limit=1000" in command
-    assert any("default_transaction_read_only=on" in arg for arg in command)
-    assert ":'audit_since'::timestamptz" in options["input"]
-    assert "limit :audit_limit" in options["input"]
-    assert "%(audit_since)s" not in options["input"]
-
-
 @pytest.mark.parametrize("output", ["not-json\n", "[]\n", "{}\n{}\n"])
 def test_invalid_or_excess_output_is_not_published(output: str) -> None:
     """Reject incomplete transport output before the CLI prints any rows."""
@@ -133,9 +93,8 @@ def test_cli_preserves_ascii_limit_validation(
     assert "--limit must be an integer from 1 through 1000" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("override", [None, "pod/retained-map"])
 def test_cli_defaults_and_flag_overrides(
-    override: str | None, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Retain environment precedence while selecting the active archive by default."""
 
@@ -151,17 +110,14 @@ def test_cli_defaults_and_flag_overrides(
         "IHV_ALERT_AUDIT_SINCE": "2026-09-01",
         "IHV_ALERT_AUDIT_LIMIT": "70",
     }
-    if override is not None:
-        values["IHV_ALERT_AUDIT_POSTGRES_RESOURCE"] = override
     assert query.main(["--since", "2026-10-01", "--limit", "2"], environ=values) == 0
     assert calls == [
         (
-            "legacy" if override else "archive",
+            "archive",
             {
                 "namespace": "alternate",
                 "since": "2026-10-01",
                 "limit": 2,
-                "legacy_resource": override,
             },
         )
     ]
@@ -201,26 +157,16 @@ def test_explicit_source_selects_history_and_empty_defaults_fall_back(
                 "namespace": "ihv-cenic",
                 "since": "1970-01-01T00:00:00Z",
                 "limit": 100,
-                "legacy_resource": None,
             },
         )
     ]
 
 
-@pytest.mark.parametrize(
-    ("source", "legacy_resource"),
-    [
-        ("legacy", None),
-        ("archive", "pod/legacy"),
-        ("map-history", "pod/legacy"),
-        ("bad", None),
-    ],
-)
+@pytest.mark.parametrize("source", ["legacy", "bad"])
 def test_invalid_source_configuration_prevents_transport(
     source: str,
-    legacy_resource: str | None,
 ) -> None:
-    """Reject ambiguous resource selection before querying any database."""
+    """Reject unsupported sources before querying any database."""
 
     def fail(*args: Any, **kwargs: Any) -> Any:
         raise AssertionError("No transport call is permitted")
@@ -231,7 +177,6 @@ def test_invalid_source_configuration_prevents_transport(
             namespace="ihv-cenic",
             since="",
             limit=1,
-            legacy_resource=legacy_resource,
             run=fail,
         )
 

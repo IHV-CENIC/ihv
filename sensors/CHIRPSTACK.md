@@ -185,10 +185,10 @@ existing leases, attempt history, retry delays, and storage checks still apply.
 Each replay log result has a `batch` object with `claimed`, `delivered`, `failed`, and
 `blocked` counts for that invocation. Its `ledger` object holds the cumulative archive summary
 after the batch. Disabled replay reports zero batch outcomes and still refreshes configuration
-snapshots. The existing flat fields remain available for compatibility. Flat `delivered` and
-`blocked` values retain their cumulative ledger meaning. Use `batch.delivered` and
-`batch.blocked` for per-batch outcomes. The status command and watchdog metrics retain their
-existing schema.
+snapshots. The top-level fields report `enabled` and `configuration_snapshots_refreshed`. Use
+`batch.delivered` and `batch.blocked` for per-batch outcomes. Use `ledger.delivered` and
+`ledger.blocked` for cumulative counts. The status command and watchdog metrics retain their
+existing database-summary schema.
 
 ThingsBoard removes leading zeroes from ASCII decimal strings before storing telemetry, even
 when the JSON request holds a string. Replay keeps the original telemetry key for existing

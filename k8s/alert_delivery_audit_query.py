@@ -72,74 +72,49 @@ def query_audit(
     namespace: str,
     since: str,
     limit: int,
-    legacy_resource: str | None = None,
     run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> str:
     """Return complete JSON Lines from one bounded audit-history query.
 
     Args:
-        source: Current archive, retained Map history, or explicit legacy psql access.
+        source: Current archive or retained Map history.
         namespace: Namespace containing the selected resource.
         since: PostgreSQL timestamp lower bound, passed as a bound parameter.
         limit: Maximum row count from one through 1000.
-        legacy_resource: Original database-resource override for legacy psql callers.
         run: Captured command runner used at the kubectl transport seam.
 
     Returns:
         Newest-first JSON Lines, unchanged from the PostgreSQL result.
 
     Raises:
-        ValueError: If the source, limit, legacy override, or returned rows are invalid.
+        ValueError: If the source, limit, or returned rows are invalid.
         subprocess.SubprocessError: If the bounded command fails or exceeds its deadline.
     """
 
     if not 1 <= limit <= 1000:
         raise ValueError("--limit must be an integer from 1 through 1000")
-    command = ["kubectl", "-n", namespace, "exec", "-i"]
-    if source == "legacy":
-        if not legacy_resource:
-            raise ValueError("Legacy queries require IHV_ALERT_AUDIT_POSTGRES_RESOURCE.")
-        command += [
-            legacy_resource,
-            "-c",
-            "postgis",
-            "--",
-            "env",
-            "PGCONNECT_TIMEOUT=5",
-            "PGOPTIONS=-c default_transaction_read_only=on "
-            "-c statement_timeout=20000 -c lock_timeout=5000",
-            "psql",
-            "--no-psqlrc",
-            "--set=ON_ERROR_STOP=1",
-            f"--set=audit_since={since}",
-            f"--set=audit_limit={limit}",
-            "--tuples-only",
-            "--no-align",
-        ]
-        program = AUDIT_SQL.replace("%(audit_since)s", ":'audit_since'").replace(
-            "%(audit_limit)s", ":audit_limit"
-        )
-    else:
-        if source not in SOURCES:
-            raise ValueError("Unknown audit query source.")
-        if legacy_resource:
-            raise ValueError("The legacy resource override requires the legacy source.")
-        resource, prefix = SOURCES[source]
-        command += [
-            resource,
-            "-c",
-            "api",
-            "--",
-            "python",
-            "-",
-            prefix,
-            since,
-            str(limit),
-            AUDIT_SQL,
-        ]
-        program = REMOTE_PROGRAM
+    if source not in SOURCES:
+        raise ValueError("Unknown audit query source.")
+    resource, prefix = SOURCES[source]
+    command = [
+        "kubectl",
+        "-n",
+        namespace,
+        "exec",
+        "-i",
+        resource,
+        "-c",
+        "api",
+        "--",
+        "python",
+        "-",
+        prefix,
+        since,
+        str(limit),
+        AUDIT_SQL,
+    ]
     completed = run(
-        command, input=program, text=True, capture_output=True, check=True, timeout=35
+        command, input=REMOTE_PROGRAM, text=True, capture_output=True, check=True, timeout=35
     )
     lines = [line for line in completed.stdout.splitlines() if line.strip()]
     if len(lines) > limit or any(not isinstance(json.loads(line), dict) for line in lines):
@@ -148,15 +123,14 @@ def query_audit(
 
 
 def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = None) -> int:
-    """Run the operator CLI with compatible environment defaults and explicit sources."""
+    """Run the operator CLI with environment defaults and explicit current sources."""
 
     values = os.environ if environ is None else environ
-    legacy_resource = values.get("IHV_ALERT_AUDIT_POSTGRES_RESOURCE")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--source",
-        choices=[*SOURCES, "legacy"],
-        default="legacy" if legacy_resource else "archive",
+        choices=list(SOURCES),
+        default="archive",
     )
     parser.add_argument(
         "--since", default=values.get("IHV_ALERT_AUDIT_SINCE") or "1970-01-01T00:00:00Z"
@@ -171,7 +145,6 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
             namespace=values.get("IHV_ALERT_AUDIT_NAMESPACE") or "ihv-cenic",
             since=args.since,
             limit=int(args.limit),
-            legacy_resource=legacy_resource,
         )
     except subprocess.CalledProcessError as error:
         print(error.stderr or "The audit query failed.", file=sys.stderr)

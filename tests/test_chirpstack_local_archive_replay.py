@@ -316,9 +316,7 @@ def test_disabled_replay_snapshots_configuration_without_claiming_or_delivery(
     assert integrations.snapshotted is True
     assert result == {
         "enabled": False,
-        "claimed": 0,
         "configuration_snapshots_refreshed": 27,
-        "configuration_snapshots": 27,
         "batch": {"claimed": 0, "delivered": 0, "failed": 0, "blocked": 0},
         "ledger": {"configuration_snapshots": 27},
     }
@@ -399,10 +397,10 @@ def test_failed_sink_cannot_starve_healthy_sinks_in_a_bounded_batch(
     monkeypatch.setattr(delivery_sinks, "deliver", deliver)
 
     batches = [replay.run_once(settings, repository, integrations) for _ in range(6)]
-    assert all(result["claimed"] == batch_size for result in batches)
+    assert all(result["batch"]["claimed"] == batch_size for result in batches)
     assert claims == ["postgres_http", "thingsboard", "influxdb"] * (len(claims) // 3)
-    assert sum(result["failed"] for result in batches) == len(claims) // 3
-    assert sum(result["delivered"] for result in batches) == len(claims) * 2 // 3
+    assert sum(result["batch"]["failed"] for result in batches) == len(claims) // 3
+    assert sum(result["batch"]["delivered"] for result in batches) == len(claims) * 2 // 3
 
 
 def test_empty_sink_does_not_waste_delivery_budget_or_loop_forever(
@@ -427,8 +425,8 @@ def test_empty_sink_does_not_waste_delivery_budget_or_loop_forever(
 
     result = replay.run_once(settings, repository, integrations)
 
-    assert result["claimed"] == result["delivered"] == 3
-    assert result["failed"] == 0
+    assert result["batch"]["claimed"] == result["batch"]["delivered"] == 3
+    assert result["batch"]["failed"] == 0
     assert claims == ["influxdb"] * 3
 
 
@@ -481,16 +479,15 @@ def test_replay_reports_batch_outcomes_separately_from_real_ledger_summary(
         else {"claimed": 0, "delivered": 0, "failed": 0, "blocked": 0}
     )
     assert result["ledger"] == ledger
-    assert all(result[key] == value for key, value in ledger.items())
-    assert result["claimed"] == (3 if enabled else 0)
+    assert set(result) == {"enabled", "configuration_snapshots_refreshed", "batch", "ledger"}
+    assert result["batch"]["claimed"] == (3 if enabled else 0)
     assert result["configuration_snapshots_refreshed"] == 2
     summary.assert_called_once_with()
     assert len(claims) == (3 if enabled else 0)
     if enabled:
-        assert result["failed"] == 1
+        assert result["batch"]["failed"] == 1
         assert repository.mark_delivered.call_count == 1
         assert repository.mark_failed.call_count == 2
     else:
-        assert "failed" not in result
         repository.mark_delivered.assert_not_called()
         repository.mark_failed.assert_not_called()
