@@ -2,6 +2,10 @@
 
 ## 2026-10-23
 
+- Bind complete spatial assignment policy to shared evidence in one private decision record.
+  Remove partial point and footprint modules. Preserve geometry, source scoping, confidence,
+  identities, reasons, review fallthrough, and stable report payloads.
+
 - Bind complete review-action artifacts and private normalized decisions in the workflow.
   Remove three partial modules. Preserve input precedence, stable filenames, artifact bytes,
   report order, errors, and existing execution gates.

@@ -90,9 +90,9 @@ requirement/report-first, not a full external-tool execution over every object.
   latitude/longitude and altitude output when embedded GPS sampling is explicitly enabled.
 - `ingestion.i360_embedded_metadata` links I360 sets with parsed embedded GPS points to the GPS
   telemetry rows in `metadata/I360_EMBEDDED.csv`.
-- `ingestion.spatial_assignment` consumes parsed sidecar or embedded GPS points and KML block
-  polygons, collects shared point/footprint evidence, and delegates stable decisions to
-  `ingestion.spatial_footprint_assignment` or `ingestion.spatial_point_assignment`.
+- `ingestion.spatial_assignment` consumes parsed sidecar or embedded GPS points and typed block
+  polygons. It binds shared point/footprint evidence to private containment and point-vote
+  decisions, with review fallthrough in the complete assignment owner.
   `ingestion.spatial_assignment_contract` owns the immutable decision and optional-field report
   serialization. `ingestion.spatial_assignment_payload` owns review, block, and route-boundary
   decision builders without re-exporting the contract.
@@ -299,8 +299,6 @@ requirement/report-first, not a full external-tool execution over every object.
 - [ingestion/spatial_boundary_fit.py](../ingestion/spatial_boundary_fit.py)
 - [ingestion/spatial_boundary_geometry.py](../ingestion/spatial_boundary_geometry.py)
 - [ingestion/spatial_footprint_geometry.py](../ingestion/spatial_footprint_geometry.py)
-- [ingestion/spatial_footprint_assignment.py](../ingestion/spatial_footprint_assignment.py)
-- [ingestion/spatial_point_assignment.py](../ingestion/spatial_point_assignment.py)
 - [ingestion/spatial_set_relations.py](../ingestion/spatial_set_relations.py)
 - [ingestion/metadata_set_validation.py](../ingestion/metadata_set_validation.py)
 - [ingestion/metadata_set_validation_findings.py](../ingestion/metadata_set_validation_findings.py)

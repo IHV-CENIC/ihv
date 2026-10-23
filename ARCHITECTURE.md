@@ -213,9 +213,10 @@ replacement retain their common ThingsBoard contracts.
 ## Spatial assignment evidence
 
 `ingestion/spatial_assignment_payload.py` binds point counts, source, outliers, and footprint
-fit in `SpatialAssignmentEvidence`. Point and footprint policies receive that same evidence.
-They select identities and reasons through its block, route, and review methods. The existing
-assignment contract retains stable report serialization.
+fit in `SpatialAssignmentEvidence`. `ingestion/spatial_assignment.py` binds that evidence to
+private point and footprint policy. The complete operation owns selection and review fallthrough.
+Policies select identities and reasons through the evidence record's block, route, and review
+methods. The existing assignment contract retains stable report serialization.
 
 ## Derivative planning
 

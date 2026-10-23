@@ -21,6 +21,9 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete spatial assignment policy with one private evidence-bound decision record. Remove partial point and footprint interfaces. Preserve geometry calls, confidence, source scoping, review reasons, payload order, and input evidence. See the
+      [local record](tmp/tasks/dev/simplify-docs-followon-2026-10-22/README.md).
+
 - [x] Own complete review-action artifacts and private bound decisions. Remove partial input, report-file, and execution-report interfaces. Preserve decision precedence, filenames, artifact bytes, effect order, errors, and execution gates. See the
       [local record](tmp/tasks/dev/simplify-docs-followon-2026-10-22/README.md).
 

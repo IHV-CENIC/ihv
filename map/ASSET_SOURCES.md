@@ -178,8 +178,8 @@ The standalone sorter still runs operationally, but map-domain ownership now liv
 validating map outputs, not as the place for new map ingestion decisions.
 
 - `ingestion.spatial_assignment` builds bounds, maps GPS points to blocks, records
-  nearest-block evidence for no-hit samples, and dispatches the resulting evidence to
-  `spatial_footprint_assignment` or `spatial_point_assignment`.
+  nearest-block evidence for no-hit samples, and binds private containment and point-vote
+  decisions to that same evidence.
 - `ingestion.unsorted_intake_sets` groups I360 videos, drone videos, and drone folder-based
   image sets before sorting-candidate generation.
 - `ingestion.prefixes` derives canonical map storage prefixes.

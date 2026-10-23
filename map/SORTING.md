@@ -577,9 +577,8 @@ These focused owners implement the behavior in this document:
   filtering plus discontinuity-safe segmented convex-footprint construction and serialization.
 - `spatial_boundary_geometry.py` and `spatial_boundary_fit.py` - direct polygon coverage and
   field-adjacency measurement plus report-facing smallest contained-boundary ranking.
-- `spatial_assignment.py`, `spatial_footprint_assignment.py`, `spatial_point_assignment.py`,
-  and `spatial_best_fit.py` - shared evidence composition, containment and point-vote
-  decisions, confidence, and suggestions.
+- `spatial_assignment.py` - complete evidence collection and private bound containment,
+  point-vote, confidence, and review policy. `spatial_best_fit.py` retains shared suggestions.
 - `spatial_assignment_contract.py` and `spatial_assignment_payload.py` - immutable assignment
   data plus stable optional-field serialization, separated from review/block/route payload
   builders.

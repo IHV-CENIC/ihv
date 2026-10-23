@@ -2,7 +2,16 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from pathlib import Path
+
+import pytest
+from spatial_assignment_test_support import (
+    I360_CONTEXT,
+    MINI_RGB_CONTEXT,
+    M3M_MULTISPECTRAL_CONTEXT,
+    spatial_boundaries,
+)
 
 import ingestion.spatial_assignment as spatial_assignment_module
 from ingestion import spatial_assignment_contract
@@ -17,6 +26,8 @@ def test_spatial_assignment_exposes_only_assignment_apis() -> None:
         "candidate_block_id_for_assignment",
     ]
     for name in {
+        "build_footprint_assignment",
+        "build_point_assignment",
         "AUTO_SORT_ASSIGNMENT_CONFIDENCES",
         "BlockPolygons",
         "Coordinate",
@@ -89,3 +100,24 @@ def test_spatial_assignment_contract_owns_serialization_without_legacy_exports()
     assert "spatial_assignment_contract import" in policy_source
     assert "spatial_assignment_contract import" not in source
     assert not Path("ingestion/sorted_single_block_source_grouping.py").exists()
+
+
+@pytest.mark.parametrize(
+    "context", [None, I360_CONTEXT, MINI_RGB_CONTEXT, M3M_MULTISPECTRAL_CONTEXT]
+)
+def test_complete_assignment_preserves_input_evidence(context) -> None:
+    """Keep caller points and typed boundary polygons unchanged across policy selection."""
+
+    points = [(0.2, 0.2), (0.8, 0.2), (0.8, 0.8), (0.2, 0.8), (999.0, 0.5)]
+    boundaries = spatial_boundaries({"H4": [[(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)]]})
+    original_points = deepcopy(points)
+    original_boundaries = deepcopy(boundaries)
+    result = spatial_assignment_module.assign_points_to_block(
+        points, boundaries, capture_context=context, boundary_source="fixture-boundary"
+    )
+    assert result["point_count"] == 4
+    assert result["boundary_source"] == "fixture-boundary"
+    assert points == original_points
+    assert boundaries == original_boundaries
+    for retired in ("spatial_footprint_assignment.py", "spatial_point_assignment.py"):
+        assert not Path("ingestion", retired).exists()
