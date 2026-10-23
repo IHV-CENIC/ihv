@@ -21,6 +21,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete KMZ block-label updates with private placement, label records, styles, and
+      rendering. Bind style choice to point/line records and remove the unused empty text
+      override. Preserve manual anchors, label order, geometry, styles, XML and archive bytes,
+      source preservation, commands, and failures. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete ThingsBoard variable inventories with private dashboard redaction and fleet
       aggregation. Remove partial summary interfaces and inline single-use aggregate helpers.
       Preserve canonical fields, raw alias resolution, whitespace, key buckets, source order,

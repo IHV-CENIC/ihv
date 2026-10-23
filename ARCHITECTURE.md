@@ -7,6 +7,14 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## KMZ block-label updates
+
+`GIS/kmz/add_block_labels_to_kmz.py` owns complete block-label updates with private placement,
+label records, styles, and rendering. Point and line records select their own style. Manual
+anchors, label ordering, stacked offsets, and guide-line geometry keep their existing policy.
+Shared polygon math, interior search, coordinate parsing, CLI handling, and atomic archive I/O
+retain their direct owners.
+
 ## ThingsBoard variable inventories
 
 `sensors/thingsboard/thingsboard_variables.py` owns complete inventory collection with private

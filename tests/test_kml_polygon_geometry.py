@@ -123,7 +123,7 @@ def test_geometry_consumers_do_not_reintroduce_bounds_or_polygon_facades() -> No
     label_source = (REPO_ROOT / "GIS" / "kmz" / "kmz_label_geometry.py").read_text(
         encoding="utf-8"
     )
-    placement_source = (REPO_ROOT / "GIS" / "kmz" / "kmz_label_placement.py").read_text(
+    placement_source = (REPO_ROOT / "GIS" / "kmz" / "add_block_labels_to_kmz.py").read_text(
         encoding="utf-8"
     )
     tree_source = (REPO_ROOT / "GIS" / "kmz" / "kml_tree_queries.py").read_text(

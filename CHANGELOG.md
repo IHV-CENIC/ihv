@@ -2,6 +2,12 @@
 
 ## 2026-10-22
 
+- Own complete KMZ block-label updates with private placement, label records, styles, and
+  rendering. Remove three partial modules and the unused empty text-override map. Point and
+  line records select their style. Remove unused line scale. Preserve manual anchors and
+  stacked and small labels, guide-line geometry, XML and archive output, source preservation,
+  commands, and failures. Keep shared geometry and atomic archive I/O separate.
+
 - Own complete ThingsBoard variable inventories with private dashboard redaction and fleet
   aggregation. Remove both partial summary modules and inline the single-use alias/data-key
   aggregate helpers. Keep recursive traversal, Markdown rendering, authentication, and HTTP

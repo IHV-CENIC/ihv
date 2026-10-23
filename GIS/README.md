@@ -66,15 +66,16 @@ block polygons and preserves the dedicated block-label styles. It consumes any t
 
 ### KMZ geometry and XML owners
 
-Four modules own KMZ geometry:
+KMZ geometry and complete block-label updates use four owners:
 
 - `GIS.kmz.kml_polygon_geometry` owns KML ring parsing plus shared planar containment,
   GeoJSON-ordered coordinate bounds, centroid, and segment-distance primitives.
 - `GIS.kmz.polygon_interior_search` directly owns signed edge distance, polylabel search, and
   sampled target clamping.
 - `GIS.kmz.kmz_label_geometry` retains label-anchor and guide-line math.
-- `GIS.kmz.kmz_label_placement` resolves each placemark point, stacked, or rotated-line
-  representation before rendering.
+- `GIS.kmz.add_block_labels_to_kmz` owns complete block-label updates with private manual
+  anchors, placement, label records, styles, and rendering. Point and line records select their
+  style. Shared archive I/O retains XML serialization and atomic replacement.
 
 KMZ label placement, sorter polygon prefilters, map boundary and capture records, and public
 COG inspection all reuse that coordinate-bounds contract. Each one retains its own parsing and
