@@ -220,7 +220,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_device_block_map_resolution.py`                     | device-block-map record resolution helpers                                        |
 | `test_device_block_map_wrappers.py`                       | device-block-map direct text-owner alignment                                      |
 | `test_dev_validation_gates.py`                            | tracked-file parser and lint-gate ownership                                       |
-| `test_sync_thingsboard_device_blocks.py`                  | block inventory, plan, preview, and execution owners                              |
+| `test_sync_thingsboard_device_blocks.py`                  | complete block-sync admission, preview, and authenticated execution               |
 | `test_thingsboard_device_owners.py`                       | direct query, indexed snapshot, and inventory owners                              |
 | `test_thingsboard_fleet_influx_backfill.py`               | shared fleet discovery, execution, and owner boundaries                           |
 | `test_thingsboard_fleet_influx_planning.py`               | packet, source, time, point, and line policy                                      |

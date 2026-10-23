@@ -7,6 +7,14 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## ThingsBoard block synchronization
+
+`sensors/thingsboard/sync_thingsboard_device_blocks.py` owns complete identity projection,
+exact target admission, GIS mapping, and private planned previews. Each plan binds updates and
+unmatched names to stable rendering. The execution adapter owns typed updates, ordered
+attribute cleanup and writes, and conditional entity metadata updates. Retain stale cleanup
+until a live fleet sweep proves the predecessor keys absent.
+
 ## I360 timing calibration
 
 `GIS/field_capture/i360_calibration.py` owns complete timing calibration with private

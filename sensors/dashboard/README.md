@@ -79,20 +79,13 @@ credentials.
   identities, and preserves sorted duplicate precedence. It shares authenticated queries and
   text policy
 
-- `sensors/thingsboard/thingsboard_device_block_sync_inventory.py`: sync-specific live device
-  ID/name/DevEUI projection plus shared non-IHV identity exclusion
+- `sensors/thingsboard/sync_thingsboard_device_blocks.py`: complete live identity projection,
+  target admission, mapping, and private planned previews. Bound plans retain ordered updates
+  and unmatched names. The command retains the preview-only default and optional apply flag.
 
-- `sensors/thingsboard/thingsboard_device_block_sync_plan.py`: pure live-device target
-  selection and typed GIS-backed block, coordinate, cleanup-key, and label update planning
-
-- `sensors/thingsboard/thingsboard_device_block_sync_preview.py`: pure stable operator-preview
-  rendering for cleanup keys, mapped updates, and unmatched devices
-
-- `sensors/thingsboard/thingsboard_device_block_sync_execution.py`: ordered authenticated
-  `SERVER_SCOPE` cleanup/write and conditional device entity-label mutation
-
-- `sensors/thingsboard/sync_thingsboard_device_blocks.py`: CLI and optional apply composition
-  for the direct inventory, planning, preview, and execution owners
+- `sensors/thingsboard/thingsboard_device_block_sync_execution.py`: typed update records,
+  ordered authenticated `SERVER_SCOPE` cleanup/write, and conditional device label and
+  description updates
 
 - `sensors/thingsboard/thingsboard_telemetry_inventory.py`: redacted device and global
   telemetry-key report assembly for the telemetry inventory command

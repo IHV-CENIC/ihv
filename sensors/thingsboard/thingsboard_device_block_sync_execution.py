@@ -1,13 +1,14 @@
 """Apply typed device-block plans through one authenticated ThingsBoard session.
 
-This module owns the ordered ``SERVER_SCOPE`` cleanup/write sequence and device entity-metadata
-mutation. Target selection, GIS projection, CLI parsing, and preview presentation remain in
-their planning and command owners.
+This module owns typed update records, the ordered ``SERVER_SCOPE`` cleanup/write sequence,
+and conditional entity metadata updates. The complete command owns target admission, GIS
+projection, and private planned previews.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
@@ -16,7 +17,27 @@ from sensors.thingsboard.thingsboard_transport import (
     session_object_request as _session_object_request,
     session_request as _session_request,
 )
-from sensors.thingsboard.thingsboard_device_block_sync_plan import DeviceBlockUpdate
+
+
+@dataclass(frozen=True)
+class DeviceBlockUpdate:
+    """Describe the complete managed-metadata update for one ThingsBoard device.
+
+    Attributes:
+        device_id: ThingsBoard identifier for the target device.
+        device_name: Tenant display name used in operator previews.
+        entity_label: Desired device entity label, or ``None`` to clear it.
+        entity_description: Desired device entity description, or ``None`` to clear it.
+        attributes: GIS-backed ``SERVER_SCOPE`` values to write.
+        attribute_delete_keys: Stale or omitted managed keys to remove before the write.
+    """
+
+    device_id: str
+    device_name: str
+    entity_label: str | None
+    entity_description: str | None
+    attributes: dict[str, Any]
+    attribute_delete_keys: tuple[str, ...]
 
 
 def _delete_attributes(
@@ -63,30 +84,6 @@ def _write_attributes(
     )
 
 
-def _fetch_device_entity(
-    session: ThingsBoardSession,
-    device_id: str,
-) -> dict[str, Any]:
-    """Fetch the entity payload required for a conditional label update.
-
-    Args:
-        session: Authenticated tenant session used for the request.
-        device_id: ThingsBoard device identifier to retrieve.
-
-    Returns:
-        Object-shaped entity payload accepted by the device update endpoint.
-
-    Raises:
-        ValueError: If ThingsBoard returns a non-object device payload.
-    """
-    return _session_object_request(
-        session,
-        path=f"/api/device/{device_id}",
-        method="GET",
-        error_message=f"ThingsBoard device payload for {device_id} was not an object",
-    )
-
-
 def _write_device_entity_metadata(
     session: ThingsBoardSession,
     update: DeviceBlockUpdate,
@@ -100,7 +97,12 @@ def _write_device_entity_metadata(
     Raises:
         ValueError: If ThingsBoard returns a non-object device payload.
     """
-    device_entity = _fetch_device_entity(session, update.device_id)
+    device_entity = _session_object_request(
+        session,
+        path=f"/api/device/{update.device_id}",
+        method="GET",
+        error_message=f"ThingsBoard device payload for {update.device_id} was not an object",
+    )
     desired_label = update.entity_label or ""
     desired_description = update.entity_description or ""
     current_additional_info = device_entity.get("additionalInfo")
@@ -132,7 +134,8 @@ def apply_device_block_updates(
     """Apply planned device-block mutations in their required order.
 
     For each device, stale and omitted attributes are deleted before present managed values are
-    written. The device entity is then read and updated only when its label differs.
+    written. The device entity is then read and updated only when its label or description
+    differs.
 
     Args:
         session: Authenticated tenant session shared by every request.
@@ -147,4 +150,4 @@ def apply_device_block_updates(
         _write_device_entity_metadata(session, update)
 
 
-__all__ = ["apply_device_block_updates"]
+__all__ = ["DeviceBlockUpdate", "apply_device_block_updates"]

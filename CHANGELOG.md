@@ -2,6 +2,12 @@
 
 ## 2026-10-22
 
+- Own complete ThingsBoard block-sync planning and previews with private bound plans. Remove
+  the inventory, planning, and preview stage modules. Keep typed updates with authenticated
+  execution and inline its single-use entity reader. Preserve preview-only defaults, target
+  admission, identity policy, cleanup/write order, output, and failures. Retain stale-key
+  cleanup.
+
 - Own complete i360 timing calibration with private classified evidence and bound reporting.
   Remove the partial observation and reporting modules. Preserve source order, full-block
   eligibility, H5 exclusions, manual overrides, ratios, report fields, copies, and failures.

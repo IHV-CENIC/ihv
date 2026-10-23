@@ -21,6 +21,14 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete ThingsBoard block sync planning and preview with private bound plans. Remove
+      the partial inventory, planning, and preview interfaces. Preserve dry runs, target
+      admission, source order, cleanup order, output, and failures. See the
+      [local record](tmp/tasks/dev/simplify-docs-followon-2026-10-22/README.md).
+
+  Retain stale attribute cleanup until a live fleet sweep proves those keys absent. Remove that
+  path only after retaining the complete sweep evidence.
+
 - [x] Own complete i360 calibration with private classified evidence and bound reporting.
       Remove the partial observation and reporting interfaces. Preserve source order,
       exclusions, manual overrides, ratios, report fields, copies, and failures. See the
