@@ -7,6 +7,14 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Embedded metadata catalogs
+
+`ingestion/sorter/build_i360_embedded_table.py` owns complete i360 field catalogs from sampled
+ExifTool dumps. Private field records bind occurrence counts, first nonempty samples, and group
+evidence through row projection. Category, format, scope, and descriptions stay private.
+Description lookup is reused across rows. The command preserves its pipe-delimited schema and
+the checked-in catalog bytes.
+
 ## Successful sorter set reports
 
 `ingestion/sorter/set_reports.py` owns complete successful-set records with private block-mix

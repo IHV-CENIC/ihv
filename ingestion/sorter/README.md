@@ -337,11 +337,10 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
   JSON persistence directly from `common.json_helpers`. Current report and heartbeat timestamps
   reuse the repository time owner
 
-- `embedded_table_summary.py`: complete metadata catalog rows, with private category, format,
-  scope, and description policy. The builder retains file scanning and CSV output.
-
-- `build_i360_embedded_table.py`: file scanning and a command that regenerates
-  `metadata/I360_EMBEDDED.csv`
+- `build_i360_embedded_table.py`: complete metadata catalog construction from sampled dumps.
+  Private field records bind counts, first nonempty samples, and group tie order through row
+  projection. Category, format, scope, and descriptions stay private. The description table is
+  reused across rows. The command regenerates `metadata/I360_EMBEDDED.csv`.
 
 - `models.py`: shared dataclasses and report models
 
@@ -349,9 +348,9 @@ Recent docstring passes expanded the `set_*` helpers. Module and function docs n
 date-candidate collection/cache flow and the non-adjacent block seam analysis. This README is
 not the only reference.
 
-The i360 metadata summary owns complete field rows. File scanning and CSV writing stay in the
-builder. ExifTool acquisition owns command construction, track selection, filesystem choice,
-timeouts, and subprocess diagnostics. Shared text parsing retains its separate owner.
+The i360 catalog builder owns scanning, bound observations, complete rows, and CSV writing.
+ExifTool acquisition owns command construction, track selection, filesystem choice, timeouts,
+and subprocess diagnostics. Shared text parsing retains its separate owner.
 
 Compact and expanded text parsing has its own focused regression suite. Parser sampling and
 coordinate rejection therefore do not obscure those runtime contracts. The same pass also

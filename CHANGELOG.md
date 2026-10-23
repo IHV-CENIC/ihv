@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete i360 embedded metadata catalogs with bound per-field observations. Replace three
+  parallel count/sample/group maps with one field record and remove the summary stage. Reuse
+  the description table across rows. Preserve scan order, first nonempty samples, group ties,
+  classifications, row order, CSV bytes, source files, command output, and failures.
+
 - Own complete successful sorter set reports with private block-mix, destination, and chunk
   projection. Remove both partial report modules. Preserve GPS and unknown-block decisions,
   ties, percentages, file and point chunks, logical Mini leaves, waypoint handling, positions,

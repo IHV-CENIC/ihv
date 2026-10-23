@@ -21,6 +21,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete i360 embedded metadata catalogs with bound per-field observations. Replace
+      parallel count, sample, and group maps with one field record. Remove the summary stage
+      interface. Preserve scan order, first nonempty samples, group ties, classifications,
+      case-insensitive row order, CSV bytes, source files, command output, and failures. See
+      the [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete successful-set report records with private block-mix, destination, and chunk
       projection. Remove partial report stage interfaces. Preserve GPS and unknown-block
       policy, ties, percentages, file and point chunks, logical Mini leaves, waypoint handling,
