@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete registry-v2 probe output with private acquired evidence and bound rendering.
+  Remove the report stage module while retaining token and manifest readers shared by image
+  publishing. Preserve request order, digest precedence, trace limits, redaction, complete
+  acquisition before printing, output, copies, and failure handling.
+
 - Own complete KMZ block-label updates with private placement, label records, styles, and
   rendering. Remove three partial modules and the unused empty text-override map. Point and
   line records select their style. Remove unused line scale. Preserve manual anchors and

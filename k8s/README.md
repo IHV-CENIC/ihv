@@ -251,9 +251,9 @@ Use
 `PYTHONPATH=mcp/src python3 -m k8s.dev.gitlab_registry_v2_probe --registry-repo <group>/<repo>/<image> --tag <tag>`
 when we need the live Bearer-token exchange, manifest fetch, and blob redirect/header trace.
 That probe reads the `gitlab-registry-push` Secret instead of the higher-level GitLab API
-metadata check. The command owns authenticated acquisition and composes the direct
-`gitlab_registry_v2_probe_report` renderer. That renderer owns stable challenge, manifest, and
-bounded blob-trace output without exposing credentials.
+metadata check. The command owns authenticated acquisition and private evidence with bound
+rendering. It prints stable challenge, manifest, and bounded blob traces only after acquisition
+completes. Token and manifest readers remain shared with native image publishing.
 
 ## Maintenance Notes
 

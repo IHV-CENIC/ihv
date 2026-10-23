@@ -14,6 +14,7 @@ Examples:
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import hashlib
 import json
 import subprocess
@@ -36,7 +37,68 @@ from k8s.dev.registry_secret_helpers import (
     extract_registry_credentials,
     load_secret,
 )
-import k8s.dev.gitlab_registry_v2_probe_report as _probe_report
+
+
+@dataclass(frozen=True)
+class _RegistryBlobTrace:
+    """Filtered response trace for one registry blob.
+
+    Attributes:
+        digest: Content digest requested from the registry.
+        lines: Filtered redirect and content headers in request order.
+    """
+
+    digest: str
+    lines: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class _RegistryProbeReport:
+    """Authenticated manifest and blob evidence ready for operator rendering.
+
+    Attributes:
+        challenge_header: Raw registry Bearer challenge.
+        manifest_headers: Manifest response headers.
+        calculated_manifest_digest: Digest calculated from the manifest response bytes.
+        blob_traces: Config and bounded layer blob traces in manifest order.
+    """
+
+    challenge_header: str
+    manifest_headers: dict[str, str]
+    calculated_manifest_digest: str
+    blob_traces: tuple[_RegistryBlobTrace, ...]
+
+    def lines(self) -> list[str]:
+        """Render this acquired evidence as stable challenge, manifest, and blob lines."""
+        lines = [f"CHALLENGE {self.challenge_header}"]
+        challenge = parse_www_authenticate(self.challenge_header)
+        for key, label in (
+            ("realm", "REALM"),
+            ("service", "SERVICE"),
+            ("scope", "SCOPE"),
+        ):
+            if challenge.get(key):
+                lines.append(f"{label} {challenge[key]}")
+
+        manifest_digest = next(
+            (
+                value
+                for key, value in self.manifest_headers.items()
+                if key.lower() == "docker-content-digest"
+            ),
+            self.calculated_manifest_digest,
+        )
+        lines.append(
+            "MANIFEST_GET "
+            f"{self.manifest_headers.get(':status', '200')} "
+            f"{manifest_digest} "
+            f"{self.manifest_headers.get('Content-Length')} "
+            f"{self.manifest_headers.get('Content-Type')}"
+        )
+        for trace in self.blob_traces:
+            lines.append(f"BLOB_HEAD {trace.digest}")
+            lines.extend(trace.lines[:8])
+        return lines
 
 
 def fetch_registry_token(manifest_url: str, username: str, password: str) -> tuple[str, str]:
@@ -148,7 +210,7 @@ def fetch_blob_trace(blob_url: str, token: str) -> list[str]:
 def _acquire_registry_probe_report(
     args: argparse.Namespace,
     manifest_url: str,
-) -> _probe_report.RegistryProbeReport:
+) -> _RegistryProbeReport:
     """Acquire authenticated manifest and blob evidence for one parsed CLI request.
 
     Args:
@@ -156,7 +218,7 @@ def _acquire_registry_probe_report(
         manifest_url: Absolute manifest URL built from the parsed request.
 
     Returns:
-        Typed evidence ready for the direct report renderer.
+        Private evidence with bound rendering, after complete authenticated acquisition.
     """
 
     secret = load_secret(run_text_command, args.secret_namespace, args.secret_name)
@@ -164,7 +226,7 @@ def _acquire_registry_probe_report(
     token, challenge_header = fetch_registry_token(manifest_url, username, password)
     manifest, headers, calculated_digest = fetch_manifest(manifest_url, token)
     blob_traces = tuple(
-        _probe_report.RegistryBlobTrace(
+        _RegistryBlobTrace(
             digest=digest,
             lines=tuple(
                 fetch_blob_trace(
@@ -175,7 +237,7 @@ def _acquire_registry_probe_report(
         )
         for digest in collect_blob_digests(manifest, args.layer_limit)
     )
-    return _probe_report.RegistryProbeReport(
+    return _RegistryProbeReport(
         challenge_header=challenge_header,
         manifest_headers=headers,
         calculated_manifest_digest=calculated_digest,
@@ -215,7 +277,7 @@ def main(argv: list[str] | None = None) -> int:
             sys.stderr.write(exc.stdout)
         return exc.returncode
 
-    for line in _probe_report.render_registry_probe_report(report):
+    for line in report.lines():
         print(line)
 
     return 0

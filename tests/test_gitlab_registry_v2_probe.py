@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import base64
 import json
-from pathlib import Path
+from typing import Any
+import subprocess
+
+import pytest
 
 from k8s.dev import gitlab_registry_v2_probe as probe
 from k8s.dev import gitlab_registry_challenge as challenge
-from k8s.dev import gitlab_registry_v2_probe_report as probe_report
 from k8s.dev.registry_secret_helpers import extract_registry_credentials
 from k8s.dev.gitlab_registry_v2_probe_helpers import (
     build_basic_auth_header,
@@ -178,46 +180,96 @@ def test_filter_trace_lines_keeps_redirect_and_content_headers() -> None:
     ]
 
 
-def test_registry_probe_report_renders_direct_typed_evidence() -> None:
-    """Keep deterministic operator output in its direct owner without CLI forwarding."""
+@pytest.mark.parametrize(
+    "digest_headers",
+    [
+        {"Docker-Content-Digest": "sha256:registry"},
+        {"docker-content-digest": "sha256:registry"},
+        {},
+    ],
+)
+def test_complete_registry_probe_renders_acquired_evidence(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    digest_headers: dict[str, str],
+) -> None:
+    """Print complete acquired evidence with digest precedence and bounded blob traces."""
+    header = 'Bearer realm="https://gitlab.example/jwt/auth",service="container_registry",scope="repository:ihv/image:pull"'
+    calls: list[str] = []
 
-    challenge = (
-        'Bearer realm="https://gitlab.example/jwt/auth",'
-        'service="container_registry",scope="repository:ihv/image:pull"'
-    )
-    lines = probe_report.render_registry_probe_report(
-        probe_report.RegistryProbeReport(
-            challenge_header=challenge,
-            manifest_headers={
-                ":status": "200",
-                "Docker-Content-Digest": "sha256:registry",
-                "Content-Length": "123",
-                "Content-Type": "application/json",
-            },
-            calculated_manifest_digest="sha256:calculated",
-            blob_traces=(
-                probe_report.RegistryBlobTrace(
-                    digest="sha256:config",
-                    lines=tuple(f"trace-{index}" for index in range(9)),
-                ),
-            ),
+    def token(*args: Any) -> tuple[str, str]:
+        calls.append("token")
+        return "fixture-token", header
+
+    def manifest(*args: Any) -> tuple[dict[str, Any], dict[str, str], str]:
+        calls.append("manifest")
+        return (
+            {"config": {"digest": "sha256:config"}, "layers": []},
+            {**digest_headers, "Content-Length": "123", "Content-Type": "application/json"},
+            "sha256:calculated",
         )
-    )
 
-    assert lines == [
-        f"CHALLENGE {challenge}",
+    def trace(*args: Any) -> list[str]:
+        assert capsys.readouterr().out == "", "Acquire every trace before printing"
+        calls.append("blob")
+        return [f"trace-{index}" for index in range(9)]
+
+    monkeypatch.setattr(probe, "load_secret", lambda *args: {})
+    monkeypatch.setattr(
+        probe,
+        "extract_registry_credentials",
+        lambda *args: ("fixture-user", "fixture-password"),
+    )
+    monkeypatch.setattr(probe, "fetch_registry_token", token)
+    monkeypatch.setattr(probe, "fetch_manifest", manifest)
+    monkeypatch.setattr(probe, "fetch_blob_trace", trace)
+    assert probe.main(["--registry-repo", "ihv/image", "--tag", "fixture"]) == 0
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    digest = "sha256:registry" if digest_headers else "sha256:calculated"
+    assert captured.out.splitlines() == [
+        f"CHALLENGE {header}",
         "REALM https://gitlab.example/jwt/auth",
         "SERVICE container_registry",
         "SCOPE repository:ihv/image:pull",
-        "MANIFEST_GET 200 sha256:registry 123 application/json",
+        f"MANIFEST_GET 200 {digest} 123 application/json",
         "BLOB_HEAD sha256:config",
         *[f"trace-{index}" for index in range(8)],
     ]
-    assert probe_report.__all__ == [
-        "RegistryBlobTrace",
-        "RegistryProbeReport",
-        "render_registry_probe_report",
-    ]
-    assert not hasattr(probe, "render_registry_probe_report")
-    source = Path(probe.__file__).read_text(encoding="utf-8")
-    assert "_probe_report.render_registry_probe_report(report)" in source
+    assert calls == ["token", "manifest", "blob"]
+    assert "fixture-token" not in captured.out and "fixture-password" not in captured.out
+
+
+@pytest.mark.parametrize("failed_digest", ["sha256:config", "sha256:layer"])
+def test_complete_probe_failure_prints_no_partial_report(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], failed_digest: str
+) -> None:
+    """Retain subprocess status and error without printing incomplete acquisition results."""
+    monkeypatch.setattr(probe, "load_secret", lambda *args: {})
+    monkeypatch.setattr(
+        probe,
+        "extract_registry_credentials",
+        lambda *args: ("fixture-user", "fixture-password"),
+    )
+    monkeypatch.setattr(
+        probe, "fetch_registry_token", lambda *args: ("fixture-token", "Bearer realm=fixture")
+    )
+    monkeypatch.setattr(
+        probe,
+        "fetch_manifest",
+        lambda *args: (
+            {"config": {"digest": "sha256:config"}, "layers": [{"digest": "sha256:layer"}]},
+            {},
+            "sha256:calculated",
+        ),
+    )
+
+    def trace(url: str, token: str) -> list[str]:
+        if url.endswith(failed_digest):
+            raise subprocess.CalledProcessError(7, "fixture-curl", stderr="fixture denied")
+        return ["acquired earlier blob"]
+
+    monkeypatch.setattr(probe, "fetch_blob_trace", trace)
+    assert probe.main(["--registry-repo", "ihv/image", "--tag", "fixture"]) == 7
+    captured = capsys.readouterr()
+    assert captured.out == "" and captured.err == "fixture denied"

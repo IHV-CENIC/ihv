@@ -7,6 +7,13 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Registry-v2 probe evidence
+
+`k8s/dev/gitlab_registry_v2_probe.py` owns complete authenticated acquisition and private probe
+evidence with bound rendering. It prints challenge, manifest, and bounded blob traces after
+acquisition completes. Native image publishing shares its real token and manifest readers.
+Secret loading, challenge parsing, and header redaction keep their existing owners.
+
 ## KMZ block-label updates
 
 `GIS/kmz/add_block_labels_to_kmz.py` owns complete block-label updates with private placement,

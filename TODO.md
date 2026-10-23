@@ -21,6 +21,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete registry-v2 probe output with private acquired evidence and bound rendering.
+      Remove the report stage interface. Preserve shared token/manifest readers, admission,
+      request order, digests, trace limits, redaction, print-after-acquisition order, output,
+      copies, and failures. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete KMZ block-label updates with private placement, label records, styles, and
       rendering. Bind style choice to point/line records and remove the unused empty text
       override. Preserve manual anchors, label order, geometry, styles, XML and archive bytes,
