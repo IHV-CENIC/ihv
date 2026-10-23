@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own paired local-alignment JSON and executable Bash artifacts in one module. Keep rendering
+  private and inline the script writer and timestamp wrapper. Remove both intermediate stage
+  modules. Preserve approval selection, sequence paths, plan-before-script writes, exact Bash
+  bytes, executable permissions, and partial-write failures.
+
 - Escape backticks in generated local-alignment paths. A literal filename previously evaluated
   a backtick substitution even during dry run. Keep approved source and destination names
   literal for block and route destinations, with source bytes retained during dry runs.

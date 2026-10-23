@@ -10,8 +10,6 @@ from pathlib import Path
 import subprocess
 
 import ingestion.review_action_alignment as alignment
-import ingestion.review_action_alignment_script as alignment_script
-import ingestion.review_action_alignment_shell as alignment_shell
 from ingestion.review_actions import write_review_action_workflow
 from map_ingestion_review_action_support import (
     review_action_workflow_request,
@@ -79,29 +77,41 @@ def test_write_review_action_workflow_can_import_editable_review_sheet(
     subprocess.run(["bash", "-n", str(script)], check=True, capture_output=True, text=True)
 
 
-def test_alignment_plan_and_shell_rendering_keep_direct_module_boundaries() -> None:
-    """Plan assembly should not publish the generated-script renderer as a façade."""
+def test_paired_alignment_artifacts_keep_rendering_private() -> None:
+    """Keep the complete artifact operation public after removing stage modules."""
 
-    assert "write_alignment_shell_script" not in alignment.__dict__
     assert alignment.__all__ == ["write_review_action_alignment_artifacts"]
-    assert alignment_script.__all__ == ["write_alignment_shell_script"]
-    assert "render_alignment_shell_script" not in alignment_script.__dict__
-    assert alignment_shell.__all__ == ["render_alignment_shell_script"]
-    writer_source = Path(alignment_script.__file__).read_text(encoding="utf-8")
-    assert "_alignment_shell.render_alignment_shell_script(" in writer_source
+    assert not hasattr(alignment, "write_alignment_shell_script")
+    assert not hasattr(alignment, "render_alignment_shell_script")
+    assert not hasattr(alignment, "_alignment_artifact_timestamp")
+    assert not Path("ingestion/review_action_alignment_script.py").exists()
+    assert not Path("ingestion/review_action_alignment_shell.py").exists()
 
 
-def test_alignment_shell_renderer_escapes_moves_and_reports_count_directly() -> None:
-    """Render approved move lines and completion metadata without the filesystem writer."""
+def test_alignment_artifact_escapes_moves_and_reports_count(tmp_path: Path) -> None:
+    """Complete artifacts retain escaped move arguments and completion metadata."""
 
-    script_text = alignment_shell.render_alignment_shell_script(
-        [
+    approval = tmp_path / "approval.json"
+    approval.write_text(
+        json.dumps(
             {
-                "source_ihv_path": "_unsorted/folder/$capture",
-                "destination_blocks_path": 'H4/2026-08-10/"capture"',
+                "approval_candidates": [
+                    {
+                        "approval": {"status": "approved"},
+                        "set_id": "quoted",
+                        "copy_operations": [
+                            {
+                                "source_key": "IHV_UPLOAD/_unsorted/folder/$capture",
+                                "destination_key": 'IHV/SORTED/BLOCKS/H4/2026-08-10/"capture"',
+                            }
+                        ],
+                    }
+                ]
             }
-        ]
+        )
     )
+    artifacts = alignment.write_review_action_alignment_artifacts(approval)
+    script_text = Path(artifacts["alignment_script_output"]).read_text()
 
     assert (
         'move_path "$SRC_BASE/_unsorted/folder/\\$capture" '
@@ -118,7 +128,7 @@ def test_write_review_action_workflow_sequences_alignment_artifacts(
 
     monkeypatch.setattr(
         alignment,
-        "_alignment_artifact_timestamp",
+        "utc_now_compact",
         lambda: "20260624T153000Z",
     )
     paths = review_workflow_paths(tmp_path)

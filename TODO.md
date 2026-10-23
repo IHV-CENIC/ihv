@@ -21,6 +21,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete paired alignment artifacts with private Bash rendering. Preserve approval
+      selection, plan-before-script ordering, sequence paths, exact script bytes, executable
+      permissions, and failures. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Escape literal backticks in generated alignment paths. Prove source and destination names
       stay literal in block and route dry runs. See the
       [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).

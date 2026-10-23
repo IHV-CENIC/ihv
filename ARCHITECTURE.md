@@ -43,6 +43,13 @@ construction. Source grouping, spatial relations, quality flags, summaries, and 
 share that owner. Merge selects the last record for each path before glasses matching, which
 preserves paths. Final projection normalizes and sorts those paths once.
 
+## Local alignment artifacts
+
+`ingestion/review_action_alignment.py` owns approved-move selection, JSON plans, private Bash
+rendering, script writes, and executable permissions. It writes the plan before the script and
+uses one sequence for the paired paths. Generated scripts keep dry-run defaults, literal paths,
+duplicate removal, and conflict reporting.
+
 ## Media set inspection
 
 Sorted and unsorted metadata reports configure shared set inspection through
