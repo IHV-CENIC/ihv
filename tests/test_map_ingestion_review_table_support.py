@@ -7,6 +7,10 @@ assertions cover one stable report shape without duplicating nested metadata fix
 from __future__ import annotations
 
 import copy
+import json
+from pathlib import Path
+
+from ingestion.review_table import write_unsorted_review_table_artifacts
 from typing import Any
 
 
@@ -194,3 +198,13 @@ def duplicate_ready_report() -> dict[str, Any]:
     duplicate["relative_set_path"] = "M3M/DJI_202603251450_002"
     report["sets"].append(duplicate)
     return report
+
+
+def artifact_markdown(
+    report: dict[str, Any], directory: Path, *, preview: bool = False
+) -> str:
+    """Render a complete artifact set and read its saved Markdown or compact preview."""
+    source = directory / "source.json"
+    source.write_text(json.dumps(report))
+    result = write_unsorted_review_table_artifacts(source, directory / "review")
+    return result["preview"] if preview else Path(result["markdown_path"]).read_text()

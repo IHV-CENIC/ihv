@@ -366,7 +366,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_map_ingestion_unsorted_embedded_gps_cache.py`       | cache identity and direct S3 transport                                            |
 | `test_map_ingestion_unsorted_intake_report.py`            | unsorted-intake reports and review routing                                        |
 | `test_map_ingestion_review_table_boundaries.py`           | review-table row summaries and owner boundaries                                   |
-| `test_map_ingestion_review_table_rendering.py`            | Markdown and route-boundary summary rendering                                     |
+| `test_map_ingestion_review_table_rendering.py`            | complete artifact Markdown, route summaries, and compact previews                 |
 | `test_map_ingestion_review_table_split_policy.py`         | split-row expansion and suppression policy                                        |
 | `test_map_ingestion_review_table_artifacts.py`            | review-table artifact writes and decisions                                        |
 | `test_map_ingestion_review_action_parsing.py`             | direct form and editable-sheet decision policy                                    |

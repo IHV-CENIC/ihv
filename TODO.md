@@ -21,6 +21,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete review-table artifacts with private saved decisions and Markdown rendering.
+      Remove the partial decision-sheet and rendering interfaces. Preserve exact decision keys,
+      stale ignores, source-set counts, write order, artifact bytes, and failures. See the
+      [local record](tmp/tasks/dev/simplify-docs-followon-2026-10-22/README.md).
+
 - [x] Own complete ThingsBoard block sync planning and preview with private bound plans. Remove
       the partial inventory, planning, and preview interfaces. Preserve dry runs, target
       admission, source order, cleanup order, output, and failures. See the

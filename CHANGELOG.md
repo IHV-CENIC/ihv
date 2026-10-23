@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete review-table artifacts with private saved decisions and Markdown rendering.
+  Remove the decision-sheet and rendering stage modules. Bind exact-key ignore filtering and
+  regenerated decision rows to one saved collection. Preserve operator decisions, stale
+  ignores, source-set counts, write order, CSV/JSON/Markdown bytes, and Dagster previews.
+
 - Own complete ThingsBoard block-sync planning and previews with private bound plans. Remove
   the inventory, planning, and preview stage modules. Keep typed updates with authenticated
   execution and inline its single-use entity reader. Preserve preview-only defaults, target

@@ -7,8 +7,8 @@ from pathlib import Path
 from ingestion import review_table_base_rows, review_table_rows
 from ingestion.review_table import build_unsorted_review_table
 from ingestion.review_table_base_rows import build_base_review_row
-from ingestion.review_table_rendering import render_review_table_markdown
 from test_map_ingestion_review_table_support import (
+    artifact_markdown,
     duplicate_ready_report,
     review_report,
 )
@@ -116,7 +116,7 @@ def test_build_unsorted_review_table_sorts_and_summarizes_rows() -> None:
     assert table["rows"][1]["capture_geometry"] == "sidecar_gps"
 
 
-def test_build_unsorted_review_table_tags_duplicate_set_ids() -> None:
+def test_build_unsorted_review_table_tags_duplicate_set_ids(tmp_path) -> None:
     """Duplicate set IDs should be visible and get distinct review-row IDs."""
 
     table = build_unsorted_review_table(duplicate_ready_report())
@@ -133,6 +133,6 @@ def test_build_unsorted_review_table_tags_duplicate_set_ids() -> None:
     assert duplicate_rows[1]["review_row_id"] == "m3m-ready::path::M3M/DJI_202603251450_002"
     assert "M3M/DJI_202603251450_001" in duplicate_rows[0]["duplicate_set_paths"]
 
-    markdown = render_review_table_markdown(table)
+    markdown = artifact_markdown(duplicate_ready_report(), tmp_path)
     assert "| Priority | Set | Dupes |" in markdown
     assert "1/2 same block H4" in markdown

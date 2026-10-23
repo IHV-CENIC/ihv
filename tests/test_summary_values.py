@@ -12,7 +12,7 @@ from sensors.thingsboard import (
     block_gdd_plan,
     ksts_archive_source,
 )
-from ingestion import review_table_rendering
+from ingestion import review_table
 from common import summary_values
 from ingestion.sorter import report_section_chunks
 
@@ -71,9 +71,9 @@ def test_report_consumers_use_shared_count_formatting_directly() -> None:
     """Retire local plural branches from sorter and review-table rendering."""
 
     assert report_section_chunks._format_count is summary_values.format_count
-    assert review_table_rendering._format_count is summary_values.format_count
+    assert review_table._format_count is summary_values.format_count
 
-    review_source = Path(review_table_rendering.__file__).read_text(encoding="utf-8")
+    review_source = Path(review_table.__file__).read_text(encoding="utf-8")
     for retired_helper in ("_source_set_count_text", "_row_count_text"):
         assert f"def {retired_helper}(" not in review_source
     sorter_source = Path(report_section_chunks.__file__).read_text(encoding="utf-8")

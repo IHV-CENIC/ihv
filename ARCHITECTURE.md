@@ -7,6 +7,14 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Review-table artifacts
+
+`ingestion/review_table.py` owns complete Markdown, CSV, editable decision CSV, and JSON
+publication. Private saved decisions bind exact-key ignore filtering and sheet regeneration.
+Markdown rendering stays private to the writer. Row construction, summaries, shared count
+formatting, and cell escaping retain their direct owners. Existing decisions, stale ignore
+rows, write order, and compact Dagster previews keep their contracts.
+
 ## ThingsBoard block synchronization
 
 `sensors/thingsboard/sync_thingsboard_device_blocks.py` owns complete identity projection,

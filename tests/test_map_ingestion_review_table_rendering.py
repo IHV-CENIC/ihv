@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from ingestion.review_table import build_unsorted_review_table
-from ingestion.review_table_rendering import render_review_table_markdown
-from test_map_ingestion_review_table_support import review_report
+import copy
+
+from test_map_ingestion_review_table_support import artifact_markdown, review_report
 
 
-def test_build_unsorted_review_table_keeps_route_boundary_split_payload_single_row() -> None:
+def test_build_unsorted_review_table_keeps_route_boundary_split_payload_single_row(
+    tmp_path,
+) -> None:
     """Route-boundary flights should render one row instead of field-block split rows."""
 
     report = {
@@ -74,7 +77,7 @@ def test_build_unsorted_review_table_keeps_route_boundary_split_payload_single_r
     }
 
     table = build_unsorted_review_table(report)
-    markdown = render_review_table_markdown(table)
+    markdown = artifact_markdown(report, tmp_path)
 
     assert table["summary"]["row_count"] == 1
     assert table["summary"]["source_set_count"] == 1
@@ -98,16 +101,19 @@ def test_build_unsorted_review_table_keeps_route_boundary_split_payload_single_r
     assert "Big 3/Still boundary" not in markdown
 
 
-def test_render_review_table_markdown_is_dagster_preview_friendly() -> None:
+def test_complete_review_table_preview_is_dagster_friendly(tmp_path) -> None:
     """Markdown output should include summary counts and a compact table."""
 
-    markdown = render_review_table_markdown(
-        build_unsorted_review_table(review_report()),
-        row_limit=1,
-    )
+    report = review_report()
+    for i in range(19):
+        item = copy.deepcopy(report["sets"][1])
+        item["set_id"] = f"ready-{i}"
+        item["relative_set_path"] += f"-{i}"
+        report["sets"].append(item)
+    markdown = artifact_markdown(report, tmp_path, preview=True)
 
     assert "# Unsorted Media Review Table" in markdown
     assert "1st timestamp" in markdown
     assert "Needs review: 1" in markdown
     assert "I360/DCIM/Camera01/20260107_120100_022" in markdown
-    assert "Showing 1 of 2 rows" in markdown
+    assert "Showing 20 of 21 rows" in markdown
