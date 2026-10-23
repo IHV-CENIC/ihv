@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete hybrid-search ranking with bound settings and embedder. Remove the partial
+  ranking module and repeated rerank request. Preserve normalization, fusion, ties, parent
+  deduplication, rerank windows, failure order, cache lifetime, and formatted results. Test
+  ranking through complete search with isolated source and embedding adapters.
+
 - Complete 25 ownership refactor slices with a separate commit for each slice. Retire 33
   replaced runtime modules and retain concrete source, persistence, geometry, and delivery
   adapters. Commit the alignment path-quoting and one-shot sorted-report iterable repairs

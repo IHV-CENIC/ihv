@@ -244,7 +244,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_qdrant_owners.py`                                   | direct transport and embedded-upsert ownership                                    |
 | `test_qdrant_counts.py`                                   | count filters, query order, retries, and CLI output                               |
 | `test_retrieval_candidates.py`                            | dense and keyword candidate collection ownership                                  |
-| `test_retrieval_ranking.py`                               | retrieval score fusion and reranking                                              |
+| `test_retrieval_ranking.py`                               | complete hybrid-search fusion, parent deduplication, and reranking                |
 | `test_retrieval_search.py`                                | cached search orchestration and parent-aware fetch                                |
 | `test_retrieval_payloads.py`                              | normalized retrieval payload ownership                                            |
 | `test_video_transcription.py`                             | video audio and transcript helper contracts                                       |

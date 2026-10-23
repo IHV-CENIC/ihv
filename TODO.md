@@ -21,6 +21,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete hybrid-search ranking inside `HybridSearch`. Remove the single-caller
+      ranking stage and redundant rerank request. Preserve fusion, ties, parent deduplication,
+      rerank windows, failure order, cache lifetime, and formatted results. See the
+      [local record](tmp/tasks/dev/simplify-docs-followon-2026-10-22/README.md).
+
 - [x] Reconcile the final sorted-report architecture and test-inventory descriptions. Record
       all 25 completed ownership slices and the final validation result. Preserve the original
       alert task and retained constructor follow-up. See the

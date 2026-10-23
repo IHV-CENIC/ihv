@@ -7,6 +7,14 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Hybrid search ranking
+
+`HybridSearch` in `mcp/src/ihv/retrieval_search.py` owns complete cached search with private
+score normalization, fusion, parent deduplication, and reranking. Reranking uses the bound
+settings and embedder. Candidate acquisition, BM25 refresh, payload normalization, filtering,
+and parent-aware fetch retain their direct owners. The single-caller ranking stage and its
+repeated request contract are removed.
+
 ## InfluxDB variable inventories
 
 `sensors/influxdb/influxdb_variables.py` owns complete measurement/tag inventories and command
