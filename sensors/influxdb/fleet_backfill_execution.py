@@ -1,7 +1,8 @@
 """Execute, verify and report complete ThingsBoard-to-Influx fleet backfills.
 
 Own source orchestration, database lifetime, optional writes, identity verification
-and credential-free report assembly over one private plan. CLI persistence, source
+and credential-free report assembly over one private plan. Matched source reads and
+per-device reports share the open-connection context. CLI persistence, source
 queries, packet policy and Influx transport retain independent owners."""
 
 from __future__ import annotations
@@ -9,17 +10,16 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Sequence
 import psycopg2
 from sensors.chirpstack.client import load_settings
-from sensors.influxdb import (
-    fleet_backfill_reconciliation as _fleet_reconciliation,
-    fleet_backfill_source_planning as _source_planning,
-)
+from sensors.influxdb import fleet_backfill_reconciliation as _fleet_reconciliation
 from sensors.influxdb.fleet_backfill_contracts import validated_backfill_window
 from sensors.influxdb.fleet_backfill_influx import write_points
-from sensors.influxdb.fleet_backfill_planning import PlannedPoint
+from sensors.influxdb.fleet_backfill_packets import build_packets
+from sensors.influxdb.fleet_backfill_planning import PlannedPoint, plan_missing_points
 from sensors.influxdb.fleet_backfill_sources import (
     discover_chirpstack_targets,
     match_sources,
     read_thingsboard_devices,
+    read_telemetry_rows,
     telemetry_key_ids,
 )
 from common.summary_values import sorted_string_counts as _sorted_string_counts
@@ -99,8 +99,8 @@ def _plan_backfill(
 ) -> _BackfillPlan:
     """Read every source the plan needs while the database connection is open.
 
-    All five reads run here so the caller can close the connection before the write
-    phase, which keeps a long Influx write from holding a ThingsBoard connection.
+    All source reads finish here so the caller can close the connection before the
+    write phase. A long Influx write does not hold a ThingsBoard connection.
 
     Args:
         settings: Live service, time-window, batching, and mutation settings.
@@ -127,16 +127,45 @@ def _plan_backfill(
     presence = _fleet_reconciliation.read_fleet_payload_presence(
         settings, token, start_ms=start_ms, end_ms=end_ms
     )
-    points, device_reports = _source_planning.plan_source_points(
-        connection,
-        targets=targets,
-        source_matches=source_matches,
-        telemetry_keys=telemetry_keys,
-        start_ms=start_ms,
-        end_ms=end_ms,
-        frames=frames,
-        presence=set() if settings.replay_existing else presence,
-    )
+    presence = set() if settings.replay_existing else presence
+    points: list[PlannedPoint] = []
+    device_reports: list[dict[str, Any]] = []
+    for target in targets:
+        device_id = source_matches.get(target)
+        if device_id is None:
+            continue
+        source_start = (
+            0 if target.device_name in _fleet_reconciliation.FULL_HISTORY_DEVICES else start_ms
+        )
+        packets, source_stats = build_packets(
+            target,
+            read_telemetry_rows(
+                connection,
+                device_id=device_id,
+                key_ids=telemetry_keys,
+                start_ms=source_start,
+                end_ms=end_ms,
+            ),
+        )
+        source_points, plan_stats = plan_missing_points(
+            packets,
+            frame_times=frames,
+            payload_presence=presence,
+        )
+        points.extend(source_points)
+        device_reports.append(
+            {
+                "application_name": target.application_name,
+                "device_name": target.device_name,
+                "dev_eui": target.dev_eui,
+                "source_start": format_unix_timestamp_ms(source_start),
+                "planned_measurements": _sorted_string_counts(
+                    point.measurement for point in source_points
+                ),
+                **source_stats,
+                **plan_stats,
+            }
+        )
     return _BackfillPlan(
         targets=targets,
         source_matches=source_matches,

@@ -268,7 +268,6 @@ def test_unix_millisecond_rendering_has_one_shared_owner() -> None:
         "sensors/influxdb/dragino_numeric_materialization.py",
         "sensors/influxdb/fleet_backfill_influx.py",
         "sensors/influxdb/fleet_backfill_execution.py",
-        "sensors/influxdb/fleet_backfill_source_planning.py",
         "GIS/scripts/ugcs_route_summary_values.py",
     )
     for relative_path in consumers:

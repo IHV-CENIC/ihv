@@ -13,7 +13,6 @@ from sensors.influxdb import (
     fleet_backfill_execution,
     fleet_backfill_planning,
     fleet_backfill_reconciliation,
-    fleet_backfill_source_planning,
     fleet_backfill_sources,
 )
 from sensors.influxdb.fleet_backfill_contracts import FleetBackfillSettings
@@ -171,19 +170,20 @@ def test_fleet_execution_owns_live_planning_write_and_verification(
         """Record each matched source window and return no retained rows."""
 
         assert current is connection
+        assert not connection.closed
         assert key_ids == [1, 2]
         assert end_ms > start_ms
         read_windows.append((device_id, start_ms))
         return []
 
-    monkeypatch.setattr(fleet_backfill_source_planning, "read_telemetry_rows", read_rows)
+    monkeypatch.setattr(fleet_backfill_execution, "read_telemetry_rows", read_rows)
     monkeypatch.setattr(
-        fleet_backfill_source_planning,
+        fleet_backfill_execution,
         "build_packets",
         lambda target, rows: ([target], {"source_packets": 1}),
     )
     monkeypatch.setattr(
-        fleet_backfill_source_planning,
+        fleet_backfill_execution,
         "plan_missing_points",
         lambda packets, **kwargs: (
             [point] if packets == [TARGET] else [],
@@ -193,6 +193,7 @@ def test_fleet_execution_owns_live_planning_write_and_verification(
     write_options: dict[str, object] = {}
 
     def write_points(*args: object, **kwargs: object) -> list[int]:
+        assert connection.closed, "Close ThingsBoard before Influx writes"
         write_options.update(kwargs)
         return [204]
 
@@ -270,9 +271,6 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     reconciliation_source = (
         repository / "sensors/influxdb/fleet_backfill_reconciliation.py"
     ).read_text(encoding="utf-8")
-    source_planning_source = (
-        repository / "sensors/influxdb/fleet_backfill_source_planning.py"
-    ).read_text(encoding="utf-8")
     rebuild_source = (
         repository / "sensors/influxdb/rebuild_dragino_numeric_history.py"
     ).read_text(encoding="utf-8")
@@ -301,7 +299,7 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     assert "def execute_fleet_backfill(" in execution_source
     assert "validated_backfill_window(settings)" in execution_source
     assert "def plan_source_points(" not in execution_source
-    assert "def plan_source_points(" in source_planning_source
+    assert not (repository / "sensors/influxdb/fleet_backfill_source_planning.py").exists()
     assert "def read_fleet_frame_times(" not in execution_source
     assert "def read_fleet_payload_presence(" not in execution_source
     assert "def missing_planned_points(" not in execution_source
@@ -318,7 +316,6 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     for pure_owner in (
         contracts_source,
         reconciliation_source,
-        source_planning_source,
     ):
         assert "psycopg2" not in pure_owner
         assert "load_settings" not in pure_owner
@@ -329,8 +326,7 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     assert "def line_protocol(" not in planning_source
     assert "line_protocol" not in packets_source
     assert "fleet_backfill_packets import" not in command_source
-    assert "fleet_backfill_packets import" not in execution_source
-    assert "fleet_backfill_packets import" in source_planning_source
+    assert "fleet_backfill_packets import build_packets" in execution_source
     assert "fleet_backfill_serialization import line_protocol" in influx_source
     assert not hasattr(fleet_backfill_planning, "ChirpStackTarget")
     assert not hasattr(fleet_backfill_planning, "SourcePacket")
@@ -351,7 +347,6 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
         "read_fleet_frame_times",
         "read_fleet_payload_presence",
     ]
-    assert fleet_backfill_source_planning.__all__ == ["plan_source_points"]
     assert not hasattr(fleet_backfill_execution, "measurement_counts")
     assert fleet_backfill_planning.__all__ == [
         "PlannedPoint",

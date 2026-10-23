@@ -6,10 +6,7 @@ from importlib import import_module
 from importlib.util import find_spec
 from pathlib import Path
 
-from sensors.influxdb import (
-    fleet_backfill_execution,
-    fleet_backfill_source_planning,
-)
+from sensors.influxdb import fleet_backfill_execution
 from sensors.thingsboard import (
     backfill_hybrid_gdd,
     block_gdd_plan,
@@ -104,7 +101,6 @@ def test_dashboard_consumers_use_the_repository_summary_owner_directly() -> None
         backfill_hybrid_gdd,
         block_gdd_plan,
         fleet_backfill_execution,
-        fleet_backfill_source_planning,
         ksts_archive_source,
     ):
         assert consumer._sorted_string_counts is summary_values.sorted_string_counts

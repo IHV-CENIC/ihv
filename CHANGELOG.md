@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own fleet-backfill source planning inside the existing open-connection plan. Inline the
+  single-use source stage and remove its repeated eight-value argument bundle. Preserve target
+  and source order, full-history windows, replay admission, typed packet policy, connection
+  lifetime, guarded writes, post-write verification, and credential-free reports.
+
 - Own complete cluster-audit reports with private timestamp, status, row, and table policy.
   Remove both partial stage modules and inline the age clamp. Preserve resource order,
   timestamp normalization, inclusive stale thresholds, table bytes, commands, and failures.

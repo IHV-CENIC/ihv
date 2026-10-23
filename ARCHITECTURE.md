@@ -7,6 +7,14 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Fleet-backfill execution
+
+`sensors/influxdb/fleet_backfill_execution.py` owns complete source planning, guarded writes,
+verification, and credential-free reports. Matched-source iteration shares the existing open
+connection context. It retains target order, full-history windows, and replay policy, then
+closes ThingsBoard before writing to Influx. Source queries, typed packet projection, point
+correlation, reconciliation reads, and transport retain their real adapters.
+
 ## Cluster-audit reports
 
 `k8s/dev/audit_cluster.py` owns complete command admission, resource queries, private time and

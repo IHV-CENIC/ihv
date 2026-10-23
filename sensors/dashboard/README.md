@@ -1234,7 +1234,8 @@ Fleet recovery splits across direct owners:
   stores. Readers retain their key mappings; only ThingsBoard skips null encoded values.
 - `payload_scalars.py` owns shared repair-safe scalar semantics, including scalar admission for
   sensor-store parity projection. The projection retains null skipping and key-conflict checks.
-- `fleet_backfill_source_planning.py` owns matched ThingsBoard composition.
+- `fleet_backfill_execution.py` owns matched-source composition inside its open-connection
+  plan. Source reads, typed packet projection, and missing-point policy share that context.
 - `fleet_backfill_serialization.py` owns canonical Influx rendering.
 
 Packet and line-protocol owners share finite exact-integer normalization from
@@ -1252,9 +1253,10 @@ Primitive Influx transport stays in `fleet_backfill_influx.py`.
 `fleet_backfill_reconciliation.py` shares ordinary, selected-device, and forced full-history
 window selection across frame-time and payload-presence reads. It owns exact post-write
 identity comparison. `fleet_backfill_execution.py` retains ThingsBoard orchestration and
-guarded writes, with private credential-free report assembly bound to its typed execution plan.
-Focused tests keep pure packet, source, time, point, and line policy separate from effectful
-execution, replay admission, and direct-owner source guards.
+guarded writes, with private source planning and credential-free reports bound to its typed
+execution plan. It closes ThingsBoard before Influx writes. Focused tests keep pure packet,
+source, time, point, and line policy separate from effectful execution, replay admission, and
+direct-owner source guards.
 
 ### In-cluster sensor-store reconciliation
 
