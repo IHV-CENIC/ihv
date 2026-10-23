@@ -21,6 +21,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete successful-set report records with private block-mix, destination, and chunk
+      projection. Remove partial report stage interfaces. Preserve GPS and unknown-block
+      policy, ties, percentages, file and point chunks, logical Mini leaves, waypoint handling,
+      positions, field order, copies, and failures. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete registry-v2 probe output with private acquired evidence and bound rendering.
       Remove the report stage interface. Preserve shared token/manifest readers, admission,
       request order, digests, trace limits, redaction, print-after-acquisition order, output,

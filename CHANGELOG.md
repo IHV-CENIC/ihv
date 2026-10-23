@@ -2,6 +2,12 @@
 
 ## 2026-10-22
 
+- Own complete successful sorter set reports with private block-mix, destination, and chunk
+  projection. Remove both partial report modules. Preserve GPS and unknown-block decisions,
+  ties, percentages, file and point chunks, logical Mini leaves, waypoint handling, positions,
+  field order, copies, and failures. Keep shared defaults, nearest-block display, range
+  compression, GPS seams, and reuse separate.
+
 - Own complete registry-v2 probe output with private acquired evidence and bound rendering.
   Remove the report stage module while retaining token and manifest readers shared by image
   publishing. Preserve request order, digest precedence, trace limits, redaction, complete

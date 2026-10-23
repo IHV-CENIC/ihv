@@ -18,7 +18,8 @@ from ingestion.sorter.scan_discovery_policy import (
     _build_m3m_folder_sets as build_m3m_folder_sets,
     _build_mini_timestamp_sets as build_mini_timestamp_sets,
 )
-from ingestion.sorter.set_report_chunks import build_destination_path
+from ingestion.sorter.set_reports import build_set_report_record
+from sorter_reporting_support import minimal_date_info, m3m_assignment_with_gps
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -295,16 +296,16 @@ def test_mini_timestamp_set_destination_uses_logical_set_leaf() -> None:
         ],
     )
 
-    assert (
-        build_destination_path(media_set, "G", "2026-03-25")
-        == "IHV_BLOCKS/G/2026-03-25/MINI/DJI_20260325150238_0001"
-    )
-    assert (
-        build_destination_path(
-            media_set,
-            "N",
-            "2026-03-25",
-            file_name="DJI_20260325150238_0001.MP4",
-        )
-        == "IHV_BLOCKS/N/2026-03-25/MINI/DJI_20260325150238_0001.MP4"
+    date_info = minimal_date_info()
+    date_info.created_date = "2026-03-25"
+    media_set.media_files.append(source_root / "DJI_001" / "DJI_20260325150238_0001.JPG")
+    assignments = [
+        m3m_assignment_with_gps(media_set.media_files[0].name, -122.9, 38.5, "G"),
+        m3m_assignment_with_gps(media_set.media_files[1].name, -122.9, 38.5, "N"),
+        m3m_assignment_with_gps(media_set.media_files[2].name, -122.9, 38.5, "G"),
+    ]
+    report = build_set_report_record(source_root, media_set, assignments, date_info)
+    assert report["destination"] == "IHV_BLOCKS/G/2026-03-25/MINI/DJI_20260325150238_0001"
+    assert report["filename_chunks"][1]["destination"] == (
+        "IHV_BLOCKS/N/2026-03-25/MINI/DJI_20260325150238_0001.MP4"
     )

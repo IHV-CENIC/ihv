@@ -7,6 +7,13 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Successful sorter set reports
+
+`ingestion/sorter/set_reports.py` owns complete successful-set records with private block-mix
+decisions, destinations, and file/point chunks. It preserves assignment order, unknown-block
+review, percentages, waypoint policy, and positions. Shared defaults and failure records,
+nearest-block display, range compression, GPS seam analysis, and reuse retain their owners.
+
 ## Registry-v2 probe evidence
 
 `k8s/dev/gitlab_registry_v2_probe.py` owns complete authenticated acquisition and private probe

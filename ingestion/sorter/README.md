@@ -323,10 +323,14 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
   resolution, and final date-provenance records. Cache updates reuse the repository time owner
   while retaining their explicit `+00:00` timestamps
 
-- `set_report_*.py` and `set_reuse.py`: set-level report records and unchanged-set reuse
-  policy. Reused-record timestamps share that same explicit-offset owner. Persisted
-  GPS-assignment versions reuse repository invalid-as-zero integer coercion, and refresh
-  decisions stay in the sorter
+- `set_reports.py`: complete successful-set records with private block-mix decisions,
+  destinations, and file/point chunks. Unknown-block, tie, percentage, waypoint, and position
+  policy stay with this complete owner.
+
+- Remaining `set_report_*.py` and `set_reuse.py`: shared record defaults, failure records,
+  nearest-block display, GPS seam analysis, and unchanged-set reuse. Reused-record timestamps
+  share that same explicit-offset owner. Persisted GPS-assignment versions reuse repository
+  invalid-as-zero integer coercion, and refresh decisions stay in the sorter
 
 - `reporting*.py` and `report_section_*.py`: text/JSON report assembly, paths, progress and
   plaintext output writes, and focused report-section renderers. These modules reuse canonical
