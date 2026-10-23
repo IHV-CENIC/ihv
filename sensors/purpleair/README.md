@@ -69,15 +69,14 @@ from the latest seven days of 30-minute ThingsBoard averages:
 ./.venv/bin/python -m sensors.purpleair.compare_atmos41
 ```
 
-Three modules split the comparison:
+Two owners build the comparison:
 
-- `atmos41_comparison_series.py` directly owns ThingsBoard row decoding, PurpleAir corrections,
-  and ATMOS unit conversion. It builds on `common.json_helpers` object/list validation and
+- `atmos41_comparison_series.py` owns ThingsBoard row decoding, PurpleAir corrections, and
+  ATMOS unit conversion. It builds on `common.json_helpers` object/list validation and
   `common.numeric_values` finite-float normalization.
-- `atmos41_comparison_metrics.py` directly owns exact timestamp alignment, local-hour
-  selection, error statistics, correlation, and hourly bias.
-- `atmos41_comparison.py` privately composes those contracts with the durable window, source,
-  correction, and siting assessment schema.
+- `atmos41_comparison.py` owns complete reports with private exact alignment, local-hour
+  selection, error statistics, correlation, and hourly bias. Reported corrected summaries also
+  supply the assessments, so each summary is calculated once.
 
 The command imports series decoding directly without report-module forwarding exports.
 

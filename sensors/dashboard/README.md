@@ -346,11 +346,9 @@ credentials.
   repository-wide finite-float coercion, PurpleAir corrections, and ATMOS temperature
   conversion
 
-- `sensors/purpleair/atmos41_comparison_metrics.py`: exact timestamp alignment, local-hour
-  selection, error/correlation summaries, and hourly bias
-
-- `sensors/purpleair/atmos41_comparison.py`: durable source/window/correction/siting report
-  composition over the direct series and metrics owners
+- `sensors/purpleair/atmos41_comparison.py`: complete source/window/correction/siting reports
+  with private exact timestamp alignment, local-hour selection, error/correlation summaries,
+  and hourly bias. Corrected summaries also supply the assessments
 
 - `sensors/purpleair/environment.py`: literal dotenv and Kubernetes env-file parsing plus
   newline-safe private mode-0600 runtime-environment persistence

@@ -10,11 +10,9 @@ import pytest
 
 from sensors.purpleair import (
     atmos41_comparison,
-    atmos41_comparison_metrics,
     atmos41_comparison_series,
 )
 from sensors.purpleair.atmos41_comparison import build_comparison_report
-from sensors.purpleair.atmos41_comparison_metrics import metric_summary
 from sensors.purpleair.atmos41_comparison_series import (
     estimated_humidity,
     estimated_temperature,
@@ -73,10 +71,25 @@ def test_timeseries_values_discards_malformed_and_nonfinite_rows() -> None:
 def test_metric_summary_uses_exactly_aligned_timestamps() -> None:
     """Do not compare readings from different aggregation buckets."""
 
-    summary = metric_summary(
-        {1: 10.0, 2: 20.0, 3: 999.0},
-        {1: 8.0, 2: 19.0, 4: 999.0},
+    first, second, unmatched_candidate, unmatched_reference = [
+        _timestamp(hour) for hour in (1, 17, 18, 19)
+    ]
+    report = build_comparison_report(
+        purpleair_temperature={first: 10.0, second: 20.0, unmatched_candidate: 999.0},
+        purpleair_humidity={first: 10.0, second: 20.0},
+        atmos41_temperature_c={
+            first: (8.0 - 32) * 5 / 9,
+            second: (19.0 - 32) * 5 / 9,
+            unmatched_reference: (999.0 - 32) * 5 / 9,
+        },
+        atmos41_humidity={first: 8.0, second: 19.0},
+        start_ts=first,
+        end_ts=unmatched_reference,
+        interval_ms=1800000,
+        purpleair_device_id="purpleair",
+        atmos41_device_id="atmos41",
     )
+    summary = report["temperatureF"]["rawPurpleAirVsAtmos41"]
 
     assert summary["sampleCount"] == 2
     assert summary["meanBias"] == 1.5
@@ -118,7 +131,7 @@ def test_report_distinguishes_fixed_offset_from_late_afternoon_heating() -> None
 
 
 def test_comparison_owners_are_direct_without_report_forwarding() -> None:
-    """Keep row decoding and statistical APIs off the durable report surface."""
+    """Keep shared row decoding public and statistical stages private to reports."""
     report_source = COMPARISON_MODULE.read_text(encoding="utf-8")
     command_source = COMPARISON_COMMAND.read_text(encoding="utf-8")
 
@@ -128,12 +141,6 @@ def test_comparison_owners_are_direct_without_report_forwarding() -> None:
         "TEMPERATURE_RECONCILIATION_MAE_F",
         "build_comparison_report",
     ]
-    assert atmos41_comparison_metrics.__all__ == [
-        "LOCAL_TIMEZONE",
-        "hourly_bias",
-        "metric_summary",
-        "select_local_hours",
-    ]
     assert atmos41_comparison_series.__all__ == [
         "HUMIDITY_CORRECTION_POINTS",
         "TEMPERATURE_CORRECTION_F",
@@ -142,10 +149,13 @@ def test_comparison_owners_are_direct_without_report_forwarding() -> None:
         "estimated_temperature",
         "timeseries_values",
     ]
-    moved_names = set(atmos41_comparison_metrics.__all__) | set(
-        atmos41_comparison_series.__all__
-    )
+    moved_names = {
+        "LOCAL_TIMEZONE",
+        "hourly_bias",
+        "metric_summary",
+        "select_local_hours",
+    } | set(atmos41_comparison_series.__all__)
     assert not moved_names.intersection(atmos41_comparison.__dict__)
-    assert "_metric_owner.metric_summary" in report_source
+    assert "_metric_summary(" in report_source
     assert "_series_owner.estimated_temperature" in report_source
     assert "atmos41_comparison_series import timeseries_values" in command_source

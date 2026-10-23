@@ -7,6 +7,13 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## PurpleAir comparison reports
+
+`sensors/purpleair/atmos41_comparison.py` owns complete reports with private exact alignment,
+local-hour selection, statistics, and siting assessments. Corrected summaries supply both the
+reported results and assessments. The shared series decoder retains its format and numeric
+contracts for command and report callers. Clock and error evaluation keep their order.
+
 ## Sorted metadata reports
 
 `ingestion/sorted_metadata_report_merge.py` owns complete cross-set reconciliation, final

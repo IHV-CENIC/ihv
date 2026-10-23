@@ -21,6 +21,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete PurpleAir and ATMOS comparison reports with private statistics. Reuse
+      corrected summaries for assessments while preserving exact alignment, local-hour policy,
+      clock and error order, report fields, thresholds, and input copies. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete sorted metadata reconciliation and final report output. Remove the payload
       stage and keep summaries private. Preserve one-shot inputs, first-source precedence,
       relation and lineage order, grouping, quality flags, summaries, copies, and error order.

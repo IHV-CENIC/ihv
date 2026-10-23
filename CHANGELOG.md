@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete PurpleAir/ATMOS comparison reports with private alignment and statistics. Reuse
+  corrected summaries for the siting assessments, reducing summary calculations from ten to
+  eight per successful report. Remove the metrics stage while preserving report fields,
+  thresholds, local-hour policy, clock/error order, and the shared series decoder.
+
 - Own complete sorted metadata reconciliation and report output. Remove the payload stage,
   inline its single-use envelope, and keep summaries private to the merger. Preserve source
   precedence, relation and lineage order, grouping, quality flags, one-shot inputs, and output.
