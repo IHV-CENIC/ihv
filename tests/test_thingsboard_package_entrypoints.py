@@ -14,8 +14,6 @@ THINGSBOARD_MODULES_WITH_RETIRED_BOOTSTRAPS = (
     "sensors.dashboard.thingsboard.thingsboard_import_dashboard",
     "sensors.thingsboard.thingsboard_inventory",
     "sensors.thingsboard.thingsboard_telemetry_keys",
-    "sensors.thingsboard.thingsboard_variable_inventory",
-    "sensors.thingsboard.thingsboard_variable_summary",
     "sensors.thingsboard.thingsboard_variables",
 )
 

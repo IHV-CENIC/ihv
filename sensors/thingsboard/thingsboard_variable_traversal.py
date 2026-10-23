@@ -2,7 +2,7 @@
 
 This direct owner normalizes the generic recursive JSON walk, string collection, and data-key
 bucket handling used by dashboard-variable summaries. Dashboard-specific alias and reporting
-logic remains in :mod:`thingsboard_variable_summary`.
+logic stays private in :mod:`thingsboard_variables`.
 """
 
 from __future__ import annotations

@@ -2,6 +2,12 @@
 
 ## 2026-10-22
 
+- Own complete ThingsBoard variable inventories with private dashboard redaction and fleet
+  aggregation. Remove both partial summary modules and inline the single-use alias/data-key
+  aggregate helpers. Keep recursive traversal, Markdown rendering, authentication, and HTTP
+  readers separate. Preserve canonical fields, alias resolution, whitespace, source and error
+  order, redaction, copies, and output.
+
 - Own fleet-backfill source planning inside the existing open-connection plan. Inline the
   single-use source stage and remove its repeated eight-value argument bundle. Preserve target
   and source order, full-history windows, replay admission, typed packet policy, connection

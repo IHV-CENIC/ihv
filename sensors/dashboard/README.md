@@ -1619,18 +1619,16 @@ The live ThingsBoard dashboard definitions currently expose:
   `SE0X Soil Sensors`, `Weather Station`, `Milesight CO2 Sensors`, and `Soil Sensors`
 
 The full live-backed inventory is tracked in `sensors/thingsboard/VARIABLES`, refreshed by
-`sensors/thingsboard/thingsboard_variables.py`. Per-dashboard redaction belongs to
-`thingsboard_variable_summary.py`. The command passes those summaries to
-`thingsboard_variable_inventory.py` for fleet-wide alias and canonical data-key aggregation,
-then passes the collected payload to `thingsboard_variable_markdown.py` for review output.
-`thingsboard_variable_traversal.py` collects data keys, alias IDs, widget titles, and
-navigation targets in one configuration walk. It retains data-key bucket policy and shares
-sorted unique string handling with both aggregation owners through `common.text_values`. Raw
-alias IDs retain empty strings until the summary owner resolves their names. The InfluxDB and
-ThingsBoard variable probes share only their output arguments, expected-failure handling,
-canonical JSON, and Markdown destination behavior through `sensors.inventory_command`. Their
-direct collection and rendering owners remain separate from authenticated client and transport
-behavior.
+`sensors/thingsboard/thingsboard_variables.py`. That complete owner keeps dashboard redaction
+and fleet-wide alias/data-key aggregation private. The collected payload goes to
+`thingsboard_variable_markdown.py` for review output. `thingsboard_variable_traversal.py`
+collects data keys, alias IDs, widget titles, and navigation targets in one configuration walk.
+It retains data-key bucket policy and shares sorted unique string handling with the inventory
+owner through `common.text_values`. Raw alias IDs retain empty strings until private redaction
+resolves their names. The InfluxDB and ThingsBoard variable probes share only their output
+arguments, expected-failure handling, canonical JSON, and Markdown destination behavior through
+`sensors.inventory_command`. Their direct collection and rendering owners remain separate from
+authenticated client and transport behavior.
 
 ### Root Rule-Chain Health
 

@@ -7,6 +7,14 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## ThingsBoard variable inventories
+
+`sensors/thingsboard/thingsboard_variables.py` owns complete inventory collection with private
+dashboard redaction and fleet aggregation. Alias names are resolved before global values are
+normalized. Shared recursive configuration traversal, data-key bucket policy, Markdown output,
+authentication, and HTTP readers retain their direct owners. Tests use complete collection with
+isolated source adapters.
+
 ## Fleet-backfill execution
 
 `sensors/influxdb/fleet_backfill_execution.py` owns complete source planning, guarded writes,

@@ -219,3 +219,43 @@ __all__ = [
     "patch_function_globals",
     "probe_session",
 ]
+
+
+def collect_variable_inventory(
+    monkeypatch: pytest.MonkeyPatch, definitions: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Collect complete variable inventories through isolated authenticated dashboard reads.
+
+    Args:
+        monkeypatch: Fixture that restores the replaced source adapters after the test.
+        definitions: Full dashboard definitions returned in the supplied order.
+
+    Returns:
+        Complete public inventory with private redaction and aggregation applied.
+    """
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from sensors.thingsboard import thingsboard_variables
+
+    session = SimpleNamespace(
+        base_url="https://thingsboard.example.invalid",
+        auth_mode="token",
+        has_refresh_token=False,
+    )
+    monkeypatch.setattr(
+        thingsboard_variables, "_load_authenticated_session", lambda _: session
+    )
+    monkeypatch.setattr(
+        thingsboard_variables,
+        "_fetch_all_dashboards",
+        lambda current, *, page_size: [
+            {"id": str(index)} for index in range(len(definitions))
+        ],
+    )
+    monkeypatch.setattr(
+        thingsboard_variables,
+        "_fetch_dashboard",
+        lambda current, *, dashboard_id: definitions[int(dashboard_id)],
+    )
+    return thingsboard_variables.collect_inventory(Path("fixture.yaml"), 25)

@@ -21,6 +21,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete ThingsBoard variable inventories with private dashboard redaction and fleet
+      aggregation. Remove partial summary interfaces and inline single-use aggregate helpers.
+      Preserve canonical fields, raw alias resolution, whitespace, key buckets, source order,
+      redaction, output, copies, and failures. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete fleet-backfill source planning inside the existing connection lifetime.
       Remove the single-use source stage and its repeated argument bundle. Preserve
       target/source order, full-history windows, replay admission, packet policy,

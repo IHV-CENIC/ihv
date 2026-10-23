@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import pytest
+
+from tests.thingsboard_test_support import collect_variable_inventory
 from sensors.thingsboard import (
     thingsboard_variable_markdown,
-    thingsboard_variable_summary,
 )
 
 
@@ -70,7 +72,9 @@ def test_render_thingsboard_markdown_includes_aliases_and_target_titles() -> Non
     ) in rendered
 
 
-def test_thingsboard_summary_requires_canonical_title_and_alias_fields() -> None:
+def test_thingsboard_inventory_requires_canonical_title_and_alias_fields(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Ignore removed ThingsBoard dashboard field aliases when summarizing inventory."""
 
     alias_payload = {
@@ -83,24 +87,32 @@ def test_thingsboard_summary_requires_canonical_title_and_alias_fields() -> None
         }
     }
 
-    canonical_summary = thingsboard_variable_summary.summarize_dashboard(
-        {
-            "title": "Sensors Map",
-            "configuration": {
-                "entityAliases": alias_payload,
-                "widgets": [{"entityAliasId": "alias-1"}],
-            },
-        }
+    canonical_inventory = collect_variable_inventory(
+        monkeypatch,
+        [
+            {
+                "title": "Sensors Map",
+                "configuration": {
+                    "entityAliases": alias_payload,
+                    "widgets": [{"entityAliasId": "alias-1"}],
+                },
+            }
+        ],
     )
-    name_only_summary = thingsboard_variable_summary.summarize_dashboard(
-        {
-            "name": "Name Only Sensors Map",
-            "configuration": {
-                "entityAliases": alias_payload,
-                "widgets": [{"dsEntityAliasId": "alias-1"}],
-            },
-        }
+    name_only_inventory = collect_variable_inventory(
+        monkeypatch,
+        [
+            {
+                "name": "Name Only Sensors Map",
+                "configuration": {
+                    "entityAliases": alias_payload,
+                    "widgets": [{"dsEntityAliasId": "alias-1"}],
+                },
+            }
+        ],
     )
+    canonical_summary = canonical_inventory["dashboards"][0]
+    name_only_summary = name_only_inventory["dashboards"][0]
 
     assert canonical_summary["title"] == "Sensors Map"
     assert canonical_summary["referenced_aliases"] == ["Soil Alias"]

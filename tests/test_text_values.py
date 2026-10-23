@@ -12,8 +12,7 @@ from GIS.scripts import (
     ugcs_route_summary_values,
 )
 from sensors.thingsboard import (
-    thingsboard_variable_inventory,
-    thingsboard_variable_summary,
+    thingsboard_variables,
     thingsboard_variable_traversal,
 )
 from ingestion import (
@@ -338,8 +337,7 @@ def test_sorted_unique_consumers_use_the_repository_text_owner() -> None:
 
     for owner in (
         ugcs_route_summary_values,
-        thingsboard_variable_inventory,
-        thingsboard_variable_summary,
+        thingsboard_variables,
         thingsboard_variable_traversal,
     ):
         assert (

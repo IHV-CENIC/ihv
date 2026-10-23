@@ -197,7 +197,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_thingsboard_dashboard_readers.py`                   | reader/template/payload/shell owner boundaries                                    |
 | `test_thingsboard_dashboard_command.py`                   | shared mutation CLI, errors, and output dispatch                                  |
 | `test_thingsboard_dashboard_reconciliation.py`            | shared checked-in dashboard save lifecycle                                        |
-| `test_thingsboard_variable_inventory.py`                  | direct dashboard-variable aggregate owner                                         |
+| `test_thingsboard_variable_inventory.py`                  | complete redacted dashboard-variable inventories                                  |
 | `test_thingsboard_rule_chain_scripts.py`                  | typed script loading, test transport, and result contract                         |
 | `test_thingsboard_rule_chain_command.py`                  | complete command auth, CLI, test, and status dispatch                             |
 | `test_thingsboard_rule_chain_reconciliation.py`           | command-owned snapshot-protected mutation lifecycle                               |
