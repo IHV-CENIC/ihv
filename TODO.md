@@ -21,6 +21,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete unsorted intake reports and private payload construction. Remove redundant
+      post-match indexing while preserving path precedence, grouping, inference, summaries,
+      review queues, cache order, and output. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete I360 stitch manifest construction and serial execution. Keep selection,
       summaries, and validated Job records private while preserving admission before
       submission, stage order, command bytes, and failures. See the

@@ -1,34 +1,31 @@
-"""Tests for unsorted-intake report payload builders."""
+"""Protect intake summaries and payloads through complete report operations."""
 
 from __future__ import annotations
 
-from ingestion.s3_media_objects import S3MediaObject
-from ingestion.unsorted_intake_report_payload import (
-    build_unsorted_intake_report_payload,
-    merge_unsorted_intake_report_payload,
-    summarize_intake_sets,
-)
+from ingestion import unsorted_intake
+from ingestion.unsorted_intake import merge_unsorted_media_intake_reports
 
 
-def test_summarize_intake_sets_counts_status_and_asset_class() -> None:
-    """Summary counts should live with the report payload owner."""
+def test_complete_intake_summary_counts_status_and_asset_class() -> None:
+    """Complete reports retain sorting, class, flag, and source counts."""
 
-    summary = summarize_intake_sets(
+    report = merge_unsorted_media_intake_reports(
         [
-            _object("IHV_UPLOAD/_unsorted/M3M/A/file1.JPG", 10),
-            _object("IHV_UPLOAD/_unsorted/M3M/B/file2.JPG", 20),
-        ],
-        [
-            _set_record("M3M/A", object_count=1, total_size=10, status="ready"),
-            _set_record(
-                "M3M/B",
-                object_count=1,
-                total_size=20,
-                status="needs_review",
-                asset_class="ground_camera",
-            ),
-        ],
+            {
+                "sets": [
+                    _set_record("M3M/A", object_count=1, total_size=10, status="ready"),
+                    _set_record(
+                        "M3M/B",
+                        object_count=1,
+                        total_size=20,
+                        status="needs_review",
+                        asset_class="ground_camera",
+                    ),
+                ]
+            }
+        ]
     )
+    summary = {key: value for key, value in report["summary"].items() if key != "review_queue"}
 
     assert summary == {
         "object_count": 2,
@@ -40,18 +37,11 @@ def test_summarize_intake_sets_counts_status_and_asset_class() -> None:
     }
 
 
-def test_build_unsorted_intake_report_payload_adds_summary_and_review_queue() -> None:
-    """Full and per-set report builders should share the same payload shape."""
+def test_complete_intake_report_adds_summary_and_review_queue() -> None:
+    """Merged reports retain the common source, summary, review, and set schema."""
 
-    report = build_unsorted_intake_report_payload(
-        "ihv-cenic",
-        "IHV_UPLOAD/_unsorted",
-        "s3://ihv-cenic/IHV_UPLOAD/_unsorted/",
-        [
-            _object("IHV_UPLOAD/_unsorted/M3M/set/file1.JPG", 10),
-            _object("IHV_UPLOAD/_unsorted/M3M/set/file2.JPG", 20),
-        ],
-        [_set_record("M3M/set", object_count=2, total_size=30)],
+    report = merge_unsorted_media_intake_reports(
+        [{"sets": [_set_record("M3M/set", object_count=2, total_size=30)]}]
     )
 
     assert report["source"] == {
@@ -69,13 +59,10 @@ def test_build_unsorted_intake_report_payload_adds_summary_and_review_queue() ->
     assert [item["relative_set_path"] for item in report["sets"]] == ["M3M/set"]
 
 
-def test_merge_unsorted_intake_report_payload_dedupes_sets_by_relative_path() -> None:
+def test_complete_intake_merge_dedupes_sets_by_relative_path() -> None:
     """Merged reports should keep the last set payload for each relative path."""
 
-    report = merge_unsorted_intake_report_payload(
-        "ihv-cenic",
-        "IHV_UPLOAD/_unsorted",
-        "s3://ihv-cenic/IHV_UPLOAD/_unsorted/",
+    report = merge_unsorted_media_intake_reports(
         [
             {"sets": [_set_record("M3M/A", object_count=1, total_size=10)]},
             {"sets": [_set_record("M3M/B", object_count=2, total_size=20)]},
@@ -90,19 +77,6 @@ def test_merge_unsorted_intake_report_payload_dedupes_sets_by_relative_path() ->
     assert report["summary"]["set_count"] == 2
     assert report["summary"]["by_sorting_status"] == {"ready": 2}
     assert report["summary"]["review_queue"]["review_item_count"] == 0
-
-
-def _object(key: str, size: int) -> S3MediaObject:
-    """Build one S3 media object under the unsorted intake prefix."""
-
-    return S3MediaObject(
-        bucket="ihv-cenic",
-        key=key,
-        relative_path=key.removeprefix("IHV_UPLOAD/_unsorted/"),
-        size=size,
-        last_modified="2026-03-25T12:00:00+00:00",
-        etag="etag",
-    )
 
 
 def _set_record(
@@ -144,3 +118,13 @@ def _set_record(
             "status": status,
         },
     }
+
+
+def test_intake_report_owner_keeps_payload_stages_private() -> None:
+    """Keep complete operations public after retiring the separate payload module."""
+    from pathlib import Path
+
+    assert not hasattr(unsorted_intake, "build_unsorted_intake_report_payload")
+    assert not hasattr(unsorted_intake, "merge_unsorted_intake_report_payload")
+    assert not hasattr(unsorted_intake, "summarize_intake_sets")
+    assert not Path("ingestion/unsorted_intake_report_payload.py").exists()

@@ -36,7 +36,7 @@ MAP_COUNT_CONSUMERS = (
     "ingestion.stac_registrar",
     "ingestion.storage_locations",
     "ingestion.unsorted_intake_extracted_metadata",
-    "ingestion.unsorted_intake_report_payload",
+    "ingestion.unsorted_intake",
 )
 
 

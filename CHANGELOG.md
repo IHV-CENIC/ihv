@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete unsorted intake reports with private finalization, summaries, and review
+  projection. Remove the payload stage module, summary dispatcher, and redundant post-match
+  path index. Preserve last-source precedence before glasses matching, path normalization, set
+  order, grouping, quality flags, cache writes, and report output.
+
 - Own complete I360 stitch manifest construction and serial execution in one module. Keep
   selection, summaries, and validated Job records private. Remove the manifest and execution
   plan stage modules. Preserve complete admission before submission, dataset and stage order,

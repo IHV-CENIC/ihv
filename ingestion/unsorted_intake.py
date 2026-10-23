@@ -1,4 +1,9 @@
-"""Orchestrate unsorted S3 discovery, set assembly, caching, and report merging."""
+"""Own complete unsorted intake reports from discovery through final payloads.
+
+Full, per-set, and merged reports share private source grouping, spatial relation,
+quality, summary, and review projection. Inventory and extraction adapters retain
+their own transport and parsing behavior. Per-set caching retains its write order.
+"""
 
 from __future__ import annotations
 
@@ -17,7 +22,21 @@ from ingestion.extractor_execution_contracts import (
     RasterioReader as _RasterioReader,
 )
 from ingestion.metadata_file_contracts import SidecarLoader as _SidecarLoader
-from ingestion.s3_media_objects import S3ObjectLister as _S3ObjectLister
+from ingestion.s3_media_objects import (
+    S3ObjectLister as _S3ObjectLister,
+    S3MediaObject as _S3MediaObject,
+)
+from ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
+from ingestion.set_quality_flags import (
+    annotate_set_quality_flags as _annotate_set_quality_flags,
+)
+from common.summary_values import sorted_string_counts
+from ingestion.single_block_source_grouping import (
+    group_single_block_source_sets as _group_single_block_source_sets,
+)
+from ingestion.spatial_set_relations import (
+    annotate_spatial_set_relations as _annotate_spatial_set_relations,
+)
 from ingestion.spatial_kml import BlockPolygons as _BlockPolygons
 from ingestion.spatial_boundary_source import (
     load_spatial_boundary_snapshot as _load_spatial_boundary_snapshot,
@@ -33,10 +52,6 @@ from ingestion.unsorted_intake_options import (
 )
 from ingestion.media_set_record_options import (
     build_media_set_record_options as _build_media_set_record_options,
-)
-from ingestion.unsorted_intake_report_payload import (
-    build_unsorted_intake_report_payload as _build_unsorted_intake_report_payload,
-    merge_unsorted_intake_report_payload as _merge_unsorted_intake_report_payload,
 )
 from ingestion.unsorted_intake_sets import build_set_records as _build_set_records
 from ingestion.unsorted_set_report_cache import (
@@ -253,11 +268,20 @@ def merge_unsorted_media_intake_reports(
         str(s["relative_set_path"]): s for report in reports for s in report.get("sets", [])
     }
     matched = _match_glasses(list(sets.values()), config)
-    return _merge_unsorted_intake_report_payload(
+    # Matching preserves one record and its relative path for each indexed source.
+    # Normalize paths once, as the former payload index did, then omit empty paths.
+    ordered = [(str(item.get("relative_set_path") or ""), dict(item)) for item in matched]
+    finalized = _finalize_sets(
+        [item for path, item in sorted(ordered, key=lambda pair: pair[0]) if path]
+    )
+    review_queue = build_unsorted_review_queue(finalized)
+    return _assemble_intake_payload(
         bucket,
         unsorted_prefix,
         config.uri,
-        [{"sets": matched}],
+        finalized,
+        summary=_summarize_merged_intake_sets(finalized),
+        review_queue=review_queue,
     )
 
 
@@ -294,3 +318,103 @@ def _match_glasses(
         ),
         reference_files=reference_files,
     )
+
+
+def _build_unsorted_intake_report_payload(
+    bucket: str,
+    unsorted_prefix: str,
+    uri: str,
+    objects: list[_S3MediaObject],
+    sets: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Return the standard unsorted intake report payload.
+
+    Args:
+        bucket: S3 bucket that owns the unsorted media prefix.
+        unsorted_prefix: Normalized unsorted media prefix without leading or
+            trailing slashes.
+        uri: Source URI supplied by the caller.
+        objects: S3 objects included in the scan scope.
+        sets: Serialized set records built from the scan scope.
+
+    Returns:
+        Serialized report payload with source metadata, summary counts, review
+        queue records, and set records.
+    """
+
+    finalized_sets = _finalize_sets(sets)
+    review_queue = build_unsorted_review_queue(finalized_sets)
+    return _assemble_intake_payload(
+        bucket,
+        unsorted_prefix,
+        uri,
+        finalized_sets,
+        summary={
+            "object_count": len(objects),
+            "total_size": sum(item.size for item in objects),
+            **_intake_set_counts(finalized_sets),
+        },
+        review_queue=review_queue,
+    )
+
+
+def _assemble_intake_payload(
+    bucket: str,
+    unsorted_prefix: str,
+    uri: str,
+    sets: list[dict[str, Any]],
+    *,
+    summary: dict[str, Any],
+    review_queue: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Add review counts and the common payload shape to finalized intake sets."""
+
+    summary["review_queue"] = review_queue_summary(review_queue)
+    return {
+        "schema_version": 1,
+        "source": {
+            "bucket": bucket,
+            "prefix": unsorted_prefix,
+            "uri": uri,
+        },
+        "summary": summary,
+        "review_queue": review_queue,
+        "sets": sets,
+    }
+
+
+def _finalize_sets(sets: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Apply cross-partial source grouping and spatial relation analysis."""
+
+    grouped = _group_single_block_source_sets(sets)
+    related = _annotate_spatial_set_relations(grouped)
+    return _annotate_set_quality_flags(related)
+
+
+def _summarize_merged_intake_sets(sets: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Build top-level counts from merged per-set report records."""
+
+    return {
+        "object_count": sum(int(item.get("object_count") or 0) for item in sets),
+        "total_size": sum(int(item.get("total_size") or 0) for item in sets),
+        **_intake_set_counts(sets),
+    }
+
+
+def _intake_set_counts(sets: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Count sets, statuses, asset classes, and explicit flags for both report forms."""
+
+    return {
+        "set_count": len(sets),
+        "by_sorting_status": sorted_string_counts(
+            str((item.get("sorting_candidate") or {}).get("status") or "unknown")
+            for item in sets
+        ),
+        "by_asset_class": sorted_string_counts(
+            str((item.get("classification") or {}).get("asset_class") or "unknown")
+            for item in sets
+        ),
+        "by_set_flag": sorted_string_counts(
+            str(flag) for item in sets for flag in item.get("set_flags") or []
+        ),
+    }

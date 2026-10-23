@@ -36,6 +36,13 @@ builders retain concrete Job rendering. Execution validates every dataset before
 submission, then creates and waits for source download, Media SDK stitching, and publication in
 order.
 
+## Unsorted intake reports
+
+`ingestion/unsorted_intake.py` owns full, per-set, and merged reports through private payload
+construction. Source grouping, spatial relations, quality flags, summaries, and review queues
+share that owner. Merge selects the last record for each path before glasses matching, which
+preserves paths. Final projection normalizes and sorts those paths once.
+
 ## Media set inspection
 
 Sorted and unsorted metadata reports configure shared set inspection through
