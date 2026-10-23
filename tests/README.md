@@ -455,7 +455,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_script_environment.py`                              | raw, normalized, and exact environment parsing ownership                          |
 | `test_check_k8s_resource_ratio.py`                        | manifest policy owner and package command boundary                                |
 | `test_python_maintainability.py`                          | duplicate, wrapper, and module fan-in audit                                       |
-| `test_audit_cluster.py`                                   | direct audit time and resource summary owners                                     |
+| `test_audit_cluster.py`                                   | complete cluster-audit tables, timestamps, and command failures                   |
 | `test_emoji_scan.py`                                      | emoji scan policy and filesystem matching owner                                   |
 | `test_check_emojis.py`                                    | emoji package-command reporting boundary                                          |
 | `test_subprocess_helpers.py`                              | shared subprocess helper behavior                                                 |

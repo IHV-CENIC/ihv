@@ -2,6 +2,11 @@
 
 ## 2026-10-22
 
+- Own complete cluster-audit reports with private timestamp, status, row, and table policy.
+  Remove both partial stage modules and inline the age clamp. Preserve resource order,
+  timestamp normalization, inclusive stale thresholds, table bytes, commands, and failures.
+  Test complete command behavior with isolated Kubernetes responses.
+
 - Own complete capture-gallery publication with private report and deferred-inventory
   projection. Inline manifest reconciliation under its existing database lock and remove
   partial record interfaces. Preserve GPS/date scope, image hashes, replacement admission,

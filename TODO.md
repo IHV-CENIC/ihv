@@ -21,6 +21,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Own complete cluster-audit reports with private time, status, row, and table policy.
+      Remove partial stage interfaces. Preserve resource order, UTC normalization, future-age
+      clamping, stale thresholds, table bytes, command vectors, and failures. See the
+      [local record](tmp/tasks/dev/ownership-simplify-2026-10-22/README.md).
+
 - [x] Own complete capture-gallery publication with private report projection and manifest
       reconciliation. Preserve GPS provenance, date scope, deferred inventory, image hashes,
       replacement admission, watermarks, lock/write order, retries, and failures. See the

@@ -190,11 +190,10 @@ Three modules own the Prometheus path:
 Use
 `PYTHONPATH=mcp/src python3 -m k8s.dev.audit_cluster --namespace ihv-cenic --threshold-days 3`
 to list pods, jobs, deployments, cronjobs, and statefulsets. Each row shows computed UTC age
-plus an `OLD` marker for resources older than the configured threshold. The
-`k8s.dev.audit_cluster_time` module directly owns RFC 3339 parsing, future-time clamping, UTC
-display, and human-readable ages. The `k8s.dev.audit_cluster_summary` module directly owns
-resource status projection, stale-row construction, and table rendering without forwarding the
-time APIs.
+plus an `OLD` marker for resources at or above the configured threshold. The complete
+`k8s.dev.audit_cluster` command owns private timestamp normalization, future-time clamping,
+status projection, stale-row construction, and table rendering. Kubectl runs through the shared
+subprocess adapter. Source order, errors, and table output stay unchanged.
 
 Use `make k8s-resource-ratio-advisory` to report CPU and memory limit/request ratios above the
 cluster policy threshold across maintained deployment manifests. Use `make k8s-resource-ratio`

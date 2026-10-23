@@ -7,6 +7,13 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Cluster-audit reports
+
+`k8s/dev/audit_cluster.py` owns complete command admission, resource queries, private time and
+status projection, and report tables. Its frozen row record retains display values and stale
+classification. The command uses shared timestamp parsing and subprocess adapters. Tests cross
+the complete command with isolated kubectl responses.
+
 ## Capture gallery publication
 
 `ingestion/capture_gallery.py` owns report admission, private GPS/date projection, deferred
