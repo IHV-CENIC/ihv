@@ -209,3 +209,55 @@ def test_empty_interval_does_not_predict_no_future_records(tmp_path, monkeypatch
     assert events[1].estimated_observations is None
     assert "not yet estimated" in events[1].message()
     assert events[-1].estimated_observations == 0
+
+
+def test_partial_frame_failure_keeps_exact_completed_row_count(tmp_path, monkeypatch):
+    """Report completed rows after a later JSON value fails and remove all staged files."""
+    events = []
+    frame = pd.DataFrame([{"value": 1}, {"value": float("inf")}, {"value": 3}]).reindex(
+        columns=export_records.COLUMNS
+    )
+    monkeypatch.setattr(export, "iter_sensor_export", lambda *args, **kwargs: iter([frame]))
+    with pytest.raises(ValueError, match="Out of range float"):
+        export.export_sensor_selection(
+            export.ExportFilters("2026-01-01T00:00Z", "2026-01-02T00:00Z"),
+            tmp_path / "partial",
+            ("csv", "json", "xlsx"),
+            status=events.append,
+        )
+    assert events[-1].phase == "failed"
+    assert events[-1].observations == 1
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("failure", ["finalizing", "publication"])
+def test_finalization_failure_never_publishes_files(tmp_path, monkeypatch, failure):
+    """Retain exact totals and clean unpublished output after callback or rename failure."""
+    from pathlib import Path
+
+    events = []
+    frame = pd.DataFrame([{"value": 1}, {"value": "=2+2"}]).reindex(
+        columns=export_records.COLUMNS
+    )
+    monkeypatch.setattr(export, "iter_sensor_export", lambda *args, **kwargs: iter([frame]))
+
+    def status(state):
+        events.append(state)
+        if state.phase == "finalizing" and failure == "finalizing":
+            raise OSError("finalizing failed")
+
+    def fail_publication(*args):
+        raise OSError("publication failed")
+
+    if failure == "publication":
+        monkeypatch.setattr(Path, "replace", fail_publication)
+    with pytest.raises(OSError, match=f"{failure} failed"):
+        export.export_sensor_selection(
+            export.ExportFilters("2026-01-01T00:00Z", "2026-01-02T00:00Z"),
+            tmp_path / "unpublished",
+            ("csv", "json", "xlsx"),
+            status=status,
+        )
+    assert events[-1].phase == "failed"
+    assert events[-1].observations == 2
+    assert not list(tmp_path.iterdir())

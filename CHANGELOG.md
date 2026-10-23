@@ -2,6 +2,10 @@
 
 ## 2026-10-23
 
+- Bind streaming sensor formats and bounded workbook state in the existing file adapter.
+  Remove nested writer lifecycle from the query publisher. Preserve row conversion, file
+  bytes, workbook limits, partial-row counts, callbacks, cleanup, and atomic publication.
+
 - Bind complete spatial assignment policy to shared evidence in one private decision record.
   Remove partial point and footprint modules. Preserve geometry, source scoping, confidence,
   identities, reasons, review fallthrough, and stable report payloads.

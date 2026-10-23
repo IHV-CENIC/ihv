@@ -7,6 +7,13 @@ development tools. `k8s/` owns shared Kubernetes tools and build contracts. `tmp
 retains task records and cited evidence. See [the repository guide](README.md) for project
 entry points. The Map application has [its own architecture guide](map/ARCHITECTURE.md).
 
+## Streaming sensor export files
+
+`sensors/influxdb/sensor_export_files.py` owns staged CSV, JSON, and bounded Excel streams.
+A private writer binds format handles, workbook rollover, and the completed-row count.
+The publisher in `sensor_export.py` retains query retries, reservation, temporary staging,
+progress, and atomic directory publication. Frame exports keep their existing exclusive writes.
+
 ## Review-action artifacts
 
 `ingestion/review_actions.py` owns complete review-action artifacts. Private normalized

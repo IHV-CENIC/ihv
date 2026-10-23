@@ -21,6 +21,9 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
+- [x] Bind staged streaming sensor files to the existing file adapter. Remove nested workbook lifecycle from the query publisher. Preserve row conversion, format bytes, workbook limits, progress, cleanup, failure order, and atomic publication. See the
+      [local record](tmp/tasks/dev/simplify-docs-followon-2026-10-22/README.md).
+
 - [x] Own complete spatial assignment policy with one private evidence-bound decision record. Remove partial point and footprint interfaces. Preserve geometry calls, confidence, source scoping, review reasons, payload order, and input evidence. See the
       [local record](tmp/tasks/dev/simplify-docs-followon-2026-10-22/README.md).
 

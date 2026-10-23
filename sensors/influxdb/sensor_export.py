@@ -1,14 +1,14 @@
 """Select public sensor observations and publish complete exports after all batches succeed.
 
 ``sensor_export_records`` owns native decoding and columns. ``sensor_export_files``
-owns frame writers and Excel text safety. This owner keeps public reads, timeout
-subdivision, output reservation, staging, progress, and atomic directory publication.
+owns staged frame writes, bounded workbooks, and Excel text safety. This owner keeps
+public reads, timeout subdivision, reservation, staging, progress, and atomic publication.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from contextlib import ExitStack, suppress
+from contextlib import suppress
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 import json
@@ -18,7 +18,6 @@ from pathlib import Path
 
 import pandas as pd
 from influxdb_client import Dialect, InfluxDBClient
-from openpyxl import Workbook
 
 from sensors.influxdb.sensor_notebook import (
     DEFAULT_BUCKET,
@@ -271,8 +270,6 @@ def export_sensor_selection(
     status: Callable[[SensorExportProgress], None] | None = None,
 ) -> SensorExportResult:
     """Write a complete selection with bounded memory and publish only after success."""
-    import csv
-
     if (
         not formats
         or isinstance(formats, str)
@@ -324,106 +321,29 @@ def export_sensor_selection(
             prefix=".sensor-export-", dir=output_dir.parent
         ) as tmp:
             stage = Path(tmp)
-            workbook = None
-            sheet = None
-            excel_rows = 0
-            excel_paths: list[Path] = []
-
-            def finish_excel() -> None:
-                """Save and close the active workbook before recording its staged path."""
-                nonlocal workbook
-                if workbook is not None:
-                    path = stage / f"sensor-data-part-{len(excel_paths) + 1:03d}.xlsx"
-                    workbook.save(path)
-                    workbook.close()
-                    excel_paths.append(path)
-                    workbook = None
-
-            def start_excel() -> None:
-                """Start a write-only workbook with the canonical header and zero rows."""
-                nonlocal workbook, sheet, excel_rows
-                workbook = Workbook(write_only=True)
-                sheet = workbook.create_sheet("sensor_data")
-                sheet.append(list(export_records.COLUMNS))
-                excel_rows = 0
-
-            with ExitStack() as stack:
-                csv_stream = (
-                    stack.enter_context(
-                        (stage / "sensor-data.csv").open("w", newline="", encoding="utf-8")
-                    )
-                    if "csv" in formats
-                    else None
+            with export_files.stream_sensor_export_files(stage, formats) as writer:
+                frames = (
+                    iter_sensor_export(filters, on_interval_complete=interval_complete)
+                    if status
+                    else iter_sensor_export(filters)
                 )
-                csv_writer = csv.writer(csv_stream) if csv_stream else None
-                if csv_writer:
-                    csv_writer.writerow(export_records.COLUMNS)
-                json_stream = (
-                    stack.enter_context(
-                        (stage / "sensor-data.json").open("w", encoding="utf-8")
-                    )
-                    if "json" in formats
-                    else None
-                )
-                if json_stream:
-                    json_stream.write("[")
-                if "xlsx" in formats:
-                    start_excel()
-                try:
-                    frames = (
-                        iter_sensor_export(filters, on_interval_complete=interval_complete)
-                        if status
-                        else iter_sensor_export(filters)
-                    )
-                    for batch, frame in enumerate(frames, 1):
-                        if len(preview) < 20 and not frame.empty:
-                            sample = frame.head(20 - len(preview))
-                            preview = (
-                                sample.copy()
-                                if preview.empty
-                                else pd.concat([preview, sample], ignore_index=True)
-                            )
-                        for values in frame[export_records.COLUMNS].itertuples(
-                            index=False, name=None
-                        ):
-                            row = [
-                                value.isoformat()
-                                if isinstance(value, datetime)
-                                else None
-                                if pd.isna(value)
-                                else value
-                                for value in values
-                            ]
-                            if csv_writer:
-                                csv_writer.writerow(row)
-                            if json_stream:
-                                if count:
-                                    json_stream.write(",\n")
-                                json.dump(
-                                    dict(zip(export_records.COLUMNS, row, strict=True)),
-                                    json_stream,
-                                    ensure_ascii=False,
-                                    allow_nan=False,
-                                )
-                            if "xlsx" in formats:
-                                if excel_rows == export_files.EXCEL_MAX_OBSERVATIONS:
-                                    finish_excel()
-                                    start_excel()
-                                assert sheet is not None
-                                export_files.append_excel_row(sheet, row)
-                                excel_rows += 1
-                            count += 1
-                        if progress:
-                            progress(batch, count)
-                    completed_batches = total_batches
-                    covered_seconds = total_seconds
-                    report("finalizing")
-                    if json_stream:
-                        json_stream.write("]\n")
-                finally:
-                    finish_excel()
-            if len(excel_paths) == 1:
-                excel_paths[0].rename(stage / "sensor-data.xlsx")
+                for batch, frame in enumerate(frames, 1):
+                    if len(preview) < 20 and not frame.empty:
+                        sample = frame.head(20 - len(preview))
+                        preview = (
+                            sample.copy()
+                            if preview.empty
+                            else pd.concat([preview, sample], ignore_index=True)
+                        )
+                    try:
+                        writer.write_frame(frame)
+                    finally:
+                        count = writer.observations
+                    if progress:
+                        progress(batch, count)
+                completed_batches = total_batches
+                covered_seconds = total_seconds
+                report("finalizing")
             # The reserved directory stays empty until all formats and batches succeed.
             stage.replace(output_dir)
     except BaseException:
