@@ -79,7 +79,10 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   and stops queued reads after failure. Its strengthened
   [admission control](tmp/tasks/dev/todo-closeout-2026-10-25/h4-atomic-control/decisions.md)
   rejects the original code without a timing window. All twenty controls and both reviews pass.
-  Native source transport and pixel decoding remain unqualified.
+  Native source transport and pixel decoding remain unqualified in that guard-only slice. A
+  [local ownership control](tmp/tasks/dev/todo-closeout-2026-10-25/recovery-ownership-boundary/README.md)
+  confirms that `submit=False` still rewrites approval and report files. Use plain file reads
+  for inspection. Keep live ownership unproven.
 
 ### Cleanup and Recovery
 

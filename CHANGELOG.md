@@ -2,6 +2,11 @@
 
 ## 2026-10-25
 
+- Verify the direct-ODM inspection boundary with two private terminal-state controls. A plain
+  read preserves bytes, while `submit=False` still persists approval and report files. Keep
+  recovery inspection separate from scheduler ticks and retain the live ownership hold. No
+  production manifest, worker or claim changes.
+
 - Run the approved H4 strip Job and verify every prepared base pixel, internal mask and
   reviewed anomaly. Stop on six Rasterio configuration warnings before any COG attempt. Retain
   complete logs, source-read receipts and memory categories. Confirm exact Job and Pod cleanup.
