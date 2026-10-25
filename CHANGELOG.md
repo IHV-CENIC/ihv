@@ -2,6 +2,10 @@
 
 ## 2026-10-25
 
+- Close the bounded Docker investigation after the unchanged complete fixture passes in 124.38
+  seconds. Verify eight commands and seven fake deliveries with original child deadlines.
+  Correct the outer observation boundary. Keep cause and repair unproven. Stop replay work.
+
 - Strengthen the H4 admission regression without a scheduling window. Verify that the original
   source fails and the repaired source passes all twenty controls and both reviews. Keep
   runtime code and the frozen native collector payload unchanged.

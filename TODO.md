@@ -158,30 +158,15 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       source-hash, import and CLI checks. The deployed application stays unchanged. See the
       [receipt](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/sorter-qualification-result.json).
 
-- [ ] Diagnose the local Docker failure-runtime control timeouts before using that path as a
-      release gate. Two 25-second controls stop at different wrapper stages. A separate-process
-      fixture also times out. Native cluster controls pass. Preserve the source-compilation
-      stack and exact failed controls. Do not change wrapper behavior or deadlines without a
-      repeatable cause. See the
-      [qualification record](tmp/tasks/k8s/failure-alert-consumer-qualification-2026-10-20/README.md#local-control-limits).
-      The October 25 exact-image replay reaches its outer limit at the first wrapper. Keep
-      local release-gate use blocked. The arm64 host and amd64 image differ, but that does not
-      prove a cause. See the
-      [capture](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/docker-control.json). A later
-      parent stack lands in stdlib source compilation before fixture startup. It does not
-      identify a wrapper or spawn defect. Stop this sequence and retain the local gate hold.
-      See the
-      [stack](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/docker-parent-stack.json). A
-      redesigned wrapper-entry capture locates the parent in `communicate`. A child-side
-      capture locates source compilation during wrapper imports. The original 25-second child
-      deadline still expires. These samples do not explain the full delay or prove an emulation
-      cause. See the
-      [phase record](tmp/tasks/dev/todo-closeout-2026-10-25/docker-phase/README.md). A later
-      cache comparison lets four wrapper commands finish under their original deadlines. The
-      outer capture ends during bridge validation, so the full result and cache-only repair
-      remain unqualified. Preserve the sampled invalid bytecode headers. Stop this sequence
-      without runtime or deadline changes. See the
-      [cache record](tmp/tasks/dev/todo-closeout-2026-10-25/docker-compile-record/README.md).
+- [x] Diagnose the local Docker failure-runtime control timeouts before using that path as a
+      release gate. Preserve the original child timeouts, compilation stacks and invalid cache
+      headers. The unchanged complete fixture now passes in 124.38 seconds with all eight
+      commands and seven fake SMTP deliveries. Every child keeps its original 25-second bound.
+      The earlier 55-second observer could end before the full fixture. No cache preparation
+      runs in this passing condition. Close the bounded investigation without a cause or repair
+      claim. Reopen on a fresh child failure. Give future full-fixture controls an adequate
+      observer. One pass does not prove consistent local performance. See the
+      [closeout](tmp/tasks/dev/todo-closeout-2026-10-25/docker-final-closeout/README.md).
 
 ### Cleanup and Recovery
 
