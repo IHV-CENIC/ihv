@@ -2,6 +2,12 @@
 
 ## 2026-10-25
 
+- Capture the dated recovery-volume inventory through tenant access. Identify the WebDAV
+  service as the only running writable mounter of the named claim. Retain terminal workloads
+  separately and preserve read-only backups. Pass seven projection controls and complete
+  offline recomputation. Keep exclusive writer ownership open. No workload or recovery state
+  changes.
+
 - Pass the dated live recovery identity check and fourteen negative controls. Match all sixteen
   required audit links. Preserve four related mission products as unselected references and
   qualify Cd's catalog distinction. Keep physical raster proof, H4 completion, worker ownership

@@ -94,6 +94,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   bands and raster quality remain unqualified. Fourteen negative controls and both reviews
   pass. The three read-only observations span six minutes, not one atomic snapshot. Keep the
   just-before-activation recheck, H4 and worker-ownership holds. Preserve every original input.
+  The dated
+  [volume inventory](tmp/tasks/dev/todo-closeout-2026-10-25/recovery-mounter-inventory/README.md)
+  finds one running writable mounter, the WebDAV service. All 616 matching Jobs report success
+  with zero active Pods. The daemon and webserver remain ready. Seven projection controls and
+  complete offline recomputation pass. Keep run and schedule state, source claims, destination
+  writers and exclusive ownership unqualified. No live workload or recovery state changes.
 
 ### Cleanup and Recovery
 
