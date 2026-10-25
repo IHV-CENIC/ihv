@@ -2,6 +2,12 @@
 
 ## 2026-10-25
 
+- Prepare the bounded H4 strip Job with unchanged qualified collectors and the maintained mask
+  rule. Pass nineteen trial controls, seven observer controls and server dry-run. Check full
+  base bytes, internal masks, exact pyramid sizes and overview ranges. Keep native launch and
+  recovery approval separate. Numerical overview averages and full-grid behavior remain
+  unqualified.
+
 - Verify the pinned H4 source layout through verified S3 HTTPS and the range-budget guard. Read
   only 32 KiB for metadata. Record four float32 bands, 512 by 512 blocks, DEFLATE, PIXEL
   interleave and predictor 2. Keep the host result separate from native pixel decoding.
