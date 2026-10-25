@@ -2,6 +2,11 @@
 
 ## 2026-10-25
 
+- Prepare bounded native H4 collector controls from the exact historical processing image. Pass
+  seventeen offline controls, server dry-run and both reviews. Reject false qualification from
+  high startup RSS or a collector fault during an expected failed child. Keep native launch
+  approval and H4 recovery qualification open.
+
 - Pass the unchanged full gate with 5,753 main tests, 151 Dagster tests and eight skips. Close
   the bounded watcher investigation without a repair claim. Retain the Docker gate hold after a
   stack capture reaches stdlib compilation before fixture startup.

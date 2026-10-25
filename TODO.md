@@ -137,8 +137,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   now passes historical identity and seven negative controls. Activation remains false. The
   [H4 trial proposal](tmp/tasks/dev/todo-closeout-2026-10-25/h4-trial-proposal.md) separates
   process memory from file cache before another full conversion. The original preflight hash,
-  processing image digest and COG options now match the retained archive. The collector and
-  executable trial still need qualification. No trial runs.
+  processing image digest and COG options now match the retained archive. Seventeen offline
+  collector controls, server dry-run and both reviews pass. The
+  [synthetic native Job](tmp/tasks/dev/todo-closeout-2026-10-25/h4-collector/README.md) awaits
+  approval. Require native descendant cleanup evidence before the full-width trial. The
+  executable strip trial still needs preparation and qualification. No trial runs.
 
 - [x] Qualify the maintained sorter template with a matching application image. The installed
       `e4ce7ced` image exposes `scripts.ihv_sorter`, while the maintained template calls
