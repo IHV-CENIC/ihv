@@ -144,8 +144,10 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   executable strip trial still needs preparation and qualification. No trial runs. A separate
   [source-read guard](tmp/tasks/dev/todo-closeout-2026-10-25/h4-source-budget/README.md) passes
   twenty local controls and both reviews. It pins object identity, charges ranges before reads
-  and stops queued reads after failure. Add a deterministic arrival barrier to its concurrency
-  control before native integration. S3 transport, TLS and GDAL remain unqualified.
+  and stops queued reads after failure. Its strengthened
+  [admission control](tmp/tasks/dev/todo-closeout-2026-10-25/h4-atomic-control/decisions.md)
+  rejects the original code without a timing window. All twenty controls and both reviews pass.
+  S3 transport, TLS and GDAL remain unqualified.
 
 - [x] Qualify the maintained sorter template with a matching application image. The installed
       `e4ce7ced` image exposes `scripts.ihv_sorter`, while the maintained template calls
