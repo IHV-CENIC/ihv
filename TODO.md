@@ -47,12 +47,18 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       the
       [access evidence](tmp/tasks/dev/studio-timeout-activation-2026-10-24/evidence/postgres-access-diagnosis.json).
 
-- [ ] Qualify repair of Studio's malformed `com.ihv.s3-mount.plist`. The file at
+- [x] Qualify repair of Studio's malformed `com.ihv.s3-mount.plist`. The file at
       `/Users/ihv/Library/LaunchAgents/com.ihv.s3-mount.plist` fails XML parsing at line 15,
       column 31. Preserve its hash and capture the loaded launchd definition and current mount
       before preparing a repair from the maintained template. Do not change the live file or
       mount without authorization. See the
       [parse receipt](tmp/tasks/dev/compatibility-retirement-2026-10-23/continuation-02/evidence/studio-consumers.json).
+
+- [ ] Install the qualified Studio S3 mount plist after separate authorization. Use the
+      configuration-identical
+      [candidate](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/com.ihv.s3-mount.candidate.plist).
+      Recheck the original file hash, loaded job and mount before installation. Preserve
+      wrapper bytes and the existing KeepAlive boolean. Qualify any job load separately.
 
 - [ ] Diagnose the retained Map alert-history count timeout. The initial aggregate hit its
       20-second server limit twice. All captured failing replay samples show

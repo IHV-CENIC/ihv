@@ -1,6 +1,9 @@
 """Regression coverage for macOS installer ownership boundaries."""
 
 from pathlib import Path
+import plistlib
+
+import pytest
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -67,7 +70,8 @@ def test_macos_mode_installer_facades_stay_absent() -> None:
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert "storage/macos/install.sh" in source
-        assert "--only-" in source
+        if not relative_path.endswith(".plist.tpl"):
+            assert "--only-" in source
         for filename in RETIRED_MODE_INSTALLERS:
             assert filename not in source
 
@@ -112,3 +116,16 @@ def test_cephfs_mount_wrapper_preserves_password_obscuring_failures() -> None:
     assert 'RCLONE_WEBDAV_PASS="$(rclone obscure "${WEBDAV_PASS}")"' in wrapper
     assert "export RCLONE_WEBDAV_PASS" in wrapper
     assert 'export RCLONE_WEBDAV_PASS="$(rclone obscure' not in wrapper
+
+
+@pytest.mark.parametrize(
+    "template",
+    sorted((REPO_ROOT / "storage/macos").glob("*.plist.tpl")),
+    ids=lambda path: path.name,
+)
+def test_macos_plist_templates_are_well_formed_xml(template: Path) -> None:
+    """Keep installer comments valid for strict XML plist readers."""
+
+    definition = plistlib.loads(template.read_bytes())
+    assert definition["Label"] == template.name.removesuffix(".plist.tpl")
+    assert definition["ProgramArguments"]

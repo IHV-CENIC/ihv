@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-10-25
+
+- Repair invalid XML comments in both S3 mount templates. Add strict parser coverage for all
+  macOS plist templates. Qualify a configuration-identical Studio candidate without installing
+  it or changing services and mounts.
+
 ## 2026-10-24
 
 - Activate the qualified timeout image on Studio after authorization. Verify real storage in

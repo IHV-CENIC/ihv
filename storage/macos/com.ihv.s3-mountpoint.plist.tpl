@@ -6,7 +6,7 @@
   Keeps the /Volumes/ihv-s3 mountpoint present for the user-level S3 LaunchAgent.
 
   Installed by:
-    storage/macos/install.sh --only-s3-mount --install-rclone
+    storage/macos/install.sh (see storage/README.md for S3 mount options)
 -->
 <plist version="1.0">
 <dict>
