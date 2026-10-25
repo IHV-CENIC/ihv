@@ -2,6 +2,11 @@
 
 ## 2026-10-25
 
+- Compare a bounded live approval projection with the original 45-candidate approval. Match the
+  complete body hash, all IDs, 44 completed states and one failed H4 state. Pass seven
+  projection controls and match nine deployed source files. Retain metadata only. Keep writer
+  ownership and H4 correctness open. No approval or recovery-state changes.
+
 - Match seven deployed source files and inspect the configured direct-ODM approval guard in a
   fresh container process. Observe file presence through the existing bounded HEAD probe. Pass
   thirteen existing probe tests. Keep approval validity, loaded scheduler state and exclusive

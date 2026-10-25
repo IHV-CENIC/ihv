@@ -109,7 +109,13 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   now matches seven maintained source files. A fresh container process finds the configured
   approval file present through the existing authenticated HEAD probe. All thirteen existing
   probe tests pass. No approval body is read. Keep validity, loaded scheduler state and
-  exclusive ownership unqualified. Preserve the present file and all recovery state.
+  exclusive ownership unqualified. Preserve the present file and all recovery state. The
+  bounded
+  [live approval projection](tmp/tasks/dev/todo-closeout-2026-10-25/recovery-live-approval-state/README.md)
+  now matches the original approval's complete body hash and all 45 candidate IDs. Its 44
+  completed states and failed H4 state remain unchanged. Nine deployed source files match.
+  Seven projection controls pass. The full live body is not retained. An unchanged hash does
+  not prove absence of writers. Keep all ownership and H4 holds.
 
 ### Cleanup and Recovery
 
