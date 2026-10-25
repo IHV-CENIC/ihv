@@ -60,38 +60,52 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       Recheck the original file hash, loaded job and mount before installation. Preserve
       wrapper bytes and the existing KeepAlive boolean. Qualify any job load separately.
 
-- [ ] Diagnose the retained Map alert-history count timeout. The initial aggregate hit its
+- [x] Diagnose the retained Map alert-history count timeout. The initial aggregate hit its
       20-second server limit twice. All captured failing replay samples show
       `IO / DataFileRead`. The continuation's payload-free count takes 9.18 seconds with the
       same wait. Later heap and unchanged aggregate reads pass in 93 and 73 milliseconds.
       Capture a fresh failing read before changing SQL, indexes, or deadlines. Keep the
       original failure and limit. No I/O repair is proven or live change authorized. See the
       [continuation](tmp/tasks/dev/compatibility-retirement-2026-10-23/continuation-01/README.md).
+      The unchanged October 25 replay passes in 80 milliseconds. Close active investigation
+      without a repair claim. Reopen on a fresh failure. See the
+      [checkpoint](tmp/tasks/dev/todo-closeout-2026-10-25/README.md).
 
-- [ ] Triage the three retained failed `map-dagster-run-pod-health` Jobs from October 22 at
+- [x] Triage the three retained failed `map-dagster-run-pod-health` Jobs from October 22 at
       15:30, 15:40, and 15:50 UTC. Each reports `BackoffLimitExceeded`. Capture Pod logs and
       compare later runs before choosing a repair or cleanup. Preserve workloads and alert
       state. No live change is authorized. See the
       [Job identities](tmp/tasks/dev/compatibility-retirement-2026-10-23/evidence/health-jobs-retained.json).
+      Archived logs identify one upstream Pod in ImagePullBackOff. That Pod is now absent.
+      Later health runs succeed. No monitor repair or cleanup is needed. Keep the image-pull
+      cause unproven. See the
+      [triage](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/job-triage-conclusion.md).
 
 - [ ] Diagnose the intermittent job-watcher fixture deadline failure. The complete-outcome case
       in `test_wait_job_failure_logging.py` exceeded its three-second deadline in a full gate.
       The script and fixture have no changes. Capture the blocked step before changing the
       deadline or watcher cleanup rules. See the
       [diagnostic record](tmp/tasks/dev/abstract-refactors-2026-10-21/slice-09/evidence/wait-job-timeout.md).
+      The October 25 observer-error case times out twice. The bounded collector does not locate
+      the blocked step. Keep this task open. See the
+      [capture](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/watcher-observed.json).
 
-- [ ] Diagnose the intermittent Mypy deadline failure in the negative typing fixture. The
+- [x] Diagnose the intermittent Mypy deadline failure in the negative typing fixture. The
       unchanged InfluxDB API case exceeded its 120-second deadline during the report slice.
       Host load was high when captured. Locate the blocked step before changing the fixture
       deadline. See the
       [diagnostic record](tmp/tasks/dev/abstract-refactors-2026-10-21/slice-04/evidence/typing-timeout.md).
+      The October 25 focused checks pass unchanged. Close the bounded investigation without a
+      cause or repair claim. Preserve the deadline and reopen on a fresh failure.
 
-- [ ] Diagnose the intermittent startup timeout in the PostgreSQL writer-guard fixture.
+- [x] Diagnose the intermittent startup timeout in the PostgreSQL writer-guard fixture.
       `test_unfenced_start_preserves_upstream_arguments_and_status` timed out in the full gate
       and on startup replay 100. The unchanged focused suite and 500 traced starts pass.
       Capture the blocked step before changing the guard or its three-second test deadline. See
       the
       [diagnostic record](tmp/tasks/dev/abstract-refactors-2026-10-21/slice-01/evidence/writer-timeout.md).
+      The October 25 focused checks pass unchanged. Close the bounded investigation without a
+      cause or repair claim. Preserve the deadline and reopen on a fresh failure.
 
 - [/] Qualify paired runtime and delivery-archive updates for the fourteen CronJob consumers
   with missing archive settings. Compare the Prometheus bridge runtime separately. Audit the
@@ -101,22 +115,30 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   init as a sender-runtime update. Qualify pinned diagnostic images before reuse. See the
   [consumer audit](tmp/tasks/k8s/failure-alert-consumer-audit-2026-10-18/README.md).
 
-- [ ] Qualify direct-ODM recovery activation after the historical catalog reconciliation.
-      Preserve the original 45-candidate approval and 142-file snapshot. Resolve the
-      [H4 validity and completion hold](tmp/tasks/map/DEC16_H4_COG_RECONCILIATION.md) through
-      the existing [Map recovery task](map/TODO.md). Qualify a separate recovery manifest
-      against explicit product identities, audit-backed aliases, distinct alternate products,
-      and retired views. Require negative checks for missing, wrong-source, draft, ambiguous,
-      and retired products. Keep the original restore verifier strict. Prove exclusive worker
-      ownership before any activation. Do not reactivate the historical approval or infer H4
-      completion from its public object. See the
-      [reconciliation record](tmp/tasks/storage/recovery/odm-catalog-reconciliation-2026-10-07.md).
+- [/] Qualify direct-ODM recovery activation after the historical catalog reconciliation.
+  Preserve the original 45-candidate approval and 142-file snapshot. Resolve the
+  [H4 validity and completion hold](tmp/tasks/map/DEC16_H4_COG_RECONCILIATION.md) through the
+  existing [Map recovery task](map/TODO.md). Qualify a separate recovery manifest against
+  explicit product identities, audit-backed aliases, distinct alternate products, and retired
+  views. Require negative checks for missing, wrong-source, draft, ambiguous, and retired
+  products. Keep the original restore verifier strict. Prove exclusive worker ownership before
+  any activation. Do not reactivate the historical approval or infer H4 completion from its
+  public object. See the
+  [reconciliation record](tmp/tasks/storage/recovery/odm-catalog-reconciliation-2026-10-07.md).
+  A
+  [frozen draft](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/recovery-manifest.frozen-draft.json)
+  now passes historical identity and seven negative controls. Activation remains false. The
+  [H4 trial proposal](tmp/tasks/dev/todo-closeout-2026-10-25/h4-trial-proposal.md) separates
+  process memory from file cache before another full conversion. No trial runs.
 
-- [ ] Qualify the maintained sorter template with a matching application image. The installed
+- [x] Qualify the maintained sorter template with a matching application image. The installed
       `e4ce7ced` image exposes `scripts.ihv_sorter`, while the maintained template calls
       `ingestion.sorter`. Preserve the deployed child arguments during alert maintenance.
       Publish and qualify a matching image before reinstalling the maintained template. See the
       [import evidence](tmp/tasks/k8s/failure-alert-consumer-qualification-2026-10-20/README.md#sorter-application-hold).
+      Image `842bb2f28cc9c387eec8969b6dbd924a0de268e62fbdcff44634d15e085e8537` passes native
+      source-hash, import and CLI checks. The deployed application stays unchanged. See the
+      [receipt](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/sorter-qualification-result.json).
 
 - [ ] Diagnose the local Docker failure-runtime control timeouts before using that path as a
       release gate. Two 25-second controls stop at different wrapper stages. A separate-process
@@ -124,6 +146,10 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       stack and exact failed controls. Do not change wrapper behavior or deadlines without a
       repeatable cause. See the
       [qualification record](tmp/tasks/k8s/failure-alert-consumer-qualification-2026-10-20/README.md#local-control-limits).
+      The October 25 exact-image replay reaches its outer limit at the first wrapper. Keep
+      local release-gate use blocked. The arm64 host and amd64 image differ, but that does not
+      prove a cause. See the
+      [capture](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/docker-control.json).
 
 ### Cleanup and Recovery
 

@@ -2,6 +2,14 @@
 
 ## 2026-10-25
 
+- Close bounded Map-history, typing and writer investigations after unchanged passing checks.
+  Recover archived health Job logs and identify the reported upstream image-pull failure.
+  Preserve recurring watcher and Docker limits without changing deadlines.
+
+- Qualify a separate frozen recovery manifest with seven rejected negative controls. Preserve
+  H4 and worker-ownership holds. Prepare an H4 experiment from the recovered pre-COG memory
+  evidence. Publish and natively qualify the matching sorter image without deployment.
+
 - Repair invalid XML comments in both S3 mount templates. Add strict parser coverage for all
   macOS plist templates. Qualify a configuration-identical Studio candidate without installing
   it or changing services and mounts.
