@@ -2,6 +2,10 @@
 
 ## 2026-10-25
 
+- Prepare the H4 source-read guard with twenty local controls and both reviews. Close gaps in
+  queued admission, full-object refusal and exception output. Keep native transport, TLS, GDAL
+  integration and the full trial unqualified.
+
 - Locate the local Docker control parent in `communicate` and the child in source compilation
   during wrapper imports. Preserve both captures and the original 25-second bound. Keep the
   full delay and its cause unproven. No runtime or deadline changes.
