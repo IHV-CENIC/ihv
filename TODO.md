@@ -65,7 +65,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   [prepared Job](tmp/tasks/dev/todo-closeout-2026-10-25/h4-strip-trial/README.md). Nineteen
   trial controls, seven observer controls and server dry-run pass. Native launch requires a
   separate approval. Its 8 GiB source budget, 12 GiB memory stop and 60-minute Job deadline
-  remain fixed. No trial runs during preparation. A pinned, read-only
+  remain fixed. The approved
+  [native attempt](tmp/tasks/dev/todo-closeout-2026-10-25/h4-strip-native/README.md) verifies
+  every strip base pixel, the internal mask and all 4,935 reviewed anomalies. It then stops on
+  six `RASTERIO_ENV` warnings before any COG attempt. All 248 source ranges complete within the
+  budget. Retain the failed verdict and exact cleanup. Reassess the warning boundary locally
+  before a separately approved trial. A pinned, read-only
   [host layout check](tmp/tasks/dev/todo-closeout-2026-10-25/h4-source-layout/README.md) uses
   32 KiB of ranges and verified S3 HTTPS. It confirms 512 by 512 blocks, DEFLATE, PIXEL
   interleave and predictor 2. Host GDAL is 3.13.3. No pixel scan or trial runs. A separate

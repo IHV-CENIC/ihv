@@ -2,6 +2,11 @@
 
 ## 2026-10-25
 
+- Run the approved H4 strip Job and verify every prepared base pixel, internal mask and
+  reviewed anomaly. Stop on six Rasterio configuration warnings before any COG attempt. Retain
+  complete logs, source-read receipts and memory categories. Confirm exact Job and Pod cleanup.
+  Keep the four-attempt comparison and full-grid qualification open.
+
 - Prepare the bounded H4 strip Job with unchanged qualified collectors and the maintained mask
   rule. Pass nineteen trial controls, seven observer controls and server dry-run. Check full
   base bytes, internal masks, exact pyramid sizes and overview ranges. Keep native launch and
