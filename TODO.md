@@ -1,4 +1,4 @@
-<!-- working-on: Build and qualify the replay-only timeout candidate on Studio after authorization. The local context changes one comparison in the exact running module. Keep the running worker, other services, logs, data, and rollback image intact during qualification. Request separate authorization before activation. -->
+<!-- working-on: Diagnose the transient ThingsBoard transport response-queue interruption from October 24 at 02:35 UTC. Use tenant-visible Kafka broker and coordinator evidence. Preserve queue state and retained logs. The HTTP callback times out after coordinator warnings. No Kafka repair is qualified. -->
 <!-- working-on: Qualify paired runtime and delivery-archive updates for the fourteen CronJob consumers with missing archive settings. Compare the Prometheus bridge runtime separately. Audit the installed external cluster monitor and local archive watchdog. Preserve notification transitions, outboxes, workloads, and retained evidence. Use isolated failure/recovery controls with SMTP acceptance and archive readback. Do not count the sorter's wrapper-only init as a sender-runtime update. Qualify pinned diagnostic images before reuse. See the [consumer audit](tmp/tasks/k8s/failure-alert-consumer-audit-2026-10-18/README.md). -->
 
 # IHV - TODO Tasklist
@@ -22,17 +22,30 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
-- [/] Build and qualify the replay-only timeout candidate on Studio after authorization. The
-  local context changes one comparison in the exact running module. Keep the running worker,
-  other services, logs, data, and rollback image intact during qualification. Request separate
-  authorization before activation. See the
-  [proposal](tmp/tasks/dev/thingsboard-replay-errors-2026-10-24/evidence/release-proposal.json).
+- [x] Activate only the qualified Studio replay worker after separate authorization. Pin image
+      a86d43cf8c6d, preserve the other nine containers and persistent state, retain the
+      original worker and complete logs for rollback, and verify real storage in all three
+      sinks. See the
+      [activation plan](tmp/tasks/dev/studio-timeout-image-2026-10-24/activation-plan.md).
 
-- [ ] Diagnose the transient ThingsBoard transport response-queue interruption from October 24
-      at 02:35 UTC. Use tenant-visible Kafka broker and coordinator evidence. Preserve queue
-      state and retained logs. The HTTP callback times out after coordinator warnings. No Kafka
-      repair is qualified. See the
-      [log window](tmp/tasks/dev/thingsboard-replay-errors-2026-10-24/evidence/server-log-window.json).
+- [x] Build and qualify the replay-only timeout candidate on Studio after authorization. The
+      local context changes one comparison in the exact running module. Keep the running
+      worker, other services, logs, data, and rollback image intact during qualification.
+      Request separate authorization before activation. See the
+      [proposal](tmp/tasks/dev/thingsboard-replay-errors-2026-10-24/evidence/release-proposal.json).
+
+- [/] Diagnose the transient ThingsBoard transport response-queue interruption from October 24
+  at 02:35 UTC. Use tenant-visible Kafka broker and coordinator evidence. Preserve queue state
+  and retained logs. The HTTP callback times out after coordinator warnings. No Kafka repair is
+  qualified. See the
+  [log window](tmp/tasks/dev/thingsboard-replay-errors-2026-10-24/evidence/server-log-window.json).
+
+- [ ] Diagnose the single tenant pod identity lookup timeout during Studio replay activation.
+      The command exceeds its 20-second outer bound before database access. A later diagnostic
+      returns the same UID and HTTP 200. Preserve the 15-second API timeout and captured
+      evidence. Capture a new failure before changing credentials, routing, or deadlines. See
+      the
+      [access evidence](tmp/tasks/dev/studio-timeout-activation-2026-10-24/evidence/postgres-access-diagnosis.json).
 
 - [ ] Qualify repair of Studio's malformed `com.ihv.s3-mount.plist`. The file at
       `/Users/ihv/Library/LaunchAgents/com.ihv.s3-mount.plist` fails XML parsing at line 15,

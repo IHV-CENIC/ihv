@@ -2,6 +2,14 @@
 
 ## 2026-10-24
 
+- Activate the qualified timeout image on Studio after authorization. Verify real storage in
+  all three sinks, preserve the other nine containers and bounded database samples, and retain
+  the original worker, image, complete logs, and private backups for rollback.
+
+- Build and qualify the replay-only timeout image on Studio. Pass all ten isolated controls and
+  retain the parent image and all ten production containers unchanged. Activation requires
+  separate authorization.
+
 - Fix the shared GET transport's rejection of positive fractional timeouts. Reproduce the
   recovered Studio timeout errors locally and correlate the separate HTTP 500 with a server
   queue timeout. Make the readback resume fixture wait for checkpoint publication before its
