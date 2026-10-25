@@ -2,6 +2,10 @@
 
 ## 2026-10-25
 
+- Deploy fourteen guarded sender/archive updates and the approved watchdog archive settings.
+  Qualify all five delivery profiles with ten accepted archive records. Leave production state
+  active without reset or restore. Keep processing arguments and retain control receipts.
+
 - Close bounded Map-history, typing and writer investigations after unchanged passing checks.
   Recover archived health Job logs and identify the reported upstream image-pull failure.
   Preserve recurring watcher and Docker limits without changing deadlines.

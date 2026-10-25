@@ -107,13 +107,18 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       The October 25 focused checks pass unchanged. Close the bounded investigation without a
       cause or repair claim. Preserve the deadline and reopen on a fresh failure.
 
-- [/] Qualify paired runtime and delivery-archive updates for the fourteen CronJob consumers
-  with missing archive settings. Compare the Prometheus bridge runtime separately. Audit the
-  installed external cluster monitor and local archive watchdog. Preserve notification
-  transitions, outboxes, workloads, and retained evidence. Use isolated failure/recovery
-  controls with SMTP acceptance and archive readback. Do not count the sorter's wrapper-only
-  init as a sender-runtime update. Qualify pinned diagnostic images before reuse. See the
-  [consumer audit](tmp/tasks/k8s/failure-alert-consumer-audit-2026-10-18/README.md).
+- [x] Qualify paired runtime and delivery-archive updates for the fourteen CronJob consumers
+      with missing archive settings. Compare the Prometheus bridge runtime separately. Audit
+      the installed external cluster monitor and local archive watchdog. Preserve notification
+      transitions, outboxes, workloads, and retained evidence. Use isolated failure/recovery
+      controls with SMTP acceptance and archive readback. Do not count the sorter's
+      wrapper-only init as a sender-runtime update. Qualify pinned diagnostic images before
+      reuse. See the
+      [consumer audit](tmp/tasks/k8s/failure-alert-consumer-audit-2026-10-18/README.md). All
+      fourteen guarded updates and the watchdog environment change pass readback. All ten
+      approved messages have unique archive records and SMTP acceptance. Native and installed
+      owner controls pass. Exact-identity cleanup removes only the three test Jobs. See the
+      [rollout](tmp/tasks/k8s/failure-alert-rollout-2026-10-25/README.md).
 
 - [/] Qualify direct-ODM recovery activation after the historical catalog reconciliation.
   Preserve the original 45-candidate approval and 142-file snapshot. Resolve the
