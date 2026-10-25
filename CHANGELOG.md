@@ -2,6 +2,11 @@
 
 ## 2026-10-25
 
+- Reproduce the H4 warning stop through complete fresh synthetic preparation. Limit COG debug
+  output to CLI conversions while preserving warning rejection and required stages. Pass
+  twenty-eight controls and server dry-run. Keep source, mask, pixel, resource and time bounds
+  fixed. Prepare a revised Job without launching it.
+
 - Verify the direct-ODM inspection boundary with two private terminal-state controls. A plain
   read preserves bytes, while `submit=False` still persists approval and report files. Keep
   recovery inspection separate from scheduler ticks and retain the live ownership hold. No

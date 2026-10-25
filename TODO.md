@@ -69,8 +69,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   [native attempt](tmp/tasks/dev/todo-closeout-2026-10-25/h4-strip-native/README.md) verifies
   every strip base pixel, the internal mask and all 4,935 reviewed anomalies. It then stops on
   six `RASTERIO_ENV` warnings before any COG attempt. All 248 source ranges complete within the
-  budget. Retain the failed verdict and exact cleanup. Reassess the warning boundary locally
-  before a separately approved trial. A pinned, read-only
+  budget. Retain the failed verdict and exact cleanup. The
+  [revised payload](tmp/tasks/dev/todo-closeout-2026-10-25/h4-strip-trial-r2/README.md)
+  reproduces those six warnings through fresh synthetic preparation. It limits COG debug output
+  to CLI conversions and preserves every warning and stage gate. Twenty-eight offline controls
+  and server dry-run pass. Another native attempt requires separate approval. A pinned,
+  read-only
   [host layout check](tmp/tasks/dev/todo-closeout-2026-10-25/h4-source-layout/README.md) uses
   32 KiB of ranges and verified S3 HTTPS. It confirms 512 by 512 blocks, DEFLATE, PIXEL
   interleave and predictor 2. Host GDAL is 3.13.3. No pixel scan or trial runs. A separate
