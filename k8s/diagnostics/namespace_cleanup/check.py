@@ -63,6 +63,7 @@ for ns, raw, anc in [
         n = svc["metadata"]["name"]
         if n.startswith("nerfstudio-viewer-") or n == "nodeodm-service":
             live = c.read_namespaced_service(n, ns)
+            assert live.spec is not None and live.metadata is not None
             eps = (
                 c.list_namespaced_endpoint_slice(
                     ns, label_selector="kubernetes.io/service-name=" + n
@@ -83,7 +84,7 @@ for ns, raw, anc in [
                 live.metadata.owner_references,
                 "endpoints",
                 [
-                    (e.addresses, e.conditions.ready)
+                    (e.addresses, e.conditions.ready if e.conditions is not None else None)
                     for s in eps.items
                     for e in (s.endpoints or [])
                 ],
@@ -101,13 +102,15 @@ for ns, raw, anc in [
             )
     if ns == "nrp-thingsboard":
         p = c.read_namespaced_pod("thingsboard-native-gateway-55b4cbc68b-xdlvv", ns)
+        assert p.metadata is not None and p.spec is not None
         print(
             "STUCK",
             p.metadata.deletion_timestamp,
             p.metadata.finalizers,
             p.spec.node_name,
             "volumes",
-            [(v.name, bool(v.persistent_volume_claim)) for v in p.spec.volumes],
+            [(v.name, bool(v.persistent_volume_claim)) for v in (p.spec.volumes or [])],
         )
         d = a.read_namespaced_deployment("thingsboard-native-gateway", ns)
+        assert d.status is not None
         print("GATEWAY", d.spec.replicas, d.status.ready_replicas)

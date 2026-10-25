@@ -29,9 +29,12 @@ for n in [
     "sorter-runtime-smoke-proof",
 ]:
     p = c.read_namespaced_pod(n, ns)
+    assert p.status is not None and p.metadata is not None
     assert p.status.phase == "Succeeded" and not p.metadata.owner_references
     journal.remove(p, c.delete_namespaced_pod)
 j = b.read_namespaced_job("nodeodm-a5789c77", ns)
+assert j.spec is not None and j.status is not None
+assert j.metadata is not None and j.metadata.name
 assert (
     j.spec.suspend
     and not j.status.active

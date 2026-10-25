@@ -25,13 +25,17 @@ with DagsterInstance.get() as instance:
             .list_namespaced_pod("ihv-cenic", label_selector=f"dagster/run-id={run.run_id}")
             .items
         )
+        pod_names = []
+        for pod in pods:
+            assert pod.metadata is not None and pod.metadata.name
+            pod_names.append(pod.metadata.name)
         rows.append(
             {
                 "run_id": run.run_id,
                 "status": run.status.value,
                 "waiting_inventory": run.tags.get(WAIT_TAG),
                 "token": run.tags.get(TOKEN_TAG),
-                "pods": [p.metadata.name for p in pods],
+                "pods": pod_names,
             }
         )
     print(

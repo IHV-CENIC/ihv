@@ -290,11 +290,13 @@ def runs(request: Request):
     maps = client.CoreV1Api().list_namespaced_config_map(
         jobs.NAMESPACE, label_selector="app.kubernetes.io/name=semantic-launcher"
     )
-    return [
-        controller.status(item.metadata.name.removeprefix("semantic-run-"))
-        for item in maps.items
-        if item.metadata.name.startswith("semantic-run-")
-    ]
+    result = []
+    for item in maps.items:
+        if item.metadata is None or not item.metadata.name:
+            raise ValueError("ConfigMap metadata must contain a name")
+        if item.metadata.name.startswith("semantic-run-"):
+            result.append(controller.status(item.metadata.name.removeprefix("semantic-run-")))
+    return result
 
 
 @app.get("/dense-video/api/runs/{identifier}")

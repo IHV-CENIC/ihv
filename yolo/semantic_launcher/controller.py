@@ -7,6 +7,7 @@ operations. Import loads Kubernetes configuration and creates API clients.
 
 from __future__ import annotations
 
+from datetime import datetime
 import json
 import os
 import threading
@@ -31,6 +32,24 @@ if "BearerToken" not in configuration.api_key and "authorization" in configurati
     client.Configuration.set_default(configuration)
 BATCH = client.BatchV1Api()
 CORE = client.CoreV1Api()
+
+
+def _config_map_name(cm: client.V1ConfigMap) -> str:
+    if cm.metadata is None or not cm.metadata.name:
+        raise ValueError("ConfigMap metadata must contain a name")
+    return cm.metadata.name
+
+
+def _config_map_data(cm: client.V1ConfigMap) -> dict[str, str]:
+    if cm.data is None:
+        raise ValueError("ConfigMap data must contain the saved run")
+    return cm.data
+
+
+def _creation_timestamp(metadata: client.V1ObjectMeta | None) -> datetime:
+    if metadata is None or metadata.creation_timestamp is None:
+        raise ValueError("Metadata must contain a creation timestamp")
+    return metadata.creation_timestamp
 
 
 def read_json(key: str) -> dict | None:
@@ -66,7 +85,15 @@ def _get_job(name: str):
 def _create_job(job: dict) -> None:
     if _get_job(job["metadata"]["name"]) is None:
         try:
-            BATCH.create_namespaced_job(jobs.NAMESPACE, job)
+            BATCH.create_namespaced_job(
+                jobs.NAMESPACE,
+                client.V1Job(
+                    api_version=job.get("apiVersion"),
+                    kind=job.get("kind"),
+                    metadata=job["metadata"],
+                    spec=job["spec"],
+                ),
+            )
         except ApiException as exc:
             if exc.status != 409:
                 raise
@@ -91,7 +118,7 @@ def _job_state(name: str) -> dict:
     job = _get_job(name)
     if job is None:
         return {"state": "queued", "name": name}
-    status = job.status
+    status = job.status or client.V1JobStatus()
     conditions = {item.type: item.status for item in status.conditions or []}
     state = (
         "failed"
@@ -118,10 +145,13 @@ def _job_state(name: str) -> dict:
             pods = CORE.list_namespaced_pod(
                 jobs.NAMESPACE, label_selector=f"batch.kubernetes.io/job-name={name}"
             ).items
-            pods.sort(key=lambda pod: pod.metadata.creation_timestamp, reverse=True)
+            pods.sort(key=lambda pod: _creation_timestamp(pod.metadata), reverse=True)
             if pods:
+                metadata = pods[0].metadata
+                if metadata is None or not metadata.name:
+                    raise ValueError("Pod metadata must contain a name")
                 lines = CORE.read_namespaced_pod_log(
-                    pods[0].metadata.name, jobs.NAMESPACE, tail_lines=25
+                    metadata.name, jobs.NAMESPACE, tail_lines=25
                 )
                 result["log_tail"] = lines[-4000:]
         except ApiException:
@@ -176,14 +206,14 @@ def create_run(spec: dict, files: dict[str, bytes]) -> dict:
         try:
             CORE.create_namespaced_config_map(
                 jobs.NAMESPACE,
-                {
-                    "metadata": {
-                        "name": profile_name,
-                        "labels": {"app.kubernetes.io/name": "semantic-launcher"},
-                    },
-                    "immutable": True,
-                    "data": profile_data,
-                },
+                client.V1ConfigMap(
+                    metadata=client.V1ObjectMeta(
+                        name=profile_name,
+                        labels={"app.kubernetes.io/name": "semantic-launcher"},
+                    ),
+                    immutable=True,
+                    data=profile_data,
+                ),
             )
         except ApiException as conflict:
             if conflict.status != 409:
@@ -207,32 +237,36 @@ def create_run(spec: dict, files: dict[str, bytes]) -> dict:
         try:
             CORE.create_namespaced_config_map(
                 jobs.NAMESPACE,
-                {
-                    "metadata": {
-                        "name": name,
-                        "labels": {
+                client.V1ConfigMap(
+                    metadata=client.V1ObjectMeta(
+                        name=name,
+                        labels={
                             "app.kubernetes.io/name": "semantic-launcher",
                             "semantic-run": spec["id"],
                         },
-                    },
-                    "data": {
+                    ),
+                    data={
                         "spec.json": json.dumps(spec),
                         "controls.json": json.dumps(controls),
                     },
-                },
+                ),
             )
         except ApiException as conflict:
             if conflict.status != 409:
                 raise
         old = CORE.read_namespaced_config_map(name, jobs.NAMESPACE)
-    if json.loads(old.data["spec.json"]) != spec:
+    if json.loads(_config_map_data(old)["spec.json"]) != spec:
         raise ValueError("existing run ID has a different specification")
-    return json.loads(old.data["controls.json"])
+    return json.loads(_config_map_data(old)["controls.json"])
 
 
 def load_run(identifier: str) -> tuple[dict, dict, client.V1ConfigMap]:
     cm = CORE.read_namespaced_config_map(f"semantic-run-{identifier}", jobs.NAMESPACE)
-    return json.loads(cm.data["spec.json"]), json.loads(cm.data["controls.json"]), cm
+    return (
+        json.loads(_config_map_data(cm)["spec.json"]),
+        json.loads(_config_map_data(cm)["controls.json"]),
+        cm,
+    )
 
 
 def active_run_for(inspection_id: str, streams: tuple[int, ...], profile: str) -> dict | None:
@@ -242,9 +276,9 @@ def active_run_for(inspection_id: str, streams: tuple[int, ...], profile: str) -
     )
     matches = []
     for cm in maps.items:
-        if not cm.metadata.name.startswith("semantic-run-"):
+        if not _config_map_name(cm).startswith("semantic-run-"):
             continue
-        spec = json.loads(cm.data["spec.json"])
+        spec = json.loads(_config_map_data(cm)["spec.json"])
         if (
             spec["inspection_id"] == inspection_id
             and spec["streams"] == list(streams)
@@ -252,8 +286,10 @@ def active_run_for(inspection_id: str, streams: tuple[int, ...], profile: str) -
         ):
             matches.append(cm)
     latest = None
-    for cm in sorted(matches, key=lambda item: item.metadata.creation_timestamp, reverse=True):
-        identifier = cm.metadata.name.removeprefix("semantic-run-")
+    for cm in sorted(
+        matches, key=lambda item: _creation_timestamp(item.metadata), reverse=True
+    ):
+        identifier = _config_map_name(cm).removeprefix("semantic-run-")
         current = status(identifier)
         if latest is None:
             latest = current
@@ -297,8 +333,8 @@ def update_controls(identifier: str, change: dict) -> dict:
         ):
             raise ValueError("only a failed stage may be retried")
         controls["attempts"][stage] += 1
-    cm.data["controls.json"] = json.dumps(controls)
-    CORE.replace_namespaced_config_map(cm.metadata.name, jobs.NAMESPACE, cm)
+    _config_map_data(cm)["controls.json"] = json.dumps(controls)
+    CORE.replace_namespaced_config_map(_config_map_name(cm), jobs.NAMESPACE, cm)
     gpu = _get_job(_stage_name(identifier, "gpu", controls))
     if gpu and _job_state(gpu.metadata.name)["state"] == "running":
         BATCH.patch_namespaced_job(
@@ -325,15 +361,15 @@ def _durable_stage_state(identifier: str, stage: str, controls: dict) -> dict:
     if job["state"] not in ("complete", "failed"):
         return job
     cm = CORE.read_namespaced_config_map(f"semantic-run-{identifier}", jobs.NAMESPACE)
-    current = json.loads(cm.data["controls.json"])
+    current = json.loads(_config_map_data(cm)["controls.json"])
     if current["attempts"][stage] != attempt:
         return {"state": "queued"}
     if job["state"] == "complete":
         current.setdefault("completed", {})[stage] = attempt
     else:
         current.setdefault("failed", {})[stage] = {"attempt": attempt, "job": job}
-    cm.data["controls.json"] = json.dumps(current)
-    CORE.replace_namespaced_config_map(cm.metadata.name, jobs.NAMESPACE, cm)
+    _config_map_data(cm)["controls.json"] = json.dumps(current)
+    CORE.replace_namespaced_config_map(_config_map_name(cm), jobs.NAMESPACE, cm)
     return job
 
 
@@ -466,11 +502,11 @@ def reconcile_loop() -> None:
                 jobs.NAMESPACE, label_selector="app.kubernetes.io/name=semantic-launcher"
             )
             for cm in maps.items:
-                if cm.metadata.name.startswith("semantic-run-"):
+                if _config_map_name(cm).startswith("semantic-run-"):
                     try:
-                        reconcile(cm.metadata.name.removeprefix("semantic-run-"))
+                        reconcile(_config_map_name(cm).removeprefix("semantic-run-"))
                     except Exception as exc:
-                        print(f"reconcile {cm.metadata.name}: {exc}", flush=True)
+                        print(f"reconcile {_config_map_name(cm)}: {exc}", flush=True)
         except Exception as exc:
             print(f"reconcile listing: {exc}", flush=True)
         time.sleep(20)

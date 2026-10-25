@@ -3,6 +3,7 @@
 import gzip
 import hashlib
 from io import BytesIO
+from threading import Event
 import json
 from types import SimpleNamespace
 
@@ -187,6 +188,9 @@ def test_resumable_worker_retains_failure_progress_and_skips_only_verified_reads
     monkeypatch.delenv("READBACK_RESUME", raising=False)
     store, current_reads, older_reads, inventories = CheckpointStore(), [], [], []
     failing = [True]
+    progress_saved = Event()
+    if failure_stage == "current":
+        monkeypatch.setattr(reader, "CHECKPOINT_EVERY", 5)
 
     def make_client(region, transport, publication_keys=None):
         """Build a guarded client with retained checkpoints and one fault."""
@@ -233,6 +237,8 @@ def test_resumable_worker_retains_failure_progress_and_skips_only_verified_reads
                 target = names[-1] if failure_stage == "current" else names[1]
                 target_version = "current" if failure_stage == "current" else "older"
                 if failing[0] and name == target and request["VersionId"] == target_version:
+                    if failure_stage == "current":
+                        assert progress_saved.wait(5), "No partial checkpoint was published"
                     raise ConnectionError("Interrupted exact-version stream")
                 return {
                     "VersionId": request["VersionId"],
@@ -244,7 +250,12 @@ def test_resumable_worker_retains_failure_progress_and_skips_only_verified_reads
             def put_object(self, **request):
                 """Require owned checkpoint keys before retaining private proof bytes."""
                 assert request["Key"] in publication_keys
-                return store.put_object(**request)
+                response = store.put_object(**request)
+                if request["Key"].endswith("/checkpoint.json"):
+                    state = json.loads(request["Body"])
+                    if state["reportsRead"] > 0:
+                        progress_saved.set()
+                return response
 
         return Client()
 

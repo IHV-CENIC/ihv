@@ -3,6 +3,8 @@ mypy>=2.3.1
 pytest>=9.1.1
 pytest-xdist>=3.8.0
 rasterio==1.5.1
+# Type-check the OpenCV imports used by the YOLO workers.
+opencv-python-headless>=5.0.0.93,<6
 cryptography>=50.0.0,<51
 # Starlette 1.x test clients use the warning-clean successor to httpx.
 httpx2>=2.12.0
@@ -34,7 +36,8 @@ types-protobuf>=7.35.1.20260906
 django-stubs>=6.0.6
 paho-mqtt>=2.1.0,<3
 pywaggle>=0.56.3
-kubernetes>=35.0.0
+# Qualify each generated-model major before lifting this development cap.
+kubernetes>=35.0.0,<38
 
 # Validate notebook execution and the pinned JupyterHub diagnostic runtime.
 jupyterhub==5.5.1

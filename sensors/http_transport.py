@@ -185,7 +185,7 @@ def _get_bytes(
         OSError: If the request cannot be completed.
     """
 
-    if timeout_seconds < 1:
+    if timeout_seconds <= 0:
         raise ValueError("timeout_seconds must be positive")
     with open_http_response(
         url,

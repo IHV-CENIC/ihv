@@ -1,4 +1,4 @@
-<!-- working-on: Qualify compatibility retirement before removing current operational paths. Keep the service-account TLS adapter until the cluster CA passes strict validation in each consumer. Keep upload baselines, flat replay fields, and explicit old-database query selection until current consumers and persisted data have retirement proof. Then remove each adapter with its obsolete tests. No live change is authorized by this item. See the [candidate audit](tmp/tasks/dev/simplify-docs-followon-2026-10-22/candidate-closeout.md). -->
+<!-- working-on: Build and qualify the replay-only timeout candidate on Studio after authorization. The local context changes one comparison in the exact running module. Keep the running worker, other services, logs, data, and rollback image intact during qualification. Request separate authorization before activation. -->
 <!-- working-on: Qualify paired runtime and delivery-archive updates for the fourteen CronJob consumers with missing archive settings. Compare the Prometheus bridge runtime separately. Audit the installed external cluster monitor and local archive watchdog. Preserve notification transitions, outboxes, workloads, and retained evidence. Use isolated failure/recovery controls with SMTP acceptance and archive readback. Do not count the sorter's wrapper-only init as a sender-runtime update. Qualify pinned diagnostic images before reuse. See the [consumer audit](tmp/tasks/k8s/failure-alert-consumer-audit-2026-10-18/README.md). -->
 
 # IHV - TODO Tasklist
@@ -22,12 +22,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Maintenance Tasks
 
-- [/] Qualify compatibility retirement before removing current operational paths. Keep the
-  service-account TLS adapter until the cluster CA passes strict validation in each consumer.
-  Keep upload baselines, flat replay fields, and explicit old-database query selection until
-  current consumers and persisted data have retirement proof. Then remove each adapter with its
-  obsolete tests. No live change is authorized by this item. See the
-  [candidate audit](tmp/tasks/dev/simplify-docs-followon-2026-10-22/candidate-closeout.md).
+- [x] Qualify compatibility retirement and close the investigation with the accepted retention
+      decision. Retire flat replay fields and the unused legacy-query transport. Retain scoped
+      upload baselines and the CA-scoped TLS adapter as supported operational paths. Preserve
+      current history access and retained data. See the
+      [decision](tmp/tasks/dev/compatibility-retirement-2026-10-23/continuation-08/README.md).
   - [x] Capture the October 23 read-only checkpoint. Strict TLS still rejects the cluster
         certificate. Studio retains 430,641 upload-baseline rows. Installed replay emits both
         field shapes. The bounded history query passes, but its full count times out. See the
@@ -51,15 +50,70 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
         Only `replay.py` changes. All seven isolated controls pass, including SIGTERM during an
         outstanding request. All ten production container identities remain unchanged. See the
         [Studio qualification](tmp/tasks/dev/compatibility-retirement-2026-10-23/continuation-04/README.md).
-  - [ ] Reload only the replay worker after live change is authorized. Preserve delivery
-        leases, attempts, outboxes, and retained logs. Require fresh image and container
-        identity checks, graceful stop, complete log capture, and a prepared rollback. Keep
-        this release step separate from local source and image qualification.
+  - [x] Reload only the Studio replay worker after the user's explicit authorization. Require
+        healthy operation, canonical output, three real sink checks, unchanged other services,
+        and preserved attempt/event samples. Keep full retained logs and rollback files. Record
+        the completed rollout separately from image qualification. See the
+        [Studio rollout](tmp/tasks/dev/compatibility-retirement-2026-10-23/continuation-05/README.md).
   - [x] Retain the service-account TLS adapter within tenant-user privileges. The provided CA
         chain still fails strict validation. Cluster CA repair is outside this work. Retirement
         remains conditional on strict checks passing in every consumer with a provided chain.
-  - [ ] Prove upload-baseline replacement against current sources and destinations. Keep the
-        baseline adapter and its tests until this gate passes.
+  - [x] Accept scoped upload baselines as the current policy. Keep both databases, the carry
+        path, and tests. No replacement or migration proof is claimed.
+  - [x] Qualify the current upload-baseline dependency through fresh read-only checks. Four
+        files per tree still need their approvals. Without the baseline, the installed selector
+        selects those eight unchanged files again. Their S3 objects lack stored modification
+        times. All 430,641 approval rows remain intact. Keep the adapter, carry path, and
+        tests. At this checkpoint, the replacement gate remained open. See the
+        [baseline qualification](tmp/tasks/dev/compatibility-retirement-2026-10-23/continuation-06/README.md).
+  - [x] Compare ordinary S3 timestamps with scoped approvals through eight synthetic controls.
+        The timestamp candidate changes five upload decisions. Keep the current adapter and
+        approval rules. The user accepted retention on October 24. No live metadata migration
+        runs. See the
+        [replacement comparison](tmp/tasks/dev/compatibility-retirement-2026-10-23/continuation-07/README.md).
+
+- [x] Qualify Kubernetes client 37 generated models before lifting the development cap. Client
+      37.0.1 produces 79 type errors in nine callers. Those callers pass with retained client
+      36.0.3. Check namespace-cleanup diagnostics, the semantic launcher, and Dagster scale and
+      queue contracts. Keep live mutations separate from this qualification. See the
+      [failed check](tmp/tasks/dev/compatibility-retirement-2026-10-23/continuation-05/evidence/lint-final-rerun.log)
+      and
+      [focused pass](tmp/tasks/dev/compatibility-retirement-2026-10-23/continuation-05/evidence/kubernetes-focused-mypy.log).
+
+  - [x] Reproduce the recorded errors and repair one more Dagster diagnostic from the wider
+        check. Permit client 37 while excluding client 38. All three type-check groups pass.
+        The main suite passes 5,736 tests and skips eight. Both client versions pass all 151
+        Dagster tests. All 30 launcher tests pass with client 37. Both reviews have no blocker.
+        See the [qualification](tmp/tasks/dev/kubernetes-client-37-2026-10-24/README.md).
+
+- [x] Qualify the recovered ThingsBoard replay errors from the October 23 Studio rollout.
+      Eleven attempts fail, then succeed for the same event and sink. Use the retained attempt
+      IDs and read-only source evidence to identify the causes. Keep rollout and Kafka
+      diagnosis separate from this qualification. See the
+      [record](tmp/tasks/dev/thingsboard-replay-errors-2026-10-24/README.md).
+  - [x] Reproduce all ten timeout errors through the real storage verifier and shared GET
+        transport. Accept positive fractional budgets and keep zero and negative budgets
+        invalid. All 47 focused tests pass. The current Studio module reproduces the old guard
+        failure. No live update runs.
+  - [x] Correlate the HTTP 500 with a device-auth queue timeout and nearby Kafka coordinator
+        warnings. The source timestamps align within milliseconds. No request ID proves the
+        correlation. The coordinator failure's underlying cause remains unproven.
+
+  - [x] Pass the final aggregate with 5,744 main tests, eight skips, and 151 Dagster tests.
+        Both reviews have no blocker. Keep Studio image qualification and Kafka diagnosis as
+        separate follow-ups. No live fix or rollout is claimed.
+
+- [/] Build and qualify the replay-only timeout candidate on Studio after authorization. The
+  local context changes one comparison in the exact running module. Keep the running worker,
+  other services, logs, data, and rollback image intact during qualification. Request separate
+  authorization before activation. See the
+  [proposal](tmp/tasks/dev/thingsboard-replay-errors-2026-10-24/evidence/release-proposal.json).
+
+- [ ] Diagnose the transient ThingsBoard transport response-queue interruption from October 24
+      at 02:35 UTC. Use tenant-visible Kafka broker and coordinator evidence. Preserve queue
+      state and retained logs. The HTTP callback times out after coordinator warnings. No Kafka
+      repair is qualified. See the
+      [log window](tmp/tasks/dev/thingsboard-replay-errors-2026-10-24/evidence/server-log-window.json).
 
 - [ ] Qualify repair of Studio's malformed `com.ihv.s3-mount.plist`. The file at
       `/Users/ihv/Library/LaunchAgents/com.ihv.s3-mount.plist` fails XML parsing at line 15,
@@ -162,3 +216,9 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 ### Cleanup and Recovery
 
 ### Deferred Tasks
+
+- [ ] Consolidate ConfigMap name checks during the next semantic-launcher interface change. The
+      route and controller each reject missing names. Preserve that failure before any affected
+      control write. Keep this local to the launcher. The small duplication does not justify a
+      separate shared module or a new interface change now. See the
+      [review](tmp/tasks/dev/kubernetes-client-37-2026-10-24/evidence/review.md).

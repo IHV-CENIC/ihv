@@ -287,3 +287,37 @@ def test_admitted_started_run_is_not_failed_by_slot_timeout():
         queue.advance_report_queue(instance, store, now + timedelta(hours=2))
         assert instance.get_run_by_id(run.run_id).status == DagsterRunStatus.STARTED
         assert store.payloads
+
+
+@pytest.mark.parametrize("missing", ["job-status", "pod-status", "pod-phase"])
+def test_recovery_keeps_ticket_when_observation_is_missing(monkeypatch, missing):
+    from kubernetes import client, config
+
+    monkeypatch.setattr(config, "load_incluster_config", lambda: None)
+    job = client.V1Job(
+        status=client.V1JobStatus(
+            conditions=[client.V1JobCondition(type="Complete", status="True")]
+        )
+    )
+    pod = client.V1Pod(status=client.V1PodStatus(phase="Succeeded"))
+    if missing == "job-status":
+        job.status = None
+    elif missing == "pod-status":
+        pod.status = None
+    else:
+        pod.status.phase = None
+    monkeypatch.setattr(
+        client,
+        "BatchV1Api",
+        lambda: SimpleNamespace(
+            list_namespaced_job=lambda *args, **kwargs: client.V1JobList(items=[job])
+        ),
+    )
+    monkeypatch.setattr(
+        client,
+        "CoreV1Api",
+        lambda: SimpleNamespace(
+            list_namespaced_pod=lambda *args, **kwargs: client.V1PodList(items=[pod])
+        ),
+    )
+    assert not queue.report_writers_stopped("run")

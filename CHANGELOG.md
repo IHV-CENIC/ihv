@@ -1,6 +1,37 @@
 # Changelog
 
+## 2026-10-24
+
+- Fix the shared GET transport's rejection of positive fractional timeouts. Reproduce the
+  recovered Studio timeout errors locally and correlate the separate HTTP 500 with a server
+  queue timeout. Make the readback resume fixture wait for checkpoint publication before its
+  simulated interruption. Keep production checkpoint settings unchanged. The final aggregate
+  and both reviews pass. No live update runs.
+
+- Qualify Kubernetes client 37.0.1 and permit it in development requirements. Handle optional
+  generated fields and preserve complete Job manifests. Keep queue tickets when worker status
+  is unknown. The full repository gate and both reviews pass. No deployment changes run.
+
+- Close compatibility retirement with the accepted retention decision. Keep scoped upload
+  baselines and the CA-scoped TLS adapter as supported operational paths. No replacement or
+  metadata migration is qualified.
+
+- Reject an ordinary S3-timestamp replacement for scoped upload approvals after five policy
+  mismatches in eight synthetic controls. The user accepted retention of the current rules.
+
 ## 2026-10-23
+
+- Qualify upload-baseline retention with fresh source metadata and S3 identities. Eight sampled
+  files still require approvals. Preserve both baseline databases and the current upload
+  policy.
+
+- Declare OpenCV for development checks. Keep Kubernetes below 37 until its generated-model
+  callers are qualified.
+
+- Deploy the qualified replay-only Studio image after the user's authorization. Verify real
+  storage in all three sinks and preserve all nine other production containers. Retain complete
+  logs, rollback files, and the old image. Record all 11 recovered ThingsBoard failures for
+  separate investigation.
 
 - Build and qualify the replay-only candidate on Studio with the user's authorization. Pass
   seven isolated controls, including SIGTERM during an outstanding request. Preserve all ten

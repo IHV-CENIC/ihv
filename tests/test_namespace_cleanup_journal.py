@@ -150,3 +150,55 @@ def test_snapshot_serialization_failure_prevents_delete(
     assert calls == []
     assert list(tmp_path.iterdir()) == []
     assert journal.action_count == 0
+
+
+@pytest.mark.parametrize(
+    "missing",
+    ["pod-status", "pod-metadata", "job-spec", "job-status", "job-metadata", "job-name"],
+)
+def test_cleanup_rejects_missing_required_observation(monkeypatch, missing):
+    import runpy
+    import sys
+    from unittest.mock import Mock
+    from kubernetes import client
+    from k8s.diagnostics.namespace_cleanup import cleanup_journal
+
+    pod = client.V1Pod(
+        metadata=client.V1ObjectMeta(name="pod"), status=client.V1PodStatus(phase="Succeeded")
+    )
+    job = client.V1Job(
+        metadata=client.V1ObjectMeta(name="job"),
+        spec=client.V1JobSpec(template=client.V1PodTemplateSpec(), suspend=True),
+        status=client.V1JobStatus(),
+    )
+    if missing == "pod-status":
+        pod.status = None
+    elif missing == "pod-metadata":
+        pod.metadata = None
+    elif missing == "job-spec":
+        job.spec = None
+    elif missing == "job-status":
+        job.status = None
+    elif missing == "job-metadata":
+        job.metadata = None
+    else:
+        job.metadata.name = None
+    journal = Mock()
+    core = Mock()
+    core.read_namespaced_pod.return_value = pod
+    core.list_namespaced_pod.return_value.items = []
+    monkeypatch.setattr(client, "CoreV1Api", lambda: core)
+    monkeypatch.setattr(client, "AppsV1Api", Mock())
+    batch = Mock()
+    batch.read_namespaced_job.return_value = job
+    monkeypatch.setattr(client, "BatchV1Api", lambda: batch)
+    monkeypatch.setattr(client.Configuration, "set_default", lambda _: None)
+    monkeypatch.setattr(cleanup_journal, "CleanupJournal", lambda *_: journal)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    with pytest.raises(AssertionError):
+        runpy.run_path("k8s/diagnostics/namespace_cleanup/cleanup.py")
+    expected = 0 if missing.startswith("pod-") else 7
+    assert journal.remove.call_count == expected
+    assert all(call.args[0] is pod for call in journal.remove.call_args_list)
+    core.delete_namespaced_pod.assert_not_called()
+    batch.delete_namespaced_job.assert_not_called()

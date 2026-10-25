@@ -181,12 +181,15 @@ def report_writers_stopped(run_id: str) -> bool:
         .items
     )
     return all(
-        any(
+        job.status is not None
+        and any(
             c.type in {"Complete", "Failed"} and c.status == "True"
             for c in (job.status.conditions or [])
         )
         for job in jobs
-    ) and all(pod.status.phase in {"Succeeded", "Failed"} for pod in pods)
+    ) and all(
+        pod.status is not None and pod.status.phase in ("Succeeded", "Failed") for pod in pods
+    )
 
 
 def build_media_report_queue_sensor() -> Any:

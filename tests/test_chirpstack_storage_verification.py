@@ -368,3 +368,33 @@ def test_storage_wait_rejects_unbounded_budget_before_http(monkeypatch, wait_sec
             api_key="read-key",
             wait_seconds=wait_seconds,
         )
+
+
+def test_storage_poll_uses_remaining_fractional_budget(monkeypatch):
+    from io import BytesIO
+    from sensors import http_transport
+
+    item = replace(replay_item(), sink="thingsboard")
+    record = thingsboard_telemetry(item)[0]
+    rows = {
+        key: [{"ts": record["ts"], "value": value}] for key, value in record["values"].items()
+    }
+    monkeypatch.setattr(thingsboard_verification, "_device_id", lambda *args: "device-id")
+    clock = iter((0.0, 1.5))
+    monkeypatch.setattr(thingsboard_verification.time, "monotonic", lambda: next(clock))
+    timeouts = []
+
+    def open_response(request, *, timeout):
+        timeouts.append(timeout)
+        assert request.get_method() == "GET"
+        return BytesIO(json.dumps(rows).encode())
+
+    monkeypatch.setattr(http_transport, "urlopen", open_response)
+    assert thingsboard_verification.is_stored(
+        item,
+        server="https://tb.example",
+        device_token="device-token",
+        api_key="read-key",
+        wait_seconds=2,
+    )
+    assert timeouts == [0.5]

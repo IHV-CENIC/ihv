@@ -279,8 +279,9 @@ def test_simultaneous_launch_uses_matching_config_maps(monkeypatch):
             return self.maps[name]
 
         def create_namespaced_config_map(self, _namespace, body):
-            name = body["metadata"]["name"]
-            self.maps[name] = SimpleNamespace(data=body["data"])
+            assert isinstance(body, controller.client.V1ConfigMap)
+            name = body.metadata.name
+            self.maps[name] = body
             raise controller.ApiException(status=409)
 
     monkeypatch.setattr(controller, "CORE", RacingCore())
@@ -318,7 +319,13 @@ def test_simultaneous_job_create_accepts_existing_job(monkeypatch):
                 "labels": {"app.kubernetes.io/name": "semantic-launcher"},
             },
             "spec": {
-                "template": {"spec": {"containers": [{"image": "pinned", "command": ["run"]}]}}
+                "template": {
+                    "spec": {
+                        "containers": [
+                            {"name": "worker", "image": "pinned", "command": ["run"]}
+                        ]
+                    }
+                }
             },
         }
     )
@@ -463,3 +470,136 @@ def test_retry_reuses_sealed_stream_without_reimporting(monkeypatch):
     monkeypatch.setattr(postprocess, "task_by_name", task_by_name)
     with pytest.raises(RuntimeError, match="stop after proving"):
         postprocess.import_review()
+
+
+@pytest.mark.parametrize("stage", ["inspection", "prepare", "gpu", "dirt", "import"])
+def test_generated_job_model_preserves_complete_manifest(monkeypatch, stage):
+    from kubernetes import client
+    from yolo.semantic_launcher import jobs
+
+    spec = {
+        "id": "a" * 20,
+        "launcher_image": "pinned-launcher",
+        "gpu_image": "pinned-gpu",
+        "segment_counts": [3, 2],
+        "model_etag": "model-etag",
+        "runtime_etag": "runtime-etag",
+    }
+    manifests = {
+        "inspection": lambda: jobs.inspection_job("inspect", {"key": "clip.mp4"}, "identity"),
+        "prepare": lambda: jobs.prepare_job("prepare", spec),
+        "gpu": lambda: jobs.gpu_job("gpu", spec, 2),
+        "dirt": lambda: jobs.dirt_job("dirt", spec, [3, 2]),
+        "import": lambda: jobs.import_job("import", spec, spec["id"]),
+    }
+    manifest = manifests[stage]()
+    sent = []
+    monkeypatch.setattr(controller, "_get_job", lambda _: None)
+    monkeypatch.setattr(
+        controller,
+        "BATCH",
+        SimpleNamespace(create_namespaced_job=lambda namespace, body: sent.append(body)),
+    )
+    controller._create_job(manifest)
+    assert isinstance(sent[0], client.V1Job)
+    assert client.ApiClient().sanitize_for_serialization(sent[0]) == manifest
+
+
+def test_job_without_status_stays_running(monkeypatch):
+    from kubernetes import client
+
+    job = client.V1Job(spec=client.V1JobSpec(template=client.V1PodTemplateSpec()))
+    monkeypatch.setattr(controller, "_get_job", lambda _: job)
+    assert controller._job_state("new-job") == {
+        "state": "running",
+        "name": "new-job",
+        "active": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "completions": 1,
+        "parallelism": 0,
+    }
+
+
+@pytest.mark.parametrize("missing", ["data", "metadata", "name"])
+def test_invalid_saved_run_blocks_control_write(monkeypatch, missing):
+    from kubernetes import client
+
+    cm = client.V1ConfigMap(
+        metadata=client.V1ObjectMeta(name="semantic-run-test"),
+        data={"spec.json": "{}", "controls.json": "{}"},
+    )
+    if missing == "data":
+        cm.data = None
+    elif missing == "metadata":
+        cm.metadata = None
+    else:
+        cm.metadata.name = None
+    writes = []
+    monkeypatch.setattr(
+        controller,
+        "CORE",
+        SimpleNamespace(
+            read_namespaced_config_map=lambda *_: cm,
+            replace_namespaced_config_map=lambda *args: writes.append(args),
+        ),
+    )
+    with pytest.raises(ValueError):
+        controller.update_controls("test", {"paused": True})
+    assert not writes
+
+
+def test_yolo_without_observed_status_stays_starting(monkeypatch):
+    from kubernetes import client
+    from yolo.semantic_launcher import yolo_control
+
+    deployment = client.V1Deployment(
+        spec=client.V1DeploymentSpec(
+            selector=client.V1LabelSelector(), template=client.V1PodTemplateSpec(), replicas=1
+        )
+    )
+    monkeypatch.setattr(
+        yolo_control, "APPS", SimpleNamespace(read_namespaced_deployment=lambda *_: deployment)
+    )
+    monkeypatch.setattr(yolo_control, "staged_model", lambda _: None)
+    monkeypatch.setattr(
+        controller,
+        "CORE",
+        SimpleNamespace(
+            list_namespaced_pod=lambda *args, **kwargs: client.V1PodList(
+                items=[client.V1Pod()]
+            )
+        ),
+    )
+    state = yolo_control.status("semantic")
+    assert state["state"] == "starting"
+    assert state["ready"] == 0
+
+
+def test_generated_job_request_reaches_transport_with_auth_and_complete_body(monkeypatch):
+    from kubernetes import client
+    from yolo.semantic_launcher import jobs
+
+    class CapturedRequest(Exception):
+        pass
+
+    captured = []
+    configuration = client.Configuration(host="https://cluster.invalid")
+    configuration.api_key["BearerToken"] = "Bearer synthetic-token"
+    api = client.ApiClient(configuration)
+
+    def request(method, url, **kwargs):
+        captured.append((method, url, kwargs))
+        raise CapturedRequest
+
+    monkeypatch.setattr(api.rest_client, "request", request)
+    monkeypatch.setattr(controller, "BATCH", client.BatchV1Api(api))
+    monkeypatch.setattr(controller, "_get_job", lambda _: None)
+    manifest = jobs.inspection_job("inspect", {"key": "clip.mp4"}, "identity")
+    with pytest.raises(CapturedRequest):
+        controller._create_job(manifest)
+    method, url, kwargs = captured[0]
+    assert method == "POST"
+    assert url == f"https://cluster.invalid/apis/batch/v1/namespaces/{jobs.NAMESPACE}/jobs"
+    assert kwargs["body"] == manifest
+    assert kwargs["headers"]["authorization"] == "Bearer synthetic-token"

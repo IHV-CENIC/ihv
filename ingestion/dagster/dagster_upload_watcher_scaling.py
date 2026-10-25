@@ -8,7 +8,7 @@ required.
 from __future__ import annotations
 
 import os
-from typing import Any, Mapping, Protocol
+from typing import Any, Protocol
 
 from ingestion.dagster.dagster_upload_watcher_state import (
     MediaQueueCounts as _MediaQueueCounts,
@@ -26,7 +26,7 @@ class DeploymentScaleClient(Protocol):
         self,
         name: str,
         namespace: str,
-        body: Mapping[str, Any],
+        body: dict[str, Any],
     ) -> Any:
         """Patch a Deployment's desired replica count through its scale subresource."""
 

@@ -83,7 +83,8 @@ def status(role: str) -> dict:
     profile = MODELS[role]
     deployment = APPS.read_namespaced_deployment(profile["deployment"], jobs.NAMESPACE)
     desired = deployment.spec.replicas or 0
-    ready = deployment.status.ready_replicas or 0
+    deployment_status = deployment.status or client.V1DeploymentStatus()
+    ready = deployment_status.ready_replicas or 0
     staged = staged_model(role)
     failure = None
     if desired and ready < desired:
@@ -92,8 +93,9 @@ def status(role: str) -> dict:
             label_selector=f"app.kubernetes.io/name={profile['deployment']}",
         )
         for pod in pods.items:
-            statuses = list(pod.status.init_container_statuses or [])
-            statuses.extend(pod.status.container_statuses or [])
+            pod_status = pod.status or client.V1PodStatus()
+            statuses = list(pod_status.init_container_statuses or [])
+            statuses.extend(pod_status.container_statuses or [])
             for item in statuses:
                 waiting = item.state.waiting if item.state else None
                 if waiting and waiting.reason in {
@@ -107,7 +109,7 @@ def status(role: str) -> dict:
                     break
             if failure:
                 break
-        for condition in deployment.status.conditions or ():
+        for condition in deployment_status.conditions or ():
             if condition.reason == "ProgressDeadlineExceeded":
                 failure = condition.message or condition.reason
     if desired == 0:

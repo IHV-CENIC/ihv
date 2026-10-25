@@ -232,3 +232,30 @@ def test_weather_gov_discovery_and_pages_share_request_policy(
             "IHV vineyard weather comparison (https://ihv.ucdavis.edu)"
         )
         assert timeout == 30
+
+
+@pytest.mark.parametrize("timeout", [0.001, 0.5, 0.999, 1])
+def test_get_passes_positive_fractional_timeout_unchanged(monkeypatch, timeout):
+    calls = []
+
+    def open_request(request, *, timeout):
+        calls.append(timeout)
+        return _Response(b'{"stored":true}')
+
+    monkeypatch.setattr(http_transport, "urlopen", open_request)
+    assert http_transport.get_json(
+        "https://environment.example.test/storage", headers={}, timeout_seconds=timeout
+    ) == {"stored": True}
+    assert calls == [timeout]
+
+
+@pytest.mark.parametrize("timeout", [0, -0.001, -1])
+def test_get_rejects_nonpositive_timeout_before_transport(monkeypatch, timeout):
+    def unexpected_request(*args, **kwargs):
+        raise AssertionError("Invalid timeout reached transport")
+
+    monkeypatch.setattr(http_transport, "urlopen", unexpected_request)
+    with pytest.raises(ValueError, match="timeout_seconds must be positive"):
+        http_transport.get_json(
+            "https://environment.example.test/storage", headers={}, timeout_seconds=timeout
+        )
