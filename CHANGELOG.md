@@ -2,6 +2,11 @@
 
 ## 2026-10-25
 
+- Pass all ten approved revised native H4 control verdicts. Verify memory categories, expected
+  failures, owned-descendant cleanup, COG stages and every synthetic base pixel and mask.
+  Retain both GDAL runtime versions and bounded logs. Confirm exact Job and Pod cleanup. Keep
+  H4 source access, the strip trial and recovery activation unqualified.
+
 - Run the approved synthetic H4 collector Job and retain its failed file-control evidence.
   Replace the false absolute-RSS ceiling with phase growth checks. Prepare owned-descendant
   cleanup and version receipts. Pass twenty-three offline controls, server dry-run and both

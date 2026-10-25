@@ -56,9 +56,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   identity. The exact Job and Pod are absent. A
   [revised payload](tmp/tasks/dev/todo-closeout-2026-10-25/h4-collector-v2/README.md) compares
   phase growth and adds the required owned-descendant cleanup control. Twenty-three offline
-  controls, server dry-run and both reviews pass. The revised native run needs separate
-  approval. COG coverage and descendant cleanup remain unproven. The executable strip trial
-  still needs preparation and qualification. No trial runs. A separate
+  controls, server dry-run and both reviews pass. The approved
+  [revised native run](tmp/tasks/dev/todo-closeout-2026-10-25/h4-native-qualification-r2/README.md)
+  now passes all ten control verdicts, including both COG stage sequences, synthetic base
+  pixels and masks, and ordinary owned-descendant cleanup. Retain GDAL CLI 3.10.3 separately
+  from Rasterio 1.5.1 with GDAL 3.12.4. The exact Job and Pod are absent. The executable strip
+  trial still needs preparation and qualification. No H4 source read or trial runs. A separate
   [source-read guard](tmp/tasks/dev/todo-closeout-2026-10-25/h4-source-budget/README.md) passes
   twenty local controls and both reviews. It pins object identity, charges ranges before reads
   and stops queued reads after failure. Its strengthened
