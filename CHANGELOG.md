@@ -2,6 +2,11 @@
 
 ## 2026-10-25
 
+- Pass the dated live recovery identity check and fourteen negative controls. Match all sixteen
+  required audit links. Preserve four related mission products as unselected references and
+  qualify Cd's catalog distinction. Keep physical raster proof, H4 completion, worker ownership
+  and the just-before-activation recheck open. Preserve the original recovery inputs.
+
 - Reproduce the H4 warning stop through complete fresh synthetic preparation. Limit COG debug
   output to CLI conversions while preserving warning rejection and required stages. Pass
   twenty-eight controls and server dry-run. Keep source, mask, pixel, resource and time bounds

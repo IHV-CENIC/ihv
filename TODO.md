@@ -86,7 +86,14 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   Native source transport and pixel decoding remain unqualified in that guard-only slice. A
   [local ownership control](tmp/tasks/dev/todo-closeout-2026-10-25/recovery-ownership-boundary/README.md)
   confirms that `submit=False` still rewrites approval and report files. Use plain file reads
-  for inspection. Keep live ownership unproven.
+  for inspection. Keep live ownership unproven. The October 25
+  [live catalog check](tmp/tasks/dev/todo-closeout-2026-10-25/recovery-live-catalog/README.md)
+  now passes for all selected and alternate identities and all sixteen required audit links.
+  Four related mission products remain separate, unselected references. Bound catalog
+  modalities and distinct URIs separate Cd references with a shared source-set ID. Physical
+  bands and raster quality remain unqualified. Fourteen negative controls and both reviews
+  pass. The three read-only observations span six minutes, not one atomic snapshot. Keep the
+  just-before-activation recheck, H4 and worker-ownership holds. Preserve every original input.
 
 ### Cleanup and Recovery
 
