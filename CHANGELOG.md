@@ -2,6 +2,11 @@
 
 ## 2026-10-25
 
+- Read bounded Dagster run and schedule metadata. Observe zero nonterminal runs across all six
+  live nonterminal statuses and a running direct-ODM schedule. Pass seven local controls and
+  retain query receipts. Keep future admission, approval-file state and exclusive ownership
+  unqualified. No schedule, worker or recovery state changes.
+
 - Capture the dated recovery-volume inventory through tenant access. Identify the WebDAV
   service as the only running writable mounter of the named claim. Retain terminal workloads
   separately and preserve read-only backups. Pass seven projection controls and complete

@@ -99,7 +99,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   finds one running writable mounter, the WebDAV service. All 616 matching Jobs report success
   with zero active Pods. The daemon and webserver remain ready. Seven projection controls and
   complete offline recomputation pass. Keep run and schedule state, source claims, destination
-  writers and exclusive ownership unqualified. No live workload or recovery state changes.
+  writers and exclusive ownership unqualified. No live workload or recovery state changes. A
+  dated
+  [Dagster read](tmp/tasks/dev/todo-closeout-2026-10-25/recovery-admission-state/README.md) now
+  reports zero nonterminal runs across all six live nonterminal statuses. The direct-ODM
+  schedule reports `RUNNING`. Seven local controls pass. Keep future admission, deployed guard
+  and approval-file state unqualified. No schedule, worker or recovery state changes.
 
 ### Cleanup and Recovery
 
