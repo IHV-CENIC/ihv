@@ -137,11 +137,16 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   now passes historical identity and seven negative controls. Activation remains false. The
   [H4 trial proposal](tmp/tasks/dev/todo-closeout-2026-10-25/h4-trial-proposal.md) separates
   process memory from file cache before another full conversion. The original preflight hash,
-  processing image digest and COG options now match the retained archive. Seventeen offline
-  collector controls, server dry-run and both reviews pass. The
-  [synthetic native Job](tmp/tasks/dev/todo-closeout-2026-10-25/h4-collector/README.md) awaits
-  approval. Require native descendant cleanup evidence before the full-width trial. The
-  executable strip trial still needs preparation and qualification. No trial runs. A separate
+  processing image digest and COG options now match the retained archive. The first approved
+  [synthetic native Job](tmp/tasks/dev/todo-closeout-2026-10-25/h4-native-qualification/README.md)
+  passes clock and anonymous controls, then rejects a fixed total-RSS ceiling. File charging
+  grows by 64 MiB while child RSS grows by 1.07 MiB. Preserve the failed logs and node
+  identity. The exact Job and Pod are absent. A
+  [revised payload](tmp/tasks/dev/todo-closeout-2026-10-25/h4-collector-v2/README.md) compares
+  phase growth and adds the required owned-descendant cleanup control. Twenty-three offline
+  controls, server dry-run and both reviews pass. The revised native run needs separate
+  approval. COG coverage and descendant cleanup remain unproven. The executable strip trial
+  still needs preparation and qualification. No trial runs. A separate
   [source-read guard](tmp/tasks/dev/todo-closeout-2026-10-25/h4-source-budget/README.md) passes
   twenty local controls and both reviews. It pins object identity, charges ranges before reads
   and stops queued reads after failure. Its strengthened

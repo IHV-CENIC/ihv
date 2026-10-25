@@ -2,6 +2,11 @@
 
 ## 2026-10-25
 
+- Run the approved synthetic H4 collector Job and retain its failed file-control evidence.
+  Replace the false absolute-RSS ceiling with phase growth checks. Prepare owned-descendant
+  cleanup and version receipts. Pass twenty-three offline controls, server dry-run and both
+  reviews. Remove only the exact failed Job and Pod. Keep native rerun approval pending.
+
 - Close the bounded Docker investigation after the unchanged complete fixture passes in 124.38
   seconds. Verify eight commands and seven fake deliveries with original child deadlines.
   Correct the outer observation boundary. Keep cause and repair unproven. Stop replay work.
