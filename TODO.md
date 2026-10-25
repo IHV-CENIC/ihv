@@ -165,7 +165,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       parent stack lands in stdlib source compilation before fixture startup. It does not
       identify a wrapper or spawn defect. Stop this sequence and retain the local gate hold.
       See the
-      [stack](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/docker-parent-stack.json).
+      [stack](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/docker-parent-stack.json). A
+      redesigned wrapper-entry capture locates the parent in `communicate`. A child-side
+      capture locates source compilation during wrapper imports. The original 25-second child
+      deadline still expires. These samples do not explain the full delay or prove an emulation
+      cause. See the
+      [phase record](tmp/tasks/dev/todo-closeout-2026-10-25/docker-phase/README.md).
 
 ### Cleanup and Recovery
 

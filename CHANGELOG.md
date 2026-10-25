@@ -2,6 +2,10 @@
 
 ## 2026-10-25
 
+- Locate the local Docker control parent in `communicate` and the child in source compilation
+  during wrapper imports. Preserve both captures and the original 25-second bound. Keep the
+  full delay and its cause unproven. No runtime or deadline changes.
+
 - Prepare bounded native H4 collector controls from the exact historical processing image. Pass
   seventeen offline controls, server dry-run and both reviews. Reject false qualification from
   high startup RSS or a collector fault during an expected failed child. Keep native launch
