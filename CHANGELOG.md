@@ -2,6 +2,10 @@
 
 ## 2026-10-25
 
+- Measure local Docker compilation cost and retain sampled invalid bytecode headers. Warm
+  caches let four wrapper commands finish, but the outer capture ends during bridge validation.
+  Keep the full gate and causal repair unqualified. Preserve all original child deadlines.
+
 - Prepare the H4 source-read guard with twenty local controls and both reviews. Close gaps in
   queued admission, full-object refusal and exception output. Keep native transport, TLS, GDAL
   integration and the full trial unqualified.

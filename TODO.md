@@ -174,7 +174,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       capture locates source compilation during wrapper imports. The original 25-second child
       deadline still expires. These samples do not explain the full delay or prove an emulation
       cause. See the
-      [phase record](tmp/tasks/dev/todo-closeout-2026-10-25/docker-phase/README.md).
+      [phase record](tmp/tasks/dev/todo-closeout-2026-10-25/docker-phase/README.md). A later
+      cache comparison lets four wrapper commands finish under their original deadlines. The
+      outer capture ends during bridge validation, so the full result and cache-only repair
+      remain unqualified. Preserve the sampled invalid bytecode headers. Stop this sequence
+      without runtime or deadline changes. See the
+      [cache record](tmp/tasks/dev/todo-closeout-2026-10-25/docker-compile-record/README.md).
 
 ### Cleanup and Recovery
 
