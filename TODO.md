@@ -61,13 +61,16 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   now passes all ten control verdicts, including both COG stage sequences, synthetic base
   pixels and masks, and ordinary owned-descendant cleanup. Retain GDAL CLI 3.10.3 separately
   from Rasterio 1.5.1 with GDAL 3.12.4. The exact Job and Pod are absent. The executable strip
-  trial still needs preparation and qualification. No H4 source read or trial runs. A separate
+  trial still needs preparation and qualification. A pinned, read-only
+  [host layout check](tmp/tasks/dev/todo-closeout-2026-10-25/h4-source-layout/README.md) uses
+  32 KiB of ranges and verified S3 HTTPS. It confirms 512 by 512 blocks, DEFLATE, PIXEL
+  interleave and predictor 2. Host GDAL is 3.13.3. No pixel scan or trial runs. A separate
   [source-read guard](tmp/tasks/dev/todo-closeout-2026-10-25/h4-source-budget/README.md) passes
   twenty local controls and both reviews. It pins object identity, charges ranges before reads
   and stops queued reads after failure. Its strengthened
   [admission control](tmp/tasks/dev/todo-closeout-2026-10-25/h4-atomic-control/decisions.md)
   rejects the original code without a timing window. All twenty controls and both reviews pass.
-  S3 transport, TLS and GDAL remain unqualified.
+  Native source transport and pixel decoding remain unqualified.
 
 ### Cleanup and Recovery
 

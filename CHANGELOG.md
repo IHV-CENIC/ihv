@@ -2,6 +2,10 @@
 
 ## 2026-10-25
 
+- Verify the pinned H4 source layout through verified S3 HTTPS and the range-budget guard. Read
+  only 32 KiB for metadata. Record four float32 bands, 512 by 512 blocks, DEFLATE, PIXEL
+  interleave and predictor 2. Keep the host result separate from native pixel decoding.
+
 - Pass all ten approved revised native H4 control verdicts. Verify memory categories, expected
   failures, owned-descendant cleanup, COG stages and every synthetic base pixel and mask.
   Retain both GDAL runtime versions and bounded logs. Confirm exact Job and Pod cleanup. Keep
