@@ -2,6 +2,11 @@
 
 ## 2026-10-25
 
+- Match seven deployed source files and inspect the configured direct-ODM approval guard in a
+  fresh container process. Observe file presence through the existing bounded HEAD probe. Pass
+  thirteen existing probe tests. Keep approval validity, loaded scheduler state and exclusive
+  ownership open. Preserve the approval body and all recovery state.
+
 - Read bounded Dagster run and schedule metadata. Observe zero nonterminal runs across all six
   live nonterminal statuses and a running direct-ODM schedule. Pass seven local controls and
   retain query receipts. Keep future admission, approval-file state and exclusive ownership

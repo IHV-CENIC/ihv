@@ -104,7 +104,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   [Dagster read](tmp/tasks/dev/todo-closeout-2026-10-25/recovery-admission-state/README.md) now
   reports zero nonterminal runs across all six live nonterminal statuses. The direct-ODM
   schedule reports `RUNNING`. Seven local controls pass. Keep future admission, deployed guard
-  and approval-file state unqualified. No schedule, worker or recovery state changes.
+  and approval-file state unqualified. No schedule, worker or recovery state changes. The dated
+  [deployed guard check](tmp/tasks/dev/todo-closeout-2026-10-25/recovery-approval-guard/README.md)
+  now matches seven maintained source files. A fresh container process finds the configured
+  approval file present through the existing authenticated HEAD probe. All thirteen existing
+  probe tests pass. No approval body is read. Keep validity, loaded scheduler state and
+  exclusive ownership unqualified. Preserve the present file and all recovery state.
 
 ### Cleanup and Recovery
 
