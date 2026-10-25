@@ -81,13 +81,15 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       cause unproven. See the
       [triage](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/job-triage-conclusion.md).
 
-- [ ] Diagnose the intermittent job-watcher fixture deadline failure. The complete-outcome case
+- [x] Diagnose the intermittent job-watcher fixture deadline failure. The complete-outcome case
       in `test_wait_job_failure_logging.py` exceeded its three-second deadline in a full gate.
       The script and fixture have no changes. Capture the blocked step before changing the
       deadline or watcher cleanup rules. See the
       [diagnostic record](tmp/tasks/dev/abstract-refactors-2026-10-21/slice-09/evidence/wait-job-timeout.md).
       The October 25 observer-error case times out twice. The bounded collector does not locate
-      the blocked step. Keep this task open. See the
+      the blocked step. A traced replay passes in 0.536 seconds, and the unchanged full gate
+      passes all watcher cases. Close this bounded investigation without a cause or repair
+      claim. Keep the original deadline and reopen on a fresh failure. See the
       [capture](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/watcher-observed.json).
 
 - [x] Diagnose the intermittent Mypy deadline failure in the negative typing fixture. The
@@ -134,7 +136,9 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   [frozen draft](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/recovery-manifest.frozen-draft.json)
   now passes historical identity and seven negative controls. Activation remains false. The
   [H4 trial proposal](tmp/tasks/dev/todo-closeout-2026-10-25/h4-trial-proposal.md) separates
-  process memory from file cache before another full conversion. No trial runs.
+  process memory from file cache before another full conversion. The original preflight hash,
+  processing image digest and COG options now match the retained archive. The collector and
+  executable trial still need qualification. No trial runs.
 
 - [x] Qualify the maintained sorter template with a matching application image. The installed
       `e4ce7ced` image exposes `scripts.ihv_sorter`, while the maintained template calls
@@ -154,7 +158,11 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       The October 25 exact-image replay reaches its outer limit at the first wrapper. Keep
       local release-gate use blocked. The arm64 host and amd64 image differ, but that does not
       prove a cause. See the
-      [capture](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/docker-control.json).
+      [capture](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/docker-control.json). A later
+      parent stack lands in stdlib source compilation before fixture startup. It does not
+      identify a wrapper or spawn defect. Stop this sequence and retain the local gate hold.
+      See the
+      [stack](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/docker-parent-stack.json).
 
 ### Cleanup and Recovery
 

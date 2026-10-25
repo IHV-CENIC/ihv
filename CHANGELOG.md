@@ -2,6 +2,10 @@
 
 ## 2026-10-25
 
+- Pass the unchanged full gate with 5,753 main tests, 151 Dagster tests and eight skips. Close
+  the bounded watcher investigation without a repair claim. Retain the Docker gate hold after a
+  stack capture reaches stdlib compilation before fixture startup.
+
 - Deploy fourteen guarded sender/archive updates and the approved watchdog archive settings.
   Qualify all five delivery profiles with ten accepted archive records. Leave production state
   active without reset or restore. Keep processing arguments and retain control receipts.
