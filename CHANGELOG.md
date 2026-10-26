@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-10-26
+
+- Install the approved configuration-identical Studio S3 mount plist after fresh guards. Retain
+  a verified original backup. Independent readback passes host plist validation and confirms
+  configuration, metadata, wrapper bytes and KeepAlive. Preserve the unloaded job and absent
+  mount. All thirteen installer ownership tests pass.
+
 ## 2026-10-25
 
 - Cancel the approved revised H4 strip trial after the user deferred its December 2025 source

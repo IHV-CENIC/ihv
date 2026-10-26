@@ -1,5 +1,3 @@
-<!-- working-on: Install the qualified Studio S3 mount plist after separate authorization. -->
-
 # IHV - TODO Tasklist
 
 Keep reusable development tools in `dev/`. Keep task documents, logs, and historical data in
@@ -28,11 +26,13 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       mount without authorization. See the
       [parse receipt](tmp/tasks/dev/compatibility-retirement-2026-10-23/continuation-02/evidence/studio-consumers.json).
 
-- [/] Install the qualified Studio S3 mount plist after separate authorization. Use the
-  configuration-identical
-  [candidate](tmp/tasks/dev/todo-closeout-2026-10-25/evidence/com.ihv.s3-mount.candidate.plist).
-  Recheck the original file hash, loaded job and mount before installation. Preserve wrapper
-  bytes and the existing KeepAlive boolean. Qualify any job load separately.
+- [x] Install the qualified Studio S3 mount plist after separate authorization. Installed on
+      October 26 after the user's approval and fresh file, metadata, wrapper and runtime
+      checks. Independent readback passes host plist validation and matches the complete
+      configuration hash. The verified original backup remains on Studio. Preserve the wrapper
+      bytes and existing KeepAlive boolean. The job remains unloaded and the mount remains
+      absent. Qualify any future job load separately. See the
+      [installation record](tmp/tasks/storage/studio-plist-install-2026-10-26/README.md).
 
 ### Cleanup and Recovery
 
