@@ -17,6 +17,20 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Priority Tasks
 
+- [x] Repair production sorter, storage-health and Dagster-health Job failures. The obsolete
+      runtime copy path is repaired on all ten affected CronJobs. Both production retry Jobs
+      complete. Storage has 2,487.29 GB available against the unchanged 500 GB threshold. The
+      sorter reuses all 99 unchanged sets and uploads all three report objects. Independent S3
+      metadata reads confirm fresh objects. The unchanged Dagster health schedule succeeds
+      after the isolated node connectivity failure. See the
+      [repair record](tmp/tasks/k8s/runtime-init-repair-2026-10-26/README.md).
+
+- [ ] Repair the blocked CVAT import-worker autoscaler schedule. Its last success was at 06:58
+      UTC on October 26. The CronJob still reports the 06:59 Job as active beyond its
+      five-minute deadline. Inspect its exact Job, Pods and node before recovery. Both
+      PostgreSQL TLS health schedules now succeed unchanged. See the
+      [current state](tmp/tasks/k8s/runtime-init-repair-2026-10-26/evidence/other-health-current.json).
+
 ### Maintenance Tasks
 
 - [x] Qualify repair of Studio's malformed `com.ihv.s3-mount.plist`. The file at

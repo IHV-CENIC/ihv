@@ -2,6 +2,13 @@
 
 ## 2026-10-26
 
+- Repair the obsolete runtime copy path on ten live CronJobs after the October 25 sender
+  rollout retained old installer arguments. Native controls, nine focused tests and both
+  reviews pass. Complete-spec readback confirms the exact change. Both production retry Jobs
+  complete. Storage has 2,487.29 GB available. The sorter reuses all 99 unchanged sets and
+  uploads three reports, confirmed by independent S3 metadata reads. Dagster health recovers on
+  unchanged scheduled runs.
+
 - Install the approved configuration-identical Studio S3 mount plist after fresh guards. Retain
   a verified original backup. Independent readback passes host plist validation and confirms
   configuration, metadata, wrapper bytes and KeepAlive. Preserve the unloaded job and absent
