@@ -25,11 +25,13 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
       after the isolated node connectivity failure. See the
       [repair record](tmp/tasks/k8s/runtime-init-repair-2026-10-26/README.md).
 
-- [ ] Repair the blocked CVAT import-worker autoscaler schedule. Its last success was at 06:58
-      UTC on October 26. The CronJob still reports the 06:59 Job as active beyond its
-      five-minute deadline. Inspect its exact Job, Pods and node before recovery. Both
-      PostgreSQL TLS health schedules now succeed unchanged. See the
-      [current state](tmp/tasks/k8s/runtime-init-repair-2026-10-26/evidence/other-health-current.json).
+- [x] Repair the blocked CVAT import-worker autoscaler schedule. Remove only the exact stale
+      Pod record after its projected API token revocation period. Retain the old Job, now
+      terminal. The next natural scheduled Job completes at 18:32 UTC with no queued or active
+      imports and no scale change. Keep the existing application, schedule, deadline and node
+      policy. The underlying node startup cause remains unproven. Server dry-run and both
+      reviews pass. See the
+      [recovery record](tmp/tasks/k8s/cvat-autoscaler-recovery-2026-10-26/README.md).
 
 ### Maintenance Tasks
 

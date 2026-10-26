@@ -2,6 +2,11 @@
 
 ## 2026-10-26
 
+- Restore the blocked CVAT import-worker autoscaler schedule by removing one exact expired Pod
+  record after its API credentials were revoked. Retain the failed Job. The next natural
+  scheduled Job succeeds with an empty queue and no scale change. Preserve the application,
+  schedule, deadline, worker data and node policy. Server dry-run and both reviews pass.
+
 - Repair the obsolete runtime copy path on ten live CronJobs after the October 25 sender
   rollout retained old installer arguments. Native controls, nine focused tests and both
   reviews pass. Complete-spec readback confirms the exact change. Both production retry Jobs
