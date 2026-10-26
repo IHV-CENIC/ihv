@@ -2,6 +2,11 @@
 
 ## 2026-10-25
 
+- Cancel the approved revised H4 strip trial after the user deferred its December 2025 source
+  as low priority. Retain bounded logs and verify exact Job and Pod removal. Defer historical
+  H4 conversion and dependent recovery activation. Preserve the original approval, archive,
+  strict restore verifier and all qualification holds. Keep separate 2026 work in scope.
+
 - Compare a bounded live approval projection with the original 45-candidate approval. Match the
   complete body hash, all IDs, 44 completed states and one failed H4 state. Pass seven
   projection controls and match nine deployed source files. Retain metadata only. Keep writer

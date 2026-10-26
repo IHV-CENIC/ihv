@@ -497,7 +497,11 @@
       approach and verify geometry before replacing the published layer. See
       [JULY27_H4_FLIGHT_SETTINGS.md](../tmp/tasks/map/JULY27_H4_FLIGHT_SETTINGS.md).
 
-- [ ] Reconcile the December 16 H4 full-resolution COG and recovery record.
+- [ ] Reconcile the December 16 H4 full-resolution COG and recovery record. **Deferred, low
+      priority:** The source date is December 16, 2025. On October 25, the user asked to skip
+      pre-2026 work. The revised strip trial was cancelled, and its exact Job and owned Pod are
+      absent. Keep validity, publication and recovery completion unqualified. See the
+      [cancellation record](../tmp/tasks/dev/todo-closeout-2026-10-25/h4-strip-native-r2/README.md).
   - [/] Define and verify valid-pixel semantics for the existing four-band float32 orthophoto.
     Produce a native-grid COG with a valid mask without repeating the full ODM render.
     - [x] Check native sentinel, zero, and valid windows; preserve four float32 bands and prove
