@@ -2,6 +2,13 @@
 
 ## 2026-10-27
 
+- Start the complete September 25 Big 1–4 reconstruction after all 8,760 spectral inputs pass
+  native preflight. Verify six evidence reports and five persisted physical source records. The
+  processor starts its input download. Enable separate ten-minute Dagster continuation and
+  verify its first successful run. Preserve the historical approval checksum and final quality
+  gates. Focused controls, server admission and both review axes pass. Final products remain
+  pending.
+
 - Move the new Big-mission preflight evidence to a separate West claim after the original
   Pacific mount fails before container startup. The same-node revision starts its source
   download. Preserve the suspended original Job, native failure evidence, all existing claims
@@ -12,7 +19,8 @@
   All 10,950 native headers pass family, nadir and clock checks. The admitted metadata Job
   selects every spectral image and verifies its exact source inventory and content checksum.
   Eight controls, 114 focused tests, both server dry runs and both reviews pass. Keep full-byte
-  preflight and reconstruction pending. Preserve the historical approval and RTK review holds.
+  preflight and reconstruction pending. Preserve the historical approval and raster-quality
+  gates.
 
 ## 2026-10-26
 

@@ -167,7 +167,8 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   pass family, nadir and clock checks. Submit one metadata-only Job for all 8,760 spectral
   images after exact source-inventory controls, 114 focused tests, server admission and both
   reviews pass. Its full-byte result remains pending. Folder 006 has mostly non-fixed RTK
-  flags. Preserve its position-review hold and the historical approval. See the
+  flags. Record these under the current RTK policy. Observed position conflicts still hold
+  publication. Preserve the historical approval. See the
   [Big mission record](tmp/tasks/map/direct-odm-big-sets-2026-10-27/README.md).
 
   The first October 27 preflight stops before download on the existing Pacific scratch mount.
@@ -175,6 +176,14 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   West evidence claim and starts the actual source download. Keep its full-byte and metadata
   result pending. The historical approval and all existing claims remain unchanged. See the
   [storage revision](tmp/tasks/map/direct-odm-big-sets-2026-10-27/storage-r2/README.md).
+
+  The revised native preflight now passes all 8,760 spectral files. Independently verify all
+  six reports and register the five physical sources. Submit the complete Big 1–4
+  reconstruction with 32 CPUs and 320 GiB memory. Its Pod starts the input download. Enable
+  separate Dagster continuation every ten minutes. The first real run succeeds with the scoped
+  approval. The historical approval still matches its complete checksum. Keep final
+  reconstruction, geometry, valid-pixel coverage and publication pending. See the
+  [activation record](tmp/tasks/map/direct-odm-big-sets-2026-10-27/processing/README.md).
 
 - [ ] Consolidate ConfigMap name checks during the next semantic-launcher interface change. The
       route and controller each reject missing names. Preserve that failure before any affected
