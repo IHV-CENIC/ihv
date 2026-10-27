@@ -2,6 +2,11 @@
 
 ## 2026-10-27
 
+- Add a review planner for separate same-day survey-area products. Preserve whole image
+  families, physical sources, and capture order. Retain uncertain assignments for review.
+  Exercise all 2,190 September 25 families and keep coverage and attempt classification
+  unqualified. Native processing and catalog integration remain pending.
+
 - Close the local Splat and type-contract timeout diagnostics after unchanged bounded checks
   pass. Keep the failed receipts and original limits. The interrupted aggregate remains
   unqualified.

@@ -1,5 +1,22 @@
 # Map Application TODO
 
+<!-- working-on: Recover September 25 Big 1–4 as separate survey-area products. -->
+
+## Same-day survey-area recovery
+
+- [/] Recover September 25 Big 1–4 as separate survey-area products.
+  - [x] Plan separate same-day survey-area products from complete image families. Retain
+        physical source folders and ordered capture evidence. Hold ambiguous and
+        outside-boundary families for review. See the
+        [partition record](../tmp/tasks/map/same-day-area-partitions-2026-10-27/README.md).
+  - [ ] Qualify detection of incomplete captures, continuations, and restarted attempts.
+        Compare ordered captures, route progress, coverage, overlap, and image quality. Keep
+        repeated attempts separate until selection. Missing evidence must remain unknown. A
+        partial capture alone must not count as a complete area.
+  - [ ] Review edge images and source compatibility for each area. Measure individual and union
+        coverage without counting overlap twice. Prepare one bounded processing plan per area.
+        Verify native output geometry and valid coverage before catalog publication.
+
 <!-- working-on: Add linked sensor charts and optional map overlays with Apache ECharts and MapLibre. -->
 
 ## Sensor charts and map overlays

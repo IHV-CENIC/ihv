@@ -34,6 +34,28 @@ its per-object cache entries before the next batch starts. A retry reuses those 
 source identity and extraction settings match. The final report is published only after all
 required sets complete.
 
+## Survey-area partition review
+
+`capture_area_partitions.plan_capture_area_partitions` drafts separate products for survey
+areas from complete multispectral image families. Provide physical `CaptureSource` records,
+ordered `CaptureFamily` records, and named route polygons. Sources must share one Pacific
+capture date and processing profile. The planner preserves original source keys and the
+optional RGB image. Each eligible family has one Green, Red, RedEdge, and NIR image.
+
+The report retains every family and its source order. A unique camera-center match proposes
+area membership. Missing positions, shared edges, overlapping areas, and incomplete families
+remain in the review queue. Original folders remain physical source records.
+
+All proposed products require review. Camera centers cannot establish image coverage, source
+compatibility, mission completion, or restart history. Contiguous assignment runs show capture
+order without declaring mission attempts. Review partial captures, continuations, and repeated
+attempts before selecting processing inputs. Check image footprints and edge context before
+excluding outside-center families. An edge image can support adjacent products after review.
+
+The planner performs no source reads, launches, catalog writes, or source moves. Its digest
+binds the report, including source keys and boundary geometry. It does not verify source bytes.
+Native metadata, source identity, geometry, valid coverage, and publication checks still apply.
+
 ## Retry a direct-ODM processor
 
 `retry_direct_odm_batch.py`: requeues one explicitly selected failed direct-ODM processor. The
