@@ -2,6 +2,11 @@
 
 ## 2026-10-27
 
+- Add the bounded sensor-history reader for future map charts. Reuse the approved anonymous API
+  and preserve source timestamp strings. Validate fixed windows, serialized pages,
+  cancellation, response limits and the short success cache. Keep credentials out of browser
+  requests. Named map links, aggregation and chart display remain pending.
+
 - Confirm natural recovery of the Big-mission continuation after one tick fails before
   container startup. The next two scheduled ticks succeed. Preserve failure evidence and keep
   the unchanged reconstruction running. The underlying startup cause remains unproven.

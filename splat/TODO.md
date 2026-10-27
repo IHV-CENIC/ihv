@@ -72,3 +72,11 @@
     storage before a new trial. Verify preprocessing, complete image caches, training, exports,
     S3 readback, GPU logs, and cancellation on that trial. Keep the original missing-frame
     failure open until the same dataset reaches training with every referenced cached image.
+
+## Validation
+
+- [ ] Find the cause of the local time limit failures in `tests/test_splat_scene_resources.py`.
+      Keep the existing limits and test inputs. Check how long each step takes. Read the
+      [failure record](../tmp/tasks/map/sensor-charts-2026-10-27/record/remaining-main.log) and
+      [host record](../tmp/tasks/map/sensor-charts-2026-10-27/record/host-pressure.json) before
+      changes.

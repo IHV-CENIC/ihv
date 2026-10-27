@@ -499,6 +499,13 @@ to Influx device identifiers/tags where available, but it does not make the fron
 Influx client. A future map-facing sensor-query service must keep credentials and query policy
 server-side.
 
+`sensorHistory.ts` owns bounded browser reads from the approved anonymous sensor API. Its small
+interface discovers measurement names and reads one fixed time window. It validates each page,
+keeps source timestamp strings, limits response size and page count, and caches only successful
+results. A non-null next offset marks partial history. Anonymous aliases do not resolve
+physical map identities. Named identity links, aggregation, chart rendering and overlays remain
+pending. The reader does not change current map requests or expose a new server route.
+
 The public frontend restores and persists map preferences through `uiStateStorage.ts`, the sole
 browser local-storage owner. `uiStateSchema.ts` owns current-version validation and safe
 decoding, while `uiStateSnapshot.ts` owns feature-ID collection and snapshot assembly from

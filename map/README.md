@@ -48,6 +48,26 @@ Dagster PVC at `https://ihv-dagster-webdav.nrp-nautilus.io`. It also expects a l
 remote named `map-dagster-pvc` to point at that endpoint. The editable review sheet is
 `~/mnt/map-dagster-reports/unsorted-media-review-table-decisions.csv`.
 
+## Sensor history reader
+
+`frontend/src/sensorHistory.ts` provides the query contract for future sensor charts. It uses
+the existing anonymous readings API without credentials. The reader accepts an explicit
+measurement and time window of at most 31 days. It reads up to four serialized 5,000-row pages
+with a 60-second request deadline and a 2 MiB response bound per page. A non-null `nextOffset`
+means that history is partial, including an empty decoded page. Keep that distinction visible
+in future chart controls.
+
+Successful results use a 60-second cache with at most eight selections. Returned objects are
+independent copies. Failed and cancelled requests do not enter the cache. Source timestamp
+strings retain their original precision. Anonymous sensor aliases remain anonymous. Current map
+behavior is unchanged. Named map links, aggregation, charts and overlays remain pending.
+
+Run the reader's behavioral checks with:
+
+```bash
+.venv/bin/python -m pytest -q tests/test_map_sensor_history.py
+```
+
 ## Documents
 
 - [WEBAPP.md](WEBAPP.md) - user-facing map and field-workspace functionality guide
