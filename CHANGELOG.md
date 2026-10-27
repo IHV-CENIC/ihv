@@ -2,6 +2,12 @@
 
 ## 2026-10-27
 
+- Move the new Big-mission preflight evidence to a separate West claim after the original
+  Pacific mount fails before container startup. The same-node revision starts its source
+  download. Preserve the suspended original Job, native failure evidence, all existing claims
+  and historical state. Both server dry runs and both review axes pass. Full preflight remains
+  pending.
+
 - Start the requested September 25 Big 1–4 mission qualification with all five source folders.
   All 10,950 native headers pass family, nadir and clock checks. The admitted metadata Job
   selects every spectral image and verifies its exact source inventory and content checksum.

@@ -170,6 +170,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   flags. Preserve its position-review hold and the historical approval. See the
   [Big mission record](tmp/tasks/map/direct-odm-big-sets-2026-10-27/README.md).
 
+  The first October 27 preflight stops before download on the existing Pacific scratch mount.
+  Retain its Job and failure captures. A reviewed same-node revision mounts a separate 20 GiB
+  West evidence claim and starts the actual source download. Keep its full-byte and metadata
+  result pending. The historical approval and all existing claims remain unchanged. See the
+  [storage revision](tmp/tasks/map/direct-odm-big-sets-2026-10-27/storage-r2/README.md).
+
 - [ ] Consolidate ConfigMap name checks during the next semantic-launcher interface change. The
       route and controller each reject missing names. Preserve that failure before any affected
       control write. Keep this local to the launcher. The small duplication does not justify a
