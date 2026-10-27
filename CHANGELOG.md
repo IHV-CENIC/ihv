@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-10-27
+
+- Start the requested September 25 Big 1–4 mission qualification with all five source folders.
+  All 10,950 native headers pass family, nadir and clock checks. The admitted metadata Job
+  selects every spectral image and verifies its exact source inventory and content checksum.
+  Eight controls, 114 focused tests, both server dry runs and both reviews pass. Keep full-byte
+  preflight and reconstruction pending. Preserve the historical approval and RTK review holds.
+
 ## 2026-10-26
 
 - Select two high-confidence September 25 source-to-route matches for the next direct-ODM

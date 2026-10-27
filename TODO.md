@@ -162,6 +162,14 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   assignments remain under review. Keep H4 deferred. See the
   [selection record](tmp/tasks/map/direct-odm-candidate-selection-2026-10-26/README.md).
 
+  On October 27, expand the requested September 25 batch to all five Big-route source folders.
+  Keep them together across battery changes for Big 1 through Big 4. All 10,950 native headers
+  pass family, nadir and clock checks. Submit one metadata-only Job for all 8,760 spectral
+  images after exact source-inventory controls, 114 focused tests, server admission and both
+  reviews pass. Its full-byte result remains pending. Folder 006 has mostly non-fixed RTK
+  flags. Preserve its position-review hold and the historical approval. See the
+  [Big mission record](tmp/tasks/map/direct-odm-big-sets-2026-10-27/README.md).
+
 - [ ] Consolidate ConfigMap name checks during the next semantic-launcher interface change. The
       route and controller each reject missing names. Preserve that failure before any affected
       control write. Keep this local to the launcher. The small duplication does not justify a
