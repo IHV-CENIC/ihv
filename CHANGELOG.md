@@ -2,6 +2,10 @@
 
 ## 2026-10-27
 
+- Confirm natural recovery of the Big-mission continuation after one tick fails before
+  container startup. The next two scheduled ticks succeed. Preserve failure evidence and keep
+  the unchanged reconstruction running. The underlying startup cause remains unproven.
+
 - Start the complete September 25 Big 1–4 reconstruction after all 8,760 spectral inputs pass
   native preflight. Verify six evidence reports and five persisted physical source records. The
   processor starts its input download. Enable separate ten-minute Dagster continuation and
