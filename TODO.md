@@ -1,3 +1,5 @@
+<!-- working-on: Qualify direct-ODM recovery activation after the historical catalog reconciliation. -->
+
 # IHV - TODO Tasklist
 
 Keep reusable development tools in `dev/`. Keep task documents, logs, and historical data in
@@ -54,13 +56,12 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
 
 ### Deferred Tasks
 
-- [ ] Qualify direct-ODM recovery activation after the historical catalog reconciliation.
-      Deferred at the user's request on October 25. The H4 source was captured on December
-      16, 2025. Skip its conversion and dependent recovery activation during this closeout.
-      Keep separate 2026 processing work in scope. The approved revised trial was cancelled.
-      Its exact Job and owned Pod are absent. Retain the bounded logs and all recovery holds.
-      See the
-      [cancellation record](tmp/tasks/dev/todo-closeout-2026-10-25/h4-strip-native-r2/README.md).
+- [/] Qualify direct-ODM recovery activation after the historical catalog reconciliation.
+  Deferred at the user's request on October 25. The H4 source was captured on December
+  16, 2025. Skip its conversion and dependent recovery activation during this closeout. Keep
+  separate 2026 processing work in scope. The approved revised trial was cancelled. Its exact
+  Job and owned Pod are absent. Retain the bounded logs and all recovery holds. See the
+  [cancellation record](tmp/tasks/dev/todo-closeout-2026-10-25/h4-strip-native-r2/README.md).
 
   Preserve the original 45-candidate approval and 142-file snapshot. Resolve the
   [H4 validity and completion hold](tmp/tasks/map/DEC16_H4_COG_RECONCILIATION.md) through the
@@ -143,6 +144,14 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   completed states and failed H4 state remain unchanged. Nine deployed source files match.
   Seven projection controls pass. The full live body is not retained. An unchanged hash does
   not prove absence of writers. Keep all ownership and H4 holds.
+
+  The October 26 shortest-path assessment separates new 2026 admission from historical restore.
+  The active approval still contains 44 completed entries and the failed H4 entry, with no
+  nonterminal direct-ODM run. Select one eligible new 2026 still-image source and build a
+  separate runner approval. Preserve the original batch, H4 hold and retired views. Qualify the
+  guarded schedule handoff and one full publication before expanding. Selection and activation
+  remain pending. See the
+  [shortest path](tmp/tasks/map/direct-odm-shortest-recovery-2026-10-26/README.md).
 
 - [ ] Consolidate ConfigMap name checks during the next semantic-launcher interface change. The
       route and controller each reject missing names. Preserve that failure before any affected

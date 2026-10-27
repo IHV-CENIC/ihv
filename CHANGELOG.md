@@ -2,6 +2,12 @@
 
 ## 2026-10-26
 
+- Record the shortest direct-ODM recovery path after a fresh read confirms 44 completed
+  approval entries, one failed historical H4 entry and zero nonterminal direct-ODM runs.
+  Separate new 2026 admission from the historical restore. Require one selected source, a
+  guarded approval handoff and full publication proof. Preserve the original batch and all
+  quality holds. No production activation occurs.
+
 - Restore the blocked CVAT import-worker autoscaler schedule by removing one exact expired Pod
   record after its API credentials were revoked. Retain the failed Job. The next natural
   scheduled Job succeeds with an empty queue and no scale change. Preserve the application,
