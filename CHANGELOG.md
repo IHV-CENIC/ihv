@@ -2,6 +2,10 @@
 
 ## 2026-10-27
 
+- Close the local Splat and type-contract timeout diagnostics after unchanged bounded checks
+  pass. Keep the failed receipts and original limits. The interrupted aggregate remains
+  unqualified.
+
 - Add the bounded sensor-history reader for future map charts. Reuse the approved anonymous API
   and preserve source timestamp strings. Validate fixed windows, serialized pages,
   cancellation, response limits and the short success cache. Keep credentials out of browser

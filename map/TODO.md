@@ -11,10 +11,8 @@
     - [ ] Resolve map inventory IDs and reading identities through an approved public or
           authenticated contract. Preserve public API privacy limits.
     - [/] Query sensor history with bounded time windows, paging, caching, and suitable
-      aggregation. Keep credentials on the server. The browser reader now uses the approved
-      anonymous API with fixed windows, bounded paging and a short success cache. It keeps
-      nanosecond source strings and marks partial history. Aggregation and chart controls
-      remain pending. See the
+      aggregation. Keep credentials on the server. Finish aggregation and shared controls using
+      the bounded reader. Preserve source precision and partial-result flags. See the
       [reader record](../tmp/tasks/map/sensor-charts-2026-10-27/README.md).
     - [ ] Share measurement, time window, aggregation, sensor selection, units, and color scale
           between charts and overlays.
