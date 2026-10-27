@@ -2,6 +2,12 @@
 
 ## 2026-10-26
 
+- Select two high-confidence September 25 source-to-route matches for the next direct-ODM
+  batch. Native MRK reads confirm 97.18% support for Big 4 and 97.36% for Big 1. All 24 sampled
+  RGB headers pass source-pair and nadir checks after camera clock correction. Twelve focused
+  tests pass. Preserve all production state. Recommend Big 1 first. Keep Big 4 pending its
+  coverage review. Full input and publication qualification remain pending.
+
 - Record the shortest direct-ODM recovery path after a fresh read confirms 44 completed
   approval entries, one failed historical H4 entry and zero nonterminal direct-ODM runs.
   Separate new 2026 admission from the historical restore. Require one selected source, a

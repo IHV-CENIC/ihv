@@ -153,6 +153,15 @@ Keep reusable development tools in `dev/`. Keep task documents, logs, and histor
   remain pending. See the
   [shortest path](tmp/tasks/map/direct-odm-shortest-recovery-2026-10-26/README.md).
 
+  Select two September 25, 2026 captures for their UgCS route matches. Recommend
+  `DJI_202609251021_003` for the first Big 1 canary after full input preflight, with 443 of 455
+  native MRK positions inside its route. Match `DJI_202609251314_007` to Big 4, with 241 of 248
+  positions inside. Keep Big 4 outside the first processing batch pending its coverage review.
+  All 24 sampled RGB headers pass source identity and nadir checks after camera clock
+  correction. A targeted whole-catalog query finds no references to either capture. Both
+  assignments remain under review. Keep H4 deferred. See the
+  [selection record](tmp/tasks/map/direct-odm-candidate-selection-2026-10-26/README.md).
+
 - [ ] Consolidate ConfigMap name checks during the next semantic-launcher interface change. The
       route and controller each reject missing names. Preserve that failure before any affected
       control write. Keep this local to the launcher. The small duplication does not justify a
