@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-10-28
+
+- Verify all four September 25 Big input partitions in native ODM. All 8,756 selected spectral
+  files pass byte, family, and nadir checks. Confirm that the five physical source inventories
+  and complete historical approval remain unchanged. Final orthomosaics and raster
+  qualification remain in progress.
+
 ## 2026-10-27
 
 - Submit four separate September 25 Big reconstructions from the reviewed image-family
