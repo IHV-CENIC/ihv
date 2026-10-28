@@ -304,19 +304,45 @@ def _upload_script(workdir: str, prefix: str, job_name: str) -> str:
 
 
 def _upload_result_script(workdir: str, output: str, checkpoint: str) -> str:
-    """Verify one selected output destination and preserve ordinary failures."""
+    """Verify deliverables before bulk transfer and preserve ordinary failures."""
 
     source = shlex.quote(workdir)
     output = shlex.quote(output)
     checkpoint = shlex.quote(checkpoint)
     config = "--config /config/rclone/rclone.conf"
+    priority_paths = (
+        "odm_orthophoto/odm_orthophoto.tif",
+        "odm_report/stats.json",
+        "odm_geometry_guard.json",
+        "odm-selected-source-review.json",
+        "odm-input-family-review.json",
+        "odm-orientation-review.json",
+        "odm-source-rtk-summary.json",
+        "odm-metadata-source-sha256.json",
+        "local-process.exit",
+    )
+    priority_args = " ".join(shlex.quote(path) for path in priority_paths)
+    priority_list = "/config/rclone/odm-priority-files"
+    receipt_name = "odm-priority-artifacts.sha256"
+    receipt = shlex.quote(workdir + "/" + receipt_name)
     return (
         rclone_config_script()
         + f"result=$(cat {shlex.quote(workdir + '/local-process.exit')})\n"
         + f"destination={output}\n"
         + f'if [ "$result" -ne 0 ]; then destination={checkpoint}; fi\n'
         + 'if [ "$result" -eq 0 ]; then\n'
-        + f"  test -s {shlex.quote(workdir + '/odm_orthophoto/odm_orthophoto.tif')}\nfi\n"
+        + f"  test -s {shlex.quote(workdir + '/odm_orthophoto/odm_orthophoto.tif')}\n"
+        + f"  (cd {source}\n"
+        + f"    for file in {priority_args}; do\n"
+        + '      if [ -f "$file" ]; then printf \'%s\\n\' "$file"; fi\n'
+        + f"    done) > {priority_list}\n"
+        + f"  (cd {source}\n"
+        + '    while IFS= read -r file; do sha256sum "$file"; done\n'
+        + f"  ) < {priority_list} > {receipt}\n"
+        + f"  printf '%s\\n' {receipt_name} >> {priority_list}\n"
+        + f'rclone copy {source} "$destination" {config} --files-from-raw {priority_list}\n'
+        + f'rclone check {source} "$destination" {config} --files-from-raw {priority_list} '
+        + "--one-way --download\nfi\n"
         + f'rclone copy {source} "$destination" {config} --exclude "/images/**"\n'
         + f'rclone check {source} "$destination" {config} '
         + '--exclude "/images/**" --one-way --download\n'

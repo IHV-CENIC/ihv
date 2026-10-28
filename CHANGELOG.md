@@ -2,6 +2,10 @@
 
 ## 2026-10-28
 
+- Preserve completed local ODM orthomosaics and available review reports before bulk workspace
+  upload. Verify their remote bytes and retain a SHA256 receipt. Keep full workspace checks,
+  cleanup ordering, failed processor checkpoints, and publication gates.
+
 - Verify all four September 25 Big input partitions in native ODM. All 8,756 selected spectral
   files pass byte, family, and nadir checks. Confirm that the five physical source inventories
   and complete historical approval remain unchanged. Final orthomosaics and raster

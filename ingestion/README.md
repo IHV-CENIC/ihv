@@ -98,6 +98,13 @@ The downloader stages only listed spectral basenames. Native metadata preflight 
 downloaded bytes against reviewed single-part ETags and compares parsed UUIDs and bands. The
 processor requires that completed selection review and the normal source-byte, cache, family,
 orientation, RTK, and geometry checks. Legacy folder downloads retain their existing behavior.
+
+For a successful local ODM run, the uploader copies and verifies the completed orthomosaic and
+available review reports before transferring the rest of the workspace. The
+`odm-priority-artifacts.sha256` receipt records those files. A later bulk transfer failure can
+leave the verified deliverables available for recovery. Job success still requires verification
+of the whole workspace, excluding original source images. A failed processor retains its
+checkpoint destination and failure status. These transfers do not replace publication checks.
 Source folders remain separate physical records.
 
 ## Retry a direct-ODM processor

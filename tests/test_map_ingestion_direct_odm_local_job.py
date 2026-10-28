@@ -1,6 +1,7 @@
 """Local scratch lifecycle and durable upload failure regressions."""
 
 import os
+import hashlib
 import shlex
 import shutil
 import subprocess
@@ -13,6 +14,7 @@ from ingestion.direct_odm_batch_job_support import DIRECT_ODM_SCRATCH_CLAIM
 from ingestion.direct_odm_local_job import (
     _local_process_script,
     _persist_local_metadata_script,
+    _upload_result_script,
     _upload_script,
     build_local_odm_diagnostic_job,
     build_local_odm_metadata_job,
@@ -245,9 +247,12 @@ def test_local_workspace_override_rejects_invalid_or_reduced_budgets(budget):
 
 
 @pytest.mark.parametrize(
-    "processor_exit,check_exit,expected", [(0, 0, 0), (7, 0, 7), (0, 9, 9)]
+    "processor_exit,check_exit,check_stage,expected",
+    [(0, 0, "all", 0), (7, 0, "all", 7), (0, 9, "all", 9), (0, 9, "bulk", 9)],
 )
-def test_upload_verifies_before_cleanup(tmp_path, processor_exit, check_exit, expected):
+def test_upload_verifies_before_cleanup(
+    tmp_path, processor_exit, check_exit, check_stage, expected
+):
     """A failed processor or verification retains local files and fails the Job."""
     work = tmp_path / "work"
     (work / "odm_orthophoto").mkdir(parents=True)
@@ -256,6 +261,8 @@ def test_upload_verifies_before_cleanup(tmp_path, processor_exit, check_exit, ex
     executable = tmp_path / "rclone"
     executable.write_text(
         '#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\n'
+        'case " $* " in *" --files-from-raw "*) '
+        'if [ "$CHECK_STAGE" = bulk ]; then exit 0; fi ;; esac\n'
         'if [ "$1" = check ]; then exit "$CHECK_EXIT"; fi\n'
     )
     executable.chmod(0o755)
@@ -271,6 +278,7 @@ def test_upload_verifies_before_cleanup(tmp_path, processor_exit, check_exit, ex
             "AWS_S3_ENDPOINT": "https://example.invalid",
             "CALLS": str(calls),
             "CHECK_EXIT": str(check_exit),
+            "CHECK_STAGE": check_stage,
         },
         check=False,
     )
@@ -281,7 +289,11 @@ def test_upload_verifies_before_cleanup(tmp_path, processor_exit, check_exit, ex
     assert "s3:ihv-cenic/IHV/PUBLISHED/example/derivatives/" in lines[0]
     assert "IHV/SORTED/" not in lines[0]
     assert "--download" in lines[1]
-    assert all("--exclude /images/**" in line for line in lines)
+    assert all("--exclude /images/**" in line or "--files-from-raw" in line for line in lines)
+    if processor_exit == 0 and check_exit == 0:
+        assert len(lines) == 4
+        assert "--files-from-raw" in lines[0]
+        assert "--exclude /images/**" in lines[2]
     assert ("odm-checkpoints" in lines[0]) == (processor_exit != 0)
 
 
@@ -328,7 +340,7 @@ def test_diagnostic_upload_stays_outside_public_derivatives(tmp_path, processor_
     assert result.returncode == processor_exit
     assert work.exists() == (processor_exit != 0)
     lines = calls.read_text().splitlines()
-    assert len(lines) == 2
+    assert len(lines) == (2 if processor_exit else 4)
     assert all("s3:ihv-cenic/IHV_UPLOAD/_dagster_artifacts/" in line for line in lines)
     assert all("IHV/PUBLISHED/" not in line for line in lines)
     destination = "checkpoint/" if processor_exit else "output/"
@@ -354,6 +366,54 @@ def test_checkpoint_filter_keeps_nested_undistorted_images(tmp_path):
         check=True,
     )
     assert result.stdout.splitlines() == ["opensfm/undistorted/images/source.TIF.tif"]
+
+
+def test_bulk_upload_failure_retains_verified_orthomosaic_and_reviews(tmp_path):
+    """A late transfer failure must leave the completed deliverables recoverable."""
+    rclone = shutil.which("rclone")
+    if rclone is None:
+        pytest.skip("rclone is not installed")
+    work = tmp_path / "work with spaces"
+    output = tmp_path / "remote-output"
+    artifacts = {
+        "odm_orthophoto/odm_orthophoto.tif": b"completed orthomosaic",
+        "odm_report/stats.json": b'{"reconstructed_shots":456}',
+        "odm_geometry_guard.json": b'{"status":"pass"}',
+        "odm-selected-source-review.json": b'{"status":"pass"}',
+    }
+    for name, data in {**artifacts, "images/source.TIF": b"raw"}.items():
+        target = work / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    (work / "local-process.exit").write_text("0\n")
+    wrapper = tmp_path / "rclone"
+    wrapper.write_text(
+        '#!/bin/sh\ncase " $* " in\n'
+        '  *" --files-from-raw "*) ;;\n'
+        '  *) if [ "$1" = copy ]; then exit 19; fi ;;\nesac\n'
+        f'exec {shlex.quote(rclone)} "$@"\n'
+    )
+    wrapper.chmod(0o755)
+    script = _upload_result_script(str(work), str(output), str(tmp_path / "checkpoint"))
+    result = subprocess.run(
+        ["/bin/sh", "-c", script.replace("/config/rclone", str(tmp_path / "config"))],
+        env={
+            **os.environ,
+            "PATH": str(tmp_path) + ":" + os.environ["PATH"],
+            "AWS_S3_ENDPOINT": "https://example.invalid",
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 19, result.stderr
+    assert work.is_dir()
+    for name, data in artifacts.items():
+        assert (output / name).read_bytes() == data
+    receipt = (output / "odm-priority-artifacts.sha256").read_text()
+    for name, data in artifacts.items():
+        assert f"{hashlib.sha256(data).hexdigest()}  {name}\n" in receipt
+    assert not (output / "images").exists()
 
 
 @pytest.mark.parametrize(

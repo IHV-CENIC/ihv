@@ -4,6 +4,11 @@
 
 ## Same-day survey-area recovery
 
+- [x] Preserve completed ODM orthomosaics before bulk workspace upload. Verify the raster and
+      available review reports first. Retain full workspace verification and failed processor
+      checkpoints. Prove recovery after a controlled bulk transfer failure. See the
+      [recovery evidence](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/priority-artifacts/).
+
 - [x] Audit all 2026 capture sets for same-day boundary matches. Account for 720 physical
       source prefixes and 426 report records. Retain 41 additional area candidates across 22
       dates using strictly >95% estimated union coverage of at least one field. Preserve source
