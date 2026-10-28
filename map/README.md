@@ -60,12 +60,24 @@ in future chart controls.
 Successful results use a 60-second cache with at most eight selections. Returned objects are
 independent copies. Failed and cancelled requests do not enter the cache. Source timestamp
 strings retain their original precision. Anonymous sensor aliases remain anonymous. Current map
-behavior is unchanged. Named map links, aggregation, charts and overlays remain pending.
+behavior is unchanged. Named map links, shared controls, charts and overlays remain pending.
+
+`aggregateSensorHistory(history, intervalMilliseconds)` summarizes this bounded history for
+charts and overlays. Buckets start at the selected window's start and exclude their stop time.
+Each sensor alias has a separate series with count, mean, minimum and maximum values. Empty
+buckets have zero observations and null values; they do not become zero-valued readings. The
+last bucket ends at the selected stop time. All input observations count, including repeated
+rows. First and last source timestamp strings retain nanosecond precision.
+
+The result preserves fetch time, page count, next offset and an explicit `partial` flag.
+Partial history produces partial summaries. The function does not alter its input or fetch more
+data. It rejects selections that would produce more than 20,000 buckets across all observed
+sensors. Select a larger interval or filter the input to fewer sensor aliases.
 
 Run the reader's behavioral checks with:
 
 ```bash
-.venv/bin/python -m pytest -q tests/test_map_sensor_history.py
+.venv/bin/python -m pytest -q tests/test_map_sensor_history.py tests/test_map_sensor_history_aggregation.py
 ```
 
 ## Documents

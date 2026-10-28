@@ -2,6 +2,10 @@
 
 ## 2026-10-28
 
+- Add bounded sensor-history aggregation for shared charts and overlays. Keep separate sensor
+  summaries, explicit gaps, source timestamp precision and partial-history flags. Preserve the
+  anonymous reader contract. Chart controls and display remain pending.
+
 - Review nine native-resolution windows around the Big 1–3 flight continuations. Verify native
   alpha validity, band descriptions, and unchanged product identities. Retain visible Big 2
   canopy texture artifacts and the limits of this sample review. Recheck all five physical

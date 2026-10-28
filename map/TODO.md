@@ -77,9 +77,13 @@
     - [ ] Resolve map inventory IDs and reading identities through an approved public or
           authenticated contract. Preserve public API privacy limits.
     - [/] Query sensor history with bounded time windows, paging, caching, and suitable
-      aggregation. Keep credentials on the server. Finish aggregation and shared controls using
-      the bounded reader. Preserve source precision and partial-result flags. See the
+      aggregation. Keep credentials on the server. Connect the reader and aggregation to shared
+      chart controls. Preserve source precision and partial-result flags. See the
       [reader record](../tmp/tasks/map/sensor-charts-2026-10-27/README.md).
+      - [x] Aggregate each sensor into bounded time buckets with counts, ranges, means and
+            explicit gaps. Preserve source timestamps, input data and partial-history status.
+            The shared result passes verification; chart controls remain pending. See the
+            [aggregation record](../tmp/tasks/map/sensor-history-aggregation-2026-10-28/README.md).
     - [ ] Share measurement, time window, aggregation, sensor selection, units, and color scale
           between charts and overlays.
   - [ ] Add Apache ECharts for sensor history and comparison.
