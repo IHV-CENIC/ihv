@@ -24,11 +24,14 @@
   - [x] Select contiguous same-day captures with complete Big coverage or >95% union coverage
         of a vineyard block. Preserve separate area products and original source families. See
         the [coverage record](../tmp/tasks/map/contiguous-coverage-2026-10-27/README.md).
-  - [/] Admit the four reviewed whole-family partitions to native processing. Add an exact
-    source allowlist bound to inventory, capture UUIDs, and native header evidence. The current
-    joint gate rejects image exclusions and the downloader selects whole folders. Preserve
-    those guards until the partition path proves complete families and exact source content.
-    Keep Big 4's partial route coverage explicit.
+  - [x] Admit the four reviewed whole-family partitions to native processing. Bind exact source
+        allowlists to inventory, capture UUIDs, and whole-source native header evidence.
+        Preserve physical source folders and full-byte checks. See the
+        [four-run record](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/README.md).
+  - [/] Complete and qualify one September 25 orthomosaic per Big. Verify reconstruction,
+    native output geometry, and measured valid-pixel coverage. Keep Big 4's partial route
+    estimate explicit until raster measurement. Keep outputs separate and preserve the
+    historical approval. Require final raster checks before catalog publication.
   - [ ] Qualify detection of incomplete captures, continuations, and restarted attempts.
         Compare ordered captures, route progress, coverage, overlap, and image quality. Keep
         repeated attempts separate until selection. Missing evidence must remain unknown. A

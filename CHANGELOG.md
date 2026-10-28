@@ -2,6 +2,10 @@
 
 ## 2026-10-27
 
+- Submit four separate September 25 Big reconstructions from the reviewed image-family
+  selections. Retain isolated outputs, exact Job identities, and verified native metadata. Keep
+  reconstruction and final raster qualification open.
+
 - Add exact whole-family source selection for separate survey-area reconstructions. Bind
   approval to native header evidence and the selected inventory. Stage only selected spectral
   images. Check complete bytes and capture UUIDs in native preflight before processing.
