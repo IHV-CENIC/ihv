@@ -37,6 +37,13 @@
     native output geometry, and measured valid-pixel coverage. Keep Big 4's partial route
     estimate explicit until raster measurement. Keep outputs separate and preserve the
     historical approval. Require final raster checks before catalog publication.
+    - [x] Qualify the separate Big 1, Big 2, and Big 3 orthomosaics. Native geometry and
+          sampled alpha coverage pass. Lossless tiled copies preserve every base pixel and
+          mask.
+    - [/] Recover Big 4 in the separate reviewed retry. Reuse its verified sparse cache,
+      regenerate downstream stages, and verify the orthomosaic before bulk upload. Final
+      geometry, tiled conversion, and measured coverage remain pending. See the
+      [recovery record](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/big-4-recovery/README.md).
   - [ ] Qualify detection of incomplete captures, continuations, and restarted attempts.
         Compare ordered captures, route progress, coverage, overlap, and image quality. Keep
         repeated attempts separate until selection. Missing evidence must remain unknown. A
