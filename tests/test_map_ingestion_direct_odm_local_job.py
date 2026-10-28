@@ -418,6 +418,95 @@ def test_bulk_upload_failure_retains_verified_orthomosaic_and_reviews(tmp_path):
     assert not (output / "images").exists()
 
 
+@pytest.mark.parametrize(
+    "processor_exit,stage,failures,check_exit,expected,attempts",
+    [
+        (0, "priority", 1, 5, 0, 2),
+        (0, "bulk", 1, 5, 0, 2),
+        (7, "bulk", 1, 5, 7, 2),
+        (0, "priority", 5, 5, 5, 3),
+        (0, "bulk", 5, 5, 5, 3),
+        (0, "bulk", 5, 1, 1, 1),
+        (0, "bulk", 5, 7, 7, 1),
+        (0, "bulk", 5, 10, 10, 1),
+        (0, "bulk", 5, 137, 137, 1),
+    ],
+)
+def test_upload_retries_only_temporary_verification_failures(
+    tmp_path, processor_exit, stage, failures, check_exit, expected, attempts
+):
+    """Temporary verification can recover without repeating copy or hiding failures."""
+    work = tmp_path / "work"
+    (work / "odm_orthophoto").mkdir(parents=True)
+    (work / "odm_orthophoto/odm_orthophoto.tif").write_text("raster")
+    (work / "local-process.exit").write_text(str(processor_exit))
+    calls = tmp_path / "calls"
+    sleeps = tmp_path / "sleeps"
+    binary = tmp_path / "rclone"
+    binary.write_text(
+        '#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\n'
+        'stage=bulk\ncase " $* " in *" --files-from-raw "*) stage=priority;; esac\n'
+        'if [ "$1" = check ] && [ "$stage" = "$FAIL_STAGE" ]; then\n'
+        '  count=0; test ! -f "$COUNTER" || count=$(cat "$COUNTER")\n'
+        '  count=$((count + 1)); printf "%s" "$count" > "$COUNTER"\n'
+        '  if [ "$count" -le "$FAILURES" ]; then\n'
+        '    printf "injected verification failure\\n" >&2; exit "$CHECK_EXIT"\n'
+        "  fi\nfi\nexit 0\n"
+    )
+    binary.chmod(0o755)
+    sleep = tmp_path / "sleep"
+    sleep.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$SLEEPS"\n')
+    sleep.chmod(0o755)
+    diagnostics = tmp_path / "diagnostics"
+    command = _upload_result_script(str(work), "output", "checkpoint")
+    script = _local_upload_script(command, str(diagnostics)).replace(
+        "/config/rclone", str(tmp_path / "config")
+    )
+    result = subprocess.run(
+        ["/bin/sh", "-c", script],
+        env={
+            **os.environ,
+            "PATH": f"{tmp_path}:{os.environ['PATH']}",
+            "AWS_S3_ENDPOINT": "https://example.invalid",
+            "CALLS": str(calls),
+            "SLEEPS": str(sleeps),
+            "COUNTER": str(tmp_path / "count"),
+            "FAIL_STAGE": stage,
+            "FAILURES": str(failures),
+            "CHECK_EXIT": str(check_exit),
+        },
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    assert result.returncode == expected, result.stdout + result.stderr
+    assert work.exists() == (expected != 0)
+    commands = calls.read_text().splitlines()
+    failed_checks = [
+        c
+        for c in commands
+        if c.startswith("check ") and ("--files-from-raw" in c) == (stage == "priority")
+    ]
+    assert len(failed_checks) == attempts
+    copy_commands = [c for c in commands if c.startswith("copy ")]
+    assert len(copy_commands) == (
+        1 if processor_exit or stage == "priority" and expected else 2
+    )
+    for c in copy_commands:
+        assert "--retries 3" in c and "--low-level-retries 5" in c
+        assert "--retries-sleep 15s" in c
+        assert "--ignore-existing" not in c and "--ignore-times" not in c
+    assert all("--download" in c and "--one-way" in c for c in failed_checks)
+    assert (sleeps.read_text().splitlines() if sleeps.exists() else []) == [
+        str(15 * n) for n in range(1, attempts)
+    ]
+    log = (diagnostics / "local-upload.log").read_text()
+    assert f"upload stage={stage} attempt=1 exit={check_exit}" in log
+    assert (diagnostics / "local-upload.exit").read_text() == f"{expected}\n"
+    assert (diagnostics / "local-upload-capture.exit").read_text() == "0\n"
+
+
 @pytest.mark.parametrize("processor_exit,transfer_exit", [(0, 0), (0, 9), (7, 0)])
 def test_upload_diagnostics_survive_local_workspace_cleanup(
     tmp_path, processor_exit, transfer_exit

@@ -114,6 +114,19 @@ unavailable diagnostic directory prevents transfer. These files survive local wo
 cleanup. An abrupt container or node failure can leave only a partial log and no final exit
 receipt. Retain the Pod termination state as well.
 
+The local uploader uses rclone's bounded copy retries. It allows three copy attempts and five
+low-level retries, with 15 seconds between copy attempts. Connections have a 10-second timeout.
+Inactive transfers have a 60-second timeout. Each repeated copy skips files that already match.
+Full downloaded-byte verification still runs before cleanup.
+
+Rclone does not apply its high-level retry loop to `check`. The uploader retries verification
+only for rclone exit status 5, which identifies a temporary error. It allows three verification
+attempts, with delays of 15 and 30 seconds. The durable log records the stage, attempt, exit
+status and retry delay. Other statuses stop immediately. A content mismatch, missing file,
+permission failure or unknown error must remain visible. Exhausted retries retain the workspace
+and fail the Job. Recovery stays inside the uploader and does not restart ODM. An abrupt node
+or Pod loss can remove the local workspace and requires separate artifact recovery.
+
 Source folders remain separate physical records.
 
 ## Retry a direct-ODM processor

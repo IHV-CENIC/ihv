@@ -2,6 +2,12 @@
 
 ## 2026-10-28
 
+- Add bounded local ODM upload recovery. Use rclone's copy retries and matching-file reuse.
+  Retry temporary verification failures while retaining attempt diagnostics and failure status.
+  Keep downloaded-byte checks before cleanup and preserve the workspace after failure. Verify
+  six real HTTP 503 failures and eight controls in the pinned rclone image. All 69 focused
+  cases and the full gate pass. Runtime image activation remains pending.
+
 - Bind the three qualified Big products to their current source and COG objects. Verify
   complete conditional reads, every native band and mask hash, and actual raster metadata.
   Retain object identities and file hashes. Prepare the same binding gate for Big 4 and a

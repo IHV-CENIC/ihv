@@ -339,13 +339,46 @@ def _upload_script(workdir: str, prefix: str, job_name: str) -> str:
     )
 
 
+def _upload_verification_script(options: str) -> str:
+    """Retry rclone's temporary verification status and retain each attempt.
+
+    Rclone check does not run its high-level retry loop. Its exit status 5 marks
+    temporary errors. Other statuses must stop without guessing from log text.
+    """
+
+    return (
+        "verify_upload() (\n"
+        "  stage=$1\n  shift\n  attempt=1\n"
+        "  while :; do\n"
+        "    status=0\n"
+        + f'    rclone check "$@" {options} --retries 1 --one-way --download '
+        + "|| status=$?\n"
+        + "    printf 'upload stage=%s attempt=%s exit=%s\\n' "
+        + '"$stage" "$attempt" "$status"\n'
+        + '    if [ "$status" -eq 0 ]; then exit 0; fi\n'
+        + '    if [ "$status" -ne 5 ] || [ "$attempt" -ge 3 ]; then\n'
+        + '      exit "$status"\n'
+        + "    fi\n"
+        + "    delay=$((15 * attempt))\n"
+        + "    printf 'upload stage=%s action=retry delay_seconds=%s\\n' "
+        + '"$stage" "$delay"\n'
+        + '    sleep "$delay"\n'
+        + "    attempt=$((attempt + 1))\n"
+        + "  done\n)\n"
+    )
+
+
 def _upload_result_script(workdir: str, output: str, checkpoint: str) -> str:
     """Verify deliverables before bulk transfer and preserve ordinary failures."""
 
     source = shlex.quote(workdir)
     output = shlex.quote(output)
     checkpoint = shlex.quote(checkpoint)
-    config = "--config /config/rclone/rclone.conf"
+    options = (
+        "--config /config/rclone/rclone.conf --low-level-retries 5 "
+        "--contimeout 10s --timeout 60s --log-level INFO --stats 1m --stats-one-line"
+    )
+    copy_options = options + " --retries 3 --retries-sleep 15s"
     priority_paths = (
         "odm_orthophoto/odm_orthophoto.tif",
         "odm_report/stats.json",
@@ -363,6 +396,7 @@ def _upload_result_script(workdir: str, output: str, checkpoint: str) -> str:
     receipt = shlex.quote(workdir + "/" + receipt_name)
     return (
         rclone_config_script()
+        + _upload_verification_script(options)
         + f"result=$(cat {shlex.quote(workdir + '/local-process.exit')})\n"
         + f"destination={output}\n"
         + f'if [ "$result" -ne 0 ]; then destination={checkpoint}; fi\n'
@@ -376,12 +410,12 @@ def _upload_result_script(workdir: str, output: str, checkpoint: str) -> str:
         + '    while IFS= read -r file; do sha256sum "$file"; done\n'
         + f"  ) < {priority_list} > {receipt}\n"
         + f"  printf '%s\\n' {receipt_name} >> {priority_list}\n"
-        + f'rclone copy {source} "$destination" {config} --files-from-raw {priority_list}\n'
-        + f'rclone check {source} "$destination" {config} --files-from-raw {priority_list} '
-        + "--one-way --download\nfi\n"
-        + f'rclone copy {source} "$destination" {config} --exclude "/images/**"\n'
-        + f'rclone check {source} "$destination" {config} '
-        + '--exclude "/images/**" --one-way --download\n'
+        + f'rclone copy {source} "$destination" {copy_options} '
+        + f"--files-from-raw {priority_list}\n"
+        + f'verify_upload priority {source} "$destination" '
+        + f"--files-from-raw {priority_list}\nfi\n"
+        + f'rclone copy {source} "$destination" {copy_options} --exclude "/images/**"\n'
+        + f'verify_upload bulk {source} "$destination" --exclude "/images/**"\n'
         + 'if [ "$result" -ne 0 ]; then exit "$result"; fi\n'
         + f"rm -rf {source}\n"
     )

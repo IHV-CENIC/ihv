@@ -4,6 +4,17 @@
 
 ## Same-day survey-area recovery
 
+- [x] Qualify transient recovery in the generated local ODM uploader. Use bounded rclone copy
+      retries and skip matching files. Retry only temporary verification failures. Retain
+      diagnostics, failure status and the workspace until all required checks pass. All 69
+      focused cases and eight pinned-runtime controls pass. Six real HTTP 503 failures recover
+      without sending the verified raster again. Both reviews and the full gate pass. See the
+      [retry record](../tmp/tasks/map/odm-upload-retries-2026-10-28/).
+- [ ] Activate the qualified uploader in the Dagster runtime. Publish and qualify the prepared
+      image before guarded updates to the webserver, daemon and run-launcher image. Keep
+      existing Jobs and production approval state intact. The local context and input digest
+      are in the [retry record](../tmp/tasks/map/odm-upload-retries-2026-10-28/).
+
 - [x] Retain local ODM uploader logs and exit status for diagnostics. Stream both output
       channels to the per-Job evidence claim. Preserve actual transfer failure status,
       verification, and cleanup. Verify nine native controls and read back logs after Pod
