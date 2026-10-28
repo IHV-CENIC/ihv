@@ -4,6 +4,18 @@
 
 ## Same-day survey-area recovery
 
+- [x] Audit all 2026 capture sets for same-day boundary matches. Account for 720 physical
+      source prefixes and 426 report records. Retain 41 additional area candidates across 22
+      dates using strictly >95% estimated union coverage of at least one field. Preserve source
+      lineage, typed boundaries, and the four reviewed September 25 selections. Keep missing or
+      ambiguous evidence held and pre-2026 recovery deferred. See the
+      [all-set audit](../tmp/tasks/map/all-set-match-audit-2026-10-27/README.md).
+- [ ] Resolve held matches before admitting additional sources. Reconcile absent report members
+      and unreported sources. Review sparse GPS, MRK timing, duplicate exposure IDs, and scan
+      pose. Correct three Big route values in field slots with guarded catalog updates. Qualify
+      complete image families, scan selections, and attempt boundaries for each candidate.
+      Retain the [audit evidence](../tmp/tasks/map/all-set-match-audit-2026-10-27/README.md).
+
 - [/] Recover September 25 Big 1–4 as separate survey-area products.
   - [x] Plan separate same-day survey-area products from complete image families. Retain
         physical source folders and ordered capture evidence. Hold ambiguous and
