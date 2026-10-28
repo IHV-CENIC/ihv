@@ -2,6 +2,12 @@
 
 ## 2026-10-28
 
+- Retain local ODM uploader stdout, stderr, and ordinary exit status on the existing evidence
+  claim. Record log-capture status separately and preserve transfer failures. Keep upload
+  verification, checkpoint routing, and cleanup behavior. Verify nine controls in the pinned
+  rclone image and read retained logs after Pod removal. Arm external capture for the active
+  Big 4 retry without changing its Pod.
+
 - Qualify separate September 25 Big 1, Big 2, and Big 3 orthomosaics. Native geometry and
   sampled alpha coverage pass. Verify every base pixel and mask in their lossless tiled copies.
   Submit a distinct Big 4 retry from its verified sparse cache after the original upload

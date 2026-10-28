@@ -13,6 +13,7 @@ from direct_odm_batch_runner_test_support import BatchApiDouble
 from ingestion.direct_odm_batch_job_support import DIRECT_ODM_SCRATCH_CLAIM
 from ingestion.direct_odm_local_job import (
     _local_process_script,
+    _local_upload_script,
     _persist_local_metadata_script,
     _upload_result_script,
     _upload_script,
@@ -325,6 +326,7 @@ def test_diagnostic_upload_stays_outside_public_derivatives(tmp_path, processor_
         pod["containers"][0]["args"][0]
         .replace("/workspace/odm-rgb-example", str(work))
         .replace("/config/rclone", str(tmp_path / "config"))
+        .replace("/odm-diagnostics", str(tmp_path / "diagnostics"))
     )
     result = subprocess.run(
         ["/bin/sh", "-c", script],
@@ -414,6 +416,118 @@ def test_bulk_upload_failure_retains_verified_orthomosaic_and_reviews(tmp_path):
     for name, data in artifacts.items():
         assert f"{hashlib.sha256(data).hexdigest()}  {name}\n" in receipt
     assert not (output / "images").exists()
+
+
+@pytest.mark.parametrize("processor_exit,transfer_exit", [(0, 0), (0, 9), (7, 0)])
+def test_upload_diagnostics_survive_local_workspace_cleanup(
+    tmp_path, processor_exit, transfer_exit
+):
+    """Retain both uploader output channels and its actual exit on the shared claim."""
+    job = build_local_odm_job(entry(), batch_id="capture", job_name="capture-upload")
+    upload = job["spec"]["template"]["spec"]["containers"][0]
+    work = tmp_path / "work"
+    (work / "odm_orthophoto").mkdir(parents=True)
+    (work / "odm_orthophoto/odm_orthophoto.tif").write_text("raster")
+    (work / "local-process.exit").write_text(str(processor_exit))
+    executable = tmp_path / "rclone"
+    executable.write_text(
+        '#!/bin/sh\nprintf "transfer stdout\\n"\nprintf "transfer stderr\\n" >&2\n'
+        'exit "$TRANSFER_EXIT"\n'
+    )
+    executable.chmod(0o755)
+    evidence = tmp_path / "evidence"
+    script = (
+        upload["args"][0]
+        .replace("/workspace/odm-rgb-example", str(work))
+        .replace("/config/rclone", str(tmp_path / "config"))
+        .replace("/odm-diagnostics", str(evidence))
+    )
+    result = subprocess.run(
+        ["/bin/sh", "-c", script],
+        env={
+            **os.environ,
+            "PATH": str(tmp_path) + ":" + os.environ["PATH"],
+            "AWS_S3_ENDPOINT": "https://example.invalid",
+            "TRANSFER_EXIT": str(transfer_exit),
+        },
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    expected = transfer_exit or processor_exit
+    assert result.returncode == expected, result.stderr
+    assert work.exists() == (expected != 0)
+    diagnostics = evidence / "local-process-logs/capture-upload"
+    assert "transfer stdout\n" in (diagnostics / "local-upload.log").read_text()
+    assert "transfer stderr\n" in (diagnostics / "local-upload.log").read_text()
+    assert (diagnostics / "local-upload.exit").read_text() == f"{expected}\n"
+    assert "transfer stdout" in result.stdout and "transfer stderr" in result.stdout
+    assert {"name": "diagnostics", "mountPath": "/odm-diagnostics"} in upload["volumeMounts"]
+
+
+@pytest.mark.parametrize("upload_exit", [0, 13])
+def test_upload_log_failure_cannot_hide_actual_upload_status(tmp_path, upload_exit):
+    """A failed logger must fail capture while preserving the uploader's own status."""
+    diagnostics = tmp_path / "diagnostics"
+    (diagnostics / "local-upload.log").mkdir(parents=True)
+    command = f"printf 'upload progress\\n'; exit {upload_exit}"
+    script = _local_upload_script(command, str(diagnostics)).replace(
+        "/config/rclone", str(tmp_path / "config")
+    )
+    result = subprocess.run(
+        ["/bin/sh", "-c", script], capture_output=True, text=True, timeout=10, check=False
+    )
+    assert result.returncode == (upload_exit or 1)
+    assert (diagnostics / "local-upload.exit").read_text() == f"{upload_exit}\n"
+    assert (diagnostics / "local-upload-capture.exit").read_text() == "1\n"
+
+
+def test_upload_diagnostics_setup_failure_prevents_unlogged_transfer(tmp_path):
+    """Do not start the transfer when its durable log directory cannot be created."""
+    diagnostics = tmp_path / "not-a-directory"
+    diagnostics.write_text("occupied")
+    marker = tmp_path / "transfer-started"
+    script = _local_upload_script(f"touch {shlex.quote(str(marker))}", str(diagnostics))
+    result = subprocess.run(
+        ["/bin/sh", "-c", script], capture_output=True, text=True, timeout=10, check=False
+    )
+    assert result.returncode != 0
+    assert not marker.exists()
+
+
+@pytest.mark.parametrize("upload_exit", [0, 13])
+@pytest.mark.parametrize("blocked", ["local-upload.exit", "local-upload-capture.exit"])
+def test_upload_receipt_failure_preserves_upload_error(tmp_path, upload_exit, blocked):
+    """Failed receipt writes cannot replace a transfer error or permit false success."""
+    diagnostics = tmp_path / "diagnostics"
+    (diagnostics / blocked).mkdir(parents=True)
+    script = _local_upload_script(f"exit {upload_exit}", str(diagnostics)).replace(
+        "/config/rclone", str(tmp_path / "config")
+    )
+    result = subprocess.run(
+        ["/bin/sh", "-c", script], capture_output=True, text=True, timeout=10, check=False
+    )
+    assert result.returncode == (upload_exit or 1)
+
+
+@pytest.mark.parametrize("upload_exit", [0, 13])
+def test_upload_fifo_cleanup_does_not_replace_captured_status(tmp_path, upload_exit):
+    """Disposable FIFO cleanup cannot change the recorded upload outcome."""
+    executable = tmp_path / "rm"
+    executable.write_text("#!/bin/sh\nexit 8\n")
+    executable.chmod(0o755)
+    script = _local_upload_script(f"exit {upload_exit}", str(tmp_path / "diagnostics"))
+    script = script.replace("/config/rclone", str(tmp_path / "config"))
+    result = subprocess.run(
+        ["/bin/sh", "-c", script],
+        env={**os.environ, "PATH": str(tmp_path) + ":" + os.environ["PATH"]},
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    assert result.returncode == upload_exit
 
 
 @pytest.mark.parametrize(

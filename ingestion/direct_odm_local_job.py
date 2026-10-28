@@ -1,7 +1,7 @@
 """Keep download, ODM, and verified publication on one node-local workspace.
 
 Sequential containers share a disk-backed emptyDir. The Pod reserves peak resources for
-its whole lifetime. Processor logs also reach the shared claim before local upload.
+its whole lifetime. Processor and uploader logs also reach the shared claim.
 Existing CephFS Jobs retain their separate legacy state transitions.
 """
 
@@ -207,7 +207,10 @@ def build_local_odm_job(
         raise ValueError("local ODM publication requires an approved source prefix")
     if ".." in prefix.split("/"):
         raise ValueError("local ODM publication prefix contains traversal")
-    upload["args"][0] = _upload_script(workdir, prefix, name)
+    upload["args"][0] = _local_upload_script(
+        _upload_script(workdir, prefix, name), diagnostics_dir
+    )
+    upload["volumeMounts"].append({"name": "diagnostics", "mountPath": "/odm-diagnostics"})
     for container in (download, process, upload):
         for role in ("requests", "limits"):
             container["resources"][role]["ephemeral-storage"] = storage
@@ -243,8 +246,9 @@ def build_local_odm_diagnostic_job(
     )
     workdir = "/workspace/odm-" + identifier_slug(str(entry["dataset_id"]))
     root = f"s3:ihv-cenic/{DIRECT_ODM_DIAGNOSTIC_ROOT}/{job_name}/"
-    job["spec"]["template"]["spec"]["containers"][0]["args"][0] = _upload_result_script(
-        workdir, root + "output/", root + "checkpoint/"
+    job["spec"]["template"]["spec"]["containers"][0]["args"][0] = _local_upload_script(
+        _upload_result_script(workdir, root + "output/", root + "checkpoint/"),
+        "/odm-diagnostics/local-process-logs/" + job_name,
     )
     for labels in (job["metadata"]["labels"], job["spec"]["template"]["metadata"]["labels"]):
         labels["ihv.cenic/diagnostic"] = "true"
@@ -290,6 +294,38 @@ def _memory_gib(quantity: str) -> int:
     if quantity.endswith("Ti"):
         return 1024 * int(quantity[:-2])
     raise ValueError(f"unsupported ODM memory quantity: {quantity}")
+
+
+def _local_upload_script(command: str, diagnostics_dir: str) -> str:
+    """Capture both output channels without hiding upload or log-write failures.
+
+    Use POSIX shell tools available in the rclone image. The command runs in the
+    foreground while tee streams to the shared claim and container stdout. Both
+    Upload and diagnostic exit codes remain separate. Log or receipt failures
+    cannot replace an upload failure or permit a successful container exit.
+    """
+
+    directory = shlex.quote(diagnostics_dir)
+    return (
+        "set -eu\numask 077\n"
+        + f"mkdir -p -- {directory} /config/rclone\n"
+        + "capture=$(mktemp -d /config/rclone/upload-log.XXXXXX)\n"
+        + "trap 'rm -rf -- \"$capture\" || :' EXIT\n"
+        + 'mkfifo "$capture/output"\n'
+        + f'tee {directory}/local-upload.log < "$capture/output" &\n'
+        + "logger=$!\nresult=0\n"
+        + f'/bin/sh -c {shlex.quote(command)} > "$capture/output" 2>&1 || result=$?\n'
+        + 'log_result=0\nwait "$logger" || log_result=$?\n'
+        + "receipt_result=0\n"
+        + f"printf '%s\\n' \"$result\" > {directory}/local-upload.exit || receipt_result=$?\n"
+        + 'if [ "$log_result" -eq 0 ]; then log_result=$receipt_result; fi\n'
+        + "receipt_result=0\n"
+        + f"printf '%s\\n' \"$log_result\" > {directory}/local-upload-capture.exit "
+        + "|| receipt_result=$?\n"
+        + 'if [ "$result" -ne 0 ]; then exit "$result"; fi\n'
+        + 'if [ "$log_result" -ne 0 ]; then exit "$log_result"; fi\n'
+        + 'exit "$receipt_result"\n'
+    )
 
 
 def _upload_script(workdir: str, prefix: str, job_name: str) -> str:

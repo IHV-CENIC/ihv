@@ -105,6 +105,15 @@ available review reports before transferring the rest of the workspace. The
 leave the verified deliverables available for recovery. Job success still requires verification
 of the whole workspace, excluding original source images. A failed processor retains its
 checkpoint destination and failure status. These transfers do not replace publication checks.
+
+Local ODM Jobs stream uploader stdout and stderr to the existing evidence claim at
+`local-process-logs/<job-name>/local-upload.log`. The same directory retains
+`local-upload.exit` for the uploader and `local-upload-capture.exit` for diagnostic capture.
+Log or receipt failures make the container fail and preserve an existing upload failure. An
+unavailable diagnostic directory prevents transfer. These files survive local workspace
+cleanup. An abrupt container or node failure can leave only a partial log and no final exit
+receipt. Retain the Pod termination state as well.
+
 Source folders remain separate physical records.
 
 ## Retry a direct-ODM processor

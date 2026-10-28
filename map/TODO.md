@@ -4,6 +4,12 @@
 
 ## Same-day survey-area recovery
 
+- [x] Retain local ODM uploader logs and exit status for diagnostics. Stream both output
+      channels to the per-Job evidence claim. Preserve actual transfer failure status,
+      verification, and cleanup. Verify nine native controls and read back logs after Pod
+      removal. Keep the active Big 4 stream pending below. See the
+      [diagnostic record](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/upload-diagnostics/).
+
 - [x] Preserve completed ODM orthomosaics before bulk workspace upload. Verify the raster and
       available review reports first. Retain full workspace verification and failed processor
       checkpoints. Prove recovery after a controlled bulk transfer failure. See the
@@ -42,7 +48,9 @@
           mask.
     - [/] Recover Big 4 in the separate reviewed retry. Reuse its verified sparse cache,
       regenerate downstream stages, and verify the orthomosaic before bulk upload. Final
-      geometry, tiled conversion, and measured coverage remain pending. See the
+      geometry, tiled conversion, and measured coverage remain pending. The external uploader
+      capture is armed; retain its live stream and Pod termination state when upload starts.
+      See the
       [recovery record](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/big-4-recovery/README.md).
   - [ ] Qualify detection of incomplete captures, continuations, and restarted attempts.
         Compare ordered captures, route progress, coverage, overlap, and image quality. Keep
