@@ -2,6 +2,11 @@
 
 ## 2026-10-28
 
+- Bind the three qualified Big products to their current source and COG objects. Verify
+  complete conditional reads, every native band and mask hash, and actual raster metadata.
+  Retain object identities and file hashes. Prepare the same binding gate for Big 4 and a
+  combined review packet. Fourth-product qualification remains pending.
+
 - Add bounded sensor-history aggregation for shared charts and overlays. Keep separate sensor
   summaries, explicit gaps, source timestamp precision and partial-history flags. Preserve the
   anonymous reader contract. Chart controls and display remain pending.

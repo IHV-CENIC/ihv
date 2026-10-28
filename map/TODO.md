@@ -52,11 +52,20 @@
           artifacts. These samples do not establish image quality across the whole mosaic. See
           the
           [flight-join review](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/evidence/flight-join-review/README.md).
+    - [x] Bind each Big 1–3 source and COG to its native proof through full conditional reads.
+          Verify every band and mask hash, actual metadata, layout and overviews. Retain exact
+          object versions and complete file hashes. See the
+          [object bindings](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/evidence/current-object-bindings/verification.json).
+    - [x] Prepare one review packet with separate products, source-family provenance and
+          measured coverage. Keep the fourth product pending until its final checks pass. See
+          the
+          [combined review](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/evidence/four-product-review/orthomosaics.png).
     - [/] Recover Big 4 in the separate reviewed retry. Reuse its verified sparse cache,
       regenerate downstream stages, and verify the orthomosaic before bulk upload. Final
       geometry, tiled conversion, and measured coverage remain pending. The external uploader
       capture is armed; retain its live stream and Pod termination state when upload starts.
-      See the
+      Require actual source and COG object hashes to match native proof before qualifying the
+      transfer. See the
       [recovery record](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/big-4-recovery/README.md).
   - [ ] Qualify detection of incomplete captures, continuations, and restarted attempts.
         Compare ordered captures, route progress, coverage, overlap, and image quality. Keep
