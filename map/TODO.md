@@ -46,6 +46,12 @@
     - [x] Qualify the separate Big 1, Big 2, and Big 3 orthomosaics. Native geometry and
           sampled alpha coverage pass. Lossless tiled copies preserve every base pixel and
           mask.
+    - [x] Review native-resolution samples around the Big 1–3 flight continuations. All nine
+          windows contain valid pixels; band descriptions match the native source outputs.
+          Preserve the visual limitation: Big 2 tree canopies show texture and blending
+          artifacts. These samples do not establish image quality across the whole mosaic. See
+          the
+          [flight-join review](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/evidence/flight-join-review/README.md).
     - [/] Recover Big 4 in the separate reviewed retry. Reuse its verified sparse cache,
       regenerate downstream stages, and verify the orthomosaic before bulk upload. Final
       geometry, tiled conversion, and measured coverage remain pending. The external uploader

@@ -2,6 +2,11 @@
 
 ## 2026-10-28
 
+- Review nine native-resolution windows around the Big 1–3 flight continuations. Verify native
+  alpha validity, band descriptions, and unchanged product identities. Retain visible Big 2
+  canopy texture artifacts and the limits of this sample review. Recheck all five physical
+  source inventories and the complete historical approval; each remains unchanged.
+
 - Retain local ODM uploader stdout, stderr, and ordinary exit status on the existing evidence
   claim. Record log-capture status separately and preserve transfer failures. Keep upload
   verification, checkpoint routing, and cleanup behavior. Verify nine controls in the pinned
