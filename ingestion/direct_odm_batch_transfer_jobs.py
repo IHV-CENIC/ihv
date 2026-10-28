@@ -11,6 +11,8 @@ the shared namespace and scratch PVC belong to
 from __future__ import annotations
 
 import shlex
+import base64
+import gzip
 from collections.abc import Mapping
 from typing import Any, Literal
 
@@ -38,6 +40,7 @@ from ingestion.kubernetes_rclone_container import (
     rclone_config_script,
 )
 from common.text_values import identifier_slug as _identifier_slug
+from ingestion.direct_odm_source_selection import selected_source_inventory
 
 _DIRECT_ODM_SOURCE_PATTERNS = (
     "*.jpg",
@@ -113,6 +116,7 @@ def build_direct_odm_transfer_job(
     name = direct_odm_transfer_job_name(dataset_id, stage=stage)
     resource_profile = None
     if stage == "source-download":
+        selected_source_inventory(entry)
         selection = entry.get("source_image_selection")
         if selection not in (None, "", "m3m_four_band", "m3m_rgb"):
             raise ValueError(f"unsupported ODM source image selection: {selection}")
@@ -227,6 +231,7 @@ def _group_download_script(
     """
 
     date = str(entry["path_metadata"]["capture_date"])
+    selected = selected_source_inventory(entry)
     script = (
         rclone_config_script()
         + f"rm -rf {shlex.quote(workdir)}\n"
@@ -244,13 +249,31 @@ def _group_download_script(
         ):
             raise ValueError("ODM group members must be same-day M3M sources")
         member_dir = f"{workdir}/member-{index}"
-        script += build_rclone_source_download_script(
-            source_prefix=prefix,
-            workdir=member_dir,
-            destination_name="images",
-            include_patterns=include_patterns,
-            max_depth=max_depth,
-        )
+        if selected is None:
+            script += build_rclone_source_download_script(
+                source_prefix=prefix,
+                workdir=member_dir,
+                destination_name="images",
+                include_patterns=include_patterns,
+                max_depth=max_depth,
+            )
+        else:
+            image_names = [
+                row["key"].removeprefix(prefix + "/")
+                for row in selected.images
+                if row["source_id"] == member["source"]
+            ]
+            encoded = base64.b64encode(
+                gzip.compress(("\n".join(image_names) + "\n").encode(), mtime=0)
+            ).decode()
+            file_list = shlex.quote(member_dir + "/selected-images.txt")
+            destination = shlex.quote(member_dir + "/images")
+            script += (
+                f"mkdir -p {destination}\n"
+                f"printf '%s' {shlex.quote(encoded)} | base64 -d | gzip -d > {file_list}\n"
+                f"rclone copy {shlex.quote('s3:ihv-cenic/' + prefix + '/')} {destination} "
+                f"--files-from-raw {file_list} --config /config/rclone/rclone.conf\n"
+            )
         script += (
             f"find {shlex.quote(member_dir + '/images')} -type f -exec sh -c '"
             'for source do target="$1/$(basename "$source")"; '

@@ -77,6 +77,19 @@ failed review leaves the candidate in the approval report's `skipped_sets` list.
 5 F and October 2 P pairs excluded under this policy. The existing durable batch approval keeps
 its prior decisions; this gate applies when building a new approval.
 
+A reviewed `source_family_selection` can select complete survey-area families from otherwise
+eligible sources. Each member declares its whole `source_native_image_count`. Native header
+review must cover that entire physical inventory, including images outside the selection. A
+partial header review or any oblique image still holds the source. The loaded evidence must
+also bind the exact selection digest. Selected keys, bands, capture UUIDs, sizes, ETags, and
+header digests remain explicit. The source downloader admits only listed spectral images.
+
+A verified full-byte native preflight can supply per-image cache records for a complete-family
+subset. Match the original report hashes and source inventory before selecting those records.
+Retain the original successful Job identity. Bind the subset cache, source hashes, RTK summary,
+and exact selection. The processor checks its downloaded bytes and parsed family identities
+again before reconstruction. This reuse does not qualify final geometry or raster coverage.
+
 The reviewed June 5 F source `DJI_202606051257_004` has one RGB header with a minus 23 degree
 pitch. The October 2 P source `DJI_202510021649_002` has seven non-nadir headers, nine
 incomplete band families, one 1920 × 1080 RGB image, and a photo-to-MRK difference of 51.47 m.

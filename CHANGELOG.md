@@ -2,6 +2,11 @@
 
 ## 2026-10-27
 
+- Add exact whole-family source selection for separate survey-area reconstructions. Bind
+  approval to native header evidence and the selected inventory. Stage only selected spectral
+  images. Check complete bytes and capture UUIDs in native preflight before processing.
+  Preserve physical sources and the existing raster and publication checks.
+
 - Audit 720 current source prefixes and all 426 metadata-report records. Verify 102 native M3M
   tracks and retain 41 additional area candidates across 22 dates. Each exceeds 95% estimated
   union coverage of a field. Six also exceed 95% for Big 2. Preserve the four reviewed

@@ -22,6 +22,10 @@ from ingestion.direct_odm_rtk_summary import RTK_SUMMARY_NAME, SOURCE_MANIFEST_N
 from ingestion.direct_odm_batch_transfer_jobs import build_direct_odm_transfer_job
 from ingestion.kubernetes_job_identity import bounded_kubernetes_job_name
 from ingestion.kubernetes_rclone_container import rclone_config_script
+from ingestion.direct_odm_source_selection import (
+    SOURCE_SELECTION_REPORT,
+    native_selection_command,
+)
 
 DIRECT_ODM_DIAGNOSTIC_ROOT = (
     "IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/direct-odm-diagnostics"
@@ -62,8 +66,13 @@ def build_local_odm_metadata_job(
     workdir = "/workspace/odm-" + identifier_slug(str(entry["dataset_id"]))
     evidence_dir = local_retry_metadata_dir(str(entry["dataset_id"]), job_name)
     metadata["args"][0] = _persist_local_metadata_script(
-        metadata["args"][0], workdir, evidence_dir
+        metadata["args"][0],
+        workdir,
+        evidence_dir,
+        selected_families="source_family_selection" in entry,
     )
+    if "source_family_selection" in entry:
+        metadata["command"], metadata["args"] = native_selection_command(metadata["args"][0])
     metadata["volumeMounts"].append({"name": "metadata", "mountPath": "/odm-metadata"})
     pod["initContainers"] = [download]
     pod["volumes"] = [
@@ -74,19 +83,24 @@ def build_local_odm_metadata_job(
     return job
 
 
-def _persist_local_metadata_script(command: str, workdir: str, evidence_dir: str) -> str:
+def _persist_local_metadata_script(
+    command: str, workdir: str, evidence_dir: str, *, selected_families: bool = False
+) -> str:
     """Retain orientation evidence even when a selected source is ineligible."""
 
+    program, args = native_selection_command(command)
     return (
-        "set +e\n/bin/bash -c "
-        + shlex.quote(command)
+        "set +e\n"
+        + shlex.join(program + args)
         + "\nresult=$?\nset -e\n"
         + f"source_dir={shlex.quote(workdir)}\n"
         + f"evidence_dir={shlex.quote(evidence_dir)}\n"
         + 'mkdir -p "$evidence_dir"\n'
         + f"for name in images.json {SOURCE_MANIFEST_NAME} "
         "odm-input-family-review.json odm-orientation-review.json "
-        f"{RTK_SUMMARY_NAME}; do\n"
+        f"{RTK_SUMMARY_NAME} "
+        + (SOURCE_SELECTION_REPORT + " " if selected_families else "")
+        + "; do\n"
         + '  if [ "$result" -eq 0 ]; then test -s "$source_dir/$name"; fi\n'
         + '  if [ -f "$source_dir/$name" ]; then\n'
         + '    cp -- "$source_dir/$name" "$evidence_dir/$name"\n'
@@ -172,12 +186,21 @@ def build_local_odm_job(
             + verify_metadata_script(workdir, asset_class=str(entry["asset_class"]))
             + command
         )
+        if "source_family_selection" in entry:
+            command = (
+                "set -euo pipefail\n"
+                + f"cp -- {shlex.quote(metadata_dir + '/' + SOURCE_SELECTION_REPORT)} "
+                + f"{shlex.quote(workdir + '/' + SOURCE_SELECTION_REPORT)}\n"
+                + command
+            )
         process["volumeMounts"].append(
             {"name": "diagnostics", "mountPath": "/odm-metadata", "readOnly": True}
         )
     # The final transfer container must run even when ODM exits unsuccessfully.
     diagnostics_dir = "/odm-diagnostics/local-process-logs/" + name
     process["args"][0] = _local_process_script(command, workdir, guard, diagnostics_dir)
+    if "source_family_selection" in entry:
+        process["command"], process["args"] = native_selection_command(process["args"][0])
     process["volumeMounts"].append({"name": "diagnostics", "mountPath": "/odm-diagnostics"})
     prefix = str(entry["set_prefix"]).strip("/")
     if not prefix.startswith(("IHV/SORTED/", "IHV_UPLOAD/_unsorted/M3M/")):
@@ -234,6 +257,7 @@ def _local_process_script(command: str, workdir: str, guard: str, diagnostics_di
     exit_path = shlex.quote(workdir + "/local-process.exit")
     local_log = shlex.quote(workdir + "/local-process.log")
     durable_log = shlex.quote(diagnostics_dir + "/local-process.log")
+    program, args = native_selection_command("set -euo pipefail\n" + guard + command)
     return (
         "set +e\n"
         + f"mkdir -p -- {shlex.quote(diagnostics_dir)} 2>&1 | tee {local_log}\n"
@@ -246,8 +270,7 @@ def _local_process_script(command: str, workdir: str, guard: str, diagnostics_di
         + f"  printf '%s\\n' \"$result\" > {exit_path}\n"
         + "  exit 0\n"
         + "fi\n"
-        + "/bin/bash -c "
-        + shlex.quote("set -euo pipefail\n" + guard + command)
+        + shlex.join(program + args)
         + f" 2>&1 | tee -a {local_log} {durable_log}\n"
         + 'statuses=("${PIPESTATUS[@]}")\n'
         + "result=${statuses[0]}\n"

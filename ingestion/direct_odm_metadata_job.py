@@ -29,6 +29,7 @@ from ingestion.kubernetes_job_manifest import (
     kubernetes_job_resources,
     volume_mounts,
 )
+from ingestion.direct_odm_source_selection import selection_preflight_script
 
 ORIENTATION_PREFLIGHT_VERSION = "full-image-family-orientation-rtk-v3"
 
@@ -66,6 +67,7 @@ def build_odm_metadata_job(
         + f"python3 run.py {odm_options} --end-with dataset --max-concurrency 2 "
         + f"--project-path /workspace {shlex.quote(job_id)}\n"
         + metadata_manifest_script(workdir, asset_class=str(entry["asset_class"]))
+        + selection_preflight_script(entry, workdir)
     )
     if entry.get("workspace_mode") == "node_local":
         script += f"rm -rf -- {shlex.quote(workdir + '/images')}\n"

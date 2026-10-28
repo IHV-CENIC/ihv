@@ -17,6 +17,10 @@ from typing import Any
 from ingestion import direct_odm_orthophoto_recovery
 from ingestion.direct_odm_batch_profiles import DirectOdmResourceProfile
 from ingestion.direct_odm_gdal_preflight import gdal_tool_preflight
+from ingestion.direct_odm_source_selection import (
+    selection_preflight_script,
+    verify_selection_report_script,
+)
 
 
 def build_process_script(
@@ -44,8 +48,14 @@ def build_process_script(
         ValueError: If the selected orthophoto strategy or its measured settings are invalid.
     """
 
+    selection_guard = verify_selection_report_script(entry, workdir)
+    if selection_guard and not require_metadata:
+        raise ValueError("Selected image families require completed native metadata preflight")
+    selection_guard += selection_preflight_script(entry, workdir)
+    if selection_guard:
+        selection_guard = "set -euo pipefail\n" + selection_guard
     if entry.get("odm_orthophoto_strategy") is None:
-        return _standard_process_script(
+        return selection_guard + _standard_process_script(
             job_id,
             workdir,
             odm_options,
@@ -53,7 +63,7 @@ def build_process_script(
             asset_class=str(entry["asset_class"]),
             require_metadata=require_metadata,
         )
-    return direct_odm_orthophoto_recovery.build_recovery_process_script(
+    return selection_guard + direct_odm_orthophoto_recovery.build_recovery_process_script(
         entry,
         workdir=workdir,
         profile=profile,

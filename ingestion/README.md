@@ -84,6 +84,22 @@ supports geographic association. Native source identity, image families, scan se
 final raster coverage require separate checks. MRK checks apply to M3M captures. Other sources
 need their own native GPS evidence.
 
+## Exact whole-family processing
+
+A direct-ODM entry can supply a reviewed `source_family_selection`. It binds each selected
+image to its physical source inventory, original key, size, ETag, capture UUID, band, and
+native header digest. Every family must contain its RGB image and all four spectral bands. The
+selection retains RGB as evidence. Processing uses only the four spectral images.
+
+New grouped approvals require loaded native-header evidence with the exact canonical selection
+digest. Each member records its complete `source_native_image_count`. Header review covers that
+whole physical inventory, including unselected images. A mixed-view source remains ineligible.
+The downloader stages only listed spectral basenames. Native metadata preflight checks the full
+downloaded bytes against reviewed single-part ETags and compares parsed UUIDs and bands. The
+processor requires that completed selection review and the normal source-byte, cache, family,
+orientation, RTK, and geometry checks. Legacy folder downloads retain their existing behavior.
+Source folders remain separate physical records.
+
 ## Retry a direct-ODM processor
 
 `retry_direct_odm_batch.py`: requeues one explicitly selected failed direct-ODM processor. The

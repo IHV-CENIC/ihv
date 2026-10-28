@@ -16,6 +16,7 @@ from ingestion.sorted_odm_contracts import (
 from ingestion.sorted_odm_contracts import source_dataset_id as _source_dataset_id
 from common.text_values import stripped_text as _stripped_text
 from common.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
+from ingestion.direct_odm_source_selection import selected_source_inventory
 
 _VIDEO_ONLY_ASSET_CLASS = "drone_rgb_video"
 _HELD_JOINT_SOURCES = frozenset({"DJI_202606051257_004", "DJI_202510021649_002"})
@@ -163,6 +164,16 @@ def _set_summary(set_record: Mapping[str, Any]) -> dict[str, Any]:
         "set_prefix": _stripped_text(set_record.get("set_prefix")),
         "total_size": set_record.get("total_size"),
         "source_inputs": copy.deepcopy(set_record.get("source_inputs") or []),
+        **{
+            field: copy.deepcopy(set_record[field])
+            for field in (
+                "source_family_selection",
+                "source_image_selection",
+                "source_image_scope",
+                "processing_file_count",
+            )
+            if field in set_record
+        },
         **(
             {"native_header_review": copy.deepcopy(set_record["native_header_review"])}
             if set_record.get("native_header_review")
@@ -195,6 +206,7 @@ def _joint_native_header_review_reason(
     group_review = coverage.get("processing_group_evidence") or {}
     is_joint = (
         len(members) > 1
+        or "source_family_selection" in set_record
         or _stripped_text(path.get("set_name")).startswith("mission-")
         or "/MISSIONS/" in _stripped_text(set_record.get("set_prefix"))
         or bool(group_review)
@@ -224,6 +236,17 @@ def _joint_native_header_review_reason(
         return "joint_native_header_evidence_unavailable"
     if not isinstance(evidence, Mapping):
         return "joint_native_header_evidence_unavailable"
+    selected_inventory = None
+    if "source_family_selection" in set_record:
+        try:
+            selected_inventory = selected_source_inventory(set_record)
+        except (ValueError, TypeError, KeyError):
+            return "joint_source_family_selection_invalid"
+        if (
+            selected_inventory is None
+            or evidence.get("source_family_selection_sha256") != selected_inventory.digest
+        ):
+            return "joint_source_family_selection_evidence_mismatch"
     sources = evidence.get("sources")
     if not isinstance(sources, Mapping):
         return "joint_native_header_sources_incomplete"
@@ -258,14 +281,23 @@ def _joint_native_header_review_reason(
         name = _stripped_text(member.get("source"))
         quality = sources[name]
         selected = member.get("selected_native_images")
+        reviewed_count = (
+            member.get("source_native_image_count")
+            if selected_inventory is not None
+            else selected
+        )
         expected_rgb = selected if set_record.get("asset_class") == "drone_rgb_image" else None
         if not isinstance(selected, int) or isinstance(selected, bool) or selected <= 0:
             return "joint_native_header_count_mismatch"
         total_selected += selected
         if expected_rgb is None:
-            if selected % 5:
+            if (
+                type(reviewed_count) is not int
+                or reviewed_count < selected
+                or reviewed_count % 5
+            ):
                 return "joint_native_header_count_mismatch"
-            expected_rgb = selected // 5
+            expected_rgb = reviewed_count // 5
         if not isinstance(quality, Mapping):
             return "joint_native_header_sources_incomplete"
         if (
@@ -289,7 +321,7 @@ def _joint_native_header_review_reason(
         ):
             return "joint_native_header_count_mismatch"
         if (
-            quality.get("native_headers_checked") != selected
+            quality.get("native_headers_checked") != reviewed_count
             or quality.get("rgb_headers") != expected_rgb
             or quality.get("missing_pitch") != 0
         ):
