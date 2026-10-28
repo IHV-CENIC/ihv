@@ -2,6 +2,12 @@
 
 ## 2026-10-27
 
+- Select four adjacent September 25 capture pairs by measured union coverage. Verify fresh
+  boundaries, native PostGIS overlap controls, and 10,945 cached native headers. Freeze 2,189
+  whole families into separate Big 1–4 source selections. Each pair exceeds 95% for at least
+  one vineyard block. Big 4 remains a partial-route candidate. Keep exact family admission,
+  processing, and publication pending.
+
 - Add a review planner for separate same-day survey-area products. Preserve whole image
   families, physical sources, and capture order. Retain uncertain assignments for review.
   Exercise all 2,190 September 25 families and keep coverage and attempt classification

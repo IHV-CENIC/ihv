@@ -56,6 +56,17 @@ The planner performs no source reads, launches, catalog writes, or source moves.
 binds the report, including source keys and boundary geometry. It does not verify source bytes.
 Native metadata, source identity, geometry, valid coverage, and publication checks still apply.
 
+For the initial recovery queue, prioritize consecutive same-day captures with clear union
+coverage. Measure `area(union(scan footprints) intersect target) / area(target)`. Count each
+overlapping area once. Two scans with 50% and 45% coverage have only 50% combined coverage if
+the second scan lies wholly inside the first.
+
+Select groups with strictly more than 95% estimated union coverage of at least one vineyard
+block. Exactly 95% does not pass. Retain individual, union, overlap, and missing-area measures.
+Keep reviewed scan segments separate before the union. A qualifying block does not establish
+complete coverage of its Big route. Check native raster geometry and valid coverage before
+publication.
+
 ## Retry a direct-ODM processor
 
 `retry_direct_odm_batch.py`: requeues one explicitly selected failed direct-ODM processor. The
