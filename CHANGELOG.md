@@ -1,13 +1,21 @@
 # Changelog
 
+## 2026-10-29
+
+- Verify all four September 25 Big areas as separate public map layers. The automatic recovery
+  handoff completed publication and catalog registration from the existing COGs. Native
+  preservation, anonymous STAC and real browser NDVI/NDRE checks pass. Preserve all 217 prior
+  datasets, 44 boundaries, private source identities and historical approval bytes. See the
+  [handoff record](tmp/tasks/map/recovery-catalog-handoff-2026-10-28/README.md).
+
 ## 2026-10-28
 
-- Add an approved recovery-publication queue to the existing serialized direct-ODM worker.
+- Add and activate an approved recovery-publication queue in the serialized direct-ODM worker.
   Resume verified COGs through leased multipart promotion, ordinary publication checks and
   catalog registration. Preserve copied parts, source lineage and independent product progress.
-  Require STAC readback and a visible map tile before recovery completion. All 55 focused
-  checks and native storage controls pass. Worker image activation and four-area live
-  qualification remain pending.
+  All 55 focused checks and 6,037 pytest cases pass, plus lint, type checks and the frontend
+  build. Native image activation and source controls pass. See the
+  [handoff record](tmp/tasks/map/recovery-catalog-handoff-2026-10-28/README.md).
 
 - Activate the public sensor-history frontend at immutable image `77efdf99`. The native build,
   guarded image-only rollout and real public chart checks pass. The live panel renders 1,370

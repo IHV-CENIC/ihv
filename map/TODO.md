@@ -1,20 +1,17 @@
-<!-- working-on: Connect survey-area recovery to durable COG publication and catalog registration. -->
-
 # Map Application TODO
 
 ## Priority
 
-- [/] Connect survey-area recovery to durable COG publication and catalog registration. Resume
-  the four verified September 25 Big products from their completed COGs. Preserve four area
-  IDs, typed route boundaries, physical sources and full lineage. Use the existing publication
-  owner for retries and resume. Require catalog readback and a real map tile before completion.
-  The current 217-item catalog contains none of these four products. Standalone recovery Jobs
-  stopped before this handoff. See the
-  [publication gap](../tmp/tasks/map/frontend-chart-rollout-2026-10-28/evidence/catalog-publication-gap.md).
-  - [/] Qualify the automatic recovery handoff. The storage controls and 55 focused tests pass.
-    Finish the source gate and both reviews, activate the worker image, then publish and verify
-    all four separate area layers. Preserve the completed COGs and historical approval. See the
-    [handoff record](../tmp/tasks/map/recovery-catalog-handoff-2026-10-28/).
+- [x] Connect survey-area recovery to durable COG publication and catalog registration. The
+      scheduled worker publishes verified COGs with resumable copies and bounded retries. All
+      four September 25 Big products pass native checks, anonymous catalog readback and real
+      browser rendering as separate layers. Preserve all 217 prior datasets, 44 boundaries,
+      private source objects and the historical approval. All 55 focused checks and the full
+      gate pass. See the
+      [handoff record](../tmp/tasks/map/recovery-catalog-handoff-2026-10-28/README.md).
+  - [x] Activate the qualified worker image and admit the four immutable recovery plans. Verify
+        all four area controls, NDVI and NDRE tile requests in the public map. Retain source
+        lineage and unverified absolute accuracy. No ODM reconstruction was repeated.
 
 - [x] Repair initial map fitting when the imagery catalog is empty. Reuse the existing boundary
       geometry owner for polygon extents. Preserve catalog bounds and one-time fitting. All 17
