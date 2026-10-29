@@ -2,6 +2,10 @@
 
 ## 2026-10-29
 
+- Replace the root architecture script inventory with a system overview, component boundaries,
+  data flows, integrated software, development dependencies, and related GitLab repositories.
+  Keep Map-specific architecture in its existing guide. Add the overview to README navigation.
+
 - Record user acceptance of the September 25 Big 2 output, including its observed canopy
   texture and blending artifacts. Retain the original visual observations and published raster.
   See the [acceptance record](tmp/tasks/map/big-2-acceptance-2026-10-29/README.md).

@@ -71,6 +71,8 @@ Database services have setup links where no public browser endpoint exists.
 
 ## Start Here
 
+- System structure, dependency families, and related repositories:
+  [architecture overview](ARCHITECTURE.md)
 - Sensor integrations, directory contents, and current work:
   [sensors/README.md](sensors/README.md)
 - Dashboard planning and access notes:
