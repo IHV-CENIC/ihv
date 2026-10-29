@@ -129,6 +129,20 @@ or Pod loss can remove the local workspace and requires separate artifact recove
 
 Source folders remain separate physical records.
 
+## Plan versioned Big-area products
+
+`survey_area_planning.build_survey_area_plan` prepares one Big product from qualified same-day
+image families. Supply physical source identities, complete native-header summaries, a boundary
+snapshot digest and a processing revision. At least one physical field must have strictly above
+95% measured union coverage. Individual percentages cannot replace that union.
+
+The planner uses the existing family and native approval gates for one or several captures.
+Each source, selection, boundary or processing change creates a separate product ID and object
+prefix. A repeated discovery of identical inputs retains the same version. Physical source
+identities remain in the product lineage. Persist the plan and write `header_review_json` as
+exact UTF-8 bytes at its digest-named URI. Keep its byte encoding and omit an added newline.
+Automatic discovery and Dagster activation remain in progress.
+
 ## Publish verified recovery COGs
 
 The existing serialized direct-ODM batch also advances approved recovery journals under

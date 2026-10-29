@@ -1,6 +1,25 @@
+<!-- working-on: Regenerate historical Big survey areas and activate automatic same-day processing in Dagster. -->
+
 # Map Application TODO
 
 ## Priority
+
+- [/] Regenerate historical Big survey areas and activate automatic same-day processing in
+  Dagster. Combine compatible captures from each date, then select complete image families for
+  each Big. Measure union coverage with overlap counted once. Preserve prior products and
+  physical sources. Use separate immutable product versions. Admit clear cases and retain
+  explicit holds for ambiguity.
+  - [x] Qualify immutable versioned plans against all four September 25 reference selections.
+        All 44 focused controls, both reviews and the full gate pass. See the
+        [planning record](../tmp/tasks/map/big-history-pipeline-2026-10-29/slice-1/README.md).
+  - [/] Finish source selection across all Big dates. Thirty-five physical captures pass native
+    qualification. Twenty-six initial candidate groups can advance; seven depend on four held
+    sources.
+  - [ ] Connect discovery, native qualification, processing and verified publication to the
+        active Dagster schedule.
+  - [ ] Backfill the earlier Big captures and verify new and previous map products remain
+        available. See the
+        [pipeline record](../tmp/tasks/map/big-history-pipeline-2026-10-29/).
 
 - [x] Connect survey-area recovery to durable COG publication and catalog registration. The
       scheduled worker publishes verified COGs with resumable copies and bounded retries. All

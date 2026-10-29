@@ -215,7 +215,9 @@ def _joint_native_header_review_reason(
     )
     if not is_joint:
         return ""
-    if len(members) < 2:
+    if len(members) < 2 and not (
+        len(members) == 1 and "source_family_selection" in set_record
+    ):
         return "joint_native_header_sources_incomplete"
     if set_record.get("excluded_native_image_names"):
         return "joint_native_image_exclusions_forbidden"
