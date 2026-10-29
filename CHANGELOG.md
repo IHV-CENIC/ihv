@@ -2,10 +2,16 @@
 
 ## 2026-10-28
 
+- Activate the public sensor-history frontend at immutable image `77efdf99`. The native build,
+  guarded image-only rollout and real public chart checks pass. The live panel renders 1,370
+  observations without credentials. Existing imagery and deployment settings remain unchanged.
+  Record the missing survey-area publication handoff as a separate priority task. See the
+  [rollout record](tmp/tasks/map/frontend-chart-rollout-2026-10-28/).
+
 - Repair the initial map viewport for an empty imagery catalog. Preserve coordinate pairs
-  through Polygon and MultiPolygon nesting by reusing the boundary geometry owner. Keep
-  catalog bounds preferred and reject empty geometry. Focused checks, the production build
-  and native empty-catalog browser controls pass.
+  through Polygon and MultiPolygon nesting by reusing the boundary geometry owner. Keep catalog
+  bounds preferred and reject empty geometry. Focused checks, the production build and native
+  empty-catalog browser controls pass.
 
 - Add a public sensor-history panel with lazy Apache ECharts line rendering. Reuse the bounded
   reader and aggregation owner. Compare up to eight public aliases with verified units, UTC

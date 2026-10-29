@@ -2,10 +2,18 @@
 
 ## Priority
 
-- [x] Repair initial map fitting when the imagery catalog is empty. Reuse the existing
-      boundary geometry owner for polygon extents. Preserve catalog bounds and one-time
-      fitting. All 17 focused checks, the production build and native browser controls pass.
-      See the [repair record](../tmp/tasks/map/empty-catalog-boundary-fit-2026-10-28/).
+- [ ] Connect survey-area recovery to durable COG publication and catalog registration. Resume
+      the four verified September 25 Big products from their completed COGs. Preserve four area
+      IDs, typed route boundaries, physical sources and full lineage. Use the existing
+      publication owner for retries and resume. Require catalog readback and a real map tile
+      before completion. The current 217-item catalog contains none of these four products.
+      Standalone recovery Jobs stopped before this handoff. See the
+      [publication gap](../tmp/tasks/map/frontend-chart-rollout-2026-10-28/evidence/catalog-publication-gap.md).
+
+- [x] Repair initial map fitting when the imagery catalog is empty. Reuse the existing boundary
+      geometry owner for polygon extents. Preserve catalog bounds and one-time fitting. All 17
+      focused checks, the production build and native browser controls pass. See the
+      [repair record](../tmp/tasks/map/empty-catalog-boundary-fit-2026-10-28/).
 
 - [ ] Resolve existing frontend dependency advisories with bounded package updates. The current
       audit reports 22 advisories, including two critical and twelve high. All affected package
@@ -118,8 +126,9 @@
     - [x] Query sensor history with bounded time windows, paging, caching, and suitable
           aggregation. Connect the anonymous reader and aggregation to public chart controls.
           Preserve source precision and partial-result flags. The real panel renders 1,370
-          readings. See the [panel record](../tmp/tasks/map/sensor-history-panel-2026-10-28/README.md)
-          and [reader record](../tmp/tasks/map/sensor-charts-2026-10-27/README.md).
+          readings. See the
+          [panel record](../tmp/tasks/map/sensor-history-panel-2026-10-28/README.md) and
+          [reader record](../tmp/tasks/map/sensor-charts-2026-10-27/README.md).
       - [x] Aggregate each sensor into bounded time buckets with counts, ranges, means and
             explicit gaps. Preserve source timestamps, input data and partial-history status.
             The shared result and anonymous chart controls pass verification. See the
@@ -133,8 +142,11 @@
           [panel record](../tmp/tasks/map/sensor-history-panel-2026-10-28/README.md).
     - [x] Open public history from Sensors. Compare up to eight aliases with verified units,
           stable colors, gaps and exact source timestamps. Keep partial history visible.
-    - [ ] Publish and activate the qualified frontend image. Verify the live public panel with
-          real readings after the guarded rollout. Image rollout is authorized for this goal.
+    - [x] Publish and activate the qualified frontend image. The native build and guarded
+          image-only rollout pass for immutable image `77efdf99`. The live public panel renders
+          1,370 readings without credentials. Existing imagery and deployment settings remain
+          unchanged. See the
+          [rollout record](../tmp/tasks/map/frontend-chart-rollout-2026-10-28/).
     - [ ] Open a chart panel from a sensor or block selection. Compare sensors and historical
           windows with clear units.
     - [ ] Show missing readings as gaps. Mark stale data and show the observation time.
