@@ -180,6 +180,8 @@ cp "${root}/dev/install_exiftool.sh" "${tmpdir}/context/dev/install_exiftool.sh"
 cp "${root}/common/json_helpers.py" "${tmpdir}/context/common/json_helpers.py"
 cp "${root}/k8s/k8s_service_account.py" "${tmpdir}/context/k8s/k8s_service_account.py"
 cp "${root}/k8s/incluster_runtime.py" "${tmpdir}/context/k8s/incluster_runtime.py"
+cp "${root}/k8s/kubectl_batch_api.py" "${tmpdir}/context/k8s/kubectl_batch_api.py"
+cp "${root}/k8s/kubectl_job_commands.py" "${tmpdir}/context/k8s/kubectl_job_commands.py"
 cp "${root}/storage/nextcloud_temp_files.py" \
     "${tmpdir}/context/storage/nextcloud_temp_files.py"
 cp "${root}/common/numeric_values.py" "${tmpdir}/context/common/numeric_values.py"

@@ -2,6 +2,12 @@
 
 ## 2026-10-28
 
+- Include both existing Kubernetes CLI transport adapters in the Dagster build context and
+  image recipe. Add an actual retry CLI check during the image build. Reproduce the missing
+  module failure in the first published image and preserve its diagnostic log. All 32 focused
+  controls, both reviews and the full gate pass. Native replacement image activation remains
+  pending.
+
 - Complete four separate September 25 Big orthomosaics. All four pass native geometry and
   sampled alpha coverage. Bind every source and tiled object to complete native band and mask
   hashes. Big 4's measured route validity is 99.99899%; retain its earlier 87.29% source

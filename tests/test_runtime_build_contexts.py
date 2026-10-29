@@ -104,6 +104,8 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
         source = member.read().decode()
         if component == "sorter":
             assert {"common/geographic_distance.py", "common/summary_values.py"} <= names
+        if component == "dagster":
+            assert {"k8s/kubectl_batch_api.py", "k8s/kubectl_job_commands.py"} <= names
         if component == "sensor-reconciliation":
             for package in ("sensors", "map", "common", "k8s", "ingestion"):
                 assert (
@@ -166,6 +168,20 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
             text=True,
         )
         assert imported.returncode == 0, imported.stderr
+        if component == "dagster":
+            help_result = subprocess.run(
+                [sys.executable, "-m", "ingestion.retry_direct_odm_batch", "--help"],
+                cwd=payload,
+                env={
+                    **os.environ,
+                    "PYTHONPATH": str(payload) + os.pathsep + str(payload / "mcp/src"),
+                },
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            assert help_result.returncode == 0, help_result.stderr
+            assert "--retry-token" in help_result.stdout
     previous = archive.read_bytes()
     repeated = subprocess.run(["bash", builder], env=env, capture_output=True, text=True)
     assert repeated.returncode != 0

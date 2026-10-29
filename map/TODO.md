@@ -10,6 +10,11 @@
       focused cases and eight pinned-runtime controls pass. Six real HTTP 503 failures recover
       without sending the verified raster again. Both reviews and the full gate pass. See the
       [retry record](../tmp/tasks/map/odm-upload-retries-2026-10-28/).
+- [x] Package the retry operator CLI in the Dagster build context and image recipe. Include
+      both existing Kubernetes transport adapters and run the real CLI during the image build.
+      The exported-context CLI, 32 focused controls, both reviews and the full gate pass. Native
+      replacement image qualification and activation remain below. See the
+      [packaging record](../tmp/tasks/map/dagster-retry-cli-packaging-2026-10-28/).
 - [ ] Activate the qualified uploader in the Dagster runtime. Publish and qualify the prepared
       image before guarded updates to the webserver, daemon and run-launcher image. Keep
       existing Jobs and production approval state intact. The local context and input digest

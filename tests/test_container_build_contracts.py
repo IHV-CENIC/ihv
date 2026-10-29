@@ -11,6 +11,18 @@ import pytest
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 
 
+def test_dagster_copies_the_operator_cli_batch_transport() -> None:
+    """Keep context-only CLI imports consistent with the final image filesystem."""
+    source = (REPOSITORY_ROOT / "ingestion/dagster/k8s/Dockerfile.dagster").read_text()
+    paths = {
+        item
+        for line in source.replace("\\\n", " ").splitlines()
+        if line.startswith("COPY ") and line.rstrip().endswith(" /workspace/k8s/")
+        for item in line.split()[1:-1]
+    }
+    assert {"k8s/kubectl_batch_api.py", "k8s/kubectl_job_commands.py"} <= paths
+
+
 def test_mcp_images_reject_incompatible_installed_dependencies() -> None:
     """Make each maintained MCP image fail its build on an inconsistent Python graph."""
 
