@@ -1,5 +1,12 @@
 # Map Application TODO
 
+## Priority
+
+- [x] Repair initial map fitting when the imagery catalog is empty. Reuse the existing
+      boundary geometry owner for polygon extents. Preserve catalog bounds and one-time
+      fitting. All 17 focused checks, the production build and native browser controls pass.
+      See the [repair record](../tmp/tasks/map/empty-catalog-boundary-fit-2026-10-28/).
+
 ## Same-day survey-area recovery
 
 - [x] Qualify transient recovery in the generated local ODM uploader. Use bounded rclone copy

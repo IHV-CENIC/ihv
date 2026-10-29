@@ -2,6 +2,11 @@
 
 ## 2026-10-28
 
+- Repair the initial map viewport for an empty imagery catalog. Preserve coordinate pairs
+  through Polygon and MultiPolygon nesting by reusing the boundary geometry owner. Keep
+  catalog bounds preferred and reject empty geometry. Focused checks, the production build
+  and native empty-catalog browser controls pass.
+
 - Activate the qualified local ODM uploader in Dagster. The native build, canonical imports
   and real uploader/CLI controls pass for immutable image `310486e3`. Update only the webserver,
   daemon and run-launcher image references. Verify actual image IDs, uploader source, mounted

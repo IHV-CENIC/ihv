@@ -4,6 +4,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import type * as MapLibre from "maplibre-gl";
 
 import { featureBounds } from "../mapFeatureState";
+import { boundaryBounds } from "../mapBoundaryGeometry";
 import type { Boundary, Dataset } from "../types";
 
 type UseInitialMapFitOptions = {
@@ -47,15 +48,20 @@ export function useInitialMapFit({
       );
       fittedToData.current = true;
     } else if (boundaries.length) {
-      const all = boundaries.map(({ feature }) => feature.geometry.coordinates).flat(4) as [
-        number,
-        number,
-      ][];
+      const all = boundaries
+        .map(({ feature }) => boundaryBounds(feature))
+        .filter((extent) => extent.every(Number.isFinite)) as number[][];
       if (all.length) {
         map.fitBounds(
           [
-            [Math.min(...all.map(([x]) => x)), Math.min(...all.map(([, y]) => y))],
-            [Math.max(...all.map(([x]) => x)), Math.max(...all.map(([, y]) => y))],
+            [
+              Math.min(...all.map((extent) => extent[0])),
+              Math.min(...all.map((extent) => extent[1])),
+            ],
+            [
+              Math.max(...all.map((extent) => extent[2])),
+              Math.max(...all.map((extent) => extent[3])),
+            ],
           ],
           { padding: 48, maxZoom: 15, duration: 0 },
         );
