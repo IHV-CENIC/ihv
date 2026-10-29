@@ -2,6 +2,10 @@
 
 ## 2026-10-29
 
+- Record user acceptance of the September 25 Big 2 output, including its observed canopy
+  texture and blending artifacts. Retain the original visual observations and published raster.
+  See the [acceptance record](tmp/tasks/map/big-2-acceptance-2026-10-29/README.md).
+
 - Verify all four September 25 Big areas as separate public map layers. The automatic recovery
   handoff completed publication and catalog registration from the existing COGs. Native
   preservation, anonymous STAC and real browser NDVI/NDRE checks pass. Preserve all 217 prior

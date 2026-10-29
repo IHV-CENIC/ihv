@@ -89,9 +89,10 @@
           sampled alpha coverage pass. Lossless tiled copies preserve every base pixel and
           mask.
     - [x] Review native-resolution samples around the Big 1–3 flight continuations. All nine
-          windows contain valid pixels; band descriptions match the native source outputs.
-          Preserve the visual limitation: Big 2 tree canopies show texture and blending
-          artifacts. These samples do not establish image quality across the whole mosaic. See
+          windows contain valid pixels; band descriptions match the native source outputs. The
+          user accepted the September 25 Big 2 output, including its observed canopy texture
+          and blending artifacts, on October 29. Retain the original visual observations. See
+          the [acceptance record](../tmp/tasks/map/big-2-acceptance-2026-10-29/README.md) and
           the
           [flight-join review](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/evidence/flight-join-review/README.md).
     - [x] Bind each Big 1–3 source and COG to its native proof through full conditional reads.
