@@ -2,6 +2,12 @@
 
 ## 2026-10-28
 
+- Activate the qualified local ODM uploader in Dagster. The native build, canonical imports
+  and real uploader/CLI controls pass for immutable image `310486e3`. Update only the webserver,
+  daemon and run-launcher image references. Verify actual image IDs, uploader source, mounted
+  launcher config, repository loading and required daemon health. Preserve existing Jobs,
+  non-image configuration, source inventories and the historical approval.
+
 - Include both existing Kubernetes CLI transport adapters in the Dagster build context and
   image recipe. Add an actual retry CLI check during the image build. Reproduce the missing
   module failure in the first published image and preserve its diagnostic log. All 32 focused

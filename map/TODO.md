@@ -1,7 +1,5 @@
 # Map Application TODO
 
-<!-- working-on: Recover September 25 Big 1–4 as separate survey-area products. -->
-
 ## Same-day survey-area recovery
 
 - [x] Qualify transient recovery in the generated local ODM uploader. Use bounded rclone copy
@@ -13,12 +11,14 @@
 - [x] Package the retry operator CLI in the Dagster build context and image recipe. Include
       both existing Kubernetes transport adapters and run the real CLI during the image build.
       The exported-context CLI, 32 focused controls, both reviews and the full gate pass. Native
-      replacement image qualification and activation remain below. See the
+      replacement image qualification and activation pass below. See the
       [packaging record](../tmp/tasks/map/dagster-retry-cli-packaging-2026-10-28/).
-- [ ] Activate the qualified uploader in the Dagster runtime. Publish and qualify the prepared
-      image before guarded updates to the webserver, daemon and run-launcher image. Keep
-      existing Jobs and production approval state intact. The local context and input digest
-      are in the [retry record](../tmp/tasks/map/odm-upload-retries-2026-10-28/).
+- [x] Activate the qualified uploader in the Dagster runtime. The immutable replacement image
+      passes the native build, canonical import and actual uploader/CLI controls. Guarded image
+      updates pass for the webserver, daemon and run launcher. Both live Pods use the verified
+      source and mounted launcher image. The repository loads and required daemons are healthy.
+      Preserve existing Jobs, source inventories and historical approval. See the
+      [activation record](../tmp/tasks/map/odm-upload-retries-2026-10-28/rollout/qualification.json).
 
 - [x] Retain local ODM uploader logs and exit status for diagnostics. Stream both output
       channels to the per-Job evidence claim. Preserve actual transfer failure status,
