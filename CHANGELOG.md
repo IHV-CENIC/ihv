@@ -2,6 +2,13 @@
 
 ## 2026-10-28
 
+- Complete four separate September 25 Big orthomosaics. All four pass native geometry and
+  sampled alpha coverage. Bind every source and tiled object to complete native band and mask
+  hashes. Big 4's measured route validity is 99.99899%; retain its earlier 87.29% source
+  estimate separately. Preserve all source inventories, the historical approval and 44
+  boundaries. Retain the successful Big 4 uploader log and final four-product review. Outputs
+  remain private.
+
 - Add bounded local ODM upload recovery. Use rclone's copy retries and matching-file reuse.
   Retry temporary verification failures while retaining attempt diagnostics and failure status.
   Keep downloaded-byte checks before cleanup and preserve the workspace after failure. Verify

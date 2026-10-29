@@ -18,7 +18,7 @@
 - [x] Retain local ODM uploader logs and exit status for diagnostics. Stream both output
       channels to the per-Job evidence claim. Preserve actual transfer failure status,
       verification, and cleanup. Verify nine native controls and read back logs after Pod
-      removal. Keep the active Big 4 stream pending below. See the
+      removal. Retain Big 4's completed uploader log and actual exit status below. See the
       [diagnostic record](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/upload-diagnostics/).
 
 - [x] Preserve completed ODM orthomosaics before bulk workspace upload. Verify the raster and
@@ -50,10 +50,12 @@
         allowlists to inventory, capture UUIDs, and whole-source native header evidence.
         Preserve physical source folders and full-byte checks. See the
         [four-run record](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/README.md).
-  - [/] Complete and qualify one September 25 orthomosaic per Big. Verify reconstruction,
-    native output geometry, and measured valid-pixel coverage. Keep Big 4's partial route
-    estimate explicit until raster measurement. Keep outputs separate and preserve the
-    historical approval. Require final raster checks before catalog publication.
+  - [x] Complete and qualify one September 25 orthomosaic per Big. All four separate products
+        pass native geometry and sampled alpha coverage. Full source and tiled-object reads
+        match every native band and mask hash. Preserve Big 4's 87.29% source estimate
+        separately from its measured 99.99899% route validity. All five source inventories, the
+        historical approval and 44 boundaries remain unchanged. See the
+        [final review](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/evidence/four-product-review/).
     - [x] Qualify the separate Big 1, Big 2, and Big 3 orthomosaics. Native geometry and
           sampled alpha coverage pass. Lossless tiled copies preserve every base pixel and
           mask.
@@ -67,17 +69,16 @@
           Verify every band and mask hash, actual metadata, layout and overviews. Retain exact
           object versions and complete file hashes. See the
           [object bindings](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/evidence/current-object-bindings/verification.json).
-    - [x] Prepare one review packet with separate products, source-family provenance and
-          measured coverage. Keep the fourth product pending until its final checks pass. See
-          the
+    - [x] Complete one review packet with all four separate products, source-family provenance
+          and measured coverage. Verify current native Jobs, objects and source preservation.
+          See the
           [combined review](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/evidence/four-product-review/orthomosaics.png).
-    - [/] Recover Big 4 in the separate reviewed retry. Reuse its verified sparse cache,
-      regenerate downstream stages, and verify the orthomosaic before bulk upload. Final
-      geometry, tiled conversion, and measured coverage remain pending. The external uploader
-      capture is armed; retain its live stream and Pod termination state when upload starts.
-      Require actual source and COG object hashes to match native proof before qualifying the
-      transfer. See the
-      [recovery record](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/big-4-recovery/README.md).
+    - [x] Recover Big 4 in the separate reviewed retry. All 456 selected shots reconstruct in
+          one component. Geometry, tiled conversion, full object binding and coverage pass. The
+          uploader exits zero after verifying all 5,162 workspace files. Retain its completed
+          log and the earlier observer error. Preserve the original failed Job and artifacts.
+          See the
+          [recovery record](../tmp/tasks/map/big-four-orthomosaics-2026-10-27/big-4-recovery/README.md).
   - [ ] Qualify detection of incomplete captures, continuations, and restarted attempts.
         Compare ordered captures, route progress, coverage, overlap, and image quality. Keep
         repeated attempts separate until selection. Missing evidence must remain unknown. A
