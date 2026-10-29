@@ -7,8 +7,16 @@
   catalog bounds preferred and reject empty geometry. Focused checks, the production build
   and native empty-catalog browser controls pass.
 
-- Activate the qualified local ODM uploader in Dagster. The native build, canonical imports
-  and real uploader/CLI controls pass for immutable image `310486e3`. Update only the webserver,
+- Add a public sensor-history panel with lazy Apache ECharts line rendering. Reuse the bounded
+  reader and aggregation owner. Compare up to eight public aliases with verified units, UTC
+  windows, stable colors and explicit gaps. Keep partial-history and source-time summaries
+  visible. Cancel superseded requests and release chart resources on close. Preserve the
+  JavaScript size limit and strict content security policy. All 30 focused and 16 native
+  controls pass. The real panel renders 1,370 public readings. Named links and overlays remain
+  pending. Frontend image activation remains a separate step.
+
+- Activate the qualified local ODM uploader in Dagster. The native build, canonical imports and
+  real uploader/CLI controls pass for immutable image `310486e3`. Update only the webserver,
   daemon and run-launcher image references. Verify actual image IDs, uploader source, mounted
   launcher config, repository loading and required daemon health. Preserve existing Jobs,
   non-image configuration, source inventories and the historical approval.

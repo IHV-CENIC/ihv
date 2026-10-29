@@ -7,6 +7,12 @@
       fitting. All 17 focused checks, the production build and native browser controls pass.
       See the [repair record](../tmp/tasks/map/empty-catalog-boundary-fit-2026-10-28/).
 
+- [ ] Resolve existing frontend dependency advisories with bounded package updates. The current
+      audit reports 22 advisories, including two critical and twelve high. All affected package
+      locations predate the chart dependency. Keep the chart slice separate. Verify each repair
+      through the affected runtime. See the
+      [audit classification](../tmp/tasks/map/sensor-history-panel-2026-10-28/evidence/advisory-classification.json).
+
 ## Same-day survey-area recovery
 
 - [x] Qualify transient recovery in the generated local ODM uploader. Use bounded rclone copy
@@ -17,8 +23,8 @@
       [retry record](../tmp/tasks/map/odm-upload-retries-2026-10-28/).
 - [x] Package the retry operator CLI in the Dagster build context and image recipe. Include
       both existing Kubernetes transport adapters and run the real CLI during the image build.
-      The exported-context CLI, 32 focused controls, both reviews and the full gate pass. Native
-      replacement image qualification and activation pass below. See the
+      The exported-context CLI, 32 focused controls, both reviews and the full gate pass.
+      Native replacement image qualification and activation pass below. See the
       [packaging record](../tmp/tasks/map/dagster-retry-cli-packaging-2026-10-28/).
 - [x] Activate the qualified uploader in the Dagster runtime. The immutable replacement image
       passes the native build, canonical import and actual uploader/CLI controls. Guarded image
@@ -109,19 +115,26 @@
         server.
     - [ ] Resolve map inventory IDs and reading identities through an approved public or
           authenticated contract. Preserve public API privacy limits.
-    - [/] Query sensor history with bounded time windows, paging, caching, and suitable
-      aggregation. Keep credentials on the server. Connect the reader and aggregation to shared
-      chart controls. Preserve source precision and partial-result flags. See the
-      [reader record](../tmp/tasks/map/sensor-charts-2026-10-27/README.md).
+    - [x] Query sensor history with bounded time windows, paging, caching, and suitable
+          aggregation. Connect the anonymous reader and aggregation to public chart controls.
+          Preserve source precision and partial-result flags. The real panel renders 1,370
+          readings. See the [panel record](../tmp/tasks/map/sensor-history-panel-2026-10-28/README.md)
+          and [reader record](../tmp/tasks/map/sensor-charts-2026-10-27/README.md).
       - [x] Aggregate each sensor into bounded time buckets with counts, ranges, means and
             explicit gaps. Preserve source timestamps, input data and partial-history status.
-            The shared result passes verification; chart controls remain pending. See the
+            The shared result and anonymous chart controls pass verification. See the
             [aggregation record](../tmp/tasks/map/sensor-history-aggregation-2026-10-28/README.md).
     - [ ] Share measurement, time window, aggregation, sensor selection, units, and color scale
           between charts and overlays.
-  - [ ] Add Apache ECharts for sensor history and comparison.
-    - [ ] Load only required chart modules when the panel opens. Handle updates, resizing, and
-          cleanup in React.
+  - [/] Add Apache ECharts for sensor history and comparison.
+    - [x] Load only required chart modules when the panel opens. Handle updates, resizing, and
+          cleanup in React. All 16 native controls pass with the actual chart renderer. The
+          production build retains the existing JavaScript size limit. See the
+          [panel record](../tmp/tasks/map/sensor-history-panel-2026-10-28/README.md).
+    - [x] Open public history from Sensors. Compare up to eight aliases with verified units,
+          stable colors, gaps and exact source timestamps. Keep partial history visible.
+    - [ ] Publish and activate the qualified frontend image. Verify the live public panel with
+          real readings after the guarded rollout. Image rollout is authorized for this goal.
     - [ ] Open a chart panel from a sensor or block selection. Compare sensors and historical
           windows with clear units.
     - [ ] Show missing readings as gaps. Mark stale data and show the observation time.

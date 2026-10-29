@@ -11,5 +11,6 @@
 @import "./styles/control-panel.css";
 @import "./styles/map-surface.css";
 @import "./styles/timeline.css";
+@import "./styles/sensor-history.css";
 @import "./styles/responsive.css";
 @import "./styles/theme.css";

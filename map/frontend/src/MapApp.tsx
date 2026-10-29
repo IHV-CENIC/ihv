@@ -1,6 +1,6 @@
 /** Compose the public map shell, focused control surfaces, and MapLibre lifecycle hooks. */
 
-import { useCallback, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useRef, useState } from "react";
 import { MapIcon, MapPinIcon, XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -24,10 +24,13 @@ import { useMapVegetationScaleControl } from "./hooks/useMapVegetationScaleContr
 import { BASEMAPS } from "./mapBasemap";
 import type { Basemap } from "./types";
 
+const SensorHistoryDialog = lazy(() => import("./components/SensorHistoryDialog"));
+
 export default function MapApp() {
   const mapElement = useRef<HTMLDivElement | null>(null);
   const mapPanelElement = useRef<HTMLElement | null>(null);
   const [basemapMenuOpen, setBasemapMenuOpen] = useState(false);
+  const [sensorHistoryOpen, setSensorHistoryOpen] = useState(false);
   const [vegetationHelpOpen, setVegetationHelpOpen] = useState(false);
   const {
     catalog: {
@@ -181,6 +184,7 @@ export default function MapApp() {
             setDisclosures={setDisclosures}
           />
           <SensorControls
+            onOpenHistory={() => setSensorHistoryOpen(true)}
             grouping={sensorGrouping}
             setGrouping={setSensorGrouping}
             disclosures={disclosures}
@@ -283,6 +287,17 @@ export default function MapApp() {
             selectedDate={selectedDate}
             setSelectedDate={setSelectedDate}
           />
+        ) : null}
+        {sensorHistoryOpen ? (
+          <Suspense
+            fallback={
+              <p role="status" className="sensor-history-opening">
+                Opening sensor history…
+              </p>
+            }
+          >
+            <SensorHistoryDialog onClose={() => setSensorHistoryOpen(false)} />
+          </Suspense>
         ) : null}
         <VegetationIndexHelpDialog
           onOpenChange={setVegetationHelpOpen}

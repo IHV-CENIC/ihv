@@ -8,6 +8,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -18,6 +19,7 @@ import { FeatureSelectionActions } from "./FeatureSelectionActions";
 import { disclosureAccordion, MapControlPanel } from "./MapControlPanel";
 
 type SensorControlsProps = {
+  onOpenHistory: () => void;
   disclosures: Record<string, boolean>;
   sensors: Sensor[];
   grouping: SensorGrouping;
@@ -30,6 +32,7 @@ type SensorControlsProps = {
 
 /** Group sensors by block or type and control their visibility in the map source. */
 export function SensorControls({
+  onOpenHistory,
   disclosures,
   sensors,
   grouping,
@@ -73,6 +76,9 @@ export function SensorControls({
       panelId="panel:sensors"
       setDisclosures={setDisclosures}
     >
+      <Button onClick={onOpenHistory} type="button" variant="outline">
+        Open sensor history
+      </Button>
       <FeatureSelectionActions
         ariaLabel="Sensor selection actions"
         className="sensor-selection-actions"

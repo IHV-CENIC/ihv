@@ -142,6 +142,11 @@ export default defineConfig(({ command }) => ({
         codeSplitting: {
           groups: [
             {
+              maxSize: 600_000,
+              name: "sensor-charts",
+              test: /node_modules[\\/](echarts|zrender)[\\/]/,
+            },
+            {
               maxSize: 1_000_000,
               name: "maplibre",
               test: /node_modules[\\/]maplibre-gl[\\/]/,

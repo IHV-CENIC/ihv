@@ -50,17 +50,17 @@ remote named `map-dagster-pvc` to point at that endpoint. The editable review sh
 
 ## Sensor history reader
 
-`frontend/src/sensorHistory.ts` provides the query contract for future sensor charts. It uses
+`frontend/src/sensorHistory.ts` provides the query contract for public sensor history. It uses
 the existing anonymous readings API without credentials. The reader accepts an explicit
 measurement and time window of at most 31 days. It reads up to four serialized 5,000-row pages
 with a 60-second request deadline and a 2 MiB response bound per page. A non-null `nextOffset`
 means that history is partial, including an empty decoded page. Keep that distinction visible
-in future chart controls.
+in chart controls.
 
 Successful results use a 60-second cache with at most eight selections. Returned objects are
 independent copies. Failed and cancelled requests do not enter the cache. Source timestamp
-strings retain their original precision. Anonymous sensor aliases remain anonymous. Current map
-behavior is unchanged. Named map links, shared controls, charts and overlays remain pending.
+strings retain their original precision. Anonymous sensor aliases remain anonymous. Named map
+links and map overlays remain pending.
 
 `aggregateSensorHistory(history, intervalMilliseconds)` summarizes this bounded history for
 charts and overlays. Buckets start at the selected window's start and exclude their stop time.
@@ -74,10 +74,28 @@ Partial history produces partial summaries. The function does not alter its inpu
 data. It rejects selections that would produce more than 20,000 buckets across all observed
 sensors. Select a larger interval or filter the input to fewer sensor aliases.
 
-Run the reader's behavioral checks with:
+### Public history panel
+
+Open **Sensors**, then **Open sensor history**. Select a measurement and an absolute UTC
+window, then select **Load history**. The panel offers eight advertised measurements with
+verified units. Generic names without verified units remain unavailable. The chart code loads
+only when the panel opens. Every JavaScript file remains below the existing 500 KB limit.
+
+Compare up to eight public sensor aliases. Choose the interval and mean, minimum or maximum
+without another reading request. Each alias keeps its color when other series are hidden.
+Missing intervals remain gaps. The observation table shows counts, ranges and exact source
+timestamps. It identifies a missing final interval without assuming a device reporting cadence.
+A partial-history notice identifies the existing four-page limit.
+
+A new load cancels the previous request. Closing the panel cancels active requests and releases
+the chart and size observer. The reader keeps credentials off the client. The content security
+policy permits the existing anonymous sensor origin while retaining strict script and style
+rules. Named sensor links, map overlays and cadence-based stale flags remain pending.
+
+Run the reader and chart projection checks with:
 
 ```bash
-.venv/bin/python -m pytest -q tests/test_map_sensor_history.py tests/test_map_sensor_history_aggregation.py
+.venv/bin/python -m pytest -q tests/test_map_sensor_history.py tests/test_map_sensor_history_aggregation.py tests/test_map_sensor_charts.py
 ```
 
 ## Documents
