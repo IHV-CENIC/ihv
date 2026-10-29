@@ -1,14 +1,20 @@
+<!-- working-on: Connect survey-area recovery to durable COG publication and catalog registration. -->
+
 # Map Application TODO
 
 ## Priority
 
-- [ ] Connect survey-area recovery to durable COG publication and catalog registration. Resume
-      the four verified September 25 Big products from their completed COGs. Preserve four area
-      IDs, typed route boundaries, physical sources and full lineage. Use the existing
-      publication owner for retries and resume. Require catalog readback and a real map tile
-      before completion. The current 217-item catalog contains none of these four products.
-      Standalone recovery Jobs stopped before this handoff. See the
-      [publication gap](../tmp/tasks/map/frontend-chart-rollout-2026-10-28/evidence/catalog-publication-gap.md).
+- [/] Connect survey-area recovery to durable COG publication and catalog registration. Resume
+  the four verified September 25 Big products from their completed COGs. Preserve four area
+  IDs, typed route boundaries, physical sources and full lineage. Use the existing publication
+  owner for retries and resume. Require catalog readback and a real map tile before completion.
+  The current 217-item catalog contains none of these four products. Standalone recovery Jobs
+  stopped before this handoff. See the
+  [publication gap](../tmp/tasks/map/frontend-chart-rollout-2026-10-28/evidence/catalog-publication-gap.md).
+  - [/] Qualify the automatic recovery handoff. The storage controls and 55 focused tests pass.
+    Finish the source gate and both reviews, activate the worker image, then publish and verify
+    all four separate area layers. Preserve the completed COGs and historical approval. See the
+    [handoff record](../tmp/tasks/map/recovery-catalog-handoff-2026-10-28/).
 
 - [x] Repair initial map fitting when the imagery catalog is empty. Reuse the existing boundary
       geometry owner for polygon extents. Preserve catalog bounds and one-time fitting. All 17

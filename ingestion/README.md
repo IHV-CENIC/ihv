@@ -129,6 +129,38 @@ or Pod loss can remove the local workspace and requires separate artifact recove
 
 Source folders remain separate physical records.
 
+## Publish verified recovery COGs
+
+The existing serialized direct-ODM batch also advances approved recovery journals under
+`<report_root>/recovery-publications/*.json`. The batch must have submission enabled. Its
+ordinary approval manifest and schedule remain the entry point. A recovery journal preserves
+completed processing and resumes publication without submitting another ODM Job.
+
+A journal uses `schema_version: 1`, `kind: verified_odm_recovery_publications`, a nonempty
+`approved_by`, and a `products` list. Each product declares its dataset ID, relative
+`plan_path` and `plan_sha256`. Keep each immutable plan inside the journal directory. Each plan
+must contain one orthomosaic product with physical-source lineage. The `sources` mapping
+supplies `cog` and `stats` objects with exact S3 URI, ETag, byte count and verified file
+SHA-256. Native `qualification` must declare `status: passed`, `native_bytes_bound: true`,
+`geometry_passed: true` and `coverage_passed: true`.
+
+The recovery owner records per-product promotion parts, input bindings, phase and retry state
+in `executions`. It preserves completed parts after interruption and reconciles a lost copy
+completion response. A copy yields between parts after two minutes. Later ticks resume it.
+Transport failures retain their checkpoints, with at most five failed attempts. Independent
+products continue while another product waits.
+
+Publication uses the existing server-ordered lease queue for each destination. The Ceph
+endpoint ignores the multipart create-only condition. Every recovery publication writer must
+use the leased promotion owner. The serialized scheduler can resume its stable lease ticket
+after a crash. An unrelated existing destination blocks promotion. Source objects remain
+unchanged.
+
+After promotion, the existing owner verifies geometry, valid coverage and the public COG. It
+registers the separate area product with its original physical sources. Recovery completion
+also requires an independent STAC readback and a visible map tile. Job success or catalog
+registration alone leaves publication unfinished.
+
 ## Retry a direct-ODM processor
 
 `retry_direct_odm_batch.py`: requeues one explicitly selected failed direct-ODM processor. The

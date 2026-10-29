@@ -85,7 +85,7 @@ COPY map/s3_client.py /workspace/map/s3_client.py
 COPY mcp/src/ihv/ /workspace/ihv/
 COPY common/__init__.py common/environment.py common/file_hashes.py common/geographic_distance.py common/json_helpers.py common/numeric_values.py common/summary_values.py common/text_values.py common/time_helpers.py /workspace/common/
 COPY k8s/k8s_service_account.py k8s/incluster_runtime.py k8s/kubectl_batch_api.py k8s/kubectl_job_commands.py /workspace/k8s/
-COPY storage/nextcloud_temp_files.py storage/s3_copy_receipt.py storage/s3_cli.py storage/s3_object_metadata.py storage/s3_uri.py /workspace/storage/
+COPY storage/verified_s3_promotion.py storage/nextcloud_temp_files.py storage/s3_copy_receipt.py storage/s3_cli.py storage/s3_object_metadata.py storage/s3_uri.py /workspace/storage/
 COPY ingestion/dagster/k8s/sitecustomize.py /workspace/sitecustomize.py
 COPY ingestion/sorter/ /workspace/ingestion/sorter/
 COPY storage/__init__.py /workspace/storage/__init__.py

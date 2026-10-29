@@ -23,6 +23,7 @@ from ingestion.direct_odm_batch_entry import (
 from ingestion.direct_odm_batch_entry import (
     advance_direct_odm_batch_entry as _advance_direct_odm_batch_entry,
 )
+from ingestion.direct_odm_recovery_publication import advance_recovery_publications
 from ingestion.review_action_s3_transport import review_action_s3_client
 from common.json_helpers import load_json_object as _load_json_object
 from common.json_helpers import write_json_object_atomically as _write_json_object_atomically
@@ -108,6 +109,9 @@ def advance_direct_odm_batch(
         "entries": results,
         "summary": summary,
     }
+    recovery_results = advance_recovery_publications(context)
+    if recovery_results:
+        batch_report["recovery_publications"] = recovery_results
     _write_json_object_atomically(
         report_directory / "direct-odm-batch-latest.json",
         batch_report,
