@@ -2,6 +2,14 @@
 
 ## 2026-10-29
 
+- Restore the 31 Big preparation Jobs through the qualified West scratch volume. Replace the
+  stale Pacific default in the shared download, metadata and diagnostics contract. All 31
+  replacement containers start. The next natural Dagster run succeeds with the new worker.
+  Preserve the old claim, suspended Jobs, immutable plans and all previous catalog and raster
+  records. All 87 focused controls, native checks, both reviews and 6,113 aggregate cases pass,
+  with eight existing skips. Orthomosaic regeneration remains in progress. See the
+  [recovery record](tmp/tasks/map/big-history-pipeline-2026-10-29/scratch-recovery/README.md).
+
 - Deploy the qualified frontend dependency image `1dab4547` through an image-only update.
   Native Nginx checks and the anonymous browser pass. The public map retains 94 imagery layers,
   44 boundaries and 41 sensors. Hold the auth image after its read-only native check finds a

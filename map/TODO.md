@@ -4,11 +4,13 @@
 
 ## Priority
 
-- [/] Restore direct-ODM preparation through the qualified West scratch volume. All 31 Big
-  preparation Pods remain blocked before startup by Pacific mount failures. Preserve that
-  original claim and its data. Verify the shared workspace contract, publish the worker image
-  and replace only the guarded waiting Jobs. See the
-  [recovery record](../tmp/tasks/map/big-history-pipeline-2026-10-29/scratch-recovery/).
+- [x] Restore direct-ODM preparation through the qualified West scratch volume. All 31
+      replacement containers start. The next natural Dagster run succeeds with the qualified
+      worker. Preserve the original claim, suspended Jobs, immutable admissions, 25 previous
+      Big rasters, 221 original catalog records and 44 boundaries. All 87 focused controls,
+      both reviews, native controls and 6,113 aggregate cases pass, with eight existing skips.
+      See the
+      [recovery record](../tmp/tasks/map/big-history-pipeline-2026-10-29/scratch-recovery/README.md).
 
 - [/] Regenerate historical Big survey areas and activate automatic same-day processing in
   Dagster. Combine compatible captures from each date, then select complete image families for
