@@ -24,11 +24,14 @@
         [guard record](../tmp/tasks/map/big-history-pipeline-2026-10-29/slice-3/README.md).
   - [/] Extend discovery across all historical and future Big captures. Stage 188 physical
     prefixes and retain explicit source, coverage and attempt holds.
-  - [ ] Connect discovery, native qualification, processing and verified publication to the
-        active Dagster schedule.
-  - [ ] Backfill the 31 clear initial products and verify new and previous map products remain
-        available. Continue other clear dates while held cases remain under review. See the
-        [pipeline record](../tmp/tasks/map/big-history-pipeline-2026-10-29/).
+  - [x] Connect discovery, native qualification, processing and verified publication to the
+        active Dagster schedule. Both immutable images are ready. The first natural run submits
+        31 input-preparation Jobs without admission errors. Preserve all 221 original catalog
+        records, 44 boundaries and 25 prior Big raster objects. See the
+        [activation record](../tmp/tasks/map/big-history-pipeline-2026-10-29/activation/README.md).
+  - [/] Backfill the 31 clear initial products and verify new and previous map products remain
+    available. Continue other clear dates while held cases remain under review. See the
+    [pipeline record](../tmp/tasks/map/big-history-pipeline-2026-10-29/).
 
 - [x] Connect survey-area recovery to durable COG publication and catalog registration. The
       scheduled worker publishes verified COGs with resumable copies and bounded retries. All
@@ -51,6 +54,11 @@
       locations predate the chart dependency. Keep the chart slice separate. Verify each repair
       through the affected runtime. See the
       [audit classification](../tmp/tasks/map/sensor-history-panel-2026-10-28/evidence/advisory-classification.json).
+
+- [ ] Repair truncated WebDAV reads of large mutable survey reports. Direct compressed reads
+      from the PVC return valid worker journals. Keep the processing path active and preserve
+      report contents. See the
+      [read evidence](../tmp/tasks/map/big-history-pipeline-2026-10-29/activation/).
 
 ## Same-day survey-area recovery
 

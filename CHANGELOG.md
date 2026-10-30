@@ -2,6 +2,13 @@
 
 ## 2026-10-29
 
+- Activate versioned Big survey processing in the existing ten-minute Dagster schedule. Deploy
+  both qualified images and admit 31 historical products. The first natural run submits all 31
+  input-preparation Jobs without admission errors. Preserve all 221 original catalog records,
+  44 boundaries, 25 prior Big raster objects and both recovery files. Keep historical
+  regeneration and broader source discovery in progress. See the
+  [activation record](tmp/tasks/map/big-history-pipeline-2026-10-29/activation/README.md).
+
 - Keep both June22Big2 captures in the maintained processing hold until their quality review
   clears. Source-prefix moves, inventory refreshes and processing revisions retain the hold.
   Preserve the independent Big1 capture and historical approval. All 83 focused controls, both
