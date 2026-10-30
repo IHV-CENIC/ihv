@@ -223,3 +223,64 @@ def test_ordinary_replanning_retains_survey_version():
         rebuilt["orthomosaic_products"][0]["processing_metadata"]["survey_area"]
         == planned["plan"]["orthomosaic_products"][0]["processing_metadata"]["survey_area"]
     )
+
+
+@pytest.mark.parametrize("count", [1, 2])
+@pytest.mark.parametrize("sorted_prefix", [False, True])
+@pytest.mark.parametrize("inventory_refresh", [False, True])
+def test_june22_processing_hold_survives_source_reconciliation(
+    count, sorted_prefix, inventory_refresh
+):
+    """Known spectral quality holds survive prefix moves and incidental inventory changes."""
+    inputs = _inputs(count)
+    raw = (
+        json.dumps(inputs).replace("2026-09-25", "2026-06-22").replace("20260925", "20260622")
+    )
+    raw = raw.replace("202606221201_001", "202606221324_003").replace(
+        "202606221202_002", "202606221353_004"
+    )
+    raw = raw.replace("20260622120100", "20260622132400").replace(
+        "20260622120200", "20260622135300"
+    )
+    inputs = json.loads(raw)
+    for index, source in enumerate(inputs["source_inputs"], start=1):
+        if sorted_prefix:
+            old = source["set_prefix"]
+            new = f"IHV/SORTED/UGCS/Big-2/2026-06-22/m3m/{source['source']}/"
+            inputs = json.loads(json.dumps(inputs).replace(old, new))
+        if inventory_refresh:
+            old = str(index) * 64
+            new = "f" * 64
+            inputs = json.loads(json.dumps(inputs).replace(old, new))
+    with pytest.raises(ValueError, match="joint_trial_excluded"):
+        build_survey_area_plan(**inputs)
+
+
+def test_june22_processing_hold_preserves_the_other_survey_area():
+    """The Big2 review hold does not exclude the independently qualified Big1 capture."""
+    raw = (
+        json.dumps(_inputs(1))
+        .replace("2026-09-25", "2026-06-22")
+        .replace("20260925", "20260622")
+    )
+    raw = raw.replace("202606221201_001", "202606221224_001").replace(
+        "20260622120100", "20260622122400"
+    )
+    inputs = json.loads(raw)
+    inputs["selection"]["area_name"] = "Big 1/Still boundary"
+    inputs["selection"]["eligible_block_estimates"][0]["boundary_name"] = "Train Barn"
+    assert build_survey_area_plan(**inputs)["entry"]["approval"]["status"] == "approved"
+
+
+def test_june22_short_capture_cannot_bypass_hold_as_a_single_area():
+    """The shorter companion keeps its processing hold when selected independently."""
+    raw = (
+        json.dumps(_inputs(1))
+        .replace("2026-09-25", "2026-06-22")
+        .replace("20260925", "20260622")
+    )
+    raw = raw.replace("202606221201_001", "202606221353_004").replace(
+        "20260622120100", "20260622135300"
+    )
+    with pytest.raises(ValueError, match="joint_trial_excluded"):
+        build_survey_area_plan(**json.loads(raw))

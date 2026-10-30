@@ -2,6 +2,12 @@
 
 ## 2026-10-29
 
+- Keep both June22Big2 captures in the maintained processing hold until their quality review
+  clears. Source-prefix moves, inventory refreshes and processing revisions retain the hold.
+  Preserve the independent Big1 capture and historical approval. All 83 focused controls, both
+  reviews, the native image and 6,112 aggregate cases pass, with eight existing skips. See the
+  [guard record](tmp/tasks/map/big-history-pipeline-2026-10-29/slice-3/README.md).
+
 - Add resumable native source qualification and same-day Big discovery to the serialized
   Dagster worker under an explicit activation policy. Preserve separate physical lineage,
   immutable product versions, prior COGs and the historical approval file. Require measured

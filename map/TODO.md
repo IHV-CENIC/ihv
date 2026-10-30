@@ -17,6 +17,11 @@
         repeat groups and preserve the existing June22Big2 quality hold. All 124 focused
         checks, both reviews, native image controls and 6,102 aggregate cases pass, with eight
         existing skips.
+  - [x] Keep the existing June22Big2 processing hold in the maintained capture approval gate.
+        Prefix moves, inventory refreshes and processing revisions cannot clear it. All 83
+        focused controls, both reviews, the native image and 6,112 aggregate cases pass, with
+        eight existing skips. See the
+        [guard record](../tmp/tasks/map/big-history-pipeline-2026-10-29/slice-3/README.md).
   - [/] Extend discovery across all historical and future Big captures. Stage 188 physical
     prefixes and retain explicit source, coverage and attempt holds.
   - [ ] Connect discovery, native qualification, processing and verified publication to the

@@ -19,7 +19,15 @@ from common.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 from ingestion.direct_odm_source_selection import selected_source_inventory
 
 _VIDEO_ONLY_ASSET_CLASS = "drone_rgb_video"
-_HELD_JOINT_SOURCES = frozenset({"DJI_202606051257_004", "DJI_202510021649_002"})
+# Capture-level processing holds survive source-prefix and inventory reconciliation.
+_HELD_JOINT_SOURCES = frozenset(
+    {
+        "DJI_202606051257_004",
+        "DJI_202510021649_002",
+        "DJI_202606221324_003",
+        "DJI_202606221353_004",
+    }
+)
 
 
 def build_direct_odm_batch_approval_manifest(
