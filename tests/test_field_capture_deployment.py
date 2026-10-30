@@ -115,7 +115,8 @@ def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
     ]
     deployment = next(document for document in documents if document["kind"] == "Deployment")
     service = next(document for document in documents if document["kind"] == "Service")
-    auth = Path("map/better_auth/src/auth.js").read_text()
+    auth = Path("map/better_auth/src/auth_options.js").read_text()
+    bootstrap = Path("map/better_auth/src/auth.js").read_text()
     config = Path("map/better_auth/src/config.js").read_text()
     email = Path("map/better_auth/src/email.js").read_text()
     email_url = Path("map/better_auth/src/email_url.js").read_text()
@@ -187,8 +188,11 @@ def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
     assert 'app.on(["GET", "POST"], "/api/auth/*"' in server
     assert "create schema if not exists auth" in migration
     assert "prepareAccountIssuerMigration(pool)" in migration
-    assert '"credential", "local:credential"' in issuer_migration
-    assert '"cilogon", "https://cilogon.org"' in issuer_migration
+    assert "betterAuth(authOptions)" in bootstrap
+    assert "getMigrations(authOptions)" in migration
+    assert 'from "./auth.js"' not in migration
+    assert "drop not null" in issuer_migration
+    assert "account_providerId_accountId_uidx" in issuer_migration
     assert "BetterAuthTokenVerifier" in verifier
     assert 'algorithms=["EdDSA"]' in verifier
 

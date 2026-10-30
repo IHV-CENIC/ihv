@@ -391,6 +391,13 @@ clients use `PGSSLMODE=verify-full` and the certificate-only `map-postgis-native
 projection. The migration Job has no automatic retries and bounds lock waits and individual
 statements.
 
+The Better Auth init container migrates legacy 1.7.0–1.7.2 account constraints before the
+1.7.14 broker starts. It audits duplicate provider/account keys under a table lock. It adds a
+unique provider/account index, removes the obsolete issuer index and makes `issuer` optional.
+Existing account values remain unchanged. Unexpected index definitions stop the migration.
+Fresh installations use the normal Better Auth schema. Migration and runtime startup share one
+auth policy, without starting the broker during migration.
+
 To deploy the published sensor image, run `source sensors/runtime-images.env`. The following
 build commands return image exports for a new release. Before applying the Field Capture
 manifest, complete the explicit schema Job procedure in the full stack release instructions

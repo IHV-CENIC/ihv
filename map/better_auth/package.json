@@ -8,8 +8,8 @@
   "packageManager": "npm@12.0.2",
   "scripts": {
     "start": "node src/server.js",
-    "check": "node --check src/auth.js && node --check src/email_url.js && node --check src/migrate.js && node --check src/oauth_callback.js && node --check src/server.js",
-    "test": "node --test"
+    "check": "node --check src/account_issuer_migration.js && node --check src/auth.js && node --check src/auth_options.js && node --check src/email_url.js && node --check src/migrate.js && node --check src/oauth_callback.js && node --check src/server.js",
+    "test": "node --test --test-concurrency=1"
   },
   "dependencies": {
     "@hono/node-server": "2.1.5",

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-10-30
+
+- Prepare the guarded legacy Better Auth migration and publish its immutable image. Preserve
+  account values while replacing the obsolete issuer constraints. All 12 native controls pass
+  for fresh and legacy schemas, verified signup, existing sign-in, sessions and signed JWTs.
+  Both source reviews pass. The repository test gate and production activation remain open. See
+  the [preparation record](tmp/tasks/map/auth-1-7-14-migration-2026-10-29/README.md).
+
 ## 2026-10-29
 
 - Close the historical WebDAV journal-read diagnostic as unreproduced. One unchanged bounded

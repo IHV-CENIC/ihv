@@ -1,8 +1,14 @@
-<!-- working-on: Regenerate historical Big survey areas and activate automatic same-day processing in Dagster. -->
+<!-- working-on: Qualify the full repository test gate within its existing time limits. -->
 
 # Map Application TODO
 
 ## Priority
+
+- [/] Qualify the full repository test gate within its existing time limits. Keep the 20-second
+  standalone import bound, full collection and 30-minute test-run deadline. The latest run
+  reaches 54% before its deadline. Check host contention before another full run. Preserve
+  unrelated work and keep auth activation gated. See the
+  [gate record](../tmp/tasks/dev/repository-test-gate-2026-10-30/).
 
 - [x] Restore direct-ODM preparation through the qualified West scratch volume. All 31
       replacement containers start. The next natural Dagster run succeeds with the qualified
@@ -72,12 +78,15 @@
   - [ ] Resolve the three remaining low advisories in the shadcn/deepmerge tooling chain
         without forcing an incompatible package downgrade.
 
-- [ ] Migrate the legacy Better Auth account schema before activating 1.7.14. The native
-      read-only check rejects the required `account.issuer` column. Audit account-key
-      duplicates, preserve existing values and qualify the upstream constraint/index changes.
-      Verify existing and new account flows before rollout. Keep the current broker active. See
-      the
-      [native blocker](../tmp/tasks/map/frontend-dependency-audit-2026-10-29/auth-schema-blocker.json).
+- [/] Migrate the legacy Better Auth account schema before activating 1.7.14. The reviewed
+  source and immutable image pass native qualification. Pass the repository test gate before
+  the guarded migration and rollout. Keep the current broker active. See the
+  [migration record](../tmp/tasks/map/auth-1-7-14-migration-2026-10-29/README.md).
+  - [x] Prepare the bounded atomic migration without rewriting accounts. Qualify fresh and
+        legacy schemas, duplicate rejection, existing and new sign-in, mail verification,
+        sessions and signed JWTs. All 12 native controls and both reviews pass.
+  - [ ] Apply the qualified image after the repository gate passes. Verify account and user
+        digests, the public session and JWKS, schema readback and broker readiness.
 
 - [x] Close the historical WebDAV journal-read diagnostic as unreproduced. One unchanged
       bounded read returns all 66,774,595 bytes as valid JSON in 2.13 seconds. Keep the failed
