@@ -2,6 +2,12 @@
 
 ## 2026-10-30
 
+- Separate active YOLO methods from dated experiment records. Add generic seed-import and
+  export commands with explicit source, storage, naming and label contracts. Keep trial tasks,
+  fixed-source assets, results and limits in [yolo/TRIALS.md](yolo/TRIALS.md). All 22 focused
+  seed/runtime checks pass. Shell examples parse, local links resolve, and documentation checks
+  pass. No runtime or dataset state changes.
+
 - Start one reviewed Big download canary with cache-safe replay and a 250m CPU / 1 GiB budget.
   Remove the workspace reset caught before activation. Revised native controls preserve cached
   inode and timestamp identities through partial and complete retries. Both reviews and the

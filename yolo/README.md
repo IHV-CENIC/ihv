@@ -7,24 +7,26 @@ CVAT account.
 Deployed CVAT services and the maintained vineyard semantic-to-instance annotation workflow.
 
 For the proposed capture-to-report roadmap and example training layouts, see
-[WORKFLOW_PLAN.md](WORKFLOW_PLAN.md). Track implementation work in [TODO.md](TODO.md).
+[WORKFLOW_PLAN.md](WORKFLOW_PLAN.md). Track implementation work in [TODO.md](TODO.md). See
+[TRIALS.md](TRIALS.md) for dated datasets, experiments, results, and failed approaches.
 
 ---
 
-## Semantic launcher source ownership
+## Command conventions
 
-`semantic_launcher/jobs.py` owns the five stage manifests and runtime input settings. It
-constructs commands, resources, mounts, credentials, and indexed work without client
-operations. `semantic_launcher/controller.py` owns Kubernetes and S3 client operations, stage
-ordering, persisted controls, and terminal attempt state. The launcher routes and YOLO controls
-read runtime settings from the Job owner directly.
+Run repository commands from the checkout root. Shell examples use Bash syntax. A trailing `\`
+continues a command on the next line. `NAME=value command` sets a variable for that command.
+`"${NAME}"` inserts a variable value and preserves spaces in that value.
 
-`semantic_launcher/candidates.py` owns candidate markers, packed-array reads, dirt derivation,
-and complete pre-import verification. `semantic_launcher/postprocess.py` dispatches derivation
-and owns CVAT task imports, resume checks, and sampled pixel readback. It verifies all prepared
-inputs before publishing the verification summary and making CVAT writes. Both media and
-candidate stages hash files through `common/file_hashes.py`. The launcher Dockerfile and
-maintained build context include that shared owner.
+Replace each `YOUR_...` value with your own input before running a sample command. Numeric
+placeholders require positive integers. Keep quotes around paths and names. CVAT task and
+cloud-storage IDs belong to one CVAT installation. Find storage IDs in **Cloud storages** and
+task IDs in the task list or task URL. Do not copy IDs from a trial record.
+
+The commands below use the project namespace `ihv-cenic` and organization `IHVCENIC`. The CLI
+wrapper accepts `NAMESPACE` and `CVAT_ORGANIZATION` overrides. Python creators accept
+`--organization` and their documented storage arguments. Use `--help` to inspect a creator's
+options before selecting inputs.
 
 ## CVAT Cluster Deployment
 
@@ -54,10 +56,7 @@ data. The `ihv-data-cephfs-west-v1` claim is also mounted read-only at the CVAT 
 path. Backend file consumers remain paused for source recovery. Follow the
 [migration record](../tmp/tasks/storage/west-primary-file-migration.md) for backend cutover and
 application acceptance. Current source media is under `/ihv-s3/IHV_UPLOAD/_unsorted/` or
-`/ihv-s3/IHV/SORTED/`. Use the matching S3 cloud storage for a new task. The sorted July I360
-source is
-`IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006/VID_20260717_164253_00_006.insv`; it
-is absent from CVAT's older server-file mount. The checkout-owned
+`/ihv-s3/IHV/SORTED/`. Use the matching S3 cloud storage for a new task. The checkout-owned
 [cvat_server/sitecustomize.py](cvat_server/sitecustomize.py) hook is baked into the custom
 `cvat-server-ihv` image. It treats `.insv` as `video/mp4` without a runtime source ConfigMap
 and preserves the original dual-fisheye footage without a lossy transcode. CVAT 2.73 handles
@@ -73,27 +72,11 @@ to the CVAT ingress host so invitation and account links use the public address.
 Secret must exist before deployment; rotating it requires a CVAT server rollout because
 Kubernetes injects its values as environment variables.
 
-For a 3840x3840 I360 video that exceeds the CVAT OpenH264 cached-chunk limit, run
-`kubectl apply -f yolo/k8s/i360-two-stream-transcode.yaml`. Its indexed Job processes both
-video streams concurrently when capacity allows, with one 32-CPU/16-GiB worker per stream. Each
-worker fetches the verified sorted source from S3 into the shared scratch PVC. It publishes two
-2880x2880 H.265 (`hvc1`) proxies to the `CVAT output` S3 storage. The Lanczos resize is the
-only deliberate pixel change. X265 uses `lossless=1` afterwards and the original AAC track is
-stream-copied.
-
-The Job requires at least 1.5 TiB free on the shared 4 TiB scratch PVC before it starts. It
-uses 32 concurrent S3 multipart requests for each upload. It cleans a worker scratch only after
-its S3 publish succeeds.
-
-The resulting S3 objects are
-`proxies/IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006/VID_20260717_164253_00_006_stream0_2880_h265_lossless.mp4`
-and
-`proxies/IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006/VID_20260717_164253_00_006_stream1_2880_h265_lossless.mp4`
-relative to the `CVAT output` storage prefix. Use
-`kubectl apply -f yolo/k8s/cvat-i360-transcode-benchmark.yaml` first when a short concurrent
-encode check is useful. Each benchmark worker downloads the full 42 GB source to the shared
-scratch PVC before encoding three seconds and removes its staged copy when it exits. Budget for
-two full source downloads if both workers run.
+For dense video candidates, use the [Dense SAM3 video launcher](#dense-sam3-video-candidates).
+It prepares inference proxies and review frames from the selected source. Capture-specific
+transcode and frame-sampler manifests are recorded in
+[TRIALS.md](TRIALS.md#i360-import-and-proxy-trials). They contain fixed source keys and frame
+counts and are not templates for a new capture.
 
 The S3 cloud-storage configuration creates these CVAT storage records in the `IHVCENIC`
 organization workspace by default:
@@ -106,7 +89,10 @@ The script reuses the namespace `s3-credentials` Secret, uses `CVAT_STORAGE_ORG=
 default, and writes `_cvat/.keep` so the output prefix exists. CVAT does not expose a
 per-cloud-storage read-only flag. The source records are therefore read-only by operational
 convention. Replace the backing S3 credentials with prefix-scoped read-only keys to enforce it.
-The existing live storage IDs are `1` (unsorted), `3` (sorted), and `2` (output).
+Use the ID of the matching storage record in your installation. To register other prefixes, set
+`CVAT_S3_BUCKET`, `CVAT_S3_SOURCE_PREFIX`, `CVAT_S3_SORTED_PREFIX`, and `CVAT_S3_OUTPUT_PREFIX`
+before running the configuration script. `CVAT_STORAGE_ORG` selects the organization. The seed
+creators below retain the project sorted and output prefix contracts.
 
 ## CVAT Operator CLI
 
@@ -134,16 +120,15 @@ Routine commands use the `IHVCENIC` organization by default:
 yolo/scripts/cvat_cli.sh task ls
 yolo/scripts/cvat_cli.sh task ls --json
 
-# Target the personal workspace or a different CVAT organization.
-CVAT_ORGANIZATION= yolo/scripts/cvat_cli.sh task ls
-CVAT_ORGANIZATION=another-org yolo/scripts/cvat_cli.sh task ls
+# Target a different CVAT organization.
+CVAT_ORGANIZATION=YOUR_ORGANIZATION yolo/scripts/cvat_cli.sh task ls
 ```
 
 | Variable                                 | Default                    | Use                                                                 |
 | ---------------------------------------- | -------------------------- | ------------------------------------------------------------------- |
 | `NAMESPACE`                              | `ihv-cenic`                | Kubernetes namespace for the CVAT release and Secret.               |
 | `CVAT_CLI_SECRET`                        | `cvat-cli-access`          | Secret containing the access token and server host.                 |
-| `CVAT_ORGANIZATION`                      | `IHVCENIC`                 | CVAT workspace. Set it empty for the personal workspace.            |
+| `CVAT_ORGANIZATION`                      | `IHVCENIC`                 | Nonempty CVAT organization name. Empty also uses `IHVCENIC`.        |
 | `CVAT_SERVER_HOST`                       | Secret value               | Override the CVAT endpoint used by the wrapper.                     |
 | `CVAT_CLI_BIN`                           | `.venv/bin/cvat-cli`       | Use another compatible CLI executable.                              |
 | `CVAT_CLI_OWNER` / `CVAT_CLI_TOKEN_NAME` | `ordingj` / `ihv-cvat-cli` | Select the owner and dedicated token refreshed by the configurator. |
@@ -151,311 +136,127 @@ CVAT_ORGANIZATION=another-org yolo/scripts/cvat_cli.sh task ls
 The wrapper exits nonzero when the CLI is absent, the Secret is unavailable, or CVAT rejects
 the request. Use the wrapper for all routine operations so credentials remain namespace-scoped.
 
-The historical M3M seed is CVAT task `6`, created before the source reorganization. Its March
-and July flights now live under `IHV/SORTED/BLOCKS/`; the former May 27 key is absent from
-current S3. For a new seed task, the creator samples the two verified sorted flights through
-cloud storage `3`:
+### Create an M3M image seed task
+
+Use the M3M creator for RGB images under `IHV/SORTED/`. Supply a unique task name, the sorted
+storage ID, and each flight prefix explicitly:
 
 ```bash
-./.venv/bin/python -m yolo.scripts.create_vineyard_semantic_seed_task --dry-run
-./.venv/bin/python -m yolo.scripts.create_vineyard_semantic_seed_task
+./.venv/bin/python -m yolo.scripts.create_vineyard_semantic_seed_task \
+  --task-name "YOUR_TASK_NAME" \
+  --flight "IHV/SORTED/BLOCKS/YOUR_BLOCK/YOUR_DATE/m3m/YOUR_FLIGHT" \
+  --images-per-flight 60 \
+  --cloud-storage-id YOUR_SORTED_STORAGE_ID \
+  --organization IHVCENIC \
+  --dry-run
 ```
 
-It creates `vineyard-semantic-seed-m3m-sorted-202603-202607-v2` in `IHVCENIC` with 120
-lossless-source M3M RGB images: 60 evenly spaced images from each of the March and July
-flights. The 60-image segments keep capture dates in separate CVAT jobs. To use a third flight
-after verifying its exact sorted prefix, pass each desired prefix with a separate `--flight`
-option and set a new `--task-name`. The candidate May 29
-`IHV/SORTED/BLOCKS/Ca+Cb+Cc/2026-05-29/m3m/DJI_202605291431_007/` contains 590 RGB images; it
-has not been substituted into the default seed. The task's four editable polygon labels in
-[vineyard-semantic.cvat-labels.json](vineyard-semantic.cvat-labels.json) map directly to the
-semantic dataset contract. Background remains unlabeled. It is idempotent by task name. Use
-`--dry-run` to inspect the selected image count first.
+`--flight` takes a full bucket-key prefix, without `s3://` or a bucket name. Repeat it for each
+flight. Supplying any `--flight` replaces the historical default flight list. The creator lists
+only immediate `.JPG` files whose names contain `_D`, matching the M3M RGB naming convention.
+It excludes nested derivatives and multispectral TIFFs.
 
-Create the complementary raw-I360 fisheye seed task with:
+`--images-per-flight` sets the maximum evenly spaced sample count per flight and the CVAT job
+size. A flight with fewer images contributes all its matching images. Job boundaries follow
+that size, so a short flight can share a job with the next flight. Use separate tasks when
+capture boundaries must also be review-job boundaries.
 
-```bash
-kubectl apply -f yolo/k8s/i360-fisheye-frame-sampler.yaml
-kubectl -n ihv-cenic wait --for=condition=complete job/i360-fisheye-frame-sampler --timeout=6h
-./.venv/bin/python -m yolo.scripts.create_vineyard_i360_semantic_seed_task
-```
+`--cloud-storage-id` selects the sorted CVAT storage. `--organization` selects the workspace.
+`--task-name` supplies the exact-name reuse key. Choose a new name for a different source set.
+Remove `--dry-run` from the same command to submit the import after checking its summary.
 
-The sampler fetches the original sorted `.insv` file from S3 into the shared scratch PVC. It
-decodes every 300th frame from stream 0. It writes 178 lossless PNGs plus a manifest to
-`s3://ihv-cenic/_cvat/seed/i360/VID_20260717_164253_00_006-fisheye-v1/`. The creator imports
-that image set through the existing `CVAT output` S3 storage at quality 100 with 60-frame
-review jobs. It never invokes the CVAT high-resolution video decoder. It uses the same four
-semantic labels and is idempotent by task name. Do not mix its labels with rectilinear examples
-unless the training split explicitly records and balances both representations.
+The creator uses [the four-label scene contract](vineyard-semantic.cvat-labels.json).
+Background remains unlabeled. `--s3-bucket`, `--s3-endpoint-url`, `--s3-secret`, and
+`--namespace` select the S3 listing connection. For another namespace, also set the wrapper's
+`NAMESPACE` environment variable to the same value. Run with explicit source arguments to avoid
+the retained historical defaults.
 
-### Dense SAM3 candidates for the July 24 P I360 video
+### Import a prepared image seed or review set
 
-The source is
-`s3://ihv-cenic/IHV/SORTED/BLOCKS/P/2026-07-24/i360/20260724_161356_001/VID_20260724_161356_00_001.insv`.
-It contains two 3840-by-3840 video streams with 28,159 frames each at 30000/1001 frames per
-second. This run covers **every frame of both streams**. Its 1536-by-1536 H.264 proxies are
-spatially reduced, lossy copies for SAM3 inference; they do not replace the sorted source. The
-proxies are split into 32 approximately 30-second segments per stream. The expected split is
-900 frames in segments 0 through 30 and 259 frames in segment 31; verify these counts against
-the completed outputs.
-
-The native SAM3 runtime is pinned to upstream commit `2345a4ad109ac29c569da749c91d84f10dc08c40`
-in
-`s3://ihv-cenic/_cvat/tests/sam3/semantic-i360-p-20260724/runtime/sam3-runtime-2345a4ad.tar.gz`
-(SHA-256 `303277706b565f5839caaee7f4dccda9927886f0df87edbd31e569a7a847773c`). It uses the
-mirrored `s3://ihv-cenic/_cvat/models/sam3/sam3.pt` checkpoint. Stage the worker scripts as
-ConfigMaps, then apply the preparation, per-stream first-segment, dense, and refinement Jobs:
-
-```bash
-kubectl -n ihv-cenic create configmap sam3-semantic-i360-p-worker \
-  --from-file=worker.py=yolo/scripts/sam3_dense_semantic_i360_p.py \
-  --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n ihv-cenic create configmap sam3-semantic-i360-p-refine \
-  --from-file=refine.py=yolo/scripts/refine_sam3_i360_canopy.py \
-  --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -f yolo/k8s/sam3-i360-p-20260724-prepare.yaml
-kubectl apply -f yolo/k8s/sam3-i360-p-20260724-stream-publish.yaml
-kubectl apply -f yolo/k8s/sam3-i360-p-20260724-segment0-stream0.yaml
-kubectl apply -f yolo/k8s/sam3-i360-p-20260724-segment0-stream1.yaml
-kubectl apply -f yolo/k8s/sam3-i360-p-20260724-dense.yaml
-kubectl apply -f yolo/k8s/sam3-i360-p-20260724-refine.yaml
-```
-
-The preparation Job records the original frame counts, encodes both streams, and publishes a
-manifest. The incremental publisher uploads only sealed segments so inference can start while
-later segments are encoded. The GPU Jobs use one assigned A10 each; they do not set
-`CUDA_VISIBLE_DEVICES`. The dense Indexed Job covers segments 1 through 31, with segment 0
-handled by the two separate Jobs. Each class/segment result has a completion JSON and a
-Zstandard-compressed NumPy array under
-`s3://ihv-cenic/_cvat/semantic/i360-p-20260724-161356-001/candidates/stream<N>/segment-<NNN>/`.
-Each array has shape `[frames, 294912]`, dtype `uint8`, and packs a 1536-by-1536 binary mask
-per frame in row-major, big-endian bit order. A JSON marker is written only after its data
-upload passes the size check. Jobs skip markers whose prompt and frame count still match, so an
-interrupted shard can be rerun.
-
-The raw SAM3 prompts are `vines` for `canopy`, `bare soil` for `ground_soil`, `blue sky` for
-`sky_road`, and `row of vines` for `trellis_row`. These are **unreviewed candidates**. The raw
-`vines` mask was sparse on a complete test segment. The CPU refinement keeps the raw masks and
-writes `canopy_refined`, using the raw canopy mask plus green pixels inside the SAM3
-`row of vines` mask. It records its exact thresholds and input hashes in the result JSON. The
-refinement also publishes three numbered PNG review frames and overlays per segment under
-`_cvat/semantic/i360-p-20260724-161356-001/review/stream<N>/`. Review the masks before using
-them as YOLO training labels. The row and canopy candidates can overlap.
-
-Check the pipeline with:
-
-```bash
-kubectl -n ihv-cenic get job \
-  sam3-semantic-i360-p-prepare sam3-semantic-i360-p-stream-publish \
-  sam3-semantic-i360-p-segment0 sam3-semantic-i360-p-stream1-segment0-retry \
-  sam3-semantic-i360-p-dense sam3-semantic-i360-p-refine-dense
-```
-
-The two Indexed Jobs must reach `16/16` and `64/64`, respectively. Verify that the 64 result
-segments contain 28,159 masks per class and stream and that each stream has 96 numbered review
-frames. The verifier checks the source metadata, each result marker and data size, all segment
-counts, and every review image. Use `--partial` to inspect a run still in progress:
-
-```bash
-./.venv/bin/python -m yolo.scripts.verify_sam3_i360_p_dense
-```
-
-The two review frame sets can then be imported through CVAT cloud storage `2` with the existing
-I360 creator, using distinct task names:
+Use the image creator for an ordered PNG set already published under the CVAT output prefix.
+The frame files must be named `raw-fisheye-000001.png`, `raw-fisheye-000002.png`, and so on,
+with no gaps. The creator does not sample or decode the source video.
 
 ```bash
 ./.venv/bin/python -m yolo.scripts.create_vineyard_i360_semantic_seed_task \
-  --task-name vineyard-semantic-i360-p-20260724-stream0-review-v1 \
-  --frame-prefix semantic/i360-p-20260724-161356-001/review/stream0/frames \
-  --frame-count 96 --segment-size 32
-./.venv/bin/python -m yolo.scripts.create_vineyard_i360_semantic_seed_task \
-  --task-name vineyard-semantic-i360-p-20260724-stream1-review-v1 \
-  --frame-prefix semantic/i360-p-20260724-161356-001/review/stream1/frames \
-  --frame-count 96 --segment-size 32
+  --task-name "YOUR_TASK_NAME" \
+  --frame-prefix "seed/YOUR_CAPTURE/frames" \
+  --frame-count YOUR_FRAME_COUNT \
+  --segment-size 60 \
+  --cloud-storage-id YOUR_OUTPUT_STORAGE_ID \
+  --labels-file yolo/vineyard-semantic-v2.cvat-labels.json \
+  --organization IHVCENIC \
+  --dry-run
 ```
 
-Those CVAT tasks are review samples. The dense candidate masks remain in S3 with their
-per-frame provenance. After each task reaches 96 images, import the sampled candidate masks as
-editable `auto` annotations. The importer checks frame order, label IDs, source checksums, and
-existing annotations so a partial import can resume:
+`--frame-prefix` is relative to `_cvat/`, without a bucket name or leading `_cvat/`. For this
+example, the first full bucket key is `_cvat/seed/YOUR_CAPTURE/frames/raw-fisheye-000001.png`.
+`--frame-count` is the exact number of consecutive images. Verify the stored keys and count
+before submitting. `--segment-size` is the maximum number of images per CVAT review job.
+`--labels-file` selects the label JSON. Use
+[the four-label file](vineyard-semantic.cvat-labels.json) for that scene contract or
+[the 11-label file](vineyard-semantic-v2.cvat-labels.json) for the vineyard candidate contract.
+
+The output storage must expose the same bucket and `_cvat/` prefix as the supplied keys. Remove
+`--dry-run` from the same command to submit. The creator retains historical defaults, so always
+set the task, frame prefix, count, storage, and labels for your own set.
+
+### Check image imports
+
+CVAT imports the image data asynchronously. Both creators use quality 100, cached image
+creation, and explicit frame order. A successful submission means CVAT accepted the task.
+Monitor its size and job count until they match the intended set:
 
 ```bash
-./.venv/bin/python -m yolo.scripts.import_sam3_i360_p_review_masks \
-  --task-id <stream0-task-id> --stream 0
-./.venv/bin/python -m yolo.scripts.import_sam3_i360_p_review_masks \
-  --task-id <stream1-task-id> --stream 1
+yolo/scripts/cvat_cli.sh task ls --json
 ```
 
-These imports provide 96 review frames per stream; they do not mark the masks as reviewed or
-import all 28,159 frames into CVAT. The full-resolution source and every-frame proxy masks stay
-available in their S3 locations for review and later export.
+Both creators reuse an exact task name before listing or materializing source images.
+`--dry-run` still needs authenticated CVAT access and can return an existing task instead of a
+new selection summary. It submits no new import. A reused name does not validate new input
+arguments against that task. Use a new task name when changing the dataset.
 
-The September 25 run completed both Indexed Jobs (`16/16` GPU shards and `64/64` refinement
-segments), and the full verifier passed.
-[Stream 0 task 13](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/13) has 96 images, jobs
-`7`–`9`, and 373 `auto` masks.
-[Stream 1 task 14](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/14) has 96 images, jobs
-`10`–`12`, and 377 `auto` masks. The jobs are `new` and unassigned. Select the `IHVCENIC`
-organization and clear assignee filters to see them in CVAT. The masks still require human
-review before export or training.
+Keep raw fisheye and rectilinear examples separate unless the training split records and
+balances both representations. Review generated masks before exporting them as training labels.
 
-### Revised vineyard labels for the July 24 P I360 video
+## Dense SAM3 video candidates
 
-#### CVAT launch status
+Open **Dense SAM3 video** in the CVAT user menu, or open the
+[launcher](https://cvat-ihv-cenic.nrp-nautilus.io/dense-video/). An `IHVCENIC` owner or
+maintainer can select an MP4 or `.insv` file under `IHV/SORTED/` or `IHV_UPLOAD/_unsorted/`.
+Wait for stream previews, select one or both streams, and start the **vineyard 11 labels**
+profile. New source sets use the same launcher without editing capture-specific manifests.
+CVAT's **Automatic annotation** menu serves registered detectors, not this dense video pass.
 
-Open the CVAT user menu and select **Dense SAM3 video**, or open the
-[launcher](https://cvat-ihv-cenic.nrp-nautilus.io/dense-video/) directly. It is available to an
-`IHVCENIC` organization owner or maintainer. Browse `IHV/SORTED/` or `IHV_UPLOAD/_unsorted/`,
-select an MP4 or `.insv` file, and wait for its stream previews. Select one or both camera
-streams and start the **vineyard 11 labels** profile. The source object, streams, and model
-revision identify one run. Start it again to open its progress. An unfinished run also reopens
-after a launcher update. A completed run also reopens after an update, so a repeat click does
-not start duplicate preparation or review tasks. A new pass on the same source and streams
-needs an explicit new-run control when the label or model revision changes. Source files stay
-in their sorted or unsorted location. Results go under
-`s3://ihv-cenic/_cvat/semantic/selfservice/runs/<run-id>/`. This prefix holds prepared
-segments, all-frame masks, review images, and checksums.
+The source object identity, selected streams, and profile revision identify a run. Repeating
+the same selection reopens its progress, including after a deployment update. The launcher
+retains active runs on their pinned worker, prompt, label, and image versions.
 
-The launcher shows preparation, GPU propagation, dirt derivation, import, and review-task
-links. Each selected source stream gets one CVAT review task. Before import, the verifier
-checks frame counts, checksums, and the shape of every decoded mask. The importer then checks
-task labels, frame order, and pixel read-back. It reports **ready for review** only after these
-checks pass. Review-task links appear only after all selected streams pass these checks. The
-full-frame masks remain S3 candidates marked `unreviewed_candidate`. CVAT receives up to three
-editable review frames per 30-second segment, including short final segments. Correct those
-masks before any training export.
+Results go under `s3://ihv-cenic/_cvat/semantic/selfservice/runs/RUN_ID/`, where `RUN_ID` is
+the identifier shown by the launcher. Source media stays in its original location. Preparation
+records source counts and checksums, produces 1536-by-1536 inference proxies, and splits them
+into approximately 30-second segments. These lossy proxies do not replace the original media.
 
-The commands below preserve the July 24 P run as a reproducible historical procedure. Its
-legacy Job names and separate pilot do not belong to new launcher runs. CVAT's **Automatic
-annotation** menu is for registered detectors; the dense video pass uses the user-menu action.
+The launcher shows preparation, GPU propagation, dirt derivation, verification, import, and
+review-task links. It checks every decoded mask, frame count, checksum, task label, frame
+order, and sampled pixel readback. Each selected stream gets one CVAT review task after the
+checks pass. CVAT receives up to three editable review frames per segment. The full-frame S3
+masks remain `unreviewed_candidate` data. **Ready for review** confirms transfer and storage,
+not label accuracy. Correct the review masks before any training export.
 
-The second pass keeps the same 64 sealed proxy segments and both complete source streams. It
-stores separate unreviewed masks under
-`s3://ihv-cenic/_cvat/semantic/i360-p-20260724-161356-001-v2/candidates/`; the original
-four-label masks and CVAT tasks remain available. The revised CVAT labels are `canopy`, `sky`,
-`dirt`, `ground_cover`, `pole`, `fence_post`, `trunk`, `pipe`, `cluster`, `human`, and
-`vehicle`. `trunk` means the **woody trunk of a grapevine**, not a tree trunk or a support.
-`cluster` means a grape cluster. `pipe` includes visible irrigation pipe. `ground_cover`
-includes grass or other low vegetation on soil; `dirt` is exposed soil. A pole, pipe, and fence
-post may get overlapping candidate masks; reviewers decide the final labels. The broad model
-prompt `trunk` produced vine-trunk candidates where `grapevine trunk` produced none in the
-pilot, so reviewers must remove support-post false positives. The prompt map is recorded in
-[vineyard-semantic-v2.prompts.json](vineyard-semantic-v2.prompts.json).
+The labels are `canopy`, `sky`, `dirt`, `ground_cover`, `pole`, `fence_post`, `trunk`, `pipe`,
+`cluster`, `human`, and `vehicle`. `trunk` means a woody grapevine trunk. `cluster` means a
+grape cluster. `ground_cover` means grass or other low vegetation on soil. `dirt` means exposed
+soil and is derived by subtracting ground cover from the bare-soil candidate. Overlapping
+support, pipe, and plant masks require human decisions before making an exclusive training map.
+See the [prompt map](vineyard-semantic-launcher.prompts.json) and
+[candidate dataset schema](vineyard-semantic-v2.dataset.yaml).
 
-The GPU pass runs eight new SAM3 concepts. The `dirt` pass then subtracts the new
-`ground_cover` mask from the first pass's `ground_soil` mask, preserving both source hashes in
-each result. `canopy` uses the earlier `canopy_refined` candidate and `sky` uses the earlier
-`sky_road` candidate. These masks may overlap; resolve that during review before exporting a
-single-channel training mask. [The v2 dataset schema](vineyard-semantic-v2.dataset.yaml) is a
-candidate contract and has no promoted checkpoint. The deployed YOLO26 semantic service still
-requires its documented four-label reviewed-checkpoint contract.
+Use [the GPU controls](#scale-dense-sam3-video-runs-from-cvat) to pause, resume, retry, or
+change capacity. Historical fixed-source workers, verifiers, and importers are listed in
+[TRIALS.md](TRIALS.md#july-24-p-dense-sam3-trials). They are not the entrypoints for a new run.
 
-To run or resume the revised dense pass, stage the current worker and prompt map, then apply
-the GPU Job. Its indexed shards cover both streams and every segment except stream 0 segment
-29, which is assigned to the separate pilot Job. The pilot and batch together cover all 64
-segments. Each mask carries a completion marker; an interrupted shard skips completed masks
-when the prompt and frame count match. The segment-29 pilot resets tracking every 120 frames
-with a 128-object cap. The dense retry uses 60-frame windows and a 32-object cap after a
-crowded vine-trunk window exhausted an A10 GPU at the earlier setting. Each marker records its
-window size and prompt. This still produces one mask for every frame, but the cap can omit
-objects within a window; reviewers must inspect and correct the candidates.
-
-```bash
-kubectl -n ihv-cenic create configmap sam3-semantic-i360-p-v2-worker \
-  --from-file=worker.py=yolo/scripts/sam3_dense_semantic_i360_p.py \
-  --from-file=prompts.json=yolo/vineyard-semantic-v2.prompts.json \
-  --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -f yolo/k8s/sam3-i360-p-20260724-v2-segment29-pilot.yaml
-kubectl apply -f yolo/k8s/sam3-i360-p-20260724-v2-dense.yaml
-kubectl -n ihv-cenic get jobs sam3-semantic-i360-p-v2-segment29-pilot \
-  sam3-semantic-i360-p-v2-dense
-```
-
-To change the GPU batch capacity while it runs, set the dense Job's `parallelism`. A value of
-zero stops its active Pods; raising it resumes missing shards from completed mask markers. The
-separate segment-29 pilot is controlled by its own Job. Reapplying a manifest cannot change an
-existing Job's Pod template; delete a suspended or failed Job before recreating it with new
-worker settings. At `parallelism: 16`, the batch uses up to 16 A10 GPUs at once: each indexed
-Pod runs one group of segments on one GPU. This parallelizes the two video streams and their
-segments; a single tracking window still runs on one GPU. The tested 60-frame, 32-object
-setting completed the crowded stream-0 segment-20 trunk window after the earlier 120-frame
-setting ran out of A10 memory. More GPUs for a single window would require a separate multi-GPU
-worker and Pod configuration; increasing `parallelism` does not change that window's memory
-limit.
-
-```bash
-kubectl -n ihv-cenic patch job sam3-semantic-i360-p-v2-dense \
-  --type=merge -p '{"spec":{"parallelism":0}}'
-kubectl -n ihv-cenic patch job sam3-semantic-i360-p-v2-dense \
-  --type=merge -p '{"spec":{"parallelism":16}}'
-```
-
-The dirt Job can start while the GPU pass is running. Each worker waits for the matching
-`ground_cover` marker, then derives `dirt`. After both Jobs complete, verify all 28,159 frames
-in each stream:
-
-```bash
-kubectl -n ihv-cenic create configmap sam3-semantic-i360-p-v2-dirt \
-  --from-file=derive.py=yolo/scripts/derive_sam3_i360_p_v2_dirt.py \
-  --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -f yolo/k8s/sam3-i360-p-20260724-v2-dirt.yaml
-kubectl -n ihv-cenic wait --for=condition=complete job/sam3-semantic-i360-p-v2-dirt \
-  --timeout=24h
-./.venv/bin/python -m yolo.scripts.verify_sam3_i360_p_v2
-```
-
-The revised CVAT review tasks are
-[stream 0 task 15](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/15) and
-[stream 1 task 16](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/16). Each task has 96 sampled
-frames from the first pass. To recreate them in another CVAT environment, use output cloud
-storage `2`, the same frame prefixes, new task names, and
-[the v2 label file](vineyard-semantic-v2.cvat-labels.json):
-
-```bash
-./.venv/bin/python -m yolo.scripts.create_vineyard_i360_semantic_seed_task \
-  --task-name vineyard-semantic-i360-p-20260724-stream0-review-v2 \
-  --frame-prefix semantic/i360-p-20260724-161356-001/review/stream0/frames \
-  --frame-count 96 --segment-size 32 \
-  --labels-file yolo/vineyard-semantic-v2.cvat-labels.json
-./.venv/bin/python -m yolo.scripts.create_vineyard_i360_semantic_seed_task \
-  --task-name vineyard-semantic-i360-p-20260724-stream1-review-v2 \
-  --frame-prefix semantic/i360-p-20260724-161356-001/review/stream1/frames \
-  --frame-count 96 --segment-size 32 \
-  --labels-file yolo/vineyard-semantic-v2.cvat-labels.json
-```
-
-After the verifier passes, import the candidate masks:
-
-```bash
-./.venv/bin/python -m yolo.scripts.import_sam3_i360_p_review_masks \
-  --version v2 --task-id 15 --stream 0
-./.venv/bin/python -m yolo.scripts.import_sam3_i360_p_review_masks \
-  --version v2 --task-id 16 --stream 1
-```
-
-The September 26 run completed all `16/16` GPU shards, `64/64` dirt segments, and the stream-0
-segment-29 pilot. The full verifier checked every revised class across all 32 segments and
-28,159 frames in each stream. Task `15` now holds 780 `auto` masks in jobs `13`–`15`. Task `16`
-holds 755 `auto` masks in jobs `16`–`18`. Each task has 96 images and three unassigned `new`
-jobs. A stored mask for every label in each stream matched its S3 candidate pixel for pixel.
-Repeat dry runs proposed zero additional masks for both tasks. This verifies transfer and
-storage, not label accuracy. The masks still need human correction before export or training.
-
-CVAT displays review jobs for human correction. The launcher shows progress for the dense GPU
-and CPU work. Select the `IHVCENIC` organization and clear assignee/status filters to find the
-review jobs. Do not export the candidate masks as approved training labels until the
-corrections are complete.
-
-CVAT imports the image data asynchronously for both creators, so a successful command means
-CVAT accepted the task. Monitor `task ls --json` until its size and job count are nonzero. Both
-package entrypoints route one typed request through `yolo.scripts.cvat_seed_task_client`. That
-client owns initial exact-name lookup, lazy image materialization, and dry-run/create
-selection. For S3 cloud storage, it sends full bucket keys as CVAT `server_files` with the
-storage ID; the CLI's `remote` source accepts HTTP URLs only. It owns quality-100 cached
-creation and post-create exact-name verification. The M3M creator lists sorted S3 imagery and
-samples it while declaring its exact JSON fields and messages. The I360 creator retains its
-explicit cloud-frame plan and numeric validation while declaring its own exact JSON fields and
-messages. Neither forwards the client API.
+## CVAT runtime setup
 
 The deploy script requires `kubectl`, `helm`, `openssl`, and `python3`. It creates the required
 Kubernetes Secrets with generated passwords when they do not already exist. It pulls the pinned
@@ -527,9 +328,9 @@ The frontend build verifies the CVAT 2.73.0 source archive hash and applies
 TypeScript check and production build. The existing user-menu plugin remains installed. Rebuild
 both the `sam3` and `semantic-frontend` components with
 [`scripts/build_cvat_runtime_image_in_k8s.sh`](scripts/build_cvat_runtime_image_in_k8s.sh)
-before deployment. A UI refresh alone cannot add the backend capability. See the
-[October 9 acceptance record](../tmp/tasks/yolo/SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.md) for
-the deployed images, GPU and production API checks, and the open native browser check.
+before deployment. A UI refresh alone cannot add the backend capability. See
+[the text-prompt trial record](TRIALS.md#sam3-text-prompts-october-9) for acceptance results
+and remaining native browser checks.
 
 When the session is finished, release the GPU and verify that CVAT still responds:
 
@@ -599,17 +400,6 @@ creates a new Job attempt for the same run. It keeps completed masks and CVAT re
 After verification and import, open the task links to review the candidates. CVAT annotation
 jobs appear after the review tasks are created.
 
-The September 26 CVAT trial used the sorted July 17 P I360 video
-`IHV/SORTED/BLOCKS/P/2026-07-17/i360/i360-2026-07-17-p/VID_20260717_152208_00_001.insv`. The
-launcher processed all 2,760 frames in each stream and verified 48 mask arrays per stream. It
-imported 12 sampled review frames per stream into
-[task 17](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/17) and
-[task 18](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/18). The tasks contain 86 and 76 `auto`
-masks across one `new` review job each. All 11 labels are present in each task. An independent
-readback matched canopy and dirt masks to stored S3 pixels in both streams. The full-frame
-masks and CVAT shapes remain **unreviewed candidates** until a person corrects them; no YOLO
-checkpoint was promoted from this run.
-
 CVAT uses [k8s/cvat-serverless-gateway.yaml](k8s/cvat-serverless-gateway.yaml) as its one
 Nuclio-dashboard-compatible endpoint. The gateway exposes the SAM3 interactor at
 `cvat-sam3-shim:8070` when its Pod is ready. Its upstream request timeout is 120 seconds to
@@ -621,18 +411,19 @@ startup. The running SAM3 process retains those S3 credentials and has read-only
 to `ihv-data-cephfs-west-v1` at `/data/ihv` and `cvat-backend-data-west-v1` at `/data/cvat`.
 
 The direct YOLO26 services in [k8s/cvat-yolo26-shims.yaml](k8s/cvat-yolo26-shims.yaml) are
-`detector` functions and start at zero replicas. The semantic trial uses the same 11 labels as
-the accepted July 17 I360 CVAT tasks: canopy, sky, dirt, ground cover, pole, fence post, vine
-trunk, pipe, grape cluster, human, and vehicle. Its checkpoint and `model.json` are staged at
-`_cvat/models/yolo26m-sem-vineyard-v2-trial/`. The model creates masks for review. It does not
-create instance truth. The instance service remains parked because no reviewed instance
-checkpoint is staged at `_cvat/models/yolo26m-seg-vineyard/`.
+`detector` functions and start at zero replicas. The semantic service uses the 11-label
+contract above. The instance service uses its separate object-label contract. Each role
+requires a staged checkpoint and matching `model.json`. Both CVAT Start controls require
+`validation_status: "reviewed_approved"`. Check the model page for the staged record, approval
+status, and readiness of each role. Historical technical trial checkpoints do not qualify for
+approval. See the
+[YOLO trial outcome](TRIALS.md#yolo26-semantic-training-and-annotation-september-26-27).
 
 ### Run YOLO from CVAT
 
 1. Open the CVAT user menu and select **YOLO models**.
 2. Select **Start model** for a reviewed, approved vineyard checkpoint. Wait for **Ready**. The
-   September 26 semantic trial is blocked because its predictions failed review.
+   model page explains a missing checkpoint or approval record.
 3. Open a CVAT task with the 11 labels. Select **Automatic annotation** and choose the ready
    vineyard semantic model. Check the label mapping before we run it. Leave **Clean previous
    annotations** off when the task already has reviewed shapes; the detector adds candidates
@@ -640,51 +431,10 @@ checkpoint is staged at `_cvat/models/yolo26m-seg-vineyard/`.
 4. Open the annotation job and review the new masks. Return to **YOLO models** and select
    **Stop model** when the session is done.
 
-The model page shows whether each checkpoint is staged and whether its service is ready. It
-also reports a startup failure in CVAT. An owner or maintainer can start and stop the staged
-semantic trial from this page. The instance model's Start button stays disabled until its
-checkpoint and matching `model.json` carry `validation_status: "reviewed_approved"`. CVAT's
-automatic annotation menu lists only ready models.
-
-This semantic checkpoint is a **technical trial**, not a promoted model. It was trained for two
-epochs on 12 accepted images from stream 0 and checked on 12 images from stream 1 of the same
-July 17 capture. The stream-1 mIoU was 0.00611. That split tests data flow and model loading.
-It does not test accuracy across blocks, dates, lighting, or growth stages. Keep its output as
-review candidates.
-
-The trial can no longer start in CVAT. Its task-15 output has 891 `cluster` masks. Eighty-three
-cover more than 25% of a 1536 × 1536 frame. The largest covers 1,654,724 pixels. The trial also
-made 421 `vehicle` masks. Nineteen cover more than 25% of a frame. The 12 training frames have
-only 3,401 labeled `cluster` pixels and no labeled `vehicle` pixels. Do not treat these masks
-as evidence of grape clusters or vehicles. CVAT enables **Start model** only for a semantic or
-instance checkpoint with `validation_status: reviewed_approved`. Correct the labels and
-validate each class on data from other blocks and dates before we approve a new checkpoint.
-
-On September 26, the full CVAT path passed on
-[task 19](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/19): the CVAT model page started the
-parked trial, showed **Ready**, and CVAT's native automatic annotation mapped all 11 labels.
-Job `21` received 105 masks across two frames (56 and 49). All 105 stored masks decoded at 1536
-× 1536 pixels with valid bounds and nonempty foreground. Sampled foreground pixels read back as
-set. The model page then stopped the service and showed **parked (0/0 ready)**. This user path
-needed no Kubernetes command.
-
-No person has corrected or approved these masks. The trial's poor mIoU means its labels need
-careful review before use as training data.
-
-On September 26, CVAT also completed task-level automatic annotation on
-[task 15](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/15), the July 24 stream-0 review task.
-With **Clean previous annotations** off, the trial added 5,633 `auto` masks across all 96
-frames. Its 794 pre-existing shapes, including 14 `manual` and one `semi-auto` shape, matched
-the pre-run backup after completion. All new masks had valid RLE bounds and nonempty
-foreground; 32 sampled masks decoded at 1536 × 1536 pixels. At that point, the task had 6,427
-shapes. The added masks were unreviewed candidates, and the model returned to **parked (0/0
-ready)** from the CVAT page.
-
-On September 27, we removed the trial masks from task `15`. The private S3 backup is
-`_cvat/backups/task15-yolo-trial-20260927/annotations.json.gz`. Its SHA-256 matched after
-download. Task `15` has 794 shapes again. Each shape matches the saved record, including the
-manual edits. The backup keeps the failed masks for diagnosis. CVAT blocks this trial from
-starting again.
+The model page shows whether each checkpoint is staged and whether its service is ready. An
+owner or maintainer can start and stop an approved model from this page. Both roles stay
+blocked until their checkpoint and model record pass the required checks. CVAT's automatic
+annotation menu lists only ready models.
 
 SAM3 and YOLO26 remain independently deployed model services, but their image contexts both
 carry the shared `yolo.cvat_shim_*` modules. The support module owns the Nuclio dashboard
@@ -706,14 +456,25 @@ They own component policy, handler, and backend implementations. They own the ba
 environment name and default, the constructor map, and the exact invalid-selection error.
 
 Build the server and all three direct service images before deploying the integration. Use one
-unique tag for the set, then synchronize that tag in `k8s/cvat-values.yaml` and the three
-direct service manifests before running the deployment:
+unique tag for the set:
 
 ```bash
 for component in server sam3 yolo26 gateway; do
-  CVAT_COMPONENT="$component" TAG=yyyymmdd-runtime \
+  CVAT_COMPONENT="$component" TAG=YOUR_BUILD_TAG \
     bash yolo/scripts/build_cvat_runtime_image_in_k8s.sh
 done
+```
+
+`CVAT_COMPONENT` selects the image context. `TAG` supplies a unique build tag shared by this
+set. Replace `YOUR_BUILD_TAG` before running the loop. The build script prints the published
+image digest. Pin those emitted digests in the matching manifests before deployment. Use
+`semantic-frontend` or `semantic-launcher` as the component when rebuilding the launcher UI or
+controller.
+
+Update `k8s/cvat-values.yaml` and the direct service manifests with the emitted image digests,
+then deploy:
+
+```bash
 yolo/scripts/deploy_cvat.sh
 ```
 
@@ -728,27 +489,32 @@ checkpoint and `model.json` to the matching S3 prefix:
 
 ```bash
 python -m yolo.scripts.write_yolo26_cvat_provenance \
-  /path/to/best.pt --role semantic --training-run runs/vineyard/semantic-v1
+  "YOUR_CHECKPOINT_DIRECTORY/best.pt" --role semantic --training-run "YOUR_TRAINING_RUN"
 ```
 
-After a new checkpoint and sidecar are staged, use **YOLO models** in CVAT to start its parked
-service. The shim checks the checkpoint digest before it becomes ready. The instance checkpoint
-is still absent. Its CVAT Start control also requires `validation_status: "reviewed_approved"`
-in the provenance record. The semantic checkpoint in this trial is marked
-`technical_trial_only` and does not qualify for promotion. An operator can use the command
-below if the CVAT page is unavailable:
+The positional path selects the checkpoint. `--role` accepts `semantic` or `instance`.
+`--training-run` records the training-run identity. The writer creates `model.json` beside the
+checkpoint unless `--output` selects another path. It calculates the digest and fixed labels.
+It does not set `validation_status` or approve a model. Complete the separate label and holdout
+review before marking a provenance record `reviewed_approved`.
 
-```bash
-yolo/scripts/activate_cvat_yolo26_model.sh semantic
-# Later, after true per-instance masks are reviewed and trained:
-yolo/scripts/activate_cvat_yolo26_model.sh instance
-```
+Stage the checkpoint and record at the role's configured S3 prefix. Those prefixes belong to
+[k8s/cvat-yolo26-shims.yaml](k8s/cvat-yolo26-shims.yaml) and
+[semantic_launcher/yolo_control.py](semantic_launcher/yolo_control.py). Changing the configured
+model location requires updating both owners. Use **YOLO models** to start the approved role.
 
 ## Manually scale YOLO26 detectors
 
-Use the role-specific activation command above to scale one detector up. It waits for its
-checkpoint and `model.json` to pass validation, then checks gateway discovery. Confirm its
-replica count and advertised function:
+If the model page is unavailable, an operator can start an already approved, staged detector:
+
+```bash
+yolo/scripts/activate_cvat_yolo26_model.sh semantic
+```
+
+The positional role accepts `semantic` or `instance`. The script scales that role to one
+replica, waits for readiness, and checks gateway discovery. It does not perform the model
+page's approval check. Verify the approved provenance record before using this operator path.
+Confirm the replica count and advertised function:
 
 ```bash
 kubectl -n ihv-cenic get deployment cvat-yolo26-sem-shim cvat-yolo26-seg-shim
@@ -803,7 +569,7 @@ image. SAM3 is on demand rather than holding a GPU and its 4-CPU/24-GiB model pr
 idle. Run `SAM3_SHIM_REQUIRED=1 yolo/scripts/check_cvat.sh` only while SAM3 is deliberately
 scaled up.
 
-YOLO JupyterHub Profile
+## YOLO JupyterHub profile
 
 The shared `ihv-cenic` JupyterHub now includes a `YOLO` profile for Ultralytics training and
 inference. The profile uses the image built from
@@ -846,20 +612,38 @@ The deployment also tracks two dry-run-safe YOLOv8 reference notebooks:
 - [../notebooks/ultralytics_yolov8_quickstart_workflow.ipynb](../notebooks/ultralytics_yolov8_quickstart_workflow.ipynb)
   covers quick JupyterLab smoke checks.
 
-The earlier four-label scene experiment is in
-[../notebooks/yolo26_vineyard_semantic_workflow.ipynb](../notebooks/yolo26_vineyard_semantic_workflow.ipynb).
-It uses the fixed PNG-mask scene contract in
+### Prepare reviewed training data
+
+The [four-label notebook](../notebooks/yolo26_vineyard_semantic_workflow.ipynb) uses
 [vineyard-semantic.dataset.yaml](vineyard-semantic.dataset.yaml): background, canopy,
-ground/soil, sky/road, and trellis-row. The companion review manifest prevents block/date
-leakage between train and validation and retains lighting, growth stage, camera view,
-projection, and uncertainty. This notebook does not train the current 11-label CVAT detector.
-For that trial, export the accepted CVAT image tasks, then use
-[cvat_semantic_export_to_yolo.py](scripts/cvat_semantic_export_to_yolo.py) to make a
-single-channel mask for each image. The converter records overlap counts and leaves uncovered
-pixels ignored. The trial training job and its S3 paths are in
-[cvat-yolo26-semantic-trial-train.yaml](k8s/cvat-yolo26-semantic-trial-train.yaml) and
-[train_cvat_semantic_trial.py](scripts/train_cvat_semantic_trial.py). Hand-reviewed object
-masks are the separate input for the later `yolo26m-seg.pt` CVAT detector.
+ground/soil, sky/road, and trellis-row. Its review manifest records block, date, lighting,
+growth stage, camera view, projection, and uncertainty. Keep block and date groups disjoint
+between training and validation. Adjacent frames or two streams of one capture do not provide
+an independent field holdout.
+
+For the 11-label contract, review the masks in CVAT first. Export separate training and
+validation image tasks as **CVAT for images 1.1**, including images. Convert them with:
+
+```bash
+./.venv/bin/python -m yolo.scripts.cvat_semantic_export_to_yolo \
+  --train-export "YOUR_EXPORT_DIRECTORY/train.zip" \
+  --val-export "YOUR_EXPORT_DIRECTORY/val.zip" \
+  --dataset "tmp/YOUR_DATASET_NAME"
+```
+
+`--train-export` and `--val-export` select the CVAT ZIP files. `--dataset` selects an empty
+output directory. The converter checks image counts, dimensions, mask bounds, and the exact
+11-label contract. It writes images, single-channel PNG masks, `data.yaml`, and a provenance
+manifest. Smaller regions override larger regions at overlaps. Uncovered pixels remain ignored
+at value 255. The converter does not establish annotation approval or split independence. Use
+the generated `data.yaml` with the matching semantic training environment.
+
+Hand-reviewed object masks are the separate input for the `yolo26m-seg.pt` instance detector.
+The fixed-source training Job and script in
+[TRIALS.md](TRIALS.md#yolo26-semantic-training-and-annotation-september-26-27) record a
+technical experiment and are not a general training command.
+
+## SAM3 JupyterHub profile
 
 The same shared JupyterHub also includes a `SAM3` profile for notebook-side SAM3 experiments.
 The profile uses the image built from
@@ -893,7 +677,9 @@ kubectl -n ihv-cenic wait pod/sam3-jh-env-check \
 kubectl -n ihv-cenic logs pod/sam3-jh-env-check
 ```
 
-To create the first admin user, run:
+## Create the first CVAT admin user
+
+Select the running backend Pod, then start Django's interactive account creation command:
 
 ```bash
 BACKEND_POD="$(
@@ -904,6 +690,21 @@ BACKEND_POD="$(
 kubectl -n ihv-cenic exec -it "${BACKEND_POD}" -c cvat-backend -- \
   python manage.py createsuperuser
 ```
+
+## Semantic launcher source ownership
+
+`semantic_launcher/jobs.py` owns the five stage manifests and runtime input settings. It
+constructs commands, resources, mounts, credentials, and indexed work without client
+operations. `semantic_launcher/controller.py` owns Kubernetes and S3 client operations, stage
+ordering, persisted controls, and terminal attempt state. The launcher routes and YOLO controls
+read runtime settings from the Job owner directly.
+
+`semantic_launcher/candidates.py` owns candidate markers, packed-array reads, dirt derivation,
+and complete pre-import verification. `semantic_launcher/postprocess.py` dispatches derivation
+and owns CVAT task imports, resume checks, and sampled pixel readback. It verifies all prepared
+inputs before publishing the verification summary and making CVAT writes. Both media and
+candidate stages hash files through `common/file_hashes.py`. The launcher Dockerfile and
+maintained build context include that shared owner.
 
 ## Operations image
 

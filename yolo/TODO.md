@@ -2,6 +2,10 @@
 
 ## Priority Tasks
 
+- [x] Separate active README methods from dated trial records. Document reusable seed-import
+      and export arguments in [README.md](README.md). Preserve specific inputs and outcomes in
+      [TRIALS.md](TRIALS.md).
+
 - [/] Add label text prompts to the interactive SAM3 workflow.
   - [x] Forward the selected label through CVAT's existing interactor API. Preserve separate
         masks, confidence filtering, polygon conversion, and the click-only mode.
