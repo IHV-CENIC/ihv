@@ -2,6 +2,12 @@
 
 ## 2026-10-29
 
+- Close the historical WebDAV journal-read diagnostic as unreproduced. One unchanged bounded
+  request returns the complete 66,774,595-byte journal as valid JSON in 2.13 seconds. Keep the
+  original failed receipts and direct compressed PVC read. The cause remains unknown. No
+  transport change or repair is claimed. See the
+  [read record](tmp/tasks/map/webdav-journal-2026-10-29/README.md).
+
 - Restore the 31 Big preparation Jobs through the qualified West scratch volume. Replace the
   stale Pacific default in the shared download, metadata and diagnostics contract. All 31
   replacement containers start. The next natural Dagster run succeeds with the new worker.

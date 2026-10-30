@@ -79,10 +79,11 @@
       the
       [native blocker](../tmp/tasks/map/frontend-dependency-audit-2026-10-29/auth-schema-blocker.json).
 
-- [ ] Repair truncated WebDAV reads of large mutable survey reports. Direct compressed reads
-      from the PVC return valid worker journals. Keep the processing path active and preserve
-      report contents. See the
-      [read evidence](../tmp/tasks/map/big-history-pipeline-2026-10-29/activation/).
+- [x] Close the historical WebDAV journal-read diagnostic as unreproduced. One unchanged
+      bounded read returns all 66,774,595 bytes as valid JSON in 2.13 seconds. Keep the failed
+      receipts and direct compressed PVC read. No transport repair is claimed. Reopen on a
+      concrete repeat. See the
+      [read record](../tmp/tasks/map/webdav-journal-2026-10-29/README.md).
 
 ## Same-day survey-area recovery
 
