@@ -498,14 +498,8 @@ SAM3_SHIM_REQUIRED=1 yolo/scripts/check_cvat.sh
 ```
 
 The rollout waits for the GPU Pod, S3 model sync, and readiness probe. The check probes CVAT
-and the SAM3 service from inside the cluster. If the rollout times out, inspect the Pod and its
-model sync before trying again:
-
-```bash
-kubectl -n ihv-cenic get pods -l app.kubernetes.io/name=cvat-sam3-shim
-kubectl -n ihv-cenic describe pods -l app.kubernetes.io/name=cvat-sam3-shim
-kubectl -n ihv-cenic logs deployment/cvat-sam3-shim -c sync-sam3-model --tail=100
-```
+and the SAM3 service from inside the cluster. If startup stalls, follow
+[Troubleshoot SAM3 startup](#troubleshoot-sam3-startup) before trying again.
 
 After the check passes, refresh the CVAT job page. SAM3 is an `interactor`, so it appears in
 the Magic wand menu rather than task-level **Actions → Automatic annotation**:
@@ -547,6 +541,46 @@ yolo/scripts/check_cvat.sh
 
 `deploy_cvat.sh` reapplies the parked zero-replica manifest. Start SAM3 again after any CVAT
 deployment when we need an annotation session.
+
+### Troubleshoot SAM3 startup
+
+Run these commands while the Pod is Pending. Save the output before restarting or deleting the
+Pod, because events expire:
+
+```shell
+kubectl -n ihv-cenic get pods -l app.kubernetes.io/name=cvat-sam3-shim -o wide
+kubectl -n ihv-cenic describe pods -l app.kubernetes.io/name=cvat-sam3-shim
+```
+
+Read the **Events** section at the bottom of the description. A `FailedScheduling` event can
+identify insufficient GPU, CPU, or memory capacity, incompatible node constraints, or
+untolerated taints. The `NODE` column shows whether the Pod has a node assignment.
+
+Copy the current Pod name from the first command. Replace `SAM3_POD_NAME` in the commands below
+with that name. List retained events in time order:
+
+```shell
+kubectl -n ihv-cenic get events --field-selector involvedObject.kind=Pod,involvedObject.name=SAM3_POD_NAME --sort-by=.metadata.creationTimestamp
+```
+
+Watch for new events while startup continues. Press Ctrl+C to stop watching:
+
+```shell
+kubectl -n ihv-cenic get events --field-selector involvedObject.kind=Pod,involvedObject.name=SAM3_POD_NAME --watch
+```
+
+After node assignment, inspect events for volume, image, or container startup failures. When
+the relevant container has started, inspect its logs:
+
+```shell
+kubectl -n ihv-cenic logs pod/SAM3_POD_NAME -c sync-sam3-model --tail=100 --timestamps
+kubectl -n ihv-cenic logs pod/SAM3_POD_NAME -c shim --tail=100 --timestamps
+```
+
+Logs are unavailable before the relevant container starts. A rollout timeout does not cancel
+the requested replica. A Pod can remain Pending beyond the 15-minute wait and start later.
+Expired events cannot explain an earlier delay. Capture events during a recurrence to identify
+the specific scheduling blocker.
 
 ## Scale dense SAM3 video runs from CVAT
 

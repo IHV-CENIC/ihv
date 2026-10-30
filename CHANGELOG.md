@@ -2,6 +2,10 @@
 
 ## 2026-10-30
 
+- Add generic SAM3 startup diagnostics to the YOLO README. Explain Pod inspection, scheduler
+  events, event watching, container logs and rollout timeouts. Capture events while Pending
+  before they expire.
+
 - Qualify bounded delivery for large standalone ODM metadata scripts. Reuse the existing script
   helper and preserve metadata content. Eleven admitted Big plans exceed Linux's
   single-argument bound. The regression, all 35 focused checks, both reviews and the full gate
