@@ -2,6 +2,13 @@
 
 ## 2026-10-29
 
+- Deploy the qualified frontend dependency image `1dab4547` through an image-only update.
+  Native Nginx checks and the anonymous browser pass. The public map retains 94 imagery layers,
+  44 boundaries and 41 sensors. Hold the auth image after its read-only native check finds a
+  legacy account constraint that requires migration. Preserve the active broker and database.
+  See the
+  [runtime receipt](tmp/tasks/map/frontend-dependency-audit-2026-10-29/frontend-runtime-verification.json).
+
 - Qualify bounded Map dependency updates in both client and authentication packages. Clear all
   critical and high advisories. The frontend retains three low advisories in its shadcn tooling
   chain. The authentication service has none. The 56 focused checks, synthetic SMTP controls,

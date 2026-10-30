@@ -62,10 +62,20 @@
         falls from 22 advisories to three low advisories. The authentication service audit
         falls from six advisories to zero. Focused checks, the build, synthetic SMTP controls
         and 6,112 aggregate cases pass, with eight existing skips.
-  - [ ] Publish and qualify both runtime images, then verify the guarded rollout and public
-        map.
+  - [x] Publish and qualify the frontend image. Verify its guarded rollout and anonymous
+        browser, with 94 imagery layers, 44 boundaries and 41 sensors. Keep the auth image
+        unchanged. See the
+        [runtime receipt](../tmp/tasks/map/frontend-dependency-audit-2026-10-29/frontend-runtime-verification.json).
+  - [ ] Qualify the published auth image after the legacy account schema migration below.
   - [ ] Resolve the three remaining low advisories in the shadcn/deepmerge tooling chain
         without forcing an incompatible package downgrade.
+
+- [ ] Migrate the legacy Better Auth account schema before activating 1.7.14. The native
+      read-only check rejects the required `account.issuer` column. Audit account-key
+      duplicates, preserve existing values and qualify the upstream constraint/index changes.
+      Verify existing and new account flows before rollout. Keep the current broker active. See
+      the
+      [native blocker](../tmp/tasks/map/frontend-dependency-audit-2026-10-29/auth-schema-blocker.json).
 
 - [ ] Repair truncated WebDAV reads of large mutable survey reports. Direct compressed reads
       from the PVC return valid worker journals. Keep the processing path active and preserve
