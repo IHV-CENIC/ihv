@@ -4,12 +4,11 @@
 
 ## Priority
 
-- [/] Restore resource-compliant Big preparation and metadata handoff. Fourteen downloads
-  finish and two fail with their Pods already gone. Stop the survey schedule and suspend twelve
-  pinned transfers. Keep three active. The same account now admits the native cache control,
-  which passes. Review cache movement and replacement Jobs before applying them. The large
-  metadata script fix passes 35 focused checks, both reviews and the full gate. Its image
-  publication is in progress. Preserve immutable inputs and prior products. See the
+- [/] Restore resource-compliant Big preparation and metadata handoff. Qualify the running 250m
+  CPU / 1 GiB canary before replacing eleven remaining paused downloads. Preserve the two
+  original failures. Promote cache-safe retry and measured stage budgets into the maintained
+  renderers. Bound processor admission and qualify metadata handoff before resuming the survey
+  schedule. Keep immutable inputs, old Job identities and prior products. See the
   [recovery record](../tmp/tasks/map/big-transfer-resume-2026-10-30/README.md).
 
 - [x] Qualify the full repository gate within its existing time limits. The unchanged

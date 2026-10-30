@@ -2,6 +2,18 @@
 
 ## 2026-10-30
 
+- Start one reviewed Big download canary with cache-safe replay and a 250m CPU / 1 GiB budget.
+  Remove the workspace reset caught before activation. Revised native controls preserve cached
+  inode and timestamp identities through partial and complete retries. Both reviews and the
+  native preflight pass. The live init preserves four interrupted fragments and starts the
+  transfer. Keep the old Job, UID history and survey pause. Wider recovery remains open. See
+  the [canary record](tmp/tasks/map/big-transfer-resume-2026-10-30/README.md).
+
+- Check the reported Git pull failure with one unchanged bounded command. It succeeds without
+  changing commits or files. Concurrent VS Code fetch and pull operations suggest a temporary
+  fetch-state race. No persistent branch configuration defect is found or repair claimed. See
+  the [diagnostic record](tmp/tasks/dev/git-fetch-race-2026-10-30/README.md).
+
 - Add generic SAM3 startup diagnostics to the YOLO README. Explain Pod inspection, scheduler
   events, event watching, container logs and rollout timeouts. Capture events while Pending
   before they expire.
