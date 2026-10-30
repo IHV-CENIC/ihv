@@ -2,6 +2,13 @@
 
 ## 2026-10-29
 
+- Qualify bounded Map dependency updates in both client and authentication packages. Clear all
+  critical and high advisories. The frontend retains three low advisories in its shadcn tooling
+  chain. The authentication service has none. The 56 focused checks, synthetic SMTP controls,
+  production build and 6,112 aggregate cases pass, with eight existing skips. Runtime image
+  publication and rollout remain pending. See the
+  [repair record](tmp/tasks/map/frontend-dependency-audit-2026-10-29/README.md).
+
 - Activate versioned Big survey processing in the existing ten-minute Dagster schedule. Deploy
   both qualified images and admit 31 historical products. The first natural run submits all 31
   input-preparation Jobs without admission errors. Preserve all 221 original catalog records,

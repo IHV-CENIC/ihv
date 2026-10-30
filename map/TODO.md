@@ -49,11 +49,17 @@
       focused checks, the production build and native browser controls pass. See the
       [repair record](../tmp/tasks/map/empty-catalog-boundary-fit-2026-10-28/).
 
-- [ ] Resolve existing frontend dependency advisories with bounded package updates. The current
-      audit reports 22 advisories, including two critical and twelve high. All affected package
-      locations predate the chart dependency. Keep the chart slice separate. Verify each repair
-      through the affected runtime. See the
-      [audit classification](../tmp/tasks/map/sensor-history-panel-2026-10-28/evidence/advisory-classification.json).
+- [/] Resolve existing frontend dependency advisories with bounded package updates. Keep
+  independent runtime qualification and rollout checks. See the
+  [repair record](../tmp/tasks/map/frontend-dependency-audit-2026-10-29/README.md).
+  - [x] Qualify package updates that clear all critical and high advisories. The frontend audit
+        falls from 22 advisories to three low advisories. The authentication service audit
+        falls from six advisories to zero. Focused checks, the build, synthetic SMTP controls
+        and 6,112 aggregate cases pass, with eight existing skips.
+  - [ ] Publish and qualify both runtime images, then verify the guarded rollout and public
+        map.
+  - [ ] Resolve the three remaining low advisories in the shadcn/deepmerge tooling chain
+        without forcing an incompatible package downgrade.
 
 - [ ] Repair truncated WebDAV reads of large mutable survey reports. Direct compressed reads
       from the PVC return valid worker journals. Keep the processing path active and preserve
