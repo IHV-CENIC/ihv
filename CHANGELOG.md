@@ -2,6 +2,19 @@
 
 ## 2026-10-30
 
+- Activate Better Auth 1.7.14 after the bounded legacy account migration. The guarded rollout
+  preserves every account and user value, the public key and existing rate limits. Schema,
+  public session, JWKS and readiness checks pass. All 12 native controls, both source reviews,
+  both activation reviews and the full repository gate pass. See the
+  [activation record](tmp/tasks/map/auth-1-7-14-migration-2026-10-29/README.md).
+
+- Diagnose the reported CVAT SAM3 Pending Pod as a recovered scheduling delay. The same Pod
+  waits 66 minutes 50 seconds for node assignment, then becomes ready in 6 minutes 17 seconds.
+  The unchanged active-SAM3 health check passes with zero SAM3 restarts. Earlier scheduler
+  messages are unavailable, so the exact capacity or placement blocker remains unknown. No
+  deployment or scale change runs. See the
+  [investigation](tmp/tasks/yolo/sam3-pending-2026-10-30/README.md).
+
 - Pass the full repository gate with all original test scopes, assertions and deadlines. Lint,
   build and 6,114 Python cases pass, with eight existing skips. Preserve the earlier failed
   receipts. The historical standalone import timeout remains unreproduced and its cause remains

@@ -82,19 +82,16 @@
         browser, with 94 imagery layers, 44 boundaries and 41 sensors. Keep the auth image
         unchanged. See the
         [runtime receipt](../tmp/tasks/map/frontend-dependency-audit-2026-10-29/frontend-runtime-verification.json).
-  - [ ] Qualify the published auth image after the legacy account schema migration below.
+  - [x] Activate the qualified auth image after its bounded schema migration. Verify unchanged
+        account, user and public key digests, the new identity index and broker readiness.
   - [ ] Resolve the three remaining low advisories in the shadcn/deepmerge tooling chain
         without forcing an incompatible package downgrade.
 
-- [/] Migrate the legacy Better Auth account schema before activating 1.7.14. The reviewed
-  source and immutable image pass native qualification. Pass the repository test gate before
-  the guarded migration and rollout. Keep the current broker active. See the
-  [migration record](../tmp/tasks/map/auth-1-7-14-migration-2026-10-29/README.md).
-  - [x] Prepare the bounded atomic migration without rewriting accounts. Qualify fresh and
-        legacy schemas, duplicate rejection, existing and new sign-in, mail verification,
-        sessions and signed JWTs. All 12 native controls and both reviews pass.
-  - [ ] Apply the qualified image after the repository gate passes. Verify account and user
-        digests, the public session and JWKS, schema readback and broker readiness.
+- [x] Migrate the legacy Better Auth account schema and activate 1.7.14. All 12 native
+      controls, both source reviews, both activation reviews and the full gate pass. The
+      guarded image-only rollout preserves two account rows, two user rows and the public key.
+      Read-only schema and public health checks pass. See the
+      [activation record](../tmp/tasks/map/auth-1-7-14-migration-2026-10-29/README.md).
 
 - [x] Close the historical WebDAV journal-read diagnostic as unreproduced. One unchanged
       bounded read returns all 66,774,595 bytes as valid JSON in 2.13 seconds. Keep the failed
