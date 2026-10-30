@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 import math
+import re
 from typing import Any
 
 from common.json_helpers import write_json_object_atomically
@@ -133,6 +134,24 @@ def review_cog_coverage(product: Mapping[str, Any]) -> dict[str, Any]:
 
     uri = str(product.get("public_asset_uri") or "")
     candidates = _boundary_candidates(product)
+    survey = (product.get("processing_metadata") or {}).get("survey_area")
+    if survey:
+        if (
+            not isinstance(survey, Mapping)
+            or not re.fullmatch(r"[0-9a-f]{64}", str(survey.get("version") or ""))
+            or not re.fullmatch(
+                r"Big [1-4]/Still boundary", str(product.get("route_boundary_id") or "")
+            )
+        ):
+            return {"status": "failed", "reason": "cog_survey_identity_invalid"}
+        fields = survey.get("eligible_fields")
+        if (
+            not isinstance(fields, list)
+            or not fields
+            or not all(isinstance(name, str) and name.strip() for name in fields)
+        ):
+            return {"status": "failed", "reason": "cog_survey_fields_missing"}
+        candidates.extend(("vineyard_block", canonical_block_id(name)) for name in fields)
     result: dict[str, Any] = {
         "public_asset_uri": uri,
         "policy": {
@@ -164,9 +183,9 @@ def review_cog_coverage(product: Mapping[str, Any]) -> dict[str, Any]:
         import rasterio  # type: ignore[import-untyped]
         from rasterio.enums import ColorInterp, MaskFlags, Resampling  # type: ignore[import-untyped]
         from rasterio.features import rasterize  # type: ignore[import-untyped]
-        from rasterio.warp import transform_geom  # type: ignore[import-untyped]
+        from rasterio.warp import transform_geom, transform as transform_coordinates  # type: ignore[import-untyped]
 
-        measurements: list[dict[str, str | int | float]] = []
+        measurements: list[dict[str, Any]] = []
         with rasterio.Env(
             GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
             CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
@@ -226,6 +245,17 @@ def review_cog_coverage(product: Mapping[str, Any]) -> dict[str, Any]:
                         dtype="uint8",
                     ).astype(bool)
                     if boundary_cells < _MIN_BOUNDARY_CELLS:
+                        if survey:
+                            measurements.append(
+                                {
+                                    "boundary_id": boundary_id,
+                                    "boundary_equivalent_cells": boundary_cells,
+                                    "valid_cells": 0,
+                                    "valid_fraction": 0.0,
+                                    "reason": "cog_boundary_sample_too_small",
+                                }
+                            )
+                            continue
                         return {
                             **result,
                             "status": "failed",
@@ -242,6 +272,17 @@ def review_cog_coverage(product: Mapping[str, Any]) -> dict[str, Any]:
                             "valid_fraction": min(1.0, valid / boundary_cells),
                         }
                     )
+                    if valid and valid / boundary_cells >= _MIN_VALID_FRACTION:
+                        rows, columns = np.nonzero(inside & valid_pixels)
+                        middle = len(rows) // 2
+                        x, y = transform @ (
+                            int(columns[middle]) + 0.5,
+                            int(rows[middle]) + 0.5,
+                        )
+                        longitudes, latitudes = transform_coordinates(
+                            cog.crs, "EPSG:4326", [x], [y]
+                        )
+                        measurements[-1]["sample_point"] = [longitudes[0], latitudes[0]]
     except (ImportError, OSError, ValueError, TypeError) as exc:
         return {
             **result,
@@ -251,6 +292,31 @@ def review_cog_coverage(product: Mapping[str, Any]) -> dict[str, Any]:
         }
     result["mask_source"] = mask_source
     result["measurements"] = measurements
+    if survey:
+        names = {str(record["boundary_id"]): record["boundary_name"] for record in records}
+        field_ids = set(
+            _boundary_ids([(t, n) for t, n in candidates if t == "vineyard_block"], records)
+        )
+        complete = [
+            m
+            for m in measurements
+            if m["boundary_id"] in field_ids and m["valid_fraction"] >= _MIN_VALID_FRACTION
+        ]
+        result["complete_fields"] = [names[m["boundary_id"]] for m in complete]
+        result["survey_coverage"] = (
+            "complete"
+            if all(
+                m["valid_fraction"] >= _MIN_VALID_FRACTION
+                for m in measurements
+                if m["boundary_id"] not in field_ids
+            )
+            else "partial"
+        )
+        result["policy"]["survey_requirement"] = "at_least_one_declared_field_complete"
+        if not complete:
+            return {**result, "status": "failed", "reason": "cog_boundary_coverage_incomplete"}
+        result["map_sample_point"] = complete[0]["sample_point"]
+        return {**result, "status": "passed"}
     if any(float(item["valid_fraction"]) < _MIN_VALID_FRACTION for item in measurements):
         return {**result, "status": "failed", "reason": "cog_boundary_coverage_incomplete"}
     return {**result, "status": "passed"}

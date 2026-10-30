@@ -320,3 +320,69 @@ def test_failed_coverage_prevents_catalog_registration(
     transition = Transition()
     assert registration.register_publication(transition)["state"] == "failed"
     assert transition.execution["reason"] == "cog_boundary_coverage_incomplete"
+
+
+def test_survey_requires_a_complete_field_and_labels_partial_route(tmp_path, monkeypatch):
+    """A half-route mosaic is useful only when a declared physical field is complete."""
+    cog = tmp_path / "partial.tif"
+    _cog(cog, gap_rows=50)
+    route = dict(
+        _record(),
+        boundary_id="route:big2",
+        boundary_type="ugcs_route_boundary",
+        boundary_name="Big 2/Still boundary",
+    )
+    field = dict(
+        _record(),
+        boundary_id="field:l",
+        boundary_name="L",
+        geometry={
+            "type": "Polygon",
+            "coordinates": [[[0, 0], [1, 0], [1, 0.4], [0, 0.4], [0, 0]]],
+        },
+    )
+    monkeypatch.setattr(coverage, "_GRID_SIZE", 256)
+    monkeypatch.setattr(coverage, "load_postgis_boundary_records", lambda: [route, field])
+    product = dict(
+        public_asset_uri=str(cog),
+        route_boundary_id="Big 2/Still boundary",
+        processing_metadata={"survey_area": {"version": "a" * 64, "eligible_fields": ["L"]}},
+    )
+    review = coverage.review_cog_coverage(product)
+    assert review["status"] == "passed"
+    assert review["survey_coverage"] == "partial"
+    assert review["complete_fields"] == ["L"]
+    assert 0 <= review["map_sample_point"][1] <= 0.4
+    _cog(cog, gap_rows=90)
+    assert coverage.review_cog_coverage(product)["status"] == "failed"
+
+
+def test_survey_does_not_accept_a_complete_route_without_a_complete_field(
+    tmp_path, monkeypatch
+):
+    """A field outside the raster cannot be made complete by route pixels."""
+    cog = tmp_path / "route.tif"
+    _cog(cog, gap_rows=0)
+    route = dict(
+        _record(),
+        boundary_id="route:big2",
+        boundary_type="ugcs_route_boundary",
+        boundary_name="Big 2/Still boundary",
+    )
+    field = dict(
+        _record(),
+        boundary_id="field:l",
+        boundary_name="L",
+        geometry={
+            "type": "Polygon",
+            "coordinates": [[[0, 0], [2, 0], [2, 1], [0, 1], [0, 0]]],
+        },
+    )
+    monkeypatch.setattr(coverage, "_GRID_SIZE", 256)
+    monkeypatch.setattr(coverage, "load_postgis_boundary_records", lambda: [route, field])
+    product = dict(
+        public_asset_uri=str(cog),
+        route_boundary_id="Big 2/Still boundary",
+        processing_metadata={"survey_area": {"version": "a" * 64, "eligible_fields": ["L"]}},
+    )
+    assert coverage.review_cog_coverage(product)["status"] == "failed"

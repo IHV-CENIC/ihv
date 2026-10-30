@@ -141,7 +141,30 @@ Each source, selection, boundary or processing change creates a separate product
 prefix. A repeated discovery of identical inputs retains the same version. Physical source
 identities remain in the product lineage. Persist the plan and write `header_review_json` as
 exact UTF-8 bytes at its digest-named URI. Keep its byte encoding and omit an added newline.
-Automatic discovery and Dagster activation remain in progress.
+The serialized direct-ODM tick also calls `survey_area_pipeline.advance_survey_areas`.
+Activation requires `<report_root>/survey-area-policy.json`. Use `schema_version: 1`,
+`enabled: true`, `approved_by`, `bucket: ihv-cenic` and `processing_revision: v1`. An optional
+`seed_prefixes` list starts historical discovery at known physical captures. Delimiter-based
+scans also discover later captures under the sorted and unsorted M3M roots.
+
+Source inventories must remain unchanged for two hours. Native checks resume in bounded batches
+across ticks. A pending capture holds its date until qualification finishes. Incomplete,
+conflicting or incompatible captures remain held. Clear contiguous contributions can proceed on
+other dates. The worker counts geometric overlap once and selects whole image families.
+Repeated area visits remain held for attempt review. The clear-case policy also holds pairs
+when at least 80% of the smaller route contribution overlaps. This screen identifies ambiguity.
+It does not classify an abort or restart. Each multipart source retains its own conditional
+part metadata. The clear-case path supports one or two upload parts. Larger layouts remain held
+for review. Native preflight reconstructs each full-file digest before processing.
+
+The separate `survey-areas/state.json` journal preserves admissions and execution progress.
+Digest-bound admission files remain immutable. Existing physical source records are reused.
+Missing physical sources receive separate records before processing. Each new product uses the
+ordinary download, ODM, retry, geometry and publication owners. A new survey must pass the
+existing 99% valid-pixel screen for at least one declared physical field. A partial route keeps
+its partial label. Completion also requires the exact public STAC item and a visible map tile.
+Previous products and their objects remain available. Map controls show each new survey
+revision. Activation and historical backfill results are tracked in the Map TODO.
 
 ## Publish verified recovery COGs
 

@@ -8,6 +8,7 @@ durable execution state only after exactly one orthomosaic is registered.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from copy import deepcopy
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -29,6 +30,7 @@ from ingestion.sorted_odm_registration import (
     register_published_sorted_odm_products as _register_products,
 )
 from common.json_helpers import write_json_object_atomically as _write_json_object_atomically
+from common.json_helpers import load_json_object
 
 
 class _PublicationRegistrationTransition(Protocol):
@@ -112,6 +114,18 @@ def register_publication(
     ):
         return transition.result()
     plan = transition.plan
+    if (transition.product.get("processing_metadata") or {}).get("survey_area"):
+        coverage = load_json_object(
+            Path(transition.execution["report_paths"]["cog_coverage_review"])
+        )
+        plan = deepcopy(dict(plan))
+        survey = plan["orthomosaic_products"][0]["processing_metadata"]["survey_area"]
+        survey.update(
+            coverage=coverage["survey_coverage"],
+            complete_fields=coverage["complete_fields"],
+            coverage_evidence=transition.execution["report_paths"]["cog_coverage_review"],
+        )
+        _write_json_object_atomically(Path(transition.execution["report_paths"]["plan"]), plan)
     if (
         transition.execution.get("odm_metadata_orientation_version")
         == ORIENTATION_PREFLIGHT_VERSION

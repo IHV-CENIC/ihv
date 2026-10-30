@@ -215,6 +215,11 @@ def build_orthomosaic_product(
             "absolute_accuracy_status": "unverified",
             "source_orthophoto_uri": orthophoto_uri,
             "tool": "opendronemap",
+            **(
+                {"survey_area": copy.deepcopy(extracted["survey_area"])}
+                if extracted.get("survey_area")
+                else {}
+            ),
         },
         "public_asset_uri": (
             f"{public_s3_base_url.rstrip('/')}/{bucket}/{_url_quote(published_key, safe='/')}"

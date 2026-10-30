@@ -181,6 +181,9 @@ def build_survey_area_plan(
         "eligible_fields": sorted(set(fields)),
         "route_estimate": deepcopy(selected.get("route_estimate")),
     }
+    record["extracted_metadata"]["survey_area"] = deepcopy(
+        product["processing_metadata"]["survey_area"]
+    )
     return {
         "metadata": metadata,
         "entry": approval["candidates"][0],

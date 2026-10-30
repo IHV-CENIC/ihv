@@ -30,6 +30,25 @@ class SelectedSourceInventory:
     images: tuple[dict[str, Any], ...]
 
 
+def _valid_etag_layout(obj: Mapping[str, Any]) -> bool:
+    """Require a simple content digest or a reconstructible multipart digest."""
+    etag = str(obj.get("etag") or "")
+    if re.fullmatch(r'"[0-9a-f]{32}"', etag):
+        return "etag_part_size" not in obj
+    match = re.fullmatch(r'"[0-9a-f]{32}-([1-9][0-9]{0,4})"', etag)
+    size, total = obj.get("etag_part_size"), obj.get("size")
+    return bool(
+        match
+        and type(size) is int
+        and type(total) is int
+        and 0 < size <= 5 * 1024**3
+        and total > 0
+        and int(match[1]) <= 2
+        and (total + size - 1) // size == int(match[1])
+        and (int(match[1]) == 1 or size >= 5 * 1024**2)
+    )
+
+
 def selected_source_inventory(entry: Mapping[str, Any]) -> SelectedSourceInventory | None:
     """Validate complete families, source bindings and counts for a reviewed selection.
 
@@ -135,7 +154,7 @@ def selected_source_inventory(entry: Mapping[str, Any]) -> SelectedSourceInvento
             or not re.fullmatch(r"[0-9a-f]{32}", uid)
             or type(obj.get("size")) is not int
             or obj["size"] <= 0
-            or not re.fullmatch(r'"[0-9a-f]{32}"', str(obj.get("etag") or ""))
+            or not _valid_etag_layout(obj)
             or not re.fullmatch(r"[0-9a-f]{64}", str(obj.get("header_sha256") or ""))
             or uid in uuid_sources
             and uuid_sources[uid] != obj["source_id"]
@@ -209,6 +228,7 @@ def selection_preflight_script(entry: Mapping[str, Any], workdir: str) -> str:
         {
             "name": PurePosixPath(row["key"]).name,
             **{field: row[field] for field in ("size", "etag", "capture_uuid", "band")},
+            **({"etag_part_size": row["etag_part_size"]} if "etag_part_size" in row else {}),
         }
         for row in selected.images
     ]
@@ -233,10 +253,15 @@ def selection_preflight_script(entry: Mapping[str, Any], workdir: str) -> str:
         "        or photo.get('band_name') != item['band']):\n"
         "        raise SystemExit('Selected native family identity differs')\n"
         "    digest = hashlib.md5()\n"
+        "    multipart = item.get('etag_part_size')\n"
+        "    parts = []\n"
         "    with path.open('rb') as stream:\n"
-        "        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b''):\n"
-        "            digest.update(chunk)\n"
-        "    if digest.hexdigest() != item['etag'].strip(chr(34)):\n"
+        "        for chunk in iter(lambda: stream.read(multipart or 8 * 1024 * 1024), b''):\n"
+        "            if multipart: parts.append(hashlib.md5(chunk).digest())\n"
+        "            else: digest.update(chunk)\n"
+        "    actual = (hashlib.md5(b''.join(parts)).hexdigest() + '-' + str(len(parts))\n"
+        "              if multipart else digest.hexdigest())\n"
+        "    if actual != item['etag'].strip(chr(34)):\n"
         "        raise SystemExit('Selected source content differs from its reviewed ETag')\n"
         f"review = {{'selection_sha256': {selected.digest!r},\n"
         "          'images_verified': len(expected), 'source_objects': expected}\n"

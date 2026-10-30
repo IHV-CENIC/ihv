@@ -377,6 +377,14 @@ const published = {properties: {"ihv:source_metadata": {coverage_evidence: {
 }}}};
 assert.equal(module.datasetBoundaryLabel(published), "UgCS - Big 3 + UgCS - Big 4");
 assert.equal(module.datasetBlock(published), "Big 3 + Big 4");
+const oldLabel = module.formatDatasetName(published);
+const revised = structuredClone(published);
+revised.properties["ihv:processing_metadata"] = {survey_area: {
+  processing_revision: "v1", version: "a".repeat(64), coverage: "partial",
+}};
+assert.equal(module.formatDatasetName(revised), oldLabel + " - Survey v1 aaaaaaaa (partial)");
+assert.equal(module.formatDatasetName(published), oldLabel);
+
 assert.equal(module.datasetBoundaryLabel({properties: {"ihv:source_metadata": {
   coverage_evidence: {associations: [association("C High PG boundary")]},
 }}}), "UgCS - Ca-Cc");

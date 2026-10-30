@@ -207,11 +207,30 @@ export function datasetBoundaryLabel(feature: MapFeature): string {
 
 /** Build the stable `source - format - block` label used by dataset controls. */
 export function formatDatasetName(feature: MapFeature): string {
-  return [
+  const label = [
     datasetGenerationSource(feature),
     datasetFormat(feature),
     datasetBlock(feature),
   ].join(" - ");
+  const processing = feature.properties?.["ihv:processing_metadata"];
+  if (!processing || typeof processing !== "object" || !("survey_area" in processing)) {
+    return label;
+  }
+  const survey = processing.survey_area;
+  if (
+    !survey ||
+    typeof survey !== "object" ||
+    !("version" in survey) ||
+    !("processing_revision" in survey) ||
+    typeof survey.version !== "string" ||
+    !/^[a-f0-9]{64}$/.test(survey.version) ||
+    typeof survey.processing_revision !== "string" ||
+    !/^v[1-9]\d*$/.test(survey.processing_revision)
+  ) {
+    return label;
+  }
+  const partial = "coverage" in survey && survey.coverage === "partial" ? " (partial)" : "";
+  return `${label} - Survey ${survey.processing_revision} ${survey.version.slice(0, 8)}${partial}`;
 }
 
 /** Return whether a catalog item is an RGB orthomosaic whose bands support VARI rendering. */

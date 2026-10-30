@@ -209,3 +209,17 @@ def test_native_review_survives_exact_disk_persistence(tmp_path: Path) -> None:
         native_header_evidence_loader=lambda _: path.read_bytes(),
     )
     assert not changed["candidates"]
+
+
+def test_ordinary_replanning_retains_survey_version():
+    """Scheduled ticks rebuild the same versioned publication contract."""
+    from ingestion.sorted_odm_planning import build_sorted_odm_pipeline_report
+
+    planned = build_survey_area_plan(**_inputs())
+    rebuilt = build_sorted_odm_pipeline_report(
+        planned["metadata"], selected_set_id=planned["entry"]["relative_set_path"]
+    )
+    assert (
+        rebuilt["orthomosaic_products"][0]["processing_metadata"]["survey_area"]
+        == planned["plan"]["orthomosaic_products"][0]["processing_metadata"]["survey_area"]
+    )

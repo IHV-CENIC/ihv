@@ -2,6 +2,14 @@
 
 ## 2026-10-29
 
+- Add resumable native source qualification and same-day Big discovery to the serialized
+  Dagster worker under an explicit activation policy. Preserve separate physical lineage,
+  immutable product versions, prior COGs and the historical approval file. Require measured
+  field coverage and a visible map tile before completion. Label new survey revisions and
+  partial routes in the map. Verify full multipart source digests, hold possible repeat
+  flights, and resume admissions across an interrupted journal write. Production activation and
+  historical regeneration remain pending.
+
 - Replace the root architecture script inventory with a system overview, component boundaries,
   data flows, integrated software, development dependencies, and related GitLab repositories.
   Keep Map-specific architecture in its existing guide. Add the overview to README navigation.

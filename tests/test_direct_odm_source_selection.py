@@ -360,3 +360,45 @@ def test_shared_processor_stops_before_odm_when_selection_guard_fails(
     result = subprocess.run(["bash", "-c", script], capture_output=True, timeout=10)
     assert result.returncode != 0
     assert not destination.exists()
+
+
+@pytest.mark.parametrize("change", [None, "bytes", "part_size", "missing_size"])
+def test_native_preflight_verifies_complete_multipart_etags(tmp_path, change):
+    """Multipart uploads require the reviewed part layout and a complete content match."""
+    entry = selected_entry()
+    raw = b"a" * (8 * 1024**2) + b"tail"
+    parts = [
+        hashlib.md5(raw[: 8 * 1024**2]).digest(),
+        hashlib.md5(raw[8 * 1024**2 :]).digest(),
+    ]
+    etag = '"' + hashlib.md5(b"".join(parts)).hexdigest() + '-2"'
+    target = entry["source_family_selection"]["source_objects"][1]
+    target.update(size=len(raw), etag=etag, etag_part_size=8 * 1024**2)
+    if change == "missing_size":
+        target.pop("etag_part_size")
+        with pytest.raises(ValueError):
+            selected_source_inventory(entry)
+        return
+    if change == "part_size":
+        target["etag_part_size"] = 5 * 1024**2
+    inventory = selected_source_inventory(entry)
+    images = tmp_path / "images"
+    images.mkdir()
+    photos = []
+    for obj in inventory.images:
+        name = Path(obj["key"]).name
+        data = raw if obj["key"] == target["key"] else b"abc"
+        if change == "bytes" and obj["key"] == target["key"]:
+            data = b"b" + data[1:]
+        (images / name).write_bytes(data)
+        photos.append(
+            dict(filename=name, capture_uuid=obj["capture_uuid"], band_name=obj["band"])
+        )
+    (tmp_path / "images.json").write_text(json.dumps(photos))
+    result = subprocess.run(
+        ["bash", "-c", selection_preflight_script(entry, str(tmp_path))],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert (result.returncode == 0) == (change is None), result.stderr
