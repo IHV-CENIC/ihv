@@ -52,6 +52,21 @@ def test_metadata_job_uses_pinned_dataset_stage_before_large_resources() -> None
     )
 
 
+def test_large_metadata_job_keeps_every_argument_below_linux_limit(monkeypatch) -> None:
+    """Deliver large survey selections without exceeding Linux's single-argument bound."""
+    selection_script = "# " + "selected family " * 12000 + "\n"
+    monkeypatch.setattr(
+        "ingestion.direct_odm_metadata_job.selection_preflight_script",
+        lambda _entry, _workdir: selection_script,
+    )
+    job = build_odm_metadata_job(_entry(), batch_id="large-survey")
+    container = job["spec"]["template"]["spec"]["containers"][0]
+    assert (
+        max(len(arg.encode()) + 1 for arg in container["command"] + container["args"])
+        <= 131072
+    )
+
+
 def test_local_processor_waits_for_metadata_and_verifies_download(monkeypatch) -> None:
     """Require metadata completion and source verification before local processing."""
     monkeypatch.setattr(

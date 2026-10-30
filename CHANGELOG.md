@@ -2,6 +2,13 @@
 
 ## 2026-10-30
 
+- Qualify bounded delivery for large standalone ODM metadata scripts. Reuse the existing script
+  helper and preserve metadata content. Eleven admitted Big plans exceed Linux's
+  single-argument bound. The regression, all 35 focused checks, both reviews and the full gate
+  pass. The published image executes a 256,003-byte script in its native control. Worker
+  rollout and resource recovery remain pending. See the
+  [qualification record](tmp/tasks/map/big-transfer-resume-2026-10-30/metadata-qualification.json).
+
 - Activate Better Auth 1.7.14 after the bounded legacy account migration. The guarded rollout
   preserves every account and user value, the public key and existing rate limits. Schema,
   public session, JWKS and readiness checks pass. All 12 native controls, both source reviews,

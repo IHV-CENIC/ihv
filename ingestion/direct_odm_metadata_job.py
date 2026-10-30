@@ -29,7 +29,10 @@ from ingestion.kubernetes_job_manifest import (
     kubernetes_job_resources,
     volume_mounts,
 )
-from ingestion.direct_odm_source_selection import selection_preflight_script
+from ingestion.direct_odm_source_selection import (
+    native_selection_command,
+    selection_preflight_script,
+)
 
 ORIENTATION_PREFLIGHT_VERSION = "full-image-family-orientation-rtk-v3"
 
@@ -74,6 +77,7 @@ def build_odm_metadata_job(
     labels = kubernetes_stage_labels(
         "map-direct-odm-batch", batch_id, dataset_id, "odm-metadata"
     )
+    command, args = native_selection_command(script)
     return build_kubernetes_job_manifest(
         name=job_name or odm_metadata_job_name(dataset_id),
         namespace=DIRECT_ODM_JOB_NAMESPACE,
@@ -83,8 +87,8 @@ def build_odm_metadata_job(
             {
                 "name": "metadata",
                 "image": DIRECT_ODM_PROCESS_IMAGE,
-                "command": ["/bin/bash", "-c"],
-                "args": [script],
+                "command": command,
+                "args": args,
                 "resources": kubernetes_job_resources(
                     cpu="2",
                     memory="16Gi",
