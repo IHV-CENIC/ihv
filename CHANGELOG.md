@@ -2,6 +2,17 @@
 
 ## 2026-10-30
 
+- Pass the full repository gate with all original test scopes, assertions and deadlines. Lint,
+  build and 6,114 Python cases pass, with eight existing skips. Preserve the earlier failed
+  receipts. The historical standalone import timeout remains unreproduced and its cause remains
+  unknown. See the [gate record](tmp/tasks/dev/repository-test-gate-2026-10-30/README.md).
+
+- Restore Big preparation admission through a reviewed pause of twelve excess transfers. Keep
+  three active and preserve downloaded files. The same Dagster account then admits the native
+  cache control. All four filesystem controls and the pinned rclone replay pass. Cache movement
+  and replacement Jobs remain pending. See the
+  [pause record](tmp/tasks/map/big-transfer-resume-2026-10-30/README.md).
+
 - Prepare the guarded legacy Better Auth migration and publish its immutable image. Preserve
   account values while replacing the obsolete issuer constraints. All 12 native controls pass
   for fresh and legacy schemas, verified signup, existing sign-in, sessions and signed JWTs.

@@ -1,14 +1,22 @@
-<!-- working-on: Qualify the full repository test gate within its existing time limits. -->
+<!-- working-on: Restore resource-compliant Big preparation and metadata handoff. -->
 
 # Map Application TODO
 
 ## Priority
 
-- [/] Qualify the full repository test gate within its existing time limits. Keep the 20-second
-  standalone import bound, full collection and 30-minute test-run deadline. The latest run
-  reaches 54% before its deadline. Check host contention before another full run. Preserve
-  unrelated work and keep auth activation gated. See the
-  [gate record](../tmp/tasks/dev/repository-test-gate-2026-10-30/).
+- [/] Restore resource-compliant Big preparation and metadata handoff. Fourteen downloads
+  finish and two fail with their Pods already gone. Stop the survey schedule and suspend twelve
+  pinned transfers. Keep three active. The same account now admits the native cache control,
+  which passes. Review cache movement and replacement Jobs before applying them. The large
+  metadata script fix passes 35 focused checks, both reviews and the full gate. Its image
+  publication is in progress. Preserve immutable inputs and prior products. See the
+  [recovery record](../tmp/tasks/map/big-transfer-resume-2026-10-30/README.md).
+
+- [x] Qualify the full repository gate within its existing time limits. The unchanged
+      `make lint build test` command passes 6,114 Python cases with eight existing skips.
+      Preserve the 20-second import bound, full collection and 30-minute run deadline. The
+      historical import timeout remains unreproduced. Its cause remains unknown. See the
+      [gate record](../tmp/tasks/dev/repository-test-gate-2026-10-30/README.md).
 
 - [x] Restore direct-ODM preparation through the qualified West scratch volume. All 31
       replacement containers start. The next natural Dagster run succeeds with the qualified
