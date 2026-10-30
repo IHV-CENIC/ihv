@@ -313,8 +313,9 @@ processor failure retains its exit code for the checkpoint upload stage.
 
 New node-local processor Jobs also stream the same log to
 `/odm-diagnostics/local-process-logs/<job-name>/local-process.log` on the
-`map-direct-odm-scratch` claim. This small shared log survives a lost local workspace. It does
-not preserve the raster or make an interrupted upload complete.
+`map-direct-odm-scratch-west-v1` claim. This small shared log survives a lost local workspace.
+It does not preserve the raster or make an interrupted upload complete. Historical Jobs retain
+their logs on the original `map-direct-odm-scratch` claim.
 
 The small Kubernetes Job `map-local-odm-log-smoke-20260927` verified the mount and log path.
 Its writer had both the local workspace and shared claim. Its reader mounted only the shared

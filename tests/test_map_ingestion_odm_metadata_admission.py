@@ -42,7 +42,7 @@ def test_metadata_job_uses_pinned_dataset_stage_before_large_resources() -> None
     assert "family" in job["metadata"]["name"]
     assert "rm -rf -- /workspace/odm-rgb-example/images" in container["args"][0]
     assert pod["volumes"][0]["persistentVolumeClaim"]["claimName"] == (
-        "map-direct-odm-scratch"
+        "map-direct-odm-scratch-west-v1"
     )
     assert (
         "--end-with dataset"

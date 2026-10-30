@@ -12,7 +12,7 @@ from typing import Any
 from ingestion.kubernetes_job_identity import bounded_kubernetes_job_name
 
 DIRECT_ODM_JOB_NAMESPACE = "ihv-cenic"
-DIRECT_ODM_SCRATCH_CLAIM = "map-direct-odm-scratch"
+DIRECT_ODM_SCRATCH_CLAIM = "map-direct-odm-scratch-west-v1"
 
 
 def direct_odm_job_name(dataset_id: str) -> str:

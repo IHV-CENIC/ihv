@@ -1,0 +1,16 @@
+# Shared West workspace for direct-ODM preparation, metadata and durable diagnostics.
+# Retain the original Pacific claim and its historical workspaces separately.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: map-direct-odm-scratch-west-v1
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: map-direct-odm-batch
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: rook-cephfs
+  resources:
+    requests:
+      storage: 4Ti
