@@ -2,6 +2,11 @@
 
 ## 2026-10-31
 
+- Remove the unused frontend shadcn CLI and 211 tooling packages. Keep the licensed stylesheet
+  and compiled CSS bytes. The dependency audit has zero findings. The required repository gate,
+  native image checks and guarded public rollout pass. See the
+  [qualification record](tmp/tasks/map/frontend-stylesheet-dependency-2026-10-30/verification.json).
+
 - Exclude Finder metadata from canonical runtime image archives. Keep AppleDouble filtering,
   real build sources and meaningful input digests. All 63 affected checks, the existing archive
   check and the required repository gate pass. Both source reviews pass. See the

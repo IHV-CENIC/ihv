@@ -100,9 +100,9 @@
       focused checks, the production build and native browser controls pass. See the
       [repair record](../tmp/tasks/map/empty-catalog-boundary-fit-2026-10-28/).
 
-- [/] Resolve existing frontend dependency advisories with bounded package updates. Keep
-  independent runtime qualification and rollout checks. See the
-  [repair record](../tmp/tasks/map/frontend-dependency-audit-2026-10-29/README.md).
+- [x] Resolve existing frontend dependency advisories with bounded package updates. Keep
+      independent runtime qualification and rollout checks. See the
+      [repair record](../tmp/tasks/map/frontend-dependency-audit-2026-10-29/README.md).
   - [x] Qualify package updates that clear all critical and high advisories. The frontend audit
         falls from 22 advisories to three low advisories. The authentication service audit
         falls from six advisories to zero. Focused checks, the build, synthetic SMTP controls
@@ -113,8 +113,10 @@
         [runtime receipt](../tmp/tasks/map/frontend-dependency-audit-2026-10-29/frontend-runtime-verification.json).
   - [x] Activate the qualified auth image after its bounded schema migration. Verify unchanged
         account, user and public key digests, the new identity index and broker readiness.
-  - [ ] Resolve the three remaining low advisories in the shadcn/deepmerge tooling chain
-        without forcing an incompatible package downgrade.
+  - [x] Remove the unused shadcn CLI dependency and its vulnerable tooling chain. The audit has
+        zero findings. Preserve the licensed stylesheet and unchanged compiled CSS. The full
+        repository gate, native HTTP checks and public browser checks pass. See the
+        [qualification record](../tmp/tasks/map/frontend-stylesheet-dependency-2026-10-30/verification.json).
 
 - [x] Migrate the legacy Better Auth account schema and activate 1.7.14. All 12 native
       controls, both source reviews, both activation reviews and the full gate pass. The
