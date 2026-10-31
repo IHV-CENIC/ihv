@@ -2,6 +2,11 @@
 
 ## 2026-10-30
 
+- Add the MCP retrieval architecture guide. Separate batch indexing from request-time
+  retrieval. Describe source selection, extraction, chunking, embeddings, Qdrant, ranking,
+  and authenticated search/fetch. Extract design from the MCP README, preserve its commands,
+  and link the root overview.
+
 - Add the storage architecture guide. Describe copy authority, local/S3/CephFS flows, writer
   coordination, regional copies, and recovery boundaries. Extract design from the storage
   README and link the root overview. Preserve all runbook commands and existing recovery holds.
