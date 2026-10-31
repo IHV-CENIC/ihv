@@ -2,6 +2,12 @@
 
 ## 2026-10-31
 
+- Verify June 17 Big 3 as the seventh historical map product. Its raster covers about 84.31% of
+  the route boundary and passes the coverage threshold for block Q. Both vegetation views
+  render with the partial label. Preserve all 221 original catalog records, 44 boundaries and
+  25 previous Big objects. Absolute positional accuracy remains unverified. See the
+  [publication checkpoint](tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261031/seventh-publication/README.md).
+
 - Verify the first scheduled run of the qualified journal checkpoint image. The actual run Pod
   matches all thirteen source files and completes successfully without a restart. Preserve all
   31 admission references and hashes, existing completions, operator holds, 221 original
