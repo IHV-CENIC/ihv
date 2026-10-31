@@ -2,6 +2,13 @@
 
 ## 2026-10-31
 
+- Activate the qualified source-layout priority image on both Dagster services and the run
+  launcher. The first scheduled run succeeds. March 26 layout checks advance from 1,200 to all
+  2,064 multipart images with an unchanged inventory digest. A following worker matches all
+  fourteen source files. Preserve the same schedule, operator holds, 31 admission references
+  and hashes, 221 original catalog records, 44 boundaries and 25 previous Big objects. See the
+  [activation checkpoint](tmp/tasks/map/survey-source-layout-priority-2026-10-31/verification.json).
+
 - Qualify a rotating priority slot for unfinished survey-source layouts. Keep the ordinary
   cursor moving, the 16-source cap, retry delays and existing source checks. All 6,203 tests,
   both source reviews and twelve native controls pass, with ten existing skips. Activation and

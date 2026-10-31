@@ -76,11 +76,12 @@
         [guard record](../tmp/tasks/map/big-history-pipeline-2026-10-29/slice-3/README.md).
   - [/] Extend discovery across all historical and future Big captures. Stage 188 physical
     prefixes and retain explicit source, coverage and attempt holds.
-    - [/] Prioritize unfinished survey-source layouts without starving inventory review. Rotate
-      one bounded layout slot before ordinary source review. Keep the normal cursor moving.
-      Preserve the 16-source cap, two-minute review budget, immutable inputs and all processing
-      holds. See the [task record](../tmp/tasks/map/survey-source-layout-priority-2026-10-31/).
-      <!-- working-on: Prioritize unfinished survey-source layouts without starving inventory review. -->
+    - [x] Prioritize unfinished survey-source layouts without starving inventory review. All
+          6,203 tests and twelve native controls pass, with ten existing skips. The guarded
+          rollout and first scheduled run pass. March 26 layout checks advance from 1,200 to
+          all 2,064 multipart images. Keep the ordinary cursor, source bindings and holds. See
+          the
+          [task record](../tmp/tasks/map/survey-source-layout-priority-2026-10-31/README.md).
   - [x] Connect discovery, native qualification, processing and verified publication to the
         active Dagster schedule. Both immutable images are ready. The first natural run submits
         31 input-preparation Jobs without admission errors. Preserve all 221 original catalog
