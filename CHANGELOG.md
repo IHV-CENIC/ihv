@@ -2,6 +2,13 @@
 
 ## 2026-10-31
 
+- Verify the delay controls on the completed June 1 Big 1 survey. All 2,240 spectral images
+  pass the nadir review. The actual processor runs the geometry guard before meshing and uses
+  the 3D-model skip option. Published receipts retain the passing guard and both stage
+  benchmarks. The process container finishes in 122 minutes 6 seconds. We make no speed claim.
+  Any later speed claim needs a matched comparison. See the
+  [native qualification](tmp/tasks/map/nadir-delay-controls-2026-10-31/README.md).
+
 - Activate the qualified companion scheduling image on both Dagster services and the run
   launcher. All 6,211 tests, twenty native controls and both reviews pass, with ten existing
   skips. The first scheduled run succeeds and matches all fifteen runtime source files.

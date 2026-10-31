@@ -670,10 +670,14 @@
     dense-cloud crop. That readback does not establish storage repair. See the
     [RGB isolation record](../tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md).
 
-- [ ] Verify the next admitted nadir ODM processor against the delay controls. Check that the
-      pre-mesh extent guard and `--skip-3dmodel` reach the processor, record stage times, and
-      compare a like-for-like result before claiming a speed gain. See
-      [ODM_DELAY_REVIEW.md](../tmp/tasks/map/ODM_DELAY_REVIEW.md).
+- [x] Verify the next admitted nadir ODM processor against the delay controls. The June 1 Big 1
+      survey passes its native nadir review for all 2,240 spectral images. The actual processor
+      runs the geometry guard before meshing and uses the 3D-model skip option. Published
+      receipts retain the passing guard and both stage benchmarks. The process container
+      finishes in 122 minutes 6 seconds. We make no speed claim. Any later speed claim needs a
+      matched comparison. See the
+      [native qualification](../tmp/tasks/map/nadir-delay-controls-2026-10-31/README.md) and
+      [dated reference](../tmp/tasks/map/ODM_DELAY_REVIEW.md).
 
 - [ ] Set an explicit GDAL Python exception policy in the native ODM entrypoint. The pinned DSM
       helper emits a future-warning because neither policy is selected. Preserve current
