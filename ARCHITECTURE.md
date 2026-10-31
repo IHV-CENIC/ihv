@@ -6,10 +6,11 @@ configuration. Several device applications and services have separate repositori
 [IHV-CENIC GitLab group](https://gitlab.nrp-nautilus.io/ihv-cenic1).
 
 This guide describes the system structure and the boundaries between its components.
-[Sensors](sensors/ARCHITECTURE.md), [ingestion](ingestion/ARCHITECTURE.md),
-[vision and annotation](yolo/ARCHITECTURE.md), and [Map](map/ARCHITECTURE.md) own their
-internal architecture. Use [README.md](README.md) for setup and service links,
-[ACCESS.md](ACCESS.md) for access, and the component TODO files for pending work.
+[Storage](storage/ARCHITECTURE.md), [sensors](sensors/ARCHITECTURE.md),
+[ingestion](ingestion/ARCHITECTURE.md), [vision and annotation](yolo/ARCHITECTURE.md), and
+[Map](map/ARCHITECTURE.md) own their internal architecture. Use [README.md](README.md) for
+setup and service links, [ACCESS.md](ACCESS.md) for access, and the component TODO files for
+pending work.
 
 ## System overview
 
@@ -69,7 +70,7 @@ own their behavior and deployment inputs. Shared packages supply reusable mechan
 
 | Component             | Responsibility                                                                                                                            | Source and maintained guide                                                       |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Storage               | Transfers, mounts, shared files, backups, and recovery across local disks, S3, and CephFS.                                                | [storage/](storage/README.md)                                                     |
+| Storage               | Transfers, mounts, shared files, backups, and recovery across local disks, S3, and CephFS.                                                | [storage architecture](storage/ARCHITECTURE.md), [guide](storage/README.md)       |
 | Sensors               | Device integration, telemetry collection, replay, exports, dashboards, and store reconciliation.                                          | [sensor architecture](sensors/ARCHITECTURE.md), [guide](sensors/README.md)        |
 | Media ingestion       | Discovery, metadata extraction, spatial assignment, review, and approved derivative processing. Dagster owns orchestration and run state. | [ingestion architecture](ingestion/ARCHITECTURE.md), [guide](ingestion/README.md) |
 | GIS                   | Sensor inventory, geometry imports and exports, QGIS assets, and field-capture planning inputs.                                           | [GIS/](GIS/README.md)                                                             |

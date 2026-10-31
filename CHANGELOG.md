@@ -2,6 +2,10 @@
 
 ## 2026-10-30
 
+- Add the storage architecture guide. Describe copy authority, local/S3/CephFS flows, writer
+  coordination, regional copies, and recovery boundaries. Extract design from the storage
+  README and link the root overview. Preserve all runbook commands and existing recovery holds.
+
 - Activate the qualified Big worker and restore the survey schedule. The first natural run
   succeeds with the new image and submits 30 metadata Jobs. Preserve scoped database
   credentials, per-product quality gates and the three-processor cap. Full metadata results

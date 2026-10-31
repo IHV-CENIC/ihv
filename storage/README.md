@@ -6,7 +6,9 @@
 credentials. The access guide identifies the anonymous S3 prefixes.
 
 All field-data storage resources for the IHV project: S3, CephFS, WebDAV, Kubernetes sync jobs,
-and macOS integration. For project-level orientation see the root [README.md](../README.md).
+and macOS integration. Use [ARCHITECTURE.md](ARCHITECTURE.md) for data flows, copy authority,
+writer ownership, and recovery boundaries. For project-level orientation see the root
+[README.md](../README.md).
 
 ## Directory layout
 
@@ -21,15 +23,8 @@ storage/
 
 ## East Dagster artifact backup
 
-The daily `map-dagster-artifacts-east` CronJob copies a fixed list of files at least one hour
-old from the West artifact claim to the East claim. It keeps prior destination versions and
-checks every selected destination file against a source checksum receipt before publishing
-`latest-success`. An exclusive backup lock prevents concurrent writers.
-
-A selected report can change during the long first copy. The copy now runs again after receipt
-creation to reconcile that race. The second copy uses a separate version directory. The receipt
-remains fixed, so a further source change fails verification and leaves success unpublished.
-This process does not provide a filesystem snapshot.
+See [regional recovery paths](ARCHITECTURE.md#regional-recovery-paths) for the East copy,
+version retention, checksum receipts, and its source-change limits.
 
 The manifest is [dagster-artifacts-east.yaml](k8s/dagster-artifacts-east.yaml). Recover an
 unpublished receipt only after full destination verification. Preserve any mismatched file
@@ -38,14 +33,10 @@ freshness thresholds intact.
 
 ## Regional storage direction
 
-The accepted [regional storage policy](regional-storage-policy.md) prefers West for normal
-compute and primary storage, with independent copies in other regions. Deployment and recovery
-guides cover [Map PostGIS](map-postgis-regional-replication.md),
-[ThingsBoard PostgreSQL](thingsboard-regional-postgres.md),
-[CVAT PostgreSQL](cvat-postgres-regional-replication.md), and
-[Dagster artifacts](../ingestion/dagster/README.md). The
-[regional S3 artifact record](regional-s3-artifacts.md) tracks the tenant-owned Central and
-East buckets, approval archive readback, and enabled log-copy schedules.
+The [architecture guide](ARCHITECTURE.md#regional-recovery-paths) describes West-primary
+storage and independent copies. The [regional policy](regional-storage-policy.md) owns
+placement and recovery requirements. Use the linked database and artifact runbooks for
+deployment, verification, and recovery commands.
 
 ## Closed legacy recovery
 
@@ -69,17 +60,8 @@ there as historical evidence. Use this guide for the supported `local → S3 →
 
 ## Canonical sorted-media backup
 
-```text
-Field machine (macOS)
-  └── /Volumes/ihv-studio-ext/
-        ├── IHV-UPLOAD/ ── nightly rclone copy ──> s3://ihv-cenic/IHV_UPLOAD/
-        │     └── _unsorted/
-        └── IHV/SORTED/ ── nightly rclone copy ──> s3://ihv-cenic/IHV/SORTED/
-                                                    ↓ nightly rclone sync of IHV_UPLOAD/ (02:00 UTC)
-  West CephFS PVC (ihv-data-cephfs-west-v1, 10 TiB, RWX)
-        ↓  WebDAV and sorter shared mount
-  /data/IHV_UPLOAD
-```
+See [the field media flow](ARCHITECTURE.md#field-media-flow) for local upload, S3 prefixes,
+CephFS mirroring, and consumer relationships.
 
 The staged backup source is `/Volumes/ihv-studio-ext/IHV-UPLOAD` on the external
 `ihv-studio-ext` volume. The `upload_ihv_data.sh` script verifies the mounted volume root on

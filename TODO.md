@@ -16,7 +16,7 @@
       Ingestion–Map boundary. Extract architecture from existing guides and link back. Keep
       commands in READMEs and runbooks. Add separate storage, MCP, and Splat follow-up tasks.
 
-- [ ] Create `storage/ARCHITECTURE.md` from storage design in existing guides. Describe
+- [x] Create `storage/ARCHITECTURE.md` from storage design in existing guides. Describe
       authoritative copies, local/S3/CephFS flows, regional replicas, writer ownership, and
       recovery dependencies. Keep commands in runbooks and link the root overview to the guide.
 
