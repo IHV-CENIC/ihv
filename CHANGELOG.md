@@ -2,6 +2,11 @@
 
 ## 2026-10-30
 
+- Complete the final two Big input retries. All 31 initial inputs are prepared. Both
+  reviews and native preflights pass. Retain the original failed Jobs and verify both retry
+  histories. Metadata, orthomosaic processing and publication remain open. See the
+  [retry record](tmp/tasks/map/big-failed-input-recovery-2026-10-30/README.md).
+
 - Preserve selected Big input caches and separate transfer budgets from processor tiers. Add
   per-Pod fragment retention, small metadata reservations and a three-processor admission cap.
   Compose raw metadata before encoding large local retry scripts. All 6,144 tests and isolated
