@@ -2,6 +2,12 @@
 
 ## 2026-10-31
 
+- Verify July 20 Big 3 as the ninth historical map product. Its raster covers about 66.02% of
+  the route boundary and passes the coverage threshold for block Q. Both vegetation views
+  render with the partial label. Preserve all original catalog records, boundaries and previous
+  Big rasters. Absolute positional accuracy remains unverified. See the
+  [publication checkpoint](tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261031/ninth-publication/README.md).
+
 - Verify August 17 Big 2 as the eighth historical map product. Its raster covers more than
   99.999% of the route boundary. All ten declared fields pass the coverage threshold. Both
   vegetation views render in the public map. Preserve all 221 original catalog records, 44

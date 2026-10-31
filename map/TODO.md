@@ -37,7 +37,7 @@
         admission references and hashes, existing completions, operator holds and prior
         products. See the
         [task record](../tmp/tasks/map/survey-journal-checkpoints-2026-10-31/README.md).
-  - [/] Verify full metadata results and processor handoffs. Eight historical products pass
+  - [/] Verify full metadata results and processor handoffs. Nine historical products pass
     public map checks. Guard the June 8 Big 2 processor handoff after token-specific metadata
     checks. Preserve the three-processor cap. Remaining metadata, publication and map checks
     stay open.
@@ -116,6 +116,12 @@
         threshold. Both vegetation views render. Preserve original catalog records, boundaries
         and previous Big rasters. See the
         [publication checkpoint](../tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261031/eighth-publication/README.md).
+
+  - [x] Verify July 20 Big 3 as the ninth historical map product. Its raster covers about
+        66.02% of the route boundary and passes the coverage threshold for block Q. Both
+        vegetation views render with the partial label. Preserve original catalog records,
+        boundaries and previous Big rasters. See the
+        [publication checkpoint](../tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261031/ninth-publication/README.md).
 
   - [/] Backfill the 31 clear initial products and verify new and previous map products remain
     available. Continue other clear dates while held cases remain under review. See the
