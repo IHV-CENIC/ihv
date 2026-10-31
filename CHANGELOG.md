@@ -2,6 +2,11 @@
 
 ## 2026-10-31
 
+- Close the local restart-test timeout diagnosis as unreproduced. The unchanged case passes in
+  0.55 seconds with its original 10-second limit. The historical cause remains unknown. Retain
+  failed receipts. The separate required full repository gate stays pending. See the
+  [diagnosis](tmp/tasks/dev/restart-manifest-timeout-2026-10-31/verification.json).
+
 - Close the PostgreSQL initialization timeout diagnosis as unreproduced. The unchanged case
   passes in 4.18 seconds with its original 30-second limit. The historical cause remains
   unknown. Retain failed receipts. The separate required full repository gate stays pending.
