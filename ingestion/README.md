@@ -161,9 +161,11 @@ part metadata. The clear-case path supports one or two upload parts. Larger layo
 for review. Native preflight reconstructs each full-file digest before processing.
 
 The source loop has a two-minute review budget and a 16-source cap. One rotating priority slot
-resumes unfinished multipart layouts with a budget of up to 30 seconds. Unused priority time
-remains available to ordinary reviews. Requests already in flight can finish beyond the review
-budget. Retry delays, inventory stability and processing holds remain in force.
+alternates between unfinished multipart layouts and unfinished companion captures. A companion
+must have a stable inventory, a started native review and a qualified capture on the same date.
+Each priority turn has up to 30 seconds. Unused priority time remains available to ordinary
+reviews. Requests already in flight can finish beyond the review budget. Retry delays,
+inventory stability and processing holds remain in force.
 
 The separate `survey-areas/state.json` journal preserves admissions and execution progress.
 Digest-bound admission files remain immutable. Existing physical source records are reused.

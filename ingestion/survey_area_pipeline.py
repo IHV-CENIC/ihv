@@ -34,6 +34,7 @@ from ingestion.survey_area_discovery import discover_survey_area_candidates
 from ingestion.survey_area_planning import build_survey_area_plan
 from ingestion.sorted_odm_contracts import source_dataset_id
 from ingestion.survey_area_sources import source_inventory, advance_survey_source_review
+from ingestion.survey_source_scheduling import source_review_turns
 from map.s3_client import build_s3_client
 
 _ROOTS = ("IHV/SORTED/", "IHV_UPLOAD/_unsorted/M3M/")
@@ -128,32 +129,14 @@ def _collect_sources(
     """Refresh inventories fairly and resume native qualification within one tick budget."""
     _crawl(client, policy, state)
     records = state["sources"]
-    prefixes = sorted(records)
-    if not prefixes:
-        return []
-    start = int(state.get("source_cursor", 0)) % len(prefixes)
-    layouts = [
-        p
-        for p in prefixes
-        if records[p].get("status") == "pending_layout"
-        and time.time() >= records[p].get("retry_after", 0)
-    ]
-    priority = None
-    if layouts:
-        cursor = int(state.get("layout_cursor", 0)) % len(layouts)
-        priority = layouts[cursor]
-        state["layout_cursor"] = (cursor + 1) % len(layouts)
-    indices = [(start + offset) % len(prefixes) for offset in range(min(16, len(prefixes)))]
-    if priority is not None:
-        index = prefixes.index(priority)
-        indices = [index] + [i for i in indices if i != index]
+    turns = source_review_turns(state, now=time.time())
     deadline = time.monotonic() + 120
-    for index in indices[:16]:
+    for turn in turns:
         if time.monotonic() >= deadline:
             break
-        prefix = prefixes[index]
-        if prefix != priority:
-            state["source_cursor"] = (index + 1) % len(prefixes)
+        prefix = turn.prefix
+        if turn.next_source_cursor is not None:
+            state["source_cursor"] = turn.next_source_cursor
         item = records[prefix]
         if time.time() < item.get("retry_after", 0):
             continue
@@ -187,7 +170,7 @@ def _collect_sources(
                 root / "native",
                 budget_seconds=max(
                     0.01,
-                    min(30 if prefix == priority else 120, deadline - time.monotonic()),
+                    min(turn.budget_seconds, deadline - time.monotonic()),
                 ),
             )
             binding = sha256(prefix.encode()).hexdigest()

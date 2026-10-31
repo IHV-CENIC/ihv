@@ -2,6 +2,13 @@
 
 ## 2026-10-31
 
+- Add bounded priority for unfinished companion captures on known survey dates. Alternate
+  companion and multipart-layout turns while keeping ordinary source review moving. Preserve
+  the 16-source cap, retry delays, native checks and same-day processing holds. All 6,211 tests
+  and both source reviews pass, with ten existing skips. Native image qualification, activation
+  and live companion progress remain pending. See the
+  [task record](tmp/tasks/map/march26-companion-review-2026-10-31/verification.json).
+
 - Activate the qualified source-layout priority image on both Dagster services and the run
   launcher. The first scheduled run succeeds. March 26 layout checks advance from 1,200 to all
   2,064 multipart images with an unchanged inventory digest. A following worker matches all
