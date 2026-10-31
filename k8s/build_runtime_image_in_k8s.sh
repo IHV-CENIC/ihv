@@ -185,7 +185,7 @@ fi
 find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
 
 archive_path="${tmpdir}/${image_name}-context.tgz"
-COPYFILE_DISABLE=1 tar --exclude='._*' -czf "${archive_path}" -C "${tmpdir}/context" .
+COPYFILE_DISABLE=1 tar --exclude='._*' --exclude='.DS_Store' -czf "${archive_path}" -C "${tmpdir}/context" .
 
 if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
     k8s_image_export_build_context "${archive_path}" "${BUILD_CONTEXT_OUTPUT}"

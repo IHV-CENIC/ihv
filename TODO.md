@@ -36,6 +36,11 @@
       Preserve its failure assertion. All three source cases pass. See the
       [repair evidence](tmp/tasks/security/access-hardening-2026-10-30/evidence/git-discovery-fixture-repair.log).
 
+- [x] Exclude Finder metadata from canonical runtime image contexts. Preserve real sources and
+      existing build controls. All 63 affected checks, the existing archive check and the
+      required repository gate pass. See the
+      [repair evidence](tmp/tasks/dev/image-context-metadata-2026-10-30/verification.json).
+
 - [x] Include nested stylesheets in the frontend import inventory test. Preserve its
       completeness check when dependencies use a vendor subdirectory. All seven cases pass. See
       the

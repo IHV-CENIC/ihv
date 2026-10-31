@@ -2,11 +2,57 @@
 
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tarfile
 
 import pytest
+
+from dev import image_push_pipeline as pipeline
+
+
+def test_runtime_context_excludes_changing_finder_metadata(tmp_path, monkeypatch):
+    """Finder state must not enter published contexts or alter their content identity."""
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    real_cp = shutil.which("cp")
+    assert real_cp
+    copier = bin_dir / "cp"
+    copier.write_text(
+        f"#!{sys.executable}\n"
+        "import os,subprocess,sys\n"
+        "from pathlib import Path\n"
+        f"subprocess.run([{real_cp!r},*sys.argv[1:]],check=True)\n"
+        "target=Path(sys.argv[-1])\n"
+        "if target.is_dir() and target.name=='better_auth':\n"
+        " for folder in (target,target.parent,target.parent.parent):\n"
+        "  (folder/'.DS_Store').write_text(os.environ['FINDER_TEST_CONTENT'])\n"
+        " (target/'notes.DS_Store.txt').write_text(os.environ['PAYLOAD_TEST_CONTENT'])\n"
+    )
+    copier.chmod(0o755)
+    kubectl = bin_dir / "kubectl"
+    kubectl.write_text("#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
+    kubectl.chmod(0o755)
+    monkeypatch.setenv("PATH", str(bin_dir) + os.pathsep + os.environ["PATH"])
+    monkeypatch.setenv("FINDER_TEST_CONTENT", "first Finder state")
+    monkeypatch.setenv("PAYLOAD_TEST_CONTENT", "real build input")
+    root = Path(__file__).resolve().parents[1]
+    first = tmp_path / "first.tgz"
+    first_digest = pipeline.prepare(root, pipeline.IMAGES["auth"], first)
+    with tarfile.open(first) as archive:
+        assert not any(Path(name).name == ".DS_Store" for name in archive.getnames())
+        source = archive.extractfile("./map/better_auth/notes.DS_Store.txt")
+        assert source is not None and source.read() == b"real build input"
+    monkeypatch.setenv("FINDER_TEST_CONTENT", "different Finder state")
+    assert first_digest == pipeline.prepare(
+        root, pipeline.IMAGES["auth"], tmp_path / "second.tgz"
+    )
+    monkeypatch.setenv("PAYLOAD_TEST_CONTENT", "changed build input")
+    assert first_digest != pipeline.prepare(
+        root, pipeline.IMAGES["auth"], tmp_path / "changed.tgz"
+    )
 
 
 @pytest.mark.parametrize(

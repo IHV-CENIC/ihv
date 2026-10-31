@@ -2,6 +2,11 @@
 
 ## 2026-10-31
 
+- Exclude Finder metadata from canonical runtime image archives. Keep AppleDouble filtering,
+  real build sources and meaningful input digests. All 63 affected checks, the existing archive
+  check and the required repository gate pass. Both source reviews pass. See the
+  [repair evidence](tmp/tasks/dev/image-context-metadata-2026-10-30/verification.json).
+
 - Close the Splat upload-test timeout diagnosis as unreproduced. The unchanged case passes in
   1.08 seconds with its original 15-second limit. The historical cause remains unknown. Retain
   failed receipts. The separate required full repository gate stays pending. See the
