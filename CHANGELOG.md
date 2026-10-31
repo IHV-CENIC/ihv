@@ -2,6 +2,14 @@
 
 ## 2026-10-31
 
+- Activate the qualified companion scheduling image on both Dagster services and the run
+  launcher. All 6,211 tests, twenty native controls and both reviews pass, with ten existing
+  skips. The first scheduled run succeeds and matches all fifteen runtime source files.
+  Preserve all 31 admission references and hashes, nine completed products, operator holds, 221
+  original catalog records, 44 boundaries and 25 previous Big objects. The ordinary cursor
+  advances. Native progress on the March 26 companion remains open. See the
+  [activation checkpoint](tmp/tasks/map/march26-companion-review-2026-10-31/verification.json).
+
 - Verify July 20 Big 3 as the ninth historical map product. Its raster covers about 66.02% of
   the route boundary and passes the coverage threshold for block Q. Both vegetation views
   render with the partial label. Preserve all original catalog records, boundaries and previous
