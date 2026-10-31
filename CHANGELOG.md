@@ -2,6 +2,11 @@
 
 ## 2026-10-31
 
+- Close the PostgreSQL initialization timeout diagnosis as unreproduced. The unchanged case
+  passes in 4.18 seconds with its original 30-second limit. The historical cause remains
+  unknown. Retain failed receipts. The separate required full repository gate stays pending.
+  See the [diagnosis](tmp/tasks/dev/postgres-initdb-timeout-2026-10-31/verification.json).
+
 - Update the map guide for the existing public sensor-history panel. Verify the live controls,
   anonymous history query and rendered chart. Document UTC windows, intervals, statistics,
   aliases, gaps and partial results. Keep named sensor links and reading overlays planned.

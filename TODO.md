@@ -12,6 +12,11 @@
 
 ### Priority
 
+- [x] Close the PostgreSQL initialization timeout diagnosis as unreproduced. The unchanged case
+      passes in 4.18 seconds with the original 30-second limit. Its historical cause is
+      unknown. Keep the separate required full repository gate pending. See the
+      [diagnosis](tmp/tasks/dev/postgres-initdb-timeout-2026-10-31/verification.json).
+
 - [x] Isolate the invalid Git fixture from the parent checkout under project-local `tmp/`.
       Preserve its failure assertion. All three source cases pass. See the
       [repair evidence](tmp/tasks/security/access-hardening-2026-10-30/evidence/git-discovery-fixture-repair.log).
