@@ -8,9 +8,10 @@ configuration. Several device applications and services have separate repositori
 This guide describes the system structure and the boundaries between its components.
 [Storage](storage/ARCHITECTURE.md), [sensors](sensors/ARCHITECTURE.md),
 [ingestion](ingestion/ARCHITECTURE.md), [vision and annotation](yolo/ARCHITECTURE.md),
-[retrieval](mcp/ARCHITECTURE.md), and [Map](map/ARCHITECTURE.md) own their internal
-architecture. Use [README.md](README.md) for setup and service links, [ACCESS.md](ACCESS.md)
-for access, and the component TODO files for pending work.
+[retrieval](mcp/ARCHITECTURE.md), [Map](map/ARCHITECTURE.md), and
+[3D reconstruction](splat/ARCHITECTURE.md) own their internal architecture. Use
+[README.md](README.md) for setup and service links, [ACCESS.md](ACCESS.md) for access, and the
+component TODO files for pending work.
 
 ## System overview
 
@@ -77,7 +78,7 @@ own their behavior and deployment inputs. Shared packages supply reusable mechan
 | Map application       | Public spatial and imagery views, private field capture, and service integration. Its internal architecture stays in its guide.           | [map/](map/README.md), [Map architecture](map/ARCHITECTURE.md)                                |
 | Retrieval             | Document, code, image, and video indexing, hybrid search, and authenticated MCP search/fetch.                                             | [retrieval architecture](mcp/ARCHITECTURE.md), [guide](mcp/README.md), package `mcp/src/ihv/` |
 | Vision and annotation | CVAT integration, model adapters, semantic annotation, and human review.                                                                  | [vision architecture](yolo/ARCHITECTURE.md), [guide](yolo/README.md)                          |
-| 3D reconstruction     | Scene preparation, COLMAP reconstruction, and GPU Nerfstudio/Gaussian splatting workflows.                                                | [splat/](splat/README.md)                                                                     |
+| 3D reconstruction     | Scene preparation, COLMAP reconstruction, and GPU Nerfstudio/Gaussian splatting workflows.                                                | [reconstruction architecture](splat/ARCHITECTURE.md), [guide](splat/README.md)                |
 | Interactive analysis  | Shared JupyterHub profiles and maintained notebooks that use the same processing tools as operator workflows.                             | [notebooks/](notebooks/README.md)                                                             |
 | Shared infrastructure | Kubernetes runtime images, build/publication contracts, node policy, failure capture, and monitoring.                                     | [k8s/](k8s/README.md), [monitoring/](k8s/monitoring/README.md)                                |
 | Shared development    | Validation and source-analysis tools. `common/` supplies cross-component Python primitives without owning domain policy.                  | [dev/](dev/README.md), [common/](common/README.md)                                            |

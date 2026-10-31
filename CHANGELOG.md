@@ -2,6 +2,11 @@
 
 ## 2026-10-30
 
+- Add the Splat reconstruction architecture guide. Describe scene identity, COLMAP, CPU/GPU
+  stages, Nerfstudio datasets, checkpoints, and durable outputs. Extract design from the README
+  and preserve setup examples and commands. Link the root overview. Record the existing Pacific
+  workspace default as a West qualification step before the held scene trial.
+
 - Add the MCP retrieval architecture guide. Separate batch indexing from request-time
   retrieval. Describe source selection, extraction, chunking, embeddings, Qdrant, ranking,
   and authenticated search/fetch. Extract design from the MCP README, preserve its commands,

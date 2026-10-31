@@ -69,6 +69,9 @@
     imports, stage ordering, configured resource values, read-only rendering, and scoped
     cleanup. The tenant inventory contains no retained Splat replay Jobs or `splat-work` claim.
     Select an explicit dataset, isolated run paths, qualified images, and approved workspace
-    storage before a new trial. Verify preprocessing, complete image caches, training, exports,
-    S3 readback, GPU logs, and cancellation on that trial. Keep the original missing-frame
-    failure open until the same dataset reaches training with every referenced cached image.
+    storage before a new trial. Shared scene defaults still select `rook-cephfs-pacific`.
+    Qualify an explicit West workspace profile under the regional storage policy. Preserve
+    existing claims and inputs during replacement qualification. Verify preprocessing, complete
+    image caches, training, exports, S3 readback, GPU logs, and cancellation on that trial.
+    Keep the original missing-frame failure open until the same dataset reaches training with
+    every referenced cached image.

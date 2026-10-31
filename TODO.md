@@ -24,7 +24,7 @@
       selection, extraction, chunking, embeddings, Qdrant, ranking, and authenticated
       search/fetch. Separate indexing from request-time retrieval. Keep commands in the README.
 
-- [ ] Create `splat/ARCHITECTURE.md` from reconstruction design in the Splat guide. Describe
+- [x] Create `splat/ARCHITECTURE.md` from reconstruction design in the Splat guide. Describe
       scene identity, COLMAP, CPU/GPU stages, Nerfstudio, checkpoints, and durable outputs.
       Keep setup and examples in the README. Link the root overview to the guide.
 

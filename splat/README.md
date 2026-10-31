@@ -1,35 +1,9 @@
 # Gaussian Splatting on NRP/Nautilus Kubernetes (COLMAP → 3DGS)
 
-This repo is a framework for running a reproducible, per-scene pipeline on the NRP/Nautilus
-Kubernetes cluster:
-
-- Back up field data from the macOS external volume (`/Volumes/ihv-studio-ext/IHV-UPLOAD`) to
-  `s3://ihv-cenic/IHV_UPLOAD/`. Then mirror that prefix into CephFS with the K8s CronJob
-  `ihv-s3-to-cephfs-nightly`. The data is mostly image and video from the Mavic M3M and Hero
-  Mini drones and the Insta360 camera. It is organized by block, date, and source.
-
-- Process new sets with COLMAP (SfM) to produce cameras and poses, plus optional undistorted
-  images for 3D Gaussian splatting.
-  - Stage inputs from Ceph S3 to the node ephemeral storage for maximum performance.
-  - Configure COLMAP parameters through a config file.
-  - Tune config and resources for the best performance on the cluster.
-  - Convert outputs to the format the Gaussian splatting trainer expects, when necessary.
-  - Transfer the results to Ceph storage.
-
-- Train 3D Gaussian Splatting on GPUs.
-  - Use the node ephemeral storage for maximum performance.
-  - Upload artifacts (checkpoints, point clouds, renders) back to Ceph S3.
-
-- Allow manual processing of new or existing data.
-  - Rerun stages as needed.
-  - Combine multiple sources for a single reconstruction, such as Mini plus M3M plus 360.
-
-The design is optimized for Nautilus norms:
-
-- Use Kubernetes **Jobs** for real work (avoid long-running ad-hoc pods).
-- Avoid “sleep infinity” patterns in Jobs.
-- Separate CPU-heavy COLMAP from GPU-heavy training so we do not hold GPUs unnecessarily.
-- Keep intermediate outputs on a PVC for resumability and debugging.
+This directory runs per-scene COLMAP reconstruction and Nerfstudio/Gaussian-splat training with
+separate Kubernetes Jobs. [ARCHITECTURE.md](ARCHITECTURE.md) owns scene identity, CPU/GPU stage
+boundaries, workspace state, checkpoints, and durable outputs. This guide owns setup,
+configuration, submission, and validation commands.
 
 ## Goals
 
@@ -115,14 +89,9 @@ sections below.
 
 ### Option A (recommended): Workspace PVC + Ceph S3 for durable I/O
 
-- PVC holds: COLMAP database, sparse model, undistorted images, trainer cache, outputs
-- Ceph S3 holds: input images and final artifacts per scene
-
-PVC access mode choice:
-
-- For concurrent mounts (e.g., debugging pod + running jobs, or other helpers), we need
-  `ReadWriteMany` (RWX) from a filesystem storage class (typically CephFS on Nautilus).
-- `ReadWriteOnce` (RWO) can work if we guarantee only one pod mounts the PVC at a time.
+See [workspace and dataset boundaries](ARCHITECTURE.md#workspace-and-dataset-boundaries) for
+PVC, local scratch, S3, and access-mode roles. Use the sizing and cleanup guidance below for a
+selected scene.
 
 ### Volume expansion / cleanup
 
@@ -187,14 +156,9 @@ guidelines:
 
 ### Suggested per-scene directory structure on the PVC
 
-```text
-/work
-  /input/<run_id>/images          # staged from S3
-  /input/<run_id>/colmap          # COLMAP outputs (database.db, sparse/)
-  /train/<run_id>/nerfstudio      # Nerfstudio dataset (images + COLMAP model + transforms.json)
-  /out/nerfstudio/<scene_id>/<run_id>  # training outputs (checkpoints, exports, metrics)
-  /logs                           # timing.log, ns-process-data.log, train.log, etc.
-```
+The [architecture guide](ARCHITECTURE.md#workspace-and-dataset-boundaries) records the run
+paths and shared log/export locations. Keep work and scratch roots consistent with the selected
+profile.
 
 ---
 
@@ -688,34 +652,10 @@ source ./splat/scripts/scene_env.sh
 
 ## COLMAP / Splat Job Flow
 
-The pipeline is split into two Kubernetes Jobs so COLMAP and GPU training can run separately:
-
-1. `scene_env.sh` loads the scene YAML, expands derived values like `RUN_ID` and S3 prefixes,
-   and sets the image tags, namespace, and storage settings used by the Jobs.
-2. `submit_scene.sh` loads configuration and dispatches direct rendering, optional
-   build-context, local execution, or delegated server execution owners. Local mode creates the
-   per-scene PVC manifest and submits `colmap-sfm-<scene>-<run>` first, then
-   `train-3dgs-<scene>-<run>`.
-3. The COLMAP Job stages source images from S3 into `/work/input/<run_id>/images` on the PVC.
-   It can also extract video frames into that same directory when `EXTRACT_VIDEO_FRAMES=1`.
-4. Before reconstruction, the COLMAP runner validates the input images and optionally
-   downsamples them. It then runs feature extraction, matching, and either incremental or
-   global mapping. The `COLMAP_PRESET`, `COLMAP_MATCHING`, and `COLMAP_SFM_MODE` settings
-   select that behavior.
-5. COLMAP writes its database and sparse reconstruction under `/work/input/<run_id>/colmap` and
-   logs timing and diagnostics to `/work/logs/` on the PVC.
-6. When the COLMAP Job finishes, it uploads the COLMAP outputs and logs back to S3. A later run
-   can then inspect or reuse the reconstruction.
-7. The trainer Job mounts the same PVC and copies the source images to local scratch for faster
-   access. It builds the Nerfstudio dataset under `/work/train/<run_id>/nerfstudio`.
-8. The trainer selects the COLMAP sparse submodel with the most registered images. It then runs
-   `ns-process-data` and `ns-train splatfacto` with the configured `NS_TRAIN_ARGS`, checkpoint
-   settings, and export settings.
-9. During training, the trainer periodically writes checkpoints, saves the experiment config
-   and logs, and can export point clouds, Gaussian splats, and optional renders to
-   `/work/out/exports`.
-10. After training completes, the trainer uploads the final outputs and logs to S3, then exits
-    so the Job can complete cleanly.
+See [stage flow and resources](ARCHITECTURE.md#stage-flow-and-resources) for reconstruction,
+dataset preparation, GPU training, and upload boundaries. The
+[submission design](ARCHITECTURE.md#scene-identity-and-submission) describes local and server
+execution.
 
 If we already have COLMAP outputs on the PVC and only want to rerun training, set
 `RUN_COLMAP=0` and `RUN_TRAIN=1` before submitting.
@@ -886,9 +826,9 @@ scripts.
 
 ### Working with S3 storage locally
 
-The S3 bucket mount helpers under `storage/scripts/` are shared operational tooling, so the
-canonical setup, mount, unmount, and macOS recovery notes now live in the repository root
-README: [../README.md](../README.md#working-with-s3-storage-locally).
+The S3 bucket mount helpers under `storage/scripts/` are shared operational tooling. Use the
+[storage guide](../storage/README.md#s3-local-mount) for setup, mounting, unmounting, and macOS
+recovery.
 
 Use those instructions when mounting import/export prefixes or the full bucket locally for file
 inspection, manual transfers, or ad hoc artifact review.
@@ -1211,25 +1151,10 @@ output.
 
 ## Nerfstudio (splatfacto) inputs and outputs (current default)
 
-Inputs expected on the shared PVC (all paths are run-scoped via `RUN_ID`):
-
-- Images: `/work/input/<run_id>/images` (staged from S3 by the COLMAP job)
-- COLMAP database: `/work/input/<run_id>/colmap/database.db`
-- COLMAP sparse model root: `/work/input/<run_id>/colmap/sparse/` (may contain multiple
-  submodels `0/`, `1/`, etc.)
-
-The trainer automatically selects the sparse submodel with the highest registered image count,
-rather than blindly using `sparse/0`. This is important when COLMAP produces multiple submodels
-(e.g., a 9-image subset vs. a 193-image primary model).
-
-What the trainer job generates:
-
-- Nerfstudio dataset: `/work/train/<run_id>/nerfstudio` (images + copied COLMAP model +
-  generated transforms.json). The standalone job uploads this tree to S3 as `dataset/` under
-  the run prefix.
-- Training outputs: `/work/out/nerfstudio/<scene_id>/<run_id>` (configs, checkpoints/models,
-  exports, renders, and metrics)
-- Logs: `/work/logs/ns-process-data.log`, `/work/logs/train.log`
+See [workspace and dataset boundaries](ARCHITECTURE.md#workspace-and-dataset-boundaries) for
+source images, COLMAP model selection, preprocessing, and dataset validation.
+[Checkpoint and output design](ARCHITECTURE.md#checkpoints-and-durable-outputs) describes the
+artifacts produced by training. Configure them with the controls below.
 
 **Checkpoint saving:**
 
