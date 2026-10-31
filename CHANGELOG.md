@@ -2,6 +2,14 @@
 
 ## 2026-10-31
 
+- Verify August 17 Big 2 as the eighth historical map product. Its raster covers more than
+  99.999% of the route boundary. All ten declared fields pass the coverage threshold. Both
+  vegetation views render in the public map. Preserve all 221 original catalog records, 44
+  boundaries and 25 previous Big objects. Close the tile timeout diagnosis as unreproduced
+  after unchanged passing checks within the original limits. Its cause remains unknown.
+  Absolute positional accuracy remains unverified. See the
+  [publication checkpoint](tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261031/eighth-publication/README.md).
+
 - Add bounded priority for unfinished companion captures on known survey dates. Alternate
   companion and multipart-layout turns while keeping ordinary source review moving. Preserve
   the 16-source cap, retry delays, native checks and same-day processing holds. All 6,211 tests
