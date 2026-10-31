@@ -64,7 +64,7 @@ def test_coder_deploy_uses_the_stable_release_and_native_first_user_api() -> Non
     deploy_source = CODER_DEPLOY.read_text(encoding="utf-8")
 
     assert 'CHART_VERSION="2.35.4"' in deploy_source
-    assert "${ACCESS_URL}/api/v2/users/first" in deploy_source
+    assert "${BOOTSTRAP_URL}/api/v2/users/first" in deploy_source
     assert "200) ;;" in deploy_source
     assert "404)" in deploy_source
     assert not (REPO_ROOT / "coder/k8s/bootstrap-admin.job.yaml").exists()

@@ -793,8 +793,8 @@ consumers before treating ingestion as recovered:
 
 The live read proxy keeps ordinary `/api/v2/query` traffic standby-first. Newly created
 authorizations exist only in primary metadata, so the ignored operator configuration selects
-the allowlisted `/public/api/v2/query` route, which remains token-authenticated and targets the
-primary. Arbitrary query paths are rejected by the shared request context.
+the allowlisted `/primary/api/v2/query` route, which remains token-authenticated and targets
+the primary. Arbitrary query paths are rejected by the shared request context.
 
 Keep tokens out of git. Use environment variables, a password manager, or the team secret
 store.
@@ -1161,15 +1161,12 @@ The dependency-free `sensors.influxdb.atmos41_payload_plan` owns the exact sourc
 timestamp-parity, line-rendering, exclusion, and report contracts. The ChirpStack command owns
 only live service discovery, guarded writes, report persistence, and CLI diagnostics.
 
-The public sensor notebook suite under `notebooks/sensor-notebooks/` uses the explicit
-`/public/api/v2/query` route and a checked-in bucket-read-only authorization. The normal
-`/api/v2/query` route remains standby-first. The public route targets primary because new
-authorization records in the primary Bolt database are not replicated to the standby. All other
-`/public/*` operations are denied with HTTP 403. One typed selector in
-`sensors.influxdb.sensor_notebook_sources` owns the exact device and measurement contracts,
-including block-I ATMOS device `SDI-12-LS-US915-3`. The notebooks are generated
-deterministically by `sensors.influxdb.generate_sensor_notebooks` and share the generic query
-runtime in `sensors.influxdb.sensor_notebook`.
+The default public sensor notebook uses only the sanitized anonymous API. It returns time,
+stable sensor aliases, approved measurement names, and numeric values. The former shared raw
+notebook token is inactive, and `/public/api/v2/query` is blocked. Named-device and raw export
+notebooks require a personal read token. The authenticated `/primary/api/v2/query` route
+queries the primary; ordinary `/api/v2/query` keeps its standby-first behavior. See the
+[sensor notebook guide](../../notebooks/sensor-notebooks/README.md) for selectors and setup.
 
 The two InfluxDB Pods stay online because the primary continuously accepts sensor writes and
 the standby is the first target for normal authenticated reads. Their periodic heavy work is

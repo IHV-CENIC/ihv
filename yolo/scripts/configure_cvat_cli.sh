@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+set +x
+umask 077
 
 # Purpose: Create or refresh the namespace Secret used by the authenticated CVAT CLI wrapper.
 # Usage: yolo/scripts/configure_cvat_cli.sh
@@ -14,6 +16,10 @@ SECRET_NAME="${CVAT_CLI_SECRET:-cvat-cli-access}"
 OWNER_USERNAME="${CVAT_CLI_OWNER:-ordingj}"
 TOKEN_NAME="${CVAT_CLI_TOKEN_NAME:-ihv-cvat-cli}"
 SERVER_HOST="${CVAT_SERVER_HOST:-cvat-ihv-cenic.nrp-nautilus.io}"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+mkdir -p "${REPO_ROOT}/tmp"
+SECRET_DIR="$(mktemp -d "${REPO_ROOT}/tmp/cvat-cli.XXXXXX")"
+trap 'rm -rf "${SECRET_DIR}"' EXIT
 
 BACKEND_POD="$(
   kubectl -n "${NAMESPACE}" get pod \
@@ -38,7 +44,9 @@ if [[ ! "${CVAT_ACCESS_TOKEN}" =~ ^[A-Za-z0-9]{8}\.[A-Za-z0-9]{32}$ ]]; then
   exit 1
 fi
 
+printf '%s' "${CVAT_ACCESS_TOKEN}" >"${SECRET_DIR}/access-token"
+unset CVAT_ACCESS_TOKEN
 kubectl -n "${NAMESPACE}" create secret generic "${SECRET_NAME}" \
-  --from-literal=access-token="${CVAT_ACCESS_TOKEN}" \
+  --from-file=access-token="${SECRET_DIR}/access-token" \
   --from-literal=server-host="${SERVER_HOST}" \
   --dry-run=client -o yaml | kubectl apply -f -

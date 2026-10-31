@@ -1,24 +1,25 @@
-"""Public export setup and selection cells."""
+"""Authenticated export setup and selection cells."""
 
 
 def cells() -> list[tuple[str, str]]:
-    """Return ordered public export setup and selection cells."""
+    """Return ordered authenticated export setup and selection cells."""
     return [
         (
             "markdown",
             """
-# Export public IHV sensor data
+# Export authenticated IHV sensor data
 
-Use the Sensor Data profile in JupyterHub, or open this notebook from an IHV checkout.
-The Hub refreshes `sensor-data-export.ipynb` on every launch. Save custom edits under
-another filename if we want to keep them. Previously exported files are retained.
+Open `influx-private-sensor-export.ipynb` from an IHV checkout in your own kernel.
+The default Sensor Data notebook uses the sanitized API and is a separate workflow.
+Save personal edits under another filename. Previously exported files are retained.
 The Hub image includes Python, `influxdb-client`, `pandas`, and `openpyxl`. For a local
 checkout, install missing packages in our notebook kernel with
 `%pip install influxdb-client pandas openpyxl`.
 
-JupyterHub requires our usual sign-in. No private database credentials are needed.
-The shared module uses the included public read-only credential. \
-It does not read the repository `.env` or private token overrides.
+JupyterHub requires our usual sign-in. Raw exports also require your personal read token.
+Do not use database administrator credentials.
+The helper requires a personal `INFLUXDB_TOKEN` and uses no shared credential. \
+It does not load the repository `.env`.
 
 1. Inspect the available sensor types and blocks.
 2. Set a UTC date range and optional filters.
@@ -32,7 +33,7 @@ Saved exports survive a kernel restart, but those variables do not.
 
 | Tool | Role here |
 | --- | --- |
-| InfluxDB | Store sensor observations queried through the public read-only route. |
+| InfluxDB | Store sensor observations queried through the authenticated read-only route. |
 | `influxdb-client` | Send database queries and read native response records. |
 | Flux | Express the query built by the helper from `ExportFilters`. |
 | Pandas (`pd`) | Hold batches and previews, then group values for measurement discovery. |
@@ -57,7 +58,7 @@ CSV and JSON use Python's built-in writers. Excel uses openpyxl and splits large
 across workbooks. The helper publishes the files only after all batches and formats succeed.
 
 **Files and access.** CSV, JSON, and XLSX are output formats, not three separate data sources.
-The public read-only credential permits queries and cannot write observations to InfluxDB.
+Use a personal read-only token whose scope permits the requested observations.
 The notebook writes export files to our filesystem.
 Fleet labels describe current metadata, while timestamps identify when observations were
 recorded.
@@ -118,6 +119,12 @@ from sensors.influxdb.sensor_export import (  # noqa: E402
     sensor_catalog,
     export_sensor_selection,
 )
+
+# Supply a personal read token through hidden input, never a saved cell literal.
+if not os.environ.get("INFLUXDB_TOKEN"):
+    import getpass
+
+    os.environ["INFLUXDB_TOKEN"] = getpass.getpass("Personal InfluxDB read token: ")
 
 # Read the checked-in fleet catalog. This does not fetch sensor observations.
 catalog = sensor_catalog()

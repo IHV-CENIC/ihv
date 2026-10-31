@@ -1,0 +1,124 @@
+"""Verify public notebook requests and exported fields across a real HTTP boundary."""
+
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from threading import Thread
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+
+from sensors.influxdb.public_client import load_public_readings
+
+
+@contextmanager
+def anonymous_api(extra_field=False):
+    """Serve two pages of fixed public values and retain request headers for assertions."""
+    requests = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            query = parse_qs(urlsplit(self.path).query)
+            requests.append((self.path, dict(self.headers)))
+            offset = int(query.get("offset", ["0"])[0])
+            row = {
+                "time": "2026-10-30T00:00:00.123456789Z",
+                "sensor": "sensor-" + "a" * 24,
+                "measurement": "temperature",
+                "value": 12.5 + offset,
+            }
+            if extra_field:
+                row["dev_eui"] = "must-not-leave-api-contract"
+            payload = {
+                "start": query["start"][0],
+                "stop": query["stop"][0],
+                "measurement": "temperature",
+                "next_offset": 1 if offset == 0 else None,
+                "readings": [row],
+            }
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(payload).encode())
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}/anonymous/v1", requests
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+def test_public_reader_has_no_credentials_or_private_fields(monkeypatch):
+    """A personal token in the kernel must never be sent by the public reader."""
+    monkeypatch.setenv("INFLUXDB_TOKEN", "private-token-not-for-public-client")
+    with anonymous_api() as (url, requests):
+        frame = load_public_readings(
+            ("temperature",),
+            start="2026-10-30T00:00:00Z",
+            stop="2026-10-31T00:00:00Z",
+            base_url=url,
+        )
+    assert list(frame.columns) == ["time", "sensor", "measurement", "value"]
+    assert frame["value"].tolist() == [12.5, 13.5]
+    assert frame.iloc[0]["time"].isoformat() == "2026-10-30T00:00:00.123456789+00:00"
+    assert len(requests) == 2
+    for path, headers in requests:
+        assert urlsplit(path).path == "/anonymous/v1/readings"
+        assert not any(name.lower() == "authorization" for name in headers)
+        assert set(parse_qs(urlsplit(path).query)) == {
+            "measurement",
+            "start",
+            "stop",
+            "limit",
+            "offset",
+        }
+
+
+def test_public_reader_rejects_extra_private_metadata():
+    """Fail closed if the backend contract accidentally returns identifier fields."""
+    with (
+        anonymous_api(extra_field=True) as (url, _),
+        pytest.raises(ValueError, match="public"),
+    ):
+        load_public_readings(
+            ("temperature",),
+            start="2026-10-30T00:00:00Z",
+            stop="2026-10-31T00:00:00Z",
+            base_url=url,
+        )
+
+
+def test_public_reader_rejects_unbounded_window_before_network():
+    """A notebook must respect the server's documented maximum time window."""
+    with pytest.raises(ValueError, match="31"):
+        load_public_readings(
+            ("temperature",), start="2026-01-01T00:00:00Z", stop="2026-10-31T00:00:00Z"
+        )
+
+
+def test_sanitized_csv_remains_usable_by_offline_analysis(tmp_path):
+    """Analyze public aliases and numeric values without inventing private metadata."""
+    from sensors.influxdb import sensor_csv_analysis as analysis
+    from sensors.influxdb.sensor_csv_decoding import decode_observations
+
+    path = tmp_path / "public.csv"
+    path.write_text(
+        "time,sensor,measurement,value\n2026-10-30T00:00:00.123456789Z,sensor-"
+        + "a" * 24
+        + ",temperature,12.5\n"
+    )
+    raw = analysis.scan_sensor_csv(path)
+    selected = analysis.select_sensor_rows(
+        raw, analysis.CsvSelection(start="2026-10-30T00:00:00Z", stop="2026-10-31T00:00:00Z")
+    )
+    result = decode_observations(selected).collect()
+    assert result["accepted_value"].to_list() == [12.5]
+    assert result["device_name"].to_list() == ["sensor-" + "a" * 24]
+    assert result["block"].to_list() == [""]

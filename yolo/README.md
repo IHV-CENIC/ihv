@@ -99,6 +99,9 @@ creators below retain the project sorted and output prefix contracts.
 
 ## CVAT Operator CLI
 
+These scripts require the project operator's Kubernetes access. Ordinary users use the CVAT
+interface or their own application credentials, not the shared operator token.
+
 The operator CLI is pinned to `cvat-cli==2.73.0`, matching the deployed server. The wrapper
 reads its dedicated API access token only from the namespace `cvat-cli-access` Secret and
 exports it only to the child CLI process. It never writes a token to the repository or shell
@@ -560,13 +563,12 @@ scaled up.
 The shared `ihv-cenic` JupyterHub now includes a `YOLO` profile for Ultralytics training and
 inference. The profile uses the image built from
 [../notebooks/Dockerfile.yolo-jupyterhub](../notebooks/Dockerfile.yolo-jupyterhub). It requests
-one GPU. It mounts the two shared data volumes that the labeling workflow uses. The maintained
-image uses the August 17, 2026 CUDA 12 Jupyter snapshot and Ultralytics 8.4.121. The CUDA 12
-line retains compatibility with the profile Turing GPU scheduling boundary.
+one GPU. It mounts only the public IHV data subpaths. The maintained image uses the August 17,
+2026 CUDA 12 Jupyter snapshot and Ultralytics 8.4.121. The CUDA 12 line retains compatibility
+with the profile Turing GPU scheduling boundary.
 
-- `/home/shared/ihv-data` -> `ihv-data-cephfs-west-v1`, read-only IHV field data mirrored from
-  S3
-- `/home/shared/cvat-data` -> `cvat-backend-data-west-v1`, read-only CVAT backend shared data
+- `/home/shared/ihv-data/IHV`: public IHV field data, read-only.
+- `/home/shared/ihv-data/IHV_UPLOAD/_unsorted`: public unsorted intake, read-only.
 
 Build and publish the profile image:
 
@@ -585,11 +587,11 @@ read-only at `/home/jovyan/ihv-notebooks`. They appear in the JupyterLab file br
 notebook into the writable home directory before editing. After a notebook update, rerun
 `notebooks/sync_profile_notebooks.sh`, rebuild the image, and respawn the YOLO server.
 
-Both shared mounts are read-only. Extract personal YOLO exports into our writable notebook
-home, then select their `data.yaml` in the current kernel. Follow the runnable
+The CVAT backend claim, server keys, and recovery directories are excluded. Extract authorized
+YOLO exports into our writable notebook home, then select their `data.yaml` in the current
+kernel. Follow the runnable
 [home export procedure](../notebooks/README.md#prepare-a-yolo-export). The default
-`/home/shared/cvat-data/yolo-dataset/data.yaml` remains an input path for prepared shared data.
-YOLO and SAM3 full-profile acceptance still depends on CVAT backend recovery.
+`/home/jovyan/datasets/cvat/yolo-dataset/data.yaml` selects a personal exported dataset.
 
 The deployment also tracks two dry-run-safe YOLOv8 reference notebooks:
 
@@ -634,15 +636,14 @@ technical experiment and are not a general training command.
 The same shared JupyterHub also includes a `SAM3` profile for notebook-side SAM3 experiments.
 The profile uses the image built from
 [../notebooks/Dockerfile.sam3-jupyterhub](../notebooks/Dockerfile.sam3-jupyterhub). It requests
-one GPU and mounts `/home/shared/ihv-data` and `/home/shared/cvat-data`. It exposes the
-namespace `huggingface-token` Secret at `/home/shared/huggingface/HF_TOKEN` for gated
-`facebook/sam3` access.
+one GPU and inherits the public data subpaths described above. The CVAT backend volume is
+excluded. It does not expose the operator's Hugging Face token. Use personal model files or
+your own provider credentials for gated `facebook/sam3` access.
 
 Spawn the `SAM3` profile and open
 [../notebooks/sam3_training_inference_workflow.ipynb](../notebooks/sam3_training_inference_workflow.ipynb).
-The notebook defaults `SAM3_MODEL_DIR` to `/home/shared/ihv-data/models/sam3`. It falls back to
-Hugging Face Hub access through AutoModel/AutoProcessor when the CephFS mirror has no model
-files yet.
+The profile defaults `SAM3_MODEL_DIR` to `/home/jovyan/models/sam3`. The notebook falls back to
+Hugging Face Hub through AutoModel/AutoProcessor when personal model files are absent.
 
 Build and publish the SAM3 profile image:
 
@@ -653,7 +654,8 @@ kubectl -n ihv-cenic wait job/build-sam3-jupyterhub \
   --for=condition=complete --timeout=45m
 ```
 
-Validate the image, mounts, and token secret:
+The operator can validate the image, data mounts, and runtime mirror credential with this
+isolated diagnostic Pod. Its token mount is not part of an ordinary notebook profile:
 
 ```bash
 kubectl -n ihv-cenic delete pod sam3-jh-env-check --ignore-not-found
@@ -663,19 +665,11 @@ kubectl -n ihv-cenic wait pod/sam3-jh-env-check \
 kubectl -n ihv-cenic logs pod/sam3-jh-env-check
 ```
 
-## Create the first CVAT admin user
+## Administrator setup
 
-Select the running backend Pod, then start Django's interactive account creation command:
-
-```bash
-BACKEND_POD="$(
-  kubectl -n ihv-cenic get pod \
-    -l app.kubernetes.io/instance=cvat,tier=backend,component=server \
-    -o jsonpath='{.items[0].metadata.name}'
-)"
-kubectl -n ihv-cenic exec -it "${BACKEND_POD}" -c cvat-backend -- \
-  python manage.py createsuperuser
-```
+First-account creation, deployment credentials, and organization membership policy are in
+[ADMIN.md](ADMIN.md). These require the project operator. Ordinary users can register with CVAT
+and create their own organizations. Joining `IHVCENIC` requires an approved invitation.
 
 ## Semantic launcher source ownership
 

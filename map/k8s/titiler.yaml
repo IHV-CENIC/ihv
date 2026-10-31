@@ -22,13 +22,14 @@ spec:
       labels:
         app: map-titiler
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: titiler
           image: ghcr.io/developmentseed/titiler:2.2.1
           imagePullPolicy: IfNotPresent
           command:
             - uvicorn
-            - ihv_titiler:app
+            - map.tiler.ihv_titiler:app
             - --app-dir
             - /opt/ihv
             - --host
@@ -43,24 +44,8 @@ spec:
           env:
             - name: AWS_REGION
               value: us-east-1
-            - name: AWS_S3_ENDPOINT
-              valueFrom:
-                secretKeyRef:
-                  name: s3-readonly-credentials
-                  key: S3_ENDPOINT_URL
-                  optional: true
-            - name: AWS_ACCESS_KEY_ID
-              valueFrom:
-                secretKeyRef:
-                  name: s3-readonly-credentials
-                  key: AWS_ACCESS_KEY_ID
-                  optional: true
-            - name: AWS_SECRET_ACCESS_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: s3-readonly-credentials
-                  key: AWS_SECRET_ACCESS_KEY
-                  optional: true
+            - name: AWS_NO_SIGN_REQUEST
+              value: "YES"
             - name: GDAL_DISABLE_READDIR_ON_OPEN
               value: EMPTY_DIR
             - name: GDAL_HTTP_MERGE_CONSECUTIVE_RANGES
@@ -109,6 +94,11 @@ spec:
         - name: reader
           configMap:
             name: __TITILER_READER_CONFIG__
+            items:
+              - key: ihv_titiler.py
+                path: map/tiler/ihv_titiler.py
+              - key: public_sources.py
+                path: map/tiler/public_sources.py
         - name: tmp
           emptyDir: {}
 ---

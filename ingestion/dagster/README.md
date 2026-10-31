@@ -11,6 +11,23 @@ Keep sorting rules in [SORTING.md](../../map/SORTING.md), processing gates in
 
 ## Configuration and storage
 
+The webserver, daemon, and new runs use `map-dagster-runtime-credentials`. This Secret belongs
+to `ihv_dagster_runtime`, a password-backed role without server administrator privileges. Keep
+`map-postgis-credentials` for operator initialization and its other existing consumers.
+
+Initialize the runtime role before applying the service manifest:
+
+```bash
+bash ingestion/dagster/scripts/configure_runtime_database.sh
+```
+
+`DAGSTER_NAMESPACE` selects another project namespace. `IHV_PYTHON` selects an operator Python
+environment with PyYAML. The default uses the repository's `.venv`. The bounded Job generates
+or preserves its password inside Kubernetes. It owns Dagster storage and map catalog objects,
+and uses the pgSTAC ingestion role. It cannot read authentication or private field-capture
+tables. Future database migrations must preserve that separation. See
+[ADMIN.md](../../ADMIN.md).
+
 - [Service manifest](k8s/dagster.yaml) defines the webserver, daemon, instance configuration,
   and run launcher.
 - [Report service](k8s/dagster-pvc-webdav.yaml) exposes retained files through authenticated

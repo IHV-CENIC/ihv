@@ -1,37 +1,19 @@
-# RBAC for the Nerfstudio JupyterHub profile.
-# Apply this alongside notebooks/config.yaml before spawning the Nerfstudio server.
-
+# Retain the old identity without granting notebook users production access.
+# Applying this file revokes the former namespace-wide Secret and Job permissions.
+# Direct notebook Job submission requires a separate isolated execution design.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: nerfstudio-notebook
   namespace: ihv-cenic
-
+automountServiceAccountToken: false
 ---
-# Allow the notebook pod to manage the job assets ConfigMap, Jobs, pod logs, and synced Secrets
-# in the ihv-cenic namespace.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: nerfstudio-notebook
   namespace: ihv-cenic
-rules:
-  - apiGroups: [""]
-    resources: ["configmaps"]
-    verbs: ["get", "create", "patch", "update"]
-  - apiGroups: ["batch"]
-    resources: ["jobs"]
-    verbs: ["get", "list", "watch", "create", "patch", "update", "delete"]
-  - apiGroups: [""]
-    resources: ["pods"]
-    verbs: ["get", "list", "watch"]
-  - apiGroups: [""]
-    resources: ["pods/log"]
-    verbs: ["get"]
-  - apiGroups: [""]
-    resources: ["secrets"]
-    verbs: ["get", "create", "patch", "update"]
-
+rules: []
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -42,34 +24,6 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: nerfstudio-notebook
-subjects:
-  - kind: ServiceAccount
-    name: nerfstudio-notebook
-    namespace: ihv-cenic
-
----
-# Narrow read access to the shared S3 credentials Secret when it needs to be copied from default.
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: nerfstudio-notebook-s3-source
-  namespace: default
-rules:
-  - apiGroups: [""]
-    resources: ["secrets"]
-    resourceNames: ["s3-credentials"]
-    verbs: ["get"]
-
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: nerfstudio-notebook-s3-source
-  namespace: default
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: nerfstudio-notebook-s3-source
 subjects:
   - kind: ServiceAccount
     name: nerfstudio-notebook

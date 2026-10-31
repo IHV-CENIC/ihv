@@ -14,7 +14,7 @@ from sensors.influxdb.influxdb_auth import (
 )
 
 
-INFLUXDB_QUERY_PATHS = ("/api/v2/query", "/public/api/v2/query")
+INFLUXDB_QUERY_PATHS = ("/api/v2/query", "/primary/api/v2/query")
 
 
 def query_path(config: dict[str, Any]) -> str:

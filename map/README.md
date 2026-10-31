@@ -25,6 +25,12 @@ those original copies or reuse their claims before history reconciliation. See t
 - [InfluxDB](https://nrp-thingsboard-influxdb.nrp-nautilus.io/)
 - [Dagster reports](https://ihv-dagster-webdav.nrp-nautilus.io/) (project credentials required)
 
+Public raster requests remain anonymous. TiTiler accepts only the bucket's explicit public
+prefixes, `IHV/` and `IHV_UPLOAD/_unsorted/`. It has no S3 credentials or Kubernetes token. It
+rejects private prefixes, local paths, unrelated hosts, and alternate resource readers. Only
+GeoTIFF inputs are accepted, preventing other formats from opening indirect resources. Use
+`map/scripts/deploy_titiler.sh` to deploy the source guard and reader together.
+
 Use the [deployed map](https://map-ihv-cenic.nrp-nautilus.io/). Production database audits,
 backfills, and reconciliations run as bounded Kubernetes Jobs.
 

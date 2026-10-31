@@ -1,9 +1,42 @@
 # Security audit
 
 This repository records deployment configuration and operator setup for services reachable
-through the NRP cluster. Public surfaces must use an application login or a Kubernetes
-Secret-backed credential. Workstation production runtimes are prohibited except for documented
-foreground access intrinsic to an interactive desktop client.
+through the NRP cluster. Private surfaces require application authorization or a Kubernetes
+Secret-backed credential. Explicit public data needs no login. Workstation production runtimes
+are prohibited except for documented foreground access intrinsic to an interactive desktop
+client.
+
+## October 30, 2026 hardening
+
+Namespace members retain command access. Existing application login rules and approved
+ThingsBoard, Map, and ChirpStack administrators remain unchanged. Public callers must not
+receive infrastructure credentials or private file access. See [ADMIN.md](ADMIN.md) for active
+setup procedures and the
+[hardening record](tmp/tasks/security/access-hardening-2026-10-30/README.md) for dated evidence
+and limits.
+
+TiTiler serves approved public bucket prefixes without S3 credentials or a Kubernetes token.
+Its guard rejects private sources and local files. Its input reader accepts only GeoTIFF. An
+approved COG still returns metadata and PNG imagery without authentication.
+
+Dagster uses a dedicated password-backed role with no server administrator attributes. It owns
+its storage and map catalog objects. Authentication and private field-capture tables remain
+outside that role. The initializer keeps the existing runtime password on repeated runs.
+
+The existing CVAT owner `ordingj@sonoma.edu` is a server administrator. Coder's stored owner is
+`ihvcenic@gmail.com`. Its built-in prebuild account has no owner role. Coder remains stopped.
+Its deploy script initializes through a private Kubernetes tunnel before opening public
+ingress.
+
+Local credential-file candidates use mode `0600`. CVAT and Coder setup no longer put secret
+values in command arguments. Protected GitLab `main` rejects force-push. CI still requires
+registry/build credentials and trusts its production namespace operators. Separate build
+execution is needed for stronger isolation from other production Secrets.
+
+The shared-credential consumer inventory cannot identify every person who has copied a key.
+GitLab confirms the personal operator email. Its shared owner profile exposes no email. NRP
+member roles still permit credential access through infrastructure operations. This work does
+not claim administrator credential isolation from trusted namespace members.
 
 ## 2026-07-12 audit
 
@@ -73,6 +106,9 @@ portals. Keep that public-read policy limited to the published prefix.
 
 ## 2026-08-21 least-privilege repeat audit
 
+This historical audit predates the October 30 hardening below. The shared Influx notebook token
+is now inactive, and TiTiler no longer receives S3 credentials.
+
 The repeat audit checked the six named data surfaces against their live public routes, deployed
 Secret references, and tracked documentation. No decoded live password, token, API key, or S3
 access key matched a tracked repository file.
@@ -118,3 +154,25 @@ retain their existing token requirements and data scope.
 
 Status-only metrics support sustained throttling, query failure, and scrape failure alerts. See
 the [public API guide](sensors/influxdb/public_api/README.md) for deployment and limits.
+
+The shared raw Influx notebook authorization is now inactive. The old public raw-query route
+returns 403. Public notebooks use only the sanitized anonymous API and export four fields:
+time, stable sensor alias, approved measurement name, and numeric value. Raw and named-device
+notebooks require a personal read token. Existing ingestion and operator tokens remain active.
+
+Project NetworkPolicies restrict private control services to project workloads and exclude Hub
+single-user Pods. Kafka and ZooKeeper accept only their own namespace's traffic. These
+restrictions close direct cluster paths around application authorization. Public application
+login and device-ingestion routes retain their existing behavior.
+
+Ordinary notebook storage now includes only public `IHV` and `IHV_UPLOAD/_unsorted` subpaths.
+The CVAT backend claim, its server signing key, private tasks, shared-volume root, and recovery
+directories are excluded. No user notebook server was running at cutover. Removing prior mounts
+cannot revoke historical copies; review signing-key and provider-token rotations with their
+consumers before claiming that copied credentials are invalid.
+
+The specifically exposed CVAT signing key has now been rotated. Running settings reject the old
+key with no fallback; account passwords and stored annotation data are unchanged. The former
+shared Hugging Face token had write scope and belonged to `joeording3@gmail.com`. It has been
+revoked at the issuer, verified unauthorized, and removed from Kubernetes. Future gated model
+downloads require personal credentials or a newly scoped operator token.

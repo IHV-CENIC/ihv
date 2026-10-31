@@ -1,8 +1,8 @@
-"""Public export table and response examples."""
+"""Authenticated export table and response examples."""
 
 
 def cells() -> list[tuple[str, str]]:
-    """Return ordered public export table and response examples."""
+    """Return ordered authenticated export table and response examples."""
     return [
         (
             "markdown",

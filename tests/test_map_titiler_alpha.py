@@ -130,6 +130,26 @@ class TiTilerAlphaTests(unittest.TestCase):
         with self.reader(str(self.fixture("uint8", 255))) as reader:
             self.assertEqual(reader.preview(max_size=64).array.count(), 3 * 48 * 64)
 
+    def test_non_geotiff_sources_are_rejected_before_reading(self) -> None:
+        """Do not let a public object select another GDAL resource driver."""
+        import rasterio.errors
+        from rasterio.shutil import copy
+
+        path = Path(self.temp.name) / "alternate.png"
+        copy(self.fixture("uint8", 255), path, driver="PNG")
+        with self.assertRaises(rasterio.errors.RasterioIOError), self.reader(str(path)):
+            pass
+
+    def test_virtual_raster_inputs_cannot_open_another_source(self) -> None:
+        """Reject virtual input while keeping internal reprojection available."""
+        import rasterio.errors
+        from rasterio.shutil import copy
+
+        path = Path(self.temp.name) / "indirect.vrt"
+        copy(self.fixture("uint8", 255), path, driver="VRT")
+        with self.assertRaises(rasterio.errors.RasterioIOError), self.reader(str(path)):
+            pass
+
     def test_full_range_float_alpha_retains_upstream_behavior(self) -> None:
         """Leave alpha expressed in the full float range unchanged."""
         with self.reader(

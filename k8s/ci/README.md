@@ -20,7 +20,8 @@ permits the pinned CI job image and uses one job slot.
 The runner registration belongs to project 6066, `ihv-cenic1/ihv`. Its tag is
 `ihv-review-images`. It accepts tagged jobs from protected refs only. The registration request
 creates the runner paused and locks it to this project. The default branch must be protected
-before publication can start.
+before publication can start. Protected `main` rejects force-push. Keep that restriction when
+updating branch protection.
 
 The manager requests 100m CPU and 512Mi memory. Each CI job requests 500m CPU and 1Gi memory
 for its build container. Its helper requests 100m CPU and 256Mi memory. Limits match requests.
@@ -37,6 +38,13 @@ publication resources. The named Secret rule restricts direct Secret reads by th
 identity. It does not restrict the Secrets that a submitted Job can mount. Stronger isolation
 requires a separate build namespace or enforced admission policy. Neither is included in this
 prepared configuration.
+
+The current runner needs scoped registry-push and build-context credentials. It does not need
+database administrator or application administrator credentials for image publication. Its
+production namespace placement still permits indirect access through arbitrary Jobs. Do not
+describe the named Secret rule as isolation from other production Secrets. Moving build
+execution into a dedicated project namespace is the next isolation step. Preserve current
+member command access when designing that change.
 
 ## Install
 

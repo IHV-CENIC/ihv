@@ -6,7 +6,8 @@ Vineyard CENIC project.
 **[Open the map webapp](https://map-ihv-cenic.nrp-nautilus.io/)** ·
 [Field workspace](https://map-ihv-cenic.nrp-nautilus.io/field-capture) (sign-in required) ·
 [Map user guide](map/WEBAPP.md). See [ACCESS.md](ACCESS.md#choose-an-access-method) for project
-service links and access requirements.
+service links and access requirements. See [ADMIN.md](ADMIN.md) for operator-only
+initialization, credentials, and access policy.
 
 The main workstreams are:
 

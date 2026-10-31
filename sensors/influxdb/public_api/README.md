@@ -187,3 +187,11 @@ with:
 
 The monitoring test uses `promtool` to verify burst suppression, sustained firing, and
 recovery.
+
+## Public credential boundary
+
+This API is the only supported anonymous sensor-data interface. Public clients receive no
+Influx bucket-read token. The former shared notebook authorization is inactive and
+`/public/api/v2/query` is blocked. The default Sensor Data notebook uses this API and exports
+only the same four public fields. Named-device and raw exports require a personal token on an
+authenticated query route. Backend operator and ingestion credentials remain private.

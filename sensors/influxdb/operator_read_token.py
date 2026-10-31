@@ -13,7 +13,7 @@ from sensors.influxdb.influxdb_authorization_permissions import has_bucket_permi
 
 
 AUTHORIZATION_DESCRIPTION = "IHV repository operator readback"
-PRIMARY_QUERY_PATH = "/public/api/v2/query"
+PRIMARY_QUERY_PATH = "/primary/api/v2/query"
 
 
 def matching_authorization_ids(

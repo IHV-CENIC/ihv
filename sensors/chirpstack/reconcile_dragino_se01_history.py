@@ -31,7 +31,7 @@ from sensors.chirpstack.dragino_se01_replay_plan import RecoveredObservation, pl
 from sensors.chirpstack.plan_se01_history_replay import load_archive_csv
 from sensors.influxdb.fleet_backfill_influx import DEFAULT_BUCKET, DEFAULT_ORG
 from sensors.influxdb.query_transport import stream_flux_csv_rows
-from sensors.influxdb.sensor_notebook import DEFAULT_URL, PUBLIC_READ_TOKEN
+from sensors.influxdb.sensor_notebook import DEFAULT_URL
 from sensors.influxdb.write_transport import write_bucket_lines
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 from sensors.thingsboard.thingsboard_device_queries import device_name, load_device_snapshot
@@ -332,18 +332,22 @@ def main() -> int:
         "--thingsboard-config", type=Path, default=THINGSBOARD_CREDENTIALS_PATH
     )
     parser.add_argument("--influx-url", default=DEFAULT_URL)
+    parser.add_argument("--influx-read-token-env", default="INFLUXDB_READ_TOKEN")
     parser.add_argument("--org", default=DEFAULT_ORG)
     parser.add_argument("--bucket", default=DEFAULT_BUCKET)
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     try:
+        read_token = os.environ.get(args.influx_read_token_env, "")
+        if not read_token.strip():
+            raise ValueError(f"{args.influx_read_token_env} is required for raw history reads")
         result = reconcile(
             source=args.archive_csv,
             plan_path=args.plan,
             thingsboard_config=args.thingsboard_config,
             influx=InfluxSettings(
                 args.influx_url,
-                PUBLIC_READ_TOKEN,
+                read_token,
                 os.environ.get("INFLUXDB_TOKEN"),
                 args.org,
                 args.bucket,

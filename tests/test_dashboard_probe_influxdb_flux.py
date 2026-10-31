@@ -28,7 +28,7 @@ def test_influxdb_flux_query_supports_only_the_primary_read_token_path(monkeypat
     context = request_context()
     primary_context = influxdb_auth.InfluxRequestContext(
         base_url=context.base_url,
-        config={**context.config, "query_path": "/public/api/v2/query"},
+        config={**context.config, "query_path": "/primary/api/v2/query"},
         headers=context.headers,
         auth_mode=context.auth_mode,
         ssl_context=context.ssl_context,
@@ -41,7 +41,7 @@ def test_influxdb_flux_query_supports_only_the_primary_read_token_path(monkeypat
 
     request = observed["request"]
     assert isinstance(request, Request)
-    assert "/public/api/v2/query?org=IHV" in request.full_url
+    assert "/primary/api/v2/query?org=IHV" in request.full_url
     with pytest.raises(ValueError, match="Unsupported InfluxDB query path"):
         influxdb_flux.api_flux_query(
             influxdb_auth.InfluxRequestContext(

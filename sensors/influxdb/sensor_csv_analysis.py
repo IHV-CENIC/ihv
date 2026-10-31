@@ -104,11 +104,16 @@ def to_pandas(frame: pl.LazyFrame, *, limit: int | None = 200) -> pd.DataFrame:
 
 
 def scan_sensor_csv(path: Path) -> pl.LazyFrame:
-    """Normalize native CSV rows lazily, retaining raw values and timestamp text."""
+    """Normalize native or sanitized CSV rows without adding unavailable metadata."""
     raw = pl.scan_csv(path, infer_schema_length=0)
     columns = raw.collect_schema().names()
+    public = set(columns) == {"time", "sensor", "measurement", "value"}
+    if public:
+        raw = raw.rename({"time": "timestamp", "sensor": "device_name"})
+        columns = raw.collect_schema().names()
     if not set(REQUIRED).issubset(columns):
         raise ValueError(f"CSV must contain columns: {', '.join(REQUIRED)}")
+    raw = raw.with_columns(pl.lit(public).alias("_public_reading"))
     for name in ("block", "slope", "source_tags_json", "value_type"):
         if name not in columns:
             raw = raw.with_columns(pl.lit("").alias(name))
@@ -158,6 +163,8 @@ def select_sensor_rows(raw: pl.LazyFrame, selection: CsvSelection) -> pl.LazyFra
             [RAW, DIRECT]
         )
         supported |= (pl.col("device_name") == ATMOS41_DEVICE) & (pl.col("measurement") == RAW)
+        if "_public_reading" in raw.collect_schema().names():
+            supported |= pl.col("_public_reading")
         mask &= supported
     return raw.filter(mask)
 

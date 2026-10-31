@@ -17,8 +17,9 @@
       [repair evidence](tmp/tasks/security/access-hardening-2026-10-30/evidence/git-discovery-fixture-repair.log).
 
 - [x] Include nested stylesheets in the frontend import inventory test. Preserve its
-      completeness check when dependencies use a vendor subdirectory. All seven cases pass.
-      See the [repair evidence](tmp/tasks/security/access-hardening-2026-10-30/evidence/stylesheet-inventory-repair.log).
+      completeness check when dependencies use a vendor subdirectory. All seven cases pass. See
+      the
+      [repair evidence](tmp/tasks/security/access-hardening-2026-10-30/evidence/stylesheet-inventory-repair.log).
 
 - [x] Fix the East Dagster backup test for project-local temporary paths. Preserve both
       source-race checks. Two focused cases pass. See the
@@ -27,6 +28,14 @@
 - [x] Create architecture guides for sensors, ingestion, and vision/annotation. Clarify the
       Ingestion–Map boundary. Extract architecture from existing guides and link back. Keep
       commands in READMEs and runbooks. Add separate storage, MCP, and Splat follow-up tasks.
+
+- [x] Harden public access and credential setup while preserving namespace member access. Keep
+      current application login rules. Deploy sanitized-only public sensor exports and public
+      file mounts. Guard private control ports. Separate Dagster runtime credentials,
+      initialize Coder privately, promote the CVAT owner, and invalidate the exposed keys.
+      Canonical checks cover 6,033 passes and 10 skips; all 151 isolated Dagster cases pass.
+      Native checks pass. See
+      [the audit and limits](tmp/tasks/security/access-hardening-2026-10-30/REPORT.md).
 
 - [x] Create `storage/ARCHITECTURE.md` from storage design in existing guides. Describe
       authoritative copies, local/S3/CephFS flows, regional replicas, writer ownership, and

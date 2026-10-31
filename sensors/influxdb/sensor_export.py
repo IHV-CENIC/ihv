@@ -1,8 +1,8 @@
-"""Select public sensor observations and publish complete exports after all batches succeed.
+"""Publish complete authenticated sensor exports after all batches succeed.
 
 ``sensor_export_records`` owns native decoding and columns. ``sensor_export_files``
 owns staged frame writes, bounded workbooks, and Excel text safety. This owner keeps
-public reads, timeout subdivision, reservation, staging, progress, and atomic publication.
+authenticated reads, timeout subdivision, reservation, staging, progress, and publication.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 import json
 import math
+import os
 import tempfile
 from pathlib import Path
 
@@ -23,7 +24,6 @@ from sensors.influxdb.sensor_notebook import (
     DEFAULT_BUCKET,
     DEFAULT_ORG,
     DEFAULT_URL,
-    PUBLIC_READ_TOKEN,
 )
 from common.time_helpers import parse_aware_rfc3339_utc
 from . import sensor_export_records as export_records
@@ -70,7 +70,7 @@ def sensor_catalog() -> pd.DataFrame:
 
 
 def _load_sensor_interval(filters: ExportFilters) -> pd.DataFrame:
-    """Read a bounded public interval, without loading private environment credentials.
+    """Read a bounded interval with an explicit personal credential.
 
     The start is inclusive and the stop is exclusive. Block labels describe the current
     fleet map, not the device location at each historical observation.
@@ -122,8 +122,17 @@ def _load_sensor_interval(filters: ExportFilters) -> pd.DataFrame:
             )
             + ")"
         )
+    token = os.environ.get("INFLUXDB_TOKEN")
+    if not token:
+        raise RuntimeError(
+            "Raw exports require a personal INFLUXDB_TOKEN. "
+            "Use the public export notebook for sanitized readings."
+        )
     with InfluxDBClient(
-        url=DEFAULT_URL, token=PUBLIC_READ_TOKEN, org=DEFAULT_ORG, timeout=120_000
+        url=os.environ.get("INFLUXDB_URL", DEFAULT_URL),
+        token=token,
+        org=os.environ.get("INFLUXDB_ORG", DEFAULT_ORG),
+        timeout=120_000,
     ) as client:
         records = list(
             export_records.native_records(

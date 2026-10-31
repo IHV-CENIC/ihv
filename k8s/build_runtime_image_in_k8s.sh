@@ -34,7 +34,9 @@ set -euo pipefail
 
 # Bash reads long-running scripts incrementally. Freeze this invocation before waiting on Jobs.
 if [[ "${IHV_IMAGE_BUILD_SNAPSHOT:-}" != "${BASH_SOURCE[0]}" ]]; then
-    build_snapshot="$(mktemp)"
+    build_project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+    mkdir -p "${build_project_root}/tmp"
+    build_snapshot="$(mktemp "${build_project_root}/tmp/runtime-build.XXXXXX")"
     trap 'rm -f "${build_snapshot}"' EXIT
     cp "${BASH_SOURCE[0]}" "${build_snapshot}"
     IHV_IMAGE_BUILD_SNAPSHOT="${build_snapshot}" \
@@ -104,7 +106,8 @@ job_name="${job_name%-}"
 job_name="$(k8s_image_build_job_name "${job_name}")"
 s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${image_name}-${TAG}.tgz"
 
-tmpdir="$(mktemp -d)"
+mkdir -p "${root}/tmp"
+tmpdir="$(mktemp -d "${root}/tmp/runtime-build-context.XXXXXX")"
 trap 'rm -rf "${tmpdir}"' EXIT
 mkdir -p "${tmpdir}/context/$(dirname "${dockerfile_relative_path}")" \
     "${tmpdir}/context/map"

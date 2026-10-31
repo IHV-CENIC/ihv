@@ -1,8 +1,8 @@
-"""Public export execution and discovery cells."""
+"""Authenticated export execution and discovery cells."""
 
 
 def cells() -> list[tuple[str, str]]:
-    """Return ordered public export execution and discovery cells."""
+    """Return ordered authenticated export execution and discovery cells."""
     return [
         (
             "markdown",

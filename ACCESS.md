@@ -289,3 +289,8 @@ details.
 
 Public viewing does not grant write access. Use only the credentials and paths assigned to you.
 Do not share project-issued storage, database, or MCP credentials.
+
+The default Sensor Data export uses only the sanitized anonymous API. It publishes no raw
+Influx read token. Named-device notebooks and raw exports require an operator-approved personal
+read token. The former shared notebook token is inactive and its public raw-query route is
+blocked.

@@ -1,4 +1,4 @@
-"""Protect public sensor queries, native records, and interval retries."""
+"""Protect authenticated sensor queries, native records, and interval retries."""
 
 import csv
 import io
@@ -48,6 +48,7 @@ def native_csv(points):
 
 
 def test_native_export_retains_identity_types_and_nanoseconds(monkeypatch):
+    monkeypatch.setenv("INFLUXDB_TOKEN", "fixture-personal-reader")
     """Preserve native values, tag identities, and nanosecond timestamps in public reads."""
     catalog = pd.DataFrame([{"device_name": "one", "sensor_type": "soil", "block": "Cc"}])
     for column in export_records.METADATA_COLUMNS:
@@ -110,8 +111,8 @@ def test_native_csv_handles_quoted_tags_and_raw_strings():
     assert json.loads(result[0]["source_tags_json"])["application_name"] == 'soil,"two"'
 
 
-def test_public_export_combines_filters_without_private_credentials(monkeypatch):
-    """Combine catalog filters and use only public query credentials."""
+def test_authenticated_export_combines_filters_with_personal_credentials(monkeypatch):
+    """Combine catalog filters and use the explicitly supplied personal read token."""
     catalog = pd.DataFrame(
         [
             {"device_name": "one", "sensor_type": "soil", "block": "P"},
@@ -124,7 +125,7 @@ def test_public_export_combines_filters_without_private_credentials(monkeypatch)
     catalog.loc[0, "slope"] = "upslope"
     catalog.loc[0, "latitude"] = 38.461576282
     monkeypatch.setattr(export, "sensor_catalog", lambda: catalog)
-    monkeypatch.setenv("INFLUXDB_TOKEN", "private-token-must-not-be-used")
+    monkeypatch.setenv("INFLUXDB_TOKEN", "fixture-personal-reader")
     factory = MagicMock()
     query_api = factory.return_value.__enter__.return_value.query_api.return_value
     query_api.query_csv.return_value = native_csv(
@@ -148,7 +149,7 @@ def test_public_export_combines_filters_without_private_credentials(monkeypatch)
     assert 'r["device_name"] == "one"' in query
     assert 'r["_measurement"] == "moisture"' in query
     assert 'stop: time(v: "2026-09-09T00:00:00+00:00")' in query
-    assert factory.call_args.kwargs["token"] == export.PUBLIC_READ_TOKEN
+    assert factory.call_args.kwargs["token"] == "fixture-personal-reader"
     assert factory.call_args.kwargs["url"] == export.DEFAULT_URL
     assert result.iloc[0].to_dict() == {
         "timestamp": pd.Timestamp("2026-09-08T10:00:00Z"),
@@ -207,6 +208,7 @@ def test_catalog_uses_current_blocks_and_groups_soil_devices():
 
 def test_metadata_filters_select_exact_device_with_inclusive_ranges(monkeypatch):
     """Apply all metadata bounds inclusively to select the exact catalog device."""
+    monkeypatch.setenv("INFLUXDB_TOKEN", "fixture-personal-reader")
     factory = MagicMock()
     api = factory.return_value.__enter__.return_value.query_api.return_value
     api.query_csv.return_value = []
@@ -277,3 +279,15 @@ def test_short_failed_request_stops(monkeypatch, status, expected_calls):
             export.ExportFilters("2026-01-01T00:00:00Z", "2026-01-01T01:00:00Z")
         )
     assert loader.call_count == expected_calls
+
+
+def test_raw_export_requires_personal_credentials(monkeypatch):
+    """Retired shared public credentials must never authorize a raw export."""
+    monkeypatch.delenv("INFLUXDB_TOKEN", raising=False)
+    monkeypatch.setattr(
+        export, "InfluxDBClient", MagicMock(side_effect=AssertionError("raw client used"))
+    )
+    with pytest.raises(RuntimeError, match="personal"):
+        export.load_sensor_export(
+            export.ExportFilters("2026-10-30T00:00:00Z", "2026-10-31T00:00:00Z")
+        )

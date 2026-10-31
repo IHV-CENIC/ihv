@@ -2,9 +2,9 @@
 
 ## 2026-10-30
 
-- Isolate the invalid Git fixture from a parent checkout when tests use project-local
-  temporary paths. Preserve the source-discovery failure check. All three source tests pass.
-  Production Git discovery is unchanged.
+- Isolate the invalid Git fixture from a parent checkout when tests use project-local temporary
+  paths. Preserve the source-discovery failure check. All three source tests pass. Production
+  Git discovery is unchanged.
 
 - Extend the stylesheet import inventory test to include nested CSS files. The new vendor
   directory stays covered by the same completeness check. All seven interaction tests pass.
@@ -20,9 +20,9 @@
   workspace default as a West qualification step before the held scene trial.
 
 - Add the MCP retrieval architecture guide. Separate batch indexing from request-time
-  retrieval. Describe source selection, extraction, chunking, embeddings, Qdrant, ranking,
-  and authenticated search/fetch. Extract design from the MCP README, preserve its commands,
-  and link the root overview.
+  retrieval. Describe source selection, extraction, chunking, embeddings, Qdrant, ranking, and
+  authenticated search/fetch. Extract design from the MCP README, preserve its commands, and
+  link the root overview.
 
 - Add the storage architecture guide. Describe copy authority, local/S3/CephFS flows, writer
   coordination, regional copies, and recovery boundaries. Extract design from the storage
@@ -30,14 +30,25 @@
 
 - Activate the qualified Big worker and restore the survey schedule. The first natural run
   succeeds with the new image and submits 30 metadata Jobs. Preserve scoped database
-  credentials, per-product quality gates and the three-processor cap. Full metadata results
-  and publication remain open. See the
+  credentials, per-product quality gates and the three-processor cap. Full metadata results and
+  publication remain open. See the
   [activation record](tmp/tasks/map/big-preparation-policy-2026-10-30/rollout/README.md).
 
-- Complete the final two Big input retries. All 31 initial inputs are prepared. Both
-  reviews and native preflights pass. Retain the original failed Jobs and verify both retry
-  histories. Metadata, orthomosaic processing and publication remain open. See the
+- Complete the final two Big input retries. All 31 initial inputs are prepared. Both reviews
+  and native preflights pass. Retain the original failed Jobs and verify both retry histories.
+  Metadata, orthomosaic processing and publication remain open. See the
   [retry record](tmp/tasks/map/big-failed-input-recovery-2026-10-30/README.md).
+
+- Harden public access while preserving member command access and application login rules.
+  Retire the shared raw Influx token and route. Deploy sanitized public notebook exports. Limit
+  notebook mounts to public subpaths, excluding CVAT keys, private tasks, and recovery data.
+  Guard public raster inputs without S3 credentials. Restrict private control ports. Give
+  Dagster a separate runtime database role. Initialize Coder privately before public ingress.
+  Promote the existing CVAT owner, rotate its exposed signing key, and revoke the shared
+  provider write token. Protect local credential files and setup arguments. Disable
+  protected-branch force-push. Verify 6,033 canonical Python cases, with 10 skips, plus all 151
+  isolated Dagster cases and native runtime checks. Record account and CI limits in
+  [the audit report](tmp/tasks/security/access-hardening-2026-10-30/REPORT.md).
 
 - Preserve selected Big input caches and separate transfer budgets from processor tiers. Add
   per-Pod fragment retention, small metadata reservations and a three-processor admission cap.

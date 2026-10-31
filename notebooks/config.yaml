@@ -9,9 +9,6 @@ hub:
       oauth_callback_url: https://ihv-cenic.nrp-nautilus.io/hub/oauth_callback
       admin_users:
         - ordingj@sonoma.edu
-        - mfsada@ucsd.edu
-        - d4diaz@ucsd.edu
-        - dmishin@ucsd.edu
       # IDP Lookup: https://cilogon.org/idplist/ (use the IdP EntityID as the key)
       idps:
         https://login.sonoma.edu/shibboleth:
@@ -32,7 +29,14 @@ hub:
     JupyterHub:
       admin_access: true
       admin_users: ["ordingj@sonoma.edu"]
+      load_roles:
+        - name: admin
+          users: ["ordingj@sonoma.edu"]
+          groups: []
+          services: []
       authenticator_class: cilogon
+    KubeSpawner:
+      automount_service_account_token: false
   service:
     type: ClusterIP
     annotations: {}
@@ -279,7 +283,12 @@ singleuser:
           claimName: ihv-data-cephfs-west-v1
     extraVolumeMounts:
       - name: ihv-data-cephfs
-        mountPath: /home/shared/ihv-data
+        mountPath: /home/shared/ihv-data/IHV
+        subPath: IHV
+        readOnly: true
+      - name: ihv-data-cephfs
+        mountPath: /home/shared/ihv-data/IHV_UPLOAD/_unsorted
+        subPath: IHV_UPLOAD/_unsorted
         readOnly: true
     capacity: 20Gi
     homeMountPath: /home/jovyan
@@ -330,7 +339,7 @@ singleuser:
       profile_group: IHV
       description: Export public sensor observations to CSV, JSON, and Excel.
       kubespawner_override:
-        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sensor-jupyterhub@sha256:d50d80dc9699062a90d1b78e07a07826a1e1f19ab67762215e868e1bcb96b0d4
+        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sensor-jupyterhub@sha256:0d14cc8dce49033d278c866c9740f94dbdddea30790050cc3129f4f6c2316ac4
         image_pull_policy: Always
         image_pull_secrets: ["gitlab-registry-push"]
         uid: 1000
@@ -386,22 +395,14 @@ singleuser:
           nvidia.com/gpu: "1"
         environment:
           NOTEBOOK_DATA_ROOT: /home/shared/ihv-data
-          CVAT_DATA_ROOT: /home/shared/cvat-data
+          CVAT_DATA_ROOT: /home/jovyan/datasets/cvat
           YOLO_RUNS_ROOT: /home/jovyan/yolo-runs
-          YOLO_DATASET_YAML: /home/shared/cvat-data/yolo-dataset/data.yaml
-        volumes:
-          cvat-backend-data:
-            name: cvat-backend-data
-            persistentVolumeClaim:
-              claimName: cvat-backend-data-west-v1
-        volume_mounts:
-          cvat-backend-data:
-            name: cvat-backend-data
-            mountPath: /home/shared/cvat-data
-            readOnly: true
+          YOLO_DATASET_YAML: /home/jovyan/datasets/cvat/yolo-dataset/data.yaml
+        volumes: {}
+        volume_mounts: {}
     - display_name: SAM3
       profile_group: IHV
-      description: SAM3 training and inference with mirrored model/data access.
+      description: SAM3 with public field data and personal model files.
       kubespawner_override:
         node_affinity_required: *pytorch_gpu_west_affinity
         image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub@sha256:20fcd296ed74150d42de26a5dab9319bd9257394cbca6354b9e45a17176f30b7
@@ -417,30 +418,12 @@ singleuser:
           nvidia.com/gpu: "1"
         environment:
           NOTEBOOK_DATA_ROOT: /home/shared/ihv-data
-          CVAT_DATA_ROOT: /home/shared/cvat-data
-          SAM3_MODEL_DIR: /home/shared/ihv-data/models/sam3
+          CVAT_DATA_ROOT: /home/jovyan/datasets/cvat
+          SAM3_MODEL_DIR: /home/jovyan/models/sam3
           SAM3_RUNS_ROOT: /home/jovyan/sam3-runs
-          HF_TOKEN_FILE: /home/shared/huggingface/HF_TOKEN
           HF_HOME: /home/jovyan/.cache/huggingface
-        volumes:
-          cvat-backend-data:
-            name: cvat-backend-data
-            persistentVolumeClaim:
-              claimName: cvat-backend-data-west-v1
-          huggingface-token:
-            name: huggingface-token
-            secret:
-              secretName: huggingface-token
-              optional: true
-        volume_mounts:
-          cvat-backend-data:
-            name: cvat-backend-data
-            mountPath: /home/shared/cvat-data
-            readOnly: true
-          huggingface-token:
-            name: huggingface-token
-            mountPath: /home/shared/huggingface
-            readOnly: true
+        volumes: {}
+        volume_mounts: {}
     - display_name: Nerfstudio
       profile_group: IHV
       kubespawner_override:
@@ -448,7 +431,7 @@ singleuser:
         image_pull_policy: Always
         image_pull_secrets: ["gitlab-registry-push"]
         service_account: nerfstudio-notebook
-        automount_service_account_token: true
+        automount_service_account_token: false
     - display_name: Datascience (scipy, Julia, R)
       profile_group: NRP
       kubespawner_override:

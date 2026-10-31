@@ -3,6 +3,7 @@ sensors/influxdb/sensor_export.py
 sensors/influxdb/sensor_export_records.py
 sensors/influxdb/sensor_export_files.py
 sensors/influxdb/sensor_notebook.py
+sensors/influxdb/public_client.py
 sensors/influxdb/sensor_notebook_sources.py
 notebooks/sensor-notebooks/influx-sensor-export.ipynb
 sensors/device_block_map.json

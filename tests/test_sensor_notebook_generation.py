@@ -30,6 +30,7 @@ def test_generate_suite_preserves_serialized_documents(notebook_dir):
         for definition in generator.DEFINITIONS
     }
     expected[exports.EXPORT_FILENAME] = exports.render_export_notebook()
+    expected[exports.PRIVATE_EXPORT_FILENAME] = exports.render_private_export_notebook()
     expected[generator.ANALYSIS_FILENAME] = analysis.render_analysis_notebook()
     assert {path.name for path in notebook_dir.iterdir()} == set(expected)
     for filename, document in expected.items():

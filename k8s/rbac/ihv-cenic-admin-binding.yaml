@@ -8,7 +8,7 @@ roleRef:
   kind: ClusterRole
   name: admin
 subjects:
-  # Bind the ihv-cenic admin group from OIDC.
-  - kind: Group
-    name: oidcgroup:ihv-cenic:admin
+  # Only the project owner's OIDC identity receives production administration.
+  - kind: User
+    name: "http://cilogon.org/serverE/users/415358"
     apiGroup: rbac.authorization.k8s.io

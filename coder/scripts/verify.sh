@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+set +x
+umask 077
 
 # Purpose: Verify public Coder health, configured-email login, and owner authorization.
 # Usage: coder/scripts/verify.sh
@@ -34,16 +36,14 @@ if [[ -z "${coder_user}" || -z "${coder_email}" || -z "${coder_password}" ]]; th
 	exit 1
 fi
 
-verify_dir="$(mktemp -d)"
+mkdir -p "${REPO_ROOT}/tmp"
+verify_dir="$(mktemp -d "${REPO_ROOT}/tmp/coder-verify.XXXXXX")"
 trap 'rm -rf "${verify_dir}"' EXIT
 curl -fsS "${ACCESS_URL}/healthz" >/dev/null
 curl -fsS "${ACCESS_URL}/api/v2/users/authmethods" >"${verify_dir}/authmethods.json"
 jq -e '.password.enabled == true' "${verify_dir}/authmethods.json" >/dev/null
 
-jq -n \
-	--arg email "${coder_email}" \
-	--arg password "${coder_password}" \
-	'{email: $email, password: $password}' >"${verify_dir}/login.json"
+coder_write_credentials_json "${verify_dir}/login.json" "${coder_email}" "${coder_password}"
 login_status="$(
 	curl -sS -o "${verify_dir}/login-response.json" -w '%{http_code}' \
 		-H 'Content-Type: application/json' \

@@ -86,14 +86,19 @@ def test_map_read_consumers_use_dedicated_postgres_roles() -> None:
 
 
 def test_s3_read_consumers_do_not_receive_write_credentials() -> None:
-    """Keep TiTiler and the MCP reference sync on the dedicated read identity."""
+    """Keep anonymous tiles credential-free and MCP sync on a read identity."""
     for relative_path in (
         "map/k8s/titiler.yaml",
         "mcp/k8s/reference-ingest-cronjob.yaml",
     ):
         contents = read_repo_file(relative_path)
-        assert "name: s3-readonly-credentials" in contents
         assert "name: s3-credentials" not in contents
+        if relative_path == "map/k8s/titiler.yaml":
+            assert "secretKeyRef:" not in contents
+            assert "secretName:" not in contents
+            assert "name: AWS_NO_SIGN_REQUEST" in contents
+        else:
+            assert "name: s3-readonly-credentials" in contents
 
     sync_script = read_repo_file("storage/scripts/sync_s3_access_secrets.sh")
     assert "\nsource " not in sync_script

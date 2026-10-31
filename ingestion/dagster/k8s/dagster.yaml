@@ -7,6 +7,7 @@
 # ingestion/dagster/k8s/dagster-run-pod-health.yaml.
 #
 # Apply into the shared IHV namespace:
+#   bash ingestion/dagster/scripts/configure_runtime_database.sh
 #   kubectl -n ihv-cenic apply -f ingestion/dagster/k8s/dagster.yaml
 #
 # The webserver and daemon use the packaged map Dagster runtime image built from
@@ -84,7 +85,7 @@ data:
         instance_config_map: map-dagster-instance-west-v2
         env_secrets:
           - s3-credentials
-          - map-postgis-credentials
+          - map-dagster-runtime-credentials
         env_vars:
           - AWS_DEFAULT_REGION=us-west-2
           - DAGSTER_HOME=/dagster-home
@@ -408,7 +409,7 @@ spec:
               value: "5"
           envFrom:
             - secretRef:
-                name: map-postgis-credentials
+                name: map-dagster-runtime-credentials
           command:
             - sh
             - -ceu
@@ -613,7 +614,7 @@ spec:
               value: "5"
           envFrom:
             - secretRef:
-                name: map-postgis-credentials
+                name: map-dagster-runtime-credentials
           command:
             - sh
             - -ceu

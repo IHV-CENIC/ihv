@@ -1,0 +1,227 @@
+# Private control services accept project workloads; Hub user Pods are excluded.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ihv-private-qdrant
+  namespace: ihv-cenic
+spec:
+  podSelector:
+    matchLabels:
+      app: qdrant
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: hub.jupyter.org/username
+                operator: DoesNotExist
+              - key: component
+                operator: NotIn
+                values:
+                  - singleuser-server
+      ports:
+        - protocol: TCP
+          port: 6333
+        - protocol: TCP
+          port: 6334
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ihv-private-dagster
+  namespace: ihv-cenic
+spec:
+  podSelector:
+    matchLabels:
+      app: map-dagster-webserver
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: hub.jupyter.org/username
+                operator: DoesNotExist
+              - key: component
+                operator: NotIn
+                values:
+                  - singleuser-server
+      ports:
+        - protocol: TCP
+          port: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ihv-private-nuclio
+  namespace: ihv-cenic
+spec:
+  podSelector:
+    matchLabels:
+      app: nuclio
+      nuclio.io/app: dashboard
+      release: cvat-nuclio
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: hub.jupyter.org/username
+                operator: DoesNotExist
+              - key: component
+                operator: NotIn
+                values:
+                  - singleuser-server
+      ports:
+        - protocol: TCP
+          port: 8070
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ihv-private-cvat-opa
+  namespace: ihv-cenic
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: cvat
+      tier: opa
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: hub.jupyter.org/username
+                operator: DoesNotExist
+              - key: component
+                operator: NotIn
+                values:
+                  - singleuser-server
+      ports:
+        - protocol: TCP
+          port: 8181
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ihv-private-model-gateway
+  namespace: ihv-cenic
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: cvat-serverless-gateway
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: hub.jupyter.org/username
+                operator: DoesNotExist
+              - key: component
+                operator: NotIn
+                values:
+                  - singleuser-server
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ihv-private-model-shims
+  namespace: ihv-cenic
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - cvat-sam3-shim
+          - cvat-yolo26-seg-shim
+          - cvat-yolo26-sem-shim
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: hub.jupyter.org/username
+                operator: DoesNotExist
+              - key: component
+                operator: NotIn
+                values:
+                  - singleuser-server
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ihv-private-nodeodm
+  namespace: ihv-cenic
+spec:
+  podSelector:
+    matchLabels:
+      app: nodeodm
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: hub.jupyter.org/username
+                operator: DoesNotExist
+              - key: component
+                operator: NotIn
+                values:
+                  - singleuser-server
+      ports:
+        - protocol: TCP
+          port: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ihv-private-kafka
+  namespace: nrp-thingsboard
+spec:
+  podSelector:
+    matchLabels:
+      app: thingsboard-native-kafka
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 9092
+        - protocol: TCP
+          port: 9093
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ihv-private-zookeeper
+  namespace: nrp-thingsboard
+spec:
+  podSelector:
+    matchLabels:
+      app: thingsboard-native-zookeeper
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 2181
+        - protocol: TCP
+          port: 2888
+        - protocol: TCP
+          port: 3888

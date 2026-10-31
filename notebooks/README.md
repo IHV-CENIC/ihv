@@ -39,18 +39,15 @@ artifact to match exactly.
 A live pod can still run an older image without `kubectl`. The submit helpers then bootstrap a
 local copy into `${XDG_CACHE_HOME:-$HOME/.cache}/ihv/bin` before they talk to the cluster.
 
-When the notebook runs in-cluster, the Nerfstudio profile uses the dedicated
-`nerfstudio-notebook` service account. It mounts the pod token of that account. The `kubectl`
-command then seeds itself from that token and can apply Kubernetes objects without a hand-built
-kubeconfig.
+Notebook users do not receive a production Kubernetes service-account token or permission to
+read Secrets or submit arbitrary Jobs. The Nerfstudio profile retains its service-account name
+with token mounting disabled and no namespace permissions. Its direct Job submission helper
+therefore fails its permission preflight. Use an operator-controlled launcher or a separate
+research namespace for that work. Do not restore the former broad Role.
 
-Apply [k8s/rbac/nerfstudio-notebook-access.yaml](../k8s/rbac/nerfstudio-notebook-access.yaml)
-before spawning the profile. It grants the notebook the ConfigMap, Job, pod-log, and Secret
-access it needs. It adds the narrow `default/s3-credentials` read path when we point
-`SECRET_SOURCE_NAMESPACE` at `default`. The submit helper checks those permissions up front. It
-stops with a clear message when the notebook server is still running under the default profile.
-In that case, stop the current server, respawn the Nerfstudio profile, and retry after the new
-pod comes up.
+See [ADMIN.md](ADMIN.md) for the operator policy and credential initialization. The retained
+[k8s/rbac/nerfstudio-notebook-access.yaml](../k8s/rbac/nerfstudio-notebook-access.yaml) revokes
+the former notebook permissions when applied.
 
 The wrapper also force-enables `jupyter_server_terminals` so the JupyterLab Terminal launcher
 remains available. The notebook still prefers a mounted checkout. It honors
@@ -61,17 +58,8 @@ remains available. The notebook still prefers a mounted checkout. It honors
 The shared `ihv-cenic` JupyterHub is the fastest way to get a browser-based notebook running on
 the Nautilus cluster.
 
-The Helm values load the CILogon client secret from the untracked `cilogon-oauth` Kubernetes
-Secret. They leave the proxy token empty, so the chart generates a random value. Create the
-OAuth Secret before applying the values:
-
-```bash
-export CILOGON_CLIENT_SECRET='<value from the CILogon client registration>'
-kubectl -n ihv-cenic create secret generic cilogon-oauth \
-  --from-literal=client-secret="$CILOGON_CLIENT_SECRET" \
-  --dry-run=client -o yaml | kubectl apply -f -
-unset CILOGON_CLIENT_SECRET
-```
+The operator initializes CILogon and Hub credentials through [ADMIN.md](ADMIN.md). Users need
+only their institutional sign-in:
 
 1. Open <https://ihv-cenic.nrp-nautilus.io/> in our browser.
 1. Click the CILogon sign-in button.
@@ -125,18 +113,16 @@ exports in all profiles. Existing home volumes retain their capacity until expan
 September 16 rollout also requested 20 GiB for all three existing JupyterHub home volumes.
 Stopped servers complete filesystem expansion when they next start.
 
-The export display reports completed/total daily batches and date-range coverage while work
-continues. Its observation total is a rolling estimate based on the time range already
-exported. `Finalizing files` remains a running state. `Export complete` confirms published
-files and an exact observation total. Timeout subdivisions do not change the planned daily
-batch total.
+The default export uses the sanitized anonymous API. Each row contains time, a stable sensor
+alias, an approved measurement name, and a numeric value. It excludes device names, locations,
+series tags, and raw packets. Select measurements and a window of at most 31 days. The client
+follows pagination with fixed time boundaries and writes after loading the full selection. Use
+a shorter window for large datasets. CSV exports also work with the offline analysis notebook,
+which preserves aliases without inferring private device names or blocks.
 
-New exports retain native value types in `value_type` and original series tags in
-`source_tags_json`. UTC timestamps retain nanosecond precision. The current fleet map still
-supplies block and location columns. Distinct source series remain separate, even when their
-visible values match. The October 4, 2026 database repair restored access to hidden historical
-readings. New queries include those readings. Saved exports must be generated again to include
-them.
+Named-device notebooks and the separate private export notebook require a personal read token.
+The old shared raw notebook token is inactive. See the
+[sensor notebook guide](sensor-notebooks/README.md) for public and authenticated workflows.
 
 Build its image through the shared cluster builder:
 
@@ -160,21 +146,13 @@ The YOLO profile uses the immutable `yolo-jupyterhub` digest recorded in
 [Dockerfile.yolo-jupyterhub](Dockerfile.yolo-jupyterhub). It starts from the CUDA 12 notebook
 snapshot dated August 17, 2026. It inherits the Jupyter and PyTorch stack of that snapshot. It
 adds Ultralytics 8.4.121 plus the latest stable CVAT/export helper libraries. The image
-requests one GPU and mounts both shared data volumes:
-
-- `/home/shared/ihv-data` -> `ihv-data-cephfs-west-v1`, read-only shared media
-- `/home/shared/cvat-data` -> `cvat-backend-data-west-v1`, read-only CVAT shared data and
-  prepared exports
-
-All notebook profiles now use `ihv-data-cephfs-west-v1` for shared media at
-`/home/shared/ihv-data`. The mount remains read-only. Notebook home storage uses
-`rook-ceph-block` at `/home/jovyan`. YOLO and SAM3 use dictionary volume overrides that merge
-with the inherited home and shared-media mounts. Their CVAT data and optional SAM3 token mounts
-remain read-only. YOLO and SAM3 mount `cvat-backend-data-west-v1` at `/home/shared/cvat-data`.
-Both profiles require West placement and GPU compute capability 7.5 or higher, as supported by
-their current PyTorch images. Follow the
-[West migration record](../tmp/tasks/storage/west-primary-file-migration.md) for live
-acceptance results.
+requests one GPU and inherits the public data mounts described below. Private CVAT server
+storage, server keys, task files, and recovery directories are not mounted into notebooks.
+Export an authorized CVAT dataset through CVAT and upload it into your own home directory. YOLO
+defaults to `/home/jovyan/datasets/cvat/yolo-dataset/data.yaml`. SAM3 uses personal model files
+under `/home/jovyan/models/sam3`; gated downloads require your personal provider account. No
+shared provider-token volume is mounted. Both profiles require West placement and GPU compute
+capability 7.5 or higher, as supported by their current PyTorch images.
 
 The image mounts the four maintained YOLO notebooks and their shared semantic-dataset validator
 read-only at `/home/jovyan/ihv-notebooks`. They appear in the JupyterLab file browser
@@ -207,14 +185,15 @@ The SAM3 profile uses the immutable `sam3-jupyterhub` digest recorded in
 [Dockerfile.sam3-jupyterhub](Dockerfile.sam3-jupyterhub). It starts from the CUDA 12 notebook
 snapshot dated August 17, 2026. It inherits the Jupyter/PyTorch stack of that snapshot. It pins
 the current Transformers 5.15, Hugging Face Hub 1.28, and supporting model packages. It
-requests one GPU and mounts the same IHV/CVAT shared data volumes. It mounts the optional
-`huggingface-token` Secret read-only at `/home/shared/huggingface` for gated `facebook/sam3`
-access.
+requests one GPU and inherits only the public IHV data subpaths. It does not mount the
+operator's `huggingface-token` Secret. Use personal model files or your own provider token for
+gated `facebook/sam3` access.
 
 The tracked workflow notebook is
 [sam3_training_inference_workflow.ipynb](sam3_training_inference_workflow.ipynb). Spawn the
 SAM3 profile before we open it. The kernel then has the Hugging Face AutoModel/AutoProcessor
-path, the mounted data roots, and `HF_TOKEN_FILE`.
+path and mounted data roots. Set `HF_TOKEN_FILE` only for a token in your private home if
+needed, or use the provider's personal authentication cache.
 
 Build and publish the rolling release tag of the wrapper image with the checked-in Kaniko Job.
 Then resolve that tag to a digest. Update [config.yaml](config.yaml) plus the matching check
@@ -282,7 +261,11 @@ kubectl -n ihv-cenic wait job/build-sam3-jupyterhub \
   --for=condition=complete --timeout=45m
 ```
 
-Validate the published SAM3 image, gated-model token mount, and mounted PVC paths with:
+The operator can validate the published SAM3 image and private mirror paths with this isolated
+check. Before running it, provision a newly scoped operator read credential in the named
+`huggingface-token` Secret. The former shared write token is revoked and must not be restored.
+The check Pod has operator-only credentials and PVCs; it is not an ordinary notebook profile.
+Remove the check Pod after use:
 
 ```bash
 kubectl -n ihv-cenic delete pod sam3-jh-env-check --ignore-not-found
@@ -345,17 +328,17 @@ Jobs still run normally but log that SMTP alerting is not configured.
 
 ### Shared IHV data volume
 
-User notebook pods mount the shared field-data CephFS PVC `ihv-data-cephfs-west-v1` read-only
-at `/home/shared/ihv-data` through `singleuser.storage.extraVolumes` and
-`singleuser.storage.extraVolumeMounts` in [config.yaml](config.yaml). This follows the NRP
-JupyterHub shared-storage pattern for mounting a PVC into all user pods. The config also
-exports that path as `NOTEBOOK_DATA_ROOT`, so notebook workflows can use it as the default
-persistent data root. Treat this mount as read-only input data. Write derived outputs to a
-scratch PVC, home directory, or S3 export path.
+Notebook Pods mount only the public `IHV` and `IHV_UPLOAD/_unsorted` subdirectories from
+`ihv-data-cephfs-west-v1`. They appear at `/home/shared/ihv-data/IHV` and
+`/home/shared/ihv-data/IHV_UPLOAD/_unsorted`. Both mounts are read-only. The PVC root, `_cvat`,
+recovery directories, and the CVAT backend claim are excluded. Keep these two input paths
+consistent with the explicitly public S3 prefixes. A public directory must not contain
+credentials or private account data.
 
-The storage backup flow populates the PVC: `/Volumes/ihv-studio-ext/IHV-UPLOAD` on the backup
-Mac → `s3://ihv-cenic/IHV_UPLOAD/` → `ihv-s3-to-cephfs-nightly` →
-`/home/shared/ihv-data/IHV_UPLOAD` in JupyterHub.
+`NOTEBOOK_DATA_ROOT` remains `/home/shared/ihv-data`. Write outputs into your home directory or
+another authorized destination. The backup flow copies public unsorted intake from the backup
+Mac through S3 to the corresponding CephFS subdirectory. Other intake paths are not mounted
+into ordinary notebook Pods.
 
 The JupyterHub `proxy` Deployment is the configurable-http-proxy front door for the shared hub.
 To refresh it automatically on the same operational cadence as the MCP/Qdrant restart jobs,
@@ -415,8 +398,9 @@ The cell does not depend on a terminal export reaching an existing kernel. Run i
 rerun the configuration cell. Check the image paths and training and validation subsets before
 training.
 
-The default `YOLO_DATASET_YAML` still points to a prepared shared export for read-only use. Do
-not extract new files under `/home/shared/cvat-data`.
+The default `YOLO_DATASET_YAML` points to the personal home dataset at
+`/home/jovyan/datasets/cvat/yolo-dataset/data.yaml`. Extract authorized exports there, or
+select another path in your home directory.
 
 ## Python dependencies
 

@@ -20,7 +20,6 @@ from sensors.influxdb.sensor_notebook import (
     DEFAULT_BUCKET,
     DEFAULT_ORG,
     DEFAULT_URL,
-    PUBLIC_READ_TOKEN,
 )
 from map.postgres_runtime import PostgresSettings
 from ingestion.sensors import backfill_reports
@@ -57,7 +56,7 @@ def main() -> int:
         start, end = _validated_range(args)
         source = InfluxWindowSource(
             base_url=args.influx_url,
-            token=os.getenv(args.influx_token_env, "") or PUBLIC_READ_TOKEN,
+            token=_required_influx_token(args.influx_token_env),
             org=args.org,
             bucket=args.bucket,
             device_name=args.device,
@@ -116,6 +115,14 @@ def main() -> int:
     finally:
         if repository is not None:
             repository.close()
+
+
+def _required_influx_token(variable: str) -> str:
+    """Require an operator-provided raw read credential before opening a source."""
+    token = os.getenv(variable, "")
+    if not token.strip():
+        raise ValueError(f"{variable} is required for authenticated history backfill")
+    return token
 
 
 def _parse_args() -> argparse.Namespace:

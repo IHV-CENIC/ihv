@@ -40,12 +40,20 @@ spec:
                 exit 2
               fi
               exec python -m ingestion.sensors.backfill_influx \
+                --influx-url "$INFLUXDB_URL" \
                 --start "$BACKFILL_START" \
                 --end "$BACKFILL_END" \
                 --window-hours "$BACKFILL_WINDOW_HOURS" \
                 --report /reports/postgres-sensor-backfill.json \
                 $apply_arg
           env:
+            - name: INFLUXDB_URL
+              value: https://nrp-thingsboard-influxdb.nrp-nautilus.io/primary
+            - name: INFLUXDB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: sensor-history-influx-read
+                  key: INFLUXDB_TOKEN
             - name: RECONCILIATION_APPLY
               value: "false"
             - name: BACKFILL_START

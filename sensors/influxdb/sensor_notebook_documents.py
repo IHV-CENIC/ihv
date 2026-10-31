@@ -57,9 +57,11 @@ def render_notebook(definition: NotebookDefinition) -> dict[str, object]:
 
 Objective: {definition.objective}
 
-The shared runtime uses the public read-only InfluxDB route, organization
-`Iron Horse Vineyards`, and bucket `ihv`. Its included token cannot write; set
-`INFLUXDB_TOKEN` or the other `INFLUXDB_*` variables only when an override is needed.
+This named-device notebook requires a personal `INFLUXDB_TOKEN`. It has no shared token.
+Use the public export notebook for sanitized readings without credentials.
+The authenticated defaults use organization `Iron Horse Vineyards` and bucket `ihv`.
+Set the other `INFLUXDB_*` variables for another authorized installation.
+Use a hidden prompt for the personal token. Never save its value in a cell or its output.
 
 Dependencies: `influxdb-client`, `pandas`, and `matplotlib`.
 """

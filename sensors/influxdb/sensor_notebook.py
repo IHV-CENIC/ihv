@@ -11,12 +11,9 @@ from typing import Any
 from sensors.influxdb import sensor_notebook_sources as _sources
 
 
-DEFAULT_URL = "https://nrp-thingsboard-influxdb.nrp-nautilus.io/public"
+DEFAULT_URL = "https://nrp-thingsboard-influxdb.nrp-nautilus.io/primary"
 DEFAULT_ORG = "Iron Horse Vineyards"
 DEFAULT_BUCKET = "ihv"
-PUBLIC_READ_TOKEN = (
-    "OwCwQWpExW00qoNKaGgt6bWvjbv8-D0E4FadTOEMk1WFmxqt5wrarWr13xV0TZWmKWWQZehgExdllCMImmD1GQ=="
-)
 _RANGE_PATTERN = re.compile(r"^-\d+[smhdw]$")
 
 
@@ -69,9 +66,9 @@ def load_sensor_frame(
 ) -> Any:
     """Query one verified notebook source into a tidy Pandas DataFrame.
 
-    The checked-in default token has read-only access to the public ``ihv``
-    query route. ``INFLUXDB_TOKEN``, ``INFLUXDB_URL``, ``INFLUXDB_ORG``, and
-    ``INFLUXDB_BUCKET`` may override the public defaults.
+    Named-device observations require an explicitly supplied personal ``INFLUXDB_TOKEN``.
+    Public callers use :mod:`sensors.influxdb.public_client` instead. The URL, organization,
+    and bucket can be selected with the other ``INFLUXDB_*`` settings.
 
     Args:
         spec: Exact device and measurement contract.
@@ -86,7 +83,12 @@ def load_sensor_frame(
     import pandas as pd  # pyright: ignore[reportMissingImports]
     from influxdb_client import InfluxDBClient  # pyright: ignore[reportMissingImports]
 
-    token = os.environ.get("INFLUXDB_TOKEN", PUBLIC_READ_TOKEN)
+    token = os.environ.get("INFLUXDB_TOKEN")
+    if not token:
+        raise RuntimeError(
+            "Named-device queries require a personal INFLUXDB_TOKEN. "
+            "Use the public export notebook for sanitized readings."
+        )
 
     bucket = os.environ.get("INFLUXDB_BUCKET", DEFAULT_BUCKET)
     query = build_flux_query(spec, bucket=bucket, range_start=range_start)
@@ -168,7 +170,6 @@ def describe_source(spec: _sources.SensorNotebookSpec) -> Mapping[str, object]:
 
 
 __all__ = [
-    "PUBLIC_READ_TOKEN",
     "build_flux_query",
     "describe_source",
     "load_sensor_frame",

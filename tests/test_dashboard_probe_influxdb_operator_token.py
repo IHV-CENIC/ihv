@@ -68,7 +68,7 @@ def test_operator_read_token_contract_is_exact_and_replaces_stale_session_auth(
     }
     updated = config_with_read_token(original, "new-read-token")
     assert original["auth"]["password"] == "stale-password"
-    assert updated["query_path"] == "/public/api/v2/query"
+    assert updated["query_path"] == "/primary/api/v2/query"
     assert updated["auth"] == {
         "token_write": "separate-write-token",
         "token_read": "new-read-token",

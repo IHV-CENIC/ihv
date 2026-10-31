@@ -20,9 +20,11 @@ def _profile_storage(
     """Collect inherited shared storage and additive profile storage."""
     storage = _load_yaml(REPO_ROOT / "notebooks" / "config.yaml")["singleuser"]["storage"]
     volumes = {volume["name"]: volume for volume in storage["extraVolumes"]}
-    mounts = {mount["name"]: mount for mount in storage["extraVolumeMounts"]}
+    mounts = {mount["mountPath"]: mount for mount in storage["extraVolumeMounts"]}
     volumes.update(override.get("volumes", {}))
-    mounts.update(override.get("volume_mounts", {}))
+    mounts.update(
+        {mount["mountPath"]: mount for mount in override.get("volume_mounts", {}).values()}
+    )
     return list(volumes.values()), list(mounts.values())
 
 
@@ -105,7 +107,7 @@ def test_all_profiles_use_west_shared_media_read_only() -> None:
         shared = next(volume for volume in volumes if volume["name"] == "ihv-data-cephfs")
         mount = next(mount for mount in mounts if mount["name"] == "ihv-data-cephfs")
         assert shared["persistentVolumeClaim"]["claimName"] == "ihv-data-cephfs-west-v1"
-        assert mount["mountPath"] == "/home/shared/ihv-data"
+        assert mount["mountPath"] == "/home/shared/ihv-data/IHV"
         assert mount["readOnly"] is True
 
 
@@ -182,8 +184,8 @@ def test_jupyterhub_overlays_the_corrected_server_action_schema() -> None:
     assert parsed_schema["version"] == "1"
 
 
-def test_yolo_profile_mounts_cvat_and_ihv_data() -> None:
-    """Keep the YOLO profile wired to both shared CephFS data claims."""
+def test_yolo_profile_uses_public_data_and_personal_exports() -> None:
+    """Keep private CVAT exports in the user home instead of the backend volume."""
     override = _profile("YOLO")["kubespawner_override"]
 
     assert override["image_spec"] == CUSTOM_PROFILE_IMAGES["YOLO"]
@@ -199,22 +201,21 @@ def test_yolo_profile_mounts_cvat_and_ihv_data() -> None:
     }
     assert claims == {
         "ihv-data-cephfs": "ihv-data-cephfs-west-v1",
-        "cvat-backend-data": "cvat-backend-data-west-v1",
     }
-    mounts = {mount["name"]: mount for mount in volume_mounts}
-    assert mounts["ihv-data-cephfs"]["mountPath"] == "/home/shared/ihv-data"
-    assert mounts["ihv-data-cephfs"]["readOnly"] is True
-    assert mounts["cvat-backend-data"]["mountPath"] == "/home/shared/cvat-data"
-    assert mounts["cvat-backend-data"]["readOnly"] is True
+    mounts = {mount["subPath"]: mount for mount in volume_mounts}
+    assert mounts["IHV"]["mountPath"] == "/home/shared/ihv-data/IHV"
+    assert mounts["IHV"]["readOnly"] is True
+    assert mounts["IHV_UPLOAD/_unsorted"]["subPath"] == "IHV_UPLOAD/_unsorted"
+    assert mounts["IHV_UPLOAD/_unsorted"]["readOnly"] is True
 
     env = override["environment"]
     assert env["NOTEBOOK_DATA_ROOT"] == "/home/shared/ihv-data"
-    assert env["CVAT_DATA_ROOT"] == "/home/shared/cvat-data"
-    assert env["YOLO_DATASET_YAML"] == "/home/shared/cvat-data/yolo-dataset/data.yaml"
+    assert env["CVAT_DATA_ROOT"] == "/home/jovyan/datasets/cvat"
+    assert env["YOLO_DATASET_YAML"] == "/home/jovyan/datasets/cvat/yolo-dataset/data.yaml"
 
 
-def test_sam3_profile_mounts_data_and_hf_token() -> None:
-    """Keep the SAM3 profile wired to shared data and gated-model credentials."""
+def test_sam3_profile_mounts_data_without_a_shared_hf_token() -> None:
+    """Keep shared data available without exposing the operator's provider token."""
     override = _profile("SAM3")["kubespawner_override"]
 
     assert override["image_spec"] == CUSTOM_PROFILE_IMAGES["SAM3"]
@@ -230,23 +231,35 @@ def test_sam3_profile_mounts_data_and_hf_token() -> None:
     }
     assert claims == {
         "ihv-data-cephfs": "ihv-data-cephfs-west-v1",
-        "cvat-backend-data": "cvat-backend-data-west-v1",
     }
     secrets = {
         volume["name"]: volume["secret"]["secretName"]
         for volume in volumes
         if "secret" in volume
     }
-    assert secrets == {"huggingface-token": "huggingface-token"}
+    assert secrets == {}
 
-    mounts = {mount["name"]: mount for mount in volume_mounts}
-    assert mounts["ihv-data-cephfs"]["mountPath"] == "/home/shared/ihv-data"
-    assert mounts["ihv-data-cephfs"]["readOnly"] is True
-    assert mounts["cvat-backend-data"]["mountPath"] == "/home/shared/cvat-data"
-    assert mounts["cvat-backend-data"]["readOnly"] is True
-    assert mounts["huggingface-token"]["mountPath"] == "/home/shared/huggingface"
-    assert mounts["huggingface-token"]["readOnly"] is True
+    mounts = {mount["subPath"]: mount for mount in volume_mounts}
+    assert mounts["IHV"]["mountPath"] == "/home/shared/ihv-data/IHV"
+    assert mounts["IHV"]["readOnly"] is True
+    assert mounts["IHV_UPLOAD/_unsorted"]["subPath"] == "IHV_UPLOAD/_unsorted"
+    assert mounts["IHV_UPLOAD/_unsorted"]["readOnly"] is True
 
     env = override["environment"]
-    assert env["SAM3_MODEL_DIR"] == "/home/shared/ihv-data/models/sam3"
-    assert env["HF_TOKEN_FILE"] == "/home/shared/huggingface/HF_TOKEN"
+    assert env["SAM3_MODEL_DIR"] == "/home/jovyan/models/sam3"
+    assert "HF_TOKEN_FILE" not in env
+
+
+def test_ordinary_profiles_mount_only_public_subpaths() -> None:
+    """Never expose CVAT server keys, private tasks, or recovery files through the Hub."""
+    config = _load_yaml(REPO_ROOT / "notebooks/config.yaml")["singleuser"]
+    approved = {
+        ("IHV", "/home/shared/ihv-data/IHV"),
+        ("IHV_UPLOAD/_unsorted", "/home/shared/ihv-data/IHV_UPLOAD/_unsorted"),
+    }
+    for profile in config["profileList"]:
+        volumes, mounts = _profile_storage(profile.get("kubespawner_override", {}))
+        claims = [v["persistentVolumeClaim"]["claimName"] for v in volumes]
+        assert claims and set(claims) == {"ihv-data-cephfs-west-v1"}
+        assert {(m.get("subPath"), m["mountPath"]) for m in mounts} == approved
+        assert all(m["readOnly"] for m in mounts)

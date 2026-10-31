@@ -46,8 +46,8 @@ def test_local_map_stack_serves_the_vite_build_with_the_existing_catalog_service
     assert "titiler" in services["frontend"]["depends_on"]
 
 
-def test_titiler_manifest_keeps_the_internal_service_and_optional_s3_credentials() -> None:
-    """Protect TiTiler's internal service and optional credential contract."""
+def test_titiler_manifest_keeps_the_internal_service_without_private_credentials() -> None:
+    """Keep anonymous imagery access without a private credential or projected token."""
     documents = _yaml_documents("map/k8s/titiler.yaml")
     deployment = next(doc for doc in documents if doc["kind"] == "Deployment")
     service = next(doc for doc in documents if doc["kind"] == "Service")
@@ -57,8 +57,10 @@ def test_titiler_manifest_keeps_the_internal_service_and_optional_s3_credentials
     assert container["image"] == "ghcr.io/developmentseed/titiler:2.2.1"
     assert service["metadata"]["name"] == "map-titiler"
     assert service["spec"]["ports"][0]["port"] == 8000
-    assert env["AWS_S3_ENDPOINT"]["valueFrom"]["secretKeyRef"]["optional"] is True
-    assert env["AWS_ACCESS_KEY_ID"]["valueFrom"]["secretKeyRef"]["optional"] is True
+    assert env["AWS_NO_SIGN_REQUEST"]["value"] == "YES"
+    assert not {"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_S3_ENDPOINT"} & env.keys()
+    assert "envFrom" not in container
+    assert deployment["spec"]["template"]["spec"]["automountServiceAccountToken"] is False
     assert container["readinessProbe"]["httpGet"]["path"] == "/"
     assert container["resources"] == {
         "requests": {"cpu": "1", "memory": "2Gi"},

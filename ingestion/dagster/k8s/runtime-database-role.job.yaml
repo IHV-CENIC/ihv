@@ -1,0 +1,102 @@
+# Operator-only setup. The script generates/preserves the runtime password inside Kubernetes.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: map-dagster-runtime-bootstrap
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: map-dagster-runtime-credentials
+type: Opaque
+data: {}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: map-dagster-runtime-bootstrap
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [map-dagster-runtime-credentials]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: map-dagster-runtime-bootstrap
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: map-dagster-runtime-bootstrap
+subjects:
+  - kind: ServiceAccount
+    name: map-dagster-runtime-bootstrap
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: map-dagster-runtime-role-
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 180
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: map-dagster-runtime-bootstrap
+    spec:
+      serviceAccountName: map-dagster-runtime-bootstrap
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: gitlab-registry-push
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: nvidia.com/gpu.present
+                    operator: DoesNotExist
+      containers:
+        - name: initialize
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:310486e3fedc244bb1d26cfe47c43504b9d581cfe486d86f07f80b4fe325fc6f
+          command: [python, /opt/bootstrap/runtime_database_role.py]
+          envFrom:
+            - secretRef:
+                name: map-postgis-credentials
+          env:
+            - name: POSTGRES_HOST
+              value: map-postgis
+            - name: PGSSLMODE
+              value: require
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          resources:
+            requests: { cpu: 200m, memory: 256Mi }
+            limits: { cpu: 200m, memory: 256Mi }
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: code
+              mountPath: /opt/bootstrap
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: code
+          configMap:
+            name: __RUNTIME_ROLE_CONFIG__
+        - name: tmp
+          emptyDir: {}

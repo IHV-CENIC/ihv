@@ -11,7 +11,8 @@ coder:
       value: "false"
   ingress:
     className: haproxy
-    enable: true
+    # deploy.sh opens ingress only after the private first-owner check succeeds.
+    enable: false
     host: ihv-cenic-coder.nrp-nautilus.io
     tls:
       enable: true

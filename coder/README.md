@@ -43,14 +43,19 @@ The deployment is idempotent. It performs these operations in order:
    volumes.
 2. waits for the `Running` state of the PostgreSQL operator.
 3. creates the required `coder-db-url` Secret with a TLS-required database URL.
-4. installs Coder chart `2.35.4` with the NRP HAProxy ingress and NRP-documented control-plane
-   resources.
-5. creates the first owner from `CODER_USER`, `CODER_EMAIL`, and `CODER_PASS` only when the
-   Coder first-user API reports an uninitialized deployment.
+4. installs Coder chart `2.35.4` with public ingress disabled and a temporary namespace-local
+   ingress boundary.
+5. checks the first-owner API through an authenticated Kubernetes port-forward bound to
+   `127.0.0.1`. It creates the configured owner only for an uninitialized database.
+6. enables public ingress only after initialization succeeds. A failure leaves public access
+   blocked.
 
-The initial owner credentials travel directly to Coder over TLS and are never stored in a
-Kubernetes Secret. The operator-managed PostgreSQL credentials and `coder-db-url` remain in
-Kubernetes. No credential values belong in tracked files.
+The initial owner credentials travel through the authenticated Kubernetes tunnel and local
+loopback connection. They are never placed in command arguments or a Kubernetes Secret.
+Temporary payloads are owner-readable only and are removed on exit. The operator-managed
+PostgreSQL credentials and `coder-db-url` remain in Kubernetes. No credential values belong in
+tracked files. Checked-in Helm values keep ingress disabled by default. Use the deploy script
+to initialize and open the service in the required order.
 
 The operator entrypoints share exact-key ignored-file and command validation through
 `scripts/coder_runtime.sh`. Deployment-only wildcard admission, PostgreSQL readiness, Coder

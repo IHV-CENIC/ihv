@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+set +x
+umask 077
 
 NAMESPACE="${NAMESPACE:-ihv-cenic}"
 RELEASE="${RELEASE:-cvat}"
@@ -16,7 +18,8 @@ CVAT_ENABLE_SEMANTIC_LAUNCHER="${CVAT_ENABLE_SEMANTIC_LAUNCHER:-1}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 YOLO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
-CHART_WORKDIR="$(mktemp -d "${TMPDIR:-/tmp}/ihv-cvat-chart.XXXXXX")"
+mkdir -p "${YOLO_DIR}/../tmp"
+CHART_WORKDIR="$(mktemp -d "${YOLO_DIR}/../tmp/ihv-cvat-chart.XXXXXX")"
 
 cleanup() {
   rm -rf "${CHART_WORKDIR}"
@@ -36,7 +39,17 @@ ensure_secret() {
     return
   fi
 
-  kubectl -n "${NAMESPACE}" create secret generic "${name}" "$@"
+  local secret_file="${CHART_WORKDIR}/${name}.env" entry
+  : >"${secret_file}"
+  for entry in "$@"; do
+    if [[ "${entry}" == *=* ]]; then
+      printf '%s\n' "${entry}" >>"${secret_file}"
+    else
+      printf '%s=%s\n' "${entry}" "$(random_secret)" >>"${secret_file}"
+    fi
+  done
+  kubectl -n "${NAMESPACE}" create secret generic "${name}" --from-env-file="${secret_file}"
+  rm -f "${secret_file}"
 }
 
 kubectl get namespace "${NAMESPACE}" >/dev/null
@@ -46,24 +59,17 @@ POSTGRES_VALUES_MODE="$(python3 "${YOLO_DIR}/cvat_postgres_deployment.py" \
   --namespace "${NAMESPACE}" --release "${RELEASE}")"
 
 ensure_secret cvat-postgres-secret \
-  --from-literal=database=cvat \
-  --from-literal=username=cvat \
-  --from-literal=password="$(random_secret)" \
-  --from-literal=postgres-password="$(random_secret)" \
-  --from-literal=replication-password="$(random_secret)"
+  database=cvat username=cvat password postgres-password replication-password
 
 ensure_secret cvat-redis-secret \
-  --from-literal=password="$(random_secret)"
+  password
 
 ensure_secret cvat-kvrocks-secret \
-  --from-literal=password="$(random_secret)"
+  password
 
 ensure_secret cvat-analytics-secret \
-  --from-literal=CLICKHOUSE_DB=cvat \
-  --from-literal=CLICKHOUSE_USER=user \
-  --from-literal=CLICKHOUSE_PASSWORD="$(random_secret)" \
-  --from-literal=CLICKHOUSE_HOST=cvat-clickhouse \
-  --from-literal=CLICKHOUSE_PORT=8123
+  CLICKHOUSE_DB=cvat CLICKHOUSE_USER=user CLICKHOUSE_PASSWORD \
+  CLICKHOUSE_HOST=cvat-clickhouse CLICKHOUSE_PORT=8123
 
 values_args=(-f "${YOLO_DIR}/k8s/cvat-values.yaml")
 if [[ "${POSTGRES_VALUES_MODE}" == "regional" ]]; then

@@ -65,19 +65,32 @@ coder_write_env_value() {
 
 	env_tmp="$(mktemp "${env_file}.XXXXXX")"
 	chmod 600 "${env_tmp}"
-	awk -v key="${key}" -v value="${value}" '
-		BEGIN { found = 0 }
-		index($0, key "=") == 1 {
-			print key "=" value
-			found = 1
-			next
-		}
-		{ print }
-		END {
-			if (!found) {
-				print key "=" value
-			}
-		}
-	' "${env_file}" >"${env_tmp}"
+	local line found=false
+	while IFS= read -r line || [[ -n "${line}" ]]; do
+		if [[ "${line}" == "${key}="* ]]; then
+			printf '%s=%s\n' "${key}" "${value}"
+			found=true
+		else
+			printf '%s\n' "${line}"
+		fi
+	done <"${env_file}" >"${env_tmp}"
+	if [[ "${found}" == false ]]; then
+		printf '%s=%s\n' "${key}" "${value}" >>"${env_tmp}"
+	fi
 	mv "${env_tmp}" "${env_file}"
 }
+
+# coder_write_credentials_json writes an owner or login request without credential arguments.
+# Args: Output path, email, password, and optional initial-owner username.
+# Side effects: Creates a mode-0600 payload and removes its temporary password input.
+coder_write_credentials_json() (
+	umask 077
+	local output="$1" email="$2" password="$3" username="${4:-}" password_file
+	password_file="$(mktemp "${output}.password.XXXXXX")"
+	trap 'rm -f "${password_file}"' EXIT
+	printf '%s' "${password}" >"${password_file}"
+	jq -n --arg email "${email}" --arg username "${username}" \
+		--rawfile password "${password_file}" \
+		'{email: $email, password: $password} + (if $username == "" then {} else {username: $username} end)' \
+		>"${output}"
+)

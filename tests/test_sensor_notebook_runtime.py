@@ -9,12 +9,15 @@ import pytest
 
 from sensors.influxdb import sensor_notebook, sensor_notebook_sources
 from sensors.influxdb.generate_sensor_notebooks import DEFINITIONS
-from sensors.influxdb.sensor_export_notebook import EXPORT_FILENAME, render_export_notebook
+from sensors.influxdb.sensor_export_notebook import (
+    EXPORT_FILENAME,
+    PRIVATE_EXPORT_FILENAME,
+    render_export_notebook,
+)
 from sensors.influxdb.sensor_notebook_documents import (
     render_notebook,
 )
 from sensors.influxdb.sensor_notebook import (
-    PUBLIC_READ_TOKEN,
     build_flux_query,
 )
 from sensors.influxdb.sensor_notebook_sources import (
@@ -163,10 +166,12 @@ def test_sensor_notebook_kind_rejects_unknown_sources() -> None:
         sensor_notebook_spec("unknown")  # type: ignore[arg-type]
 
 
-def test_public_notebook_token_is_explicit_and_environment_overridable() -> None:
-    """Keep public access deliberate without disguising the token as a secret."""
-    assert PUBLIC_READ_TOKEN
-    assert len(PUBLIC_READ_TOKEN) > 80
+def test_named_device_notebooks_require_personal_credentials(monkeypatch) -> None:
+    """A raw named-device read must not fall back to a published shared token."""
+    monkeypatch.delenv("INFLUXDB_TOKEN", raising=False)
+    assert not hasattr(sensor_notebook, "PUBLIC_READ_TOKEN")
+    with pytest.raises(RuntimeError, match="personal"):
+        sensor_notebook.load_sensor_frame(sensor_notebook_spec("em500", "example"))
 
 
 def test_atmos_decoder_matches_the_deployed_gen2_field_contract() -> None:
@@ -198,6 +203,7 @@ def test_checked_in_sensor_notebooks_match_the_audited_generator() -> None:
     notebook_dir = Path("notebooks/sensor-notebooks")
     expected_names = {definition.filename for definition in DEFINITIONS} | {
         EXPORT_FILENAME,
+        PRIVATE_EXPORT_FILENAME,
         "sensor-data-analysis.ipynb",
     }
 
@@ -209,7 +215,7 @@ def test_checked_in_sensor_notebooks_match_the_audited_generator() -> None:
         code_cells = [cell for cell in document["cells"] if cell["cell_type"] == "code"]
         assert all(cell["execution_count"] is None for cell in code_cells)
         assert all(cell["outputs"] == [] for cell in code_cells)
-        assert PUBLIC_READ_TOKEN not in json.dumps(document)
+        assert "personal" in json.dumps(document)
 
 
 def test_export_notebook_matches_generator() -> None:

@@ -12,13 +12,28 @@ from rio_tiler.expression import parse_expression  # type: ignore[import-not-fou
 from rio_tiler.io import Reader  # type: ignore[import-not-found]
 from titiler.application import main  # type: ignore[import-not-found]
 
+from map.tiler.public_sources import PublicRasterMiddleware
+
 
 # Rasterio is an image dependency whose host typing metadata can vary.
 ColorInterp = import_module("rasterio.enums").ColorInterp
+_open_raster = import_module("rasterio").open
 
 
 class ByteAlphaReader(Reader):
     """Keep reflectance values intact while interpreting ODM's 0..255 float alpha."""
+
+    dataset: Any
+
+    def __attrs_post_init__(self) -> None:
+        """Open only GeoTIFF sources before applying the upstream reader setup."""
+        if self.dataset is None:
+            self.dataset = self._ctx_stack.enter_context(
+                _open_raster(self.input, driver="GTiff")
+            )
+        elif self.dataset.driver != "GTiff":
+            raise ValueError("Only GeoTIFF raster sources are supported.")
+        super().__attrs_post_init__()
 
     @cached_property
     def _byte_alpha_index(self) -> int | None:
@@ -125,3 +140,4 @@ def _indexes(indexes: Any, expression: str | None) -> Any:
 # middleware, and all endpoint contracts while replacing only the COG reader.
 main.cog.reader = ByteAlphaReader
 app = main.app
+app.add_middleware(PublicRasterMiddleware)

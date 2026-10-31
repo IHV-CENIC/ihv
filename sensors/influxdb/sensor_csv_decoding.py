@@ -152,6 +152,8 @@ def decode_observations(raw: pl.LazyFrame) -> pl.LazyFrame:
         ...     observations, selection
         ... )
     """
+    if "_public_reading" not in raw.collect_schema().names():
+        raw = raw.with_columns(pl.lit(False).alias("_public_reading"))
     logical = raw.with_columns(
         pl.when(
             pl.col("device_name").is_in(MATRIC_DEVICES) & (pl.col("measurement") == DIRECT)
@@ -166,6 +168,7 @@ def decode_observations(raw: pl.LazyFrame) -> pl.LazyFrame:
             pl.col("value").first(),
             pl.col("block").first(),
             pl.col("slope").first(),
+            pl.col("_public_reading").all(),
             pl.col("value").n_unique().alias("value_versions"),
             pl.col("block").n_unique().alias("block_versions"),
             pl.col("slope").n_unique().alias("slope_versions"),
@@ -191,6 +194,7 @@ def decode_observations(raw: pl.LazyFrame) -> pl.LazyFrame:
         logical.filter(
             pl.col("measurement").str.contains(SOIL.pattern)
             | pl.col("measurement").is_in(list(NUMERIC))
+            | pl.col("_public_reading")
         )
         .join(bad, on=["device_name", "time"], how="left")
         .with_columns(pl.col("value").cast(pl.Float64, strict=False).alias("number"))

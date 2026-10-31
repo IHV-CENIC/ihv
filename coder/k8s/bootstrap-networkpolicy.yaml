@@ -1,0 +1,14 @@
+# Temporary namespace-local boundary while the first owner is initialized.
+# deploy.sh removes this only after the initialized API reports success.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: coder-bootstrap-private
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: coder
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}

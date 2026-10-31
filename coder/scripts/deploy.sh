@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+set +x
+umask 077
 
 # Purpose: Reconcile the IHV Coder PostgreSQL, Helm release, database Secret, and initial owner.
 # Usage: coder/scripts/deploy.sh [--wildcard]
@@ -93,8 +95,17 @@ db_password_encoded="$(
 )"
 db_url="postgres://coder:${db_password_encoded}@coder-postgres.${NAMESPACE}.svc.cluster.local:5432/coder?sslmode=require"
 
-secret_dir="$(mktemp -d)"
-trap 'rm -rf "${secret_dir}"' EXIT
+mkdir -p "${REPO_ROOT}/tmp"
+secret_dir="$(mktemp -d "${REPO_ROOT}/tmp/coder-deploy.XXXXXX")"
+bootstrap_pid=""
+cleanup() {
+	if [[ -n "${bootstrap_pid}" ]]; then
+		kill "${bootstrap_pid}" 2>/dev/null || true
+		wait "${bootstrap_pid}" 2>/dev/null || true
+	fi
+	rm -rf "${secret_dir}"
+}
+trap cleanup EXIT
 secret_changed=true
 if kubectl get secret coder-db-url -n "${NAMESPACE}" >/dev/null 2>&1; then
 	old_db_url="$(
@@ -124,31 +135,45 @@ helm_args=(
 if [[ "${USE_WILDCARD}" == true ]]; then
 	helm_args+=(--values "${CODER_DIR}/values-wildcard.yaml")
 fi
-helm "${helm_args[@]}"
+# Keep even a retained ingress from reaching an empty first-owner API. On failure, leave
+# this policy and the disabled ingress in place. Authenticated port-forwarding still works.
+kubectl -n "${NAMESPACE}" apply -f "${CODER_DIR}/k8s/bootstrap-networkpolicy.yaml"
+helm "${helm_args[@]}" --set coder.ingress.enable=false
 if [[ "${release_exists}" == true && "${secret_changed}" == true ]]; then
 	kubectl rollout restart deployment/coder -n "${NAMESPACE}"
 fi
 coder_wait_for_rollout "${NAMESPACE}"
-coder_wait_for_public_health "${ACCESS_URL}"
+kubectl -n "${NAMESPACE}" port-forward --address=127.0.0.1 service/coder 0:80 \
+	>"${secret_dir}/port-forward.log" 2>&1 &
+bootstrap_pid=$!
+bootstrap_port=""
+for ((attempt = 1; attempt <= 20; attempt++)); do
+	bootstrap_port="$(sed -nE 's/^Forwarding from 127\.0\.0\.1:([0-9]+).*/\1/p' "${secret_dir}/port-forward.log" | head -1)"
+	if [[ -n "${bootstrap_port}" ]]; then break; fi
+	if ! kill -0 "${bootstrap_pid}" 2>/dev/null; then break; fi
+	sleep 1
+done
+if [[ ! "${bootstrap_port}" =~ ^[0-9]+$ ]]; then
+	echo "Coder bootstrap port-forward did not start; public access remains blocked." >&2
+	exit 1
+fi
+BOOTSTRAP_URL="http://127.0.0.1:${bootstrap_port}"
+coder_wait_for_public_health "${BOOTSTRAP_URL}"
 
 first_user_status="$(
 	curl -sS -o "${secret_dir}/first-user-status.json" -w '%{http_code}' \
-		"${ACCESS_URL}/api/v2/users/first"
+		"${BOOTSTRAP_URL}/api/v2/users/first"
 )"
 case "${first_user_status}" in
 200) ;;
 404)
-	jq -n \
-		--arg username "${coder_user}" \
-		--arg email "${coder_email}" \
-		--arg password "${coder_password}" \
-		'{username: $username, email: $email, password: $password}' \
-		>"${secret_dir}/first-user-create.json"
+	coder_write_credentials_json "${secret_dir}/first-user-create.json" \
+		"${coder_email}" "${coder_password}" "${coder_user}"
 	create_status="$(
 		curl -sS -o "${secret_dir}/first-user-create-response.json" -w '%{http_code}' \
 			-H 'Content-Type: application/json' \
 			--data-binary "@${secret_dir}/first-user-create.json" \
-			"${ACCESS_URL}/api/v2/users/first"
+			"${BOOTSTRAP_URL}/api/v2/users/first"
 	)"
 	if [[ "${create_status}" != "201" ]]; then
 		echo "Coder initial-owner creation returned HTTP ${create_status}; expected 201." >&2
@@ -161,4 +186,9 @@ case "${first_user_status}" in
 	;;
 esac
 
+# The application is initialized before either public ingress or the network boundary opens.
+helm "${helm_args[@]}" --set coder.ingress.enable=true
+coder_wait_for_rollout "${NAMESPACE}"
+kubectl -n "${NAMESPACE}" delete networkpolicy coder-bootstrap-private
+coder_wait_for_public_health "${ACCESS_URL}"
 echo "Coder is ready at ${ACCESS_URL} for the CODER_USER account."
