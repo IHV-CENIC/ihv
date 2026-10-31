@@ -4,12 +4,18 @@
 
 ## Priority
 
-- [/] Restore resource-compliant Big preparation and metadata handoff. Qualify the running 250m
-  CPU / 1 GiB canary before replacing eleven remaining paused downloads. Preserve the two
-  original failures. Promote cache-safe retry and measured stage budgets into the maintained
-  renderers. Bound processor admission and qualify metadata handoff before resuming the survey
-  schedule. Keep immutable inputs, old Job identities and prior products. See the
-  [recovery record](../tmp/tasks/map/big-transfer-resume-2026-10-30/README.md).
+- [/] Finish resource-compliant Big preparation and metadata handoff. Recover the two original
+  failed inputs while retaining their failure records. Qualify the maintained cache,
+  stage-budget and processor-admission changes and real metadata handoff before resuming the
+  survey schedule. Keep immutable inputs, old Job identities and prior products. See the
+  [recovery record](../tmp/tasks/map/big-bulk-download-recovery-2026-10-30/README.md).
+  - [x] Qualify the 250m CPU / 1 GiB canary. Its 2,240 selected spectral images complete.
+  - [x] Admit eleven cache-preserving replacements after both reviews and all eleven native
+        preflights. The qualified operator records each new UID and retains the old identity.
+  - [x] Verify all eleven replacement downloads complete with zero failed replacement Jobs.
+        Twenty-nine of the 31 initial inputs are prepared; all eleven old specifications remain
+        unchanged.
+  - [/] Qualify the maintained runtime and real metadata handoff.
 
 - [x] Qualify the full repository gate within its existing time limits. The unchanged
       `make lint build test` command passes 6,114 Python cases with eight existing skips.
@@ -196,6 +202,10 @@
 ## Sensor charts and map overlays
 
 - [/] Add linked sensor charts and optional map overlays with Apache ECharts and MapLibre.
+  - [ ] Update `WEBAPP.md` to describe the implemented standalone sensor-history panel. Its
+        sensor section still calls all charts planned. Keep named sensor links and overlays
+        distinct from the existing panel. Verify the current frontend before describing
+        behavior.
   - [ ] Define the sensor data contract and shared controls. Readings and charts must be
         public, as selected on October 27. Keep query credentials and the alias key on the
         server.

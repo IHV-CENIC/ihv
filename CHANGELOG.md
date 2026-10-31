@@ -2,6 +2,12 @@
 
 ## 2026-10-30
 
+- Complete the Big download canary and eleven cache-preserving replacements at 250m CPU and 1
+  GiB each. Both reviews and all eleven native preflights pass. All eleven replacement Jobs
+  succeed, preparing 29 of 31 inputs. Retain original Jobs, specifications and UID histories.
+  Two failed inputs, metadata qualification and worker activation remain open. See the
+  [recovery record](tmp/tasks/map/big-bulk-download-recovery-2026-10-30/README.md).
+
 - Separate active YOLO methods from dated experiment records. Add generic seed-import and
   export commands with explicit source, storage, naming and label contracts. Keep trial tasks,
   fixed-source assets, results and limits in [yolo/TRIALS.md](yolo/TRIALS.md). All 22 focused
