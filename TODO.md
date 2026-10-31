@@ -12,6 +12,11 @@
 
 ### Priority
 
+- [x] Close the Splat upload-test timeout diagnosis as unreproduced. The unchanged case passes
+      in 1.08 seconds with the original 15-second limit. Its historical cause is unknown. Keep
+      the separate required full repository gate pending. See the
+      [diagnosis](tmp/tasks/dev/splat-upload-timeout-2026-10-31/verification.json).
+
 - [x] Close the local bisync-test timeout diagnosis as unreproduced. The unchanged case passes
       in 1.46 seconds with the original 30-second limit. Its historical cause is unknown. Keep
       the separate required full repository gate pending. See the
