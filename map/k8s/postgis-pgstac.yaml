@@ -414,6 +414,8 @@ spec:
               value: IHV vineyard dataset catalog backed by pgSTAC.
             - name: STAC_FASTAPI_LANDING_ID
               value: ihv-cenic
+            - name: ROOT_PATH
+              value: /stac
           command:
             - uvicorn
             - stac_fastapi.pgstac.app:create_app

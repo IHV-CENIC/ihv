@@ -12,6 +12,11 @@
 
 ### Priority
 
+- [x] Repair public STAC navigation through the HTTPS proxy. Root, collection, item and
+      pagination links retain the public `/stac` path. Native controls, both reviews, the
+      required repository gate and public checks pass. Preserve catalog records and database
+      access rules. See the [repair record](tmp/tasks/map/stac-proxy-links-2026-10-31/).
+
 - [x] Close the Splat upload-test timeout diagnosis as unreproduced. The unchanged case passes
       in 1.08 seconds with the original 15-second limit. Its historical cause is unknown. Keep
       the separate required full repository gate pending. See the

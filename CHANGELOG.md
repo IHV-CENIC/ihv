@@ -2,6 +2,12 @@
 
 ## 2026-10-31
 
+- Repair public STAC navigation behind the HTTPS proxy. Keep the `/stac` path and trusted
+  forwarding headers. Native proxy controls, the full repository gate and public navigation
+  checks pass. Change only the frontend image and API path setting. Preserve authentication,
+  database settings and catalog records. See the
+  [repair record](tmp/tasks/map/stac-proxy-links-2026-10-31/verification.json).
+
 - Remove the unused frontend shadcn CLI and 211 tooling packages. Keep the licensed stylesheet
   and compiled CSS bytes. The dependency audit has zero findings. The required repository gate,
   native image checks and guarded public rollout pass. See the
