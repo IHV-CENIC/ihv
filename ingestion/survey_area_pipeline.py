@@ -132,13 +132,28 @@ def _collect_sources(
     if not prefixes:
         return []
     start = int(state.get("source_cursor", 0)) % len(prefixes)
+    layouts = [
+        p
+        for p in prefixes
+        if records[p].get("status") == "pending_layout"
+        and time.time() >= records[p].get("retry_after", 0)
+    ]
+    priority = None
+    if layouts:
+        cursor = int(state.get("layout_cursor", 0)) % len(layouts)
+        priority = layouts[cursor]
+        state["layout_cursor"] = (cursor + 1) % len(layouts)
+    indices = [(start + offset) % len(prefixes) for offset in range(min(16, len(prefixes)))]
+    if priority is not None:
+        index = prefixes.index(priority)
+        indices = [index] + [i for i in indices if i != index]
     deadline = time.monotonic() + 120
-    for offset in range(min(16, len(prefixes))):
+    for index in indices[:16]:
         if time.monotonic() >= deadline:
             break
-        index = (start + offset) % len(prefixes)
         prefix = prefixes[index]
-        state["source_cursor"] = (index + 1) % len(prefixes)
+        if prefix != priority:
+            state["source_cursor"] = (index + 1) % len(prefixes)
         item = records[prefix]
         if time.time() < item.get("retry_after", 0):
             continue
@@ -170,7 +185,10 @@ def _collect_sources(
                 client,
                 inventory,
                 root / "native",
-                budget_seconds=max(0.01, min(120, deadline - time.monotonic())),
+                budget_seconds=max(
+                    0.01,
+                    min(30 if prefix == priority else 120, deadline - time.monotonic()),
+                ),
             )
             binding = sha256(prefix.encode()).hexdigest()
             path = root / "sources" / (binding + ".json")

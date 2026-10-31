@@ -2,6 +2,12 @@
 
 ## 2026-10-31
 
+- Qualify a rotating priority slot for unfinished survey-source layouts. Keep the ordinary
+  cursor moving, the 16-source cap, retry delays and existing source checks. All 6,203 tests,
+  both source reviews and twelve native controls pass, with ten existing skips. Activation and
+  live source-progress checks remain pending. See the
+  [qualification record](tmp/tasks/map/survey-source-layout-priority-2026-10-31/verification.json).
+
 - Verify June 17 Big 3 as the seventh historical map product. Its raster covers about 84.31% of
   the route boundary and passes the coverage threshold for block Q. Both vegetation views
   render with the partial label. Preserve all 221 original catalog records, 44 boundaries and
