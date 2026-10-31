@@ -2,6 +2,12 @@
 
 ## 2026-10-31
 
+- Verify July 20 Big 1 as the fourth historical survey publication. Its raster covers about
+  99.999% of the route boundary. All 476 shots reconstruct in one component. Both vegetation
+  views render in the public map. Preserve all 221 original catalog records, 44 boundaries and
+  25 previous Big rasters. Absolute positional accuracy remains unverified. See the
+  [publication checkpoint](tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261031/fourth-publication/README.md).
+
 - Qualify the full repository gate with its original time limits. All 6,039 shared tests and
   151 isolated Dagster tests pass, with ten existing skips. Update the four closed timeout
   diagnoses to show that their separate required gate now passes. Their historical causes

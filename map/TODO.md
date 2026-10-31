@@ -31,10 +31,10 @@
         Its 3,728-image metadata stage finishes in 8 minutes 47 seconds. Keep the processor
         handoff separate and preserve the three-processor cap. See the
         [metadata result](../tmp/tasks/map/big-metadata-failure-2026-10-30/metadata-success.json).
-  - [/] Verify full metadata results and processor handoffs. Three historical products
-    complete, and three more processors are submitted. Guard the June 8 Big 2 processor handoff
-    after token-specific metadata checks. Preserve the three-processor cap. Remaining metadata,
-    publication and map checks stay open.
+  - [/] Verify full metadata results and processor handoffs. Four historical products are
+    publicly registered. Guard the June 8 Big 2 processor handoff after token-specific metadata
+    checks. Preserve the three-processor cap. Remaining metadata, publication and map checks
+    stay open.
 
 - [x] Qualify the full repository gate within its existing time limits. The unchanged
       `make lint build test` command passes 6,114 Python cases with eight existing skips.
@@ -80,6 +80,11 @@
         completes block Q. Both partial products retain partial labels. Preserve all 221
         original catalog records, 44 boundaries and 25 previous Big rasters. See the
         [publication checkpoint](../tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261031/checkpoint/README.md).
+  - [x] Verify July 20 Big 1 as the fourth historical publication. Its raster covers about
+        99.999% of the route boundary. Both vegetation views render in the public map. Preserve
+        all 221 original catalog records, 44 boundaries and 25 previous Big rasters. Absolute
+        positional accuracy remains unverified. See the
+        [publication checkpoint](../tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261031/fourth-publication/README.md).
   - [/] Backfill the 31 clear initial products and verify new and previous map products remain
     available. Continue other clear dates while held cases remain under review. See the
     [pipeline record](../tmp/tasks/map/big-history-pipeline-2026-10-29/).
