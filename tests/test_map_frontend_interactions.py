@@ -18,7 +18,7 @@ ROOT = Path(__file__).parents[1]
 def test_every_stylesheet_partial_is_imported_by_the_entry_manifest() -> None:
     """A partial that no longer reaches the entry stylesheet ships no rules at all."""
     imported = stylesheet_partials()
-    present = sorted((FRONTEND_SOURCE_ROOT / "styles").glob("*.css"))
+    present = sorted((FRONTEND_SOURCE_ROOT / "styles").rglob("*.css"))
 
     assert sorted(imported) == present
     assert len(imported) == len(set(imported))

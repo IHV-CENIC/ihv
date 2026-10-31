@@ -12,6 +12,10 @@
 
 ### Priority
 
+- [x] Include nested stylesheets in the frontend import inventory test. Preserve its
+      completeness check when dependencies use a vendor subdirectory. All seven cases pass.
+      See the [repair evidence](tmp/tasks/security/access-hardening-2026-10-30/evidence/stylesheet-inventory-repair.log).
+
 - [x] Fix the East Dagster backup test for project-local temporary paths. Preserve both
       source-race checks. Two focused cases pass. See the
       [repair evidence](tmp/tasks/security/access-hardening-2026-10-30/evidence/east-copy-test-repair.log).

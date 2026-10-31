@@ -2,6 +2,10 @@
 
 ## 2026-10-30
 
+- Extend the stylesheet import inventory test to include nested CSS files. The new vendor
+  directory stays covered by the same completeness check. All seven interaction tests pass.
+  Production styles are unchanged.
+
 - Fix the East Dagster backup test when temporary paths are inside the project `tmp/`
   directory. Rewrite script scratch paths before inserting fixture paths. Both source-race
   cases pass; production backup behavior is unchanged.
