@@ -2,6 +2,10 @@
 
 ## 2026-10-30
 
+- Isolate the invalid Git fixture from a parent checkout when tests use project-local
+  temporary paths. Preserve the source-discovery failure check. All three source tests pass.
+  Production Git discovery is unchanged.
+
 - Extend the stylesheet import inventory test to include nested CSS files. The new vendor
   directory stays covered by the same completeness check. All seven interaction tests pass.
   Production styles are unchanged.

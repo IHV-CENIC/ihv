@@ -52,9 +52,13 @@ def test_source_discovery_preserves_filters_order_and_missing_policy(
     ]
 
 
-def test_source_discovery_propagates_git_failure(tmp_path: Path) -> None:
+def test_source_discovery_propagates_git_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """An invalid repository cannot silently become an empty source inventory."""
 
+    # A project-local temporary directory must not discover the parent checkout.
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
     with pytest.raises(subprocess.CalledProcessError):
         tracked_python_paths(tmp_path)
 

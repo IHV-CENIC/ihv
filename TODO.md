@@ -12,6 +12,10 @@
 
 ### Priority
 
+- [x] Isolate the invalid Git fixture from the parent checkout under project-local `tmp/`.
+      Preserve its failure assertion. All three source cases pass. See the
+      [repair evidence](tmp/tasks/security/access-hardening-2026-10-30/evidence/git-discovery-fixture-repair.log).
+
 - [x] Include nested stylesheets in the frontend import inventory test. Preserve its
       completeness check when dependencies use a vendor subdirectory. All seven cases pass.
       See the [repair evidence](tmp/tasks/security/access-hardening-2026-10-30/evidence/stylesheet-inventory-repair.log).
