@@ -12,6 +12,10 @@
 
 ### Priority
 
+- [x] Fix the East Dagster backup test for project-local temporary paths. Preserve both
+      source-race checks. Two focused cases pass. See the
+      [repair evidence](tmp/tasks/security/access-hardening-2026-10-30/evidence/east-copy-test-repair.log).
+
 - [x] Create architecture guides for sensors, ingestion, and vision/annotation. Clarify the
       Ingestion–Map boundary. Extract architecture from existing guides and link back. Keep
       commands in READMEs and runbooks. Add separate storage, MCP, and Splat follow-up tasks.

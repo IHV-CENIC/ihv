@@ -90,11 +90,12 @@ def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
         "args"
     ][0]
     # Shrink the fixture's inventory floor. Keep the actual copy/check/publish commands intact.
-    script = script.replace("source_root=/source", f"source_root='{source}'")
-    script = script.replace("backup_root=/backup", f"backup_root='{backup}'")
+    # Rewrite script-owned scratch paths before inserting fixture paths containing /tmp/.
     script = script.replace("/tmp/", f"{scratch}/").replace(
         '"${source_files}" -ge 50000', '"${source_files}" -ge 1'
     )
+    script = script.replace("source_root=/source", f"source_root='{source}'")
+    script = script.replace("backup_root=/backup", f"backup_root='{backup}'")
     env = os.environ | {
         "PATH": f"{fake_bin}:{os.environ['PATH']}",
         "HOSTNAME": "fixture",

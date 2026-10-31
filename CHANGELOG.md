@@ -2,6 +2,10 @@
 
 ## 2026-10-30
 
+- Fix the East Dagster backup test when temporary paths are inside the project `tmp/`
+  directory. Rewrite script scratch paths before inserting fixture paths. Both source-race
+  cases pass; production backup behavior is unchanged.
+
 - Add the Splat reconstruction architecture guide. Describe scene identity, COLMAP, CPU/GPU
   stages, Nerfstudio datasets, checkpoints, and durable outputs. Extract design from the README
   and preserve setup examples and commands. Link the root overview. Record the existing Pacific
