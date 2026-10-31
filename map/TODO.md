@@ -1,14 +1,14 @@
-<!-- working-on: Restore resource-compliant Big preparation and metadata handoff. -->
+<!-- working-on: Finish real Big metadata qualification and processing handoff. -->
 
 # Map Application TODO
 
 ## Priority
 
-- [/] Finish resource-compliant Big preparation and metadata handoff. Recover the two original
-  failed inputs while retaining their failure records. Qualify the maintained cache,
-  stage-budget and processor-admission changes and real metadata handoff before resuming the
-  survey schedule. Keep immutable inputs, old Job identities and prior products. See the
-  [recovery record](../tmp/tasks/map/big-bulk-download-recovery-2026-10-30/README.md).
+- [/] Finish real Big metadata qualification and processing handoff. All 31 initial inputs are
+  ready. The qualified worker and survey schedule are active. Verify full metadata results
+  before each processor handoff. Keep immutable inputs, old Job identities and prior products.
+  See the
+  [activation record](../tmp/tasks/map/big-preparation-policy-2026-10-30/rollout/README.md).
   - [x] Qualify the 250m CPU / 1 GiB canary. Its 2,240 selected spectral images complete.
   - [x] Admit eleven cache-preserving replacements after both reviews and all eleven native
         preflights. The qualified operator records each new UID and retains the old identity.
@@ -21,7 +21,11 @@
   - [x] Complete the final two input retries. All 31 initial inputs are prepared. Retain the
         original failed Jobs and verify both retry histories. See the
         [retry record](../tmp/tasks/map/big-failed-input-recovery-2026-10-30/README.md).
-  - [/] Qualify real metadata handoff and activate the maintained runtime.
+  - [x] Activate the maintained runtime and survey schedule. The first natural run succeeds
+        with the qualified image in its actual run Pod and submits 30 metadata Jobs. Preserve
+        the scoped database credentials and three-processor cap.
+  - [/] Verify full metadata results and processor handoffs. The 31 metadata Jobs remain
+    active. Publication and map verification remain open.
 
 - [x] Qualify the full repository gate within its existing time limits. The unchanged
       `make lint build test` command passes 6,114 Python cases with eight existing skips.

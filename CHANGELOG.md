@@ -2,6 +2,12 @@
 
 ## 2026-10-30
 
+- Activate the qualified Big worker and restore the survey schedule. The first natural run
+  succeeds with the new image and submits 30 metadata Jobs. Preserve scoped database
+  credentials, per-product quality gates and the three-processor cap. Full metadata results
+  and publication remain open. See the
+  [activation record](tmp/tasks/map/big-preparation-policy-2026-10-30/rollout/README.md).
+
 - Complete the final two Big input retries. All 31 initial inputs are prepared. Both
   reviews and native preflights pass. Retain the original failed Jobs and verify both retry
   histories. Metadata, orthomosaic processing and publication remain open. See the
