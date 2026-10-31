@@ -12,6 +12,22 @@
 
 ### Priority
 
+- [x] Create architecture guides for sensors, ingestion, and vision/annotation. Clarify the
+      Ingestion–Map boundary. Extract architecture from existing guides and link back. Keep
+      commands in READMEs and runbooks. Add separate storage, MCP, and Splat follow-up tasks.
+
+- [ ] Create `storage/ARCHITECTURE.md` from storage design in existing guides. Describe
+      authoritative copies, local/S3/CephFS flows, regional replicas, writer ownership, and
+      recovery dependencies. Keep commands in runbooks and link the root overview to the guide.
+
+- [ ] Create `mcp/ARCHITECTURE.md` from retrieval design in the MCP guide. Describe source
+      selection, extraction, chunking, embeddings, Qdrant, ranking, and authenticated
+      search/fetch. Separate indexing from request-time retrieval. Keep commands in the README.
+
+- [ ] Create `splat/ARCHITECTURE.md` from reconstruction design in the Splat guide. Describe
+      scene identity, COLMAP, CPU/GPU stages, Nerfstudio, checkpoints, and durable outputs.
+      Keep setup and examples in the README. Link the root overview to the guide.
+
 ### Maintenance
 
 ## Deferred

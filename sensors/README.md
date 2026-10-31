@@ -46,23 +46,11 @@ source, instructions, and published validation records.
 
 ## Telemetry flow
 
-LoRaWAN devices send uplinks through the field gateway to ChirpStack on the Mac Studio. The
-local PostgreSQL/MQTT archive retains application events and gateway streams. Its replay worker
-delivers application uplinks to ThingsBoard, InfluxDB v2, and the Postgres-backed HTTPS sensor
-sink. See [archive ownership and recovery](CHIRPSTACK.md#durable-local-archive-live).
-
-PurpleAir uses Wi-Fi. Its collector polls the PurpleAir real-time API every ten minutes and
-attempts both ThingsBoard and InfluxDB writes at the source timestamp. See
-[PurpleAir telemetry](purpleair/README.md).
-
-InfluxDB/Timescale bridges and cross-store reconciliation have separate runtime and repair
-guards. Use the [runtime guide](influxdb/runtime/README.md) and
-[reconciliation workflow](dashboard/README.md#in-cluster-sensor-store-reconciliation). A
-successful sampled comparison does not prove complete historical parity.
-
-The Sage H02A forwarder consumes decoded ChirpStack MQTT events. Its maintained source lives in
-the standalone repository linked by the
-[Sage guide](CHIRPSTACK.md#sage-h02a-forwarder-deployed).
+[The sensor architecture](ARCHITECTURE.md) owns end-to-end telemetry topology, archive/replay
+guarantees, store reconciliation, and public read boundaries. Use
+[ChirpStack operations](CHIRPSTACK.md#durable-local-archive-live) for installation and
+recovery, [PurpleAir guidance](purpleair/README.md) for collector operations, and
+[the runtime guide](influxdb/runtime/README.md) for bridges and store recovery.
 
 ## Inventory and field work
 
@@ -89,3 +77,41 @@ Keep current requirements in [TODO.md](TODO.md) and reusable procedures with the
 task records, captures, and logs under `tmp/tasks/sensors/`. Keep health evidence under
 `tmp/ihv-health-evidence/`. These paths are relative to the repository root, local, and
 untracked. Follow the [temporary-file policy](../dev/TEMPORARY_FILES.md).
+
+## Archive implementation contracts
+
+[The architecture](ARCHITECTURE.md#durable-archive-and-replay) describes the delivery contract.
+The following owner map supports archive changes and packaging.
+
+`sensors.chirpstack.local_archive.installation_config` owns the installation path contract,
+environment rendering, and least-privilege PostgreSQL setup shared by the installer and
+cutover. `installation_runtime` owns checked Compose and PostgreSQL execution, effective
+gateway MQTT configuration validation, credential-free status reads, and bounded live rollout
+waits. Installer and cutover consume it directly, while `install` retains filesystem
+validation, backup, mutation, rollback, and CLI ownership. Installer dry runs, completed
+installs, and cutovers use the repository JSON emitter for sorted stdout and optional artifacts
+while preserving their existing report-parent requirement.
+
+`sensors.chirpstack.local_archive.delivery_contracts` owns leased replay items, device sink
+configuration, and pure database-row normalization shared by persistence, replay, and payload
+renderers. `delivery_sinks` owns ThingsBoard, InfluxDB, and PostgreSQL HTTP configuration
+validation, payloads, URLs, and accepted-status policy while `sensors.http_transport` owns
+bounded request execution and complete success/HTTP-error response evidence. `replay` retains
+settings, integration caching, lease outcomes, and loop timing. `postgres_connection` owns
+bounded UUID-aware connections for both local databases, while `schema` owns additive database
+initialization. `receipt_repository` owns exact application and gateway MQTT commits.
+
+`delivery_repository` owns replay leases, attempts, outcomes, frozen-boundary verification, and
+credential-free status reads, and `integration_repository` owns credential snapshots plus
+guarded direct-integration backup, deletion, and rollback. MQTT, replay, cutover, and status
+compose only their direct owners without aggregate-repository or command-module compatibility
+surfaces. Failed sink deliveries use exponential backoff capped at 300 seconds, matching the
+watchdog's maximum backlog-age contract so a recovered endpoint cannot leave otherwise healthy
+rows delayed for another hour.
+
+## Receiver node restriction
+
+The sensor receiver excludes `bak-hpc2.csub.edu`. Kubelet stalls on that node caused repeated
+heartbeat API liveness failures. Remove that quarantine only after independent node health
+verification. The [node registry](../k8s/config/cluster-node-exclusions.json) and
+[receiver manifest](../ingestion/sensors/k8s/sensor-ingestion.yaml) retain the exclusion.

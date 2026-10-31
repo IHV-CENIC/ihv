@@ -5,11 +5,11 @@ Vineyard. This repository owns their integration code, processing workflows, and
 configuration. Several device applications and services have separate repositories in the
 [IHV-CENIC GitLab group](https://gitlab.nrp-nautilus.io/ihv-cenic1).
 
-This guide describes the system structure and the boundaries between its components. The
-[Map architecture](map/ARCHITECTURE.md) owns Map's service design, APIs, schemas,
-authentication, frontend, and processing contracts. Use [README.md](README.md) for setup and
-service links, [ACCESS.md](ACCESS.md) for access, and the component TODO files for pending
-work.
+This guide describes the system structure and the boundaries between its components.
+[Sensors](sensors/ARCHITECTURE.md), [ingestion](ingestion/ARCHITECTURE.md),
+[vision and annotation](yolo/ARCHITECTURE.md), and [Map](map/ARCHITECTURE.md) own their
+internal architecture. Use [README.md](README.md) for setup and service links,
+[ACCESS.md](ACCESS.md) for access, and the component TODO files for pending work.
 
 ## System overview
 
@@ -67,20 +67,20 @@ This is a repository of cooperating Python packages, web applications, and infra
 configuration. It is not one Python distribution or one application process. Domain packages
 own their behavior and deployment inputs. Shared packages supply reusable mechanisms.
 
-| Component             | Responsibility                                                                                                                            | Source and maintained guide                                                                                       |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Storage               | Transfers, mounts, shared files, backups, and recovery across local disks, S3, and CephFS.                                                | [storage/](storage/README.md)                                                                                     |
-| Sensors               | Device integration, telemetry collection, replay, exports, dashboards, and store reconciliation.                                          | [sensors/](sensors/README.md)                                                                                     |
-| Media ingestion       | Discovery, metadata extraction, spatial assignment, review, and approved derivative processing. Dagster owns orchestration and run state. | [ingestion/](ingestion/README.md), [sorter/](ingestion/sorter/README.md), [dagster/](ingestion/dagster/README.md) |
-| GIS                   | Sensor inventory, geometry imports and exports, QGIS assets, and field-capture planning inputs.                                           | [GIS/](GIS/README.md)                                                                                             |
-| Map application       | Public spatial and imagery views, private field capture, and service integration. Its internal architecture stays in its guide.           | [map/](map/README.md), [Map architecture](map/ARCHITECTURE.md)                                                    |
-| Retrieval             | Document, code, image, and video indexing, hybrid search, and authenticated MCP search/fetch.                                             | [mcp/](mcp/README.md), Python package `mcp/src/ihv/`                                                              |
-| Vision and annotation | CVAT integration, model adapters, semantic annotation, and human review.                                                                  | [yolo/](yolo/README.md)                                                                                           |
-| 3D reconstruction     | Scene preparation, COLMAP reconstruction, and GPU Nerfstudio/Gaussian splatting workflows.                                                | [splat/](splat/README.md)                                                                                         |
-| Interactive analysis  | Shared JupyterHub profiles and maintained notebooks that use the same processing tools as operator workflows.                             | [notebooks/](notebooks/README.md)                                                                                 |
-| Shared infrastructure | Kubernetes runtime images, build/publication contracts, node policy, failure capture, and monitoring.                                     | [k8s/](k8s/README.md), [monitoring/](k8s/monitoring/README.md)                                                    |
-| Shared development    | Validation and source-analysis tools. `common/` supplies cross-component Python primitives without owning domain policy.                  | [dev/](dev/README.md), [common/](common/README.md)                                                                |
-| Supporting assets     | Optional Coder infrastructure, capture-device notes, and vendor SDK/reference assets.                                                     | [coder/](coder/README.md), `glasses/`, [metadata/](metadata/README.md)                                            |
+| Component             | Responsibility                                                                                                                            | Source and maintained guide                                                       |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Storage               | Transfers, mounts, shared files, backups, and recovery across local disks, S3, and CephFS.                                                | [storage/](storage/README.md)                                                     |
+| Sensors               | Device integration, telemetry collection, replay, exports, dashboards, and store reconciliation.                                          | [sensor architecture](sensors/ARCHITECTURE.md), [guide](sensors/README.md)        |
+| Media ingestion       | Discovery, metadata extraction, spatial assignment, review, and approved derivative processing. Dagster owns orchestration and run state. | [ingestion architecture](ingestion/ARCHITECTURE.md), [guide](ingestion/README.md) |
+| GIS                   | Sensor inventory, geometry imports and exports, QGIS assets, and field-capture planning inputs.                                           | [GIS/](GIS/README.md)                                                             |
+| Map application       | Public spatial and imagery views, private field capture, and service integration. Its internal architecture stays in its guide.           | [map/](map/README.md), [Map architecture](map/ARCHITECTURE.md)                    |
+| Retrieval             | Document, code, image, and video indexing, hybrid search, and authenticated MCP search/fetch.                                             | [mcp/](mcp/README.md), Python package `mcp/src/ihv/`                              |
+| Vision and annotation | CVAT integration, model adapters, semantic annotation, and human review.                                                                  | [vision architecture](yolo/ARCHITECTURE.md), [guide](yolo/README.md)              |
+| 3D reconstruction     | Scene preparation, COLMAP reconstruction, and GPU Nerfstudio/Gaussian splatting workflows.                                                | [splat/](splat/README.md)                                                         |
+| Interactive analysis  | Shared JupyterHub profiles and maintained notebooks that use the same processing tools as operator workflows.                             | [notebooks/](notebooks/README.md)                                                 |
+| Shared infrastructure | Kubernetes runtime images, build/publication contracts, node policy, failure capture, and monitoring.                                     | [k8s/](k8s/README.md), [monitoring/](k8s/monitoring/README.md)                    |
+| Shared development    | Validation and source-analysis tools. `common/` supplies cross-component Python primitives without owning domain policy.                  | [dev/](dev/README.md), [common/](common/README.md)                                |
+| Supporting assets     | Optional Coder infrastructure, capture-device notes, and vendor SDK/reference assets.                                                     | [coder/](coder/README.md), `glasses/`, [metadata/](metadata/README.md)            |
 
 The `sage/ihv_chirpstack_forwarder/` tree is a superseded staging copy. The standalone
 [Sage repository](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan) owns that
@@ -231,8 +231,9 @@ describes the deployed telemetry boundary and the standalone Sage relationship.
 
 ## Documentation ownership
 
-Keep system boundaries, component relationships, and dependency families in this document. Keep
-Map-specific service architecture in [map/ARCHITECTURE.md](map/ARCHITECTURE.md). Component
-guides own commands and detailed interfaces. Dependency manifests and image recipes own version
-constraints. TODO files own current work, [CHANGELOG.md](CHANGELOG.md) owns completed changes,
-and `tmp/` holds local task evidence.
+Keep system boundaries, component relationships, and dependency families in this document.
+Component architecture guides own topology, durable state, internal workflows, and failure
+boundaries. Ingestion owns processing and orchestration. Map owns catalog, serving, and
+application design. READMEs and runbooks own commands. Dependency manifests and image recipes
+own version constraints. TODO files own current work, [CHANGELOG.md](CHANGELOG.md) owns
+completed changes, and `tmp/` holds local task evidence.

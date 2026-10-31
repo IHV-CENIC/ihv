@@ -4,6 +4,9 @@ Keep media intake, classification, sorting, spatial assignment, and review workf
 Dagster orchestration lives in `dagster/`. Sensor HTTP intake lives in `sensors/`. The map
 application and its frontend remain in `map/` at the repository root.
 
+See [the ingestion architecture](ARCHITECTURE.md) for processing stages, durable state,
+orchestration, and the boundary with Map catalog and serving services.
+
 ## Unsorted Media Sorter
 
 The sorter implementation and behavior notes live in [sorter/README.md](sorter/README.md). The
@@ -279,3 +282,280 @@ rehearsals.
 Production evidence: `/tmp/ihv-sensor-production-runner-20260915/rollout-verified.json`. The
 full gate passed 3,934 main tests and 144 Dagster tests. All isolated rehearsal resources are
 removed.
+
+## Implementation contracts
+
+The [architecture guide](ARCHITECTURE.md) describes the workflow. These details locate its
+implementation contracts. They do not establish deployment or source qualification.
+
+### Configuration and orchestration
+
+`common.environment` is the direct owner for generic process-environment normalization shared
+by Dagster configuration, guarded S3 clients, Field Capture, and sensor ingestion. Boolean and
+general integer readers retain strict run-config behavior. Bounded readers preserve each
+service's public configuration exception, and the positive-integer reader can deliberately
+restore maintained client defaults for malformed timeout, retry, and connection-pool overrides.
+Comma-separated process lists and exact required database credentials use the same repository
+owner without normalizing password bytes. The sorted-media configuration owner retains only its
+domain-specific `MAP_INGESTION_STORE_ROOT` default. There is no map-wide, ingestion-specific,
+Dagster-specific, or per-runtime environment facade. Dagster, Field Capture, sensor-ingestion,
+and sorter images stage `common.environment` directly.
+
+`map.s3_client` is the direct boto3 construction owner shared by Field Capture, embedded-GPS
+cache transport, and review actions. Each consumer retains its own environment, credential,
+timeout, and retry policy, then supplies one immutable resolved runtime to the shared builder.
+Both Field Capture images and the Dagster image stage this map-wide dependency explicitly.
+Consumer modules do not construct botocore configuration or boto3 clients themselves.
+
+Dagster materialization previews also follow direct ownership. The sorted and unsorted media
+inventory assets share `dagster_media_report_previews.py`. Sorted catalog registration uses
+`dagster_registration_preview.py`, and the consolidated no-write validation asset uses
+`dagster_validation_preview.py`. Five asset/job modules import only the renderer for their own
+materialization.
+
+Dagster media configuration follows direct workflow ownership too.
+`dagster_media_environment.py` translates the embedded-GPS fields and constants genuinely
+shared across media workflows, while `dagster_sorted_media_defaults.py` and
+`dagster_unsorted_media_defaults.py` own their independent source, report, catalog, and
+extractor settings.
+
+`dagster_schema.py` owns both default-to-Dagster-field projection and runtime configuration
+precedence shared by production, standalone, direct-ODM, selected-set, and parallel report
+assets. Source defaults are copied first, Dagster op config replaces them second, and only
+explicit durable values propagated by a later stage may override both. The production context
+owner now retains only upstream-output and registration projection. It is not a second config
+merge surface.
+
+Dagster execution definitions use the same direct composition boundary. `dagster_asset_jobs.py`
+constructs the ten explicit named asset jobs in stable display order, while
+`dagster_schedules.py` owns the two nightly report schedules plus approval and active-run
+guards for the direct-ODM schedule. `dagster_defs.py` composes those owners with the unified
+upload-watcher sensor.
+
+The root `requirements-dagster.txt` file owns the exact Dagster, Kubernetes, Postgres, and
+webserver package versions for both the dedicated local definitions environment and the next
+runtime image build. The build-context script includes that file, and the Dockerfile installs
+it before running `pip check` and direct import smoke checks. It does not carry independent
+Dagster pins. The general environment remains separate for ChirpStack's newer Protobuf runtime.
+The root validation gate runs every `test_map_ingestion_dagster_*` module in that isolated
+environment and excludes the same modules from general pytest discovery, so dependency
+separation does not create skipped or duplicate coverage.
+
+Production result ownership is direct as well. `dagster_production_workflow.py` owns sequential
+execution of the six effectful report stages for the standalone helper, while
+`dagster_production_results.py` owns the typed materialized-stage contract and pure final
+summary/path shaping used by the stage-eight asset.
+
+### Spatial and metadata ownership
+
+`spatial_capture_geometry.py` owns bounded GPS-to-GeoJSON point/path construction, derived
+footprints, and assignment-ready point extraction. Capture, live-boundary, and public-COG
+adapters serialize their distinct records while reusing the GeoJSON-ordered coordinate-bounds
+primitive from `GIS.kmz.kml_polygon_geometry`. `spatial_record_candidates.py` separately owns
+stable spatial asset IDs and projection of capture geometry plus block evidence into
+dataset-facing records. Intake analysis, regrouping, extracted-metadata assembly, and spatial
+reclassification import those direct owners.
+
+`gps_metadata_summary.py` owns source-neutral file-level parsed state and one typed
+sidecar/embedded set-evidence projection that reuses a source-record selection for report
+summaries, ordered points, and altitude provenance. `embedded_gps.py` retains complete bounded
+point-list serialization, while `unsorted_intake_sidecar_gps.py` retains format-specific
+parsing and its separate 500-point sampling policy.
+
+`single_block_source_grouping_policy.py` owns shared readiness/source/block eligibility, stable
+group identity and lineage schema, merged spatial-assignment policy, and one typed projection
+selector for the exact sorted or unsorted group path and `grouped_for` label.
+`single_block_source_grouping.py` owns the distinct unsorted and sorted record projections and
+selects that shared identity policy directly. The redundant former sorted grouping module and
+projection-specific identity functions are absent rather than retained as forwarding surfaces.
+
+`geojson_polygon_geometry` is the direct PostGIS GeoJSON decoder shared by live boundary
+consumers and explicit archive exporters. It validates coordinate pairs once, preserves full
+polygon ring groups for KMZ rendering, projects exterior rings for block lookup, recurses
+through GeometryCollections, and rejects unsupported geometry types instead of silently
+dropping a boundary.
+
+Spatial evidence follows direct production owners within that sequence.
+`spatial_boundary_source` and `postgis_reference` load typed current rows directly into
+separate physical-vineyard-block and UgCS-mission-envelope namespaces. Names never establish
+the category. `spatial_kml` retains the same explicit taxonomy only for KML/KMZ archive import
+and parser tests. Direct files and KMZ member streams share one ElementTree parse and
+malformed-document boundary. `spatial_footprint_points` selects safe contiguous GPS segments
+using the repository unit-selected Haversine owner also consumed by sorter geometry.
+`spatial_footprint_geometry` constructs and serializes their convex rings while preserving
+typed field/route evidence for disconnected-segment retention. `spatial_boundary_geometry`
+measures explicitly typed boundary coverage and field adjacency, and `spatial_boundary_fit`
+composes category-separated schema-version-three results into the stable report and best-match
+policy. Spatial-record assembly imports footprint geometry directly rather than routing it
+through the fit-report owner.
+
+Local embedded GPS extraction owns its requested ExifTool fields and CSV normalization in
+`embedded_gps_local`. Its single-file and batch APIs retain subprocess injection. Shared text
+GPS parsers, altitude samples, and coordinate sampling remain independent owners.
+
+### Artifacts, commands, and processing owners
+
+`dagster_stage_outputs.py` owns the detached report-path and summary projection shared by
+production workflow results, production and standalone materializations, specialized sorted
+report assets, parallel report merges, and file-backed report reconstruction without importing
+Dagster. `dagster_stage_metadata.py` owns the common path, summary, and preview metadata shared
+by production, standalone, sorted-parallel, and unsorted-parallel materializations. Parallel
+merge owners retain their specialized metadata and full report outputs.
+`dagster_artifact_io.py` owns local/S3 location normalization, stable local JSON persistence,
+remote dispatch, and best-effort optional-cache behavior. `dagster_artifact_s3.py` owns S3 JSON
+transfer, same-parent batch downloads, final report publication, endpoint selection, and
+bounded AWS CLI retries. Review-action, mismatch-correction, and parallel report publishers
+import that transport directly instead of routing publication through the generic IO owner.
+File-backed ingestion report, approval, manifest, and summary consumers use repository-wide
+`common.json_helpers.load_json_object`, so every local workflow rejects a non-object document
+at the same boundary before applying report-specific policy. Its non-copying `mapping_or_empty`
+adapter owns tolerant nested-object traversal for ingestion reports, all five Dagster previews,
+sensor-event projection, reviewed split planning, capture grouping, and local-archive Compose
+state. Those callers retain their report text, event identity, split-policy, and service-health
+decisions. Review-action report and split-set mutation also reuse the owner's JSON-round-trip
+object clone rather than retaining map-only cloning or mapping surfaces. The Dagster and sensor
+images plus the generated failure-logging ConfigMap and local-archive bundle stage this direct
+dependency. Repository-wide `storage.s3_cli` owns AWS executable/endpoint selection, captured
+text and byte execution, object-shaped JSON validation, and paginated raw-object listing shared
+by map, GIS, sorter, and storage workflows. Sorted sidecar loading retains maximum-size and
+decode policy while reusing that byte runner. Sorted-mismatch corrections pass their bounded
+CLI timeout options through the listing owner while retaining local mutation and verification
+policy. Map scanner and intake owners retain source-specific placeholder filtering, while
+`s3_media_objects.py` owns the normalized object and listing contracts shared by sorted and
+unsorted ingestion.
+
+The map-ingestion CLI keeps process composition separate from command-family details.
+`cli_parser.py` preserves the stable global flags and command order while composing parser
+builders from the direct dataset, catalog-report, reference, sorted-media, unsorted-intake,
+intake-workflow, and derivative command owners. `cli_report_parser.py` owns parser creation
+plus the required input-report path shared by eight prepared-report commands. Their direct
+command owners retain all command-specific options and ordering. `cli_dataset_commands.py` owns
+dataset lifecycle and catalog search, while `cli_catalog_report_commands.py` owns sorted
+ingestion plus report-driven registration and publication. The reference owner keeps live-only
+boundary, sensor, and complete GIS archive loaders separate from dataset catalog operations.
+`cli_sorted_media_commands.py` owns S3 scan and metadata-report acquisition.
+`cli_unsorted_intake_commands.py` owns unsorted report acquisition.
+`cli_intake_workflow_commands.py` owns transformations of prepared intake reports. All seven
+owners provide thin request adapters consumed by `cli_commands.py` in its established early,
+live-source, catalog, and post-catalog phases. `cli_output.py` owns the shared full-payload
+versus summary-only JSON result policy. The thin `cli.py` process owner delegates canonical
+sorted pretty JSON stdout rendering to `common.json_helpers` while retaining parser dispatch
+and exit policy. `media_inspection_options.py` owns the embedded-GPS, cache, and extractor
+fields shared by the sorted and unsorted report contracts, along with their common CLI
+registration and Dagster/namespace translation.
+
+Direct-ODM and I360 one-container transfer stages share a 12-hour Job assembly through
+`kubernetes_rclone_container.py`. Source-download owners retain their own workspace lifecycle,
+cache policy, include patterns, required source type, names, labels, resources, paths, PVCs,
+validation, and scheduling. Shared transfer mechanics do not authorize a workspace reset. The
+multi-container full-resolution COG stage continues to compose the generic manifest owner
+directly.
+
+Shared Kubernetes batch mechanics have direct owners: `kubernetes_job_identity.py` owns bounded
+names, slugs, and stage labels. `kubernetes_job_manifest.py` owns the generic `batch/v1`
+envelope, resource requirements, and volume-mount fragments. `kubernetes_rclone_container.py`
+owns the rclone image, secret, generated configuration volume/mount, S3 bootstrap contract,
+filtered source-download lifecycle, and default low-resource profile shared by I360 publish,
+direct-ODM workspace upload, and full-resolution COG publication containers. Download owners
+retain their source-type filters and larger stage-specific reservations.
+`direct_odm_batch_job_support.py` owns the direct-ODM namespace, scratch-PVC contract, and
+processor/retry names. `direct_odm_batch_process_job.py` owns the high-resource ODM processor
+manifest, while `direct_odm_batch_transfer_jobs.py` owns one stage-parameterized name and Job
+surface for low-resource source download and workspace publication.
+`direct_odm_batch_context.py` owns the shared read-only context fields. Retry and registration
+retain narrow views; ordinary and publication states use their combined execution view.
+`direct_odm_batch_transitions.py` owns the typed transition view plus queued, source-download,
+and ODM processor advancement. `direct_odm_batch_publication.py` consumes that structural
+contract and owns the later workspace-upload and COG state registry plus observation policy.
+`direct_odm_batch_kubernetes.py` owns create/delete/observe transport, typed persisted-stage
+Job identity resolution, canonical namespace fallback, and identity persistence shared by
+ordinary transitions, publication, and retries. Retry replacement probes retain direct
+observation of the rendered replacement identity before it becomes durable.
+`direct_odm_batch_publication_retries.py` owns bounded automatic publication retry policy,
+deletion, and replacement decisions, while `direct_odm_batch_registration.py` owns public COG
+evidence persistence and catalog registration. `sorted_odm_publication.py` owns the shared HTTP
+reachability, range-read, TiTiler metadata, and GDAL spatial-evidence policy used by that state
+machine and selected-set registration. `direct_odm_batch_process_scripts.py` owns the ordinary
+full-workspace processor invocation and dispatches explicitly selected recovery strategies.
+`direct_odm_gdal_preflight.py` owns the GDAL capability check shared by every processor path.
+`direct_odm_orthophoto_recovery.py` validates measured settings and selects the approved
+strategy. `direct_odm_orthophoto_sequential.py` renders one aligned band at a time.
+`direct_odm_orthophoto_tiled.py` owns OBJ mesh partitioning plus tiled band rendering.
+`fullres_cog_jobs.py` owns the later orthophoto download, GDAL conversion, and verified COG
+upload. I360 source download and verified publication share one stage-parameterized name and
+Job owner in `i360_stitch_transfer_jobs.py` while retaining their distinct containers and
+labels. The GPU-scheduled Media SDK stage belongs to `i360_stitch_process_job.py`.
+`i360_stitch_job_support.py` owns only their shared derivative validation, workspace, PVC, and
+naming contracts. `i360_stitch_runner.py` owns complete manifest construction and serial
+execution with private selection, summaries, and validated Job records. It invokes source
+transfer, processing, and publication in order after admission. `derivative_planning.py` owns
+complete derivative reports with private source facts, product rules, and I360 processing
+contracts. `i360_media_sdk_adapter.py` owns complete CLI admission, environment defaults,
+source probing, private sizing and model policy, command construction, and execution. Its
+stitch vocabulary drives both parser choices and SDK names.
+`i360_metadata_attachment_contracts.py` owns typed source/stabilization inputs, schema markers,
+source validation, and telemetry summaries. `i360_metadata_attachment_encoder.py` owns
+deterministic gzip+base64 payload construction, while `i360_metadata_attachment_decoder.py`
+owns attachment integrity checks and exact XMP readback parity. `i360_metadata_attachment.py`
+retains command orchestration while using the repository file-digest and JSON document owners.
+The generated processor imports the decoder directly, and the MediaSDK image packages every
+direct dependency, including `common.file_hashes` and `common.json_helpers`. The generated
+processor script emits only options consumed by this active contract. Derivative reports retain
+set eligibility, source identity, report metadata, events, and summaries. `common.text_values`
+owns surrounding and internal whitespace collapse shared by GIS, dashboard, and map
+sensor/reference adapters. Present optional conversion, optional stripped text, strict nonempty
+provider strings, and first-seen stripped-text deduplication shared by catalog, S3 inventory,
+spatial, metadata, review/publish, and upload-watcher adapters. Lowercase ASCII alphanumeric
+keys shared by GPS headers, altitude tags/labels, and capture-source alias matching, and
+false-like report text, lowercase ASCII identifier slugs, and Markdown report-cell escaping
+shared by map dataset identity, lineage, split-planning, and mismatch artifacts. Map and sorter
+callers retain placeholder, field-selection, format-parsing, source-classification, fallback,
+stable-ID length, and report policy. `common.summary_values` owns string coercion, counting,
+and lexical key order shared by map report summaries and dashboard evidence. The Dagster image
+stages that direct dependency. `common.numeric_values` owns finite-float, exact-integer,
+invalid-as-default, loose non-negative, zero-clamping positive, and guarded one-decimal
+percentage normalization shared by bounded sensor-history reconstruction, dashboard source
+adapters, altitude and I360 count projections, sorter persisted assignment versions, direct-ODM
+inventory facts, split planning, mismatch artifacts, and spatial analysis. Those consumers
+retain raw conversion diagnostics, resource tiers, report decisions, refresh policy, and
+unavailable-total rendering. The Dagster, sensor-ingestion, and sorter images stage the direct
+owner.
+
+`path_helpers.py` owns relative-parent normalization shared by sorted reports, scanners, and
+unsorted grouping. `filename_metadata.py` owns capture-token parsing, date/timestamp rendering,
+and stable report-file ordering for scanners, review tables, and split-candidate planning.
+`report_sets.py` owns normalized report source, set, path, and explicit-or-derived filename
+accessors. Combination and duplicate-lineage reconciliation share that filename projection. It
+also owns the capture source resolved across extracted, path, and sorting-candidate projections
+and the set reference that names cross-set candidate members, so route continuation, set
+relation, and quality-flag detection read one identity rule. `metadata_report_files.py` owns
+common scanned-file records and one parent/stem/extension lookup primitive shared by the
+explicit media-to-sidecar and sidecar-to-media relationships.
+`sorted_split_media_assignment.py` owns typed media/sidecar inventory, capture-point grouping,
+section-path resolution, and assignment-gap evidence. `sorted_split_candidate_plan.py` owns
+route and combination safety gates, status selection, lineage markers, and the stable review
+plan. `sorted_metadata_report_merge.py` owns partial file/set deduplication and the ordered
+cross-set spatial, combination, grouping, sibling-split, and duplicate-lineage reconciliation
+pipeline. It owns the final source envelope and private aggregate file/set summaries. Separate
+lazy views retain files and set records from one-shot partial iterables.
+
+## I360 operator stages
+
+Run these helpers from the repository root. The
+[architecture](ARCHITECTURE.md#execution-recovery-and-failure-boundaries) describes the stage
+and workspace boundaries.
+
+Build the I360 MediaSDK processor image separately when applying generated panorama stitch
+Jobs:
+
+```bash
+eval "$(TAG=i360-mediasdk bash map/scripts/build_i360_media_sdk_image_in_k8s.sh)"
+```
+
+The `i360-stitch-jobs --apply` operator path creates source download, MediaSDK processing, and
+publication Jobs serially. Each stage shares a batch-isolated CephFS workspace, but only the
+middle stage reserves a GPU. `kubectl create` rejects an already-used batch instead of reusing
+a completed Job. An optional `--transfer-node` host pin applies only to the two CephFS transfer
+stages when a worker has a transient volume-mount failure. `--scratch-claim` may select one
+existing alternate RWX claim for all three stages during a storage-volume recovery. It never
+mixes transfer and GPU workspaces.

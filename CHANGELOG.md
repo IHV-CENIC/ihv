@@ -2,6 +2,12 @@
 
 ## 2026-10-30
 
+- Add standalone sensor, ingestion, and vision architecture guides. Extract design from
+  operational guides and move Map processing/orchestration ownership into ingestion. Keep
+  catalog, serving, and application design with Map. Move architecture command examples into
+  operator guides and add storage, MCP, and Splat architecture tasks. Formatting, Markdown
+  lint, prose, 393 local links, command preservation, and both reviews pass.
+
 - Complete the Big download canary and eleven cache-preserving replacements at 250m CPU and 1
   GiB each. Both reviews and all eleven native preflights pass. All eleven replacement Jobs
   succeed, preparing 29 of 31 inputs. Retain original Jobs, specifications and UID histories.

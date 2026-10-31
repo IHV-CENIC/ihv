@@ -101,7 +101,8 @@ Run the reader and chart projection checks with:
 ## Documents
 
 - [WEBAPP.md](WEBAPP.md) - user-facing map and field-workspace functionality guide
-- [ARCHITECTURE.md](ARCHITECTURE.md) - deployed and planned map stack plus operator runbook
+- [ARCHITECTURE.md](ARCHITECTURE.md) - catalog, serving, authentication, and application
+  architecture
 - [SCALEODM.md](SCALEODM.md) - direct-ODM execution, paused ScaleODM reference, and recovery
   operations
 - [MAP.md](MAP.md) - product goals, target users, core workflows, and desired user experience
@@ -892,6 +893,10 @@ open http://127.0.0.1:4173
 ```
 
 ## Pipeline Overview
+
+[Ingestion architecture](../ingestion/ARCHITECTURE.md) owns processing and orchestration. This
+section retains operator examples and historical implementation context. Map owns catalog,
+serving, and application design in [its architecture guide](ARCHITECTURE.md).
 
 The pipeline can now discover, inventory, plan extraction for, parse paths for, and coarsely
 classify a new dataset. It can register the dataset into the local/Dagster catalog store and
@@ -2629,3 +2634,107 @@ changes. A Postgres advisory lock serializes manifest updates across pods. Faile
 fails the metadata step so its retry can finish the update. The webapp proxies this public
 prefix through `/sources/data/` with read-only access. The source reports and extraction caches
 remain separate.
+
+## Architecture operations
+
+These procedures support [the Map architecture](ARCHITECTURE.md). Run image-build helpers from
+the repository root. Local-development steps change directories explicitly.
+
+### Service image builds
+
+Use the checked-in helpers rather than a local Docker build or a direct Kaniko registry push:
+
+```bash
+eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=field-capture-auth bash \
+  k8s/build_runtime_image_in_k8s.sh)"
+eval "$(FIELD_CAPTURE_COMPONENT=api TAG=field-capture-api bash \
+  k8s/build_runtime_image_in_k8s.sh)"
+eval "$(FIELD_CAPTURE_COMPONENT=stt TAG=field-capture-stt bash \
+  k8s/build_runtime_image_in_k8s.sh)"
+eval "$(FIELD_CAPTURE_COMPONENT=sensor TAG=sensor-ingestion bash \
+  k8s/build_runtime_image_in_k8s.sh)"
+eval "$(TAG=map-frontend bash map/scripts/build_frontend_image_in_k8s.sh)"
+MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" \
+  MAP_FIELD_CAPTURE_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
+  MAP_FIELD_CAPTURE_STT_IMAGE="$MAP_FIELD_CAPTURE_STT_IMAGE" \
+  MAP_FIELD_CAPTURE_WORKER_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
+  MAP_SENSOR_INGESTION_IMAGE="$MAP_SENSOR_INGESTION_IMAGE" \
+  MAP_FRONTEND_IMAGE="$MAP_FRONTEND_IMAGE" \
+  bash map/scripts/deploy_map_stack.sh
+```
+
+### Workstation runtime policy
+
+Production map workloads, database scans, backfills, and health probes run in Kubernetes. Use
+the public map and authenticated WebDAV endpoints for ordinary access.
+
+QGIS is the narrow exception because the desktop client must open a PostgreSQL socket. Its
+guide permits the workstation LaunchAgent `com.ihv.map-port-forwards` to maintain one loopback
+PostGIS tunnel. QGIS uses the read-only database role. This exception does not extend to other
+services or production processing.
+
+### Local development stack
+
+For a production-like local read path, start the local PostGIS/pgSTAC services, build the
+frontend, then start the local STAC API, TiTiler, and Nginx frontend:
+
+```bash
+cd map
+docker compose up -d postgis
+docker compose run --rm pgstac-migrate
+cd ..
+npm run map:build
+cd map
+docker compose up -d stac-api titiler frontend
+open http://127.0.0.1:4173
+```
+
+For frontend iteration, `npm run map:dev` runs Vite and proxies `/stac/` and `/titiler/` to the
+loopback services. Validate a frontend change with `npm run map:typecheck` and
+`npm run map:build` before creating a deployment image. The production build enforces the 500
+kB JavaScript output limit and includes the same-origin MapLibre worker modules used by the
+development server. The Compose stack uses a local data volume and intentionally has no restart
+policy. Do not point it at production credentials or mistake its catalog for the live one.
+
+After canonical PostGIS boundary or sensor records change, regenerate the GeoJSON copied into
+the frontend image before rebuilding it:
+
+```bash
+./.venv/bin/python -m map.scripts.export_boundary_geojson
+./.venv/bin/python -m map.scripts.export_sensor_geojson
+```
+
+### Routine operational checks
+
+Use the smallest read-only check that establishes the relevant layer of the system:
+
+| Question                          | Preferred evidence                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------ |
+| Is the public map serving?        | `curl -fsS https://map-ihv-cenic.nrp-nautilus.io/healthz` and a browser load.        |
+| Is catalog data queryable?        | A STAC search through the deployed frontend proxy.                                   |
+| Does a COG render?                | TiTiler `cog/info` and a bounded tile request against the registered public COG.     |
+| Did an intake make a decision?    | The named Dagster run plus its report/decision artifacts on the reports PVC.         |
+| Is a production copy safe to run? | An explicit approved manifest, source ETags, and dry-run/report evidence.            |
+| Is private media draining?        | Queue state in `gis.field_capture_media_jobs` and worker/STT Deployment scale state. |
+| Are run pods healthy?             | The scheduled `map-dagster-run-pod-health` results and targeted pod logs.            |
+
+Dagster run-pod health checks follow the bounded schedule and token policy documented in
+[the Dagster guide](../ingestion/dagster/README.md#run-pod-health-checks).
+
+Do not treat a healthy TiTiler, a successful STAC search, or a completed intake report as proof
+that a browser-visible layer is useful. Verify the named map surface after a deployment, and
+use the report/manifest for a data-processing claim.
+
+### Failure and recovery boundaries
+
+- A report or smoke run is not approval to move or delete source objects.
+- A completed derivative Job is not public delivery until COG validation and STAC registration
+  both succeed.
+- A catalog-only registration intentionally does not make a dataset visible to public map
+  search.
+- A queue retry must retain ownership checks and the durable media status transition. Do not
+  re-upload media from an arbitrary local path to bypass the API.
+- Use the authenticated WebDAV service for report access. Do not create a separate
+  unsynchronized review sheet or run a local report supervisor.
+- If CILogon registration or SMTP delivery is not configured, native account flows should
+  retain their verification/error state. Do not weaken email verification or redirect handling.

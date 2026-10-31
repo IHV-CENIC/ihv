@@ -7,7 +7,7 @@ The Dagster webserver is an internal cluster service.
 Dagster coordinates media intake, metadata extraction, source review, and approved processing.
 Keep sorting rules in [SORTING.md](../../map/SORTING.md), processing gates in
 [ODM_QUALITY.md](../../map/ODM_QUALITY.md), and service architecture in
-[ARCHITECTURE.md](../../map/ARCHITECTURE.md).
+[the ingestion architecture](../ARCHITECTURE.md).
 
 ## Configuration and storage
 
@@ -39,3 +39,26 @@ desktop QGIS tunnel is documented in [QGIS.md](../../map/QGIS.md).
 Keep rollout notes and execution results in [task records](../../tmp/tasks/README.md). The
 [startup isolation record](../../tmp/tasks/storage/dagster-startup-isolation.md) preserves the
 rollout evidence and its limits. It does not replace the maintained configuration.
+
+## Run-pod health checks
+
+The run-pod health CronJob replaces a still-active prior check at the next ten-minute tick.
+Each pod receives its controller-assigned Job name through the Downward API. The checker
+rejects a run more than four minutes old before Kubernetes access. It then trusts a projected
+service-account token for at most five minutes. The schedule cutoff precedes the Job's
+five-minute active deadline.
+
+This two-part gate handles newly issued tokens whose already-terminating pod binding has been
+revoked. A delayed pod cannot block later checks or misreport its credentials as an RBAC
+regression.
+
+`check_dagster_run_pods.sh` owns preflight, service-account kubeconfig setup, bounded
+Kubernetes reads, and temporary JSON payloads. It invokes three colocated Python owners:
+
+- `dagster_run_pod_freshness.py` classifies scheduled runs and projected tokens through one
+  shared CLI dispatch lifecycle.
+- `dagster_run_pod_health.py` evaluates pure pod/event evidence.
+- `dagster_run_pod_health_cli.py` loads payloads and produces deterministic process
+  diagnostics.
+
+All four files are required in the `map-dagster-health-scripts` ConfigMap.

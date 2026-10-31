@@ -12,6 +12,8 @@ streams locally. The repository does not store credentials. Local operator comma
 `CHIRPSTACK_API_URL`, `CHIRPSTACK_API_KEY`, and `CHIRPSTACK_TENANT_ID` from `.env`, with
 process environment values taking precedence.
 
+See [the sensor architecture](ARCHITECTURE.md) for system boundaries and telemetry data flow.
+
 Use the [firmware procedure](FIRMWARE.md) for version checks, LA66 preparation, OTA updates,
 and device verification.
 
@@ -148,54 +150,9 @@ counters advanced, and every replay batch reported zero failures.
 
 ## Durable Local Archive (Live)
 
-The repository implementation has three complementary layers:
-
-- ChirpStack's global PostgreSQL integration writes decoded application events into the
-  separate `chirpstack_integration` database in the existing local Postgres container. The
-  database retains the native `event_up` identity, raw FRMPayload bytes, decoded object, and RX
-  and TX metadata without exposing PostgreSQL outside the Compose network.
-- The Kona Enterprise gateway runs ChirpStack MQTT Forwarder 4.4.0 directly against the primary
-  Mosquitto broker, bypassing the two Compose Gateway Bridge services, and publishes at QoS 0.
-  The primary broker now durably queues these accepted messages and bridges application and
-  gateway uplink topics at QoS 1 into a private `mosquitto-archive` broker. This preserves
-  every matching publish accepted by the primary broker across either the subscriber or
-  private-broker restart without exposing another listener.
-- `chirpstack-local-archive` holds a fixed persistent MQTT session and acknowledges QoS-1
-  messages only after the local PostgreSQL transaction commits. It stores the exact JSON
-  application envelope, including the nanosecond timestamp that PostgreSQL `timestamptz` alone
-  cannot preserve, and separately stores opaque `+/gateway/+/event/up` Protobuf payloads. The
-  gateway table therefore records every gateway uplink event accepted by the primary broker
-  before ChirpStack's application-level gateway deduplication. Gateway rows are append-only:
-  even a byte-identical MQTT retransmission remains a separate row, with its packet ID,
-  duplicate bit, and payload hash available to distinguish delivery behavior without discarding
-  a possible RF receipt. RF receptions filtered or lost on the gateway before MQTT publication
-  remain outside this server-side guarantee.
-- `chirpstack-local-replay` owns a per-uplink, per-sink delivery row plus an append-only
-  attempt history for ThingsBoard, InfluxDB, and the authenticated Postgres HTTP endpoint. It
-  also snapshots the required per-device tokens and application integration settings into the
-  separate local database, so the replay configuration survives removal of direct outbound
-  integrations at cutover. Its writes use the original observation timestamp and stable
-  device/event identities, making retries idempotent at each destination.
-
-Replay batches give each selected sink a turn before selecting its next delivery. The batch
-limit counts claimed deliveries. A sink with no due deliveries waits until the next batch. This
-prevents an unavailable sink from consuming the batch before healthy sinks receive data. The
-existing leases, attempt history, retry delays, and storage checks still apply.
-
-Each replay log result has a `batch` object with `claimed`, `delivered`, `failed`, and
-`blocked` counts for that invocation. Its `ledger` object holds the cumulative archive summary
-after the batch. Disabled replay reports zero batch outcomes and still refreshes configuration
-snapshots. The top-level fields report `enabled` and `configuration_snapshots_refreshed`. Use
-`batch.delivered` and `batch.blocked` for per-batch outcomes. Use `ledger.delivered` and
-`ledger.blocked` for cumulative counts. The status command and watchdog metrics retain their
-existing database-summary schema.
-
-ThingsBoard removes leading zeroes from ASCII decimal strings before storing telemetry, even
-when the JSON request holds a string. Replay keeps the original telemetry key for existing
-consumers. For a decimal string with leading zeroes, it also writes `ihv_archive_exact_<key>`
-as `s:<original text>` at the source timestamp. The nonnumeric prefix preserves the exact
-string. Storage verification requires both the original key and the exact companion before it
-settles delivery. The raw local archive always retains the original envelope.
+The [sensor architecture](ARCHITECTURE.md#durable-archive-and-replay) owns archive topology,
+commit and replay guarantees, sink independence, and failure limits. This section retains
+installation, backup evidence, and watchdog procedures.
 
 An isolated September 28 PostgreSQL restore matched all archived application and gateway
 payloads at its dump snapshot. See the
@@ -203,14 +160,6 @@ payloads at its dump snapshot. See the
 separate encrypted dump on the Studio external volume also passed off-host restore and full S3
 byte readback. The daily backup wrapper and key-custody limits are in the
 [backup runbook](../storage/recovery/chirpstack-archive-backup.md).
-
-Both brokers use disk persistence and named data volumes. The primary broker upgrades delivery
-to its fixed, persistent archive bridge and queues QoS-0 source messages while that bridge is
-disconnected. The private broker delivers to the fixed archive subscriber at QoS 1. The unused
-Compose Gateway Bridge publishers are also configured for QoS 1 if either becomes the active
-gateway path later. This protects messages accepted by the primary broker. It does not cover a
-gateway that cannot reach the Mac Studio or a stopped Mac. Those cases still require gateway-
-or device-side storage.
 
 Deploy from the repository root with:
 
@@ -225,31 +174,8 @@ and gateway frame within 60 seconds. The installer copies a successful credentia
 to
 [local-archive-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/local-archive-rollout.json).
 
-`sensors.chirpstack.local_archive.installation_config` owns the installation path contract,
-environment rendering, and least-privilege PostgreSQL setup shared by the installer and
-cutover. `installation_runtime` owns checked Compose and PostgreSQL execution, effective
-gateway MQTT configuration validation, credential-free status reads, and bounded live rollout
-waits. Installer and cutover consume it directly, while `install` retains filesystem
-validation, backup, mutation, rollback, and CLI ownership. Installer dry runs, completed
-installs, and cutovers use the repository JSON emitter for sorted stdout and optional artifacts
-while preserving their existing report-parent requirement.
-
-`sensors.chirpstack.local_archive.delivery_contracts` owns leased replay items, device sink
-configuration, and pure database-row normalization shared by persistence, replay, and payload
-renderers. `delivery_sinks` owns ThingsBoard, InfluxDB, and PostgreSQL HTTP configuration
-validation, payloads, URLs, and accepted-status policy while `sensors.http_transport` owns
-bounded request execution and complete success/HTTP-error response evidence. `replay` retains
-settings, integration caching, lease outcomes, and loop timing. `postgres_connection` owns
-bounded UUID-aware connections for both local databases, while `schema` owns additive database
-initialization. `receipt_repository` owns exact application and gateway MQTT commits.
-
-`delivery_repository` owns replay leases, attempts, outcomes, frozen-boundary verification, and
-credential-free status reads, and `integration_repository` owns credential snapshots plus
-guarded direct-integration backup, deletion, and rollback. MQTT, replay, cutover, and status
-compose only their direct owners without aggregate-repository or command-module compatibility
-surfaces. Failed sink deliveries use exponential backoff capped at 300 seconds, matching the
-watchdog's maximum backlog-age contract so a recovered endpoint cannot leave otherwise healthy
-rows delayed for another hour.
+Detailed implementation ownership is recorded in
+[the sensor guide](README.md#archive-implementation-contracts).
 
 ### Mac Studio Archive Watchdog
 

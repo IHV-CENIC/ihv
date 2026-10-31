@@ -12,6 +12,9 @@ For the proposed capture-to-report roadmap and example training layouts, see
 
 ---
 
+See [the vision architecture](ARCHITECTURE.md) for service boundaries, workflow stages,
+persistence, and the distinction between candidates and reviewed training labels.
+
 ## Command conventions
 
 Run repository commands from the checkout root. Shell examples use Bash syntax. A trailing `\`
@@ -228,21 +231,10 @@ Wait for stream previews, select one or both streams, and start the **vineyard 1
 profile. New source sets use the same launcher without editing capture-specific manifests.
 CVAT's **Automatic annotation** menu serves registered detectors, not this dense video pass.
 
-The source object identity, selected streams, and profile revision identify a run. Repeating
-the same selection reopens its progress, including after a deployment update. The launcher
-retains active runs on their pinned worker, prompt, label, and image versions.
-
-Results go under `s3://ihv-cenic/_cvat/semantic/selfservice/runs/RUN_ID/`, where `RUN_ID` is
-the identifier shown by the launcher. Source media stays in its original location. Preparation
-records source counts and checksums, produces 1536-by-1536 inference proxies, and splits them
-into approximately 30-second segments. These lossy proxies do not replace the original media.
-
-The launcher shows preparation, GPU propagation, dirt derivation, verification, import, and
-review-task links. It checks every decoded mask, frame count, checksum, task label, frame
-order, and sampled pixel readback. Each selected stream gets one CVAT review task after the
-checks pass. CVAT receives up to three editable review frames per segment. The full-frame S3
-masks remain `unreviewed_candidate` data. **Ready for review** confirms transfer and storage,
-not label accuracy. Correct the review masks before any training export.
+The launcher runs preparation, GPU inference, verification, and CVAT import as a resumable
+workflow. [The architecture](ARCHITECTURE.md#dense-video-workflow) describes run identity,
+stages, and candidate storage. Ready for review confirms verified transfer, not label accuracy.
+Correct the review masks before training export.
 
 The labels are `canopy`, `sky`, `dirt`, `ground_cover`, `pole`, `fence_post`, `trunk`, `pipe`,
 `cluster`, `human`, and `vehicle`. `trunk` means a woody grapevine trunk. `cluster` means a
@@ -400,15 +392,9 @@ creates a new Job attempt for the same run. It keeps completed masks and CVAT re
 After verification and import, open the task links to review the candidates. CVAT annotation
 jobs appear after the review tasks are created.
 
-CVAT uses [k8s/cvat-serverless-gateway.yaml](k8s/cvat-serverless-gateway.yaml) as its one
-Nuclio-dashboard-compatible endpoint. The gateway exposes the SAM3 interactor at
-`cvat-sam3-shim:8070` when its Pod is ready. Its upstream request timeout is 120 seconds to
-allow full-resolution SAM3 prompts to finish.
-
-Its init container reads `_cvat/models/sam3/` through the namespace `s3-credentials` Secret
-into node-local ephemeral storage. This avoids an RBD model-cache bottleneck during cross-node
-startup. The running SAM3 process retains those S3 credentials and has read-only CephFS access
-to `ihv-data-cephfs-west-v1` at `/data/ihv` and `cvat-backend-data-west-v1` at `/data/cvat`.
+The interactive tools use the
+[serverless gateway boundary](ARCHITECTURE.md#interactive-inference) independently of dense
+batch workers.
 
 The direct YOLO26 services in [k8s/cvat-yolo26-shims.yaml](k8s/cvat-yolo26-shims.yaml) are
 `detector` functions and start at zero replicas. The semantic service uses the 11-label
@@ -693,18 +679,8 @@ kubectl -n ihv-cenic exec -it "${BACKEND_POD}" -c cvat-backend -- \
 
 ## Semantic launcher source ownership
 
-`semantic_launcher/jobs.py` owns the five stage manifests and runtime input settings. It
-constructs commands, resources, mounts, credentials, and indexed work without client
-operations. `semantic_launcher/controller.py` owns Kubernetes and S3 client operations, stage
-ordering, persisted controls, and terminal attempt state. The launcher routes and YOLO controls
-read runtime settings from the Job owner directly.
-
-`semantic_launcher/candidates.py` owns candidate markers, packed-array reads, dirt derivation,
-and complete pre-import verification. `semantic_launcher/postprocess.py` dispatches derivation
-and owns CVAT task imports, resume checks, and sampled pixel readback. It verifies all prepared
-inputs before publishing the verification summary and making CVAT writes. Both media and
-candidate stages hash files through `common/file_hashes.py`. The launcher Dockerfile and
-maintained build context include that shared owner.
+[The architecture guide](ARCHITECTURE.md#implementation-boundaries) owns launcher composition,
+stage ownership, and durable-state contracts. Runtime and administration commands remain here.
 
 ## Operations image
 

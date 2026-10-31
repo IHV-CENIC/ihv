@@ -1,6 +1,7 @@
 # Dashboard
 
-[Sensor overview](../README.md) · [Sensor TODO](../TODO.md)
+[Sensor overview](../README.md) · [Sensor architecture](../ARCHITECTURE.md) ·
+[Sensor TODO](../TODO.md)
 
 **Service links:** [ThingsBoard](https://tb.nrp-nautilus.io/) ·
 [InfluxDB](https://nrp-thingsboard-influxdb.nrp-nautilus.io/). Sign in with a project account.
