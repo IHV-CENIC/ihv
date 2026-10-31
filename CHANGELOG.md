@@ -2,6 +2,12 @@
 
 ## 2026-10-31
 
+- Activate the qualified Dagster checkpoint image on its two services and run launcher. Change
+  only three image fields. Native readback verifies the loaded image, exact source, West
+  scratch claim and three-processor cap. Restore the same running survey schedule. The next
+  natural run remains pending. See the
+  [activation record](tmp/tasks/map/survey-journal-checkpoints-2026-10-31/rollout-result.json).
+
 - Qualify survey-journal checkpoints that skip unchanged product writes. Preserve immediate
   writes for product changes, errors and new discovery state. Repair Finder metadata filtering
   in the separate Dagster image archive. All 6,198 tests, both source reviews and seven native

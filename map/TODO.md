@@ -32,9 +32,9 @@
         handoff separate and preserve the three-processor cap. See the
         [metadata result](../tmp/tasks/map/big-metadata-failure-2026-10-30/metadata-success.json).
   - [/] Reduce unchanged survey-journal checkpoints. Source reviews, the full repository gate
-    and seven native controls pass. Activate the qualified image and verify the next natural
-    run. Preserve immediate durable writes for product and discovery changes, immutable inputs,
-    prior products and the three-processor cap. See the
+    and seven native controls pass. The qualified image is active on both services and the run
+    launcher. Verify the next natural run. Preserve immediate durable writes for product and
+    discovery changes, immutable inputs, prior products and the three-processor cap. See the
     [task record](../tmp/tasks/map/survey-journal-checkpoints-2026-10-31/).
     <!-- working-on: Reduce unchanged survey-journal checkpoints. -->
   - [/] Verify full metadata results and processor handoffs. Four historical products are
