@@ -27,6 +27,10 @@
   - [x] Admit one June 8 Big 2 metadata retry after node failure. Both reviews and the exact
         native preflight pass. Preserve the original failed Job and prepared images. See the
         [retry record](../tmp/tasks/map/big-metadata-failure-2026-10-30/README.md).
+  - [x] Complete the June 8 Big 2 metadata retry. Both containers exit zero with no restarts.
+        Its 3,728-image metadata stage finishes in 8 minutes 47 seconds. Keep the processor
+        handoff separate and preserve the three-processor cap. See the
+        [metadata result](../tmp/tasks/map/big-metadata-failure-2026-10-30/metadata-success.json).
   - [/] Verify full metadata results and processor handoffs. Processing has started at the
     three-processor cap. Require the June 8 Big 2 retry to succeed before its separate guarded
     handoff. Full results, publication and map verification remain open.

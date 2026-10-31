@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-10-31
+
+- Complete the June 8 Big 2 metadata retry through the existing node-local path. The pinned
+  replacement Job succeeds with 3,728 selected images. Both containers exit zero with no
+  restarts. Metadata runs for 8 minutes 47 seconds. Preserve the failed Job and original cache.
+  Processor handoff remains pending under the three-processor cap. See the
+  [metadata result](tmp/tasks/map/big-metadata-failure-2026-10-30/metadata-success.json).
+
 ## 2026-10-30
 
 - Admit a distinct June 8 Big 2 metadata retry after node failure. Both reviews and the exact
