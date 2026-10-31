@@ -322,6 +322,11 @@ def _admission_without_timestamp(planned: Mapping[str, Any]) -> dict[str, Any]:
     return value
 
 
+def _journal_metadata(state: Mapping[str, Any]) -> dict[str, Any]:
+    """Select global source and discovery state outside individual products."""
+    return {key: value for key, value in state.items() if key != "products"}
+
+
 def advance_survey_areas(context: DirectOdmBatchEntryContext) -> dict[str, Any] | None:
     """Admit and resume clear Big surveys under one explicit activation policy.
 
@@ -343,6 +348,7 @@ def advance_survey_areas(context: DirectOdmBatchEntryContext) -> dict[str, Any] 
         raise ValueError("Survey journal is invalid")
     client, store, boundaries = _runtime(context)
     results = []
+    metadata_before = deepcopy(_journal_metadata(state))
     try:
         try:
             sources = _collect_sources(client, policy, state, root)
@@ -402,10 +408,12 @@ def advance_survey_areas(context: DirectOdmBatchEntryContext) -> dict[str, Any] 
             state["discovery_error"] = dict(
                 error_type=type(exc).__name__, detail=str(exc)[:250]
             )
+        metadata_changed = metadata_before != _journal_metadata(state)
         # Source transport errors must not starve already admitted products.
         for version, item in sorted(state["products"].items()):
             if item["state"] in {"completed", "failed"}:
                 continue
+            before = deepcopy(item)
             try:
                 raw = Path(item["admission"]).read_bytes()
                 if sha256(raw).hexdigest() != item.get("admission_sha256"):
@@ -442,7 +450,9 @@ def advance_survey_areas(context: DirectOdmBatchEntryContext) -> dict[str, Any] 
                 item.pop("error", None)
             except Exception as exc:
                 item["error"] = dict(error_type=type(exc).__name__, detail=str(exc)[:250])
-            write_json_object_atomically(path, state)
+            if item != before or metadata_changed:
+                write_json_object_atomically(path, state)
+                metadata_changed = False
             results.append(dict(version=version, state=item["state"]))
         write_json_object_atomically(path, state)
     finally:

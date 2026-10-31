@@ -12,7 +12,16 @@ import pytest
 from dev import image_push_pipeline as pipeline
 
 
-def test_runtime_context_excludes_changing_finder_metadata(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "image_key,copy_target,payload_relative",
+    [
+        ("auth", "better_auth", "./map/better_auth/notes.DS_Store.txt"),
+        ("dagster", "ingestion", "./ingestion/notes.DS_Store.txt"),
+    ],
+)
+def test_runtime_context_excludes_changing_finder_metadata(
+    tmp_path, monkeypatch, image_key, copy_target, payload_relative
+):
     """Finder state must not enter published contexts or alter their content identity."""
 
     bin_dir = tmp_path / "bin"
@@ -26,7 +35,7 @@ def test_runtime_context_excludes_changing_finder_metadata(tmp_path, monkeypatch
         "from pathlib import Path\n"
         f"subprocess.run([{real_cp!r},*sys.argv[1:]],check=True)\n"
         "target=Path(sys.argv[-1])\n"
-        "if target.is_dir() and target.name=='better_auth':\n"
+        "if target.is_dir() and target.name==os.environ['FINDER_TEST_TARGET']:\n"
         " for folder in (target,target.parent,target.parent.parent):\n"
         "  (folder/'.DS_Store').write_text(os.environ['FINDER_TEST_CONTENT'])\n"
         " (target/'notes.DS_Store.txt').write_text(os.environ['PAYLOAD_TEST_CONTENT'])\n"
@@ -36,22 +45,23 @@ def test_runtime_context_excludes_changing_finder_metadata(tmp_path, monkeypatch
     kubectl.write_text("#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
     kubectl.chmod(0o755)
     monkeypatch.setenv("PATH", str(bin_dir) + os.pathsep + os.environ["PATH"])
+    monkeypatch.setenv("FINDER_TEST_TARGET", copy_target)
     monkeypatch.setenv("FINDER_TEST_CONTENT", "first Finder state")
     monkeypatch.setenv("PAYLOAD_TEST_CONTENT", "real build input")
     root = Path(__file__).resolve().parents[1]
     first = tmp_path / "first.tgz"
-    first_digest = pipeline.prepare(root, pipeline.IMAGES["auth"], first)
+    first_digest = pipeline.prepare(root, pipeline.IMAGES[image_key], first)
     with tarfile.open(first) as archive:
         assert not any(Path(name).name == ".DS_Store" for name in archive.getnames())
-        source = archive.extractfile("./map/better_auth/notes.DS_Store.txt")
+        source = archive.extractfile(payload_relative)
         assert source is not None and source.read() == b"real build input"
     monkeypatch.setenv("FINDER_TEST_CONTENT", "different Finder state")
     assert first_digest == pipeline.prepare(
-        root, pipeline.IMAGES["auth"], tmp_path / "second.tgz"
+        root, pipeline.IMAGES[image_key], tmp_path / "second.tgz"
     )
     monkeypatch.setenv("PAYLOAD_TEST_CONTENT", "changed build input")
     assert first_digest != pipeline.prepare(
-        root, pipeline.IMAGES["auth"], tmp_path / "changed.tgz"
+        root, pipeline.IMAGES[image_key], tmp_path / "changed.tgz"
     )
 
 

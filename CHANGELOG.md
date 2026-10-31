@@ -2,6 +2,12 @@
 
 ## 2026-10-31
 
+- Qualify survey-journal checkpoints that skip unchanged product writes. Preserve immediate
+  writes for product changes, errors and new discovery state. Repair Finder metadata filtering
+  in the separate Dagster image archive. All 6,198 tests, both source reviews and seven native
+  controls pass, with ten existing skips. Production activation remains pending. See the
+  [qualification record](tmp/tasks/map/survey-journal-checkpoints-2026-10-31/verification.json).
+
 - Verify July 20 Big 1 as the fourth historical survey publication. Its raster covers about
   99.999% of the route boundary. All 476 shots reconstruct in one component. Both vegetation
   views render in the public map. Preserve all 221 original catalog records, 44 boundaries and

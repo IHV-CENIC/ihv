@@ -31,6 +31,12 @@
         Its 3,728-image metadata stage finishes in 8 minutes 47 seconds. Keep the processor
         handoff separate and preserve the three-processor cap. See the
         [metadata result](../tmp/tasks/map/big-metadata-failure-2026-10-30/metadata-success.json).
+  - [/] Reduce unchanged survey-journal checkpoints. Source reviews, the full repository gate
+    and seven native controls pass. Activate the qualified image and verify the next natural
+    run. Preserve immediate durable writes for product and discovery changes, immutable inputs,
+    prior products and the three-processor cap. See the
+    [task record](../tmp/tasks/map/survey-journal-checkpoints-2026-10-31/).
+    <!-- working-on: Reduce unchanged survey-journal checkpoints. -->
   - [/] Verify full metadata results and processor handoffs. Four historical products are
     publicly registered. Guard the June 8 Big 2 processor handoff after token-specific metadata
     checks. Preserve the three-processor cap. Remaining metadata, publication and map checks

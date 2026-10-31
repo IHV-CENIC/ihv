@@ -205,7 +205,7 @@ cp -R "${root}/GIS/scripts" "${tmpdir}/context/GIS/scripts"
 cp -R "${root}/GIS/kmz" "${tmpdir}/context/GIS/kmz"
 find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
 find "${tmpdir}/context" -type f -name '*.pyc' -delete
-tar -czf "${tmpdir}/map-dagster-context.tgz" -C "${tmpdir}/context" .
+COPYFILE_DISABLE=1 tar --exclude='._*' --exclude='.DS_Store' -czf "${tmpdir}/map-dagster-context.tgz" -C "${tmpdir}/context" .
 
 if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
     k8s_image_export_build_context "${tmpdir}/map-dagster-context.tgz" "${BUILD_CONTEXT_OUTPUT}"

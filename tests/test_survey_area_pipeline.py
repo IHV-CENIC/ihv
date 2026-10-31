@@ -202,6 +202,153 @@ def test_discovery_outage_does_not_starve_admitted_products(tmp_path, monkeypatc
     assert advanced == [True]
 
 
+@pytest.fixture
+def running_surveys(tmp_path, monkeypatch):
+    """Retain three immutable admissions with unchanged pending metadata executions."""
+    policy(tmp_path)
+    root = tmp_path / "survey-areas"
+    root.mkdir()
+    versions = [letter * 64 for letter in "abc"]
+    products = {}
+    for index, version in enumerate(versions):
+        entry = {"dataset_id": f"survey-{index}"}
+        admission = root / (version + ".json")
+        admission.write_text(
+            json.dumps(dict(version=version, metadata={}, entry=entry, plan={}))
+        )
+        products[version] = dict(
+            admission=str(admission),
+            admission_sha256=pipeline.sha256(admission.read_bytes()).hexdigest(),
+            entry={**entry, "execution": {"state": "odm_metadata_submitted", "events": []}},
+            state="odm_metadata_submitted",
+        )
+    state_path = root / "state.json"
+    state_path.write_text(
+        json.dumps(
+            dict(
+                schema_version=1,
+                products=products,
+                discovery=dict(held=[], boundary_revision="d" * 64),
+                admission_errors=[],
+            )
+        )
+    )
+    store = CatalogStore.from_path(tmp_path / "catalog")
+    monkeypatch.setattr(pipeline, "_runtime", lambda *_: (object(), store, []))
+    monkeypatch.setattr(pipeline, "_collect_sources", lambda *_: [])
+    monkeypatch.setattr(
+        pipeline,
+        "_discover",
+        lambda *_: dict(candidates=[], held=[], boundary_revision="d" * 64),
+    )
+    return state_path, versions
+
+
+def test_unchanged_products_share_one_final_checkpoint(tmp_path, monkeypatch, running_surveys):
+    """Unchanged product checks avoid repeated full-journal writes within a tick."""
+    state_path, versions = running_surveys
+    monkeypatch.setattr(pipeline, "advance_direct_odm_batch_entry", lambda *_a, **_k: None)
+    write = pipeline.write_json_object_atomically
+    checkpoints = []
+
+    def checkpoint(path, value):
+        """Count actual journal replacements while preserving their disk effects."""
+        if path == state_path:
+            checkpoints.append(json.loads(json.dumps(value)))
+        write(path, value)
+
+    monkeypatch.setattr(pipeline, "write_json_object_atomically", checkpoint)
+    result = pipeline.advance_survey_areas(context(tmp_path))
+    assert len(checkpoints) == 1
+    assert [row["version"] for row in result["entries"]] == versions
+    persisted = json.loads(state_path.read_text())
+    assert persisted == checkpoints[0]
+    assert persisted["discovery"] == dict(held=[], boundary_revision="d" * 64)
+    assert all(row["state"] == "odm_metadata_submitted" for row in result["entries"])
+
+
+@pytest.mark.parametrize("change", ["transition", "nested", "clear_error", "error"])
+def test_product_changes_survive_a_later_tick_interruption(
+    tmp_path, monkeypatch, running_surveys, change
+):
+    """Transitions, nested changes and error updates persist before the next product."""
+    state_path, versions = running_surveys
+    if change == "clear_error":
+        state = json.loads(state_path.read_text())
+        state["products"][versions[0]]["error"] = {"error_type": "TimeoutError"}
+        state_path.write_text(json.dumps(state))
+
+    def advance(entry, *, context):
+        """Change the first product and interrupt before the second can finish."""
+        if entry["dataset_id"] != "survey-0":
+            raise KeyboardInterrupt("stop after the first product")
+        if change == "transition":
+            entry["execution"]["state"] = "local_odm_submitted"
+        elif change == "nested":
+            entry["execution"]["events"].append({"stage": "metadata_checked"})
+        elif change == "error":
+            raise ValueError("metadata result changed")
+
+    monkeypatch.setattr(pipeline, "advance_direct_odm_batch_entry", advance)
+    with pytest.raises(KeyboardInterrupt, match="first product"):
+        pipeline.advance_survey_areas(context(tmp_path))
+    state = json.loads(state_path.read_text())
+    first = state["products"][versions[0]]
+    if change == "transition":
+        assert first["state"] == "local_odm_submitted"
+    elif change == "nested":
+        assert first["entry"]["execution"]["events"] == [{"stage": "metadata_checked"}]
+    elif change == "clear_error":
+        assert "error" not in first
+    else:
+        assert first["error"] == dict(
+            error_type="ValueError", detail="metadata result changed"
+        )
+    assert state["products"][versions[1]]["state"] == "odm_metadata_submitted"
+
+
+@pytest.mark.parametrize("change", ["discovery", "error"])
+def test_global_survey_updates_survive_later_product_interruption(
+    tmp_path, monkeypatch, running_surveys, change
+):
+    """New discovery results and failures persist even when the first product is unchanged."""
+    state_path, versions = running_surveys
+    if change == "discovery":
+        monkeypatch.setattr(
+            pipeline,
+            "_discover",
+            lambda *_: dict(
+                candidates=[], held=[dict(reason="pending_source")], boundary_revision="e" * 64
+            ),
+        )
+    else:
+
+        def unavailable(*_args):
+            """Fail source collection without changing an admitted product."""
+            raise TimeoutError("source unavailable")
+
+        monkeypatch.setattr(pipeline, "_collect_sources", unavailable)
+
+    def advance(entry, *, context):
+        """Leave one product unchanged before interrupting the next check."""
+        if entry["dataset_id"] != "survey-0":
+            raise KeyboardInterrupt("after unchanged product")
+
+    monkeypatch.setattr(pipeline, "advance_direct_odm_batch_entry", advance)
+    with pytest.raises(KeyboardInterrupt, match="unchanged product"):
+        pipeline.advance_survey_areas(context(tmp_path))
+    state = json.loads(state_path.read_text())
+    if change == "discovery":
+        assert state["discovery"] == dict(
+            held=[dict(reason="pending_source")], boundary_revision="e" * 64
+        )
+    else:
+        assert state["discovery_error"] == dict(
+            error_type="TimeoutError", detail="source unavailable"
+        )
+    assert state["products"][versions[0]]["state"] == "odm_metadata_submitted"
+
+
 def test_source_refresh_requires_stability_and_restarts_changed_inventory(
     tmp_path, monkeypatch
 ):
