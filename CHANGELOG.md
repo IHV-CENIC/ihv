@@ -2,6 +2,13 @@
 
 ## 2026-10-31
 
+- Verify the first scheduled run of the qualified journal checkpoint image. The actual run Pod
+  matches all thirteen source files and completes successfully without a restart. Preserve all
+  31 admission references and hashes, existing completions, operator holds, 221 original
+  catalog records, 44 boundaries and 25 previous Big objects. The wider historical backfill
+  remains open. See the
+  [native run checkpoint](tmp/tasks/map/survey-journal-checkpoints-2026-10-31/natural-run-verification.json).
+
 - Verify June 1 and June 29 Big 1 as the fifth and sixth historical map products. Each raster
   covers more than 99.999% of its route boundary. Both vegetation views render in the public
   map. Preserve all 221 original catalog records, 44 boundaries and 25 previous Big rasters.
