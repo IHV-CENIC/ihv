@@ -2,6 +2,12 @@
 
 ## 2026-10-31
 
+- Qualify the full repository gate with its original time limits. All 6,039 shared tests and
+  151 isolated Dagster tests pass, with ten existing skips. Update the four closed timeout
+  diagnoses to show that their separate required gate now passes. Their historical causes
+  remain unknown. See the
+  [gate receipt](tmp/tasks/dev/image-context-metadata-2026-10-30/full-gate-r7-receipt.json).
+
 - Repair public STAC navigation behind the HTTPS proxy. Keep the `/stac` path and trusted
   forwarding headers. Native proxy controls, the full repository gate and public navigation
   checks pass. Change only the frontend image and API path setting. Preserve authentication,

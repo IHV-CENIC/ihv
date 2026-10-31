@@ -18,23 +18,23 @@
       access rules. See the [repair record](tmp/tasks/map/stac-proxy-links-2026-10-31/).
 
 - [x] Close the Splat upload-test timeout diagnosis as unreproduced. The unchanged case passes
-      in 1.08 seconds with the original 15-second limit. Its historical cause is unknown. Keep
-      the separate required full repository gate pending. See the
+      in 1.08 seconds with the original 15-second limit. Its historical cause is unknown. The
+      separate required full repository gate now passes. See the
       [diagnosis](tmp/tasks/dev/splat-upload-timeout-2026-10-31/verification.json).
 
 - [x] Close the local bisync-test timeout diagnosis as unreproduced. The unchanged case passes
-      in 1.46 seconds with the original 30-second limit. Its historical cause is unknown. Keep
-      the separate required full repository gate pending. See the
+      in 1.46 seconds with the original 30-second limit. Its historical cause is unknown. The
+      separate required full repository gate now passes. See the
       [diagnosis](tmp/tasks/dev/bisync-timeout-2026-10-31/verification.json).
 
 - [x] Close the local restart-test timeout diagnosis as unreproduced. The unchanged case passes
-      in 0.55 seconds with the original 10-second limit. Its historical cause is unknown. Keep
-      the separate required full repository gate pending. See the
+      in 0.55 seconds with the original 10-second limit. Its historical cause is unknown. The
+      separate required full repository gate now passes. See the
       [diagnosis](tmp/tasks/dev/restart-manifest-timeout-2026-10-31/verification.json).
 
 - [x] Close the PostgreSQL initialization timeout diagnosis as unreproduced. The unchanged case
       passes in 4.18 seconds with the original 30-second limit. Its historical cause is
-      unknown. Keep the separate required full repository gate pending. See the
+      unknown. The separate required full repository gate now passes. See the
       [diagnosis](tmp/tasks/dev/postgres-initdb-timeout-2026-10-31/verification.json).
 
 - [x] Isolate the invalid Git fixture from the parent checkout under project-local `tmp/`.
