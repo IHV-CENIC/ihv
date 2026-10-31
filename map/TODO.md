@@ -37,8 +37,8 @@
     discovery changes, immutable inputs, prior products and the three-processor cap. See the
     [task record](../tmp/tasks/map/survey-journal-checkpoints-2026-10-31/).
     <!-- working-on: Reduce unchanged survey-journal checkpoints. -->
-  - [/] Verify full metadata results and processor handoffs. Four historical products are
-    publicly registered. Guard the June 8 Big 2 processor handoff after token-specific metadata
+  - [/] Verify full metadata results and processor handoffs. Six historical products pass
+    public map checks. Guard the June 8 Big 2 processor handoff after token-specific metadata
     checks. Preserve the three-processor cap. Remaining metadata, publication and map checks
     stay open.
 
@@ -91,6 +91,11 @@
         all 221 original catalog records, 44 boundaries and 25 previous Big rasters. Absolute
         positional accuracy remains unverified. See the
         [publication checkpoint](../tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261031/fourth-publication/README.md).
+  - [x] Verify June 1 and June 29 Big 1 as the fifth and sixth historical map products. Each
+        raster covers more than 99.999% of its route boundary. Both vegetation views render.
+        Preserve all 221 original catalog records, 44 boundaries and 25 previous Big rasters.
+        Absolute positional accuracy remains unverified. See the
+        [publication checkpoint](../tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261031/fifth-sixth-publications/README.md).
   - [/] Backfill the 31 clear initial products and verify new and previous map products remain
     available. Continue other clear dates while held cases remain under review. See the
     [pipeline record](../tmp/tasks/map/big-history-pipeline-2026-10-29/).

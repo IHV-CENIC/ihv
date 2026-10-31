@@ -2,6 +2,13 @@
 
 ## 2026-10-31
 
+- Verify June 1 and June 29 Big 1 as the fifth and sixth historical map products. Each raster
+  covers more than 99.999% of its route boundary. Both vegetation views render in the public
+  map. Preserve all 221 original catalog records, 44 boundaries and 25 previous Big rasters.
+  Close the June 29 tile timeout diagnosis as unreproduced after unchanged passing checks
+  within the original limits. Its cause remains unknown. See the
+  [publication checkpoint](tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261031/fifth-sixth-publications/README.md).
+
 - Activate the qualified Dagster checkpoint image on its two services and run launcher. Change
   only three image fields. Native readback verifies the loaded image, exact source, West
   scratch claim and three-processor cap. Restore the same running survey schedule. The next
