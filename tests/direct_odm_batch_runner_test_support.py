@@ -75,6 +75,29 @@ class BatchApiDouble:
             return {"status": {"failed": 1}}
         return {"status": {"active": 1}}
 
+    def list_namespaced_job(
+        self, *, namespace: str, label_selector: str, **_kwargs: Any
+    ) -> dict[str, Any]:
+        """List created processor manifests with their simulated terminal conditions."""
+        assert namespace == "ihv-cenic"
+        assert (
+            label_selector
+            == "app.kubernetes.io/name=map-direct-odm-batch,ihv.cenic/stage=direct-odm"
+        )
+        items = []
+        for body in self.created:
+            labels = body["metadata"].get("labels", {})
+            if (
+                labels.get("app.kubernetes.io/name") != "map-direct-odm-batch"
+                or labels.get("ihv.cenic/stage") != "direct-odm"
+            ):
+                continue
+            state = self.states.get((namespace, body["metadata"]["name"]))
+            terminal = {"succeeded": "Complete", "failed": "Failed"}.get(state or "")
+            status = {"conditions": [{"type": terminal, "status": "True"}]} if terminal else {}
+            items.append(dict(body, status=status))
+        return {"items": items}
+
     def delete_namespaced_job(
         self,
         *,

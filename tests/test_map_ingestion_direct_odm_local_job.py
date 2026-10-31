@@ -93,7 +93,7 @@ def test_local_metadata_preflight_uses_small_disk_and_shared_evidence():
     )
     assert pod["initContainers"][0]["name"] == "download"
     metadata = pod["containers"][0]
-    assert metadata["resources"]["requests"]["cpu"] == "2"
+    assert metadata["resources"]["requests"]["cpu"] == "1"
     assert metadata["resources"]["requests"]["ephemeral-storage"] == "64Gi"
     assert {"name": "metadata", "mountPath": "/odm-metadata"} in metadata["volumeMounts"]
     assert "odm-orientation-review.json" in metadata["args"][0]

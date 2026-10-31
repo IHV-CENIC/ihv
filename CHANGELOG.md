@@ -2,6 +2,13 @@
 
 ## 2026-10-30
 
+- Preserve selected Big input caches and separate transfer budgets from processor tiers. Add
+  per-Pod fragment retention, small metadata reservations and a three-processor admission cap.
+  Compose raw metadata before encoding large local retry scripts. All 6,144 tests and isolated
+  native controls pass, with eight existing skips. Real metadata qualification and production
+  activation remain open. See the
+  [qualification record](tmp/tasks/map/big-preparation-policy-2026-10-30/README.md).
+
 - Add standalone sensor, ingestion, and vision architecture guides. Extract design from
   operational guides and move Map processing/orchestration ownership into ingestion. Keep
   catalog, serving, and application design with Map. Move architecture command examples into

@@ -1,7 +1,8 @@
 """Select resource reservations for approved direct-ODM source inventories.
 
 This module is the sole owner of the named CPU, memory, scratch-storage, and GDAL-cache
-profiles used by the direct-ODM Job and its preceding source-copy Job.
+profiles used by the direct-ODM processor. Source-copy reservations belong to the
+transfer owner.
 """
 
 from __future__ import annotations
@@ -19,8 +20,8 @@ _GIBIBYTE = 1024**3
 class DirectOdmResourceProfile:
     """Describe the reservation and renderer limits for one approved source-inventory tier.
 
-    The processor and its low-resource source-copy Job use separate reservations. Keeping them
-    together prevents a profile change from under-provisioning the prerequisite transfer.
+    These profiles reserve processor resources. Transfer reservations do not scale with the
+    processor tier.
     """
 
     name: str
@@ -28,10 +29,6 @@ class DirectOdmResourceProfile:
     memory: str
     ephemeral_request: str
     ephemeral_limit: str
-    download_cpu: str
-    download_memory: str
-    download_ephemeral_request: str
-    download_ephemeral_limit: str
     gdal_cache_max_mib: str
 
 
@@ -41,10 +38,6 @@ _COMPACT_PROFILE = DirectOdmResourceProfile(
     memory="96Gi",
     ephemeral_request="40Gi",
     ephemeral_limit="120Gi",
-    download_cpu="1",
-    download_memory="4Gi",
-    download_ephemeral_request="10Gi",
-    download_ephemeral_limit="50Gi",
     gdal_cache_max_mib="4096",
 )
 _BALANCED_PROFILE = DirectOdmResourceProfile(
@@ -53,10 +46,6 @@ _BALANCED_PROFILE = DirectOdmResourceProfile(
     memory="192Gi",
     ephemeral_request="75Gi",
     ephemeral_limit="225Gi",
-    download_cpu="2",
-    download_memory="8Gi",
-    download_ephemeral_request="20Gi",
-    download_ephemeral_limit="100Gi",
     gdal_cache_max_mib="8192",
 )
 _HIGH_MEMORY_PROFILE = DirectOdmResourceProfile(
@@ -65,10 +54,6 @@ _HIGH_MEMORY_PROFILE = DirectOdmResourceProfile(
     memory="192Gi",
     ephemeral_request="100Gi",
     ephemeral_limit="300Gi",
-    download_cpu="2",
-    download_memory="8Gi",
-    download_ephemeral_request="20Gi",
-    download_ephemeral_limit="100Gi",
     gdal_cache_max_mib="8192",
 )
 _MAXIMUM_MEMORY_PROFILE = DirectOdmResourceProfile(
@@ -77,10 +62,6 @@ _MAXIMUM_MEMORY_PROFILE = DirectOdmResourceProfile(
     memory="1Ti",
     ephemeral_request="300Gi",
     ephemeral_limit="600Gi",
-    download_cpu="2",
-    download_memory="8Gi",
-    download_ephemeral_request="20Gi",
-    download_ephemeral_limit="100Gi",
     gdal_cache_max_mib="8192",
 )
 _FULL_PROFILE = DirectOdmResourceProfile(
@@ -89,10 +70,6 @@ _FULL_PROFILE = DirectOdmResourceProfile(
     memory="320Gi",
     ephemeral_request="100Gi",
     ephemeral_limit="300Gi",
-    download_cpu="2",
-    download_memory="8Gi",
-    download_ephemeral_request="20Gi",
-    download_ephemeral_limit="100Gi",
     gdal_cache_max_mib="16384",
 )
 
@@ -105,7 +82,7 @@ def direct_odm_resource_profile(entry: Mapping[str, Any]) -> DirectOdmResourcePr
             recovery-profile selection.
 
     Returns:
-        The profile required for the entry's processing and source-copy Jobs.
+        The profile required for the entry's processing Job.
 
     """
 

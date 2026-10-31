@@ -285,6 +285,112 @@ def test_real_download_stages_only_selected_native_families(tmp_path: Path) -> N
     assert not list(workdir.glob("member-*"))
 
 
+def test_selected_download_retries_reuse_complete_cache_and_retain_fragments(
+    tmp_path: Path,
+) -> None:
+    """Run the generated init and main with real rclone through two interrupted layouts."""
+    import shutil
+    import sys
+
+    if shutil.which("rclone") is None:
+        pytest.skip("rclone is required to qualify exact source staging")
+    from ingestion.direct_odm_batch_transfer_jobs import build_direct_odm_transfer_job
+
+    entry = selected_entry() | {
+        "dataset_id": "cache-retry",
+        "set_prefix": "IHV/SORTED/MISSIONS/Big-1/2026-09-25/m3m/cache-retry",
+        "total_size": 30,
+    }
+    job = build_direct_odm_transfer_job(entry, stage="source-download", batch_id="retry")
+    pod = job["spec"]["template"]["spec"]
+    assert pod.get("initContainers"), "Selected caches must normalize before the copy"
+    init = pod["initContainers"][0]
+    assert init["volumeMounts"] == [{"name": "workspace", "mountPath": "/cache"}]
+    assert not init.get("envFrom")
+    assert not any("secretKeyRef" in e.get("valueFrom", {}) for e in init.get("env", []))
+    work = tmp_path / "work"
+    retained = tmp_path / "retained"
+    script = (
+        pod["containers"][0]["args"][0]
+        .replace("/workspace/odm-cache-retry", str(work))
+        .replace("/config/rclone", str(tmp_path / "config"))
+    )
+    mapping = {}
+    originals = {}
+    for index, member in enumerate(entry["source_inputs"]):
+        source = tmp_path / "sources" / str(index)
+        source.mkdir(parents=True)
+        for row in entry["source_family_selection"]["source_objects"]:
+            if row["source_id"] == member["source"]:
+                path = source / Path(row["key"]).name
+                path.write_bytes(b"abc")
+                originals[path] = (path.stat().st_ino, path.stat().st_mtime_ns)
+                if row["band"] != "RGB":
+                    mapping[path.name] = (index, path)
+        script = script.replace("s3:ihv-cenic/" + member["set_prefix"], str(source) + "/")
+    for name, (index, source) in mapping.items():
+        if index == 0:
+            target = work / "images" / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+    second = next(name for name, (index, _) in mapping.items() if index == 1)
+    target = work / "member-1" / "images" / second
+    target.parent.mkdir(parents=True)
+    shutil.copy2(mapping[second][1], target)
+    fragment_name = second + ".dead.partial"
+    (target.parent / fragment_name).write_bytes(b"fragment-one")
+
+    for attempt in ("first", "second"):
+        cached = {
+            p.name: (p.stat().st_ino, p.stat().st_mtime_ns)
+            for p in work.rglob("*")
+            if p.is_file() and p.name in mapping
+        }
+        anchors = tmp_path / ("identities-" + attempt)
+        anchors.mkdir()
+        for path in work.rglob("*"):
+            if path.is_file() and path.name in cached:
+                os.link(path, anchors / path.name)
+        args = list(init["args"])
+        args[:2] = [str(work), str(retained)]
+        env = {**os.environ, "POD_UID": attempt, "AWS_S3_ENDPOINT": "https://example.invalid"}
+        result = subprocess.run(
+            [sys.executable, *init["command"][1:], *args],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        assert result.returncode == 0, result.stderr
+        result = subprocess.run(
+            ["sh", "-c", script], env=env, capture_output=True, text=True, timeout=30
+        )
+        assert result.returncode == 0, result.stderr
+        assert {p.name for p in (work / "images").iterdir()} == set(mapping)
+        assert {
+            name: (
+                (work / "images" / name).stat().st_ino,
+                (work / "images" / name).stat().st_mtime_ns,
+            )
+            for name in cached
+        } == cached
+        assert all((work / "images" / name).read_bytes() == b"abc" for name in mapping)
+        assert (retained / "first/fragments/member-1/images" / fragment_name).read_bytes() == (
+            b"fragment-one"
+        )
+        if attempt == "first":
+            partial = work / "member-1/images" / fragment_name
+            partial.parent.mkdir(parents=True)
+            partial.write_bytes(b"fragment-two")
+    assert (retained / "second/fragments/member-1/images" / fragment_name).read_bytes() == (
+        b"fragment-two"
+    )
+    assert all(
+        (p.stat().st_ino, p.stat().st_mtime_ns) == identity
+        for p, identity in originals.items()
+    )
+
+
 def test_large_native_selection_script_runs_below_argument_limits(tmp_path: Path) -> None:
     """Execute the exact encoded transport with a script larger than Linux permits per arg."""
     destination = tmp_path / "result.txt"
@@ -294,6 +400,43 @@ def test_large_native_selection_script_runs_below_argument_limits(tmp_path: Path
     result = subprocess.run(command + args, capture_output=True, timeout=10)
     assert result.returncode == 0, result.stderr
     assert destination.read_text() == "verified"
+
+
+def test_large_local_metadata_retains_dataset_and_selection_program(monkeypatch) -> None:
+    """Inspect the script delivered through both real metadata transport wrappers."""
+    import base64
+    import zlib
+    from ingestion.direct_odm_local_job import build_local_odm_metadata_job
+
+    comment = "# selected-family-control " + "complete family " * 12000 + "\n"
+    monkeypatch.setattr(
+        "ingestion.direct_odm_metadata_job.selection_preflight_script",
+        lambda _entry, _workdir: comment,
+    )
+    entry = selected_entry() | {
+        "dataset_id": "large-local-metadata",
+        "set_prefix": "IHV/SORTED/MISSIONS/Big-1/2026-09-25/m3m/large-local-metadata",
+        "total_size": 30,
+        "workspace_mode": "node_local",
+    }
+    job = build_local_odm_metadata_job(
+        entry, batch_id="transport", job_name="metadata-control"
+    )
+    container = job["spec"]["template"]["spec"]["containers"][0]
+    outer = (
+        container["args"][0]
+        if container["command"][0] == "/bin/bash"
+        else zlib.decompress(base64.b64decode("".join(container["args"]))).decode()
+    )
+    program = shlex.split(outer.splitlines()[1])
+    delivered = (
+        program[2]
+        if program[0] == "/bin/bash"
+        else zlib.decompress(base64.b64decode("".join(program[3:]))).decode()
+    )
+    assert "--end-with dataset" in delivered
+    assert "odm-metadata-source-sha256.json" in delivered
+    assert comment in delivered
 
 
 @pytest.mark.parametrize("wrapper", ["process", "metadata"])

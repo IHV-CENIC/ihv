@@ -298,6 +298,58 @@ def observe_job(
     )
 
 
+def processor_reservations(batch_api: Any) -> dict[str, bool]:
+    """Observe processor names and whether their Jobs still reserve resources.
+
+    Include pending and terminating Jobs. A failed Pod does not release its Job's
+    reservation before the terminal condition. Direct and node-local processors share
+    the same stage label. API and malformed-response errors stop admission.
+    """
+
+    def field(value: Any, name: str, default: Any = None) -> Any:
+        return (
+            value.get(name, default)
+            if isinstance(value, Mapping)
+            else getattr(value, name, default)
+        )
+
+    reservations: dict[str, bool] = {}
+    token = None
+    while True:
+        response = batch_api.list_namespaced_job(
+            namespace=_DIRECT_ODM_JOB_NAMESPACE,
+            label_selector="app.kubernetes.io/name=map-direct-odm-batch,ihv.cenic/stage=direct-odm",
+            limit=100,
+            _continue=token,
+            _request_timeout=(3, 20),
+        )
+        items = field(response, "items")
+        if not isinstance(items, list):
+            raise ValueError("Processor Job inventory is missing")
+        for job in items:
+            name = field(field(job, "metadata"), "name")
+            if not isinstance(name, str) or not name or name in reservations:
+                raise ValueError("Processor Job identity is invalid or repeated")
+            status = field(job, "status")
+            terminal = any(
+                field(c, "type") in {"Complete", "Failed"} and field(c, "status") == "True"
+                for c in field(status, "conditions", []) or []
+            )
+            reservations[name] = bool(
+                field(status, "active", 0)
+                or field(status, "terminating", 0)
+                or (not terminal and not field(field(job, "spec"), "suspend", False))
+            )
+        metadata = field(response, "metadata")
+        token = (
+            metadata.get("continue")
+            if isinstance(metadata, Mapping)
+            else getattr(metadata, "_continue", None)
+        )
+        if not token:
+            return reservations
+
+
 def batch_api() -> Any:
     """Build a BatchV1 API client for in-cluster or local execution.
 
@@ -327,6 +379,7 @@ __all__ = [
     "job_namespace",
     "job_state",
     "observe_job",
+    "processor_reservations",
     "record_job_identity",
     "submit_job",
 ]

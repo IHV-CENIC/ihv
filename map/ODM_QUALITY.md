@@ -84,6 +84,21 @@ partial header review or any oblique image still holds the source. The loaded ev
 also bind the exact selection digest. Selected keys, bands, capture UUIDs, sizes, ETags, and
 header digests remain explicit. The source downloader admits only listed spectral images.
 
+Selected-family source copies reserve 250m CPU and 1 GiB memory independently of processor
+size. Their init restores completed cache files to the original source-member layout before
+copying. It retains interrupted fragments and identical duplicates outside the product
+workspace, under a separate Pod identity. Conflicts, unknown files and symbolic links stop
+recovery before the first move. The main copy keeps that cache. It does not reset the selected
+workspace. Original source objects remain unchanged. Each product must have one active download
+writer.
+
+Standalone metadata preparation reserves one CPU, 2 GiB memory and 512 MiB ephemeral storage.
+Its dataset, source-byte, family, orientation and RTK checks remain unchanged. Callers compose
+raw metadata code before encoding it for Linux argument limits. Scheduled admission keeps at
+most three processor reservations. Pending and terminating Jobs consume slots. Verified entries
+wait in metadata state until a slot opens. An existing matching processor can still be adopted.
+The scheduler retains its single active worker rule. API failures stop new processor admission.
+
 A verified full-byte native preflight can supply per-image cache records for a complete-family
 subset. Match the original report hashes and source inventory before selecting those records.
 Retain the original successful Job identity. Bind the subset cache, source hashes, RTK summary,

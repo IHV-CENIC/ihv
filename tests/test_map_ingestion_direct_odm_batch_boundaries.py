@@ -168,6 +168,7 @@ def test_direct_odm_submission_records_one_typed_durable_identity() -> None:
         "job_namespace",
         "job_state",
         "observe_job",
+        "processor_reservations",
         "record_job_identity",
         "submit_job",
     ]

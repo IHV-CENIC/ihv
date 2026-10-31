@@ -15,7 +15,11 @@
   - [x] Verify all eleven replacement downloads complete with zero failed replacement Jobs.
         Twenty-nine of the 31 initial inputs are prepared; all eleven old specifications remain
         unchanged.
-  - [/] Qualify the maintained runtime and real metadata handoff.
+  - [x] Qualify maintained cache, stage-budget and processor-admission renderers. All 6,144
+        tests and native controls pass, with eight existing skips. See the
+        [qualification record](../tmp/tasks/map/big-preparation-policy-2026-10-30/README.md).
+  - [/] Qualify real metadata handoff, complete the final two input retries and activate the
+    maintained runtime.
 
 - [x] Qualify the full repository gate within its existing time limits. The unchanged
       `make lint build test` command passes 6,114 Python cases with eight existing skips.

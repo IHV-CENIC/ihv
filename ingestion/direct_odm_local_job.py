@@ -17,7 +17,11 @@ from common.text_values import identifier_slug
 from ingestion.media_storage_paths import published_set_prefix
 from ingestion.direct_odm_batch_process_job import build_direct_odm_job
 from ingestion.direct_odm_batch_job_support import DIRECT_ODM_SCRATCH_CLAIM
-from ingestion.direct_odm_metadata_job import build_odm_metadata_job, verify_metadata_script
+from ingestion.direct_odm_metadata_job import (
+    build_odm_metadata_job,
+    odm_metadata_script,
+    verify_metadata_script,
+)
 from ingestion.direct_odm_rtk_summary import RTK_SUMMARY_NAME, SOURCE_MANIFEST_NAME
 from ingestion.direct_odm_batch_transfer_jobs import build_direct_odm_transfer_job
 from ingestion.kubernetes_job_identity import bounded_kubernetes_job_name
@@ -66,13 +70,12 @@ def build_local_odm_metadata_job(
     workdir = "/workspace/odm-" + identifier_slug(str(entry["dataset_id"]))
     evidence_dir = local_retry_metadata_dir(str(entry["dataset_id"]), job_name)
     metadata["args"][0] = _persist_local_metadata_script(
-        metadata["args"][0],
+        odm_metadata_script(entry),
         workdir,
         evidence_dir,
         selected_families="source_family_selection" in entry,
     )
-    if "source_family_selection" in entry:
-        metadata["command"], metadata["args"] = native_selection_command(metadata["args"][0])
+    metadata["command"], metadata["args"] = native_selection_command(metadata["args"][0])
     metadata["volumeMounts"].append({"name": "metadata", "mountPath": "/odm-metadata"})
     pod["initContainers"] = [download]
     pod["volumes"] = [

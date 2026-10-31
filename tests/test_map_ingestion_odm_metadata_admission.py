@@ -32,8 +32,10 @@ def test_metadata_job_uses_pinned_dataset_stage_before_large_resources() -> None
     pod = job["spec"]["template"]["spec"]
     container = pod["containers"][0]
     assert container["image"] == "docker.io/opendronemap/odm:3.6.2"
-    assert container["resources"]["requests"]["cpu"] == "2"
-    assert container["resources"]["requests"]["memory"] == "16Gi"
+    assert container["resources"]["requests"]["cpu"] == "1"
+    assert container["resources"]["requests"]["memory"] == "2Gi"
+    assert container["resources"]["requests"]["ephemeral-storage"] == "512Mi"
+    assert container["resources"]["limits"] == container["resources"]["requests"]
     assert "--end-with dataset" in container["args"][0]
     assert "odm-metadata-source-sha256.json" in container["args"][0]
     assert "odm-input-family-review.json" in container["args"][0]

@@ -77,6 +77,7 @@ class _Transition:
 
 
 _StateHandler = Callable[[_Transition], dict[str, str]]
+_MAX_ACTIVE_PROCESSORS = 3
 
 
 def advance_execution_state(
@@ -207,6 +208,14 @@ def _advance_metadata_submitted(transition: _Transition) -> dict[str, str]:
                 require_metadata=True,
             )
             state = "odm_submitted"
+        reservations = _kubernetes.processor_reservations(transition.context.batch_api)
+        if (
+            job["metadata"]["name"] not in reservations
+            and sum(reservations.values()) >= _MAX_ACTIVE_PROCESSORS
+        ):
+            transition.execution["waiting_for_processor_capacity"] = True
+            return transition.result()
+        transition.execution.pop("waiting_for_processor_capacity", None)
         _kubernetes.submit_job(
             transition.context.batch_api,
             job,

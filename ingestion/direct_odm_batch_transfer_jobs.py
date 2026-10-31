@@ -13,6 +13,8 @@ from __future__ import annotations
 import shlex
 import base64
 import gzip
+import json
+from pathlib import Path
 from collections.abc import Mapping
 from typing import Any, Literal
 
@@ -22,9 +24,9 @@ from ingestion.direct_odm_batch_job_support import (
     direct_odm_scratch_workspace_volume,
 )
 from ingestion.direct_odm_batch_profiles import (
-    DirectOdmResourceProfile,
     direct_odm_resource_profile,
 )
+from ingestion import direct_odm_download_cache as _download_cache
 from ingestion.kubernetes_job_identity import (
     bounded_kubernetes_job_name,
     kubernetes_stage_labels,
@@ -60,6 +62,10 @@ _M3M_SPECTRAL_SOURCE_PATTERNS = (
 )
 _M3M_RGB_SOURCE_PATTERNS = ("*_D_*.jpg", "*_D_*.JPG", "*_D_*.jpeg", "*_D_*.JPEG")
 _DirectOdmTransferStage = Literal["source-download", "workspace-upload"]
+_CACHE_INIT_IMAGE = (
+    "python:3.14.7-slim-trixie@sha256:"
+    "ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4"
+)
 _DIRECT_ODM_TRANSFER_JOB_PREFIXES: dict[_DirectOdmTransferStage, str] = {
     "source-download": "map-download",
     "workspace-upload": "map-upload",
@@ -116,7 +122,7 @@ def build_direct_odm_transfer_job(
     name = direct_odm_transfer_job_name(dataset_id, stage=stage)
     resource_profile = None
     if stage == "source-download":
-        selected_source_inventory(entry)
+        selected = selected_source_inventory(entry)
         selection = entry.get("source_image_selection")
         if selection not in (None, "", "m3m_four_band", "m3m_rgb"):
             raise ValueError(f"unsupported ODM source image selection: {selection}")
@@ -155,7 +161,6 @@ def build_direct_odm_transfer_job(
         container = _download_container(
             str(entry["set_prefix"]).strip("/"),
             f"/workspace/{job_id}",
-            profile,
             include_patterns=source_patterns,
             max_depth=max_depth,
         )
@@ -194,7 +199,7 @@ def build_direct_odm_transfer_job(
             published_set_prefix(str(entry["set_prefix"]).strip("/")),
             f"/workspace/{job_id}",
         )
-    return build_rclone_transfer_job(
+    job = build_rclone_transfer_job(
         name=name,
         namespace=DIRECT_ODM_JOB_NAMESPACE,
         labels=kubernetes_stage_labels(
@@ -207,6 +212,39 @@ def build_direct_odm_transfer_job(
         container=container,
         workspace_volume=direct_odm_scratch_workspace_volume(),
     )
+    if stage == "source-download":
+        pod = job["spec"]["template"]["spec"]
+        pod["automountServiceAccountToken"] = False
+        if selected is not None:
+            members = {member["source"]: i for i, member in enumerate(entry["source_inputs"])}
+            mapping = {
+                Path(row["key"]).name: members[row["source_id"]] for row in selected.images
+            }
+            if len(mapping) != len(selected.images):
+                raise ValueError("Selected download image names must be unique")
+            payload = base64.b64encode(
+                gzip.compress(json.dumps(mapping, sort_keys=True).encode(), mtime=0)
+            ).decode()
+            if len(payload) > 1024 * 1024:
+                raise ValueError("The selected cache mapping exceeds the payload bound")
+            pod["initContainers"] = [
+                {
+                    "name": "normalize-selected-cache",
+                    "image": _CACHE_INIT_IMAGE,
+                    "command": ["python", "-c", Path(_download_cache.__file__).read_text()],
+                    "args": [f"/cache/{job_id}", f"/cache/.download-cache-recovery/{job_id}"]
+                    + [payload[i : i + 60000] for i in range(0, len(payload), 60000)],
+                    "env": [
+                        {
+                            "name": "POD_UID",
+                            "valueFrom": {"fieldRef": {"fieldPath": "metadata.uid"}},
+                        }
+                    ],
+                    "resources": _source_download_resources(),
+                    "volumeMounts": volume_mounts("workspace", "/cache"),
+                }
+            ]
+    return job
 
 
 def _group_download_script(
@@ -234,7 +272,7 @@ def _group_download_script(
     selected = selected_source_inventory(entry)
     script = (
         rclone_config_script()
-        + f"rm -rf {shlex.quote(workdir)}\n"
+        + (f"rm -rf {shlex.quote(workdir)}\n" if selected is None else "")
         + f"mkdir -p {shlex.quote(workdir + '/images')}\n"
     )
     for index, member in enumerate(entry["source_inputs"]):
@@ -288,7 +326,6 @@ def _group_download_script(
 def _download_container(
     source_prefix: str,
     workdir: str,
-    profile: DirectOdmResourceProfile,
     *,
     include_patterns: tuple[str, ...] = _DIRECT_ODM_SOURCE_PATTERNS,
     max_depth: int | None = None,
@@ -298,7 +335,6 @@ def _download_container(
     Args:
         source_prefix: Canonical S3 prefix containing the approved source set.
         workdir: Batch-isolated CephFS workspace for downloaded imagery.
-        profile: Selected resource profile supplying download reservations.
         max_depth: Optional source recursion limit.
 
     Returns:
@@ -314,13 +350,15 @@ def _download_container(
             include_patterns=include_patterns,
             max_depth=max_depth,
         ),
-        resources=kubernetes_job_resources(
-            cpu=profile.download_cpu,
-            memory=profile.download_memory,
-            ephemeral_request=profile.download_ephemeral_request,
-            ephemeral_limit=profile.download_ephemeral_limit,
-        ),
+        resources=_source_download_resources(),
         volume_mounts=volume_mounts("workspace", "/workspace"),
+    )
+
+
+def _source_download_resources() -> dict[str, dict[str, str]]:
+    """Reserve measured transfer resources independently of processor size."""
+    return kubernetes_job_resources(
+        cpu="250m", memory="1Gi", ephemeral_request="128Mi", ephemeral_limit="128Mi"
     )
 
 

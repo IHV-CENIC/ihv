@@ -82,9 +82,9 @@ def test_batch_jobs_preserve_direct_odm_resources_and_paths() -> None:
         "ephemeral-storage": "2Gi",
     }
     assert downloader["resources"]["requests"] == {
-        "cpu": "2",
-        "memory": "8Gi",
-        "ephemeral-storage": "20Gi",
+        "cpu": "250m",
+        "memory": "1Gi",
+        "ephemeral-storage": "128Mi",
     }
     workspace = "/workspace/odm-drone-multispectral-20260108-h4-dji-202601081557-002"
     upload_script = upload["args"][0]
@@ -148,12 +148,12 @@ def test_direct_odm_resources_scale_only_for_complete_small_source_inventories()
     """Both count and bytes must fit a tier before the processor reservation shrinks."""
 
     cases = (
-        (512, 8 * 1024**3, "compact", "8", "96Gi", "1", "4096"),
-        (1200, 16 * 1024**3, "balanced", "16", "192Gi", "2", "8192"),
-        (1201, 16 * 1024**3, "full", "32", "320Gi", "2", "16384"),
-        (512, 16 * 1024**3 + 1, "full", "32", "320Gi", "2", "16384"),
+        (512, 8 * 1024**3, "compact", "8", "96Gi", "4096"),
+        (1200, 16 * 1024**3, "balanced", "16", "192Gi", "8192"),
+        (1201, 16 * 1024**3, "full", "32", "320Gi", "16384"),
+        (512, 16 * 1024**3 + 1, "full", "32", "320Gi", "16384"),
     )
-    for file_count, total_size, profile, cpu, memory, download_cpu, cache_max_mib in cases:
+    for file_count, total_size, profile, cpu, memory, cache_max_mib in cases:
         entry = direct_odm_entry() | {"file_count": file_count, "total_size": total_size}
         direct = build_direct_odm_job(entry, batch_id="capacity-test")
         download = build_direct_odm_transfer_job(
@@ -173,7 +173,12 @@ def test_direct_odm_resources_scale_only_for_complete_small_source_inventories()
             "name": "MAP_ODM_GDAL_CACHE_MAX_MIB",
             "value": cache_max_mib,
         }
-        assert downloader["resources"]["requests"]["cpu"] == download_cpu
+        assert downloader["resources"]["requests"] == {
+            "cpu": "250m",
+            "memory": "1Gi",
+            "ephemeral-storage": "128Mi",
+        }
+        assert downloader["resources"]["limits"] == downloader["resources"]["requests"]
 
 
 def test_direct_odm_high_memory_recovery_profile_keeps_concurrency_and_cache_bounded() -> None:

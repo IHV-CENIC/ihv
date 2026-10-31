@@ -54,11 +54,8 @@ def odm_retry_metadata_job_name(dataset_id: str, retry_token: str) -> str:
     )
 
 
-def build_odm_metadata_job(
-    entry: Mapping[str, Any], *, batch_id: str, job_name: str | None = None
-) -> dict[str, Any]:
-    """Run pinned ODM through dataset on source images already downloaded to CephFS."""
-
+def odm_metadata_script(entry: Mapping[str, Any]) -> str:
+    """Produce raw dataset and input-review code before callers wrap or encode it."""
     dataset_id = str(entry["dataset_id"])
     job_id = f"odm-{identifier_slug(dataset_id)}"
     workdir = f"/workspace/{job_id}"
@@ -74,10 +71,19 @@ def build_odm_metadata_job(
     )
     if entry.get("workspace_mode") == "node_local":
         script += f"rm -rf -- {shlex.quote(workdir + '/images')}\n"
+    return script
+
+
+def build_odm_metadata_job(
+    entry: Mapping[str, Any], *, batch_id: str, job_name: str | None = None
+) -> dict[str, Any]:
+    """Run pinned ODM through dataset on source images already downloaded to CephFS."""
+
+    dataset_id = str(entry["dataset_id"])
     labels = kubernetes_stage_labels(
         "map-direct-odm-batch", batch_id, dataset_id, "odm-metadata"
     )
-    command, args = native_selection_command(script)
+    command, args = native_selection_command(odm_metadata_script(entry))
     return build_kubernetes_job_manifest(
         name=job_name or odm_metadata_job_name(dataset_id),
         namespace=DIRECT_ODM_JOB_NAMESPACE,
@@ -90,10 +96,10 @@ def build_odm_metadata_job(
                 "command": command,
                 "args": args,
                 "resources": kubernetes_job_resources(
-                    cpu="2",
-                    memory="16Gi",
-                    ephemeral_request="10Gi",
-                    ephemeral_limit="40Gi",
+                    cpu="1",
+                    memory="2Gi",
+                    ephemeral_request="512Mi",
+                    ephemeral_limit="512Mi",
                 ),
                 "volumeMounts": volume_mounts("workspace", "/workspace"),
             }
