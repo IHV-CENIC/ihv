@@ -112,9 +112,30 @@ sensors** to hide or show the selected locations without losing the selection. S
 are shown only at a useful close map scale to avoid a dense, unreadable map. Their points
 remain visible while the sensor layer is enabled.
 
-The current public map exposes sensor locations and inventory labels, not live readings or
-time-series charts. Sensor-reading queries are a planned product capability and should not be
-inferred from the presence of a sensor point.
+### Sensor history
+
+Open **Sensors**, then **Open sensor history** to compare public readings without signing in.
+Choose a measurement with its displayed unit. Set **Start (UTC)** and **Stop (UTC)**, then
+select **Load history**. The initial window covers the previous 24 hours. A query can cover up
+to 31 days.
+
+Choose an **Interval** of 5 or 15 minutes, or 1, 6, or 24 hours. Select **Mean**, **Minimum**,
+or **Maximum** for each interval. After loading, compare up to eight public sensor aliases.
+Each alias keeps a stable chart color. Changing the interval, statistic, or alias selection
+updates the loaded chart. Select **Load history** again to query a different measurement or
+window.
+
+Empty intervals remain gaps. A **Partial history** warning means the reading limit was reached.
+Some gaps may then reflect missing results. Choose a shorter window for more detail.
+
+The observation table shows reading counts, the observed range, the latest selected statistic,
+and the latest source timestamp. The panel also shows the loaded window and fetch time. **No
+reading in the final interval** identifies an empty final bucket. Check the source time before
+treating a value as current.
+
+The chart uses public aliases. It does not yet link an alias to a named map sensor or vineyard
+block. Selecting a map sensor or block does not open its history. Reading-based marker colors,
+block shading, and shared chart/map time controls remain planned.
 
 ### Public Scout layer
 
@@ -240,11 +261,12 @@ is entitled to the media.
 
 ## Current boundaries of the product
 
-The map is already useful for published imagery, static boundary and sensor context, and public
-or account-scoped Scout observations. The following product goals remain planned or are only
-partially available, and this guide does not describe them as current functionality:
+The map supports published imagery, boundary and sensor locations, public sensor-history
+charts, and public or account-scoped Scout observations. The following product goals remain
+planned or are only partially available:
 
-- Live InfluxDB readings, sensor charts, and time-window comparison from sensor points.
+- Named sensor or block links to chart history, reading overlays, and shared map/chart time
+  controls.
 - A dedicated 360-degree point-of-view viewer for I360 captures.
 - Map browsing for every raw capture type, including full video and capture-set discovery.
 - Area or multi-block drawing tools and global notes.

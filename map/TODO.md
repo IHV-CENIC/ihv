@@ -226,10 +226,9 @@
 ## Sensor charts and map overlays
 
 - [/] Add linked sensor charts and optional map overlays with Apache ECharts and MapLibre.
-  - [ ] Update `WEBAPP.md` to describe the implemented standalone sensor-history panel. Its
-        sensor section still calls all charts planned. Keep named sensor links and overlays
-        distinct from the existing panel. Verify the current frontend before describing
-        behavior.
+  - [x] Update `WEBAPP.md` for the public standalone sensor-history panel. Verify the current
+        frontend controls and a real history query. Document aliases, UTC windows, aggregation,
+        gaps and partial results. Keep named map links and overlays planned.
   - [ ] Define the sensor data contract and shared controls. Readings and charts must be
         public, as selected on October 27. Keep query credentials and the alias key on the
         server.

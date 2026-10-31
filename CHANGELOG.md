@@ -2,6 +2,10 @@
 
 ## 2026-10-31
 
+- Update the map guide for the existing public sensor-history panel. Verify the live controls,
+  anonymous history query and rendered chart. Document UTC windows, intervals, statistics,
+  aliases, gaps and partial results. Keep named sensor links and reading overlays planned.
+
 - Verify the first three historical Big publications through native COG checks, catalog
   readback and separate layers in the public map. June 8 Big 4 covers its full route boundary.
   August 11 Big 2 completes block M, and September 11 Big 3 completes block Q. Both partial
