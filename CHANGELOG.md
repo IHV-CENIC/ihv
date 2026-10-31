@@ -2,6 +2,13 @@
 
 ## 2026-10-31
 
+- Verify the first three historical Big publications through native COG checks, catalog
+  readback and separate layers in the public map. June 8 Big 4 covers its full route boundary.
+  August 11 Big 2 completes block M, and September 11 Big 3 completes block Q. Both partial
+  products retain their partial labels. Preserve all 221 original catalog records, 44
+  boundaries and 25 previous Big rasters. The remaining backfill stays open. See the
+  [publication checkpoint](tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261031/checkpoint/README.md).
+
 - Complete the June 8 Big 2 metadata retry through the existing node-local path. The pinned
   replacement Job succeeds with 3,728 selected images. Both containers exit zero with no
   restarts. Metadata runs for 8 minutes 47 seconds. Preserve the failed Job and original cache.

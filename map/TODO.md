@@ -31,9 +31,10 @@
         Its 3,728-image metadata stage finishes in 8 minutes 47 seconds. Keep the processor
         handoff separate and preserve the three-processor cap. See the
         [metadata result](../tmp/tasks/map/big-metadata-failure-2026-10-30/metadata-success.json).
-  - [/] Verify full metadata results and processor handoffs. Processing has started at the
-    three-processor cap. Require the June 8 Big 2 retry to succeed before its separate guarded
-    handoff. Full results, publication and map verification remain open.
+  - [/] Verify full metadata results and processor handoffs. Three historical products
+    complete, and three more processors are submitted. Guard the June 8 Big 2 processor handoff
+    after token-specific metadata checks. Preserve the three-processor cap. Remaining metadata,
+    publication and map checks stay open.
 
 - [x] Qualify the full repository gate within its existing time limits. The unchanged
       `make lint build test` command passes 6,114 Python cases with eight existing skips.
@@ -74,6 +75,11 @@
         31 input-preparation Jobs without admission errors. Preserve all 221 original catalog
         records, 44 boundaries and 25 prior Big raster objects. See the
         [activation record](../tmp/tasks/map/big-history-pipeline-2026-10-29/activation/README.md).
+  - [x] Verify the first three historical publications in the public map. June 8 Big 4 covers
+        its full route boundary. August 11 Big 2 completes block M, and September 11 Big 3
+        completes block Q. Both partial products retain partial labels. Preserve all 221
+        original catalog records, 44 boundaries and 25 previous Big rasters. See the
+        [publication checkpoint](../tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261031/checkpoint/README.md).
   - [/] Backfill the 31 clear initial products and verify new and previous map products remain
     available. Continue other clear dates while held cases remain under review. See the
     [pipeline record](../tmp/tasks/map/big-history-pipeline-2026-10-29/).
