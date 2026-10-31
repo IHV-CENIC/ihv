@@ -2,6 +2,12 @@
 
 ## 2026-10-30
 
+- Admit a distinct June 8 Big 2 metadata retry after node failure. Both reviews and the exact
+  native preflight pass. Verify all 3,728 prepared images, preserve the original failed Job and
+  cache, and avoid its failed node. Use the existing isolated retry path. Metadata success and
+  the capacity-guarded processor handoff remain open. See the
+  [retry record](tmp/tasks/map/big-metadata-failure-2026-10-30/README.md).
+
 - Isolate the invalid Git fixture from a parent checkout when tests use project-local temporary
   paths. Preserve the source-discovery failure check. All three source tests pass. Production
   Git discovery is unchanged.

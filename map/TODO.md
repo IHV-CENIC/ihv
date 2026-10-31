@@ -24,8 +24,12 @@
   - [x] Activate the maintained runtime and survey schedule. The first natural run succeeds
         with the qualified image in its actual run Pod and submits 30 metadata Jobs. Preserve
         the scoped database credentials and three-processor cap.
-  - [/] Verify full metadata results and processor handoffs. The 31 metadata Jobs remain
-    active. Publication and map verification remain open.
+  - [x] Admit one June 8 Big 2 metadata retry after node failure. Both reviews and the exact
+        native preflight pass. Preserve the original failed Job and prepared images. See the
+        [retry record](../tmp/tasks/map/big-metadata-failure-2026-10-30/README.md).
+  - [/] Verify full metadata results and processor handoffs. Processing has started at the
+    three-processor cap. Require the June 8 Big 2 retry to succeed before its separate guarded
+    handoff. Full results, publication and map verification remain open.
 
 - [x] Qualify the full repository gate within its existing time limits. The unchanged
       `make lint build test` command passes 6,114 Python cases with eight existing skips.
