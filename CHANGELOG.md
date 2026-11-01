@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-01
+
+- Verify 23 more historical Big publications, for 32 public products in total. Native Job
+  identities, public catalog entries, object reads and both vegetation tiles pass. The two
+  October 31 additions also pass browser controls. The 21 November 1 products pass public tile
+  checks without repeated browser interaction. Preserve all 221 original catalog records, 44
+  boundaries and 25 previous Big objects. July 20 Big 4 passes unchanged bounded replay after
+  tile timeouts. Their cause remains unknown. Absolute positional accuracy remains unverified.
+  See the
+  [publication checkpoint](tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261101/batch-publications/README.md).
+
 ## 2026-10-31
 
 - Verify the delay controls on the completed June 1 Big 1 survey. All 2,240 spectral images

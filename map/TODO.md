@@ -37,10 +37,10 @@
         admission references and hashes, existing completions, operator holds and prior
         products. See the
         [task record](../tmp/tasks/map/survey-journal-checkpoints-2026-10-31/README.md).
-  - [/] Verify full metadata results and processor handoffs. Nine historical products pass
-    public map checks. Guard the June 8 Big 2 processor handoff after token-specific metadata
-    checks. Preserve the three-processor cap. Remaining metadata, publication and map checks
-    stay open.
+  - [/] Verify full metadata results and processor handoffs. Thirty-two historical products
+    pass public map checks. Guard the June 8 Big 2 processor handoff after token-specific
+    metadata checks. Preserve the three-processor cap. Remaining metadata, publication and map
+    checks stay open.
 
 - [x] Qualify the full repository gate within its existing time limits. The unchanged
       `make lint build test` command passes 6,114 Python cases with eight existing skips.
@@ -124,6 +124,12 @@
         vegetation views render with the partial label. Preserve original catalog records,
         boundaries and previous Big rasters. See the
         [publication checkpoint](../tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261031/ninth-publication/README.md).
+
+  - [x] Verify 23 more historical publications, for 32 public products in total. Native Job
+        identities, public catalog entries, object reads and both vegetation tiles pass.
+        Preserve all 221 original catalog records, 44 boundaries and 25 previous Big objects.
+        Keep separate product versions and unverified absolute accuracy. See the
+        [publication checkpoint](../tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261101/batch-publications/README.md).
 
   - [/] Backfill the 31 clear initial products and verify new and previous map products remain
     available. Continue other clear dates while held cases remain under review. See the
