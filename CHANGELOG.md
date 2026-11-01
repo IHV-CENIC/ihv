@@ -2,6 +2,14 @@
 
 ## 2026-11-01
 
+- Verify June 17 Big 4 and August 4 Big 2 as the next two historical public products, for 34 in
+  total. Big 4 covers its full route boundary. Big 2 covers about 81.10% and completes six
+  declared fields. Its public catalog entry retains the partial label. Native identities,
+  object reads and both vegetation tiles pass. Preserve all original catalog records,
+  boundaries and previous Big objects. Individual browser interaction was not repeated.
+  Absolute positional accuracy remains unverified. See the
+  [publication checkpoint](tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261101/thirty-third-fourth-publications/README.md).
+
 - Complete native qualification of the March 26 companion flight. Checked headers increase from
   456 to all 2,260 images, with an unchanged inventory digest and 452 complete image families.
   The active companion scheduler retains its prior native and scheduled worker proofs. Preserve
