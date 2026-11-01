@@ -2,6 +2,13 @@
 
 ## 2026-11-01
 
+- Complete native qualification of the March 26 companion flight. Checked headers increase from
+  456 to all 2,260 images, with an unchanged inventory digest and 452 complete image families.
+  The active companion scheduler retains its prior native and scheduled worker proofs. Preserve
+  ordinary review, source caps and quality holds. Product processing and map publication remain
+  separate. See the
+  [progress record](tmp/tasks/map/march26-companion-review-2026-10-31/progress-20261101/README.md).
+
 - Verify 23 more historical Big publications, for 32 public products in total. Native Job
   identities, public catalog entries, object reads and both vegetation tiles pass. The two
   October 31 additions also pass browser controls. The 21 November 1 products pass public tile

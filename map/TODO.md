@@ -83,11 +83,12 @@
           all 2,064 multipart images. Keep the ordinary cursor, source bindings and holds. See
           the
           [task record](../tmp/tasks/map/survey-source-layout-priority-2026-10-31/README.md).
-    - [/] Prioritize unfinished companion captures without delaying ordinary source review. The
-      qualified image is active. Its first scheduled run matches fifteen runtime source files.
-      Verify native header progress on the pending March 26 flight. Keep the same-day hold,
-      native checks and source caps. See the
-      [task record](../tmp/tasks/map/march26-companion-review-2026-10-31/README.md).
+    - [x] Prioritize unfinished companion captures without delaying ordinary source review. The
+          qualified image is active. Its first scheduled run matches fifteen runtime source
+          files. March 26 advances from 456 to all 2,260 native headers and passes source
+          qualification with an unchanged inventory. Keep the same-day hold, native checks and
+          source caps. See the
+          [progress record](../tmp/tasks/map/march26-companion-review-2026-10-31/progress-20261101/README.md).
   - [x] Connect discovery, native qualification, processing and verified publication to the
         active Dagster schedule. Both immutable images are ready. The first natural run submits
         31 input-preparation Jobs without admission errors. Preserve all 221 original catalog
