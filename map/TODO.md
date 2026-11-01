@@ -37,7 +37,7 @@
         admission references and hashes, existing completions, operator holds and prior
         products. See the
         [task record](../tmp/tasks/map/survey-journal-checkpoints-2026-10-31/README.md).
-  - [/] Verify full metadata results and processor handoffs. Thirty-four historical products
+  - [/] Verify full metadata results and processor handoffs. Thirty-seven historical products
     pass public map checks. Guard the June 8 Big 2 processor handoff after token-specific
     metadata checks. Preserve the three-processor cap. Remaining metadata, publication and map
     checks stay open.
@@ -138,6 +138,13 @@
         vegetation tiles pass. Preserve original records, boundaries and previous rasters. See
         the
         [publication checkpoint](../tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261101/thirty-third-fourth-publications/README.md).
+
+  - [x] Verify three more historical Big 4 products: September 25, August 4 and July 8. The
+        verified total is now 37. September 25 and July 8 cover their full route boundaries. August 4
+        covers about 98.00% and completes eight declared fields. Keep its partial label. Native
+        identities, public reads and both vegetation tiles pass. Preserve all original records,
+        boundaries and previous rasters. Absolute positional accuracy remains unverified. See
+        the [publication checkpoint](../tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261101/verified-35-37/README.md).
 
   - [/] Backfill the 31 clear initial products and verify new and previous map products remain
     available. Continue other clear dates while held cases remain under review. See the

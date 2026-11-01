@@ -2,6 +2,14 @@
 
 ## 2026-11-01
 
+- Verify three more historical Big 4 products: September 25, August 4 and July 8. The
+  verified total is now 37. August 4 covers about 98.00% and completes eight declared fields. Keep its
+  partial label. The other two products cover their full route boundaries. Native identities,
+  public object reads and both vegetation tiles pass. Preserve all 221 original catalog
+  records, 44 boundaries and 25 previous Big objects. Absolute positional accuracy remains
+  unverified. See the
+  [publication checkpoint](tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261101/verified-35-37/README.md).
+
 - Verify June 17 Big 4 and August 4 Big 2 as the next two historical public products, for 34 in
   total. Big 4 covers its full route boundary. Big 2 covers about 81.10% and completes six
   declared fields. Its public catalog entry retains the partial label. Native identities,
