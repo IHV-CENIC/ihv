@@ -12,12 +12,6 @@
 
 ### Priority
 
-- [x] Restore full repository gate throughput within its existing limits. The required
-      `make lint build test` command passes in about seven minutes with two workers. Both
-      complete Python suites pass 6,263 cases, with ten existing skips. Preserve warning
-      failures, the twenty-second import bound and the thirty-minute aggregate limit. See the
-      [qualification](tmp/tasks/dev/repository-gate-throughput-2026-11-01/retry-2026-11-02/verification.json).
-
 ### Maintenance
 
 ## Deferred
