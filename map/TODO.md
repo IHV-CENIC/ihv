@@ -156,11 +156,12 @@
         [publication checkpoint](../tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261101/thirty-third-fourth-publications/README.md).
 
   - [x] Verify three more historical Big 4 products: September 25, August 4 and July 8. The
-        verified total is now 37. September 25 and July 8 cover their full route boundaries. August 4
-        covers about 98.00% and completes eight declared fields. Keep its partial label. Native
-        identities, public reads and both vegetation tiles pass. Preserve all original records,
-        boundaries and previous rasters. Absolute positional accuracy remains unverified. See
-        the [publication checkpoint](../tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261101/verified-35-37/README.md).
+        verified total is now 37. September 25 and July 8 cover their full route boundaries.
+        August 4 covers about 98.00% and completes eight declared fields. Keep its partial
+        label. Native identities, public reads and both vegetation tiles pass. Preserve all
+        original records, boundaries and previous rasters. Absolute positional accuracy remains
+        unverified. See the
+        [publication checkpoint](../tmp/tasks/map/big-history-pipeline-2026-10-29/progress-20261101/verified-35-37/README.md).
 
   - [/] Backfill the 31 clear initial products and verify new and previous map products remain
     available. Continue other clear dates while held cases remain under review. See the

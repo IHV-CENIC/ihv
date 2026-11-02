@@ -1,9 +1,18 @@
 # Changelog
 
+## 2026-11-02
+
+- Qualify the full repository gate in 6 minutes 57 seconds. The main Python suite passes 6,112
+  cases with ten existing skips. All 151 isolated Dagster cases pass. Keep both complete
+  suites, warning failures, two workers and the original time limits. Repair whitespace in the
+  changelog and Map TODO. Runtime source inputs remain unchanged during the run. Image
+  activation and native source qualification remain separate. See the
+  [qualification](tmp/tasks/dev/repository-gate-throughput-2026-11-01/retry-2026-11-02/verification.json).
+
 ## 2026-11-01
 
-- Verify three more historical Big 4 products: September 25, August 4 and July 8. The
-  verified total is now 37. August 4 covers about 98.00% and completes eight declared fields. Keep its
+- Verify three more historical Big 4 products: September 25, August 4 and July 8. The verified
+  total is now 37. August 4 covers about 98.00% and completes eight declared fields. Keep its
   partial label. The other two products cover their full route boundaries. Native identities,
   public object reads and both vegetation tiles pass. Preserve all 221 original catalog
   records, 44 boundaries and 25 previous Big objects. Absolute positional accuracy remains
