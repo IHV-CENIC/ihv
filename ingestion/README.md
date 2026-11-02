@@ -223,6 +223,21 @@ again and checks their bytes against that cache. After a node eviction, use a ne
 `--exclude-node HOSTNAME` with `--preflight-only` to keep the replacement metadata Job off that
 node. The audit records the exclusion.
 
+For a failed node-local metadata stage, `prepared_metadata_retry` can queue an explicitly
+approved replacement for the survey scheduler. The approval binds the successful metadata Job
+UID, retry token, immutable source inputs and reviewed processor body. The caller must persist
+the entry and product state under the existing journal writer guard. Queue approval performs a
+server dry-run and creates no processor. The scheduler admits queued retries before ordinary
+ready work, under the same three-processor limit and existing quality holds.
+
+The retry owner records submission intent before creating the processor. It can recover a lost
+response only when its recorded intent and observed Job configuration match the approval. It
+retains the actual UID. If submission intent exists but the Job is absent, admission stops for
+reconciliation. It does not repeat an uncertain creation. Controller IDs and the provider
+creator annotation can differ between dry-run and creation. The owner retains the actual
+creator separately and checks every other admitted configuration field. Ordinary metadata
+identity checks and the immediate retry command remain unchanged.
+
 `direct_odm_preflight_retries` owns preflight submissions that preserve approval bytes.
 `direct_odm_batch_retries` owns processor submission and approval mutation.
 `direct_odm_batch_diagnostics` owns isolated diagnostic submission with unchanged approval

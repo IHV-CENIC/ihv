@@ -7,6 +7,7 @@ S3_MOUNT_POINT ?= $(shell S3_BUCKET='$(S3_BUCKET)' ./storage/scripts/s3_mount_pa
 PYTHON ?= $(if $(wildcard .venv/bin/python),./.venv/bin/python,python3)
 RUFF = $(PYTHON) -m ruff
 PYTEST = $(PYTHON) -m pytest
+TEST_WORKERS ?= 2
 DAGSTER_PYTHON ?= ./map/.venv/bin/python
 DAGSTER_PYTEST = $(DAGSTER_PYTHON) -m pytest
 DAGSTER_TEST_PATHS = $(wildcard tests/test_map_ingestion_dagster_*.py)
@@ -153,7 +154,7 @@ test:
 	@for test_script in $(SHELL_TESTS); do \
 		bash "$$test_script"; \
 	done
-	$(PYTEST) -W error --ignore-glob='tests/test_map_ingestion_dagster_*.py'
+	$(PYTEST) -W error -n $(TEST_WORKERS) --durations=25 --ignore-glob='tests/test_map_ingestion_dagster_*.py'
 	$(MAKE) --no-print-directory test-dagster
 
 test-dagster:
@@ -164,7 +165,7 @@ test-dagster:
 			"$(DAGSTER_PYTHON) -m pip install -r requirements-dagster.txt -r requirements-dev.txt"; \
 		exit 1; \
 	}
-	$(DAGSTER_PYTEST) -W error $(DAGSTER_TEST_PATHS)
+	$(DAGSTER_PYTEST) -W error -n $(TEST_WORKERS) --durations=25 $(DAGSTER_TEST_PATHS)
 
 map-typecheck:
 	npm run map:typecheck

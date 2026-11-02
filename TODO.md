@@ -1,3 +1,5 @@
+<!-- working-on: Restore full repository gate throughput within its existing limits. -->
+
 <!-- working-on: Qualify direct-ODM recovery activation after the historical catalog reconciliation. -->
 
 # IHV - TODO Tasklist
@@ -11,6 +13,13 @@
 ## Pending
 
 ### Priority
+
+- [/] Restore full repository gate throughput within its existing limits. The current run
+  reaches its thirty-minute deadline after 75% of the main suite, with no assertion failure.
+  Measure serial execution and bounded parallel execution before changing the plan. Preserve
+  full collection, warning failures, the twenty-second import bound and the thirty-minute
+  aggregate limit. Verify the required gate before runtime source completion or activation. See
+  the [diagnosis](tmp/tasks/dev/repository-gate-throughput-2026-11-01/).
 
 - [x] Repair public STAC navigation through the HTTPS proxy. Root, collection, item and
       pagination links retain the public `/stac` path. Native controls, both reviews, the

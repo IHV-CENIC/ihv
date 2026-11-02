@@ -835,6 +835,14 @@ before deletion.
 
 ## Running Tests
 
+The full Make targets use two pytest workers in each Python environment. Both suites retain
+their full collection and warning failures. Each suite reports its 25 slowest cases. The
+aggregate deadline and import deadline remain unchanged.
+
+Use `make test TEST_WORKERS=0` for serial debugging. Direct focused pytest commands retain
+their normal serial default. Both Python environments need the declared `pytest-xdist`
+development dependency.
+
 ```bash
 # Full repo validation, including the isolated Dagster suite
 make all

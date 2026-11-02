@@ -232,6 +232,7 @@ def test_direct_odm_entry_delegates_execution_states_to_the_registry_owner() -> 
         "local_odm_submitted",
         "odm_download_submitted",
         "odm_metadata_submitted",
+        "odm_metadata_retry_queued",
         "odm_submitted",
         "queued",
     }

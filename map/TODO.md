@@ -1,8 +1,19 @@
+<!-- working-on: Bind companion multispectral JPEGs to complete survey families. -->
+
+<!-- working-on: Queue the approved June 8 Big 2 metadata retry for scheduled capacity admission. -->
+
 <!-- working-on: Finish real Big metadata qualification and processing handoff. -->
 
 # Map Application TODO
 
 ## Priority
+
+- [/] Bind companion multispectral JPEGs to complete survey families. June 8 and June 17 Big 1
+  each retain two extra `_F.JPG` views. Native headers match their RGB capture UUIDs and
+  timestamps. Preserve all source objects and headers. Keep unmatched views and incomplete
+  families held. Retain MRK, pose, clock, multipart and same-day checks. Verify full native
+  reports before clearing either old hold. See the
+  [task record](../tmp/tasks/map/survey-preflight-images-2026-11-01/intent.txt).
 
 - [/] Finish real Big metadata qualification and processing handoff. All 31 initial inputs are
   ready. The qualified worker and survey schedule are active. Verify full metadata results
@@ -37,6 +48,11 @@
         admission references and hashes, existing completions, operator holds and prior
         products. See the
         [task record](../tmp/tasks/map/survey-journal-checkpoints-2026-10-31/README.md).
+  - [/] Queue the approved June 8 Big 2 metadata retry for scheduled capacity admission.
+    Preserve exact metadata identity, immutable inputs, retry history and the three-processor
+    cap. Keep ordinary identity checks and all quality holds. The full gate timed out after 30
+    minutes. Obtain a passing gate before activation. Verify the queued path and live handoff.
+    See the [task record](../tmp/tasks/map/prepared-metadata-retry-queue-2026-10-31/README.md).
   - [/] Verify full metadata results and processor handoffs. Thirty-seven historical products
     pass public map checks. Guard the June 8 Big 2 processor handoff after token-specific
     metadata checks. Preserve the three-processor cap. Remaining metadata, publication and map

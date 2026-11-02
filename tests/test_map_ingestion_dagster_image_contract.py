@@ -53,7 +53,10 @@ def test_make_runs_dagster_tests_once_in_the_isolated_environment() -> None:
     assert "DAGSTER_TEST_PATHS = $(wildcard tests/test_map_ingestion_dagster_*.py)" in makefile
     assert "--ignore-glob='tests/test_map_ingestion_dagster_*.py'" in makefile
     assert "$(MAKE) --no-print-directory test-dagster" in makefile
-    assert "$(DAGSTER_PYTEST) -W error $(DAGSTER_TEST_PATHS)" in makefile
+    assert (
+        "$(DAGSTER_PYTEST) -W error -n $(TEST_WORKERS) "
+        "--durations=25 $(DAGSTER_TEST_PATHS)" in makefile
+    )
 
 
 def test_map_envrc_activates_the_isolated_dagster_environment() -> None:

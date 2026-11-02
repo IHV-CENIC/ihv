@@ -35,6 +35,7 @@ from ingestion.survey_area_planning import build_survey_area_plan
 from ingestion.sorted_odm_contracts import source_dataset_id
 from ingestion.survey_area_sources import source_inventory, advance_survey_source_review
 from ingestion.survey_source_scheduling import source_review_turns
+from ingestion.prepared_metadata_retry import QUEUED_STATE
 from map.s3_client import build_s3_client
 
 _ROOTS = ("IHV/SORTED/", "IHV_UPLOAD/_unsorted/M3M/")
@@ -411,7 +412,11 @@ def advance_survey_areas(context: DirectOdmBatchEntryContext) -> dict[str, Any] 
             )
         metadata_changed = metadata_before != _journal_metadata(state)
         # Source transport errors must not starve already admitted products.
-        for version, item in sorted(state["products"].items()):
+        ordered = sorted(
+            state["products"].items(),
+            key=lambda row: (row[1]["state"] != QUEUED_STATE, row[0]),
+        )
+        for version, item in ordered:
             if item["state"] in {"completed", "failed"}:
                 continue
             before = deepcopy(item)

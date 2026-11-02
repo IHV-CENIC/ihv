@@ -31,6 +31,7 @@ from ingestion.spatial_capture_boundary_policy import big_route_boundaries_apply
 from ingestion.unsorted_intake_sidecar_gps import parse_sidecar_gps_points_text
 
 _PHOTO = re.compile(r"_(\d{4,})_(D|MS_G|MS_R|MS_RE|MS_NIR)(?:_point\d+)?\.(JPG|TIF)$", re.I)
+_AUXILIARY = re.compile(r"^DJI_\d{14}_(\d{4,})_F(?:_point\d+)?\.JPG$", re.I)
 _TAGS = (
     "ExifImageWidth",
     "ExifImageHeight",
@@ -47,6 +48,7 @@ _TAGS = (
     "DateTimeOriginal",
     "RelativeAltitude",
     "SerialNumber",
+    "ImageSource",
 )
 
 
@@ -109,7 +111,10 @@ def _number(tags: Mapping[str, Any], name: str) -> float:
 def qualify_survey_source(
     inventory: Mapping[str, Any], rows: Sequence[Mapping[str, Any]], mrk: bytes
 ) -> dict[str, Any]:
-    """Bind all native families to nadir headers, MRK positions and one capture day.
+    """Bind survey families to nadir headers, MRK positions and one capture day.
+
+    Bind extra MS camera JPEG views to complete families by capture identity and clock.
+    Keep all original objects and headers. Reject uncertain auxiliary images.
 
     Raises:
         ValueError: If any native inventory, family, clock, pose or route-policy check fails.
@@ -139,14 +144,17 @@ def qualify_survey_source(
         positions[number], lines[number] = (points[0], when), line
     grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
     rgb, altitudes, serials = [], [], set()
+    auxiliary_images: list[dict[str, Any]] = []
     for row in rows:
         obj, tags = native[row["key"]], row["tags"]
         match = _PHOTO.search(Path(row["key"]).name)
-        if not match or any(row.get(k) != obj[k] for k in ("key", "size", "etag")):
+        auxiliary = _AUXILIARY.fullmatch(Path(row["key"]).name)
+        identity = match or auxiliary
+        if identity is None or any(row.get(k) != obj[k] for k in ("key", "size", "etag")):
             raise ValueError("Native header object identity differs")
         uid, band = (
             str(tags.get("CaptureUuid") or ""),
-            "RGB" if match[2].upper() == "D" else tags.get("BandName"),
+            "RGB" if match and match[2].upper() == "D" else tags.get("BandName"),
         )
         if not re.fullmatch(r"[0-9a-f]{32}", uid) or not re.fullmatch(
             r"[0-9a-f]{64}", str(row.get("header_sha256") or "")
@@ -169,7 +177,20 @@ def qualify_survey_source(
         ] != datetime.strptime(stamp[1], "%Y%m%d%H%M%S").strftime("%Y:%m:%d %H:%M:%S"):
             raise ValueError("Native photo clock differs from its filename")
         item = {k: deepcopy(row[k]) for k in ("key", "size", "etag", "header_sha256")}
-        item.update(source_id=name, band=band, capture_uuid=uid, exposure_id=int(match[1]))
+        item.update(source_id=name, band=band, capture_uuid=uid, exposure_id=int(identity[1]))
+        if auxiliary:
+            auxiliary_altitude = _number(tags, "RelativeAltitude")
+            if tags.get("ImageSource") != "MS_CAMERA" or band is not None:
+                raise ValueError(
+                    "Auxiliary camera image is not an unbanded multispectral JPEG"
+                )
+            item.update(
+                relative_altitude_m=auxiliary_altitude,
+                photo_clock=str(tags["DateTimeOriginal"]).split(".")[0],
+                exclusion_reason="ms_camera_jpeg_view_of_complete_family",
+            )
+            auxiliary_images.append(item)
+            continue
         grouped[uid].append(item)
         if band == "RGB":
             rgb.append((item, tags))
@@ -181,7 +202,7 @@ def qualify_survey_source(
     rgb.sort(key=lambda pair: pair[0]["exposure_id"])
     if (
         not rgb
-        or len(native) != len(rgb) * 5
+        or len(native) != len(rgb) * 5 + len(auxiliary_images)
         or len({r[0]["exposure_id"] for r in rgb}) != len(rgb)
     ):
         raise ValueError("Native inventory family counts differ")
@@ -226,6 +247,23 @@ def qualify_survey_source(
                 captured_at=when.isoformat(),
             )
         )
+    if auxiliary_images:
+        by_capture = {family["capture_uuid"]: family for family in families}
+        rgb_clocks = {
+            item["capture_uuid"]: str(tags["DateTimeOriginal"]).split(".")[0]
+            for item, tags in rgb
+        }
+        auxiliary_ids = [image["capture_uuid"] for image in auxiliary_images]
+        if len(set(auxiliary_ids)) != len(auxiliary_ids):
+            raise ValueError("Multiple auxiliary views claim the same survey capture")
+        for image in auxiliary_images:
+            family = by_capture.get(image["capture_uuid"])
+            if (
+                family is None
+                or image["exposure_id"] != family["exposure_id"]
+                or image["photo_clock"] != rgb_clocks[image["capture_uuid"]]
+            ):
+                raise ValueError("Auxiliary image differs from its complete survey family")
     local_days = {
         positions[f["exposure_id"]][1]
         .astimezone(ZoneInfo("America/Los_Angeles"))
@@ -282,6 +320,7 @@ def qualify_survey_source(
         summary=summary,
         altitude_summary=altitude,
         camera_serials=sorted(serials),
+        **({"excluded_auxiliary_images": auxiliary_images} if auxiliary_images else {}),
     )
 
 

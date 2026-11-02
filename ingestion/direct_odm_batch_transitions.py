@@ -36,6 +36,12 @@ from ingestion.direct_odm_metadata_job import (
     odm_metadata_job_name,
 )
 
+from ingestion.prepared_metadata_retry import (
+    advance_prepared_metadata_retry,
+    observe_prepared_retry,
+    QUEUED_STATE,
+)
+
 
 @dataclass(frozen=True)
 class _Transition:
@@ -208,10 +214,8 @@ def _advance_metadata_submitted(transition: _Transition) -> dict[str, str]:
                 require_metadata=True,
             )
             state = "odm_submitted"
-        reservations = _kubernetes.processor_reservations(transition.context.batch_api)
-        if (
-            job["metadata"]["name"] not in reservations
-            and sum(reservations.values()) >= _MAX_ACTIVE_PROCESSORS
+        if not _processor_slot_available(
+            transition.context.batch_api, job["metadata"]["name"]
         ):
             transition.execution["waiting_for_processor_capacity"] = True
             return transition.result()
@@ -257,12 +261,17 @@ def _advance_odm_submitted(transition: _Transition) -> dict[str, str]:
 def _advance_local_odm_submitted(transition: _Transition) -> dict[str, str]:
     """Advance only after local processing and verified upload both succeed."""
 
-    observation = _kubernetes.observe_job(
-        transition.context.batch_api,
-        transition.execution,
-        stage="direct_odm",
-        default_name=local_odm_job_name(transition.dataset_id),
-    )
+    if "prepared_metadata_retry_result" in transition.execution:
+        observation = observe_prepared_retry(
+            transition.entry, batch_api=transition.context.batch_api
+        )
+    else:
+        observation = _kubernetes.observe_job(
+            transition.context.batch_api,
+            transition.execution,
+            stage="direct_odm",
+            default_name=local_odm_job_name(transition.dataset_id),
+        )
     if observation.state in {"failed", "missing"}:
         transition.execution["state"] = "failed"
         transition.execution["reason"] = f"local_odm_job_{observation.state}"
@@ -273,7 +282,23 @@ def _advance_local_odm_submitted(transition: _Transition) -> dict[str, str]:
     return transition.result()
 
 
+def _processor_slot_available(batch_api: Any, name: str) -> bool:
+    """Keep ordinary and approved retry admissions under the same processor policy."""
+    reservations = _kubernetes.processor_reservations(batch_api)
+    return name in reservations or sum(reservations.values()) < _MAX_ACTIVE_PROCESSORS
+
+
+def _advance_prepared_retry(transition: _Transition) -> dict[str, str]:
+    """Use the prepared retry owner without changing ordinary metadata identity rules."""
+    return advance_prepared_metadata_retry(
+        transition.entry,
+        context=transition.context,
+        can_admit=lambda name: _processor_slot_available(transition.context.batch_api, name),
+    )
+
+
 _STATE_HANDLERS: dict[str, _StateHandler] = {
+    QUEUED_STATE: _advance_prepared_retry,
     "local_odm_submitted": _advance_local_odm_submitted,
     "odm_download_submitted": _advance_download_submitted,
     "odm_metadata_submitted": _advance_metadata_submitted,

@@ -30,6 +30,58 @@ from ingestion.direct_odm_metadata_job import (
 from ingestion import direct_odm_retry_policy as retry_policy
 
 
+def build_retry_processor(
+    entry: dict[str, Any],
+    *,
+    retry_token: str,
+    previous_job_name: str,
+    metadata_job_name: str | None = None,
+    excluded_node: str | None = None,
+) -> dict[str, Any]:
+    """Render the existing retry contract with an optional approved node exclusion."""
+    name = _direct_retry_job_name(str(entry["dataset_id"]), retry_token)
+    if entry.get("workspace_mode") == "node_local":
+        job = build_local_odm_job(
+            entry,
+            batch_id=f"direct-retry-{retry_token}",
+            job_name=name,
+            require_metadata=True,
+            metadata_job_name=metadata_job_name,
+        )
+    else:
+        job = _build_direct_job(
+            entry, batch_id=f"direct-retry-{retry_token}", require_metadata=True
+        )
+    labels = dict(job["metadata"]["labels"])
+    labels.update(
+        {
+            "ihv.cenic/retry-of": retry_policy.slug_label(previous_job_name),
+            "ihv.cenic/retry-token": retry_policy.slug_label(retry_token),
+        }
+    )
+    job["metadata"].update(name=name, labels=labels)
+    pod = job["spec"]["template"]
+    pod["metadata"]["labels"] = labels
+    if excluded_node is not None:
+        if not excluded_node or excluded_node != excluded_node.strip():
+            raise ValueError("Retry node exclusion is invalid")
+        required = (
+            pod["spec"]
+            .setdefault("affinity", {})
+            .setdefault("nodeAffinity", {})
+            .setdefault("requiredDuringSchedulingIgnoredDuringExecution", {})
+        )
+        for term in required.setdefault("nodeSelectorTerms", [{}]):
+            term.setdefault("matchExpressions", []).append(
+                {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "NotIn",
+                    "values": [excluded_node],
+                }
+            )
+    return job
+
+
 def retry_failed_direct_odm_entry(
     *,
     approval_manifest_path: str | Path,
@@ -126,37 +178,20 @@ def retry_failed_direct_odm_entry(
     if _kubernetes.job_state(client, retry_name, namespace=retry_namespace) != "missing":
         raise ValueError(f"direct ODM retry Job already exists: {retry_name}")
 
-    job = _build_direct_job(
-        entry,
-        batch_id=f"direct-retry-{retry_token}",
-        require_metadata=True,
-    )
     local_workspace = entry.get("workspace_mode") == "node_local"
-    if local_workspace:
-        job = build_local_odm_job(
-            entry,
-            batch_id=f"direct-retry-{retry_token}",
-            job_name=retry_name,
-            require_metadata=True,
-            metadata_job_name=(
-                metadata_name
-                if previous_stage == "odm_metadata"
-                or recorded_version is None
-                or metadata_retry_token is not None
-                else None
-            ),
-        )
-    next_state = "local_odm_submitted" if local_workspace else "odm_submitted"
-    labels = dict(job["metadata"]["labels"])
-    labels.update(
-        {
-            "ihv.cenic/retry-of": retry_policy.slug_label(previous_job_name),
-            "ihv.cenic/retry-token": retry_policy.slug_label(retry_token),
-        }
+    job = build_retry_processor(
+        entry,
+        retry_token=retry_token,
+        previous_job_name=previous_job_name,
+        metadata_job_name=(
+            metadata_name
+            if previous_stage == "odm_metadata"
+            or recorded_version is None
+            or metadata_retry_token is not None
+            else None
+        ),
     )
-    job["metadata"]["name"] = retry_name
-    job["metadata"]["labels"] = labels
-    job["spec"]["template"]["metadata"]["labels"] = labels
+    next_state = "local_odm_submitted" if local_workspace else "odm_submitted"
     previous_execution = deepcopy(execution)
     submitted_job = _kubernetes.submit_job(
         client,
@@ -227,4 +262,4 @@ def retry_failed_direct_odm_entry(
     return {"dataset_id": dataset_id, "job_name": retry_name, "state": next_state}
 
 
-__all__ = ["retry_failed_direct_odm_entry"]
+__all__ = ["retry_failed_direct_odm_entry", "build_retry_processor"]
