@@ -1,4 +1,4 @@
-<!-- working-on: Qualify direct-ODM recovery activation after the historical catalog reconciliation. -->
+<!-- working-on: Recover the third ThingsBoard Kafka broker without losing data or disrupting the healthy quorum. -->
 
 # IHV - TODO Tasklist
 
@@ -11,6 +11,33 @@
 ## Pending
 
 ### Priority
+
+- [/] Recover the third ThingsBoard Kafka broker without losing data or disrupting the healthy
+  quorum. Diagnose broker 1's missing metadata fetch. Preserve both healthy brokers, all
+  claims, topic durability, resource limits and probe deadlines. Require three ready brokers,
+  caught-up metadata, and alert clearance. See the
+  [task record](tmp/tasks/sensors/kafka-broker-1-2026-11-03/README.md).
+
+- [ ] Clear the Studio archive delivery backlog and verify delivery by sink. Inspect pending
+      and blocked counts before any retry. Preserve receipts, payloads, history and working
+      sinks. Require independent destination readback and a healthy watchdog heartbeat. See the
+      [health report](tmp/ihv-health-evidence/stack-2026-11-03/REPORT.md).
+
+- [ ] Repair the JupyterHub restart Job's Python import and failure-capture permissions.
+      Reproduce both failures before changing the runtime path or scoped Role. Preserve Hub
+      availability and its claim. Require local controls and a guarded native verification. See
+      the [health report](tmp/ihv-health-evidence/stack-2026-11-03/REPORT.md).
+
+- [ ] Review the 52 overdue node exclusions and verify the weekly review schedule. Refresh the
+      live registry and qualify each original failure path. Record retain or remove decisions
+      before changing dates or exclusions. Preserve historical failures. See the
+      [health report](tmp/ihv-health-evidence/stack-2026-11-03/REPORT.md).
+
+- [ ] Reconcile the 22 scratch-volume attachment alerts within tenant permissions. Refresh
+      claim, Pod and attachment evidence. Preserve the scratch claim and recovery state. Do not
+      infer storage failure or deletion authority from the alert alone. Require evidence for
+      each disposition and a fresh alert check. See the
+      [health report](tmp/ihv-health-evidence/stack-2026-11-03/REPORT.md).
 
 ### Maintenance
 

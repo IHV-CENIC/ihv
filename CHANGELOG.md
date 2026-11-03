@@ -2,6 +2,11 @@
 
 ## 2026-11-03
 
+- Record five stack-health follow-ups in priority order. Start Kafka broker 1 recovery. Keep
+  separate acceptance checks for archive delivery, Jupyter restart, node reviews and
+  scratch-volume attachment alerts. Preserve data, healthy services and existing limits. See
+  the [health report](tmp/ihv-health-evidence/stack-2026-11-03/REPORT.md).
+
 - Repair the alert backup image recipe from pipeline 90775. Update the Python pin to 3.14.10
   and select Expat 2.10 explicitly. The pinned PostGIS base contains Expat 2.8.3, which fails
   Python's current dependency constraint. Preserve the base digest and other package pins.
