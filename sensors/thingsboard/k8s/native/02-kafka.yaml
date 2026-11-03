@@ -51,6 +51,13 @@ spec:
         runAsNonRoot: true
       affinity:
         nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: # node-exclusions: thingsboard-kafka
+                      - nautilus-it-gpu06.fullerton.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:

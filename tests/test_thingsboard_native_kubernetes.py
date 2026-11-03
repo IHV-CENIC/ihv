@@ -207,6 +207,26 @@ def test_stateful_reliability_contracts():
     assert valkey["volumeClaimTemplates"][0]["spec"]["accessModes"] == ["ReadWriteOnce"]
 
 
+def test_kafka_excludes_the_observed_snapshot_transfer_stall_node():
+    """Keep new Kafka members off the node with a reproduced snapshot read stall."""
+    kafka = next(
+        document
+        for _, document in _documents()
+        if document["kind"] == "StatefulSet"
+        and document["metadata"]["name"] == "thingsboard-native-kafka"
+    )
+    affinity = kafka["spec"]["template"]["spec"]["affinity"]["nodeAffinity"]
+    terms = affinity["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"]
+    assert terms
+    for term in terms:
+        assert any(
+            expression["key"] == "kubernetes.io/hostname"
+            and expression["operator"] == "NotIn"
+            and "nautilus-it-gpu06.fullerton.edu" in expression["values"]
+            for expression in term["matchExpressions"]
+        )
+
+
 def test_java_services_mount_complete_runtime_logging_config():
     """Mount the shared JVM and logback configuration into every Java service."""
 

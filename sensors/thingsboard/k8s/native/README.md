@@ -102,9 +102,11 @@ This stack check still tests full health.
 
 ## West stateful placement
 
-Kafka and ZooKeeper prefer Nautilus `us-west` compute. Valkey generation 3 requires West
-compute and uses a fresh West block claim. Host separation and required node exclusions remain
-enforced. Placement rules do not create independent regional data copies.
+Kafka and ZooKeeper prefer Nautilus `us-west` compute. Kafka also uses its scoped node
+exclusions from `k8s/config/cluster-node-exclusions.json`. A template change retains `OnDelete`
+and requires a separate guarded replacement of the affected member. Valkey generation 3
+requires West compute and uses a fresh West block claim. Host separation and required node
+exclusions remain enforced. Placement rules do not create independent regional data copies.
 
 For a placement rollout, capture controller UIDs, complete specifications, Pod ownership, and
 bound PVC identities before changes. Reject unexpected identity or specification drift. Record

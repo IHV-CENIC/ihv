@@ -1,5 +1,3 @@
-<!-- working-on: Recover the third ThingsBoard Kafka broker without losing data or disrupting the healthy quorum. -->
-
 # IHV - TODO Tasklist
 
 ## Notes
@@ -12,11 +10,11 @@
 
 ### Priority
 
-- [/] Recover the third ThingsBoard Kafka broker without losing data or disrupting the healthy
-  quorum. Diagnose broker 1's missing metadata fetch. Preserve both healthy brokers, all
-  claims, topic durability, resource limits and probe deadlines. Require three ready brokers,
-  caught-up metadata, and alert clearance. See the
-  [task record](tmp/tasks/sensors/kafka-broker-1-2026-11-03/README.md).
+- [x] Recover the third ThingsBoard Kafka broker without losing data or disrupting the healthy
+      quorum. Verify three Ready brokers, all 568 partitions fully replicated, no offline
+      partition, and no Kafka StatefulSet alert. Apply the approved future-placement guard
+      without replacing any current Pod. Preserve original claims and healthy members. See the
+      [task record](tmp/tasks/sensors/kafka-broker-1-2026-11-03/README.md).
 
 - [ ] Clear the Studio archive delivery backlog and verify delivery by sink. Inspect pending
       and blocked counts before any retry. Preserve receipts, payloads, history and working
@@ -39,9 +37,9 @@
       each disposition and a fresh alert check. See the
       [health report](tmp/ihv-health-evidence/stack-2026-11-03/REPORT.md).
 
-- [ ] Diagnose reproduced local process-execution stalls affecting short shell checks.
-      Capture a bounded stack from an observer-owned slow child. Preserve fixture deadlines,
-      two workers, warning failures and unrelated user processes. See the
+- [ ] Diagnose reproduced local process-execution stalls affecting short shell checks. Capture
+      a bounded stack from an observer-owned slow child. Preserve fixture deadlines, two
+      workers, warning failures and unrelated user processes. See the
       [timing evidence](tmp/tasks/dev/stack-gate-timeouts-2026-11-03/assessment-host-stalls.json).
 
 ### Maintenance

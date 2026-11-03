@@ -142,7 +142,8 @@
     "influx-restore-west": ["bw6600-01.ts.fresnostate.edu"],
     "audit-backup-east": ["nrp-fiona-001.sdmz.amnh.org"],
     "dagster-artifacts-east": ["k8s-chase-ci-07.calit2.optiputer.net"],
-    "s3-cephfs-mirror": ["pas.hart2.net.internet2.edu", "nautilus-ext-gpu01.fullerton.edu"]
+    "s3-cephfs-mirror": ["pas.hart2.net.internet2.edu", "nautilus-ext-gpu01.fullerton.edu"],
+    "thingsboard-kafka": ["nautilus-it-gpu06.fullerton.edu"]
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
@@ -507,7 +508,7 @@
       "review_due": "2026-10-19"
     },
     "nautilus-it-gpu06.fullerton.edu": {
-      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The dagster-dependency probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence. November 3 Kafka snapshot reads stall after the response header on this node. The same IPv4 endpoint and request return the full snapshot to a healthy peer. Keep the Kafka exclusion until its original transfer path is qualified. The platform cause remains unknown.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
@@ -515,7 +516,8 @@
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
         "k8s/monitoring/incidents/2026-10-05-tenant-node-review.json",
-        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
+        "tmp/tasks/sensors/kafka-broker-1-2026-11-03/README.md"
       ],
       "last_reviewed": "2026-10-12",
       "review_due": "2026-10-19"
@@ -973,6 +975,7 @@
     "sensors/influxdb/runtime/influxdb-restore-drill.yaml",
     "storage/k8s/cvat-backend-backup.yaml",
     "storage/k8s/dagster-artifacts-east.yaml",
-    "storage/k8s/cvat-coordinated-backup.yaml"
+    "storage/k8s/cvat-coordinated-backup.yaml",
+    "sensors/thingsboard/k8s/native/02-kafka.yaml"
   ]
 }

@@ -2,6 +2,15 @@
 
 ## 2026-11-03
 
+- Recover Kafka broker 1 on its original claim. Verify three Ready brokers, caught-up metadata,
+  and all 568 partitions across 393 topics with three in-sync replicas. Verify no offline
+  partition or Kafka StatefulSet alert. Apply the approved workload node exclusion under
+  OnDelete without replacing any current Pod. Preserve healthy-member identities, restart
+  counts, claims, resources and probe deadlines. An earlier raw DELETE check caused an
+  unintended broker replacement before approval. Disclose and retain that event separately from
+  the approved placement change. See the
+  [recovery record](tmp/tasks/sensors/kafka-broker-1-2026-11-03/README.md).
+
 - Document LLM client access to the IHV MCP server. Add the SSE endpoint, API-key headers,
   Claude Code configuration, a Python connection check, tool usage, and connection guidance.
   Separate the authenticated check from the local smoke helper, which sends no API key.
