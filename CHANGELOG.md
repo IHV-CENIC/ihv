@@ -2,6 +2,12 @@
 
 ## 2026-11-03
 
+- Qualify the unchanged full local gate after intermittent shell-fixture timeouts. All 6,113
+  main tests and 151 Dagster tests pass, with ten existing main skips. Keep two workers,
+  warning failures and all original deadlines. A separate fresh-process observer reproduces a
+  local execution stall. Its platform cause remains unknown. Retain that follow-up and the
+  [receipts](tmp/tasks/dev/stack-gate-timeouts-2026-11-03/assessment-host-stalls.json).
+
 - Record five stack-health follow-ups in priority order. Start Kafka broker 1 recovery. Keep
   separate acceptance checks for archive delivery, Jupyter restart, node reviews and
   scratch-volume attachment alerts. Preserve data, healthy services and existing limits. See

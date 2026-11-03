@@ -39,6 +39,11 @@
       each disposition and a fresh alert check. See the
       [health report](tmp/ihv-health-evidence/stack-2026-11-03/REPORT.md).
 
+- [ ] Diagnose reproduced local process-execution stalls affecting short shell checks.
+      Capture a bounded stack from an observer-owned slow child. Preserve fixture deadlines,
+      two workers, warning failures and unrelated user processes. See the
+      [timing evidence](tmp/tasks/dev/stack-gate-timeouts-2026-11-03/assessment-host-stalls.json).
+
 ### Maintenance
 
 ## Deferred
