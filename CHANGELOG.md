@@ -2,6 +2,10 @@
 
 ## 2026-11-03
 
+- Document LLM client access to the IHV MCP server. Add the SSE endpoint, API-key headers,
+  Claude Code configuration, a Python connection check, tool usage, and connection guidance.
+  Separate the authenticated check from the local smoke helper, which sends no API key.
+
 - Qualify the unchanged full local gate after intermittent shell-fixture timeouts. All 6,113
   main tests and 151 Dagster tests pass, with ten existing main skips. Keep two workers,
   warning failures and all original deadlines. A separate fresh-process observer reproduces a
