@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-03
+
+- Repair the alert backup image recipe from pipeline 90775. Update the Python pin to 3.14.10
+  and select Expat 2.10 explicitly. The pinned PostGIS base contains Expat 2.8.3, which fails
+  Python's current dependency constraint. Preserve the base digest and other package pins.
+  Native build, publication and registry digest readback pass. The local gate passes 6,112 main
+  cases and all 151 Dagster cases, with ten existing main skips. The unrelated uploader timeout
+  does not recur under its unchanged deadline. Its historical cause remains unknown. See the
+  [repair record](tmp/tasks/dev/pipeline-90775/README.md).
+
 ## 2026-11-02
 
 - Qualify the full repository gate in 6 minutes 57 seconds. The main Python suite passes 6,112
