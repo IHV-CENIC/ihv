@@ -2,6 +2,12 @@
 
 ## 2026-11-04
 
+- Qualify the recovered ATMOS 41 timestamp with the user's accepted estimate policy. Save
+  November 1, 06:33:09 UTC as a labeled estimate of first radio reception, based on eleven
+  neighboring controls. Preserve the unknown exact measurement time, source hashes and original
+  exports. Keep the capture time separate. No canonical import or live change runs. See the
+  [timestamp record](tmp/tasks/sensors/recovered-timestamp-2026-11-04/REPORT.md).
+
 - Scan 703,488 retained gateway archive rows from August 21 through November 4. Verify nine
   distinct CRC-pass/MIC-fail cases across six radios, including five older cases. Resolve one
   control-window edge case with a separate check. Preserve unknown-session and unreadable-row

@@ -20,10 +20,11 @@
       import. See the
       [recovery record](tmp/tasks/sensors/gateway-frame-recovery-2026-11-04/REPORT.md).
 
-- [ ] Qualify the timestamp of the recovered ATMOS 41 observation before canonical import. Use
-      an exact source time or an agreed estimate policy. Keep the verified export and its
-      separate capture-time column. See the
-      [recovered observation](tmp/tasks/sensors/gateway-frame-recovery-2026-11-04/REPORT.md).
+- [x] Qualify the timestamp of the recovered ATMOS 41 observation before canonical import.
+      Accept the user's labeled first-radio-reception estimate of November 1, 06:33:09 UTC.
+      Eleven controls support the estimate. Keep the exact measurement time unknown and the
+      original exports and capture-time column unchanged. Canonical import remains separate.
+      See the [timestamp evidence](tmp/tasks/sensors/recovered-timestamp-2026-11-04/REPORT.md).
 
 - [x] Investigate evidence of pre-archive packet loss beyond signal-strength-related loss.
       Correlate 168,857 gateway receptions and 114,254 application uplinks. Five CRC-valid
