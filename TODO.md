@@ -21,6 +21,11 @@
       sinks. Require independent destination readback and a healthy watchdog heartbeat. See the
       [health report](tmp/ihv-health-evidence/stack-2026-11-03/REPORT.md).
 
+- [x] Qualify the unchanged full repository gate after the waiter and Splat shell timeouts.
+      Both cases pass unchanged. The complete gate passes with the original workers, warning
+      failures and deadlines. Keep the separate host-stall investigation open. See the
+      [diagnostic record](tmp/tasks/dev/host-stall-capture-2026-11-03/README.md).
+
 - [ ] Repair the JupyterHub restart Job's Python import and failure-capture permissions.
       Reproduce both failures before changing the runtime path or scoped Role. Preserve Hub
       availability and its claim. Require local controls and a guarded native verification. See

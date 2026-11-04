@@ -2,6 +2,13 @@
 
 ## 2026-11-03
 
+- Qualify the unchanged local gate after two shell-fixture timeouts. Both cases pass their
+  bounded two-worker rerun with the original deadlines. The full gate passes 6,116 main tests
+  and 151 Dagster tests, with ten existing main skips. Preserve warning failures and all
+  original deadlines. The historical cause remains unknown. Keep the separate slow-child stack
+  investigation open. See the
+  [diagnostic record](tmp/tasks/dev/host-stall-capture-2026-11-03/README.md).
+
 - Document Gemini connector limits and ChatGPT custom MCP setup. Separate the current API-key
   server from the required OAuth setup. Explain where OAuth credentials must come from and
   identify Gemini Enterprise's additional Streamable HTTP requirement.
