@@ -2,6 +2,14 @@
 
 ## 2026-11-04
 
+- Investigate evidence beyond weak-signal packet loss using 168,857 gateway receptions and
+  114,254 application uplinks from October 21 through November 4. Find five CRC-valid
+  known-address frames without application counterparts. Correlate the strong-signal case with
+  a 96-second arrival stall, buffered frames and three downlink timing errors. Preserve the
+  unresolved component and MIC-validation limits. Keep a recurrence follow-up. No radio or
+  service configuration changes. See the
+  [investigation](tmp/tasks/sensors/rf-loss-attribution-2026-11-04/REPORT.md).
+
 - Reconcile all 22 original scratch attachment alert IDs within tenant permissions. Fifteen
   still fire, and seven are absent from current alerts and source metrics. Preserve the Bound
   recovery claim, original UID and volume binding. Record no Pod consumer and healthy metric

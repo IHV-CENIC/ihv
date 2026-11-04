@@ -10,6 +10,19 @@
 
 ### Priority
 
+- [x] Investigate evidence of pre-archive packet loss beyond signal-strength-related loss.
+      Correlate 168,857 gateway receptions and 114,254 application uplinks. Five CRC-valid
+      known-address frames lack application matches. A strong-signal case coincides with a
+      96-second arrival stall and three downlink timing errors. The exact component remains
+      unknown. No radio or service setting changes. See the
+      [investigation](tmp/tasks/sensors/rf-loss-attribution-2026-11-04/REPORT.md).
+
+- [ ] Capture transport and native rejection evidence on a recurrence of the 96-second arrival
+      stall or gateway-received frames missing from application records. Use the five retained
+      frame hashes and timing trace. Localize the forwarder, backhaul, broker, host or
+      processing path before choosing a repair. Preserve radio settings, services and ledgers.
+      See the [follow-up evidence](tmp/tasks/sensors/rf-loss-attribution-2026-11-04/REPORT.md).
+
 - [x] Recover the third ThingsBoard Kafka broker without losing data or disrupting the healthy
       quorum. Verify three Ready brokers, all 568 partitions fully replicated, no offline
       partition, and no Kafka StatefulSet alert. Apply the approved future-placement guard
