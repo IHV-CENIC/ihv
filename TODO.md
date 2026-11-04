@@ -37,6 +37,12 @@
       restart is authorized. See the
       [repair record](tmp/tasks/notebooks/hub-restart-repair-2026-11-03/README.md).
 
+- [x] Repair migrated node-review evidence references without changing policy or review dates.
+      Update 84 reference strings to five retained files. All other registry data and all 48
+      rendered templates remain unchanged. Fourteen tests and both reviews pass. Keep the live
+      ConfigMap unchanged. See the
+      [repair record](tmp/tasks/k8s/node-evidence-paths-2026-11-03/README.md).
+
 - [ ] Review the 52 overdue node exclusions and verify the weekly review schedule. Refresh the
       live registry and qualify each original failure path. Record retain or remove decisions
       before changing dates or exclusions. Preserve historical failures. See the

@@ -2,6 +2,12 @@
 
 ## 2026-11-03
 
+- Repair 84 migrated node-review evidence references across 46 registry records. Point five old
+  paths to the retained local evidence files. Preserve their complete hashes, every other
+  registry field and all 48 rendered target files. All 14 registry tests and both reviews pass.
+  No live ConfigMap, exclusion, profile or review-date change runs. The full node review stays
+  open. See the [repair record](tmp/tasks/k8s/node-evidence-paths-2026-11-03/README.md).
+
 - Repair the live JupyterHub restart import and add only ReplicaSet-list and Pod-log-read
   permissions to its namespace Role. Apply the approved patches with identity and state guards.
   The native control passes import and diagnostic capture checks using the production images
