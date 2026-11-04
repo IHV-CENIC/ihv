@@ -10,6 +10,17 @@
 
 ### Priority
 
+- [x] Recover verified measurements from the five retained gateway frames. Authenticate one
+      ATMOS 41 packet and save 16 weather fields plus battery voltage. Four frames fail MIC
+      checks. Preserve source hashes and the unknown measurement time. No canonical telemetry
+      import. See the
+      [recovery record](tmp/tasks/sensors/gateway-frame-recovery-2026-11-04/REPORT.md).
+
+- [ ] Qualify the timestamp of the recovered ATMOS 41 observation before canonical import. Use
+      an exact source time or an agreed estimate policy. Keep the verified export and its
+      separate capture-time column. See the
+      [recovered observation](tmp/tasks/sensors/gateway-frame-recovery-2026-11-04/REPORT.md).
+
 - [x] Investigate evidence of pre-archive packet loss beyond signal-strength-related loss.
       Correlate 168,857 gateway receptions and 114,254 application uplinks. Five CRC-valid
       known-address frames lack application matches. A strong-signal case coincides with a

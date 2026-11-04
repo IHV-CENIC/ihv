@@ -2,6 +2,13 @@
 
 ## 2026-11-04
 
+- Recover one authenticated ATMOS 41 observation from five retained gateway frames. Save 16
+  weather fields and battery voltage in private JSON and CSV files. All 143 nearby MIC controls
+  and 11 decrypt and decoder controls pass. Four candidates fail MIC checks. InfluxDB and the
+  sensor database contain nearby counters but no recovered counter. Keep the unknown
+  measurement time explicit. No canonical import or live state change. See the
+  [recovery record](tmp/tasks/sensors/gateway-frame-recovery-2026-11-04/REPORT.md).
+
 - Investigate evidence beyond weak-signal packet loss using 168,857 gateway receptions and
   114,254 application uplinks from October 21 through November 4. Find five CRC-valid
   known-address frames without application counterparts. Correlate the strong-signal case with
