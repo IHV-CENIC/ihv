@@ -1,10 +1,8 @@
+<!-- working-on: Diagnose reproduced local process-execution stalls affecting short shell checks. -->
+<!-- working-on: Review the 52 overdue node exclusions and verify the weekly review schedule. -->
+<!-- working-on: Clear the Studio archive delivery backlog and verify delivery by sink. -->
+
 # IHV - TODO Tasklist
-
-## Notes
-
-- shade - quantify sunlight dappling in rgb imagery
-  - look for 'leaf turn' - leaves turn away from sun when soil moisture too low; lighter side
-    of leaf = less green
 
 ## Pending
 
@@ -46,10 +44,13 @@
       without replacing any current Pod. Preserve original claims and healthy members. See the
       [task record](tmp/tasks/sensors/kafka-broker-1-2026-11-03/README.md).
 
-- [ ] Clear the Studio archive delivery backlog and verify delivery by sink. Inspect pending
-      and blocked counts before any retry. Preserve receipts, payloads, history and working
-      sinks. Require independent destination readback and a healthy watchdog heartbeat. See the
-      [health report](tmp/ihv-health-evidence/stack-2026-11-03/REPORT.md).
+- [/] Clear the Studio archive delivery backlog and verify delivery by sink. The approved
+  rule-engine replacement restores delivery. Two failed events now pass independent checks in
+  all three sinks. At 10:54 AM Pacific on November 4, 31,579 ThingsBoard deliveries remain.
+  Observe the existing worker without another restart, manual replay or setting change.
+  Preserve receipts, payloads and history. Require backlog clearance and a healthy watchdog
+  before completion. See the
+  [recovery record](tmp/tasks/sensors/archive-backlog-2026-11-03/README.md).
 
 - [x] Qualify the unchanged full repository gate after the waiter and Splat shell timeouts.
       Both cases pass unchanged. The complete gate passes with the original workers, warning
@@ -73,10 +74,14 @@
       ConfigMap unchanged. See the
       [repair record](tmp/tasks/k8s/node-evidence-paths-2026-11-03/README.md).
 
-- [ ] Review the 52 overdue node exclusions and verify the weekly review schedule. Refresh the
-      live registry and qualify each original failure path. Record retain or remove decisions
-      before changing dates or exclusions. Preserve historical failures. See the
-      [health report](tmp/ihv-health-evidence/stack-2026-11-03/REPORT.md).
+- [/] Review the 52 overdue node exclusions and verify the weekly review schedule. The schedule
+  is active. The approved Kafka control reproduces its five-second body-read timeout. Preserve
+  the failed Job and evidence. Retain all exclusions and dates. Continue controls for the other
+  original workload paths. The approved PostGIS write and reopen controls pass within their
+  original deadlines. Only successful owned control resources are removed after evidence
+  capture. Keep production state, exclusions and dates unchanged. See the
+  [native result](tmp/tasks/k8s/node-review-2026-11-03/resume-01/README.md) and
+  [PostGIS result](tmp/tasks/k8s/node-review-2026-11-03/postgis-control/resume-01/README.md).
 
 - [x] Reconcile the 22 scratch-volume attachment alerts within tenant permissions. Map every
       original ID to current evidence. Fifteen still fire and seven are absent from current
@@ -90,19 +95,20 @@
       consumer or delete CSI objects to silence the warnings. See the
       [retained dispositions](tmp/ihv-health-evidence/scratch-attachments-2026-11-04/per-alert-disposition.json).
 
-- [ ] Diagnose reproduced local process-execution stalls affecting short shell checks. Capture
-      a bounded stack from an observer-owned slow child. Preserve fixture deadlines, two
-      workers, warning failures and unrelated user processes. See the
-      [timing evidence](tmp/tasks/dev/stack-gate-timeouts-2026-11-03/assessment-host-stalls.json).
-
-### Maintenance
-
-## Deferred
-
-- [/] Qualify direct-ODM recovery activation after the historical catalog reconciliation.
+- [/] Diagnose reproduced local process-execution stalls affecting short shell checks. The
+  bounded observer passes 49 unchanged checks. No slow child or stack capture occurs. Capture a
+  bounded stack on a concrete recurrence. Preserve fixture deadlines, two workers, warning
+  failures and unrelated user processes. The historical cause is unknown. See the
+  [latest record](tmp/tasks/dev/process-stall-stack-2026-11-03/README.md).
 
 - [ ] Consolidate ConfigMap name checks during the next semantic-launcher interface change. The
       route and controller each reject missing names. Preserve that failure before any affected
       control write. Keep this local to the launcher. The small duplication does not justify a
       separate shared module or a new interface change now. See the
       [review](tmp/tasks/dev/kubernetes-client-37-2026-10-24/evidence/review.md).
+
+### Maintenance
+
+## Deferred
+
+- [/] Qualify direct-ODM recovery activation after the historical catalog reconciliation.

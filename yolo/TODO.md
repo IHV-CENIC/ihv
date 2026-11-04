@@ -1,5 +1,11 @@
 # YOLO - Tasklist
 
+## Notes
+
+- shade - quantify sunlight dappling in rgb imagery
+  - look for 'leaf turn' - leaves turn away from sun when soil moisture too low; lighter side
+    of leaf = less green
+
 ## Priority Tasks
 
 - [x] Separate active README methods from dated trial records. Document reusable seed-import
