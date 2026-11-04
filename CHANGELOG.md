@@ -2,6 +2,10 @@
 
 ## 2026-11-03
 
+- Document Gemini connector limits and ChatGPT custom MCP setup. Separate the current API-key
+  server from the required OAuth setup. Explain where OAuth credentials must come from and
+  identify Gemini Enterprise's additional Streamable HTTP requirement.
+
 - Recover Kafka broker 1 on its original claim. Verify three Ready brokers, caught-up metadata,
   and all 568 partitions across 393 topics with three in-sync replicas. Verify no offline
   partition or Kafka StatefulSet alert. Apply the approved workload node exclusion under
