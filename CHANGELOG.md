@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-04
+
+- Reconcile all 22 original scratch attachment alert IDs within tenant permissions. Fifteen
+  still fire, and seven are absent from current alerts and source metrics. Preserve the Bound
+  recovery claim, original UID and volume binding. Record no Pod consumer and healthy metric
+  evaluation. Keep the 15 warnings as a separate follow-up. No CSI recovery, detachment,
+  cleanup or alert clearance is claimed. See the
+  [reconciliation](tmp/ihv-health-evidence/scratch-attachments-2026-11-04/REPORT.md).
+
 ## 2026-11-03
 
 - Repair 84 migrated node-review evidence references across 46 registry records. Point five old

@@ -48,11 +48,17 @@
       before changing dates or exclusions. Preserve historical failures. See the
       [health report](tmp/ihv-health-evidence/stack-2026-11-03/REPORT.md).
 
-- [ ] Reconcile the 22 scratch-volume attachment alerts within tenant permissions. Refresh
-      claim, Pod and attachment evidence. Preserve the scratch claim and recovery state. Do not
-      infer storage failure or deletion authority from the alert alone. Require evidence for
-      each disposition and a fresh alert check. See the
-      [health report](tmp/ihv-health-evidence/stack-2026-11-03/REPORT.md).
+- [x] Reconcile the 22 scratch-volume attachment alerts within tenant permissions. Map every
+      original ID to current evidence. Fifteen still fire and seven are absent from current
+      alerts and metrics. The original claim UID and binding remain Bound with no Pod consumer.
+      No CSI recovery or deletion is qualified. See the
+      [reconciliation](tmp/ihv-health-evidence/scratch-attachments-2026-11-04/REPORT.md).
+
+- [ ] Recheck the 15 retained scratch attachment warnings at the next authorized recovery
+      boundary. Require fresh tenant-visible evidence and a healthy alert evaluation before
+      claiming clearance. Preserve the scratch claim and recovery hold. Do not create a
+      consumer or delete CSI objects to silence the warnings. See the
+      [retained dispositions](tmp/ihv-health-evidence/scratch-attachments-2026-11-04/per-alert-disposition.json).
 
 - [ ] Diagnose reproduced local process-execution stalls affecting short shell checks. Capture
       a bounded stack from an observer-owned slow child. Preserve fixture deadlines, two
