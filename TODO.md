@@ -10,6 +10,12 @@
 
 ### Priority
 
+- [x] Scan retained gateway frames for radio-CRC passes with MIC failures. Account for 703,488
+      archive rows from August 21 through November 4. Verify nine distinct cases across six
+      radios, including five older cases. Keep unknown-session records and unreadable rows
+      outside the MIC result. No live changes. See the
+      [scan record](tmp/tasks/sensors/crc-mic-scan-2026-11-04/REPORT.md).
+
 - [x] Recover verified measurements from the five retained gateway frames. Authenticate one
       ATMOS 41 packet and save 16 weather fields plus battery voltage. Four frames fail MIC
       checks. Preserve source hashes and the unknown measurement time. No canonical telemetry

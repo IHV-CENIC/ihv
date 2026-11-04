@@ -2,6 +2,12 @@
 
 ## 2026-11-04
 
+- Scan 703,488 retained gateway archive rows from August 21 through November 4. Verify nine
+  distinct CRC-pass/MIC-fail cases across six radios, including five older cases. Resolve one
+  control-window edge case with a separate check. Preserve unknown-session and unreadable-row
+  exclusions, original frames and cause uncertainty. No live state changes. See the
+  [scan record](tmp/tasks/sensors/crc-mic-scan-2026-11-04/REPORT.md).
+
 - Recover one authenticated ATMOS 41 observation from five retained gateway frames. Save 16
   weather fields and battery voltage in private JSON and CSV files. All 143 nearby MIC controls
   and 11 decrypt and decoder controls pass. Four candidates fail MIC checks. InfluxDB and the
