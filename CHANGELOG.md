@@ -2,6 +2,15 @@
 
 ## 2026-11-03
 
+- Repair the live JupyterHub restart import and add only ReplicaSet-list and Pod-log-read
+  permissions to its namespace Role. Apply the approved patches with identity and state guards.
+  The native control passes import and diagnostic capture checks using the production images
+  and service account. Preserve the original healthy Hub Pod, zero restarts and Bound claim.
+  Remove only the successful control Job after saving evidence. All 29 focused tests, the full
+  local gate and both reviews pass. Keep natural scheduled restart and alert recovery as a
+  separate observation task. See the
+  [repair record](tmp/tasks/notebooks/hub-restart-repair-2026-11-03/README.md).
+
 - Qualify the unchanged local gate after two shell-fixture timeouts. Both cases pass their
   bounded two-worker rerun with the original deadlines. The full gate passes 6,116 main tests
   and 151 Dagster tests, with ten existing main skips. Preserve warning failures and all

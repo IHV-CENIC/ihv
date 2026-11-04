@@ -318,6 +318,10 @@ scales back to 1 and waits for rollout completion. That avoids the cross-node
 `FailedAttachVolume` race that hit the earlier unattended restart while still keeping the Hub
 refreshed on schedule.
 
+The restart runtime imports helpers from the mounted `k8s` package. Its namespace Role allows
+the failure collector to list ReplicaSets and read Pod logs. Keep these read permissions when
+updating the restart manifest so a failed restart can retain its diagnostic bundle.
+
 To configure the shared transition and diagnostic path, create
 `notebooks/k8s/jhub-hub-restart-email.secret.yaml` from
 `notebooks/k8s/jhub-hub-restart-email.secret.yaml.example` and apply it in `ihv-cenic`. When

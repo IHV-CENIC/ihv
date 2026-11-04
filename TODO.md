@@ -26,10 +26,16 @@
       failures and deadlines. Keep the separate host-stall investigation open. See the
       [diagnostic record](tmp/tasks/dev/host-stall-capture-2026-11-03/README.md).
 
-- [ ] Repair the JupyterHub restart Job's Python import and failure-capture permissions.
-      Reproduce both failures before changing the runtime path or scoped Role. Preserve Hub
-      availability and its claim. Require local controls and a guarded native verification. See
-      the [health report](tmp/ihv-health-evidence/stack-2026-11-03/REPORT.md).
+- [x] Repair the JupyterHub restart Job's Python import and failure-capture permissions. Apply
+      the approved guarded import and diagnostic-read patches. Local controls, the full gate
+      and both reviews pass. The native control passes. Preserve the original healthy Hub Pod
+      and Bound claim. Remove only the successful owned control Job. See the
+      [repair record](tmp/tasks/notebooks/hub-restart-repair-2026-11-03/README.md).
+
+- [ ] Observe the next natural JupyterHub restart and alert recovery. Require a successful
+      scheduled Job, a healthy Hub and the preserved claim. Keep failed Job history. No manual
+      restart is authorized. See the
+      [repair record](tmp/tasks/notebooks/hub-restart-repair-2026-11-03/README.md).
 
 - [ ] Review the 52 overdue node exclusions and verify the weekly review schedule. Refresh the
       live registry and qualify each original failure path. Record retain or remove decisions
