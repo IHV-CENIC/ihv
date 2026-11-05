@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.survey_area_sources import qualify_survey_source
+from ingestion.survey_source_qualification import qualify_survey_source
 from test_survey_area_sources import native_source
 
 

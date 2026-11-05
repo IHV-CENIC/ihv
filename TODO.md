@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Separate native survey qualification from resumable source review. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice01/verification.json).
+
 - [x] Reconcile public sensor metadata documentation. Access, API, export and notebook guides
       now explain the optional fields for all inventory devices and measurements. Generated
       notebook instructions match their source. Executable cells stay unchanged. See the

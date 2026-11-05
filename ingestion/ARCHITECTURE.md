@@ -260,3 +260,8 @@ policy. Build contexts package direct dependencies under their canonical import 
 - [Standalone sorter](sorter/README.md)
 - [Map schemas and catalog/application architecture](../map/ARCHITECTURE.md)
 - [Sorting rules](../map/SORTING.md) and [raster quality gates](../map/ODM_QUALITY.md)
+
+Native survey qualification lives in `survey_source_qualification.py`. It binds complete image
+families to headers, MRK positions, clocks and one local capture day. `survey_area_sources.py`
+owns conditional S3 reads, multipart evidence and resumable source checkpoints. Both the
+reviewer and retained-evidence import call the same qualification.

@@ -11,7 +11,8 @@ import subprocess
 
 import pytest
 
-from ingestion.survey_area_sources import qualify_survey_source, advance_survey_source_review
+from ingestion.survey_area_sources import advance_survey_source_review
+from ingestion.survey_source_qualification import qualify_survey_source
 
 
 def native_source() -> tuple[dict, list[dict], bytes]:

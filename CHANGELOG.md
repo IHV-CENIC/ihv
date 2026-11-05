@@ -2,6 +2,9 @@
 
 ## 2026-11-05
 
+- Separate native survey qualification from resumable S3 review. Both review paths use one
+  family, clock and MRK policy. All 60 focused tests pass.
+
 - Reconcile public sensor metadata documentation across access, API, export and notebook
   guides. Explain both metadata flags, device coverage, null values and authenticated raw
   access. Regenerate notebook instructions with unchanged executable cells. Documentation
