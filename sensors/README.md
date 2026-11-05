@@ -65,6 +65,13 @@ updates, and rollback. Use the [LA66 guide](la66/README.md) for adapter-specific
 [sensor tracker](TODO.md#firmware-and-fleet-recovery) retains incomplete fleet and bench
 qualification. Component tests alone do not qualify fleet upgrades.
 
+## Temperature analysis
+
+The [solar-temperature assessment](SOLAR_TEMPERATURE.md) compares EM500-CO2 air readings with
+ATMOS radiation, wind and temperature. It records the measured associations and the field
+reference needed before operational correction. Keep source readings unchanged during that
+qualification.
+
 ## Development and records
 
 Run commands from the repository root. Use the

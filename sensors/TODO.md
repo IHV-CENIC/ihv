@@ -180,8 +180,17 @@ bench checks. Component implementation work stays in the component repository's 
 
 ## Analysis and dashboards
 
-- [ ] Investigate whether ATMOS solar radiation can adjust temperature readings from sensors
-      exposed to direct sunlight during part of the day, mainly the EM500 devices.
+- [x] Investigate whether ATMOS solar radiation can adjust temperature readings from sensors
+      exposed to direct sunlight during part of the day, mainly the EM500 devices. The 14-day
+      comparison finds solar-linked differences across all eight EM500-CO2 units. Preserve
+      source readings. Cross-block agreement does not qualify true-air correction. See the
+      [assessment](SOLAR_TEMPERATURE.md).
+
+- [ ] Qualify EM500-CO2 temperature correction beside a colocated, aspirated air reference.
+      Confirm local exposure, wind and timestamp meaning. Set the acceptance tolerance before
+      fitting. Reserve whole dates and separate sensors for any transfer claim. Keep raw
+      readings and operational calculations unchanged until qualification. See the
+      [qualification plan](SOLAR_TEMPERATURE.md#qualification-before-derived-readings).
 
 - [ ] Consider optional static `device_meta` enrichment for historical Flux queries. The
       completed schema and dashboard review does not require this implementation. Retain the

@@ -2,6 +2,15 @@
 
 ## 2026-11-04
 
+- Investigate solar-linked temperature differences across eight EM500-CO2 sensors using 5,351
+  paired half-hour bins and primary manufacturer sources. Solar fits reduce held-out
+  disagreement with ATMOS by 15.6–50.5% against constant-offset fits. Preserve the distinction
+  between cross-block agreement and actual air-temperature accuracy. Independent pairing,
+  date-split and arithmetic checks pass. Keep field-reference calibration as a separate task.
+  No live data, device, dashboard or replay setting changes. See the
+  [assessment](sensors/SOLAR_TEMPERATURE.md) and
+  [local evidence](tmp/tasks/sensors/solar-temperature-2026-11-04/verification.json).
+
 - Qualify the recovered ATMOS 41 timestamp with the user's accepted estimate policy. Save
   November 1, 06:33:09 UTC as a labeled estimate of first radio reception, based on eleven
   neighboring controls. Preserve the unknown exact measurement time, source hashes and original
