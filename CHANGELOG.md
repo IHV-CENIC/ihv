@@ -2,6 +2,13 @@
 
 ## 2026-11-04
 
+- Close the five-second placeholder-rendering timeout diagnosis as unreproduced. All twelve
+  unchanged cases pass with two workers and their original bounds. Preserve source bytes,
+  assertions, the failed aggregate and its fixture tree. The cause remains unknown. No repair
+  or full-gate pass is claimed. Both sensor notebook modes pass in the failed aggregate. Keep
+  the complete gate required before GDAL completion. See the
+  [diagnosis](tmp/tasks/dev/splat-placeholder-timeout-2026-11-04/README.md).
+
 - Verify the repaired JupyterHub schedule through its next natural restart. The 7 PM Pacific
   Job succeeds at 7:07 PM. The new Hub Pod is Ready with zero restarts and the original Bound
   claim retains its full specification. Fresh monitoring data matches the Job completion time.

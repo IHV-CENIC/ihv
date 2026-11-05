@@ -8,6 +8,12 @@
 
 ### Priority
 
+- [x] Diagnose the five-second placeholder rendering timeout without changing its limits. All
+      twelve unchanged cases pass with two workers and their original five-second bounds. The
+      diagnosis is unreproduced, with no repair claimed. Retain the failed aggregate and
+      fixture tree. Keep the parent full gate required. See the
+      [diagnostic record](tmp/tasks/dev/splat-placeholder-timeout-2026-11-04/README.md).
+
 - [x] Diagnose the MCP multi-chunk publication timing failure without changing its budgets.
       Both unchanged cases pass with two workers and their original deadlines. The bounded
       failure is unreproduced, with no repair claimed. The parent full gate and separate stack
