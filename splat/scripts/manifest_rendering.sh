@@ -12,17 +12,6 @@
 
 _IHV_MANIFEST_RENDERING_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
-# escape_sed_replacement escapes replacement text for sed ``s|||`` expressions.
-# Args:
-#   $1: replacement text
-escape_sed_replacement() {
-	local escaped_value="$1"
-	escaped_value="${escaped_value//\\/\\\\}"
-	escaped_value="${escaped_value//&/\\&}"
-	escaped_value="${escaped_value//|/\\|}"
-	printf '%s' "$escaped_value"
-}
-
 # render_placeholder_template substitutes ``__NAME__`` placeholders in a template file.
 # Args:
 #   $1: template file path
@@ -42,7 +31,13 @@ render_placeholder_template() {
 		key="$1"
 		value="$2"
 		shift 2
-		escaped_value="$(escape_sed_replacement "$value")"
+		# Preserve the trailing-newline trimming of the former command substitution.
+		while [[ "$value" == *$'\n' ]]; do
+			value="${value%$'\n'}"
+		done
+		escaped_value="${value//\\/\\\\}"
+		escaped_value="${escaped_value//&/\\&}"
+		escaped_value="${escaped_value//|/\\|}"
 		sed_args+=(-e "s|__${key}__|${escaped_value}|g")
 	done
 

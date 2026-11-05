@@ -8,6 +8,12 @@
 
 ### Priority
 
+- [x] Remove per-placeholder subshells from manifest rendering. Preserve rendered bytes,
+      escaping, replacement order, trailing-newline behavior and errors. Forty focused tests,
+      both Bash routes, both reviews and the complete local gate pass with original limits. The
+      paired 42-value example is 4.53 times faster. See the
+      [repair record](tmp/tasks/dev/placeholder-subshells-2026-11-04/README.md).
+
 - [x] Diagnose the five-second placeholder rendering timeout without changing its limits. All
       twelve unchanged cases pass with two workers and their original five-second bounds. The
       diagnosis is unreproduced, with no repair claimed. Retain the failed aggregate and

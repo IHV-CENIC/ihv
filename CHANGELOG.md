@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-05
+
+- Remove one subshell per placeholder from shared manifest rendering. Keep escaping,
+  replacement order, trailing-newline trimming and error behavior. Both Bash routes, forty
+  focused checks, both reviews and the complete local gate pass with their original limits. The
+  paired 42-value example is 4.53 times faster. No production state changes. See the
+  [repair record](tmp/tasks/dev/placeholder-subshells-2026-11-04/README.md).
+
 ## 2026-11-04
 
 - Recheck all fifteen retained scratch-attachment warning IDs through tenant-visible evidence.

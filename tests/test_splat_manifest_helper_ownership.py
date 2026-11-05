@@ -17,7 +17,6 @@ def test_manifest_helpers_have_disjoint_rendering_and_cluster_ownership() -> Non
     rendering_source = MANIFEST_RENDERING.read_text(encoding="utf-8")
     kubernetes_source = KUBERNETES_MANIFEST_JOBS.read_text(encoding="utf-8")
     rendering_functions = (
-        "escape_sed_replacement",
         "render_placeholder_template",
         "render_kaniko_job_template",
     )
