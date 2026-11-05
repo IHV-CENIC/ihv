@@ -717,11 +717,11 @@
       [native qualification](../tmp/tasks/map/nadir-delay-controls-2026-10-31/README.md) and
       [dated reference](../tmp/tasks/map/ODM_DELAY_REVIEW.md).
 
-- [ ] Set an explicit GDAL Python exception policy in the native ODM entrypoint. The pinned DSM
-      helper emits a future-warning because neither policy is selected. Preserve current
-      failure behavior, reproduce the warning, and verify the actual native helper after the
-      wrapper change. This requires a reviewed runtime slice. See the
-      [RGB isolation record](../tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md).
+- [x] Set an explicit GDAL Python exception policy in the native ODM entrypoint. The bootstrap,
+      50 focused tests, both reviews and the complete local gate pass. The approved native
+      helper control clears the warning with identical pixels and unchanged missing-input
+      behavior. Successful owned cleanup is verified. Production workloads stay unchanged. See
+      the [qualified result](../tmp/tasks/map/odm-gdal-policy-2026-11-04/README.md).
 
 - [ ] Resolve the July 24 F multispectral quality hold before another full reconstruction.
   - [x] Review native source tracks and overlap at the central 0087–0094 seam, including the

@@ -2,6 +2,13 @@
 
 ## 2026-11-05
 
+- Select GDAL's explicit non-raising policy before native ODM imports. Preserve processing
+  arguments, idempotent startup, missing-input behavior and pixel output. Reject unexpected
+  entrypoint state before processing. Fifty focused tests, both reviews and the complete local
+  gate pass. The approved native helper control removes the policy warning, and guarded cleanup
+  removes only its successful owned resources. No production rollout runs. See the
+  [qualified GDAL record](tmp/tasks/map/odm-gdal-policy-2026-11-04/README.md).
+
 - Qualify the complete original local gate after the bounded execution timeouts. It passes
   6,127 main tests and all 151 isolated Dagster tests, with ten main skips, in 17 minutes and
   36 seconds. Keep all fixture limits, two workers and warning failures. The unchanged launcher
