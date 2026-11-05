@@ -2,6 +2,13 @@
 
 ## 2026-11-04
 
+- Verify the repaired JupyterHub schedule through its next natural restart. The 7 PM Pacific
+  Job succeeds at 7:07 PM. The new Hub Pod is Ready with zero restarts and the original Bound
+  claim retains its full specification. Fresh monitoring data matches the Job completion time.
+  The stale-success alert clears and its rule remains healthy. No manual restart, runtime patch
+  or failed-history deletion runs. See the
+  [natural restart record](tmp/tasks/notebooks/hub-natural-restart-2026-11-04/README.md).
+
 - Close the bounded MCP publication timing diagnosis as unreproduced. Both unchanged budget
   cases pass with two workers and their original deadlines after the aggregate times out in the
   two-chunk case. Preserve source bytes, assertions, failed receipts and fixture artifacts. The

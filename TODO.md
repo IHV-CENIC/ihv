@@ -1,4 +1,3 @@
-<!-- working-on: Observe the next natural JupyterHub restart and alert recovery. -->
 <!-- working-on: Diagnose reproduced local process-execution stalls affecting short shell checks. -->
 <!-- working-on: Review the 52 overdue node exclusions and verify the weekly review schedule. -->
 <!-- working-on: Clear the Studio archive delivery backlog and verify delivery by sink. -->
@@ -24,12 +23,12 @@
   [latest checkpoint](tmp/tasks/sensors/archive-backlog-2026-11-03/resume-07/evidence/summary.json)
   and [recovery record](tmp/tasks/sensors/archive-backlog-2026-11-03/README.md).
 
-- [/] Observe the next natural JupyterHub restart and alert recovery. The Hub is healthy and
-  its original claim is Bound. The next configured run is November 4 at 7 PM Pacific. Require a
-  successful scheduled Job and alert recovery. Keep failed Job history. No manual restart is
-  authorized. See the
-  [checkpoint](tmp/tasks/notebooks/hub-natural-restart-2026-11-04/evidence/checkpoint.json) and
-  [repair record](tmp/tasks/notebooks/hub-restart-repair-2026-11-03/README.md).
+- [x] Observe the next natural JupyterHub restart and alert recovery. The November 4 scheduled
+      Job succeeds at 7:07 PM Pacific. The new Hub Pod is Ready with zero restarts. Its
+      original claim and specification remain Bound and unchanged. Fresh monitoring data
+      confirms alert recovery and healthy rule evaluation. No manual restart or history cleanup
+      runs. See the
+      [verified result](tmp/tasks/notebooks/hub-natural-restart-2026-11-04/resume-01/evidence/final-qualified-result.json).
 
 - [/] Review the 52 overdue node exclusions and verify the weekly review schedule. The schedule
   is active. The approved Kafka control reproduces its five-second body-read timeout. Preserve
