@@ -35,11 +35,11 @@
 
 - [/] Clear the Studio archive delivery backlog and verify delivery by sink. The approved
   rule-engine replacement restores delivery. Two failed events now pass independent checks in
-  all three sinks. At 4:14 PM Pacific on November 4, 27,121 ThingsBoard deliveries remain.
+  all three sinks. At 10:17 PM Pacific on November 4, 22,473 ThingsBoard deliveries remain.
   Observe the existing worker without another restart, manual replay or setting change.
   Preserve receipts, payloads and history. Require backlog clearance and a healthy watchdog
   before completion. See the
-  [latest checkpoint](tmp/tasks/sensors/archive-backlog-2026-11-03/resume-07/evidence/summary.json)
+  [latest checkpoint](tmp/tasks/sensors/archive-backlog-2026-11-03/resume-08/evidence/summary.json)
   and [recovery record](tmp/tasks/sensors/archive-backlog-2026-11-03/README.md).
 
 - [x] Observe the next natural JupyterHub restart and alert recovery. The November 4 scheduled
@@ -74,9 +74,10 @@
       [follow-up record](tmp/ihv-health-evidence/scratch-attachments-2026-11-04/recheck-2218/summary.json).
 
 - [/] Diagnose reproduced local process-execution stalls affecting short shell checks. The
-  bounded observer passes 49 unchanged checks. No slow child or stack capture occurs. Capture a
-  bounded stack on a concrete recurrence. Preserve fixture deadlines, two workers, warning
-  failures and unrelated user processes. The historical cause is unknown. See the
+  latest scene case passes unchanged after its aggregate timeout. The bounded sampler reaches
+  its four-second limit and writes no stack file. Capture a bounded stack on a concrete
+  recurrence. Preserve fixture deadlines, two workers, warning failures and unrelated user
+  processes. The cause remains unknown. See the
   [latest record](tmp/tasks/dev/process-stall-stack-2026-11-03/README.md).
 
 - [ ] Consolidate ConfigMap name checks during the next semantic-launcher interface change. The
