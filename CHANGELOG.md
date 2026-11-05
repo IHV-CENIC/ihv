@@ -2,6 +2,13 @@
 
 ## 2026-11-05
 
+- Publish eleven approved sensor inventory fields through the public Influx API with
+  `include_metadata=true`. Add Python client export support while preserving the default
+  four-field response and stable aliases. Match metadata by DevEUI and preserve ConfigMap mount
+  paths during inventory lookup. Seventy focused tests, both reviews, 6,139 main tests and all
+  151 Dagster tests pass. Two healthy native replicas serve the verified public response. See
+  the [public metadata result](tmp/tasks/sensors/public-device-metadata-2026-11-05/README.md).
+
 - Select GDAL's explicit non-raising policy before native ODM imports. Preserve processing
   arguments, idempotent startup, missing-input behavior and pixel output. Reject unexpected
   entrypoint state before processing. Fifty focused tests, both reviews and the complete local

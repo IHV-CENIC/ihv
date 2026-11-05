@@ -140,8 +140,10 @@ curl --fail 'https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/readi
 ```
 
 Each JSON reading contains a timestamp, a generated sensor alias, a measurement, and a numeric
-value. Device UIDs, names, raw payloads, coordinates, and radio metadata are omitted. The API
-accepts fixed query parameters rather than arbitrary Flux queries.
+value. Add `include_metadata=true` to include approved device names, DevEUIs, block labels,
+descriptions, and surveyed locations from the maintained sensor inventory. Missing metadata is
+`null`. Raw payloads and radio metadata remain excluded. The API accepts fixed query parameters
+rather than arbitrary Flux queries.
 
 ATMOS weather readings use names such as `atmos_air_temperature_c`, `atmos_solar_w_m2`, and
 `atmos_precipitation_mm`. Soil matric readings use `matric_potential_kpa` and

@@ -73,6 +73,14 @@ def test_purpleair_includes_only_the_environmental_contract() -> None:
         result = public_rows(source_csv(), selection, b"x" * 32)
         assert result["readings"][0]["value"] == 12.5
         assert set(result["readings"][0]) == {"time", "sensor", "measurement", "value"}
+        metadata = public_rows(
+            source_csv(),
+            Selection.parse("measurement=" + alias + "&include_metadata=true", NOW),
+            b"x" * 32,
+        )["readings"][0]
+        assert metadata["dev_eui"] is None
+        assert metadata["device_name"] is None
+        assert metadata["latitude"] is None
         assert "private-" not in json.dumps(result)
         assert result["readings"][0]["time"].endswith(".123456789Z")
 

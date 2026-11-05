@@ -144,9 +144,11 @@ The applied policy is
 ## Anonymous sensor API: September 17, 2026
 
 `/anonymous/v1/` on the Influx hostname serves approved numeric measurements from the standby.
-The API constructs fixed Flux queries and returns only timestamps, generated sensor aliases,
-measurement aliases, and numeric values. It does not accept arbitrary query programs. Device
-IDs, names, raw payloads, coordinates, and other source tags are excluded.
+The default response contains timestamps, generated sensor aliases, measurement aliases, and
+numeric values. Since November 5, 2026, `include_metadata=true` also returns eleven approved
+inventory fields, including device names, DevEUIs, and surveyed locations. The API constructs
+fixed Flux queries. Arbitrary query programs, raw payloads, and other source tags remain
+excluded.
 
 A dedicated standby authorization grants only read access to `ihv`. Network egress permits only
 standby queries and DNS. There is no primary fallback. The existing authenticated Influx routes
@@ -157,8 +159,9 @@ the [public API guide](sensors/influxdb/public_api/README.md) for deployment and
 
 The shared raw Influx notebook authorization is now inactive. The old public raw-query route
 returns 403. Public notebooks use only the sanitized anonymous API and export four fields:
-time, stable sensor alias, approved measurement name, and numeric value. Raw and named-device
-notebooks require a personal read token. Existing ingestion and operator tokens remain active.
+time, stable sensor alias, approved measurement name, and numeric value by default. The Python
+client can also export the approved inventory metadata. Raw-query notebooks require a personal
+read token. Existing ingestion and operator tokens remain active.
 
 Project NetworkPolicies restrict private control services to project workloads and exclude Hub
 single-user Pods. Kafka and ZooKeeper accept only their own namespace's traffic. These

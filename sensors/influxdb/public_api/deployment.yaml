@@ -83,6 +83,10 @@ spec:
               mountPath: /app/sensors/influxdb/sensor_notebook_sources.py
               subPath: sensor_notebook_sources.py
               readOnly: true
+            - name: source
+              mountPath: /app/sensors/device_block_map.json
+              subPath: device_block_map.json
+              readOnly: true
       volumes:
         - name: source
           configMap:

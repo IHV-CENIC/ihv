@@ -20,9 +20,31 @@ observations cannot be correlated with other public datasets.
 
 The fixed measurement allowlist covers environmental, soil, UV-A, and PurpleAir readings.
 Values retain the source units. The SenseCAP aliases select the verified temperature, humidity,
-and CO2 measurement slots. ATMOS and matric packets are decoded into the fields below. Device
-EUIs, names, serial numbers, application tags, coordinates, radio metadata, and raw payloads
-are excluded. Upstream errors are replaced with a generic message.
+and CO2 measurement slots. ATMOS and matric packets are decoded into the fields below.
+
+The default response keeps the four existing fields. Add `include_metadata=true` to publish
+these eleven approved inventory fields on each reading:
+
+- `device_name`, `dev_eui`, `block`, `label`, `slope`, and `fix`
+- `description` and `application_name`
+- `latitude`, `longitude`, and `altitude_asl_m`
+
+```bash
+curl --fail 'https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/readings?measurement=co2&include_metadata=true&limit=100'
+```
+
+Metadata comes from `sensors/device_block_map.json`, matched by exact DevEUI. It describes the
+inventory snapshot at API deployment, not the sensor location at the observation time. Missing
+values remain `null`. Unmatched devices and PurpleAir readings return `null` for all eleven
+fields. PurpleAir retains its existing provider-based alias. The existing `sensor` alias stays
+unchanged. Reuse `include_metadata=true` on subsequent pages.
+
+The Python client supports `load_public_readings(..., include_metadata=True)`. It exports the
+eleven metadata columns and uses pages of 10,000 readings. The default client keeps its four
+columns. Existing notebooks can continue using the default response.
+
+Serial numbers, radio metadata, arbitrary source tags, and raw payloads remain excluded.
+Upstream errors are replaced with a generic message.
 
 Clients cannot supply Flux, SQL, bucket names, source tags, or output columns. A read token
 alone cannot hide fields, because an arbitrary query can rename them. The API builds the query
@@ -155,7 +177,7 @@ alert.
 The dedicated Secret contains one standby bucket-read token and one private alias key. The API
 has no operator credential, service-account token, or database write permission. Its
 NetworkPolicy permits only standby port 8086 and DNS egress. The container uses a pinned Python
-image and an immutable source ConfigMap.
+image and an immutable ConfigMap containing the source and inventory snapshot.
 
 Forward the standby Service in a separate terminal:
 
@@ -193,5 +215,6 @@ recovery.
 This API is the only supported anonymous sensor-data interface. Public clients receive no
 Influx bucket-read token. The former shared notebook authorization is inactive and
 `/public/api/v2/query` is blocked. The default Sensor Data notebook uses this API and exports
-only the same four public fields. Named-device and raw exports require a personal token on an
+the same four public fields by default. Approved named-device metadata is available with
+`include_metadata=true`. Raw queries and raw exports require a personal token on an
 authenticated query route. Backend operator and ingestion credentials remain private.

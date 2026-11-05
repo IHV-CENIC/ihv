@@ -15,6 +15,19 @@ import pandas as pd
 
 DEFAULT_URL = "https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1"
 COLUMNS = ("time", "sensor", "measurement", "value")
+METADATA_COLUMNS = (
+    "device_name",
+    "dev_eui",
+    "block",
+    "label",
+    "slope",
+    "fix",
+    "description",
+    "application_name",
+    "latitude",
+    "longitude",
+    "altitude_asl_m",
+)
 _ALIAS = re.compile(r"sensor-[0-9a-f]{24}")
 _RESPONSE_LIMIT = 16 * 1024 * 1024
 
@@ -50,6 +63,7 @@ def load_public_readings(
     stop: str,
     sensors: tuple[str, ...] = (),
     base_url: str = DEFAULT_URL,
+    include_metadata: bool = False,
 ) -> pd.DataFrame:
     """Fetch all pages in one bounded window, retaining only the public response contract.
 
@@ -58,10 +72,11 @@ def load_public_readings(
         start: Inclusive timezone-aware timestamp.
         stop: Exclusive timezone-aware timestamp, at most 31 days after start.
         sensors: Optional public sensor aliases to select after each page is read.
+        include_metadata: Include approved device identity and inventory location fields.
         base_url: Anonymous API root. No private credential is used, even if configured.
 
     Returns:
-        Time-ordered rows with time, sensor alias, measurement alias, and numeric value.
+        Time-ordered readings, with inventory metadata when requested.
 
     Raises:
         ValueError: The selection or returned public contract is invalid.
@@ -77,6 +92,9 @@ def load_public_readings(
     if any(not _ALIAS.fullmatch(alias) for alias in sensors):
         raise ValueError("Select public sensor aliases, not device identifiers.")
     rows = []
+    schemas = [set(COLUMNS)]
+    if include_metadata:
+        schemas.append(set(COLUMNS + METADATA_COLUMNS))
     for measurement in measurements:
         offset = 0
         while True:
@@ -84,15 +102,17 @@ def load_public_readings(
                 "measurement": measurement,
                 "start": left.astimezone(timezone.utc).isoformat(),
                 "stop": right.astimezone(timezone.utc).isoformat(),
-                "limit": 50000,
+                "limit": 10000 if include_metadata else 50000,
                 "offset": offset,
             }
+            if include_metadata:
+                params["include_metadata"] = "true"
             page = _get_json(base_url, "readings", params)
             readings = page.get("readings")
             if not isinstance(readings, list):
                 raise ValueError("Invalid public readings response.")
             for row in readings:
-                if not isinstance(row, dict) or set(row) != set(COLUMNS):
+                if not isinstance(row, dict) or set(row) not in schemas:
                     raise ValueError("Unexpected fields in public readings response.")
                 value = row["value"]
                 if (
@@ -104,6 +124,19 @@ def load_public_readings(
                     or not math.isfinite(value)
                 ):
                     raise ValueError("Invalid public reading values.")
+                for key in METADATA_COLUMNS:
+                    item = row.get(key)
+                    if item is None:
+                        continue
+                    if key in {"latitude", "longitude", "altitude_asl_m"}:
+                        if (
+                            isinstance(item, bool)
+                            or not isinstance(item, (int, float))
+                            or not math.isfinite(item)
+                        ):
+                            raise ValueError("Invalid public metadata values.")
+                    elif not isinstance(item, str):
+                        raise ValueError("Invalid public metadata values.")
                 if not sensors or row["sensor"] in sensors:
                     rows.append(row)
             next_offset = page.get("next_offset")
@@ -116,6 +149,7 @@ def load_public_readings(
             ):
                 raise ValueError("Invalid public pagination offset.")
             offset = next_offset
-    frame = pd.DataFrame.from_records(rows, columns=list(COLUMNS))
+    columns = COLUMNS + METADATA_COLUMNS if include_metadata else COLUMNS
+    frame = pd.DataFrame.from_records(rows, columns=list(columns))
     frame["time"] = pd.to_datetime(frame["time"], utc=True)
     return frame.sort_values(["time", "sensor", "measurement"], ignore_index=True)

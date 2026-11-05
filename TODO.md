@@ -8,6 +8,12 @@
 
 ### Priority
 
+- [x] Publish device metadata through the public Influx sensor API. All eleven requested fields
+      are live with `include_metadata=true`. The public response matches the supplied sensor
+      example. Default responses and aliases stay unchanged. Both reviews and the full gate
+      pass. See the
+      [verified result](tmp/tasks/sensors/public-device-metadata-2026-11-05/README.md).
+
 - [/] Clear the Studio archive delivery backlog and verify delivery by sink. The approved
   rule-engine replacement restores delivery. Two failed events now pass independent checks in
   all three sinks. At 10:17 PM Pacific on November 4, 22,473 ThingsBoard deliveries remain.

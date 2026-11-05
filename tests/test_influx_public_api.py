@@ -12,6 +12,20 @@ import pytest
 from sensors.influxdb.public_api.query import Selection, public_rows
 from sensors.influxdb.public_api.server import PublicAPI, handler_for
 
+METADATA_FIELDS = {
+    "device_name",
+    "dev_eui",
+    "block",
+    "label",
+    "slope",
+    "fix",
+    "description",
+    "application_name",
+    "latitude",
+    "longitude",
+    "altitude_asl_m",
+}
+
 NOW = datetime(2026, 9, 17, tzinfo=timezone.utc)
 CSV = (
     ",result,table,_time,_value,dev_eui,device_name,secret\n"
@@ -24,8 +38,7 @@ def test_public_schema_does_not_copy_upstream_tags() -> None:
     result = public_rows(CSV, Selection.parse("", NOW), b"a" * 32)
     encoded = json.dumps(result)
     assert not any(
-        value in encoded
-        for value in ("private-eui", "private-name", "private-token", "dev_eui", "device_name")
+        value in encoded for value in ("private-eui", "private-name", "private-token")
     )
     row = result["readings"][0]
     assert set(row) == {"time", "sensor", "measurement", "value"}
@@ -171,7 +184,11 @@ def test_upstream_transport_does_not_follow_redirects_or_leak_errors(status: int
             if status == 302:
                 self.send_header("Location", "/leak")
             self.end_headers()
-            self.wfile.write(CSV.encode() if status == 200 else b"private-uid private-token")
+            self.wfile.write(
+                CSV.replace("private-eui", "24e124126f015410").encode()
+                if status == 200
+                else b"private-uid private-token"
+            )
 
         do_GET = do_POST
 
@@ -182,11 +199,70 @@ def test_upstream_transport_does_not_follow_redirects_or_leak_errors(status: int
         api = PublicAPI(
             "test-read-token", b"a" * 32, host=f"http://127.0.0.1:{upstream.server_port}"
         )
-        code, body = api.get("/anonymous/v1/readings")
+        code, body = api.get("/anonymous/v1/readings?include_metadata=true")
         assert code == (200 if status == 200 else 502)
+        if status == 200:
+            assert body["readings"][0]["device_name"] == "EM500-CO2-915M-1"
+            assert body["readings"][0]["altitude_asl_m"] == 40.171
         assert len(calls) == 1
         assert "private-" not in json.dumps(body)
     finally:
         upstream.shutdown()
         upstream.server_close()
         thread.join()
+
+
+def test_reading_publishes_canonical_device_metadata() -> None:
+    """Join the approved inventory by identity instead of trusting upstream tags."""
+    raw = CSV.replace("private-eui", "24e124126f015410")
+    row = public_rows(
+        raw, Selection.parse("measurement=co2&include_metadata=true", NOW), b"a" * 32
+    )["readings"][0]
+    assert {field: row[field] for field in METADATA_FIELDS} == {
+        "device_name": "EM500-CO2-915M-1",
+        "dev_eui": "24e124126f015410",
+        "block": "P",
+        "label": "CO₂ Sensor - P",
+        "slope": "upslope",
+        "fix": "RtkFix",
+        "description": (
+            "Milesight EM500 LoRaWAN CO₂, temperature, and humidity sensor (915 MHz)"
+        ),
+        "application_name": "EM500-CO2-915M",
+        "latitude": 38.461576282,
+        "longitude": -122.898458759,
+        "altitude_asl_m": 40.171,
+    }
+    assert row["value"] == 23.5
+    assert "private-" not in json.dumps(row)
+
+
+def test_registered_device_preserves_missing_inventory_values() -> None:
+    """Do not invent coordinates or a block for a registered but unresolved sensor."""
+    raw = CSV.replace("private-eui", "24e124136f206762")
+    row = public_rows(raw, Selection.parse("include_metadata=true", NOW), b"a" * 32)[
+        "readings"
+    ][0]
+    assert row["device_name"] == "EM300-DI"
+    assert row["dev_eui"] == "24e124136f206762"
+    assert row["block"] is None
+    assert row["latitude"] is None
+    assert row["longitude"] is None
+    assert row["altitude_asl_m"] is None
+
+
+@pytest.mark.parametrize("flag", ["1", "True", "yes", "", "false&include_metadata=true"])
+def test_metadata_flag_requires_one_explicit_boolean(flag: str) -> None:
+    """Reject malformed or repeated metadata flags before querying the standby."""
+    with pytest.raises(ValueError):
+        Selection.parse("include_metadata=" + flag, NOW)
+
+
+def test_unknown_identity_does_not_inherit_upstream_metadata() -> None:
+    """An unmatched source identity gets nulls instead of unverified upstream tags."""
+    row = public_rows(CSV, Selection.parse("include_metadata=true", NOW), b"a" * 32)[
+        "readings"
+    ][0]
+    assert set(row) == {"time", "sensor", "measurement", "value", *METADATA_FIELDS}
+    assert all(row[field] is None for field in METADATA_FIELDS)
+    assert "private-" not in json.dumps(row)

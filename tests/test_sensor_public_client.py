@@ -12,7 +12,7 @@ from sensors.influxdb.public_client import load_public_readings
 
 
 @contextmanager
-def anonymous_api(extra_field=False):
+def anonymous_api(extra_field=False, metadata=False):
     """Serve two pages of fixed public values and retain request headers for assertions."""
     requests = []
 
@@ -27,8 +27,24 @@ def anonymous_api(extra_field=False):
                 "measurement": "temperature",
                 "value": 12.5 + offset,
             }
+            if metadata:
+                row.update(
+                    {
+                        "device_name": "EM500-CO2-915M-1",
+                        "dev_eui": "24e124126f015410",
+                        "block": "P",
+                        "label": "CO₂ Sensor - P",
+                        "slope": "upslope",
+                        "fix": "RtkFix",
+                        "description": "CO₂ sensor",
+                        "application_name": "EM500-CO2-915M",
+                        "latitude": 38.461576282,
+                        "longitude": -122.898458759,
+                        "altitude_asl_m": 40.171,
+                    }
+                )
             if extra_field:
-                row["dev_eui"] = "must-not-leave-api-contract"
+                row["raw_payload"] = "must-not-leave-api-contract"
             payload = {
                 "start": query["start"][0],
                 "stop": query["stop"][0],
@@ -82,7 +98,7 @@ def test_public_reader_has_no_credentials_or_private_fields(monkeypatch):
 
 
 def test_public_reader_rejects_extra_private_metadata():
-    """Fail closed if the backend contract accidentally returns identifier fields."""
+    """Fail closed if the backend contract returns unapproved fields."""
     with (
         anonymous_api(extra_field=True) as (url, _),
         pytest.raises(ValueError, match="public"),
@@ -122,3 +138,27 @@ def test_sanitized_csv_remains_usable_by_offline_analysis(tmp_path):
     assert result["accepted_value"].to_list() == [12.5]
     assert result["device_name"].to_list() == ["sensor-" + "a" * 24]
     assert result["block"].to_list() == [""]
+
+
+@pytest.mark.parametrize("metadata", [True, False])
+def test_public_reader_exports_metadata_when_requested(metadata):
+    """Export approved metadata and retain nullable columns when metadata is absent."""
+    with anonymous_api(metadata=metadata) as (url, requests):
+        frame = load_public_readings(
+            ("temperature",),
+            start="2026-10-30T00:00:00Z",
+            stop="2026-10-31T00:00:00Z",
+            include_metadata=True,
+            base_url=url,
+        )
+    assert len(frame.columns) == 15
+    assert frame["value"].tolist() == [12.5, 13.5]
+    if metadata:
+        assert frame["device_name"].tolist() == ["EM500-CO2-915M-1"] * 2
+        assert frame["dev_eui"].tolist() == ["24e124126f015410"] * 2
+        assert frame["altitude_asl_m"].tolist() == [40.171] * 2
+    else:
+        assert frame["device_name"].isna().all()
+    assert all(
+        parse_qs(urlsplit(path).query)["include_metadata"] == ["true"] for path, _ in requests
+    )

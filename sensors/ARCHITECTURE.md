@@ -151,7 +151,10 @@ commands and exact approval requirements for each repair direction.
 Dashboards and notebooks use their service-specific authenticated read paths. The anonymous API
 reads the `ihv` bucket on the InfluxDB standby, with no primary fallback. It constructs
 responses from approved numeric measurements and source timestamps. It exposes stable
-HMAC-derived aliases instead of device UIDs, coordinates, raw packets, or radio metadata.
+HMAC-derived aliases by default. With `include_metadata=true`, it also exposes eleven approved
+identity, description, and location fields from the deployed sensor inventory. Exact DevEUI
+matches own this projection. Missing matches and values remain null. Raw packets and radio
+metadata remain private.
 
 Public clients cannot supply Flux, SQL, bucket names, source tags, or output columns. A read
 token alone cannot enforce field privacy. The API owns query construction and response

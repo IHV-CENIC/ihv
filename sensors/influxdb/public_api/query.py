@@ -10,8 +10,9 @@ import hmac
 import io
 import json
 import math
+from pathlib import Path
 from urllib.parse import parse_qs
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from sensors.influxdb.public_api.decoded_measurements import (
     DECODED_FIELDS,
@@ -20,8 +21,8 @@ from sensors.influxdb.public_api.decoded_measurements import (
     source_devices,
 )
 
-# Reviewed numeric environmental measurements only. No raw payloads, identifiers,
-# coordinates, radio metadata, firmware, or arbitrary measurement discovery.
+# Reviewed numeric environmental measurements only. Device metadata comes from
+# the maintained inventory, never arbitrary upstream tags or measurement discovery.
 MEASUREMENTS = {
     "co2": "device_frmpayload_data_co2",
     "humidity": "device_frmpayload_data_humidity",
@@ -61,6 +62,12 @@ MEASUREMENTS.update({name: "purpleair" for name in PURPLEAIR_FIELDS})
 
 MEASUREMENTS.update({name: RAW_MEASUREMENT for name in DECODED_FIELDS})
 
+# Deployment binds this inventory and the Python source to one immutable revision.
+# Keep the mount path; resolving ConfigMap symlinks adds a revision directory.
+_DEVICE_METADATA = json.loads(
+    (Path(__file__).absolute().parents[2] / "device_block_map.json").read_text()
+)["by_dev_eui"]
+
 
 def timestamp(value: str) -> datetime:
     """Parse an explicit timezone-aware timestamp without accepting Flux expressions."""
@@ -79,12 +86,20 @@ class Selection:
     stop: str
     limit: int
     offset: int
+    include_metadata: bool = False
 
     @classmethod
     def parse(cls, query: str, now: datetime | None = None) -> Selection:
         """Reject extra fields, duplicate parameters, and excessive query sizes."""
         values = parse_qs(query, keep_blank_values=True, max_num_fields=8)
-        if set(values) - {"measurement", "start", "stop", "limit", "offset"}:
+        if set(values) - {
+            "measurement",
+            "start",
+            "stop",
+            "limit",
+            "offset",
+            "include_metadata",
+        }:
             raise ValueError("Unknown query parameter")
         if any(len(value) != 1 for value in values.values()):
             raise ValueError("Duplicate query parameter")
@@ -103,11 +118,16 @@ class Selection:
         limit, offset = int(params.get("limit", "10000")), int(params.get("offset", "0"))
         if not 1 <= limit <= 50000 or not 0 <= offset <= 1000000:
             raise ValueError("Limit must be 1..50000 and offset must be 0..1000000")
-        return cls(measurement, start.isoformat(), stop.isoformat(), limit, offset)
+        metadata = params.get("include_metadata", "false")
+        if metadata not in {"true", "false"}:
+            raise ValueError("Use true or false for include_metadata")
+        return cls(
+            measurement, start.isoformat(), stop.isoformat(), limit, offset, metadata == "true"
+        )
 
     @property
     def identity_column(self) -> str:
-        """Select the private identity column without exposing it in the response."""
+        """Select the upstream identity used for aliases and inventory lookup."""
         return "sensor_index" if self.measurement in PURPLEAIR_FIELDS else "dev_eui"
 
     def flux(self) -> str:
@@ -128,7 +148,7 @@ class Selection:
             if devices
             else ""
         )
-        # Retain device identity only in the private upstream response for keyed aliases.
+        # Retain identity for keyed aliases and the approved inventory lookup.
         # A single measurement avoids mixed numeric types across measurements.
         return "\n".join(
             [
@@ -148,7 +168,41 @@ class Selection:
         )
 
 
-class PublicReading(TypedDict):
+class PublicDeviceMetadata(TypedDict):
+    """Approved inventory fields, with nulls for missing values or unknown devices."""
+
+    device_name: NotRequired[str | None]
+    dev_eui: NotRequired[str | None]
+    block: NotRequired[str | None]
+    label: NotRequired[str | None]
+    slope: NotRequired[str | None]
+    fix: NotRequired[str | None]
+    description: NotRequired[str | None]
+    application_name: NotRequired[str | None]
+    latitude: NotRequired[float | None]
+    longitude: NotRequired[float | None]
+    altitude_asl_m: NotRequired[float | None]
+
+
+def device_metadata(dev_eui: str | None) -> PublicDeviceMetadata:
+    """Project only approved fields from an exact canonical inventory match."""
+    record = _DEVICE_METADATA.get(dev_eui, {})
+    return {
+        "device_name": record.get("device_name"),
+        "dev_eui": dev_eui if record else None,
+        "block": record.get("block"),
+        "label": record.get("label"),
+        "slope": record.get("slope"),
+        "fix": record.get("fix"),
+        "description": record.get("description"),
+        "application_name": record.get("application_name"),
+        "latitude": record.get("latitude"),
+        "longitude": record.get("longitude"),
+        "altitude_asl_m": record.get("altitude_asl_m"),
+    }
+
+
+class PublicReading(PublicDeviceMetadata):
     """The complete allowlist of externally visible fields for one observation."""
 
     time: str
@@ -201,6 +255,11 @@ def public_rows(raw: str, selection: Selection, alias_key: bytes) -> PublicRespo
             value = float(row["_value"])
         if not math.isfinite(value):
             raise ValueError("Non-finite upstream reading")
+        metadata: PublicDeviceMetadata = (
+            device_metadata(None if selection.measurement in PURPLEAIR_FIELDS else device)
+            if selection.include_metadata
+            else {}
+        )
         if selection.measurement in PURPLEAIR_FIELDS:
             # Separate provider identities from LoRaWAN EUIs while keeping each
             # PurpleAir sensor alias stable across channels and measurements.
@@ -212,6 +271,7 @@ def public_rows(raw: str, selection: Selection, alias_key: bytes) -> PublicRespo
                 "sensor": f"sensor-{alias}",
                 "measurement": selection.measurement,
                 "value": value,
+                **metadata,
             }
         )
     return {

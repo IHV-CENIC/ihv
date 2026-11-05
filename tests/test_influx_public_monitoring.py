@@ -1,8 +1,10 @@
 """Replay sustained throttling alerts using the real Prometheus rule evaluator."""
 
+import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 
 import pytest
 import yaml
@@ -80,3 +82,50 @@ def test_sustained_throttling_and_recovery(tmp_path: Path) -> None:
         [executable, "test", "rules", str(test_path)], capture_output=True, text=True
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_deployment_includes_the_matching_sensor_inventory() -> None:
+    """The runnable source revision must carry its own canonical metadata snapshot."""
+    config, deployment = deployment_objects()[:2]
+    inventory = json.loads(config["data"]["device_block_map.json"])
+    assert inventory == json.loads((ROOT / "sensors/device_block_map.json").read_text())
+    mounts = deployment["spec"]["template"]["spec"]["containers"][0]["volumeMounts"]
+    assert {
+        "name": "source",
+        "mountPath": "/app/sensors/device_block_map.json",
+        "subPath": "device_block_map.json",
+        "readOnly": True,
+    } in mounts
+
+
+def test_inventory_lookup_survives_kubernetes_source_symlinks(tmp_path: Path) -> None:
+    """Import the deployed files through the atomic-writer layout used by ConfigMaps."""
+    config = deployment_objects()[0]
+    package = tmp_path / "sensors/influxdb/public_api"
+    revision = package / "..revision"
+    revision.mkdir(parents=True)
+    for name, content in config["data"].items():
+        (revision / name).write_text(content)
+        (package / name).symlink_to(Path("..revision") / name)
+    (tmp_path / "sensors/device_block_map.json").write_text(
+        config["data"]["device_block_map.json"]
+    )
+    (tmp_path / "sensors/influxdb/sensor_notebook_sources.py").write_text(
+        config["data"]["sensor_notebook_sources.py"]
+    )
+    program = (
+        "import sys,json; sys.path.insert(0,sys.argv[1]); "
+        "from sensors.influxdb.public_api.query import device_metadata; "
+        "print(json.dumps(device_metadata('24e124126f015410')))"
+    )
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", program, str(tmp_path)],
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=True,
+    )
+    metadata = json.loads(result.stdout)
+    assert metadata["device_name"] == "EM500-CO2-915M-1"
+    assert metadata["latitude"] == 38.461576282
+    assert metadata["altitude_asl_m"] == 40.171
