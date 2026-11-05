@@ -13,5 +13,7 @@ sensors/influxdb/sensor_notebook_home.py
 sensors/influxdb/sensor_csv_analysis.py
 sensors/influxdb/sensor_csv_decoding.py
 sensors/influxdb/sensor_csv_analysis_cache.py
+sensors/influxdb/sensor_analysis_cache_files.py
+sensors/influxdb/sensor_analysis_worker.py
 sensors/influxdb/matric_response.py
 notebooks/sensor-notebooks/sensor-data-analysis.ipynb

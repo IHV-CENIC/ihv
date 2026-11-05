@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Separate sensor cache persistence and detached preparation workers. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice02/verification.json).
+
 - [x] Separate native survey qualification from resumable source review. See the
       [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice01/verification.json).
 

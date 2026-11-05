@@ -27,7 +27,9 @@ def test_sensor_image_payload_imports_without_the_checkout(tmp_path):
             "from sensors.influxdb import sensor_csv_decoding; "
             "assert sensor_csv_decoding.decode_observations; "
             "from sensors.influxdb.sensor_csv_analysis_cache import AnalysisCache; "
-            "assert AnalysisCache.prepare",
+            "assert AnalysisCache.prepare; "
+            "from sensors.influxdb.sensor_analysis_worker import prepare_background; "
+            "assert prepare_background",
         ],
         cwd=tmp_path,
         env={**os.environ, "PYTHONPATH": str(tmp_path)},

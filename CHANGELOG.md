@@ -2,6 +2,10 @@
 
 ## 2026-11-05
 
+- Separate sensor cache artifacts and detached-worker control from preparation stages. Preserve
+  source locks, worker receipts and cache formats. Package both new owners. All 41 focused
+  tests pass, including worker survival and isolated payload imports.
+
 - Separate native survey qualification from resumable S3 review. Both review paths use one
   family, clock and MRK policy. All 60 focused tests pass.
 

@@ -16,6 +16,7 @@ from sensors.influxdb import sensor_csv_analysis_notebook as documents
 from sensors.influxdb import sensor_csv_analysis as analysis
 from sensors.influxdb import sensor_csv_decoding as decoding
 from sensors.influxdb import sensor_csv_analysis_cache as cache_module
+from sensors.influxdb import sensor_analysis_worker as worker_module
 from sensors.influxdb.sensor_csv_analysis_cache import AnalysisCache
 from tests.sensor_csv_analysis_test_support import sensor_csv as sensor_csv
 
@@ -195,7 +196,7 @@ def test_preparation_worker_survives_its_notebook_process(sensor_csv, tmp_path):
     script.write_text(
         "from pathlib import Path\n"
         "import sys, time\n"
-        "from sensors.influxdb import sensor_csv_analysis_cache as module\n"
+        "from sensors.influxdb import sensor_analysis_worker as module\n"
         "from sensors.influxdb.sensor_csv_analysis_cache import AnalysisCache\n"
         "from sensors.influxdb.sensor_csv_analysis import CsvSelection\n"
         "real_popen = module.subprocess.Popen\n"
@@ -291,7 +292,7 @@ def test_reconnect_reports_current_failure_instead_of_previous_success(
             raise BlockingIOError("New worker holds the lock but has not published yet")
         state_path.write_text(json.dumps(states[1]))
 
-    monkeypatch.setattr(cache_module.fcntl, "flock", publication_race)
+    monkeypatch.setattr(worker_module.fcntl, "flock", publication_race)
     with pytest.raises(RuntimeError, match="current worker failed"):
         cache.prepare(selection)
     assert attempts == 2

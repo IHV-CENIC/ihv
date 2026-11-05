@@ -191,3 +191,8 @@ deployed package sets. Secrets remain outside source, reports, and public respon
 - [Dashboard and store-repair operations](dashboard/README.md)
 - [InfluxDB runtime and regional recovery](influxdb/runtime/README.md)
 - [Map catalog, ingress, and application architecture](../map/ARCHITECTURE.md)
+
+Sensor analysis preparation uses three owners. `sensor_csv_analysis_cache.py` owns data stages
+and reuse checks. `sensor_analysis_cache_files.py` owns artifact identities and table formats.
+`sensor_analysis_worker.py` owns detached preparation, source locks and worker receipts. The
+notebook image packages all three owners.
