@@ -45,11 +45,20 @@
   [native result](tmp/tasks/k8s/node-review-2026-11-03/resume-01/README.md) and
   [PostGIS result](tmp/tasks/k8s/node-review-2026-11-03/postgis-control/resume-01/README.md).
 
-- [ ] Recheck the 15 retained scratch attachment warnings at the next authorized recovery
+- [x] Recheck the 15 retained scratch attachment warnings at the next authorized recovery
+      boundary. Fourteen still fire. One is absent from both alert samples and source metrics.
+      The claim UID, full specification and Bound state match the November 4 baseline. Source
+      scrape and alert evaluation are healthy. Pod-list reads time out, so direct consumer
+      state and CSI detachment remain unqualified. No clearance or live change is claimed. See
+      the
+      [dated dispositions](tmp/ihv-health-evidence/scratch-attachments-2026-11-04/recheck-2218/REPORT.md).
+
+- [ ] Recheck the 14 retained scratch attachment warnings at the next authorized recovery
       boundary. Require fresh tenant-visible evidence and a healthy alert evaluation before
       claiming clearance. Preserve the scratch claim and recovery hold. Do not create a
-      consumer or delete CSI objects to silence the warnings. See the
-      [retained dispositions](tmp/ihv-health-evidence/scratch-attachments-2026-11-04/per-alert-disposition.json).
+      consumer or delete CSI objects to silence the warnings. Retain the bounded Pod-list
+      access failure until a complete consumer read succeeds. See the
+      [follow-up record](tmp/ihv-health-evidence/scratch-attachments-2026-11-04/recheck-2218/summary.json).
 
 - [/] Diagnose reproduced local process-execution stalls affecting short shell checks. The
   bounded observer passes 49 unchanged checks. No slow child or stack capture occurs. Capture a

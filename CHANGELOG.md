@@ -2,6 +2,14 @@
 
 ## 2026-11-04
 
+- Recheck all fifteen retained scratch-attachment warning IDs through tenant-visible evidence.
+  Fourteen still fire. One is absent from two alert samples and the source metrics. The claim
+  retains its UID, full specification and Bound state. Source scrape and rule evaluation are
+  healthy. Preserve the bounded Pod-list access failures and the recovery hold. No consumer
+  absence, CSI detachment, alert clearance or live change is claimed. Keep the fourteen firing
+  warnings as a follow-up. See the
+  [dated recheck](tmp/ihv-health-evidence/scratch-attachments-2026-11-04/recheck-2218/REPORT.md).
+
 - Close the five-second placeholder-rendering timeout diagnosis as unreproduced. All twelve
   unchanged cases pass with two workers and their original bounds. Preserve source bytes,
   assertions, the failed aggregate and its fixture tree. The cause remains unknown. No repair
