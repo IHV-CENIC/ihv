@@ -9,6 +9,12 @@
 
 ### Priority
 
+- [x] Diagnose the MCP multi-chunk publication timing failure without changing its budgets.
+      Both unchanged cases pass with two workers and their original deadlines. The bounded
+      failure is unreproduced, with no repair claimed. The parent full gate and separate stack
+      capture remain required. See the
+      [diagnostic record](tmp/tasks/dev/mcp-publication-timing-2026-11-04/README.md).
+
 - [/] Clear the Studio archive delivery backlog and verify delivery by sink. The approved
   rule-engine replacement restores delivery. Two failed events now pass independent checks in
   all three sinks. At 4:14 PM Pacific on November 4, 27,121 ThingsBoard deliveries remain.

@@ -2,6 +2,12 @@
 
 ## 2026-11-04
 
+- Close the bounded MCP publication timing diagnosis as unreproduced. Both unchanged budget
+  cases pass with two workers and their original deadlines after the aggregate times out in the
+  two-chunk case. Preserve source bytes, assertions, failed receipts and fixture artifacts. The
+  cause remains unknown. No repair or full-gate pass is claimed. See the
+  [diagnosis](tmp/tasks/dev/mcp-publication-timing-2026-11-04/README.md).
+
 - Investigate solar-linked temperature differences across eight EM500-CO2 sensors using 5,351
   paired half-hour bins and primary manufacturer sources. Solar fits reduce held-out
   disagreement with ATMOS by 15.6–50.5% against constant-offset fits. Preserve the distinction
