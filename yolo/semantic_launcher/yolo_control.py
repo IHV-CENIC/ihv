@@ -8,7 +8,7 @@ from pathlib import Path
 from botocore.exceptions import ClientError
 from kubernetes import client
 
-from yolo.semantic_launcher import controller, jobs
+from yolo.semantic_launcher import jobs, kubernetes_runtime as kube
 from yolo.semantic_launcher.storage import BUCKET, client as s3_client
 
 APPS = client.AppsV1Api()
@@ -88,7 +88,7 @@ def status(role: str) -> dict:
     staged = staged_model(role)
     failure = None
     if desired and ready < desired:
-        pods = controller.CORE.list_namespaced_pod(
+        pods = kube.CORE.list_namespaced_pod(
             jobs.NAMESPACE,
             label_selector=f"app.kubernetes.io/name={profile['deployment']}",
         )

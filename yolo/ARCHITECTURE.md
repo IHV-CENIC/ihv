@@ -111,8 +111,10 @@ their own source/storage/label contracts rather than the dense-video run lifecyc
 
 `semantic_launcher/jobs.py` owns the five stage manifests and runtime input settings. It
 constructs commands, resources, mounts, credentials, and indexed work without client
-operations. `semantic_launcher/controller.py` owns Kubernetes and S3 client operations, stage
-ordering, persisted controls, and terminal attempt state. The launcher routes and YOLO controls
+operations. `semantic_launcher/kubernetes_runtime.py` owns Kubernetes clients, guarded Job
+writes, status reads and required resource metadata. Routes, run reconciliation and YOLO
+controls use that owner directly. `semantic_launcher/controller.py` owns S3 reads, stage
+ordering, persisted controls and terminal attempt state. The launcher routes and YOLO controls
 read runtime settings from the Job owner directly.
 
 `semantic_launcher/candidates.py` owns candidate markers, packed-array reads, dirt derivation,

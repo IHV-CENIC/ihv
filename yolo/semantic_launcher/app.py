@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, Response
 from kubernetes import client
 from pydantic import BaseModel, Field
 
-from yolo.semantic_launcher import controller, jobs, yolo_control
+from yolo.semantic_launcher import controller, jobs, yolo_control, kubernetes_runtime as kube
 from yolo.semantic_launcher.storage import BUCKET, client as s3_client
 from yolo.semantic_launcher.contracts import (
     PROFILE,
@@ -292,10 +292,9 @@ def runs(request: Request):
     )
     result = []
     for item in maps.items:
-        if item.metadata is None or not item.metadata.name:
-            raise ValueError("ConfigMap metadata must contain a name")
-        if item.metadata.name.startswith("semantic-run-"):
-            result.append(controller.status(item.metadata.name.removeprefix("semantic-run-")))
+        name = kube.config_map_name(item)
+        if name.startswith("semantic-run-"):
+            result.append(controller.status(name.removeprefix("semantic-run-")))
     return result
 
 

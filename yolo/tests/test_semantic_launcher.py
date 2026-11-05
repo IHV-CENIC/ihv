@@ -20,7 +20,7 @@ from yolo.semantic_launcher.media import _extract_samples, _probe, _segment_fram
 from yolo.semantic_launcher import postprocess
 
 os.environ.setdefault("SEMANTIC_LAUNCHER_IMAGE", "test-launcher")
-from yolo.semantic_launcher import controller  # noqa: E402
+from yolo.semantic_launcher import controller, kubernetes_runtime as kube  # noqa: E402
 from yolo.semantic_launcher import app as launcher_app  # noqa: E402
 
 
@@ -172,8 +172,8 @@ def test_finished_run_is_not_restarted_after_job_ttl(monkeypatch):
         lambda _identifier: {"status": "ready_for_review", "tasks": [{}, {}]},
     )
     monkeypatch.setattr(
-        controller,
-        "_create_job",
+        kube,
+        "create_job",
         lambda _job: pytest.fail("a finished run must not create another Job"),
     )
     monkeypatch.setattr(
@@ -191,7 +191,7 @@ def test_active_selection_resumes_across_launcher_revisions(monkeypatch):
         data={"spec.json": json.dumps(spec)},
     )
     monkeypatch.setattr(
-        controller,
+        kube,
         "CORE",
         SimpleNamespace(
             list_namespaced_config_map=lambda *_args, **_kwargs: SimpleNamespace(items=[cm])
@@ -216,7 +216,7 @@ def test_completed_latest_selection_reopens_after_launcher_upgrade(monkeypatch):
         for name, stamp in (("old", 1), ("new", 2))
     ]
     monkeypatch.setattr(
-        controller,
+        kube,
         "CORE",
         SimpleNamespace(
             list_namespaced_config_map=lambda *_args, **_kwargs: SimpleNamespace(items=maps)
@@ -246,7 +246,7 @@ def test_older_active_selection_wins_over_newer_completed_revision(monkeypatch):
         for name, stamp in (("old", 1), ("new", 2))
     ]
     monkeypatch.setattr(
-        controller,
+        kube,
         "CORE",
         SimpleNamespace(
             list_namespaced_config_map=lambda *_args, **_kwargs: SimpleNamespace(items=maps)
@@ -284,7 +284,7 @@ def test_simultaneous_launch_uses_matching_config_maps(monkeypatch):
             self.maps[name] = body
             raise controller.ApiException(status=409)
 
-    monkeypatch.setattr(controller, "CORE", RacingCore())
+    monkeypatch.setattr(kube, "CORE", RacingCore())
     spec = {"id": "aaaaaaaaaaaaaaaaaaaa", "inspection_id": "inspection"}
     controls = controller.create_run(spec, {"worker.py": b"pinned"})
     assert controls["attempts"] == {"prepare": 1, "gpu": 1, "dirt": 1, "import": 1}
@@ -302,9 +302,9 @@ def test_simultaneous_job_create_accepts_existing_job(monkeypatch):
         ),
     )
     reads = iter((None, existing))
-    monkeypatch.setattr(controller, "_get_job", lambda _name: next(reads))
+    monkeypatch.setattr(kube, "get_job", lambda _name: next(reads))
     monkeypatch.setattr(
-        controller,
+        kube,
         "BATCH",
         SimpleNamespace(
             create_namespaced_job=lambda *_args: (_ for _ in ()).throw(
@@ -312,7 +312,7 @@ def test_simultaneous_job_create_accepts_existing_job(monkeypatch):
             )
         ),
     )
-    controller._create_job(
+    kube.create_job(
         {
             "metadata": {
                 "name": "same-job",
@@ -334,8 +334,8 @@ def test_simultaneous_job_create_accepts_existing_job(monkeypatch):
 def test_completed_stage_survives_expired_job(monkeypatch):
     controls = {"attempts": {"gpu": 1}, "completed": {"gpu": 1}}
     monkeypatch.setattr(
-        controller,
-        "_job_state",
+        kube,
+        "job_state",
         lambda _name: pytest.fail("a sealed stage must not depend on its expired Job"),
     )
     assert controller._durable_stage_state("finished", "gpu", controls) == {
@@ -349,8 +349,8 @@ def test_failed_stage_stays_failed_after_job_ttl(monkeypatch):
         "failed": {"gpu": {"attempt": 1, "job": {"state": "failed", "error": "OOM"}}},
     }
     monkeypatch.setattr(
-        controller,
-        "_job_state",
+        kube,
+        "job_state",
         lambda _name: pytest.fail("an expired failed Job must not be restarted"),
     )
     assert controller._durable_stage_state("failed", "gpu", controls) == {
@@ -369,10 +369,10 @@ def test_expired_failed_stage_can_be_retried_from_cvat(monkeypatch):
     cm = SimpleNamespace(metadata=SimpleNamespace(name="semantic-run-failed"), data={})
     saved = []
     monkeypatch.setattr(controller, "load_run", lambda _identifier: ({}, controls, cm))
-    monkeypatch.setattr(controller, "_job_state", lambda _name: {"state": "queued"})
-    monkeypatch.setattr(controller, "_get_job", lambda _name: None)
+    monkeypatch.setattr(kube, "job_state", lambda _name: {"state": "queued"})
+    monkeypatch.setattr(kube, "get_job", lambda _name: None)
     monkeypatch.setattr(
-        controller,
+        kube,
         "CORE",
         SimpleNamespace(
             replace_namespaced_config_map=lambda *_args: saved.append(cm.data.copy())
@@ -494,13 +494,13 @@ def test_generated_job_model_preserves_complete_manifest(monkeypatch, stage):
     }
     manifest = manifests[stage]()
     sent = []
-    monkeypatch.setattr(controller, "_get_job", lambda _: None)
+    monkeypatch.setattr(kube, "get_job", lambda _: None)
     monkeypatch.setattr(
-        controller,
+        kube,
         "BATCH",
         SimpleNamespace(create_namespaced_job=lambda namespace, body: sent.append(body)),
     )
-    controller._create_job(manifest)
+    kube.create_job(manifest)
     assert isinstance(sent[0], client.V1Job)
     assert client.ApiClient().sanitize_for_serialization(sent[0]) == manifest
 
@@ -509,8 +509,8 @@ def test_job_without_status_stays_running(monkeypatch):
     from kubernetes import client
 
     job = client.V1Job(spec=client.V1JobSpec(template=client.V1PodTemplateSpec()))
-    monkeypatch.setattr(controller, "_get_job", lambda _: job)
-    assert controller._job_state("new-job") == {
+    monkeypatch.setattr(kube, "get_job", lambda _: job)
+    assert kube.job_state("new-job") == {
         "state": "running",
         "name": "new-job",
         "active": 0,
@@ -537,7 +537,7 @@ def test_invalid_saved_run_blocks_control_write(monkeypatch, missing):
         cm.metadata.name = None
     writes = []
     monkeypatch.setattr(
-        controller,
+        kube,
         "CORE",
         SimpleNamespace(
             read_namespaced_config_map=lambda *_: cm,
@@ -563,7 +563,7 @@ def test_yolo_without_observed_status_stays_starting(monkeypatch):
     )
     monkeypatch.setattr(yolo_control, "staged_model", lambda _: None)
     monkeypatch.setattr(
-        controller,
+        kube,
         "CORE",
         SimpleNamespace(
             list_namespaced_pod=lambda *args, **kwargs: client.V1PodList(
@@ -593,11 +593,11 @@ def test_generated_job_request_reaches_transport_with_auth_and_complete_body(mon
         raise CapturedRequest
 
     monkeypatch.setattr(api.rest_client, "request", request)
-    monkeypatch.setattr(controller, "BATCH", client.BatchV1Api(api))
-    monkeypatch.setattr(controller, "_get_job", lambda _: None)
+    monkeypatch.setattr(kube, "BATCH", client.BatchV1Api(api))
+    monkeypatch.setattr(kube, "get_job", lambda _: None)
     manifest = jobs.inspection_job("inspect", {"key": "clip.mp4"}, "identity")
     with pytest.raises(CapturedRequest):
-        controller._create_job(manifest)
+        kube.create_job(manifest)
     method, url, kwargs = captured[0]
     assert method == "POST"
     assert url == f"https://cluster.invalid/apis/batch/v1/namespaces/{jobs.NAMESPACE}/jobs"

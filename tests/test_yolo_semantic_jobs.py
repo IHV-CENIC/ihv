@@ -59,7 +59,7 @@ def test_reconcile_submits_the_eligible_stage(launcher, run_spec, stage, monkeyp
             "state": "complete" if stages.index(current) < stages.index(stage) else "queued"
         },
     )
-    monkeypatch.setattr(launcher, "_create_job", captured.append)
+    monkeypatch.setattr(launcher.kube, "create_job", captured.append)
     launcher.reconcile(run_spec["id"])
     assert len(captured) == 1
     job = captured[0]
@@ -130,7 +130,7 @@ def test_gpu_hold_does_not_submit_work(launcher, run_spec, monkeypatch, state, p
     )
     monkeypatch.setattr(launcher, "_durable_stage_state", lambda *args: {"state": state})
     monkeypatch.setattr(
-        launcher, "_create_job", lambda _: pytest.fail("held GPU stage submitted")
+        launcher.kube, "create_job", lambda _: pytest.fail("held GPU stage submitted")
     )
     launcher.reconcile(run_spec["id"])
 
@@ -139,8 +139,8 @@ def test_inspection_uses_the_current_image_and_scratch_claim(launcher, monkeypat
     """Submit inspection work while keeping source identity and current image."""
     captured = []
     monkeypatch.setattr(launcher, "inspection_manifest", lambda _: None)
-    monkeypatch.setattr(launcher, "_job_state", lambda _: {"state": "queued"})
-    monkeypatch.setattr(launcher, "_create_job", captured.append)
+    monkeypatch.setattr(launcher.kube, "job_state", lambda _: {"state": "queued"})
+    monkeypatch.setattr(launcher.kube, "create_job", captured.append)
     identity = {"key": "IHV/SORTED/é.mp4", "etag": '"source"', "bytes": 42}
     launcher.create_inspection(identity, "inspection")
     pod = captured[0]["spec"]["template"]["spec"]

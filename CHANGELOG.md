@@ -2,6 +2,10 @@
 
 ## 2026-11-05
 
+- Separate semantic launcher Kubernetes clients, guarded Job writes and status reads from run
+  reconciliation. Routes and controls share the ConfigMap-name guard. All 51 focused tests
+  pass, including request transport and staged build contexts.
+
 - Separate sensor cache artifacts and detached-worker control from preparation stages. Preserve
   source locks, worker receipts and cache formats. Package both new owners. All 41 focused
   tests pass, including worker survival and isolated payload imports.

@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Separate semantic launcher Kubernetes operations from run reconciliation. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice03/verification.json).
+
 - [x] Separate sensor cache persistence and detached preparation workers. See the
       [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice02/verification.json).
 
@@ -57,11 +60,8 @@
   processes. The cause remains unknown. See the
   [latest record](tmp/tasks/dev/process-stall-stack-2026-11-03/README.md).
 
-- [ ] Consolidate ConfigMap name checks during the next semantic-launcher interface change. The
-      route and controller each reject missing names. Preserve that failure before any affected
-      control write. Keep this local to the launcher. The small duplication does not justify a
-      separate shared module or a new interface change now. See the
-      [review](tmp/tasks/dev/kubernetes-client-37-2026-10-24/evidence/review.md).
+- [x] Consolidate semantic-launcher ConfigMap name checks in the Kubernetes runtime. Routes and
+      run controls keep the same failure before an affected control write.
 
 ### Maintenance
 

@@ -124,7 +124,7 @@ def test_yolo_controller_scales_only_the_selected_detector(monkeypatch):
         ),
     )
     monkeypatch.setattr(
-        yolo_control.controller.CORE,
+        yolo_control.kube.CORE,
         "list_namespaced_pod",
         lambda *_args, **_kwargs: SimpleNamespace(items=[]),
     )
