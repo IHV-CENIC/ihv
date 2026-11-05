@@ -29,6 +29,10 @@ these eleven approved inventory fields on each reading:
 - `description` and `application_name`
 - `latitude`, `longitude`, and `altitude_asl_m`
 
+Metadata lookup applies to every matching inventory device across all supported measurements.
+The example below selects CO₂ readings from all devices that report that measurement. Select
+other measurement types from `/anonymous/v1/measurements`.
+
 ```bash
 curl --fail 'https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/readings?measurement=co2&include_metadata=true&limit=100'
 ```

@@ -294,6 +294,9 @@ Public viewing does not grant write access. Use only the credentials and paths a
 Do not share project-issued storage, database, or MCP credentials.
 
 The default Sensor Data export uses only the sanitized anonymous API. It publishes no raw
-Influx read token. Named-device notebooks and raw exports require an operator-approved personal
-read token. The former shared notebook token is inactive and its public raw-query route is
-blocked.
+Influx read token. Approved device names, IDs and locations are available anonymously with
+`include_metadata=true`, across all inventory devices and supported measurement types. The
+Python client uses `include_metadata=True`. Missing inventory values and unmatched devices
+return null metadata. PurpleAir also returns null inventory metadata. The separate
+authenticated exploration notebooks and raw exports require an operator-approved personal read
+token. The former shared notebook token is inactive and its public raw-query route is blocked.

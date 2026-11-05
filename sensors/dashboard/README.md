@@ -1162,10 +1162,16 @@ timestamp-parity, line-rendering, exclusion, and report contracts. The ChirpStac
 only live service discovery, guarded writes, report persistence, and CLI diagnostics.
 
 The default public sensor notebook uses only the sanitized anonymous API. It returns time,
-stable sensor aliases, approved measurement names, and numeric values. The former shared raw
-notebook token is inactive, and `/public/api/v2/query` is blocked. Named-device and raw export
-notebooks require a personal read token. The authenticated `/primary/api/v2/query` route
-queries the primary; ordinary `/api/v2/query` keeps its standby-first behavior. See the
+stable sensor aliases, approved measurement names, and numeric values. Add
+`include_metadata=True` to its `load_public_readings` call to export eleven approved device
+identity, description and location fields. The HTTP API uses `include_metadata=true`. Metadata
+lookup applies across all inventory devices and supported measurements. Missing inventory
+values, unmatched devices and PurpleAir metadata remain null.
+
+The former shared raw notebook token is inactive, and `/public/api/v2/query` is blocked. The
+separate authenticated exploration and raw export notebooks require a personal read token. The
+authenticated `/primary/api/v2/query` route queries the primary. Ordinary `/api/v2/query` keeps
+its standby-first behavior. See the
 [sensor notebook guide](../../notebooks/sensor-notebooks/README.md) for selectors and setup.
 
 The two InfluxDB Pods stay online because the primary continuously accepts sensor writes and

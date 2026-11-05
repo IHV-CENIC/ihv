@@ -114,11 +114,16 @@ September 16 rollout also requested 20 GiB for all three existing JupyterHub hom
 Stopped servers complete filesystem expansion when they next start.
 
 The default export uses the sanitized anonymous API. Each row contains time, a stable sensor
-alias, an approved measurement name, and a numeric value. It excludes device names, locations,
-series tags, and raw packets. Select measurements and a window of at most 31 days. The client
-follows pagination with fixed time boundaries and writes after loading the full selection. Use
-a shorter window for large datasets. CSV exports also work with the offline analysis notebook,
-which preserves aliases without inferring private device names or blocks.
+alias, an approved measurement name, and a numeric value. Add `include_metadata=True` to the
+export cell's `load_public_readings` call for eleven approved device identity, description and
+location fields. This applies across all inventory devices and supported measurements. Missing
+values, unmatched devices and PurpleAir inventory metadata remain null. The HTTP API uses
+`include_metadata=true`. Arbitrary series tags, radio metadata and raw packets remain excluded.
+
+Select measurements and a window of at most 31 days. The client follows pagination with fixed
+time boundaries and writes after loading the full selection. Use a shorter window for large
+datasets. Default four-column CSV exports also work with the offline analysis notebook, which
+preserves aliases without inferring device names or blocks.
 
 Named-device notebooks and the separate private export notebook require a personal read token.
 The old shared raw notebook token is inactive. See the

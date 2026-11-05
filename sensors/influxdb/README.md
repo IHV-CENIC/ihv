@@ -4,8 +4,13 @@
 [Access requirements](../dashboard/README.md#influxdb) ·
 [Anonymous measurements](https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/measurements).
 
-The InfluxDB UI requires a project account. Queries require a scoped read token. The anonymous
-API needs no account or token and exposes only approved sensor fields.
+The InfluxDB UI requires a project account. Raw Flux queries require a scoped read token. The
+anonymous API needs no account or token. Its default response contains time, sensor alias,
+measurement and value. Add `include_metadata=true` to HTTP readings, or `include_metadata=True`
+to the Python client, for eleven approved device identity, description and location fields.
+Metadata lookup applies across all inventory devices and supported measurements. Missing
+inventory values, unmatched devices and PurpleAir metadata remain null. See the API guide for
+the field list and request limits.
 
 - [Anonymous readings API](public_api/README.md)
 - [Runtime images and deployment](runtime/README.md)

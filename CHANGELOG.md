@@ -2,6 +2,12 @@
 
 ## 2026-11-05
 
+- Reconcile public sensor metadata documentation across access, API, export and notebook
+  guides. Explain both metadata flags, device coverage, null values and authenticated raw
+  access. Regenerate notebook instructions with unchanged executable cells. Documentation
+  checks and all 67 focused tests pass. See the
+  [validation record](tmp/tasks/sensors/public-metadata-docs-2026-11-05/scope.json).
+
 - Publish eleven approved sensor inventory fields through the public Influx API with
   `include_metadata=true`. Add Python client export support while preserving the default
   four-field response and stable aliases. Match metadata by DevEUI and preserve ConfigMap mount

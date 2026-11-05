@@ -8,6 +8,11 @@
 
 ### Priority
 
+- [x] Reconcile public sensor metadata documentation. Access, API, export and notebook guides
+      now explain the optional fields for all inventory devices and measurements. Generated
+      notebook instructions match their source. Executable cells stay unchanged. See the
+      [validation record](tmp/tasks/sensors/public-metadata-docs-2026-11-05/scope.json).
+
 - [x] Publish device metadata through the public Influx sensor API. All eleven requested fields
       are live with `include_metadata=true`. The public response matches the supplied sensor
       example. Default responses and aliases stay unchanged. Both reviews and the full gate

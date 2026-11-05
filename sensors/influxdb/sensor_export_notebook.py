@@ -31,9 +31,17 @@ def render_export_notebook() -> dict[str, object]:
 # Export public sensor readings
 
 This notebook uses the sanitized anonymous API. No account, token, or private configuration
-is needed. Each row contains only `time`, `sensor`, `measurement`, and numeric `value`.
-Sensors use stable public aliases. Device names, locations, tags, and raw packets are excluded.
-Personal `INFLUXDB_TOKEN` settings are ignored by this public client.
+is needed. Each row contains `time`, `sensor`, `measurement`, and numeric `value` by default.
+Sensors use stable public aliases. Personal `INFLUXDB_TOKEN` settings are ignored by this
+public client.
+
+For approved device metadata, add `include_metadata=True` to the export cell's
+`load_public_readings` call. This adds `device_name`, `dev_eui`, `block`, `label`, `slope`,
+`fix`, `description`, `application_name`, `latitude`, `longitude`, and `altitude_asl_m`.
+The lookup applies across all inventory devices and supported measurements. Metadata describes
+the inventory snapshot at API deployment. Missing values remain null. Unmatched devices and
+PurpleAir readings return null inventory metadata. Existing sensor aliases stay unchanged.
+The HTTP API uses `include_metadata=true`. Raw packets and radio metadata remain excluded.
 
 Run the setup cell to list approved measurements. Select measurements and an inclusive
 `start` and exclusive `stop`, with timezone-aware timestamps and a window of at most 31 days.
@@ -46,7 +54,7 @@ The default is CSV. Each run uses a new output directory and preserves existing 
 Excel stores timestamps as text to preserve timezone and source precision.
 Dependencies: `pandas` and optional `openpyxl` for Excel.
 
-Named-device and raw exports require a personal token in the separate authenticated notebook.
+Raw queries and raw exports require a personal token in the separate authenticated notebook.
 An API error or rate limit stops this run. Retry later or reduce the selected window.
 """,
             ),

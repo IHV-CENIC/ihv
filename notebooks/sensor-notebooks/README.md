@@ -81,8 +81,28 @@ export notebook still refreshes on every launch.
 Select Sensor Data in JupyterHub, or open `influx-sensor-export.ipynb` in a local kernel. The
 default notebook uses only the sanitized anonymous API. It requires no database token. Each
 observation contains `time`, a stable `sensor` alias, `measurement`, and numeric `value`.
-Device names, location tags, and raw packets are excluded. Personal token environment settings
-are ignored by this public client.
+Personal token environment settings are ignored by this public client. Approved device metadata
+is also available without a token. Add `include_metadata=True` to the export cell's
+`load_public_readings` call:
+
+```python
+frame = load_public_readings(
+    measurements,
+    start=start.isoformat(),
+    stop=stop.isoformat(),
+    sensors=sensor_aliases,
+    include_metadata=True,
+)
+```
+
+This adds `device_name`, `dev_eui`, `block`, `label`, `slope`, `fix`, `description`,
+`application_name`, `latitude`, `longitude`, and `altitude_asl_m` to each row. The same lookup
+applies across all inventory devices and supported measurements. Metadata describes the
+inventory snapshot at API deployment. Missing values remain null. Unmatched devices and
+PurpleAir readings return null inventory metadata. The existing sensor alias stays unchanged.
+The HTTP API uses `include_metadata=true`. See the
+[public API contract](../../sensors/influxdb/public_api/README.md) for details. Raw packets and
+radio metadata remain excluded.
 
 Run the setup cell to list approved measurements. Set `measurements`, optional
 `sensor_aliases`, and inclusive `start` and exclusive `stop` timestamps with UTC offsets. Each
