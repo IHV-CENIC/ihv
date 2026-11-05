@@ -2,6 +2,14 @@
 
 ## 2026-11-05
 
+- Qualify the complete original local gate after the bounded execution timeouts. It passes
+  6,127 main tests and all 151 isolated Dagster tests, with ten main skips, in 17 minutes and
+  36 seconds. Keep all fixture limits, two workers and warning failures. The unchanged launcher
+  naming case passes separately. Its instrumented command takes 1.707 seconds, with fake
+  Kubernetes calls taking 0.089 to 0.148 seconds each. The historical delay remains
+  unreproduced, with no host-stall cause established. See the
+  [qualified gate](tmp/tasks/dev/sensor-notebook-gate-2026-11-04/README.md).
+
 - Remove one subshell per placeholder from shared manifest rendering. Keep escaping,
   replacement order, trailing-newline trimming and error behavior. Both Bash routes, forty
   focused checks, both reviews and the complete local gate pass with their original limits. The

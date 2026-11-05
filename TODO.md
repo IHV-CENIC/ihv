@@ -20,6 +20,13 @@
       fixture tree. Keep the parent full gate required. See the
       [diagnostic record](tmp/tasks/dev/splat-placeholder-timeout-2026-11-04/README.md).
 
+- [x] Qualify the full gate after the sensor notebook timeout without changing its limits. The
+      complete original gate passes 6,127 main tests and all 151 isolated Dagster tests, with
+      ten main skips. All fixture limits, the 30-minute aggregate deadline, two workers and
+      warning failures remain unchanged. Earlier launcher timeouts are unreproduced, with no
+      host-stall cause established. See the
+      [gate record](tmp/tasks/dev/sensor-notebook-gate-2026-11-04/README.md).
+
 - [x] Diagnose the MCP multi-chunk publication timing failure without changing its budgets.
       Both unchanged cases pass with two workers and their original deadlines. The bounded
       failure is unreproduced, with no repair claimed. The parent full gate and separate stack
