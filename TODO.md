@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Diagnose the Splat build fixture timeout without changing its 30-second deadline. See the
+      [diagnostic record](tmp/tasks/dev/splat-build-timeout-2026-11-05/verification.json).
+
 - [x] Route Studio recovery summaries through the existing report writer. See the
       [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice14/verification.json).
 

@@ -2,6 +2,11 @@
 
 ## 2026-11-05
 
+- Close the Splat manifest fixture timeout diagnosis as unreproduced. The unchanged case passes
+  with its original 30-second bound and two test workers. Its historical cause is unknown. Keep
+  the full checkpoint pending. See the
+  [diagnostic record](tmp/tasks/dev/splat-build-timeout-2026-11-05/verification.json).
+
 - Use the existing recovery report writer for Studio content and alternate-copy summaries.
   Preserve JSON bytes, stdout, temporary-file modes and missing-parent failures. All 51 focused
   checks pass. Embedded remote programs and byte-verification helpers stay unchanged.
