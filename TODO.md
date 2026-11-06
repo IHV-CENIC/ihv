@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Retire redundant PDF constructor compatibility retries. Verify supported constructors and
+      preserve malformed-file errors, page recovery and metadata output.
+
 - [x] Bind ingestion CLI parsers and handlers in one command inventory. Preserve help order,
       defaults, direct owners, catalog initialization and live-only loaders.
 
@@ -181,7 +184,7 @@
 
 ### Maintenance
 
-- [ ] Characterize PDF constructor `TypeError` retries before retiring compatibility. Confirm
+- [x] Characterize PDF constructor `TypeError` retries before retiring compatibility. Confirm
       malformed-input error behavior against the declared pypdf floor. Keep the retry until
       evidence supports removal. See the
       [candidate record](tmp/tasks/dev/simplify-2026-11-06/slice05-pdf-docs/verification.json).

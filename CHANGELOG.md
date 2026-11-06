@@ -2,6 +2,11 @@
 
 ## 2026-11-06
 
+- Remove two redundant PDF constructor retries. The declared pypdf 6.16.1 floor and installed
+  7.0.0 both accept `strict=False` and use it as the default. All 48 valid and malformed
+  constructor outcomes match the former retry path, including 14 real floor-version `TypeError`
+  failures. Preserve per-page Poppler recovery and metadata error handling.
+
 - Bind CLI parsers, handlers and catalog requirements in one inventory across seven ingestion
   command owners. Remove parallel parser and phase registries. Preserve all 20 command help
   texts, defaults, choices and startup paths. All 66 focused checks pass. All 42 parser and

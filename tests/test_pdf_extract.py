@@ -3,6 +3,11 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
+
+import pytest
+from pypdf import PdfWriter
+from pypdf.errors import PdfReadError
 import subprocess
 from types import SimpleNamespace
 
@@ -111,3 +116,36 @@ def test_extract_pdf_pages_leaves_image_only_pages_empty(monkeypatch) -> None:
         "",
         "healthy text",
     ]
+
+
+def test_real_pdf_keeps_metadata_and_blank_page(tmp_path: Path) -> None:
+    """Read metadata and page numbering through the supported parser library."""
+
+    path = tmp_path / "reviewed.pdf"
+    writer = PdfWriter()
+    writer.add_blank_page(width=144, height=144)
+    writer.add_metadata(
+        {"/Title": "Reviewed source", "/Author": "A; B", "/CreationDate": "D:2017"}
+    )
+    writer.write(path)
+    metadata = pdf_extract.extract_pdf_metadata(path)
+    assert metadata.title == "Reviewed source"
+    assert metadata.authors == ["A", "B"]
+    assert metadata.year == 2017
+    assert metadata.language is None
+    assert metadata.source_path == path.as_posix()
+    assert pdf_extract.extract_pdf_pages(path) == [
+        pdf_extract.PdfPageText(path.as_posix(), 1, "")
+    ]
+
+
+@pytest.mark.parametrize(
+    "extract", [pdf_extract.extract_pdf_metadata, pdf_extract.extract_pdf_pages]
+)
+def test_rejected_pdf_constructor_errors_propagate(extract, tmp_path: Path) -> None:
+    """Reject an empty source before metadata defaults or per-page recovery."""
+
+    path = tmp_path / "empty.pdf"
+    path.write_bytes(b"")
+    with pytest.raises(PdfReadError, match="Cannot read an empty file"):
+        extract(path)
