@@ -2,6 +2,17 @@
 
 ## 2026-11-06
 
+- Qualify the first five simplify/docs slices with the complete Make gate. All 6,288 main tests
+  and 152 Dagster tests pass, with nine expected skips and no inconclusive results. All 3,349
+  tracked inputs stay unchanged during the successful run. Preserve the existing Makefile
+  assertion after correcting an artifact-directory invocation override. The required formatter
+  also normalizes workspace JSONC with identical setting values.
+
+- Correct PDF extraction and parent-selection contracts across four source modules and the MCP
+  architecture. Document page placeholders, parser limits, source paths, approximate windows
+  and partial JSONL writes. All executable ASTs remain exact. All 29 focused checks pass. Both
+  reviews have no findings. The five-slice full checkpoint remains pending.
+
 - Retire the superseded in-tree Sage forwarder, its build and publication artifacts, and its
   exclusive tests. Remove 585 lines across three runtime modules. Promote the integration guide
   and update maintained links. All 117 focused checks pass after staging the owned deletions

@@ -9,6 +9,15 @@
 
 ### Priority
 
+- [x] Qualify the full checkpoint with unchanged Make command boundaries. Keep existing scope
+      assertions and use environment options for test artifact directories. Rerun the same full
+      gate. See the
+      [failure record](tmp/tasks/dev/simplify-2026-11-06/checkpoint05/verification.json).
+
+- [x] Correct PDF extraction and parent-selection documentation. Preserve executable code,
+      parser bounds and publication order. Run the required five-slice full checkpoint. See the
+      [slice record](tmp/tasks/dev/simplify-2026-11-06/slice05-pdf-docs/verification.json).
+
 - [/] Complete the substantial simplify and docs series. Continue to 25 slices or confirmed
   candidate exhaustion. Preserve behavior and unrelated work. Commit each focused-validated
   slice. Run the full gate after each five slices and at completion. See the
@@ -109,6 +118,11 @@
   [latest record](tmp/tasks/dev/process-stall-stack-2026-11-03/README.md).
 
 ### Maintenance
+
+- [ ] Characterize PDF constructor `TypeError` retries before retiring compatibility. Confirm
+      malformed-input error behavior against the declared pypdf floor. Keep the retry until
+      evidence supports removal. See the
+      [candidate record](tmp/tasks/dev/simplify-2026-11-06/slice05-pdf-docs/verification.json).
 
 ## Deferred
 
