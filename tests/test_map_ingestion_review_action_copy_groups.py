@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ingestion.review_action_copy_requests import _copy_move_groups
+from ingestion.review_action_copy_execution import _copy_move_groups
 
 
 def test_copy_move_groups_preserve_source_order_and_delete_only_complete_selection() -> None:
@@ -17,11 +17,11 @@ def test_copy_move_groups_preserve_source_order_and_delete_only_complete_selecti
 
     groups = _copy_move_groups(selected, all_operations)
 
-    assert [group["source_key"] for group in groups] == ["source-a", "source-b"]
-    assert groups[0]["delete_source"] is False
-    assert groups[1]["delete_source"] is True
-    assert [item[0] for item in groups[0]["items"]] == [0]
-    assert [item[0] for item in groups[1]["items"]] == [1]
+    assert [group.items[0][2]["source_key"] for group in groups] == ["source-a", "source-b"]
+    assert groups[0].delete_source is False
+    assert groups[1].delete_source is True
+    assert [item[0] for item in groups[0].items] == [0]
+    assert [item[0] for item in groups[1].items] == [1]
 
 
 def test_copy_move_groups_allow_same_size_duplicate_destinations() -> None:
@@ -34,7 +34,7 @@ def test_copy_move_groups_allow_same_size_duplicate_destinations() -> None:
 
     groups = _copy_move_groups(all_operations, all_operations)
 
-    grouped_operations = [operation for group in groups for _, _, operation in group["items"]]
+    grouped_operations = [operation for group in groups for _, _, operation in group.items]
     assert all(
         operation.get("allow_existing_destination_size_match") is True
         for operation in grouped_operations
@@ -51,7 +51,7 @@ def test_copy_move_groups_reject_mixed_size_duplicate_destinations() -> None:
 
     groups = _copy_move_groups(all_operations, all_operations)
 
-    grouped_operations = [operation for group in groups for _, _, operation in group["items"]]
+    grouped_operations = [operation for group in groups for _, _, operation in group.items]
     assert all(
         "allow_existing_destination_size_match" not in operation
         for operation in grouped_operations

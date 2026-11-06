@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Give guarded review copy execution typed source groups and one owner. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice04/verification.json).
+
 - [x] Separate semantic launcher Kubernetes operations from run reconciliation. See the
       [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice03/verification.json).
 

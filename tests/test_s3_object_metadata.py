@@ -69,7 +69,7 @@ def test_operational_callers_do_not_restore_local_s3_metadata_helpers() -> None:
         "storage/recovery/restore_s3_recovery_to_local.py",
         "storage/recovery/verify_studio_s3_restoration.py",
         "ingestion/processed_unsorted_sources.py",
-        "ingestion/review_action_copy_requests.py",
+        "ingestion/review_action_copy_execution.py",
         "ingestion/review_action_s3_operations.py",
         "ingestion/review_action_s3_transport.py",
         "ingestion/review_action_s3_destinations.py",

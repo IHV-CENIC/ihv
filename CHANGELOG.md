@@ -2,6 +2,10 @@
 
 ## 2026-11-05
 
+- Give review copy execution typed source groups and one direct owner. Keep approved selection
+  and marker checks with request reporting. Preserve copy verification before conditional
+  source deletion. All 84 focused tests pass, including staged runtime imports.
+
 - Separate semantic launcher Kubernetes clients, guarded Job writes and status reads from run
   reconciliation. Routes and controls share the ConfigMap-name guard. All 51 focused tests
   pass, including request transport and staged build contexts.
