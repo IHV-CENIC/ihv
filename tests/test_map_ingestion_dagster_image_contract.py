@@ -96,7 +96,7 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     expected_copies = (
         "COPY ingestion/ /workspace/ingestion/",
         "COPY map/postgres_json.py /workspace/map/postgres_json.py",
-        "COPY map/s3_client.py /workspace/map/s3_client.py",
+        "COPY storage/s3_client.py /workspace/storage/s3_client.py",
         "COPY mcp/src/ihv/ /workspace/ihv/",
         "COPY storage/__init__.py /workspace/storage/__init__.py",
         "COPY storage/scripts/__init__.py storage/scripts/s3_operation_lock.py "
@@ -146,7 +146,7 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     assert "import common.text_values" in dockerfile
     assert 'cp "${root}/common/environment.py"' in build_script
     assert 'cp "${root}/map/postgres_json.py"' in build_script
-    assert 'cp "${root}/map/s3_client.py"' in build_script
+    assert 'cp "${root}/storage/s3_client.py"' in build_script
     assert 'cp -R "${root}/mcp/src/ihv"' in build_script
 
 

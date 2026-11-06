@@ -23,6 +23,7 @@ from ingestion.capture_date_scope import capture_date_from_prefix, same_date_cap
 from ingestion.report_sets import report_capture_source
 from ingestion.sorted_paths import parse_sorted_set_path
 from ingestion.live_catalog import LiveCatalogStore
+from storage.s3_client import is_missing_object_error
 from ingestion.review_action_s3_transport import review_action_s3_client
 from ingestion.spatial_boundary_labels import block_alias, route_boundary_alias
 from ingestion.spatial_boundary_source import load_spatial_boundary_snapshot
@@ -266,11 +267,7 @@ def _publish_gallery_records(
             try:
                 client.head_object(Bucket=bucket, Key=key)
             except client.exceptions.ClientError as error:
-                if str(error.response["Error"]["Code"]) not in {
-                    "404",
-                    "NoSuchKey",
-                    "NotFound",
-                }:
+                if not is_missing_object_error(error):
                     raise
                 path = root / render(record, boundaries, root)
                 client.put_object(
@@ -312,11 +309,7 @@ def _publish_gallery_records(
                 response = client.get_object(Bucket=bucket, Key=key)
                 existing = json.loads(response["Body"].read())
             except client.exceptions.ClientError as error:
-                if str(error.response["Error"]["Code"]) not in {
-                    "404",
-                    "NoSuchKey",
-                    "NotFound",
-                }:
+                if not is_missing_object_error(error):
                     raise
                 existing = {"sets": []}
             watermarks = dict(existing.get("inventory_watermarks", {}))

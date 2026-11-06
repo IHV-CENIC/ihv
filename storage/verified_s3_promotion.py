@@ -20,6 +20,7 @@ from typing import Any
 
 from botocore.exceptions import ClientError
 
+from storage.s3_client import is_missing_object_error
 from storage.s3_object_metadata import normalize_s3_etag
 from storage.s3_uri import parse_s3_uri
 
@@ -174,11 +175,7 @@ def _head(client: Any, bucket: str, key: str) -> dict[str, Any] | None:
     try:
         return client.head_object(Bucket=bucket, Key=key)
     except ClientError as error:
-        if str(error.response.get("Error", {}).get("Code")) in {
-            "404",
-            "NoSuchKey",
-            "NotFound",
-        }:
+        if is_missing_object_error(error):
             return None
         raise
 

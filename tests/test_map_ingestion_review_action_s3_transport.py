@@ -13,8 +13,8 @@ from ingestion import (
     review_action_s3_operations,
     review_action_s3_transport,
 )
+from storage.s3_client import client_error_code
 from ingestion.review_action_s3_transport import (
-    client_error_code,
     head_source_or_none,
 )
 
@@ -25,9 +25,7 @@ def test_review_action_s3_owners_have_direct_surfaces() -> None:
     assert find_spec("ingestion.review_action_python_s3") is None
     assert set(review_action_s3_config.__all__) == {"review_action_s3_runtime"}
     assert set(review_action_s3_transport.__all__) == {
-        "client_error_code",
         "head_source_or_none",
-        "is_missing_object_error",
         "review_action_s3_client",
     }
     assert set(review_action_s3_operations.__all__) == {

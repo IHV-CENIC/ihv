@@ -177,11 +177,12 @@ else
         chmod 0644 \
             "${tmpdir}/context/sensors/chirpstack/reconciliation/sensor-store-parity.json"
     else
-        mkdir -p "${tmpdir}/context/common" "${tmpdir}/context/k8s" "${tmpdir}/context/ingestion"
+        mkdir -p "${tmpdir}/context/common" "${tmpdir}/context/k8s" "${tmpdir}/context/ingestion" "${tmpdir}/context/storage"
         cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
         cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
         cp "${root}/map/postgres_runtime.py" "${tmpdir}/context/map/postgres_runtime.py"
-        cp "${root}/map/s3_client.py" "${tmpdir}/context/map/s3_client.py"
+        cp "${root}/storage/__init__.py" "${tmpdir}/context/storage/__init__.py"
+        cp "${root}/storage/s3_client.py" "${tmpdir}/context/storage/s3_client.py"
         cp -R "${root}/map/field_capture" "${tmpdir}/context/map/field_capture"
         cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
         cp "${root}/common/environment.py" "${tmpdir}/context/common/environment.py"

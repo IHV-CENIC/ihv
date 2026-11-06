@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Own shared S3 construction and missing-object classification in Storage. Update direct
+      callers and native build inputs. Preserve each caller's credential and timeout policy.
+
 - [x] Consolidate MCP indexing setup and execution through one request. Preserve discovery,
       configuration, checkpoints and per-file error behavior across all four indexers.
 

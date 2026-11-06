@@ -13,14 +13,14 @@ from typing import Mapping, TYPE_CHECKING
 from ingestion.review_action_s3_config import (
     review_action_s3_runtime as _review_action_s3_runtime,
 )
-from map.s3_client import build_s3_client as _build_s3_client
+from storage.s3_client import build_s3_client as _build_s3_client
+from storage.s3_client import is_missing_object_error as _is_missing_object_error
 from storage.s3_object_metadata import normalize_s3_etag
 
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client
 
 _THREAD_LOCAL = threading.local()
-_NOT_FOUND_ERROR_CODES = frozenset({"404", "NoSuchKey", "NotFound"})
 
 
 def review_action_s3_client(endpoint_url: str | None) -> S3Client:
@@ -71,7 +71,7 @@ def head_source_or_none(
     try:
         source_payload = client.head_object(Bucket=bucket, Key=source_key)
     except ClientError as exc:
-        if is_missing_object_error(exc):
+        if _is_missing_object_error(exc):
             return None
         raise RuntimeError(f"source object check failed for {source_key}: {exc}") from exc
     actual_etag = normalize_s3_etag(source_payload.get("ETag"))
@@ -80,22 +80,4 @@ def head_source_or_none(
     return source_payload
 
 
-def is_missing_object_error(exc: Exception) -> bool:
-    """Return whether a botocore client error identifies an absent S3 object."""
-
-    return client_error_code(exc) in _NOT_FOUND_ERROR_CODES
-
-
-def client_error_code(exc: Exception) -> str:
-    """Return the botocore client error code, or an empty string when unavailable."""
-
-    response = getattr(exc, "response", {}) or {}
-    return str((response.get("Error") or {}).get("Code") or "")
-
-
-__all__ = [
-    "client_error_code",
-    "head_source_or_none",
-    "is_missing_object_error",
-    "review_action_s3_client",
-]
+__all__ = ["head_source_or_none", "review_action_s3_client"]

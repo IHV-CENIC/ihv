@@ -15,7 +15,7 @@ from typing import Any
 from botocore.exceptions import BotoCoreError, ClientError
 
 from ingestion.embedded_gps_local import extract_local_embedded_gps_metadata
-from map.s3_client import S3ClientRuntime, build_s3_client
+from storage.s3_client import S3ClientRuntime, build_s3_client
 
 _FOOTER_BYTES = 78
 _MAGIC = b"8db42d694ccc418790edff439fe026bf"

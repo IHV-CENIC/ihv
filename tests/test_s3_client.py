@@ -1,4 +1,4 @@
-"""Regression coverage for shared map boto3 S3 client construction."""
+"""Regression coverage for shared boto3 S3 client construction."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from pathlib import Path
 import boto3
 import pytest
 
-from map import s3_client
-from map.s3_client import S3ClientRuntime, build_s3_client
+from storage import s3_client
+from storage.s3_client import S3ClientRuntime, build_s3_client
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -102,7 +102,12 @@ def test_build_s3_client_rejects_partial_explicit_credentials(
 def test_map_s3_consumers_do_not_rebuild_boto3_clients() -> None:
     """Field Capture and ingestion transports should consume only the shared builder."""
 
-    assert s3_client.__all__ == ["S3ClientRuntime", "build_s3_client"]
+    assert set(s3_client.__all__) == {
+        "S3ClientRuntime",
+        "build_s3_client",
+        "client_error_code",
+        "is_missing_object_error",
+    }
     for relative_path in (
         "map/field_capture/storage.py",
         "ingestion/embedded_gps_cache_s3.py",
@@ -112,3 +117,24 @@ def test_map_s3_consumers_do_not_rebuild_boto3_clients() -> None:
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert "boto3.client(" not in source
         assert "from botocore.config import Config" not in source
+
+
+@pytest.mark.parametrize(
+    "code,missing",
+    [
+        ("404", True),
+        ("NoSuchKey", True),
+        ("NotFound", True),
+        ("NoSuchVersion", False),
+        ("AccessDenied", False),
+        ("", False),
+    ],
+)
+def test_missing_object_classification_preserves_error_policy(code, missing):
+    """Only absent objects permit callers to proceed without existing metadata."""
+    from botocore.exceptions import ClientError
+
+    error = ClientError({"Error": {"Code": code}}, "HeadObject")
+    assert s3_client.is_missing_object_error(error) is missing
+    assert s3_client.client_error_code(error) == code
+    assert s3_client.client_error_code(RuntimeError("unavailable")) == ""

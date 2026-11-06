@@ -279,8 +279,8 @@ playback, and source-boundary workflows.
 `map.postgres_json` is the single psycopg JSON-adapter owner shared directly by Field Capture
 and live-catalog writers.
 
-`map.s3_client` likewise owns typed botocore configuration and boto3 client construction. Field
-Capture retains explicit credential and presigning policy.
+`storage.s3_client` likewise owns typed botocore configuration and boto3 client construction.
+Field Capture retains explicit credential and presigning policy.
 
 `ingestion.sensors` owns the separate ChirpStack HTTP boundary, additive schema, idempotent
 event/uplink writes, and bounded Influx history reconstruction.
@@ -2047,8 +2047,8 @@ The shared embedded-GPS cache owner delegates S3 objects to a direct transport o
 reusable boto3 client, so a set no longer starts an AWS CLI process for every cache GET and
 PUT. The cache owner retains identity, metadata envelopes, local JSON persistence, and local/S3
 dispatch. The transport owner retains URI validation, streaming reads, writes, client settings,
-and S3 error translation. It supplies its cache-specific settings to the same `map.s3_client`
-builder used by Field Capture and review actions.
+and S3 error translation. It supplies its cache-specific settings to the same
+`storage.s3_client` builder used by Field Capture and review actions.
 
 Requests default to 5-second connect and 30-second read timeouts, five adaptive retry attempts,
 and a 16-connection pool. Override those bounds with

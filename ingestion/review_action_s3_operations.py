@@ -16,6 +16,7 @@ from ingestion.review_action_s3_destinations import (
     destination_matches_source,
     existing_destination_copy_state,
 )
+from storage.s3_client import is_missing_object_error
 from storage.s3_copy_receipt import listed_identity
 from storage.s3_object_metadata import normalize_s3_etag
 from storage.s3_uri import parse_s3_uri
@@ -72,7 +73,7 @@ def execute_copy_operation(
     try:
         destination_payload = client.head_object(Bucket=bucket, Key=destination_key)
     except ClientError as exc:
-        if not s3_transport.is_missing_object_error(exc):
+        if not is_missing_object_error(exc):
             raise RuntimeError(
                 f"destination object check failed for {destination_key}: {exc}"
             ) from exc
@@ -226,7 +227,7 @@ def execute_generated_text_object(
     try:
         client.head_object(Bucket=bucket, Key=destination_key)
     except ClientError as exc:
-        if not s3_transport.is_missing_object_error(exc):
+        if not is_missing_object_error(exc):
             raise RuntimeError(
                 f"lineage marker check failed for {destination_key}: {exc}"
             ) from exc
@@ -290,7 +291,7 @@ def execute_rollback_operation(
     try:
         client.head_object(Bucket=bucket, Key=destination_key)
     except ClientError as exc:
-        if s3_transport.is_missing_object_error(exc):
+        if is_missing_object_error(exc):
             raise FileNotFoundError(destination_key) from exc
         raise RuntimeError(
             f"destination object check failed for {destination_key}: {exc}"

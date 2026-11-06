@@ -1,6 +1,6 @@
-"""Build boto3 S3 clients from shared, resolved map runtime settings.
+"""Build boto3 S3 clients from shared, resolved runtime settings.
 
-Field Capture and map-ingestion owners retain their environment and credential policy. This
+Field Capture and ingestion owners retain their environment and credential policy. This
 module owns the common botocore configuration and boto3 construction boundary so those
 runtimes do not rebuild transport mechanics independently.
 """
@@ -93,4 +93,34 @@ def build_s3_client(runtime: S3ClientRuntime) -> S3Client:
     return boto3.client("s3", **client_values)
 
 
-__all__ = ["S3ClientRuntime", "build_s3_client"]
+def is_missing_object_error(exc: Exception) -> bool:
+    """Return whether a client error reports an absent object, excluding missing versions.
+
+    Args:
+        exc: Exception with an optional botocore response mapping.
+
+    Returns:
+        True for 404, NoSuchKey and NotFound error codes.
+    """
+    return client_error_code(exc) in {"404", "NoSuchKey", "NotFound"}
+
+
+def client_error_code(exc: Exception) -> str:
+    """Read the botocore error code, or return empty text when no code is present.
+
+    Args:
+        exc: Exception with an optional botocore response mapping.
+
+    Returns:
+        String form of the response error code, or an empty string.
+    """
+    response = getattr(exc, "response", {}) or {}
+    return str((response.get("Error") or {}).get("Code") or "")
+
+
+__all__ = [
+    "S3ClientRuntime",
+    "build_s3_client",
+    "client_error_code",
+    "is_missing_object_error",
+]

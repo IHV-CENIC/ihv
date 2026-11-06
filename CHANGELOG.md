@@ -2,6 +2,11 @@
 
 ## 2026-11-06
 
+- Give shared boto3 construction and missing-object classification to Storage. Remove Map
+  transport coupling across ingestion and Field Capture. Update native image contexts and
+  direct callers. Preserve credentials, retries, timeouts and missing-version rejection. All
+  198 focused checks pass.
+
 - Consolidate discovery, configuration and execution across all four MCP indexers. Remove the
   duplicate runtime request and entrypoint helper module. Preserve incremental saves, extension
   policy, per-file failures and PDF parent writes. All 57 focused checks pass.

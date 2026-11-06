@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 
-from map.s3_client import S3ClientRuntime as _S3ClientRuntime
+from storage.s3_client import S3ClientRuntime as _S3ClientRuntime
 from common.environment import positive_int_env as _positive_int_env
 
 

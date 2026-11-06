@@ -19,7 +19,7 @@ from dagster._core.run_coordinator.queued_run_coordinator import (  # type: igno
 )
 
 from ingestion.review_action_s3_config import review_action_s3_runtime
-from map.s3_client import build_s3_client
+from storage.s3_client import build_s3_client
 from storage.scripts.s3_operation_lock import (
     OperationLockSettings,
     enqueue_operation_lock,

@@ -16,7 +16,7 @@ from map.field_capture.persistence import FieldCaptureNotFoundError
 from map.field_capture.settings import FieldCaptureSettings
 from map.field_capture.storage import S3Presigner
 from map.field_capture.worker import MediaWorker, MediaWorkerSettings
-from map.s3_client import S3ClientRuntime
+from storage.s3_client import S3ClientRuntime
 
 
 def test_s3_presigner_builds_shared_client_from_service_settings(monkeypatch) -> None:
