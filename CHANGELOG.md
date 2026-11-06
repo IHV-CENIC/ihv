@@ -2,6 +2,11 @@
 
 ## 2026-11-06
 
+- Bind upload-baseline carry inputs in one request and separate read-only receipt planning from
+  remote verification, audit backups and insert-only database transactions. Update the
+  reconciliation caller and installed nightly package. All 53 focused checks pass, including
+  local-change rollback, concurrent identity failure and isolated installed imports.
+
 - Separate capture-map drawing from gallery figure composition and file output. Preserve track
   separation, boundary labels, GPS gaps, file paths and figure cleanup. All nine focused checks
   pass. All 20 PNG byte comparisons match the baseline.

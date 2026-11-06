@@ -23,6 +23,7 @@ from common.time_helpers import utc_now_compact, utc_now_iso
 from . import preupload_reconcile_unsorted_execution as _unsorted_execution
 from . import preupload_reconcile_unsorted_report as _unsorted_report
 from .upload_baseline_carry import carry_baselines
+from .upload_baseline_plan import BaselineCarryRequest
 from .preupload_reconcile_reports import fetch_report
 from .preupload_reconcile_local import MoveResult
 from .preupload_reconcile_rclone import rclone_s3_uri
@@ -226,16 +227,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     if copy_report is not None:
         _log_stage("baseline-carry", "started")
         baseline_carry = carry_baselines(
-            copy_report,
-            local_root=local_root,
-            sorted_root=sorted_root.parent,
-            baseline_dir=Path.home() / "Library/Application Support/IHV/upload-baselines",
-            endpoint=os.environ.get("S3_ENDPOINT_URL"),
-            bucket=args.s3_bucket,
-            upload_prefix=args.s3_prefix,
-            sorted_prefix=os.environ.get("SORTED_S3_PREFIX", "IHV/SORTED"),
-            audit_dir=report_dir / "baseline-carry",
-            dry_run=args.dry_run,
+            BaselineCarryRequest(
+                report=copy_report,
+                local_root=local_root,
+                sorted_root=sorted_root.parent,
+                baseline_dir=Path.home() / "Library/Application Support/IHV/upload-baselines",
+                endpoint=os.environ.get("S3_ENDPOINT_URL"),
+                bucket=args.s3_bucket,
+                upload_prefix=args.s3_prefix,
+                sorted_prefix=os.environ.get("SORTED_S3_PREFIX", "IHV/SORTED"),
+                audit_dir=report_dir / "baseline-carry",
+                dry_run=args.dry_run,
+            )
         )
         _log_stage("baseline-carry", "completed")
 

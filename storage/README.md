@@ -366,10 +366,12 @@ storage during the same pass. It removes byte-identical duplicates only after it
 with that canonical destination. A timestamped quarantine sibling holds only unsafe report rows
 or differing destination conflicts.
 
-After local moves, `upload_baseline_carry.py` carries existing legacy approvals from unsorted
-paths to their verified copy destinations. New sorting receipts retain source and destination
-size, ETag, and server time. The source identity must match its approved baseline. The current
-destination identity must match its receipt, and the local size and time must remain unchanged.
+After local moves, `upload_baseline_plan.py` binds the request and validates saved receipts and
+local snapshots. `upload_baseline_carry.py` verifies fresh remote identities and carries
+existing legacy approvals from unsorted paths to their verified copy destinations. New sorting
+receipts retain source and destination size, ETag, and server time. The source identity must
+match its approved baseline. The current destination identity must match its receipt, and the
+local size and time must remain unchanged.
 
 The carry step rejects unsafe paths and conflicting target rows. Each target database gets a
 SQLite backup and an insert-only transaction. Each attempt retains its plan, backups, and

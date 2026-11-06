@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Separate receipt planning from verified upload-baseline application. Bind the request
+      once and preserve receipt checks, remote reads, backups and insert-only transactions.
+
 - [x] Separate geographic capture plotting from gallery output lifecycle. Preserve PNG bytes,
       GPS evidence, paths, labels and figure cleanup. Run the full fifteen-slice checkpoint.
 
