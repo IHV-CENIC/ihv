@@ -36,6 +36,10 @@ explicit selection fails the tests. Without an override, unavailable PostgreSQL 
 a skip. On this Mac, `/opt/homebrew/opt/postgresql@18/bin` is selected automatically. The
 fixture starts temporary databases on private Unix sockets with no TCP listener.
 
+Local ODM tests follow Job/resource, processor-evidence, upload and retry owners. Their fresh
+approved RGB entry shares the existing Job test-support module with the separate multispectral
+entry. Real subprocess and rclone checks retain their original limits and failure assertions.
+
 Every test function here carries a docstring that states the contract it protects, so a failure
 names the rule that broke instead of leaving the reader to read its assertions. Keep that when
 we add a test.

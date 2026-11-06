@@ -2,6 +2,9 @@
 
 ## 2026-11-06
 
+- Align local ODM tests with job, process, upload and retry owners. Preserve all 29 test bodies
+  and shared source fixtures; all 81 focused cases pass.
+
 - Bind publication retry and registration states directly to their existing owners. Remove two
   private forwarding handlers and retain all five supported states, protocols and policies. All
   50 focused checks and the full checkpoint pass: 6,243 main tests, 10 named skips and 151

@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Align local ODM tests with job, process, upload and retry owners. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice21/verification.json).
+
 - [x] Bind publication state handlers directly to their existing owners. See the
       [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice20/verification.json).
 
@@ -99,7 +102,7 @@
       existing runs and missing labels unchanged. See the
       [source-contract evidence](tmp/tasks/sensors/forecast-257-2026-11-05/REPORT.md).
 
-- [/] Continue the simplification series from slice 21. Keep the slice evidence current. Full
+- [/] Continue the simplification series from slice 22. Keep the slice evidence current. Full
   checkpoints after slices 5, 10, 15 and 20 pass. Keep one commit and focused checks per slice.
   Run the next full checkpoint after slice 25 or goal completion. See the
   [series evidence](tmp/tasks/dev/simplify-25-2026-11-05/evidence/candidates.json).
