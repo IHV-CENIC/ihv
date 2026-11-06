@@ -275,3 +275,9 @@ FIELD_CAPTURE_COMPONENT=sensor BUILD_CONTEXT_OUTPUT=/tmp/sensor-context.tgz \
 The Dagster, MCP, frontend, and CVAT builders accept the same variable. Each exports its actual
 build inputs and refuses to overwrite an existing archive. Production publication continues to
 use the cluster build path.
+
+Set `BUILD_CONTEXT_INPUT` to a readable, nonempty prepared archive to use those exact bytes for
+a native build. The caller owns that archive and must keep it unchanged until the build command
+returns. Builders leave it in place. `BUILD_CONTEXT_INPUT` and `BUILD_CONTEXT_OUTPUT` are
+mutually exclusive. Review publication uses this input mode after context export and hash
+calculation.

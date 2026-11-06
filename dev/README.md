@@ -104,6 +104,12 @@ I360, Splat, other notebook profiles, and the CVAT semantic frontend remain outs
 catalog. Those builds need external archives, source preparation, or separate context
 contracts.
 
+Preparation exports one archive and binds it to the image and input hash. Publication passes
+that archive through `BUILD_CONTEXT_INPUT`; native builders upload it without staging the
+sources again. The caller keeps the archive unchanged until publication returns. Builders
+remove their own scratch directories and leave the supplied archive in place. A direct operator
+build still prepares its context when `BUILD_CONTEXT_INPUT` is absent.
+
 Tags use `inputs-<sha256>`. The hash includes context paths, bytes, modes, links, builder
 recipes, native Job templates, runtime image defaults, and supported builder overrides. Archive
 timestamps and entry order do not affect it. An existing authenticated manifest skips the

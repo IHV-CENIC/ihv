@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Set BUILD_CONTEXT_INPUT to use a prepared archive. Keep it unchanged until this command
+# returns. The caller owns the archive. Do not also set BUILD_CONTEXT_OUTPUT.
+
 # Build, push, and resolve the immutable MapLibre frontend image inside Kubernetes.
 #
 # The build context contains only the checked-in frontend sources, dependency lockfile, and
@@ -82,22 +85,28 @@ s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${IMAGE_NAME}-${TAG}.tgz"
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "${tmpdir}"' EXIT
 
-# Keep the uploaded context small and deterministic. The local build output and node_modules
-# are deliberately excluded: the Dockerfile installs from the checked-in lockfile and rebuilds.
-tar \
-	--exclude='map/frontend/.DS_Store' \
-	--exclude='map/frontend/dist' \
-	--exclude='map/frontend/node_modules' \
-	-czf "${tmpdir}/map-frontend-context.tgz" \
-	-C "${root}" \
-	map/frontend map/k8s/Dockerfile.frontend ingestion/boundary_aliases.json
+if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
+    k8s_image_require_build_context_input
+    archive_path="${BUILD_CONTEXT_INPUT}"
+else
+    archive_path="${tmpdir}/map-frontend-context.tgz"
+    # Keep the uploaded context small and deterministic. The local build output and node_modules
+    # are deliberately excluded: the Dockerfile installs from the checked-in lockfile and rebuilds.
+    tar \
+        --exclude='map/frontend/.DS_Store' \
+        --exclude='map/frontend/dist' \
+        --exclude='map/frontend/node_modules' \
+        -czf "${archive_path}" \
+        -C "${root}" \
+        map/frontend map/k8s/Dockerfile.frontend ingestion/boundary_aliases.json
+fi
 
 if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
-    k8s_image_export_build_context "${tmpdir}/map-frontend-context.tgz" "${BUILD_CONTEXT_OUTPUT}"
+    k8s_image_export_build_context "${archive_path}" "${BUILD_CONTEXT_OUTPUT}"
     exit 0
 fi
 
-ARCHIVE_PATH="${tmpdir}/map-frontend-context.tgz" \
+ARCHIVE_PATH="${archive_path}" \
 K8S_NAMESPACE="${K8S_NAMESPACE}" \
 S3_SECRET_NAME="${S3_SECRET_NAME}" \
 S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \

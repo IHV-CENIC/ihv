@@ -85,7 +85,13 @@ def test_inventory_expiry_still_blocks_publication(monkeypatch, tmp_path):
     monkeypatch.setattr(lifecycle.subprocess, "run", expire)
     report = tmp_path / "review.json"
     with pytest.raises(subprocess.TimeoutExpired) as error:
-        pipeline.publish(Path.cwd(), pipeline.IMAGES["operations"], "a" * 64, report)
+        pipeline.publish(
+            Path.cwd(),
+            pipeline.PreparedImage(
+                pipeline.IMAGES["operations"], tmp_path / "context.tgz", "a" * 64
+            ),
+            report,
+        )
     assert error.value.timeout == 60
     assert len(calls) == 1
     receipt = json.loads(report.read_text())

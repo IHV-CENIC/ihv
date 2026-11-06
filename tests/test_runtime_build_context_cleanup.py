@@ -41,7 +41,9 @@ def test_context_cleanup_handles_late_files_without_hiding_persistent_errors(
         "os.execv(real,[real,*args])\n"
     )
     temporary.chmod(0o755)
-    expected = pipeline.prepare(ROOT, pipeline.IMAGES[image_key], tmp_path / "normal.tgz")
+    expected = pipeline.prepare(
+        ROOT, pipeline.IMAGES[image_key], tmp_path / "normal.tgz"
+    ).inputs_sha256
     state = tmp_path / "cleanup.json"
     remover = commands / "rm"
     remover.write_text(
@@ -80,10 +82,15 @@ def test_context_cleanup_handles_late_files_without_hiding_persistent_errors(
     try:
         if persistent:
             with pytest.raises(subprocess.CalledProcessError):
-                pipeline.prepare(ROOT, pipeline.IMAGES[image_key], tmp_path / "race.tgz")
+                pipeline.prepare(
+                    ROOT, pipeline.IMAGES[image_key], tmp_path / "race.tgz"
+                ).inputs_sha256
         else:
-            assert expected == pipeline.prepare(
-                ROOT, pipeline.IMAGES[image_key], tmp_path / "race.tgz"
+            assert (
+                expected
+                == pipeline.prepare(
+                    ROOT, pipeline.IMAGES[image_key], tmp_path / "race.tgz"
+                ).inputs_sha256
             )
         result = json.loads(state.read_text())
         assert result["attempts"] == 2

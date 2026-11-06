@@ -86,20 +86,22 @@ def test_recipe_and_builder_override_changes_change_the_input_tag(tmp_path, monk
         path.write_text("recipe")
 
     def stage(*args, **kwargs):
+        assert "BUILD_CONTEXT_INPUT" not in kwargs["env"]
         archive(Path(kwargs["env"]["BUILD_CONTEXT_OUTPUT"]), [("a", b"a", 0o644, 1)])
 
     monkeypatch.setattr(pipeline.subprocess, "run", stage)
+    monkeypatch.setenv("BUILD_CONTEXT_INPUT", "must-not-leak")
     output = tmp_path / "context.tgz"
-    original = pipeline.prepare(tmp_path, image, output)
+    original = pipeline.prepare(tmp_path, image, output).inputs_sha256
     (tmp_path / paths[1]).write_text("new native build option")
-    changed = pipeline.prepare(tmp_path, image, output)
+    changed = pipeline.prepare(tmp_path, image, output).inputs_sha256
     assert changed != original
     (tmp_path / "k8s/native-image-catalog.tsv").write_text("changed native image identity")
-    catalog_changed = pipeline.prepare(tmp_path, image, output)
+    catalog_changed = pipeline.prepare(tmp_path, image, output).inputs_sha256
     assert catalog_changed != changed
     changed = catalog_changed
     monkeypatch.setenv("KANIKO_IMAGE", "executor@sha256:" + "a" * 64)
-    assert pipeline.prepare(tmp_path, image, output) != changed
+    assert pipeline.prepare(tmp_path, image, output).inputs_sha256 != changed
 
 
 @pytest.mark.parametrize("image_key", ["api", "mcp"])
@@ -136,19 +138,19 @@ def test_resource_inputs_only_affect_templates_that_consume_them(
 
     monkeypatch.setattr(pipeline.subprocess, "run", stage)
     output = tmp_path / "context.tgz"
-    original = pipeline.prepare(tmp_path, image, output)
+    original = pipeline.prepare(tmp_path, image, output).inputs_sha256
     policy = tmp_path / "k8s/k8s_image_build_resources.sh"
     policy.write_text("changed resource defaults")
-    changed = pipeline.prepare(tmp_path, image, output)
+    changed = pipeline.prepare(tmp_path, image, output).inputs_sha256
     assert (changed != original) == (image_key != "mcp")
     monkeypatch.setenv("IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY", "40Gi")
-    selected = pipeline.prepare(tmp_path, image, output)
+    selected = pipeline.prepare(tmp_path, image, output).inputs_sha256
     assert (selected != changed) == (image_key != "mcp")
     monkeypatch.setenv("IMAGE_BUILD_RESOURCE_UNUSED_MEMORY", "20Gi")
-    assert pipeline.prepare(tmp_path, image, output) == selected
+    assert pipeline.prepare(tmp_path, image, output).inputs_sha256 == selected
     for key in ("K8S_AWS_CLI_IMAGE", "K8S_BUILD_TOOLS_IMAGE"):
         monkeypatch.setenv(key, "registry.example/tenant/helper:custom")
-        changed_helper = pipeline.prepare(tmp_path, image, output)
+        changed_helper = pipeline.prepare(tmp_path, image, output).inputs_sha256
         assert (changed_helper != selected) == (image_key != "mcp")
         assert pipeline.builder_environment(image)[key] == (
             "registry.example/tenant/helper:custom"
@@ -159,7 +161,7 @@ def test_resource_inputs_only_affect_templates_that_consume_them(
     )
     if image_key == "mcp":
         policy.unlink()
-        assert pipeline.prepare(tmp_path, image, output) == selected
+        assert pipeline.prepare(tmp_path, image, output).inputs_sha256 == selected
 
 
 @pytest.mark.parametrize("key", pipeline.IMAGES)
@@ -170,9 +172,15 @@ def test_canonical_context_is_available_without_cluster_calls(tmp_path, monkeypa
     kubectl.write_text("#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
     kubectl.chmod(0o755)
     monkeypatch.setenv("PATH", str(bin_dir) + os.pathsep + os.environ["PATH"])
-    digest = pipeline.prepare(ROOT, pipeline.IMAGES[key], tmp_path / "context.tgz")
+    prepared = pipeline.prepare(ROOT, pipeline.IMAGES[key], tmp_path / "context.tgz")
+    assert prepared.image == pipeline.IMAGES[key]
+    assert prepared.archive == tmp_path / "context.tgz"
+    digest = prepared.inputs_sha256
     assert len(digest) == 64
-    assert digest == pipeline.prepare(ROOT, pipeline.IMAGES[key], tmp_path / "again.tgz")
+    assert (
+        digest
+        == pipeline.prepare(ROOT, pipeline.IMAGES[key], tmp_path / "again.tgz").inputs_sha256
+    )
     with tarfile.open(tmp_path / "context.tgz") as bundle:
         assert not any("__pycache__" in member.name for member in bundle)
 
@@ -180,7 +188,11 @@ def test_canonical_context_is_available_without_cluster_calls(tmp_path, monkeypa
 def test_published_content_tag_skips_builder(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline, "registry_digest", lambda reference: "sha256:" + "a" * 64)
     monkeypatch.setattr(pipeline.subprocess, "run", lambda *a, **k: pytest.fail("Rebuild"))
-    result = pipeline.publish(ROOT, pipeline.IMAGES["api"], "b" * 64, tmp_path / "r.json")
+    result = pipeline.publish(
+        ROOT,
+        pipeline.PreparedImage(pipeline.IMAGES["api"], tmp_path / "context.tgz", "b" * 64),
+        tmp_path / "r.json",
+    )
     assert result["status"] == "reused"
     assert result["image"].endswith(":inputs-" + "b" * 64)
     assert result["immutable_image"].endswith("@sha256:" + "a" * 64)
@@ -192,8 +204,13 @@ def test_absent_content_tag_builds_and_requires_readback(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(pipeline.subprocess, "run", lambda *a, **k: calls.append((a, k)))
     monkeypatch.setenv("BUILD_CONTEXT_OUTPUT", "must-not-leak")
+    monkeypatch.setenv("BUILD_CONTEXT_INPUT", "must-not-leak")
     monkeypatch.setenv("WAIT_FOR_COMPLETION", "0")
-    result = pipeline.publish(ROOT, pipeline.IMAGES["sorter"], "b" * 64, tmp_path / "r.json")
+    result = pipeline.publish(
+        ROOT,
+        pipeline.PreparedImage(pipeline.IMAGES["sorter"], tmp_path / "context.tgz", "b" * 64),
+        tmp_path / "r.json",
+    )
     assert result["status"] == "published"
     assert calls[0][0][0] == ["bash", "mcp/scripts/build_mcp_image_in_k8s.sh"]
     env = calls[0][1]["env"]
@@ -202,6 +219,7 @@ def test_absent_content_tag_builds_and_requires_readback(tmp_path, monkeypatch):
     assert env["BUILD_CONTEXT_UPLOAD_MODE"] == "local"
     assert env["DOCKERFILE"] == "mcp/Dockerfile.sort-unsorted"
     assert "BUILD_CONTEXT_OUTPUT" not in env
+    assert env["BUILD_CONTEXT_INPUT"] == str(tmp_path / "context.tgz")
 
 
 @pytest.mark.parametrize("failure", ["probe", "build", "readback"])
@@ -219,7 +237,11 @@ def test_failures_do_not_claim_publication(tmp_path, monkeypatch, failure):
     monkeypatch.setattr(pipeline.subprocess, "run", build)
     report = tmp_path / "r.json"
     with pytest.raises((RuntimeError, subprocess.CalledProcessError)):
-        pipeline.publish(ROOT, pipeline.IMAGES["api"], "b" * 64, report)
+        pipeline.publish(
+            ROOT,
+            pipeline.PreparedImage(pipeline.IMAGES["api"], tmp_path / "context.tgz", "b" * 64),
+            report,
+        )
     assert json.loads(report.read_text())["status"] == "pending"
 
 
@@ -315,7 +337,11 @@ def test_project_runner_keeps_management_and_publication_permissions_separate():
 
 
 def test_plan_cli_writes_receipt_without_publication(tmp_path, monkeypatch):
-    monkeypatch.setattr(pipeline, "prepare", lambda *args: "a" * 64)
+    monkeypatch.setattr(
+        pipeline,
+        "prepare",
+        lambda root, image, archive: pipeline.PreparedImage(image, archive, "a" * 64),
+    )
     monkeypatch.setattr(pipeline, "publish", lambda *args: pytest.fail("Publication"))
     report = tmp_path / "out" / "r.json"
     assert pipeline.main(["--image", "api", "--report", str(report)]) == 0

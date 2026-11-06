@@ -27,6 +27,18 @@ class Image:
     environment: tuple[tuple[str, str], ...] = ()
 
 
+@dataclass(frozen=True)
+class PreparedImage:
+    """Bind one native image to its exported context and input digest.
+
+    The caller owns the archive and keeps it unchanged until publication returns.
+    """
+
+    image: Image
+    archive: Path
+    inputs_sha256: str
+
+
 _NATIVE_IMAGES = load_native_image_catalog()
 _NATIVE_BUILDERS = {
     "runtime": ("k8s/build_runtime_image_in_k8s.sh", "FIELD_CAPTURE_COMPONENT"),
@@ -98,7 +110,7 @@ def context_digest(archive: Path) -> str:
     return hashlib.sha256(json.dumps(entries, sort_keys=True).encode()).hexdigest()
 
 
-def prepare(root: Path, image: Image, archive: Path) -> str:
+def prepare(root: Path, image: Image, archive: Path) -> PreparedImage:
     """Export and hash the canonical context without a cluster operation."""
     subprocess.run(
         ["bash", image.builder],
@@ -147,7 +159,8 @@ def prepare(root: Path, image: Image, archive: Path) -> str:
         },
         "overrides": {key: os.environ[key] for key in override_keys if key in os.environ},
     }
-    return hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
+    digest = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
+    return PreparedImage(image, archive, digest)
 
 
 def builder_environment(image: Image) -> dict[str, str]:
@@ -155,6 +168,7 @@ def builder_environment(image: Image) -> dict[str, str]:
     env = dict(os.environ)
     for key in (
         "BUILD_CONTEXT_OUTPUT",
+        "BUILD_CONTEXT_INPUT",
         "IHV_IMAGE_BUILD_SNAPSHOT",
         "IHV_IMAGE_BUILD_ROOT",
         "DOCKERFILE",
@@ -203,8 +217,10 @@ def registry_digest(reference: str) -> str | None:
             return None
 
 
-def publish(root: Path, image: Image, digest: str, report: Path) -> dict[str, object]:
+def publish(root: Path, prepared: PreparedImage, report: Path) -> dict[str, object]:
     """Reuse a published content tag or build it, then record its registry digest."""
+    image = prepared.image
+    digest = prepared.inputs_sha256
     tag = f"inputs-{digest}"
     repository = os.environ.get(
         "REGISTRY_REPO", "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv"
@@ -229,7 +245,11 @@ def publish(root: Path, image: Image, digest: str, report: Path) -> dict[str, ob
         subprocess.run(
             ["bash", image.builder],
             cwd=root,
-            env={**environment, "TAG": tag},
+            env={
+                **environment,
+                "TAG": tag,
+                "BUILD_CONTEXT_INPUT": str(prepared.archive),
+            },
             check=True,
         )
         existing = registry_digest(reference)
@@ -261,11 +281,15 @@ def main(argv: list[str] | None = None) -> int:
     args.report.parent.mkdir(parents=True, exist_ok=True)
     image = IMAGES[args.image]
     with tempfile.TemporaryDirectory() as temporary:
-        digest = prepare(root, image, Path(temporary) / "context.tgz")
+        prepared = prepare(root, image, Path(temporary) / "context.tgz")
         if args.publish:
-            receipt = publish(root, image, digest, args.report)
+            receipt = publish(root, prepared, args.report)
         else:
-            receipt = {"image": image.name, "inputs_sha256": digest, "status": "planned"}
+            receipt = {
+                "image": image.name,
+                "inputs_sha256": prepared.inputs_sha256,
+                "status": "planned",
+            }
             args.report.write_text(json.dumps(receipt, indent=2) + "\n")
     print(json.dumps(receipt))
     return 0

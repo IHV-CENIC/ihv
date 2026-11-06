@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Set BUILD_CONTEXT_INPUT to use a prepared archive. Keep it unchanged until this command
+# returns. The caller owns the archive. Do not also set BUILD_CONTEXT_OUTPUT.
+
 # Build and push one runtime image inside Kubernetes. The build context is staged
 # in S3 and Kaniko runs on a native Linux node, so this workflow never depends on a local Docker
 # daemon, laptop CPU architecture, or local registry credentials.
@@ -109,80 +112,85 @@ s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${image_name}-${TAG}.tgz"
 mkdir -p "${root}/tmp"
 tmpdir="$(mktemp -d "${root}/tmp/runtime-build-context.XXXXXX")"
 trap 'k8s_image_cleanup_context "${tmpdir}"' EXIT
-mkdir -p "${tmpdir}/context/$(dirname "${dockerfile_relative_path}")" \
-    "${tmpdir}/context/map"
-cp "${dockerfile_path}" "${tmpdir}/context/${dockerfile_relative_path}"
-if [[ "${FIELD_CAPTURE_COMPONENT}" == "auth" ]]; then
-    cp -R "${root}/map/better_auth" "${tmpdir}/context/map/better_auth"
-    rm -rf "${tmpdir}/context/map/better_auth/node_modules"
-elif [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" || -n "${sources_file:-}" ]]; then
-    source_list="${tmpdir}/sources.txt"
-    if [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" ]]; then
-        # shellcheck source=failure_logging_asset_paths.sh
-        source "${root}/k8s/failure_logging_asset_paths.sh"
-        failure_logging_asset_paths >"${source_list}"
-        echo "sensors/chirpstack/chirpstack_archive_deadman.py" >>"${source_list}"
-    else
-        cp "${root}/${sources_file}" "${source_list}"
-    fi
-    while IFS= read -r source_relative_path; do
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "${source_relative_path}"
-    done <"${source_list}"
-elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor" ]]; then
-    mkdir -p "${tmpdir}/context/sensors/influxdb" "${tmpdir}/context/common" "${tmpdir}/context/k8s" "${tmpdir}/context/ingestion"
-    cp "${root}/sensors/http_transport.py" \
-        "${tmpdir}/context/sensors/http_transport.py"
-    cp "${root}/sensors/influxdb/query_transport.py" \
-        "${tmpdir}/context/sensors/influxdb/query_transport.py"
-    cp "${root}/sensors/influxdb/sensor_notebook.py" \
-        "${tmpdir}/context/sensors/influxdb/sensor_notebook.py"
-    cp "${root}/sensors/influxdb/sensor_notebook_sources.py" \
-        "${tmpdir}/context/sensors/influxdb/sensor_notebook_sources.py"
-    cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
-    cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
-    cp "${root}/map/postgres_runtime.py" "${tmpdir}/context/map/postgres_runtime.py"
-    cp -R "${root}/ingestion/sensors/." "${tmpdir}/context/ingestion/sensors/"
-    cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
-    cp "${root}/common/environment.py" "${tmpdir}/context/common/environment.py"
-    cp "${root}/common/json_helpers.py" "${tmpdir}/context/common/json_helpers.py"
-    cp "${root}/common/numeric_values.py" "${tmpdir}/context/common/numeric_values.py"
-    cp "${root}/common/time_helpers.py" "${tmpdir}/context/common/time_helpers.py"
-    cp "${root}/k8s/incluster_runtime.py" \
-        "${tmpdir}/context/k8s/incluster_runtime.py"
-elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor-reconciliation" ]]; then
-    mkdir -p "${tmpdir}/context/ingestion"
-    cp "${root}/ingestion/boundary_aliases.json" "${tmpdir}/context/ingestion/boundary_aliases.json"
-    for package in sensors map common k8s ingestion; do
-        while IFS= read -r source_relative_path; do
-            source_path="${root}/${source_relative_path}"
-            [[ -f "${source_path}" ]] || continue
-            k8s_image_stage_source_file "${root}" "${tmpdir}/context" "${source_relative_path}"
-        done < <(
-            git -C "${root}" ls-files -co --exclude-standard -- \
-                ":(glob)${package}/**/*.py"
-        )
-    done
-    mkdir -p "${tmpdir}/context/sensors/chirpstack/reconciliation"
-    cp "${root}/sensors/chirpstack/reconciliation/sensor-store-parity.json" \
-        "${tmpdir}/context/sensors/chirpstack/reconciliation/sensor-store-parity.json"
-    # Normalize the disposable build-context copy to a stable mode:
-    # Kaniko's tar snapshotter otherwise preserves the host UID/mode despite COPY --chown.
-    chmod 0644 \
-        "${tmpdir}/context/sensors/chirpstack/reconciliation/sensor-store-parity.json"
+if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
+    k8s_image_require_build_context_input
+    archive_path="${BUILD_CONTEXT_INPUT}"
 else
-    mkdir -p "${tmpdir}/context/common" "${tmpdir}/context/k8s" "${tmpdir}/context/ingestion"
-    cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
-    cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
-    cp "${root}/map/postgres_runtime.py" "${tmpdir}/context/map/postgres_runtime.py"
-    cp "${root}/map/s3_client.py" "${tmpdir}/context/map/s3_client.py"
-    cp -R "${root}/map/field_capture" "${tmpdir}/context/map/field_capture"
-    cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
-    cp "${root}/common/environment.py" "${tmpdir}/context/common/environment.py"
-fi
-find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
+    mkdir -p "${tmpdir}/context/$(dirname "${dockerfile_relative_path}")" \
+        "${tmpdir}/context/map"
+    cp "${dockerfile_path}" "${tmpdir}/context/${dockerfile_relative_path}"
+    if [[ "${FIELD_CAPTURE_COMPONENT}" == "auth" ]]; then
+        cp -R "${root}/map/better_auth" "${tmpdir}/context/map/better_auth"
+        rm -rf "${tmpdir}/context/map/better_auth/node_modules"
+    elif [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" || -n "${sources_file:-}" ]]; then
+        source_list="${tmpdir}/sources.txt"
+        if [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" ]]; then
+            # shellcheck source=failure_logging_asset_paths.sh
+            source "${root}/k8s/failure_logging_asset_paths.sh"
+            failure_logging_asset_paths >"${source_list}"
+            echo "sensors/chirpstack/chirpstack_archive_deadman.py" >>"${source_list}"
+        else
+            cp "${root}/${sources_file}" "${source_list}"
+        fi
+        while IFS= read -r source_relative_path; do
+            k8s_image_stage_source_file "${root}" "${tmpdir}/context" "${source_relative_path}"
+        done <"${source_list}"
+    elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor" ]]; then
+        mkdir -p "${tmpdir}/context/sensors/influxdb" "${tmpdir}/context/common" "${tmpdir}/context/k8s" "${tmpdir}/context/ingestion"
+        cp "${root}/sensors/http_transport.py" \
+            "${tmpdir}/context/sensors/http_transport.py"
+        cp "${root}/sensors/influxdb/query_transport.py" \
+            "${tmpdir}/context/sensors/influxdb/query_transport.py"
+        cp "${root}/sensors/influxdb/sensor_notebook.py" \
+            "${tmpdir}/context/sensors/influxdb/sensor_notebook.py"
+        cp "${root}/sensors/influxdb/sensor_notebook_sources.py" \
+            "${tmpdir}/context/sensors/influxdb/sensor_notebook_sources.py"
+        cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
+        cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
+        cp "${root}/map/postgres_runtime.py" "${tmpdir}/context/map/postgres_runtime.py"
+        cp -R "${root}/ingestion/sensors/." "${tmpdir}/context/ingestion/sensors/"
+        cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
+        cp "${root}/common/environment.py" "${tmpdir}/context/common/environment.py"
+        cp "${root}/common/json_helpers.py" "${tmpdir}/context/common/json_helpers.py"
+        cp "${root}/common/numeric_values.py" "${tmpdir}/context/common/numeric_values.py"
+        cp "${root}/common/time_helpers.py" "${tmpdir}/context/common/time_helpers.py"
+        cp "${root}/k8s/incluster_runtime.py" \
+            "${tmpdir}/context/k8s/incluster_runtime.py"
+    elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor-reconciliation" ]]; then
+        mkdir -p "${tmpdir}/context/ingestion"
+        cp "${root}/ingestion/boundary_aliases.json" "${tmpdir}/context/ingestion/boundary_aliases.json"
+        for package in sensors map common k8s ingestion; do
+            while IFS= read -r source_relative_path; do
+                source_path="${root}/${source_relative_path}"
+                [[ -f "${source_path}" ]] || continue
+                k8s_image_stage_source_file "${root}" "${tmpdir}/context" "${source_relative_path}"
+            done < <(
+                git -C "${root}" ls-files -co --exclude-standard -- \
+                    ":(glob)${package}/**/*.py"
+            )
+        done
+        mkdir -p "${tmpdir}/context/sensors/chirpstack/reconciliation"
+        cp "${root}/sensors/chirpstack/reconciliation/sensor-store-parity.json" \
+            "${tmpdir}/context/sensors/chirpstack/reconciliation/sensor-store-parity.json"
+        # Normalize the disposable build-context copy to a stable mode:
+        # Kaniko's tar snapshotter otherwise preserves the host UID/mode despite COPY --chown.
+        chmod 0644 \
+            "${tmpdir}/context/sensors/chirpstack/reconciliation/sensor-store-parity.json"
+    else
+        mkdir -p "${tmpdir}/context/common" "${tmpdir}/context/k8s" "${tmpdir}/context/ingestion"
+        cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
+        cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
+        cp "${root}/map/postgres_runtime.py" "${tmpdir}/context/map/postgres_runtime.py"
+        cp "${root}/map/s3_client.py" "${tmpdir}/context/map/s3_client.py"
+        cp -R "${root}/map/field_capture" "${tmpdir}/context/map/field_capture"
+        cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
+        cp "${root}/common/environment.py" "${tmpdir}/context/common/environment.py"
+    fi
+    find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
 
-archive_path="${tmpdir}/${image_name}-context.tgz"
-COPYFILE_DISABLE=1 tar --exclude='._*' --exclude='.DS_Store' -czf "${archive_path}" -C "${tmpdir}/context" .
+    archive_path="${tmpdir}/${image_name}-context.tgz"
+    COPYFILE_DISABLE=1 tar --exclude='._*' --exclude='.DS_Store' -czf "${archive_path}" -C "${tmpdir}/context" .
+fi
 
 if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
     k8s_image_export_build_context "${archive_path}" "${BUILD_CONTEXT_OUTPUT}"

@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Set BUILD_CONTEXT_INPUT to use a prepared archive. Keep it unchanged until this command
+# returns. The caller owns the archive. Do not also set BUILD_CONTEXT_OUTPUT.
+
 # Build and push one CVAT runtime image from a minimal, checkout-owned context.
 #
 # Usage:
@@ -66,52 +69,57 @@ s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${image_name}-${TAG}.tgz"
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "${tmpdir}"' EXIT
-mkdir -p "${tmpdir}/context/yolo/k8s"
-cp "${dockerfile_path}" "${tmpdir}/context/yolo/k8s/${dockerfile_name}"
+if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
+    k8s_image_require_build_context_input
+    archive_path="${BUILD_CONTEXT_INPUT}"
+else
+    mkdir -p "${tmpdir}/context/yolo/k8s"
+    cp "${dockerfile_path}" "${tmpdir}/context/yolo/k8s/${dockerfile_name}"
 
-case "${CVAT_COMPONENT}" in
-server)
-    cp -R "${root}/yolo/cvat_server" "${tmpdir}/context/yolo/cvat_server"
-    ;;
-sam3)
-    cp -R "${root}/yolo/sam3_shim" "${tmpdir}/context/yolo/sam3_shim"
-    ;;
-yolo26)
-    cp -R "${root}/yolo/yolo26_shim" "${tmpdir}/context/yolo/yolo26_shim"
-    ;;
-gateway)
-    cp -R "${root}/yolo/serverless_gateway" "${tmpdir}/context/yolo/serverless_gateway"
-    ;;
-semantic-frontend)
-    python3 "${root}/yolo/cvat_ui/prepare_source.py" "${tmpdir}/context/cvat-source"
-    mkdir -p "${tmpdir}/context/yolo/semantic_launcher"
-    cp "${root}/yolo/semantic_launcher/cvat-plugin.js" "${tmpdir}/context/yolo/semantic_launcher/cvat-plugin.js"
-    ;;
-semantic-launcher)
-    cp -R "${root}/yolo/semantic_launcher" "${tmpdir}/context/yolo/semantic_launcher"
-    ;;
-esac
+    case "${CVAT_COMPONENT}" in
+    server)
+        cp -R "${root}/yolo/cvat_server" "${tmpdir}/context/yolo/cvat_server"
+        ;;
+    sam3)
+        cp -R "${root}/yolo/sam3_shim" "${tmpdir}/context/yolo/sam3_shim"
+        ;;
+    yolo26)
+        cp -R "${root}/yolo/yolo26_shim" "${tmpdir}/context/yolo/yolo26_shim"
+        ;;
+    gateway)
+        cp -R "${root}/yolo/serverless_gateway" "${tmpdir}/context/yolo/serverless_gateway"
+        ;;
+    semantic-frontend)
+        python3 "${root}/yolo/cvat_ui/prepare_source.py" "${tmpdir}/context/cvat-source"
+        mkdir -p "${tmpdir}/context/yolo/semantic_launcher"
+        cp "${root}/yolo/semantic_launcher/cvat-plugin.js" "${tmpdir}/context/yolo/semantic_launcher/cvat-plugin.js"
+        ;;
+    semantic-launcher)
+        cp -R "${root}/yolo/semantic_launcher" "${tmpdir}/context/yolo/semantic_launcher"
+        ;;
+    esac
 
-# Both runtimes import the same file digest owner from the staged package.
-if [[ "${CVAT_COMPONENT}" == "yolo26" || "${CVAT_COMPONENT}" == "semantic-launcher" ]]; then
-    mkdir -p "${tmpdir}/context/common"
-    cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
-    cp "${root}/common/file_hashes.py" "${tmpdir}/context/common/file_hashes.py"
+    # Both runtimes import the same file digest owner from the staged package.
+    if [[ "${CVAT_COMPONENT}" == "yolo26" || "${CVAT_COMPONENT}" == "semantic-launcher" ]]; then
+        mkdir -p "${tmpdir}/context/common"
+        cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
+        cp "${root}/common/file_hashes.py" "${tmpdir}/context/common/file_hashes.py"
+    fi
+
+    if [[ "${CVAT_COMPONENT}" == "sam3" || "${CVAT_COMPONENT}" == "yolo26" || "${CVAT_COMPONENT}" == "gateway" ]]; then
+        cp "${root}/yolo/cvat_shim_routes.py" "${tmpdir}/context/yolo/cvat_shim_routes.py"
+    fi
+    if [[ "${CVAT_COMPONENT}" == "sam3" || "${CVAT_COMPONENT}" == "yolo26" ]]; then
+        cp "${root}/yolo/cvat_shim_support.py" "${tmpdir}/context/yolo/cvat_shim_support.py"
+        cp "${root}/yolo/cvat_shim_contracts.py" "${tmpdir}/context/yolo/cvat_shim_contracts.py"
+        cp "${root}/yolo/cvat_shim_http.py" "${tmpdir}/context/yolo/cvat_shim_http.py"
+    fi
+    find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
+    find "${tmpdir}/context" -type f -name '*.pyc' -delete
+
+    archive_path="${tmpdir}/${image_name}-context.tgz"
+    tar -czf "${archive_path}" -C "${tmpdir}/context" .
 fi
-
-if [[ "${CVAT_COMPONENT}" == "sam3" || "${CVAT_COMPONENT}" == "yolo26" || "${CVAT_COMPONENT}" == "gateway" ]]; then
-    cp "${root}/yolo/cvat_shim_routes.py" "${tmpdir}/context/yolo/cvat_shim_routes.py"
-fi
-if [[ "${CVAT_COMPONENT}" == "sam3" || "${CVAT_COMPONENT}" == "yolo26" ]]; then
-    cp "${root}/yolo/cvat_shim_support.py" "${tmpdir}/context/yolo/cvat_shim_support.py"
-    cp "${root}/yolo/cvat_shim_contracts.py" "${tmpdir}/context/yolo/cvat_shim_contracts.py"
-    cp "${root}/yolo/cvat_shim_http.py" "${tmpdir}/context/yolo/cvat_shim_http.py"
-fi
-find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
-find "${tmpdir}/context" -type f -name '*.pyc' -delete
-
-archive_path="${tmpdir}/${image_name}-context.tgz"
-tar -czf "${archive_path}" -C "${tmpdir}/context" .
 if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
     k8s_image_export_build_context "${archive_path}" "${BUILD_CONTEXT_OUTPUT}"
     exit 0

@@ -2,6 +2,12 @@
 
 ## 2026-11-06
 
+- Reuse prepared image archives across review planning and all five native builders. Bind each
+  archive to its image and input hash, then upload it without staging sources again. Preserve
+  operator builds, archive ownership, registry reuse, failure receipts and cleanup. All 181
+  focused checks pass on unchanged inputs. Preserve all 141 original assertions. Both reviews
+  have no findings. The next full checkpoint is due at slice ten.
+
 - Qualify the first five simplify/docs slices with the complete Make gate. All 6,288 main tests
   and 152 Dagster tests pass, with nine expected skips and no inconclusive results. All 3,349
   tracked inputs stay unchanged during the successful run. Preserve the existing Makefile

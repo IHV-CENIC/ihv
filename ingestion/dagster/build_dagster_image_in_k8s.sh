@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Set BUILD_CONTEXT_INPUT to use a prepared archive. Keep it unchanged until this command
+# returns. The caller owns the archive. Do not also set BUILD_CONTEXT_OUTPUT.
+
 # Build and push the map Dagster runtime image from inside Kubernetes.
 #
 # This is the canonical image-build path for the live map Dagster webserver, daemon, and
@@ -152,67 +155,73 @@ s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${IMAGE_NAME}-${TAG}.tgz"
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "${tmpdir}"' EXIT
 
-mkdir -p \
-    "${tmpdir}/context/GIS" \
-    "${tmpdir}/context/map/k8s" \
-    "${tmpdir}/context/map/fixtures" \
-    "${tmpdir}/context/map" \
-    "${tmpdir}/context/mcp/src" \
-    "${tmpdir}/context/common" \
-    "${tmpdir}/context/dev" \
-    "${tmpdir}/context/k8s" \
-    "${tmpdir}/context/ingestion/dagster/k8s" \
-    "${tmpdir}/context/storage/scripts"
-cp "${dockerfile_path}" "${tmpdir}/context/ingestion/dagster/k8s/Dockerfile.dagster"
-cp "${dagster_requirements_path}" "${tmpdir}/context/requirements-dagster.txt"
-cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
-cp "${root}/map/s3_client.py" "${tmpdir}/context/map/s3_client.py"
-cp -R "${root}/ingestion/." "${tmpdir}/context/ingestion/"
-cp -R "${root}/map/fixtures/datasets" "${tmpdir}/context/map/fixtures/datasets"
-cp -R "${root}/mcp/src/ihv" "${tmpdir}/context/mcp/src/ihv"
-cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
-cp "${root}/common/environment.py" "${tmpdir}/context/common/environment.py"
-cp "${root}/common/file_hashes.py" "${tmpdir}/context/common/file_hashes.py"
-cp "${root}/common/geographic_distance.py" \
-    "${tmpdir}/context/common/geographic_distance.py"
-cp "${root}/dev/install_aws_cli.sh" "${tmpdir}/context/dev/install_aws_cli.sh"
-cp "${root}/dev/install_exiftool.sh" "${tmpdir}/context/dev/install_exiftool.sh"
-cp "${root}/common/json_helpers.py" "${tmpdir}/context/common/json_helpers.py"
-cp "${root}/k8s/k8s_service_account.py" "${tmpdir}/context/k8s/k8s_service_account.py"
-cp "${root}/k8s/incluster_runtime.py" "${tmpdir}/context/k8s/incluster_runtime.py"
-cp "${root}/k8s/kubectl_batch_api.py" "${tmpdir}/context/k8s/kubectl_batch_api.py"
-cp "${root}/k8s/kubectl_job_commands.py" "${tmpdir}/context/k8s/kubectl_job_commands.py"
-cp "${root}/storage/nextcloud_temp_files.py" \
-    "${tmpdir}/context/storage/nextcloud_temp_files.py"
-cp "${root}/common/numeric_values.py" "${tmpdir}/context/common/numeric_values.py"
-cp "${root}/storage/s3_cli.py" "${tmpdir}/context/storage/s3_cli.py"
-cp "${root}/storage/s3_object_metadata.py" "${tmpdir}/context/storage/s3_object_metadata.py"
-cp "${root}/storage/s3_copy_receipt.py" "${tmpdir}/context/storage/s3_copy_receipt.py"
-cp "${root}/storage/s3_uri.py" "${tmpdir}/context/storage/s3_uri.py"
-cp "${root}/storage/verified_s3_promotion.py" "${tmpdir}/context/storage/verified_s3_promotion.py"
-cp "${root}/common/summary_values.py" "${tmpdir}/context/common/summary_values.py"
-cp "${root}/common/text_values.py" "${tmpdir}/context/common/text_values.py"
-cp "${root}/common/time_helpers.py" "${tmpdir}/context/common/time_helpers.py"
-cp "${root}/ingestion/dagster/k8s/sitecustomize.py" "${tmpdir}/context/ingestion/dagster/k8s/sitecustomize.py"
-cp "${root}/storage/__init__.py" "${tmpdir}/context/storage/__init__.py"
-cp "${root}/storage/scripts/__init__.py" \
-    "${tmpdir}/context/storage/scripts/__init__.py"
-cp "${root}/storage/scripts/s3_operation_lock.py" \
-    "${tmpdir}/context/storage/scripts/s3_operation_lock.py"
-cp "${root}/storage/scripts/s3_operation_lock_stores.py" \
-    "${tmpdir}/context/storage/scripts/s3_operation_lock_stores.py"
-cp -R "${root}/GIS/scripts" "${tmpdir}/context/GIS/scripts"
-cp -R "${root}/GIS/kmz" "${tmpdir}/context/GIS/kmz"
-find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
-find "${tmpdir}/context" -type f -name '*.pyc' -delete
-COPYFILE_DISABLE=1 tar --exclude='._*' --exclude='.DS_Store' -czf "${tmpdir}/map-dagster-context.tgz" -C "${tmpdir}/context" .
+if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
+    k8s_image_require_build_context_input
+    archive_path="${BUILD_CONTEXT_INPUT}"
+else
+    archive_path="${tmpdir}/map-dagster-context.tgz"
+    mkdir -p \
+        "${tmpdir}/context/GIS" \
+        "${tmpdir}/context/map/k8s" \
+        "${tmpdir}/context/map/fixtures" \
+        "${tmpdir}/context/map" \
+        "${tmpdir}/context/mcp/src" \
+        "${tmpdir}/context/common" \
+        "${tmpdir}/context/dev" \
+        "${tmpdir}/context/k8s" \
+        "${tmpdir}/context/ingestion/dagster/k8s" \
+        "${tmpdir}/context/storage/scripts"
+    cp "${dockerfile_path}" "${tmpdir}/context/ingestion/dagster/k8s/Dockerfile.dagster"
+    cp "${dagster_requirements_path}" "${tmpdir}/context/requirements-dagster.txt"
+    cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
+    cp "${root}/map/s3_client.py" "${tmpdir}/context/map/s3_client.py"
+    cp -R "${root}/ingestion/." "${tmpdir}/context/ingestion/"
+    cp -R "${root}/map/fixtures/datasets" "${tmpdir}/context/map/fixtures/datasets"
+    cp -R "${root}/mcp/src/ihv" "${tmpdir}/context/mcp/src/ihv"
+    cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
+    cp "${root}/common/environment.py" "${tmpdir}/context/common/environment.py"
+    cp "${root}/common/file_hashes.py" "${tmpdir}/context/common/file_hashes.py"
+    cp "${root}/common/geographic_distance.py" \
+        "${tmpdir}/context/common/geographic_distance.py"
+    cp "${root}/dev/install_aws_cli.sh" "${tmpdir}/context/dev/install_aws_cli.sh"
+    cp "${root}/dev/install_exiftool.sh" "${tmpdir}/context/dev/install_exiftool.sh"
+    cp "${root}/common/json_helpers.py" "${tmpdir}/context/common/json_helpers.py"
+    cp "${root}/k8s/k8s_service_account.py" "${tmpdir}/context/k8s/k8s_service_account.py"
+    cp "${root}/k8s/incluster_runtime.py" "${tmpdir}/context/k8s/incluster_runtime.py"
+    cp "${root}/k8s/kubectl_batch_api.py" "${tmpdir}/context/k8s/kubectl_batch_api.py"
+    cp "${root}/k8s/kubectl_job_commands.py" "${tmpdir}/context/k8s/kubectl_job_commands.py"
+    cp "${root}/storage/nextcloud_temp_files.py" \
+        "${tmpdir}/context/storage/nextcloud_temp_files.py"
+    cp "${root}/common/numeric_values.py" "${tmpdir}/context/common/numeric_values.py"
+    cp "${root}/storage/s3_cli.py" "${tmpdir}/context/storage/s3_cli.py"
+    cp "${root}/storage/s3_object_metadata.py" "${tmpdir}/context/storage/s3_object_metadata.py"
+    cp "${root}/storage/s3_copy_receipt.py" "${tmpdir}/context/storage/s3_copy_receipt.py"
+    cp "${root}/storage/s3_uri.py" "${tmpdir}/context/storage/s3_uri.py"
+    cp "${root}/storage/verified_s3_promotion.py" "${tmpdir}/context/storage/verified_s3_promotion.py"
+    cp "${root}/common/summary_values.py" "${tmpdir}/context/common/summary_values.py"
+    cp "${root}/common/text_values.py" "${tmpdir}/context/common/text_values.py"
+    cp "${root}/common/time_helpers.py" "${tmpdir}/context/common/time_helpers.py"
+    cp "${root}/ingestion/dagster/k8s/sitecustomize.py" "${tmpdir}/context/ingestion/dagster/k8s/sitecustomize.py"
+    cp "${root}/storage/__init__.py" "${tmpdir}/context/storage/__init__.py"
+    cp "${root}/storage/scripts/__init__.py" \
+        "${tmpdir}/context/storage/scripts/__init__.py"
+    cp "${root}/storage/scripts/s3_operation_lock.py" \
+        "${tmpdir}/context/storage/scripts/s3_operation_lock.py"
+    cp "${root}/storage/scripts/s3_operation_lock_stores.py" \
+        "${tmpdir}/context/storage/scripts/s3_operation_lock_stores.py"
+    cp -R "${root}/GIS/scripts" "${tmpdir}/context/GIS/scripts"
+    cp -R "${root}/GIS/kmz" "${tmpdir}/context/GIS/kmz"
+    find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
+    find "${tmpdir}/context" -type f -name '*.pyc' -delete
+    COPYFILE_DISABLE=1 tar --exclude='._*' --exclude='.DS_Store' -czf "${archive_path}" -C "${tmpdir}/context" .
+fi
 
 if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
-    k8s_image_export_build_context "${tmpdir}/map-dagster-context.tgz" "${BUILD_CONTEXT_OUTPUT}"
+    k8s_image_export_build_context "${archive_path}" "${BUILD_CONTEXT_OUTPUT}"
     exit 0
 fi
 
-ARCHIVE_PATH="${tmpdir}/map-dagster-context.tgz" \
+ARCHIVE_PATH="${archive_path}" \
 K8S_NAMESPACE="${K8S_NAMESPACE}" \
 S3_SECRET_NAME="${S3_SECRET_NAME}" \
 S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \

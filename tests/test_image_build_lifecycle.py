@@ -43,7 +43,13 @@ def test_detached_build_blocks_a_new_publication(monkeypatch, tmp_path, build, s
     monkeypatch.setattr(pipeline.subprocess, "run", lambda *a, **k: pytest.fail("New build"))
     report = tmp_path / "review.json"
     with pytest.raises(RuntimeError, match="require reconciliation"):
-        pipeline.publish(Path.cwd(), pipeline.IMAGES["operations"], "a" * 64, report)
+        pipeline.publish(
+            Path.cwd(),
+            pipeline.PreparedImage(
+                pipeline.IMAGES["operations"], tmp_path / "context.tgz", "a" * 64
+            ),
+            report,
+        )
     assert json.loads(report.read_text())["status"] == "pending"
 
 
@@ -92,7 +98,13 @@ def test_publication_records_identity_before_the_builder(monkeypatch, tmp_path, 
         assert kwargs["env"]["IHV_IMAGE_BUILD_JOB_NAME"] == build.name
 
     monkeypatch.setattr(pipeline.subprocess, "run", run)
-    result = pipeline.publish(Path.cwd(), pipeline.IMAGES["operations"], "a" * 64, report)
+    result = pipeline.publish(
+        Path.cwd(),
+        pipeline.PreparedImage(
+            pipeline.IMAGES["operations"], tmp_path / "context.tgz", "a" * 64
+        ),
+        report,
+    )
     assert result["status"] == "published"
 
 
@@ -212,7 +224,13 @@ def test_reuse_does_not_touch_an_unfinished_build(monkeypatch, tmp_path, build):
     )
     report = tmp_path / "review.json"
     assert (
-        pipeline.publish(Path.cwd(), pipeline.IMAGES["operations"], "b" * 64, report)["status"]
+        pipeline.publish(
+            Path.cwd(),
+            pipeline.PreparedImage(
+                pipeline.IMAGES["operations"], tmp_path / "context.tgz", "b" * 64
+            ),
+            report,
+        )["status"]
         == "reused"
     )
     lifecycle.reconcile(report)

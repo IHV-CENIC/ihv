@@ -31,6 +31,21 @@ k8s_image_require_env() {
 	fi
 }
 
+# Validate a caller-owned archive without copying, extracting, or removing it.
+# Exits:
+#   2: input and output modes conflict, or the input is not a readable nonempty file.
+k8s_image_require_build_context_input() {
+    k8s_image_require_env BUILD_CONTEXT_INPUT
+    if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
+        echo "Use only one of BUILD_CONTEXT_INPUT and BUILD_CONTEXT_OUTPUT." >&2
+        exit 2
+    fi
+    if [[ ! -f "${BUILD_CONTEXT_INPUT}" || ! -r "${BUILD_CONTEXT_INPUT}" || ! -s "${BUILD_CONTEXT_INPUT}" ]]; then
+        echo "BUILD_CONTEXT_INPUT must name a readable, nonempty archive file." >&2
+        exit 2
+    fi
+}
+
 # k8s_image_sanitize_k8s_name converts a raw value into a Kubernetes DNS-label resource name.
 # Args:
 #   $1: raw value to lowercase and normalize

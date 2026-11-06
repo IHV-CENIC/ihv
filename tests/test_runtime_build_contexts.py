@@ -50,18 +50,24 @@ def test_runtime_context_excludes_changing_finder_metadata(
     monkeypatch.setenv("PAYLOAD_TEST_CONTENT", "real build input")
     root = Path(__file__).resolve().parents[1]
     first = tmp_path / "first.tgz"
-    first_digest = pipeline.prepare(root, pipeline.IMAGES[image_key], first)
+    first_digest = pipeline.prepare(root, pipeline.IMAGES[image_key], first).inputs_sha256
     with tarfile.open(first) as archive:
         assert not any(Path(name).name == ".DS_Store" for name in archive.getnames())
         source = archive.extractfile(payload_relative)
         assert source is not None and source.read() == b"real build input"
     monkeypatch.setenv("FINDER_TEST_CONTENT", "different Finder state")
-    assert first_digest == pipeline.prepare(
-        root, pipeline.IMAGES[image_key], tmp_path / "second.tgz"
+    assert (
+        first_digest
+        == pipeline.prepare(
+            root, pipeline.IMAGES[image_key], tmp_path / "second.tgz"
+        ).inputs_sha256
     )
     monkeypatch.setenv("PAYLOAD_TEST_CONTENT", "changed build input")
-    assert first_digest != pipeline.prepare(
-        root, pipeline.IMAGES[image_key], tmp_path / "changed.tgz"
+    assert (
+        first_digest
+        != pipeline.prepare(
+            root, pipeline.IMAGES[image_key], tmp_path / "changed.tgz"
+        ).inputs_sha256
     )
 
 

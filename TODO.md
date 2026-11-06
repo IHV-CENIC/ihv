@@ -9,6 +9,11 @@
 
 ### Priority
 
+- [x] Reuse prepared image contexts for review publication. Preserve context contents, operator
+      builds, archive ownership and native publication guards. Run focused checks across all
+      builders. All 181 focused checks pass. Both reviews have no findings. See the
+      [slice record](tmp/tasks/dev/simplify-2026-11-06/slice06-prepared-context/verification.json).
+
 - [x] Qualify the full checkpoint with unchanged Make command boundaries. Keep existing scope
       assertions and use environment options for test artifact directories. Rerun the same full
       gate. See the
