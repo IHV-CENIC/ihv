@@ -8,7 +8,6 @@ from types import SimpleNamespace
 
 from ingestion.sorter.models import SorterOutputPaths
 from ingestion.sorter.run_outputs import SorterRunOutputs
-from ingestion.sorter.reporting_payload import build_json_report_payload
 from ingestion.sorter.reporting_paths import build_source_payload, resolve_output_paths
 
 
@@ -76,16 +75,20 @@ def test_build_source_payload_and_json_payload(tmp_path: Path) -> None:
         "endpoint_url": "https://example",
     }
 
-    filesystem_payload = build_json_report_payload(
-        tmp_path,
+    filesystem_payload = SorterRunOutputs(
+        progress_path=tmp_path / "progress.json",
+        unsorted_root=tmp_path,
         run_date="2026-04-20",
+        source=filesystem_source,
         report_text_path=tmp_path / "SORTED_2026-04-20.txt",
+        processed_sets=0,
+        json_report_path=tmp_path / "report.json",
+    )._build_report_payload(
         inventory_summary={"files": 1},
         inventory={},
         tree={},
         changes={"added": [], "changed": [], "deleted": []},
         set_reports=[],
-        processed_sets=0,
         source=filesystem_source,
         media_metadata={"ignored": {"value": 1}},
     )
@@ -98,16 +101,20 @@ def test_build_source_payload_and_json_payload(tmp_path: Path) -> None:
         "reused_sets": 0,
     }
 
-    s3_payload = build_json_report_payload(
-        tmp_path,
+    s3_payload = SorterRunOutputs(
+        progress_path=tmp_path / "progress.json",
+        unsorted_root=tmp_path,
         run_date="2026-04-20",
+        source=s3_source,
         report_text_path=tmp_path / "SORTED_2026-04-20.txt",
+        processed_sets=1,
+        json_report_path=tmp_path / "report.json",
+    )._build_report_payload(
         inventory_summary={"files": 1},
         inventory={},
         tree={},
         changes={"added": [], "changed": [], "deleted": []},
         set_reports=[{"set": "cached", "reused_from_previous_report": True}],
-        processed_sets=1,
         source=s3_source,
         media_metadata={"cached": {"value": 2}},
     )

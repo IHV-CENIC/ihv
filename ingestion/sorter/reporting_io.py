@@ -1,10 +1,10 @@
-"""Plaintext and progress report writing helpers for the unsorted-media sorter.
+"""Write plaintext reports for the unsorted-media sorter.
 
-This module owns the filesystem-facing pieces of sorter reporting, including heartbeat updates,
-and plaintext report writes. Canonical JSON persistence belongs to :mod:`common.json_helpers`.
+This module owns report headers, set appends and change summaries.
+The run output lifecycle owner handles heartbeats and JSON report construction.
 
 The complete set renderer is consumed privately. This module's public surface is limited to
-file and progress operations.
+plaintext report operations.
 """
 
 from __future__ import annotations
@@ -14,81 +14,6 @@ from pathlib import Path
 from typing import Any
 
 from ingestion.sorter.reporting import build_set_report_lines as _build_set_report_lines
-from common.json_helpers import write_json as _write_json
-from common.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
-
-
-def write_progress_update(
-    progress_path: Path,
-    *,
-    status: str,
-    phase: str,
-    unsorted_root: Path,
-    run_date: str,
-    processed_sets: int,
-    total_sets: int | None,
-    source: dict[str, Any],
-    report_text_path: Path,
-    json_report_path: Path,
-    current_set: str | None = None,
-    current_file: str | None = None,
-    message: str | None = None,
-) -> None:
-    """Write a heartbeat payload and emit a one-line progress update.
-
-    Args:
-        progress_path: Path to the JSON heartbeat file.
-        status: Current progress status.
-        phase: Current progress phase.
-        unsorted_root: Root directory for unsorted media.
-        run_date: Current run date.
-        processed_sets: Number of processed sets so far.
-        total_sets: Total number of sets, if known.
-        source: Source payload describing the current run.
-        report_text_path: Path to the plaintext report.
-        json_report_path: Path to the JSON report.
-        current_set: Optional current set identifier.
-        current_file: Optional current file name.
-        message: Optional human-readable status message.
-
-    Returns:
-        ``None``. The function updates the heartbeat JSON file and prints a progress line.
-    """
-    payload: dict[str, Any] = {
-        "status": status,
-        "phase": phase,
-        "heartbeat_at": _utc_now_iso_offset(),
-        "run_date": run_date,
-        "unsorted_root": str(unsorted_root),
-        "processed_sets": processed_sets,
-        "total_sets": total_sets,
-        "report_text_path": str(report_text_path),
-        "json_report_path": str(json_report_path),
-        "source": source,
-    }
-    if current_set is not None:
-        payload["current_set"] = current_set
-    if current_file is not None:
-        payload["current_file"] = current_file
-    if message is not None:
-        payload["message"] = message
-
-    _write_json(progress_path, payload, create_parents=True, ensure_ascii=False)
-
-    total_sets_text = str(total_sets) if total_sets is not None else "?"
-    parts = [
-        "HEARTBEAT",
-        f"status={status}",
-        f"phase={phase}",
-        f"processed={processed_sets}/{total_sets_text}",
-    ]
-    if current_set:
-        parts.append(f"set={current_set}")
-    if current_file:
-        parts.append(f"file={current_file}")
-    if message:
-        parts.append(f"message={message}")
-    print(" ".join(parts), flush=True)
 
 
 def write_report_header(
@@ -185,7 +110,6 @@ def append_change_summary(
 __all__ = [
     "append_change_summary",
     "append_report_set",
-    "write_progress_update",
     "write_report_header",
 ]
 

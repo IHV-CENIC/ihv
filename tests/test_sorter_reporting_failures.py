@@ -42,7 +42,6 @@ def test_report_emission_modules_expose_only_owned_operations() -> None:
     assert set(reporting_io.__all__) == {
         "append_change_summary",
         "append_report_set",
-        "write_progress_update",
         "write_report_header",
     }
 

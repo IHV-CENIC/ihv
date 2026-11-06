@@ -1,6 +1,7 @@
 """Verify report write ordering and failure propagation for one sorter run."""
 
 from pathlib import Path
+import json
 
 import pytest
 
@@ -154,4 +155,29 @@ def test_failed_report_formats_error_after_text_append(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="format failed"):
         outputs.append_failed_set_report({"set": "failed"}, FormattingError())
     assert calls == ["append", "format"]
+    assert outputs.processed_sets == 0
+
+
+def test_heartbeat_keeps_empty_optional_values_without_empty_console_labels(tmp_path, capsys):
+    """Keep absent and explicitly empty fields distinct in the persisted heartbeat."""
+    outputs = _outputs(tmp_path)
+    outputs.current_set = ""
+    outputs.current_file = None
+    outputs.write(status="running", phase="processing_sets", message="")
+    payload = json.loads(outputs.progress_path.read_text())
+    assert payload["current_set"] == ""
+    assert payload["message"] == ""
+    assert "current_file" not in payload
+    console = capsys.readouterr().out
+    assert "processed=0/?" in console
+    assert all(label not in console for label in (" set=", " file=", " message="))
+
+
+def test_heartbeat_write_failure_emits_no_success_line(tmp_path, capsys):
+    """Do not report a heartbeat when its real filesystem write fails."""
+    outputs = _outputs(tmp_path)
+    outputs.progress_path.mkdir()
+    with pytest.raises(IsADirectoryError):
+        outputs.write(status="running", phase="processing_sets")
+    assert capsys.readouterr().out == ""
     assert outputs.processed_sets == 0

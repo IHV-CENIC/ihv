@@ -285,9 +285,10 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
   `orchestration_inventory.py`: discovery helpers, run setup, path validation, ExifTool/GPS
   settings, and inventory preparation
 
-- `run_outputs.py`: run-scoped report output and progress. Setup binds paths and source state
-  once. Startup loads the prior report before text output. Discovery, per-set progress, and
-  final writes share the same owner
+- `run_outputs.py`: report output and progress for one run. Setup binds paths and source state
+  once. Startup loads the prior report before text output. This owner constructs heartbeats and
+  JSON payloads from run state. Discovery, per-set progress and final writes share its
+  lifecycle. `reporting_io.py` keeps plaintext headers, set appends and change summaries
 
 - `orchestration_set_processing.py`: complete fresh, reused, and failed set execution. Its
   typed request binds one output owner for report appends, counters, and heartbeats

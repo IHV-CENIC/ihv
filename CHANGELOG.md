@@ -2,6 +2,10 @@
 
 ## 2026-11-05
 
+- Concentrate sorter heartbeats and JSON payloads in the existing run output owner. Remove the
+  old payload module and long state-forwarding interfaces. All 70 focused checks pass; fifteen
+  complete artifacts retain their exact bytes across filesystem and S3 cases.
+
 - Give full and resumable recovery workers one shared deadline, cancellation and bandwidth
   budget. Preserve the final two-minute retention interval. All 82 focused tests and the full
   checkpoint pass: 6,164 main tests and 151 Dagster tests. All 3,330 tracked inputs stay

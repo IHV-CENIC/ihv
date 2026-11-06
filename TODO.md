@@ -8,6 +8,10 @@
 
 ### Priority
 
+- [x] Concentrate sorter heartbeat and JSON payload construction in the existing run output
+      owner. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice11/verification.json).
+
 - [x] Refresh the generated failure-logging package after the shared JSON encoder change. All
       34 declared assets match their source. All 21 focused checks and the full checkpoint
       pass. No deployment runs. See the
@@ -52,7 +56,7 @@
       existing runs and missing labels unchanged. See the
       [source-contract evidence](tmp/tasks/sensors/forecast-257-2026-11-05/REPORT.md).
 
-- [/] Continue the simplification series from slice 11. Ten slices are committed. Full
+- [/] Continue the simplification series from slice 12. Eleven slices are committed. Full
   checkpoints after slices 5 and 10 pass. Keep one commit and focused checks per slice. Run the
   next full checkpoint after slice 15. See the
   [series evidence](tmp/tasks/dev/simplify-25-2026-11-05/evidence/candidates.json).
