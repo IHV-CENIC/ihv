@@ -2,6 +2,12 @@
 
 ## 2026-11-05
 
+- Give survey contribution evaluation and ranking one owner. Typed contribution records replace
+  the implicit intermediate mapping shape. Keep physical-source discovery separate from
+  temporal checks, measured union policy, native selection construction and ranking. All 66
+  focused tests pass; twelve complete discovery and measurement records plus a synthetic
+  approval plan stay unchanged. Runtime source staging and isolated imports pass.
+
 - Give survey admission and recovery publication one map readback owner. Move bounded catalog
   and rendered-tile proof checks out of the recovery journal and remove its test-only alias.
   All 48 focused checks pass. The staged Dagster source archive imports both callers through

@@ -156,9 +156,15 @@ conflicting or incompatible captures remain held. Clear contiguous contributions
 other dates. The worker counts geometric overlap once and selects whole image families.
 Repeated area visits remain held for attempt review. The clear-case policy also holds pairs
 when at least 80% of the smaller route contribution overlaps. This screen identifies ambiguity.
-It does not classify an abort or restart. Each multipart source retains its own conditional
-part metadata. The clear-case path supports one or two upload parts. Larger layouts remain held
-for review. Native preflight reconstructs each full-file digest before processing.
+It does not classify an abort or restart.
+
+Contribution search stays in `survey_area_discovery`. `survey_group_evaluation` owns temporal
+checks, measured group qualification, native selection construction and ranking. Both preserve
+the existing candidate dictionaries used by planning and admission.
+
+Each multipart source retains its own conditional part metadata. The clear-case path supports
+one or two upload parts. Larger layouts remain held for review. Native preflight reconstructs
+each full-file digest before processing.
 
 The source loop has a two-minute review budget and a 16-source cap. One rotating priority slot
 alternates between unfinished multipart layouts and unfinished companion captures. A companion
