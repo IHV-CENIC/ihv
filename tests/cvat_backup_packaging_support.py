@@ -36,6 +36,13 @@ def render_backup_code(tmp_path, monkeypatch, script: str, *arguments: str):
     kubectl.write_text(
         f"#!{sys.executable}\n"
         "import json,os,sys\nfrom pathlib import Path\n"
+        "record=Path(os.environ['APPLY_RECORD'])\n"
+        "target=os.environ.get('IHV_TEST_CONFIGMAP_MUTATION_TARGET')\n"
+        "if target and not record.with_suffix('.edited').exists():\n"
+        " path=Path(target)\n"
+        " assert path.resolve().is_relative_to(record.parent.resolve())\n"
+        " path.write_bytes(path.read_bytes()+b'\\n# fixture source edit\\n')\n"
+        " record.with_suffix('.edited').touch()\n"
         "args=sys.argv[1:]\n"
         "if 'create' in args:\n"
         " data={}\n"

@@ -22,25 +22,10 @@ source_paths=(
   "$repo_root/common/__init__.py"
   "$repo_root/common/redis_protocol.py"
 )
-arguments=()
-for source_path in "${source_paths[@]}"; do
-  arguments+=("--from-file=$source_path")
-done
-code_hash=$(python3 - "${source_paths[@]}" <<'PYHASH'
-from pathlib import Path
-import hashlib
-import sys
-files = [Path(path) for path in sys.argv[1:]]
-digest = hashlib.sha256()
-for path in files:
-    digest.update(path.name.encode() + b"\0" + path.read_bytes() + b"\0")
-print(digest.hexdigest())
-PYHASH
-)
-code_name="cvat-coordinated-backup-code-$code_hash"
-kubectl -n ihv-cenic create configmap "$code_name" "${arguments[@]}" --dry-run=client -o json |
-  python3 -c 'import json,sys; x=json.load(sys.stdin); x["immutable"]=True; print(json.dumps(x))' |
-  kubectl apply -f -
+code_manifest=$(python3 "$repo_root/k8s/immutable_code_configmap.py" \
+  --namespace ihv-cenic --name-prefix cvat-coordinated-backup-code "${source_paths[@]}")
+code_name=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["metadata"]["name"])' <<<"$code_manifest")
+printf '%s\n' "$code_manifest" | kubectl apply -f -
 sed -e "s/name: cvat-coordinated-backup-code$/name: $code_name/" \
   -e "s/suspend: true$/suspend: $suspended/" \
   "$repo_root/storage/k8s/cvat-coordinated-backup.yaml" | kubectl apply -f -

@@ -23,6 +23,11 @@ outside this directory.
   The image pipeline hashes this file and consumed overrides for those templates. See the
   [profile settings](../splat/scripts/README.md#configs).
 
+- `immutable_code_configmap.py`: reads each UTF-8 source file once and derives both the
+  content-based name and ConfigMap data from those bytes. It retains caller order and basename
+  keys in the existing hash. CVAT deploy scripts use its local JSON output while retaining
+  their own apply and schedule policy. It does not lock the checkout or contact Kubernetes.
+
 ## Failure Logging Entry Points
 
 - `persist_k8s_failure_logs.sh`: captures one pod/job/deployment/statefulset triage bundle and

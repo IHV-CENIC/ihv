@@ -2,6 +2,13 @@
 
 ## 2026-11-06
 
+- Build immutable code ConfigMap names and payloads from one read of each source in both CVAT
+  deploy scripts. Remove the reproduced source-edit race while preserving stable names, source
+  hashes, CronJob objects and deployment policy. All 56 focused checks pass, and both reviews
+  have no findings. The full gate passes 6,328 main Python tests and 152 Dagster tests, with
+  nine expected Python skips. The run has no inconclusive results and keeps all 3,360 tracked
+  inputs unchanged. Pause after ten slices at user request.
+
 - Separate CVAT encryption, regional readback, receipts and retention from local archive
   capture and restore. Share the publication owner between the daily CLI and coordinated
   captures. Include the complete dependency set in both immutable code bundles. Preserve
