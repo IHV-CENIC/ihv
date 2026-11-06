@@ -61,7 +61,7 @@ def test_indexer_preserves_skip_failure_limit_and_incremental_saves(
     for path in paths:
         path.write_text("source")
     unchanged, failed, processed, _limited = paths
-    config = {"schema": 1}
+    config = {"chunk_schema_version": 1, "embedding_model": "fixture", "extensions": []}
     state = {
         "index_config": config,
         "docs": {
@@ -118,15 +118,18 @@ def test_indexer_preserves_skip_failure_limit_and_incremental_saves(
         indexing_runtime.qdrant_transport, "recreate_collection_if_requested", recreate
     )
     request = indexing_runtime.IndexingRunRequest(
-        state_path=state_path,
-        current_config=config,
-        qdrant_url="http://qdrant.invalid",
-        collection="docs",
-        embedding_model="fixture",
-        recreate_collection=True,
-        paths=iter(paths),
-        force_reindex=False,
-        max_files=2,
+        run=indexing_runtime.IndexerRunSettings(
+            root_dir=tmp_path,
+            state_path=state_path,
+            qdrant_url="http://qdrant.invalid",
+            collection="docs",
+            embedding_model="fixture",
+            recreate_collection=True,
+            max_files=2,
+        ),
+        default_extensions=[],
+        chunk_schema_version=1,
+        discover_paths=lambda root, extensions: iter(paths),
         process_path=process,
     )
     if status == "unknown":

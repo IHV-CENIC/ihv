@@ -2,6 +2,10 @@
 
 ## 2026-11-06
 
+- Consolidate discovery, configuration and execution across all four MCP indexers. Remove the
+  duplicate runtime request and entrypoint helper module. Preserve incremental saves, extension
+  policy, per-file failures and PDF parent writes. All 57 focused checks pass.
+
 - Build immutable code ConfigMap names and payloads from one read of each source in both CVAT
   deploy scripts. Remove the reproduced source-edit race while preserving stable names, source
   hashes, CronJob objects and deployment policy. All 56 focused checks pass, and both reviews

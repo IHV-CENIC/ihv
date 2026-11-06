@@ -7,7 +7,7 @@ import pytest
 
 from ihv import paper_indexer
 from ihv.chunk_models import PageRecord
-from ihv.indexer_entrypoint_helpers import IndexerRunSettings
+from ihv.indexing_runtime import IndexerRunSettings
 from ihv.pdf_extract import PdfDocumentMeta, PdfPageText
 
 
@@ -62,7 +62,7 @@ def test_paper_levels_share_metadata_and_preserve_upsert_order(
         assert request.process_path(object(), pdf, "papers/sample.pdf", "mtime") is result
         return {"tested": True}
 
-    monkeypatch.setattr(paper_indexer, "run_typed_indexer_entrypoint", run)
+    monkeypatch.setattr(paper_indexer, "run_indexer", run)
     run_settings = IndexerRunSettings(
         root_dir=tmp_path,
         state_path=tmp_path / "state.json",

@@ -1,10 +1,12 @@
-"""Regression tests for shared typed indexer entrypoint helpers."""
+"""Regression tests for artifact discovery and shared indexing configuration."""
 
 from __future__ import annotations
 
 from dataclasses import fields
 from inspect import signature
 from pathlib import Path
+import json
+from types import SimpleNamespace
 
 from ihv import (
     code_indexer,
@@ -13,10 +15,10 @@ from ihv import (
     paper_indexer,
     video_indexer,
 )
-from ihv.indexer_entrypoint_helpers import (
+from ihv.indexing_runtime import (
     IndexerRunSettings,
-    TypedIndexerEntrypointRequest,
-    run_typed_indexer_entrypoint,
+    IndexingRunRequest,
+    run_indexer,
 )
 from tests.indexing_test_support import RecordingIndexingPathProcessor
 
@@ -35,14 +37,29 @@ def test_typed_indexer_entrypoint_request_drives_discovery_and_runtime(
 
     processor = RecordingIndexingPathProcessor(calls)
 
-    def fake_run_indexer(request: indexing_runtime.IndexingRunRequest) -> dict[str, object]:
-        calls["run"] = request
-        return {"processed": 1, "skipped": 0, "failed": 0}
+    source_path.write_text("fixture")
+    client, embedder = object(), object()
+    monkeypatch.setattr(
+        indexing_runtime,
+        "load_embedding_runtime_config",
+        lambda: SimpleNamespace(batch_size=8),
+    )
+    monkeypatch.setattr(indexing_runtime, "create_text_embedder", lambda **kwargs: embedder)
 
-    monkeypatch.setattr(indexing_runtime, "run_indexer", fake_run_indexer)
+    def build_client(**kwargs):
+        calls["client"] = kwargs
+        return client
 
-    result = run_typed_indexer_entrypoint(
-        TypedIndexerEntrypointRequest(
+    def recreate(value, **kwargs):
+        calls["recreate"] = (value, kwargs)
+
+    monkeypatch.setattr(indexing_runtime.qdrant_transport, "build_qdrant_client", build_client)
+    monkeypatch.setattr(
+        indexing_runtime.qdrant_transport, "recreate_collection_if_requested", recreate
+    )
+
+    result = run_indexer(
+        IndexingRunRequest(
             run=IndexerRunSettings(
                 root_dir=tmp_path,
                 state_path=tmp_path / "state.json",
@@ -62,25 +79,30 @@ def test_typed_indexer_entrypoint_request_drives_discovery_and_runtime(
         )
     )
 
-    assert result == {"processed": 1, "skipped": 0, "failed": 0}
+    assert result == {
+        "processed": 1,
+        "skipped": 0,
+        "failed": 0,
+        "state_path": str(tmp_path / "state.json"),
+        "collection": "docs",
+    }
     assert calls["discover"] == (tmp_path, [".md"])
-    run_call = calls["run"]
-    assert isinstance(run_call, indexing_runtime.IndexingRunRequest)
-    assert run_call.state_path == tmp_path / "state.json"
-    assert run_call.current_config == {
+    state = json.loads((tmp_path / "state.json").read_text())
+    assert state["index_config"] == {
         "chunk_schema_version": 7,
         "embedding_model": "bge",
         "extensions": [".md"],
         "mode": "test",
     }
-    assert run_call.qdrant_url == "http://qdrant"
-    assert run_call.collection == "docs"
-    assert run_call.embedding_model == "bge"
-    assert run_call.recreate_collection is True
-    assert list(run_call.paths) == [source_path]
-    assert run_call.force_reindex is True
-    assert run_call.max_files == 3
-    assert run_call.process_path is processor
+    assert calls["client"] == {"qdrant_url": "http://qdrant"}
+    assert calls["recreate"] == (client, {"collection": "docs", "recreate_collection": True})
+    context, path, source, mtime = calls["process"]
+    assert context.client is client
+    assert context.embedder is embedder
+    assert path == source_path
+    assert source == source_path.as_posix()
+    assert state["docs"][source]["mtime"] == mtime
+    assert state["docs"][source]["doc_id"] == "doc-1"
 
 
 def test_artifact_indexers_accept_one_typed_configuration_object() -> None:
@@ -94,7 +116,7 @@ def test_artifact_indexers_accept_one_typed_configuration_object() -> None:
     ):
         assert list(signature(indexer).parameters) == ["request"]
 
-    assert [field.name for field in fields(TypedIndexerEntrypointRequest)] == [
+    assert [field.name for field in fields(IndexingRunRequest)] == [
         "run",
         "default_extensions",
         "chunk_schema_version",
@@ -111,14 +133,14 @@ def test_artifact_requests_preserve_shared_run_and_specific_config(
 ) -> None:
     """Keep each artifact's persisted config attached to one shared run object."""
 
-    captured: list[TypedIndexerEntrypointRequest] = []
+    captured: list[IndexingRunRequest] = []
 
-    def capture_request(request: TypedIndexerEntrypointRequest) -> dict[str, object]:
+    def capture_request(request: IndexingRunRequest) -> dict[str, object]:
         captured.append(request)
         return {"collection": request.run.collection}
 
     for module in (code_indexer, image_indexer, paper_indexer, video_indexer):
-        monkeypatch.setattr(module, "run_typed_indexer_entrypoint", capture_request)
+        monkeypatch.setattr(module, "run_indexer", capture_request)
 
     run = IndexerRunSettings(
         root_dir=tmp_path,

@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Consolidate MCP indexing setup and execution through one request. Preserve discovery,
+      configuration, checkpoints and per-file error behavior across all four indexers.
+
 - [x] Bind immutable code names to their published source bytes. Preserve stable hashes and
       deployment policy. All 56 focused checks and the full ten-slice gate pass. Both reviews
       have no findings. See the
@@ -43,11 +46,11 @@
       parser bounds and publication order. Run the required five-slice full checkpoint. See the
       [slice record](tmp/tasks/dev/simplify-2026-11-06/slice05-pdf-docs/verification.json).
 
-- [ ] Complete the substantial simplify and docs series. Paused at user request after ten
-      committed slices and the full checkpoint. Resume only when requested. Continue to 25
-      slices or confirmed candidate exhaustion. Preserve behavior and unrelated work. Commit
-      each focused-validated slice. Run the full gate after each five slices and at completion.
-      See the [series record](tmp/tasks/dev/simplify-2026-11-06/series.json).
+- [/] Complete the substantial simplify and docs series. Resume from ten committed slices and
+  the full checkpoint. Continue to 25 slices or confirmed candidate exhaustion. Preserve
+  behavior and unrelated work. Commit each focused-validated slice. Run the full gate after
+  each five slices and at completion. See the
+  [series record](tmp/tasks/dev/simplify-2026-11-06/series.json).
 
 - [ ] Sync and validate the reviewed Sage base image and fix README status before publication.
       The read-only checkout still uses Python 3.12, while its release record names 0.2.5 and
