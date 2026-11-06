@@ -2,6 +2,10 @@
 
 ## 2026-11-06
 
+- Keep sorted-metadata classification and fanout tests local by injecting their sidecar
+  loaders. Preserve all assertions and production transport behavior. All 42 metadata checks
+  pass without an AWS CLI or S3 credentials.
+
 - Use canonical matric decoding and optional source quality flags in the public API and client.
   Both replicas pass live checks. The fresh snapshot restores all 257 baseline true negatives
   and matches the CSV cohort of 1,638 opportunities. Baseline F1 remains 0.37931. Keep

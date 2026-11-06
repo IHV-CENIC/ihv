@@ -349,7 +349,10 @@ def test_build_sorted_media_metadata_report_flags_review_needed_sets() -> None:
             },
         ]
 
-    report = build_sorted_media_metadata_report(object_lister=fake_lister)
+    report = build_sorted_media_metadata_report(
+        object_lister=fake_lister,
+        sidecar_loader=lambda *_: None,
+    )
 
     validation = report["set_validation"]
     assert report["summary"]["set_validation"]["review_needed_set_count"] == 1
