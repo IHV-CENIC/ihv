@@ -109,6 +109,7 @@ def test_report_writer_does_not_replace_on_serialization_failure(tmp_path: Path)
         "restore_studio_s3_deletions",
         "restore_selected_s3_versions",
         "compare_studio_candidate_paths",
+        "verify_studio_candidate_content",
     ],
 )
 def test_recovery_commands_resolve_shared_imports(tmp_path: Path, name: str) -> None:

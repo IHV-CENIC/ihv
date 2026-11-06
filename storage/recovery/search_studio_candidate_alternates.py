@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from storage.recovery.report_files import write_recovery_report  # noqa: E402
 from storage.recovery.remote_candidate_scan import (  # noqa: E402
     parse_candidate_scan_args,
     transfer_candidate_report,
@@ -111,11 +112,7 @@ def main() -> int:
             "Matches use exact basename and byte size; content verification is separate."
         ),
     }
-    temporary_summary = args.summary.with_suffix(args.summary.suffix + ".tmp")
-    temporary_summary.write_text(
-        json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
-    temporary_summary.replace(args.summary)
+    write_recovery_report(args.summary, summary, create_parents=False)
     print(json.dumps(summary, indent=2, sort_keys=True))
     return 0
 

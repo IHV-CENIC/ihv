@@ -22,6 +22,7 @@ from botocore.session import get_session
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from storage.recovery import byte_samples  # noqa: E402
+from storage.recovery.report_files import write_recovery_report  # noqa: E402
 from storage.recovery.remote_candidate_scan import transfer_candidate_report  # noqa: E402
 
 
@@ -445,11 +446,7 @@ def main() -> int:
         "remote_report": str(args.remote_report),
         "comparison_report": str(args.report),
     }
-    temporary = args.summary.with_suffix(args.summary.suffix + ".tmp")
-    temporary.write_text(
-        json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
-    temporary.replace(args.summary)
+    write_recovery_report(args.summary, summary, create_parents=False)
     print(json.dumps(summary, indent=2, sort_keys=True))
     return 1 if counts.get("failed") else 0
 

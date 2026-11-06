@@ -1,4 +1,4 @@
-"""Persist recovery journals through their fixed temporary report paths.
+"""Persist recovery reports through their fixed temporary report paths.
 
 Recovery commands serialize writes to each report. Their temporary files remain available
 if replacement fails. JSON encoding belongs to ``common.json_helpers``.
