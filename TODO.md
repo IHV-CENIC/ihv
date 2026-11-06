@@ -8,6 +8,16 @@
 
 ### Priority
 
+- [ ] Restore authoritative Studio access guidance. Locate the approved guide and give both
+      maintained access documents one stable reference. The checkout has no `STUDIO.md` or
+      tracked history for it. Get guidance before Studio or Teleport access. Preserve VPN
+      sessions, source binding and strict saved-host-key checks. See the
+      [guidance gap](tmp/tasks/dev/simplify-2026-11-06/slice25-access-docs/missing-studio-guide.md).
+
+- [x] Reconcile missing Studio guidance and archived credential evidence links. Preserve access
+      prerequisites, source binding, saved host keys and historical facts. Run the final
+      twenty-five-slice checkpoint.
+
 - [x] Decode each weather response once when projecting CSV channels. Preserve field order,
       sentinels, missing values, exact-key quality and lazy collection.
 
@@ -85,11 +95,9 @@
       parser bounds and publication order. Run the required five-slice full checkpoint. See the
       [slice record](tmp/tasks/dev/simplify-2026-11-06/slice05-pdf-docs/verification.json).
 
-- [/] Complete the substantial simplify and docs series. Resume from ten committed slices and
-  the full checkpoint. Continue to 25 slices or confirmed candidate exhaustion. Preserve
-  behavior and unrelated work. Commit each focused-validated slice. Run the full gate after
-  each five slices and at completion. See the
-  [series record](tmp/tasks/dev/simplify-2026-11-06/series.json).
+- [x] Complete 25 substantial simplify and docs slices. Preserve behavior and unrelated work.
+      Commit each slice and run focused checks. Run the full gate after each five slices and at
+      completion. See the [series record](tmp/tasks/dev/simplify-2026-11-06/series.json).
 
 - [ ] Sync and validate the reviewed Sage base image and fix README status before publication.
       The read-only checkout still uses Python 3.12, while its release record names 0.2.5 and

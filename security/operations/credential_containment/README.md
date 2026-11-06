@@ -53,9 +53,9 @@ contains the local qualification. Completed September rotations remain historica
 We must qualify the combined helper before we use its results for another credential change. We
 must preserve incomplete inventory as incomplete. We must qualify interrupted collector
 recovery before another collector rotation. We must reconcile server and Secret states before
-restoring incomplete producers. We must read [Studio connection guidance](../../../STUDIO.md)
-before connecting to Studio. We must preserve revoked credential status when we use historical
-evidence.
+restoring incomplete producers. The referenced `STUDIO.md` is absent from this checkout. We
+must get current approved Studio connection guidance before connecting to Studio. We must
+preserve revoked credential status when we use historical evidence.
 
 The
 [historical closeout](../../../tmp/tasks/security/credential-inventory-closeout-2026-10-10.md)

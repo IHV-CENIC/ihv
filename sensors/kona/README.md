@@ -22,10 +22,11 @@ future authorized work. They do not authorize changes or another connection now.
 
 The saved host keys on this workstation and the Mac Studio agree. Use the vineyard LAN or the
 existing IHV Teleport route for future authorized access. Read the current Teleport source
-address before connecting. The last successful source was `192.168.2.6`. The
-[Studio access guide](../../STUDIO.md) records the approved VPN procedure. Preserve other
-active VPN connections. The successful Kona session used source binding and
-`HostKeyAlgorithms=+ssh-rsa` for this host. It retained strict saved-host-key checking.
+address before connecting. The last successful source was `192.168.2.6`. The referenced Studio
+access guide, `STUDIO.md`, is absent from this checkout. Get the approved VPN procedure before
+you use the Teleport route. Preserve other active VPN connections. The successful Kona session
+used source binding and `HostKeyAlgorithms=+ssh-rsa` for this host. It retained strict
+saved-host-key checking.
 
 Keep passwords out of commands, Git, screenshots and shared captures. The inspection used a
 temporary SSH askpass helper with an in-memory environment value. The account has UID 1000.

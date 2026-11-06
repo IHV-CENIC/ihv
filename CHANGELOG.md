@@ -2,6 +2,15 @@
 
 ## 2026-11-06
 
+- Replace dangling Studio guide links with the verified checkout gap and the required approved
+  guidance prerequisite. Track restoration without inventing VPN instructions. Preserve source
+  binding, other VPN sessions and strict saved host keys. Link the historical credential review
+  to its retained Git revision. Correct CLI ownership validation to distinguish bound command
+  callbacks from inline argparse registration. Check parser and handler owners for every
+  command. Complete all 25 slices with a separate commit for each slice. The final full gate
+  passes 6,347 main Python tests and 152 Dagster tests, with nine expected Python skips. The
+  run has no inconclusive results and keeps all tracked inputs unchanged.
+
 - Decode each ATMOS weather response once before selecting its five CSV channels. Preserve
   nulls, sentinel rejection, channel order and exact-key quality. All 48 focused checks pass.
   All 220 collected channel rows match the baseline across 44 payloads. Decoder evaluations

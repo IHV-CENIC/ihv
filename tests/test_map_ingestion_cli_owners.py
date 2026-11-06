@@ -73,6 +73,10 @@ def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
         assert {command.name for command in owner.COMMANDS} == expected_names
         assert all(registered[command.name] is command for command in owner.COMMANDS)
         assert all(
+            command.add_parser.__module__ == owner.__name__ for command in owner.COMMANDS
+        )
+        assert all(command.run.__module__ == owner.__name__ for command in owner.COMMANDS)
+        assert all(
             name not in owner.__dict__
             for name in (
                 "COMMAND_PARSERS",
@@ -115,7 +119,7 @@ def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
     parser_source = Path(cli_parser.__file__).read_text(encoding="utf-8")
     assert "if args.command" not in cli_source
     assert "run_with_args" not in cli_source
-    assert "add_parser(" not in parser_source
+    assert "subcommands.add_parser(" not in parser_source
 
 
 def test_report_command_parsers_have_one_shared_owner() -> None:
