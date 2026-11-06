@@ -3,22 +3,11 @@
 from __future__ import annotations
 
 from copy import deepcopy
-import importlib
 import json
 import subprocess
 import sys
 
-from kubernetes import config
 import pytest
-
-
-@pytest.fixture
-def launcher(monkeypatch):
-    """Load the launcher with local configuration discovery disabled."""
-    monkeypatch.setenv("SEMANTIC_LAUNCHER_IMAGE", "test-launcher")
-    monkeypatch.setattr(config, "load_kube_config", lambda: None)
-    monkeypatch.setattr(config, "load_incluster_config", lambda: None)
-    return importlib.import_module("yolo.semantic_launcher.controller")
 
 
 @pytest.fixture

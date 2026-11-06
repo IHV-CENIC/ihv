@@ -2,6 +2,12 @@
 
 ## 2026-11-05
 
+- Move 36 authored semantic launcher and CVAT cases into default test discovery. Split the
+  mixed-owner test module across contract, real-media, launcher, Kubernetes, postprocessing,
+  mask and model-control owners. Share the existing scoped launcher fixture. All 70 focused
+  checks pass; every old case and assertion remains. Default collection retains all 6,217
+  existing cases and adds exactly 36. No production code or test limits change.
+
 - Give survey contribution evaluation and ranking one owner. Typed contribution records replace
   the implicit intermediate mapping shape. Keep physical-source discovery separate from
   temporal checks, measured union policy, native selection construction and ranking. All 66

@@ -19,6 +19,13 @@ network request or Kubernetes connection.
 Default pytest discovery is scoped to this directory so vendored or upstream-only test suites
 elsewhere in the repo do not run during normal validation.
 
+Authored YOLO launcher tests live here and run with default discovery. Contract, real-media,
+controller/access, Kubernetes transport, CVAT postprocessing, mask conversion and model-control
+tests follow their direct owners. The shared `launcher` fixture scopes its synthetic image and
+disables configuration discovery. Pure contract, media and mask tests do not request it. The
+media check uses real FFmpeg; transport tests intercept clients and create no cluster
+resources.
+
 The isolated PostgreSQL tests use PostgreSQL 18 server tools. Discovery first checks versioned
 Homebrew and Linux installation paths, then PATH and `pg_config`. It requires working `initdb`,
 `postgres`, and `psql` binaries from one directory, all reporting major version 18. The server

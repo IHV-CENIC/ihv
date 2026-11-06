@@ -1,34 +1,43 @@
-"""Check the accepted-mask conversion and guarded CVAT model controls."""
+"""Protect reviewed model admission, scaling and observed readiness."""
 
-import os
 from types import SimpleNamespace
-import xml.etree.ElementTree as ET
 
 import pytest
 
-os.environ.setdefault("SEMANTIC_LAUNCHER_IMAGE", "test-launcher")
 
-from yolo.scripts.cvat_semantic_export_to_yolo import decode_mask, semantic_map
-from yolo.semantic_launcher import yolo_control
+def test_yolo_without_observed_status_stays_starting(monkeypatch, launcher):
+    """Keep an unobserved model deployment starting with zero ready replicas."""
+    from yolo.semantic_launcher import kubernetes_runtime as kube
+    from kubernetes import client
+    from yolo.semantic_launcher import yolo_control
+
+    deployment = client.V1Deployment(
+        spec=client.V1DeploymentSpec(
+            selector=client.V1LabelSelector(), template=client.V1PodTemplateSpec(), replicas=1
+        )
+    )
+    monkeypatch.setattr(
+        yolo_control, "APPS", SimpleNamespace(read_namespaced_deployment=lambda *_: deployment)
+    )
+    monkeypatch.setattr(yolo_control, "staged_model", lambda _: None)
+    monkeypatch.setattr(
+        kube,
+        "CORE",
+        SimpleNamespace(
+            list_namespaced_pod=lambda *args, **kwargs: client.V1PodList(
+                items=[client.V1Pod()]
+            )
+        ),
+    )
+    state = yolo_control.status("semantic")
+    assert state["state"] == "starting"
+    assert state["ready"] == 0
 
 
-def test_smaller_cvat_mask_wins_overlap_and_unknown_pixels_stay_ignored():
-    image = ET.fromstring("""<image width="3" height="2">
-      <mask label="canopy" left="0" top="0" width="2" height="2" rle="0, 4" />
-      <mask label="pipe" left="0" top="0" width="1" height="1" rle="0, 1" />
-    </image>""")
-    classes, stats = semantic_map(image)
-    assert classes.tolist() == [[7, 0, 255], [0, 0, 255]]
-    assert stats == {"regions": 2, "overlap_pixels": 1, "ignored_pixels": 2}
+def test_yolo_controller_refuses_missing_checkpoint_before_scaling(monkeypatch, launcher):
+    """Reject a missing model checkpoint before scaling any deployment."""
+    from yolo.semantic_launcher import yolo_control
 
-
-def test_cvat_mask_decoder_rejects_invalid_extent():
-    mask = ET.fromstring('<mask left="1" top="0" width="2" height="1" rle="0, 2" />')
-    with pytest.raises(ValueError, match="bounds"):
-        decode_mask(mask, (2, 2))
-
-
-def test_yolo_controller_refuses_missing_checkpoint_before_scaling(monkeypatch):
     monkeypatch.setattr(yolo_control, "staged_model", lambda _role: {"available": False})
     monkeypatch.setattr(
         yolo_control.APPS,
@@ -39,7 +48,10 @@ def test_yolo_controller_refuses_missing_checkpoint_before_scaling(monkeypatch):
         yolo_control.set_running("semantic", True)
 
 
-def test_instance_requires_reviewed_approval(monkeypatch):
+def test_instance_requires_reviewed_approval(monkeypatch, launcher):
+    """Keep an instance checkpoint unavailable without reviewed approval."""
+    from yolo.semantic_launcher import yolo_control
+
     class S3:
         def get_object(self, **_kwargs):
             import io
@@ -64,7 +76,10 @@ def test_instance_requires_reviewed_approval(monkeypatch):
     assert "reviewed approval" in result["reason"]
 
 
-def test_semantic_trial_cannot_be_restarted_for_annotation(monkeypatch):
+def test_semantic_trial_cannot_be_restarted_for_annotation(monkeypatch, launcher):
+    """Reject a technical-trial semantic model for annotation restart."""
+    from yolo.semantic_launcher import yolo_control
+
     class S3:
         def get_object(self, **_kwargs):
             import io
@@ -107,7 +122,10 @@ def test_semantic_trial_cannot_be_restarted_for_annotation(monkeypatch):
     assert "reviewed approval" in result["reason"]
 
 
-def test_yolo_controller_scales_only_the_selected_detector(monkeypatch):
+def test_yolo_controller_scales_only_the_selected_detector(monkeypatch, launcher):
+    """Scale only the selected model role and report its resulting state."""
+    from yolo.semantic_launcher import yolo_control
+
     calls = []
     monkeypatch.setattr(yolo_control, "staged_model", lambda _role: {"available": True})
     monkeypatch.setattr(

@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Move semantic launcher tests into default discovery and group them by owner. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice18/verification.json).
+
 - [x] Give survey contribution evaluation and ranking one owner. See the
       [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice17/verification.json).
 
@@ -90,7 +93,7 @@
       existing runs and missing labels unchanged. See the
       [source-contract evidence](tmp/tasks/sensors/forecast-257-2026-11-05/REPORT.md).
 
-- [/] Continue the simplification series from slice 18. Keep the slice evidence current. Full
+- [/] Continue the simplification series from slice 19. Keep the slice evidence current. Full
   checkpoints after slices 5, 10 and 15 pass. Keep one commit and focused checks per slice. Run
   the next full checkpoint after slice 20. See the
   [series evidence](tmp/tasks/dev/simplify-25-2026-11-05/evidence/candidates.json).
