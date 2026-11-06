@@ -12,7 +12,6 @@ import json
 import math
 from pathlib import Path
 from urllib.parse import parse_qs
-from typing import NotRequired, TypedDict
 
 from sensors.influxdb.public_api.decoded_measurements import (
     DECODED_FIELDS,
@@ -21,6 +20,11 @@ from sensors.influxdb.public_api.decoded_measurements import (
     source_devices,
 )
 from sensors.influxdb.public_quality import PublicReadingQuality
+from sensors.influxdb.public_readings import (
+    PublicDeviceMetadata,
+    PublicReading,
+    PublicResponse,
+)
 
 # Reviewed numeric environmental measurements only. Device metadata comes from
 # the maintained inventory, never arbitrary upstream tags or measurement discovery.
@@ -177,22 +181,6 @@ class Selection:
         )
 
 
-class PublicDeviceMetadata(TypedDict):
-    """Approved inventory fields, with nulls for missing values or unknown devices."""
-
-    device_name: NotRequired[str | None]
-    dev_eui: NotRequired[str | None]
-    block: NotRequired[str | None]
-    label: NotRequired[str | None]
-    slope: NotRequired[str | None]
-    fix: NotRequired[str | None]
-    description: NotRequired[str | None]
-    application_name: NotRequired[str | None]
-    latitude: NotRequired[float | None]
-    longitude: NotRequired[float | None]
-    altitude_asl_m: NotRequired[float | None]
-
-
 def device_metadata(dev_eui: str | None) -> PublicDeviceMetadata:
     """Project only approved fields from an exact canonical inventory match."""
     record = _DEVICE_METADATA.get(dev_eui, {})
@@ -209,32 +197,6 @@ def device_metadata(dev_eui: str | None) -> PublicDeviceMetadata:
         "longitude": record.get("longitude"),
         "altitude_asl_m": record.get("altitude_asl_m"),
     }
-
-
-class PublicReading(PublicDeviceMetadata):
-    """The complete allowlist of externally visible fields for one observation."""
-
-    time: str
-    sensor: str
-    measurement: str
-    value: float
-    response_format: NotRequired[str | None]
-    checksum_status: NotRequired[str | None]
-    potential_quality: NotRequired[str | None]
-    temperature_quality: NotRequired[str | None]
-
-
-class PublicResponse(TypedDict):
-    """Public observations and fixed pagination boundaries, without source tags."""
-
-    source: str
-    start: str
-    stop: str
-    measurement: str
-    limit: int
-    offset: int
-    next_offset: int | None
-    readings: list[PublicReading]
 
 
 def public_rows(raw: str, selection: Selection, alias_key: bytes) -> PublicResponse:

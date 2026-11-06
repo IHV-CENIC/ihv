@@ -13,6 +13,9 @@ token. It has no fallback to the primary. It returns JSON through two GET endpoi
 
 ## Public data contract
 
+`sensors.influxdb.public_readings` owns the shared response fields and client validation. The
+API and notebook payloads include that module and the quality vocabulary.
+
 Each reading contains `time`, `sensor`, `measurement`, and numeric `value`. The timestamp
 retains source precision. The `sensor` value is a stable alias derived with a private HMAC key.
 It is not a device UID. Aliases support comparison across requests. They do not guarantee that

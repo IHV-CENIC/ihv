@@ -21,7 +21,7 @@ def deployment_objects() -> list[dict]:
     sources["sensor_notebook_sources.py"] = (
         ROOT.parent / "sensor_notebook_sources.py"
     ).read_text()
-    for name in ("matric_response.py", "public_quality.py"):
+    for name in ("matric_response.py", "public_quality.py", "public_readings.py"):
         sources[name] = (ROOT.parent / name).read_text()
     sources["device_block_map.json"] = (ROOT.parents[1] / "device_block_map.json").read_text()
     digest = hashlib.sha256(json.dumps(sources, sort_keys=True).encode()).hexdigest()[:16]

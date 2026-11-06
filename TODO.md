@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Share the public sensor response contract across serialization and notebook validation.
+      Preserve strict fields, quality checks, pagination, nanoseconds and credential isolation.
+
 - [x] Reconcile Map classification and extraction ownership guides. Correct broken source
       links, current boundary inputs, job lookup and definition counts from code evidence.
 

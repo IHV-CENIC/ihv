@@ -13,9 +13,9 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from sensors.influxdb.public_readings import PublicResponse
 from sensors.influxdb.public_api.query import (
     MEASUREMENTS,
-    PublicResponse,
     Selection,
     public_rows,
 )

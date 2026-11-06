@@ -95,6 +95,10 @@ spec:
               mountPath: /app/sensors/influxdb/public_quality.py
               subPath: public_quality.py
               readOnly: true
+            - name: source
+              mountPath: /app/sensors/influxdb/public_readings.py
+              subPath: public_readings.py
+              readOnly: true
       volumes:
         - name: source
           configMap:

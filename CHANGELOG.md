@@ -2,6 +2,11 @@
 
 ## 2026-11-06
 
+- Share public sensor response types, export fields and strict row validation across the API
+  and notebook reader. Preserve pagination, field rejection, quality checks and nanoseconds.
+  Repair the reproduced missing quality-module import in the notebook image payload. All 56
+  focused checks pass, including isolated imports and real anonymous HTTP boundaries.
+
 - Reconcile Map classification and extraction guides with their current owners. Repair ten
   source links. Correct Mini grouping, destination reuse, typed PostGIS inputs, job lookup and
   the two-sensor definition count. All 42 focused checks pass. Preserve all implementation
