@@ -87,6 +87,14 @@ spec:
               mountPath: /app/sensors/device_block_map.json
               subPath: device_block_map.json
               readOnly: true
+            - name: source
+              mountPath: /app/sensors/influxdb/matric_response.py
+              subPath: matric_response.py
+              readOnly: true
+            - name: source
+              mountPath: /app/sensors/influxdb/public_quality.py
+              subPath: public_quality.py
+              readOnly: true
       volumes:
         - name: source
           configMap:

@@ -17,9 +17,10 @@ from typing import NotRequired, TypedDict
 from sensors.influxdb.public_api.decoded_measurements import (
     DECODED_FIELDS,
     RAW_MEASUREMENT,
-    decode_value,
+    decode_reading,
     source_devices,
 )
+from sensors.influxdb.public_quality import PublicReadingQuality
 
 # Reviewed numeric environmental measurements only. Device metadata comes from
 # the maintained inventory, never arbitrary upstream tags or measurement discovery.
@@ -87,6 +88,7 @@ class Selection:
     limit: int
     offset: int
     include_metadata: bool = False
+    include_quality: bool = False
 
     @classmethod
     def parse(cls, query: str, now: datetime | None = None) -> Selection:
@@ -99,6 +101,7 @@ class Selection:
             "limit",
             "offset",
             "include_metadata",
+            "include_quality",
         }:
             raise ValueError("Unknown query parameter")
         if any(len(value) != 1 for value in values.values()):
@@ -118,11 +121,17 @@ class Selection:
         limit, offset = int(params.get("limit", "10000")), int(params.get("offset", "0"))
         if not 1 <= limit <= 50000 or not 0 <= offset <= 1000000:
             raise ValueError("Limit must be 1..50000 and offset must be 0..1000000")
-        metadata = params.get("include_metadata", "false")
-        if metadata not in {"true", "false"}:
-            raise ValueError("Use true or false for include_metadata")
+        for flag in ("include_metadata", "include_quality"):
+            if params.get(flag, "false") not in {"true", "false"}:
+                raise ValueError(f"Use true or false for {flag}")
         return cls(
-            measurement, start.isoformat(), stop.isoformat(), limit, offset, metadata == "true"
+            measurement,
+            start.isoformat(),
+            stop.isoformat(),
+            limit,
+            offset,
+            params.get("include_metadata") == "true",
+            params.get("include_quality") == "true",
         )
 
     @property
@@ -209,6 +218,10 @@ class PublicReading(PublicDeviceMetadata):
     sensor: str
     measurement: str
     value: float
+    response_format: NotRequired[str | None]
+    checksum_status: NotRequired[str | None]
+    potential_quality: NotRequired[str | None]
+    temperature_quality: NotRequired[str | None]
 
 
 class PublicResponse(TypedDict):
@@ -247,10 +260,21 @@ def public_rows(raw: str, selection: Selection, alias_key: bytes) -> PublicRespo
             raise ValueError("Missing upstream sensor identity")
         when = row["_time"]
         timestamp(when)  # Validate without discarding source nanoseconds.
+        quality: PublicReadingQuality = {
+            "response_format": None,
+            "checksum_status": None,
+            "potential_quality": None,
+            "temperature_quality": None,
+        }
         if selection.measurement in DECODED_FIELDS:
-            value = decode_value(selection.measurement, row["_value"])
-            if value is None:
+            decoded = decode_reading(
+                selection.measurement,
+                row["_value"],
+                device_name=_DEVICE_METADATA.get(device, {}).get("device_name"),
+            )
+            if decoded is None:
                 continue
+            value, quality = decoded.value, decoded.quality
         else:
             value = float(row["_value"])
         if not math.isfinite(value):
@@ -265,15 +289,16 @@ def public_rows(raw: str, selection: Selection, alias_key: bytes) -> PublicRespo
             # PurpleAir sensor alias stable across channels and measurements.
             device = "purpleair:" + device
         alias = hmac.new(alias_key, device.encode(), hashlib.sha256).hexdigest()[:24]
-        rows.append(
-            {
-                "time": when,
-                "sensor": f"sensor-{alias}",
-                "measurement": selection.measurement,
-                "value": value,
-                **metadata,
-            }
-        )
+        public: PublicReading = {
+            "time": when,
+            "sensor": f"sensor-{alias}",
+            "measurement": selection.measurement,
+            "value": value,
+            **metadata,
+        }
+        if selection.include_quality:
+            public.update(quality)
+        rows.append(public)
     return {
         "source": "influxdb-standby",
         "start": selection.start,

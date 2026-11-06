@@ -110,9 +110,8 @@ def test_inventory_lookup_survives_kubernetes_source_symlinks(tmp_path: Path) ->
     (tmp_path / "sensors/device_block_map.json").write_text(
         config["data"]["device_block_map.json"]
     )
-    (tmp_path / "sensors/influxdb/sensor_notebook_sources.py").write_text(
-        config["data"]["sensor_notebook_sources.py"]
-    )
+    for name in ("sensor_notebook_sources.py", "matric_response.py", "public_quality.py"):
+        (tmp_path / "sensors/influxdb" / name).write_text(config["data"][name])
     program = (
         "import sys,json; sys.path.insert(0,sys.argv[1]); "
         "from sensors.influxdb.public_api.query import device_metadata; "

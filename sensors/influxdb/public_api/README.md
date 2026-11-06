@@ -47,6 +47,12 @@ The Python client supports `load_public_readings(..., include_metadata=True)`. I
 eleven metadata columns and uses pages of 10,000 readings. The default client keeps its four
 columns. Existing notebooks can continue using the default response.
 
+Add `include_quality=true` to retain four approved provenance fields: `response_format`,
+`checksum_status`, `potential_quality`, and `temperature_quality`. The Python client supports
+`include_quality=True` and keeps these columns in exports. Quality and inventory metadata can
+be selected together. Non-matric measurements carry `null` quality fields. The default response
+still contains only the original four fields.
+
 Serial numbers, radio metadata, arbitrary source tags, and raw payloads remain excluded.
 Upstream errors are replaced with a generic message.
 
@@ -59,7 +65,7 @@ endpoints retain their existing access semantics.
 
 The API decodes retained ATMOS and TEROS response strings without exposing the raw packet. It
 restricts each decoder to the matching sensor inventory. Known error values and malformed
-responses produce no reading. Matric potential retains its negative sign and kPa units. The
+responses produce no reading. Supported potential retains its negative sign and kPa scale. The
 [TEROS integrator guide](https://library.metergroup.com/Integrator%20Guide/18553%20TEROS%2022%20Integrator%20Guide.pdf)
 specifies the potential and temperature response order.
 
@@ -67,6 +73,43 @@ The two matric fields cover all four deployed matric sensors:
 
 - `matric_potential_kpa`
 - `matric_temperature_c`
+
+Matric decoding uses `sensors.influxdb.matric_response`, the shared framing and checksum owner.
+It accepts ordinary numeric pairs, signed SDI responses, historical pairs ending in `v`,
+partial frames with a valid legacy checksum, and complete frames with valid legacy and CRC6
+checksums. A fault in either field omits both values. Malformed frames and checksum failures
+remain omitted.
+
+### Matric quality provenance
+
+```bash
+curl --fail 'https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/readings?measurement=matric_potential_kpa&include_quality=true&include_metadata=true&limit=10000'
+```
+
+The flags describe the source response. They do not establish sensor calibration.
+
+| Field                 | Values and meaning                                                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `response_format`     | `original_pair`, `historical_v_terminated_pair`, `meter_partial_frame`, or `meter_complete_frame`                                                             |
+| `checksum_status`     | `not_present` for ordinary pairs, `unavailable` for historical pairs, `legacy_verified_crc_unavailable` for partial frames, or `verified` for complete frames |
+| `potential_quality`   | `reported_kpa_calibration_not_validated` or `unknown_first_field_units`                                                                                       |
+| `temperature_quality` | `numeric_field_complete`, `numeric_prefix_fraction_missing`, `one_digit_prefix_unrecoverable`, or `unknown_unit_and_incomplete_response`                      |
+
+The historical Cc form has a first field with four decimal places and an unsigned integer
+second field. Its first-field units remain unresolved. The API keeps the existing reported
+scalar and marks `unknown_first_field_units` for that form from `SDI-12-LS-US915-2`. The same
+ambiguous form remains conservative when the inventory cannot resolve its source identity.
+Other known sensors retain their reported potential. No unit conversion is invented.
+
+Checkpoint consumers must request quality fields and exclude `unknown_first_field_units`.
+Historical checksums remain `unavailable`, rather than verified. Only `numeric_field_complete`
+marks a complete fractional temperature token. Other accepted numeric temperatures can be
+prefixes with missing digits or unresolved units.
+
+Keep earlier experiment results frozen. Take a new API snapshot after a source-contract change.
+Refit preprocessing and models on training data, then freeze them before test scoring.
+
+### ATMOS fields
 
 The ATMOS fields use the existing notebook decoder and its humidity conversion:
 
@@ -141,6 +184,8 @@ between pages. Live replication can add late records, so pagination is not a dat
 Use completed historical windows for reproducible exports. Offsets above 1,000,000 require a
 smaller time window.
 
+Reuse `include_metadata` and `include_quality` on every page when selected.
+
 For decoded packets, offsets count source rows, including omitted error packets. A page can
 contain fewer readings than its limit, or no readings. Continue whenever `next_offset` is not
 null.
@@ -181,7 +226,9 @@ alert.
 The dedicated Secret contains one standby bucket-read token and one private alias key. The API
 has no operator credential, service-account token, or database write permission. Its
 NetworkPolicy permits only standby port 8086 and DNS egress. The container uses a pinned Python
-image and an immutable ConfigMap containing the source and inventory snapshot.
+image and an immutable ConfigMap containing the source and inventory snapshot. The ConfigMap
+also binds the canonical matric parser and shared public quality contract. Both helpers have
+explicit read-only mounts beside the existing shared ATMOS decoder.
 
 Forward the standby Service in a separate terminal:
 

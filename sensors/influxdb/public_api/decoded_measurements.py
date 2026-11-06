@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import math
 import re
+from dataclasses import dataclass
+
+from sensors.influxdb.matric_response import decode_response
+from sensors.influxdb.public_quality import PublicReadingQuality, matric_reading_quality
 
 from sensors.influxdb.sensor_notebook_sources import (
     ATMOS41_DEVICE,
@@ -41,8 +45,14 @@ RAW_MEASUREMENT = ATMOS41_RAW_MEASUREMENT
 _NUMBER = r"(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
 _SIGNED = rf"[+-]{_NUMBER}"
 _ATMOS_RESPONSE = re.compile(rf"[0-9A-Za-z](?:{_SIGNED}){{17}}")
-_MATRIC_PAIR = re.compile(rf"([+-]?{_NUMBER})\s+([+-]?{_NUMBER})")
-_MATRIC_SDI = re.compile(rf"[0-9A-Za-z]({_SIGNED})({_SIGNED})")
+
+
+@dataclass(frozen=True)
+class DecodedReading:
+    """One accepted public scalar and its approved source-quality flags."""
+
+    value: float
+    quality: PublicReadingQuality
 
 
 def source_devices(measurement: str) -> tuple[str, ...]:
@@ -50,27 +60,42 @@ def source_devices(measurement: str) -> tuple[str, ...]:
     return (ATMOS41_DEVICE,) if measurement.startswith("atmos_") else MATRIC_DEVICES
 
 
-def decode_value(measurement: str, raw: str) -> float | None:
+def decode_reading(
+    measurement: str, raw: str, *, device_name: str | None = None
+) -> DecodedReading | None:
     """Return one finite scalar, omitting malformed packets and sensor faults.
 
     TEROS water potential is in kPa and temperature is in degrees Celsius.
     A fault in either TEROS field invalidates both values, matching the sink sanitizer.
-    The API accepts the retained two-number form and complete signed SDI-12 responses.
+    The canonical parser owns historical formats, framing and checksum validation.
     """
     payload = raw.strip()
+    quality: PublicReadingQuality = {
+        "response_format": None,
+        "checksum_status": None,
+        "potential_quality": None,
+        "temperature_quality": None,
+    }
     if measurement.startswith("atmos_"):
         if not _ATMOS_RESPONSE.fullmatch(payload):
             return None
         value = decode_atmos41_response(payload).get(DECODED_FIELDS[measurement])
     else:
-        match = _MATRIC_PAIR.fullmatch(payload) or _MATRIC_SDI.fullmatch(payload)
-        if match is None:
+        reading = decode_response(raw)
+        if reading is None:
             return None
-        potential, temperature = (float(item) for item in match.groups())
-        if any(
-            not math.isfinite(item) or item in {-9999.0, -9992.0}
-            for item in (potential, temperature)
-        ):
-            return None
-        value = potential if measurement == "matric_potential_kpa" else temperature
-    return value if value is not None and math.isfinite(value) else None
+        value = (
+            reading.potential_kpa
+            if measurement == "matric_potential_kpa"
+            else reading.temperature_raw
+        )
+        quality = matric_reading_quality(raw, reading, device_name)
+    return (
+        DecodedReading(value, quality) if value is not None and math.isfinite(value) else None
+    )
+
+
+def decode_value(measurement: str, raw: str) -> float | None:
+    """Return the scalar contract used by existing decoder consumers and audit tools."""
+    reading = decode_reading(measurement, raw)
+    return None if reading is None else reading.value

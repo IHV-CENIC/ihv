@@ -12,6 +12,8 @@ from urllib.request import Request, urlopen
 
 import pandas as pd
 
+from sensors.influxdb.public_quality import QUALITY_VALUES
+
 
 DEFAULT_URL = "https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1"
 COLUMNS = ("time", "sensor", "measurement", "value")
@@ -64,6 +66,7 @@ def load_public_readings(
     sensors: tuple[str, ...] = (),
     base_url: str = DEFAULT_URL,
     include_metadata: bool = False,
+    include_quality: bool = False,
 ) -> pd.DataFrame:
     """Fetch all pages in one bounded window, retaining only the public response contract.
 
@@ -73,6 +76,7 @@ def load_public_readings(
         stop: Exclusive timezone-aware timestamp, at most 31 days after start.
         sensors: Optional public sensor aliases to select after each page is read.
         include_metadata: Include approved device identity and inventory location fields.
+        include_quality: Require and retain the approved packet-quality fields.
         base_url: Anonymous API root. No private credential is used, even if configured.
 
     Returns:
@@ -92,9 +96,10 @@ def load_public_readings(
     if any(not _ALIAS.fullmatch(alias) for alias in sensors):
         raise ValueError("Select public sensor aliases, not device identifiers.")
     rows = []
-    schemas = [set(COLUMNS)]
+    selected_columns = COLUMNS + (tuple(QUALITY_VALUES) if include_quality else ())
+    schemas = [set(selected_columns)]
     if include_metadata:
-        schemas.append(set(COLUMNS + METADATA_COLUMNS))
+        schemas.append(set(selected_columns + METADATA_COLUMNS))
     for measurement in measurements:
         offset = 0
         while True:
@@ -102,11 +107,13 @@ def load_public_readings(
                 "measurement": measurement,
                 "start": left.astimezone(timezone.utc).isoformat(),
                 "stop": right.astimezone(timezone.utc).isoformat(),
-                "limit": 10000 if include_metadata else 50000,
+                "limit": 10000 if include_metadata or include_quality else 50000,
                 "offset": offset,
             }
             if include_metadata:
                 params["include_metadata"] = "true"
+            if include_quality:
+                params["include_quality"] = "true"
             page = _get_json(base_url, "readings", params)
             readings = page.get("readings")
             if not isinstance(readings, list):
@@ -137,6 +144,14 @@ def load_public_readings(
                             raise ValueError("Invalid public metadata values.")
                     elif not isinstance(item, str):
                         raise ValueError("Invalid public metadata values.")
+                if include_quality:
+                    for key, allowed in QUALITY_VALUES.items():
+                        item = row[key]
+                        if measurement.startswith("matric_"):
+                            if not isinstance(item, str) or item not in allowed:
+                                raise ValueError("Invalid public quality values.")
+                        elif item is not None:
+                            raise ValueError("Invalid public quality values.")
                 if not sensors or row["sensor"] in sensors:
                     rows.append(row)
             next_offset = page.get("next_offset")
@@ -149,7 +164,11 @@ def load_public_readings(
             ):
                 raise ValueError("Invalid public pagination offset.")
             offset = next_offset
-    columns = COLUMNS + METADATA_COLUMNS if include_metadata else COLUMNS
+    columns = (
+        COLUMNS
+        + (METADATA_COLUMNS if include_metadata else ())
+        + (tuple(QUALITY_VALUES) if include_quality else ())
+    )
     frame = pd.DataFrame.from_records(rows, columns=list(columns))
     frame["time"] = pd.to_datetime(frame["time"], utc=True)
     return frame.sort_values(["time", "sensor", "measurement"], ignore_index=True)
