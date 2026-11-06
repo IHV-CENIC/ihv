@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Separate CVAT review task lifecycle, mask work and completion publication. Bind each
+      stream once. Preserve resume, frame checks, annotation order, pixel readback and seals.
+
 - [x] Own native survey header requirements, validation and grouping together. Preserve source
       order, diagnostics, image families, MRK checks, altitude policy and auxiliary views.
 

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from yolo.semantic_launcher import postprocess
+from yolo.semantic_launcher import postprocess, review_tasks
 
 
 def test_existing_cvat_task_can_finish_async_import(monkeypatch):
@@ -27,9 +27,9 @@ def test_existing_cvat_task_can_finish_async_import(monkeypatch):
             task.size = 3
         return task
 
-    monkeypatch.setattr(postprocess, "task_by_name", find)
-    monkeypatch.setattr(postprocess.time, "sleep", lambda _seconds: None)
-    assert postprocess.wait_task_ready(object(), "resumed", 3) is task
+    monkeypatch.setattr(review_tasks, "task_by_name", find)
+    monkeypatch.setattr(review_tasks.time, "sleep", lambda _seconds: None)
+    assert review_tasks.wait_task_ready(object(), "resumed", 3) is task
     assert calls == 2
 
 
@@ -91,10 +91,10 @@ def test_retry_reuses_sealed_stream_without_reimporting(monkeypatch):
     monkeypatch.setattr(postprocess, "get_json", get_json)
     monkeypatch.setattr(postprocess.candidates, "verify_all", lambda *_args: {"streams": []})
     monkeypatch.setattr(postprocess, "put_json", put_json)
-    monkeypatch.setattr(postprocess, "cvat_client", Client)
+    monkeypatch.setattr(review_tasks, "cvat_client", Client)
     monkeypatch.setattr(
-        postprocess, "create_task", lambda *_args: pytest.fail("sealed stream reimported")
+        review_tasks, "create_task", lambda *_args: pytest.fail("sealed stream reimported")
     )
-    monkeypatch.setattr(postprocess, "task_by_name", task_by_name)
+    monkeypatch.setattr(review_tasks, "task_by_name", task_by_name)
     with pytest.raises(RuntimeError, match="stop after proving"):
         postprocess.import_review()

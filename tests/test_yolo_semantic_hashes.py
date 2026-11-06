@@ -89,8 +89,9 @@ def test_real_build_context_packages_shared_digest_owner(tmp_path, component):
                 sys.executable,
                 "-c",
                 "from pathlib import Path; from common.file_hashes import sha256_file; "
-                "from yolo.semantic_launcher import candidates, media; "
+                "from yolo.semantic_launcher import candidates, media, postprocess; "
                 "assert candidates.sha256_file is media.sha256_file is sha256_file; "
+                "assert postprocess.import_review; "
                 "assert Path(sha256_file.__code__.co_filename).is_relative_to(Path.cwd())",
             ],
             cwd=payload,

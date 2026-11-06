@@ -2,6 +2,11 @@
 
 ## 2026-11-06
 
+- Separate CVAT review task readiness, stream mask preparation and completion publication.
+  Preserve asynchronous recovery, frame and label checks, annotation order and completion
+  seals. All 50 focused checks pass, including real packed-array and CVAT codec paths. Retained
+  corrupt pixels prevent sealing. Moved task and mask algorithms retain their executable ASTs.
+
 - Give requested native survey tags, header validation and spectral grouping one owner. Share
   it between source extraction and qualification. Preserve MRK checks, image order, auxiliary
   evidence and failure diagnostics. All 94 focused checks pass. All 980 qualification-report
