@@ -4,7 +4,8 @@ The ordinary transition owner delegates here after high-resource ODM processing.
 owns the later durable-state registry and observation policy while the Kubernetes owner
 resolves durable Job identity and state. Bounded retry policy and verified catalog registration
 belong to their direct owners; manifest and aggregate tick persistence remain with
-``direct_odm_batch_runner``.
+``direct_odm_batch_runner``. Registry entries bind retry and registration operations directly
+to their existing owners.
 """
 
 from __future__ import annotations
@@ -164,23 +165,11 @@ def _advance_cog_submitted(transition: _PublicationTransition) -> dict[str, str]
     return transition.result()
 
 
-def _resume_publication_retry(transition: _PublicationTransition) -> dict[str, str]:
-    """Resume one previously queued workspace-upload or COG retry."""
-
-    return _retries.resume_publication_retry(transition)
-
-
-def _register_transition(transition: _PublicationTransition) -> dict[str, str]:
-    """Verify and register the transition's planned public COG."""
-
-    return _registration.register_publication(transition)
-
-
 _PUBLICATION_STATE_HANDLERS: dict[str, _PublicationStateHandler] = {
-    "awaiting_public_cog": _register_transition,
-    "cog_retry_queued": _resume_publication_retry,
+    "awaiting_public_cog": _registration.register_publication,
+    "cog_retry_queued": _retries.resume_publication_retry,
     "cog_submitted": _advance_cog_submitted,
-    "workspace_upload_retry_queued": _resume_publication_retry,
+    "workspace_upload_retry_queued": _retries.resume_publication_retry,
     "workspace_upload_submitted": _advance_workspace_upload_submitted,
 }
 PUBLICATION_STATES = frozenset(_PUBLICATION_STATE_HANDLERS)

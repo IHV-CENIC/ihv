@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-06
+
+- Bind publication retry and registration states directly to their existing owners. Remove two
+  private forwarding handlers and retain all five supported states, protocols and policies. All
+  50 focused checks and the full checkpoint pass: 6,243 main tests, 10 named skips and 151
+  isolated Dagster tests. Retry and registration owner bytes stay unchanged.
+
 ## 2026-11-05
 
 - Route per-set unsorted cache reads and writes directly to the existing artifact owner. Remove
