@@ -269,10 +269,11 @@ mutation policy. Build contexts package direct dependencies under their canonica
 - [Map schemas and catalog/application architecture](../map/ARCHITECTURE.md)
 - [Sorting rules](../map/SORTING.md) and [raster quality gates](../map/ODM_QUALITY.md)
 
-Native survey qualification lives in `survey_source_qualification.py`. It binds complete image
-families to headers, MRK positions, clocks and one local capture day. `survey_area_sources.py`
-owns conditional S3 reads, multipart evidence and resumable source checkpoints. Both the
-reviewer and retained-evidence import call the same qualification.
+`survey_source_headers.py` owns requested native tags, header validation and image grouping.
+`survey_source_qualification.py` binds complete families to MRK positions, clocks and one local
+capture day. `survey_area_sources.py` owns conditional S3 reads, multipart evidence and
+resumable source checkpoints. Both the reviewer and retained-evidence import call the same
+qualification.
 
 `survey_source_inventory.py` owns approved physical prefixes and native-image inventory rules.
 Policy validation and source listing use the same prefix check. `survey_source_collection.py`

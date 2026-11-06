@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Own native survey header requirements, validation and grouping together. Preserve source
+      order, diagnostics, image families, MRK checks, altitude policy and auxiliary views.
+
 - [x] Separate receipt planning from verified upload-baseline application. Bind the request
       once and preserve receipt checks, remote reads, backups and insert-only transactions.
 

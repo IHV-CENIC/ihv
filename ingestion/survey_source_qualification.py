@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from datetime import timezone
@@ -10,13 +10,12 @@ from hashlib import md5, sha256
 import json
 import math
 from pathlib import Path
-import re
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from common.geographic_distance import haversine_distance
 from ingestion.survey_source_inventory import native_objects
-from ingestion.altitude_samples import altitude_sample
+from ingestion.survey_source_headers import validate_native_survey_headers, native_tag_number
 from ingestion.altitude_summaries import altitude_summary_from_samples
 from ingestion.capture_telemetry_time import (
     calibrate_mrk_photo_clock,
@@ -25,20 +24,6 @@ from ingestion.capture_telemetry_time import (
 )
 from ingestion.spatial_capture_boundary_policy import big_route_boundaries_apply_to
 from ingestion.unsorted_intake_sidecar_gps import parse_sidecar_gps_points_text
-
-_PHOTO = re.compile(r"_(\d{4,})_(D|MS_G|MS_R|MS_RE|MS_NIR)(?:_point\d+)?\.(JPG|TIF)$", re.I)
-_AUXILIARY = re.compile(r"^DJI_\d{14}_(\d{4,})_F(?:_point\d+)?\.JPG$", re.I)
-
-
-def _number(tags: Mapping[str, Any], name: str) -> float:
-    """Require a finite numeric native tag."""
-    try:
-        value = float(tags[name])
-    except (KeyError, TypeError, ValueError) as exc:
-        raise ValueError("Required native tag is missing or invalid: " + name) from exc
-    if not math.isfinite(value):
-        raise ValueError("Native tag is not finite: " + name)
-    return value
 
 
 def qualify_survey_source(
@@ -75,78 +60,21 @@ def qualify_survey_source(
         if len(points) != 1 or when is None or number in positions or number <= 0:
             raise ValueError("Native MRK exposures must be unique and timed")
         positions[number], lines[number] = (points[0], when), line
-    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    rgb, altitudes, serials = [], [], set()
-    auxiliary_images: list[dict[str, Any]] = []
-    for row in rows:
-        obj, tags = native[row["key"]], row["tags"]
-        match = _PHOTO.search(Path(row["key"]).name)
-        auxiliary = _AUXILIARY.fullmatch(Path(row["key"]).name)
-        identity = match or auxiliary
-        if identity is None or any(row.get(k) != obj[k] for k in ("key", "size", "etag")):
-            raise ValueError("Native header object identity differs")
-        uid, band = (
-            str(tags.get("CaptureUuid") or ""),
-            "RGB" if match and match[2].upper() == "D" else tags.get("BandName"),
-        )
-        if not re.fullmatch(r"[0-9a-f]{32}", uid) or not re.fullmatch(
-            r"[0-9a-f]{64}", str(row.get("header_sha256") or "")
-        ):
-            raise ValueError("Native capture and header digests are required")
-        dimensions = (5280, 3956) if band == "RGB" else (2592, 1944)
-        pitch = _number(tags, "GimbalPitchDegree")
-        if (
-            tags.get("Model") != "M3M"
-            or (tags.get("ImageWidth"), tags.get("ImageHeight")) != dimensions
-            or not math.isfinite(pitch)
-            or abs(pitch + 90) > 10
-        ):
-            raise ValueError("Native capture is not compatible nadir M3M imagery")
-        stamp = re.search(r"DJI_(\d{14})_", Path(row["key"]).name)
-        from datetime import datetime
-
-        if stamp is None or str(tags.get("DateTimeOriginal")).split(".")[
-            0
-        ] != datetime.strptime(stamp[1], "%Y%m%d%H%M%S").strftime("%Y:%m:%d %H:%M:%S"):
-            raise ValueError("Native photo clock differs from its filename")
-        item = {k: deepcopy(row[k]) for k in ("key", "size", "etag", "header_sha256")}
-        item.update(source_id=name, band=band, capture_uuid=uid, exposure_id=int(identity[1]))
-        if auxiliary:
-            auxiliary_altitude = _number(tags, "RelativeAltitude")
-            if tags.get("ImageSource") != "MS_CAMERA" or band is not None:
-                raise ValueError(
-                    "Auxiliary camera image is not an unbanded multispectral JPEG"
-                )
-            item.update(
-                relative_altitude_m=auxiliary_altitude,
-                photo_clock=str(tags["DateTimeOriginal"]).split(".")[0],
-                exclusion_reason="ms_camera_jpeg_view_of_complete_family",
-            )
-            auxiliary_images.append(item)
-            continue
-        grouped[uid].append(item)
-        if band == "RGB":
-            rgb.append((item, tags))
-            value = altitude_sample(tags.get("RelativeAltitude"), tag="RelativeAltitude")
-            if value:
-                altitudes.append(value)
-            if tags.get("SerialNumber"):
-                serials.add(str(tags["SerialNumber"]))
-    rgb.sort(key=lambda pair: pair[0]["exposure_id"])
+    headers = validate_native_survey_headers(name, native, rows)
     if (
-        not rgb
-        or len(native) != len(rgb) * 5 + len(auxiliary_images)
-        or len({r[0]["exposure_id"] for r in rgb}) != len(rgb)
+        not headers.rgb
+        or len(native) != len(headers.rgb) * 5 + len(headers.auxiliary_images)
+        or len({r[0]["exposure_id"] for r in headers.rgb}) != len(headers.rgb)
     ):
         raise ValueError("Native inventory family counts differ")
-    if any(item["exposure_id"] not in positions for item, _ in rgb):
+    if any(item["exposure_id"] not in positions for item, _ in headers.rgb):
         raise ValueError("Native photo is absent from its MRK track")
-    first = rgb[0][0]
+    first = headers.rgb[0][0]
     clock = calibrate_mrk_photo_clock(lines[first["exposure_id"]], Path(first["key"]).name)
     families, distances, residuals = [], [], []
-    for item, tags in rgb:
+    for item, tags in headers.rgb:
         number, uid = item["exposure_id"], item["capture_uuid"]
-        members = grouped[uid]
+        members = headers.grouped[uid]
         if Counter(m["band"] for m in members) != Counter(
             {"RGB": 1, "Green": 1, "Red": 1, "RedEdge": 1, "NIR": 1}
         ) or any(m["exposure_id"] != number for m in members):
@@ -154,7 +82,10 @@ def qualify_survey_source(
         if number not in positions:
             raise ValueError("Native photo is absent from its MRK track")
         point, when = positions[number]
-        lon, lat = _number(tags, "GPSLongitude"), _number(tags, "GPSLatitude")
+        lon, lat = (
+            native_tag_number(tags, "GPSLongitude"),
+            native_tag_number(tags, "GPSLatitude"),
+        )
         if not math.isfinite(lon) or not math.isfinite(lat) or abs(lon) > 180 or abs(lat) > 90:
             raise ValueError("Native photo coordinates are invalid")
         lon = -abs(lon) if str(tags["GPSLongitudeRef"]).upper() == "W" else abs(lon)
@@ -180,16 +111,16 @@ def qualify_survey_source(
                 captured_at=when.isoformat(),
             )
         )
-    if auxiliary_images:
+    if headers.auxiliary_images:
         by_capture = {family["capture_uuid"]: family for family in families}
         rgb_clocks = {
             item["capture_uuid"]: str(tags["DateTimeOriginal"]).split(".")[0]
-            for item, tags in rgb
+            for item, tags in headers.rgb
         }
-        auxiliary_ids = [image["capture_uuid"] for image in auxiliary_images]
+        auxiliary_ids = [image["capture_uuid"] for image in headers.auxiliary_images]
         if len(set(auxiliary_ids)) != len(auxiliary_ids):
             raise ValueError("Multiple auxiliary views claim the same survey capture")
-        for image in auxiliary_images:
+        for image in headers.auxiliary_images:
             family = by_capture.get(image["capture_uuid"])
             if (
                 family is None
@@ -208,8 +139,8 @@ def qualify_survey_source(
         raise ValueError("Native capture crosses or conflicts with its declared local day")
     if any(a["captured_at"] >= b["captured_at"] for a, b in zip(families, families[1:])):
         raise ValueError("Native capture time is not strictly ordered")
-    altitude = altitude_summary_from_samples(altitudes)
-    if len(altitudes) != len(rgb) or not big_route_boundaries_apply_to(
+    altitude = altitude_summary_from_samples(headers.altitudes)
+    if len(headers.altitudes) != len(headers.rgb) or not big_route_boundaries_apply_to(
         source="m3m",
         asset_class="drone_multispectral",
         modality="multispectral",
@@ -225,7 +156,7 @@ def qualify_survey_source(
     summary = dict(
         source_manifest_sha256=digest,
         native_headers_checked=len(rows),
-        rgb_headers=len(rgb),
+        rgb_headers=len(headers.rgb),
         missing_pitch=0,
         incomplete_families=0,
         non_nadir=[],
@@ -233,8 +164,8 @@ def qualify_survey_source(
         dimensions=[[5280, 3956]],
         all_photo_clocks_match_names=True,
         capture_uuid_present=True,
-        capture_uuids_unique=len(grouped) == len(rgb),
-        mrk_registration_samples=len(rgb),
+        capture_uuids_unique=len(headers.grouped) == len(headers.rgb),
+        mrk_registration_samples=len(headers.rgb),
         mrk_match_method="capture_id_timestamp",
         mrk_max_delta_m=max(distances),
         max_clock_residual_seconds=max(abs(r) for r in residuals),
@@ -248,12 +179,16 @@ def qualify_survey_source(
         inventory_sha256=digest,
         objects=deepcopy(inventory["objects"]),
         rows=deepcopy(list(rows)),
-        source_objects=[m for members in grouped.values() for m in members],
+        source_objects=[m for members in headers.grouped.values() for m in members],
         families=families,
         summary=summary,
         altitude_summary=altitude,
-        camera_serials=sorted(serials),
-        **({"excluded_auxiliary_images": auxiliary_images} if auxiliary_images else {}),
+        camera_serials=sorted(headers.serials),
+        **(
+            {"excluded_auxiliary_images": headers.auxiliary_images}
+            if headers.auxiliary_images
+            else {}
+        ),
     )
 
 

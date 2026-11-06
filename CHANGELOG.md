@@ -2,6 +2,11 @@
 
 ## 2026-11-06
 
+- Give requested native survey tags, header validation and spectral grouping one owner. Share
+  it between source extraction and qualification. Preserve MRK checks, image order, auxiliary
+  evidence and failure diagnostics. All 94 focused checks pass. All 980 qualification-report
+  and error comparisons match the baseline.
+
 - Bind upload-baseline carry inputs in one request and separate read-only receipt planning from
   remote verification, audit backups and insert-only database transactions. Update the
   reconciliation caller and installed nightly package. All 53 focused checks pass, including
