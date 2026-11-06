@@ -10,8 +10,11 @@ ROOT = Path(__file__).parents[1]
 SCRIPT = r"""
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
-const { aggregateSensorHistory, SensorHistoryClient } = await import(
+const { SensorHistoryClient } = await import(
   pathToFileURL(process.cwd() + "/map/frontend/src/sensorHistory.ts")
+);
+const { aggregateSensorHistory } = await import(
+  pathToFileURL(process.cwd() + "/map/frontend/src/sensorHistoryAggregation.ts")
 );
 const sensor = "sensor-0123456789abcdef01234567";
 const other = "sensor-1123456789abcdef01234567";

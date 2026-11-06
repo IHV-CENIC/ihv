@@ -4,11 +4,9 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  SensorHistoryClient,
-  aggregateSensorHistory,
-  type SensorHistory,
-} from "../sensorHistory";
+import { SensorHistoryClient } from "../sensorHistory";
+import { aggregateSensorHistory } from "../sensorHistoryAggregation";
+import type { SensorHistory } from "../sensorHistoryContract";
 import {
   sensorChartMeasurements,
   sensorChartModel,

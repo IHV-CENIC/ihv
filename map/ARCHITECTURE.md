@@ -360,8 +360,11 @@ from the private records, not a second store.
 
 The frontend includes a standalone sensor-history panel using the bounded anonymous sensor API
 and ECharts. `frontend/src/MapApp.tsx` mounts `components/SensorHistoryDialog.tsx`, which
-renders `components/SensorHistoryChart.tsx`. Named sensor-point links and map overlays remain
-separate work in [the sensor-chart task](TODO.md#sensor-charts-and-map-overlays).
+renders `components/SensorHistoryChart.tsx`. `sensorHistory.ts` owns bounded transport and its
+success cache. `sensorHistoryAggregation.ts` owns pure buckets and precision rules. Both use
+`sensorHistoryContract.ts` for public reading validation and limits. Chart callers import the
+aggregation owner directly. Named sensor-point links and map overlays remain separate work in
+[the sensor-chart task](TODO.md#sensor-charts-and-map-overlays).
 
 A dedicated 360 viewer and 3D/3DGS/NeRF delivery remain planned application capabilities. They
 require serving and frontend work beyond catalog registration. Dataset processing alone cannot

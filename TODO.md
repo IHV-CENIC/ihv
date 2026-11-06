@@ -8,6 +8,10 @@
 
 ### Priority
 
+- [x] Separate sensor history transport and aggregation. Share validation and preserve
+      pagination, cancellation, caching, precision, gaps and chart contracts. See the
+      [slice record](tmp/tasks/dev/simplify-2026-11-06/slice03-history/verification.json).
+
 - [x] Centralize complete set GPS evidence and provenance policy. Preserve date scope, point
       order, inferred source labels and direct altitude preference. See the
       [slice record](tmp/tasks/dev/simplify-2026-11-06/slice02-gps/verification.json).

@@ -2,7 +2,7 @@
 
 import type { LineSeriesOption } from "echarts/charts";
 
-import type { AggregatedSensorHistory, SensorHistoryBucket } from "./sensorHistory";
+import type { AggregatedSensorHistory, SensorHistoryBucket } from "./sensorHistoryAggregation";
 
 export type SensorChartStatistic = "mean" | "min" | "max";
 

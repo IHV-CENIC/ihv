@@ -13,7 +13,7 @@ import {pathToFileURL} from 'node:url';
 const {sensorChartModel, sensorChartMeasurements} = await import(
  pathToFileURL(process.cwd() + '/map/frontend/src/sensorChart.ts'));
 const {aggregateSensorHistory} = await import(
- pathToFileURL(process.cwd() + '/map/frontend/src/sensorHistory.ts'));
+ pathToFileURL(process.cwd() + '/map/frontend/src/sensorHistoryAggregation.ts'));
 const a='sensor-0123456789abcdef01234567';
 const b='sensor-1123456789abcdef01234567';
 const selection={measurement:'matric_potential_kpa',

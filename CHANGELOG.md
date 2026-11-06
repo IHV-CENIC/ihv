@@ -2,6 +2,11 @@
 
 ## 2026-11-06
 
+- Separate browser sensor-history transport, aggregation and shared validation. Update chart
+  callers and native Node fixtures to use direct owners. Preserve all 29 case bodies, test
+  assertions, limits and algorithms. All 30 focused checks and the frontend typecheck/build
+  pass with Node 26.7.0 and npm 12.0.2. Both reviews have no findings.
+
 - Give complete set GPS evidence one owner across analysis, metadata and grouped reports. Share
   altitude selection and inferred geometry provenance. Preserve date scope, point order, direct
   altitude preference and source geometry. All 1,296 serialized metadata comparisons match. All
