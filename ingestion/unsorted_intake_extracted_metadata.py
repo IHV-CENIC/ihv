@@ -36,6 +36,9 @@ def build_extracted_metadata(
 ) -> dict[str, Any]:
     """Build the report metadata block for one unsorted intake set.
 
+    Inferred points add their own summary and geometry source label. They do not supply
+    the set altitude: non-I360 sets prefer sidecar altitude, then embedded altitude.
+
     Args:
         files: Serialized file records for a grouped unsorted set.
         capture: Capture-date payload from path and filename inference.
@@ -47,7 +50,7 @@ def build_extracted_metadata(
         set_id: Stable set identifier used by spatial-record candidates.
         sidecar_gps: Precomputed sidecar summary, points, and altitude evidence.
         embedded_gps: Precomputed embedded summary, points, and altitude evidence.
-        inferred_gps: Precomputed inferred summary and points within this capture date.
+        inferred_gps: Timestamp-match summary and points from date-scoped file records.
 
     Returns:
         Nested ``extracted_metadata`` payload for the set record.

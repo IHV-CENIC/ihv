@@ -112,7 +112,7 @@ def gps_evidence(
 
     Args:
         files: File records belonging to one grouped media set.
-        source: Sidecar or embedded metadata to project.
+        source: Sidecar, embedded, or inferred metadata to project.
 
     Returns:
         The report summary, ordered points, and source-labelled altitude summary derived from

@@ -70,6 +70,10 @@ def analyze_set_record(
 ) -> SetRecordAnalysis:
     """Build derived capture, spatial, and sorting evidence for one set.
 
+    GPS summaries and spatial evidence use the date-scoped file view. Embedded points
+    and inferred I360 timestamp matches both contribute to spatial assignment and geometry.
+    Altitude selection uses sidecar or embedded evidence; I360 sets omit that selection.
+
     Args:
         bucket: S3 bucket that owns the capture set.
         relative_set_path: Grouped path relative to the unsorted source prefix.
@@ -180,7 +184,7 @@ def _spatial_assignment(
 
     Args:
         sidecar_points: Coordinates parsed from text sidecars.
-        embedded_points: Coordinates recovered from source media.
+        embedded_points: Embedded coordinates and inferred I360 timestamp matches.
         spatial_boundaries: Optional typed field and UgCS boundary geometry.
         boundary_source: Optional provenance path for the boundary geometry.
         capture_context: Source and classification evidence for assignment policy.

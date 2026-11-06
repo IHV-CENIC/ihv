@@ -2,6 +2,10 @@
 
 ## 2026-11-06
 
+- Document inferred GPS evidence across summary, spatial and report owners. Explain timestamp
+  matching, provenance, nested date scope and altitude policy; all 39 focused cases pass with
+  executable code unchanged.
+
 - Run the Dagster RTK catalog guard in its required isolated test route. Its unchanged asset
   test now passes with Dagster 1.13.18; all 17 main RTK cases pass.
 

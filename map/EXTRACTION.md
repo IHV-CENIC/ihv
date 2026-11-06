@@ -79,9 +79,9 @@ requirement/report-first, not a full external-tool execution over every object.
 - `ingestion.unsorted_intake_metadata._sidecar_gps_metadata` loads bounded sidecar text and
   summarizes GPS points plus DJI altitude samples when parsing is enabled.
 - Sidecar parsers drop `(0, 0)` missing-GPS markers before point counts, samples, and spatial
-  assignment. They keep valid points before or after a dropout. A set with no usable sidecar or
-  embedded points enters `missing_gps` review and has no block candidate. A dated `NO_GPS`
-  source move still needs the normal review and approval.
+  assignment. They keep valid points before or after a dropout. A set with no usable sidecar,
+  embedded, or inferred points enters `missing_gps` review and has no block candidate. A dated
+  `NO_GPS` source move still needs the normal review and approval.
 - `ingestion.altitude_samples` owns finite-value coercion, source tags, and altitude-reference
   classification. `ingestion.altitude_summaries` owns report-facing and weighted set-level
   aggregation. Sidecar, ExifTool, embedded-GPS, and spatial consumers import their direct
@@ -90,9 +90,22 @@ requirement/report-first, not a full external-tool execution over every object.
   latitude/longitude and altitude output when embedded GPS sampling is explicitly enabled.
 - `ingestion.i360_embedded_metadata` links I360 sets with parsed embedded GPS points to the GPS
   telemetry rows in `metadata/I360_EMBEDDED.csv`.
-- `ingestion.spatial_assignment` consumes parsed sidecar or embedded GPS points and typed block
-  polygons. It binds shared point/footprint evidence to private containment and point-vote
-  decisions, with review fallthrough in the complete assignment owner.
+- `ingestion.glasses_i360_matching` can locate GPS-less glasses media from timestamped I360
+  samples collected in the report or supplied by `i360_reference_report_path`. A track must
+  span the capture instant, and its nearest sample must be within 60 seconds. Native GPS stays
+  authoritative. Same-track distance ties choose the earlier sample; conflicting equally close
+  positions across tracks or at one timestamp remain unresolved. Each match keeps the source
+  key, ETag, sample time, distance in seconds and method in file provenance.
+- Intake analysis excludes nested folders that explicitly name another capture date from all
+  three GPS summaries. Direct files and unmarked child folders remain; the complete file
+  inventory stays intact. This scope does not validate every file's capture timestamp.
+- Inferred coordinates contribute to spatial assignment and capture geometry. Reports keep
+  `inferred_gps_summary` and the `i360_timestamp_match` geometry source label. Matches supply
+  coordinates without altitude. Non-I360 set altitude prefers sidecar evidence, then embedded
+  evidence; I360 sets omit this set-level altitude selection.
+- `ingestion.spatial_assignment` consumes sidecar, embedded, or inferred GPS points and typed
+  block polygons. It binds shared point/footprint evidence to private containment and
+  point-vote decisions, with review fallthrough in the complete assignment owner.
   `ingestion.spatial_assignment_contract` owns the immutable decision and optional-field report
   serialization. `ingestion.spatial_assignment_payload` owns review, block, and route-boundary
   decision builders without re-exporting the contract.
