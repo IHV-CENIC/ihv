@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-from types import SimpleNamespace
 
 import pytest
 
@@ -201,27 +200,3 @@ def test_standalone_source_only_plan_does_not_require_orthomosaic_evidence(tmp_p
     result = prepare_verified_sorted_odm_plan(path)
 
     assert result["orthomosaic_products"] == []
-
-
-def test_dagster_registration_stage_holds_before_catalog_write(monkeypatch, tmp_path) -> None:
-    """The standalone asset must run the source gate before opening its catalog."""
-
-    pytest.importorskip("dagster")
-    import ingestion.dagster.dagster_sorted_odm_assets as assets
-
-    def missing_summary(_path, *, position_review_path):
-        assert position_review_path == ""
-        raise SourceRtkSummaryError("ODM source RTK artifacts are unavailable")
-
-    monkeypatch.setattr(assets, "_prepare_verified_plan", missing_summary)
-    monkeypatch.setattr(
-        assets,
-        "_catalog_store",
-        lambda **_kwargs: pytest.fail("catalog opened before source evidence"),
-    )
-    stage = assets.map_sorted_odm_02_stac_registration.op.compute_fn.decorated_fn
-
-    with pytest.raises(SourceRtkSummaryError, match="unavailable"):
-        list(
-            stage(SimpleNamespace(op_config={}), {"output_path": str(tmp_path / "plan.json")})
-        )

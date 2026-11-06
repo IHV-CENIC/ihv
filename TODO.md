@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Route the Dagster RTK catalog guard through its required isolated runtime. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice23/verification.json).
+
 - [x] Align exact source-selection tests with approval, preflight, download and transport
       owners. See the
       [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice22/verification.json).
@@ -106,7 +109,7 @@
       existing runs and missing labels unchanged. See the
       [source-contract evidence](tmp/tasks/sensors/forecast-257-2026-11-05/REPORT.md).
 
-- [/] Continue the simplification series from slice 23. Keep the slice evidence current. Full
+- [/] Continue the simplification series from slice 24. Keep the slice evidence current. Full
   checkpoints after slices 5, 10, 15 and 20 pass. Keep one commit and focused checks per slice.
   Run the next full checkpoint after slice 25 or goal completion. See the
   [series evidence](tmp/tasks/dev/simplify-25-2026-11-05/evidence/candidates.json).

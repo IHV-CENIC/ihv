@@ -111,7 +111,9 @@ assertions remain explicit.
 Dagster Kubernetes coverage separates immutable images and Pod contracts in
 `test_map_ingestion_dagster_image_contract.py` and
 `test_map_ingestion_dagster_pod_contract.py`. Both names retain the Makefile discovery pattern
-and run only in the required isolated Dagster test route.
+and run only in the required isolated Dagster test route. The RTK catalog guard in
+`test_map_ingestion_dagster_rtk_gate.py` uses that route too. It checks that missing source
+evidence stops registration before the catalog opens.
 
 `test_map_static_geojson_exporters.py` owns compact collection and writer contracts for
 boundary and sensor exports. `test_map_frontend_catalog.py` retains public catalog composition,

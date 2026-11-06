@@ -2,6 +2,9 @@
 
 ## 2026-11-06
 
+- Run the Dagster RTK catalog guard in its required isolated test route. Its unchanged asset
+  test now passes with Dagster 1.13.18; all 17 main RTK cases pass.
+
 - Align exact source-selection tests with approval, preflight, download and transport owners.
   All 30 focused cases pass with unchanged test bodies and deadlines.
 
