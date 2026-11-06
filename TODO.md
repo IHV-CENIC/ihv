@@ -8,6 +8,10 @@
 
 ### Priority
 
+- [x] Close the full-gate Map boundary Node timeout as unreproduced. Both geometry cases pass
+      unchanged within the original 15-second child limit. Keep the cause unknown and the
+      separate process-stall task open. Keep both geometry cases and the full gate. See the
+      [diagnostic record](tmp/tasks/sensors/public-matric-permanent-2026-11-06/boundary-timeout/verification.json).
 - [x] Retry owned build-context cleanup once after a late filesystem write. See the
       [slice record](tmp/tasks/dev/simplify-25-2026-11-05/repairs/slice01/verification.json).
 

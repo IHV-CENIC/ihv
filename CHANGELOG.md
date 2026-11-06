@@ -2,6 +2,10 @@
 
 ## 2026-11-06
 
+- Close the Map boundary Node timeout diagnostic as unreproduced. Both unchanged geometry cases
+  pass within their original 15-second child limit. The cause remains unknown, and the separate
+  process-stall task and required full gate remain open.
+
 - Close the final scene-fixture timeouts as unreproduced. All 20 unchanged scene-resource cases
   pass within their original limits. The cause remains unknown; retain failure evidence and the
   separate stack-capture task.
