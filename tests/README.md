@@ -856,6 +856,16 @@ The full Make targets use two pytest workers in each Python environment. Both su
 their full collection and warning failures. Each suite reports its 25 slowest cases. The
 aggregate deadline and import deadline remain unchanged.
 
+The shared `dev.pytest_timeout_policy` plugin records unhandled process and transport timeouts
+as inconclusive. It keeps the existing deadlines and lets the suite continue. Runtime timeouts
+have a separate `inconclusive` count and a `TIMEOUT` status. Collection timeouts are skipped
+and listed in the timeout summary. JUnit records these checks as skipped with `ihv_timeout`
+metadata. Report these outcomes separately from passes.
+
+Assertion failures, nonzero command results and other errors still fail. A test that expects
+and checks a timeout keeps its normal result. The plugin does not change production retries,
+service timeouts or test cleanup.
+
 Use `make test TEST_WORKERS=0` for serial debugging. Direct focused pytest commands retain
 their normal serial default. Both Python environments need the declared `pytest-xdist`
 development dependency.

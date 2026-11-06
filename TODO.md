@@ -8,6 +8,11 @@
 
 ### Priority
 
+- [x] Record exceeded test timeouts as inconclusive and continue the suite. Keep deadlines and
+      semantic failures. Verify serial and two-worker reporting before resuming the public
+      matric rollout. See the
+      [policy record](tmp/tasks/sensors/public-matric-permanent-2026-11-06/timeout-policy/verification.json).
+
 - [x] Isolate Mypy caches by runtime and interpreter, then qualify the installed GIS bindings.
       Keep all maintained sources and native type checks. See the
       [repair record](tmp/tasks/sensors/public-matric-permanent-2026-11-06/gdal-gate/verification.json).

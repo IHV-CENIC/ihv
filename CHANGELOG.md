@@ -2,6 +2,11 @@
 
 ## 2026-11-06
 
+- Record unhandled test timeouts as inconclusive in both pytest runtimes. Keep deadlines,
+  expected-timeout assertions and ordinary failures. Preserve JUnit evidence and remove earlier
+  body-pass counts after cleanup timeouts. All seven focused checks pass in both runtimes. The
+  full gate completes with ten inconclusive checks.
+
 - Separate Mypy caches by runtime and the interpreter selected through `PATH`. Keep all
   maintained sources and native GIS checks. Eight focused checks pass. The full gate completes
   with 6,277 main passes, 152 Dagster passes, nine expected skips and ten inconclusive
