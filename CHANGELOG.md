@@ -2,6 +2,11 @@
 
 ## 2026-11-06
 
+- Decode each ATMOS weather response once before selecting its five CSV channels. Preserve
+  nulls, sentinel rejection, channel order and exact-key quality. All 48 focused checks pass.
+  All 220 collected channel rows match the baseline across 44 payloads. Decoder evaluations
+  fall from 215 to 43 for that corpus.
+
 - Remove two redundant PDF constructor retries. The declared pypdf 6.16.1 floor and installed
   7.0.0 both accept `strict=False` and use it as the default. All 48 valid and malformed
   constructor outcomes match the former retry path, including 14 real floor-version `TypeError`

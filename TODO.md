@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Decode each weather response once when projecting CSV channels. Preserve field order,
+      sentinels, missing values, exact-key quality and lazy collection.
+
 - [x] Retire redundant PDF constructor compatibility retries. Verify supported constructors and
       preserve malformed-file errors, page recovery and metadata output.
 
