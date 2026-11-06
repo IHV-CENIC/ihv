@@ -2,6 +2,14 @@
 
 ## 2026-11-06
 
+- Use canonical matric decoding and optional source quality flags in the public API and client.
+  Both replicas pass live checks. The fresh snapshot restores all 257 baseline true negatives
+  and matches the CSV cohort of 1,638 opportunities. Baseline F1 remains 0.37931. Keep
+  unknown-unit exclusions, historical checksum limits and frozen runs. The study remains not
+  evaluable with 15 positive sensor-days. All 98 focused checks pass. The full gate completes
+  with 6,277 main passes, 152 Dagster passes, nine expected skips and ten inconclusive
+  timeouts. See the [result](tmp/tasks/sensors/public-matric-permanent-2026-11-06/REPORT.md).
+
 - Record unhandled test timeouts as inconclusive in both pytest runtimes. Keep deadlines,
   expected-timeout assertions and ordinary failures. Preserve JUnit evidence and remove earlier
   body-pass counts after cleanup timeouts. All seven focused checks pass in both runtimes. The

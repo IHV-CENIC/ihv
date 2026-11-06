@@ -1,4 +1,3 @@
-<!-- working-on: Align public matric decoding and source-quality provenance before replacing CSV -->
 <!-- working-on: Diagnose reproduced local process-execution stalls affecting short shell checks. -->
 <!-- working-on: Review the 52 overdue node exclusions and verify the weekly review schedule. -->
 <!-- working-on: Clear the Studio archive delivery backlog and verify delivery by sink. -->
@@ -9,13 +8,10 @@
 
 ### Priority
 
-- [/] Align public matric decoding and source-quality provenance before replacing CSV
-  checkpoint inputs. Reuse the canonical parser with its fault and checksum checks. Preserve
-  unavailable historical checksums and the existing Cc unknown-unit policy. Verify runtime
-  packaging and native behavior before rollout. Then take a new API snapshot and rerun the
-  unchanged pipeline, including training-only fitting and model freezing. Keep existing runs
-  and missing labels unchanged. See the
-  [source-contract evidence](tmp/tasks/sensors/forecast-257-2026-11-05/REPORT.md).
+- [x] Align public matric decoding and source-quality provenance before replacing CSV
+      checkpoint inputs. The permanent API fix and fresh rerun pass verification. Keep existing
+      runs and missing labels unchanged. See the
+      [verified result](tmp/tasks/sensors/public-matric-permanent-2026-11-06/REPORT.md).
 
 - [x] Record exceeded test timeouts as inconclusive and continue the suite. Keep deadlines and
       semantic failures. Verify serial and two-worker reporting before resuming the public
