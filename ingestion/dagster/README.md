@@ -47,6 +47,9 @@ desktop QGIS tunnel is documented in [QGIS.md](../../map/QGIS.md).
 ## Implementation owners
 
 - [Job definitions](dagster_asset_jobs.py) compose the ingestion jobs.
+- [Parallel report workflows](dagster_parallel_report_sets.py) bind each report's
+  configuration, discovery and extraction policy once. Sorted metadata and unsorted intake keep
+  separate adapters. Both persist partial reports before publishing optional gallery entries.
 - [Kubernetes executor](dagster_k8s_executor.py) defines worker execution.
 - [S3 artifact access](dagster_artifact_s3.py) handles durable artifact reads and writes.
 - [Approval probe](dagster_approval_probe.py) checks the configured approval-file access path.

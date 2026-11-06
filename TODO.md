@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Bind each parallel report workflow once for discovery and extraction. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice06/verification.json).
+
 - [x] Investigate the 257 unscorable API forecast opportunities and decide how to handle
       missing decoded readings. All are block P baseline true negatives under frozen CSV
       labels. Historical-format decoding restores their coverage without changing targets or

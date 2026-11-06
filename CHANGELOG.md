@@ -2,6 +2,10 @@
 
 ## 2026-11-05
 
+- Bind sorted and unsorted Dagster report workflows once for discovery and extraction. Keep
+  stable mapping keys, report paths and persistence before gallery publication. All 43 focused
+  Dagster tests and scoped type checks pass.
+
 - Trace all 257 missing forecast examples to block P historical-format decoding. Frozen replay
   confirms baseline true negatives, unchanged F1 and exact restoration under the existing
   broader parser. Four bounded live probes confirm the decoder mechanism. Preserve both runs

@@ -47,9 +47,8 @@ from ingestion.dagster.dagster_report_writers import (
     write_configured_report as _write_configured_report,
 )
 from ingestion.dagster.dagster_parallel_report_sets import (
-    emit_report_set_paths as _emit_report_set_paths,
+    ParallelReportWorkflow as _ParallelReportWorkflow,
     report_run_observed_at as _report_run_observed_at,
-    extract_report_set as _extract_report_set,
 )
 from ingestion.dagster.dagster_run_config import (
     sorted_media_metadata_run_config as _sorted_media_metadata_run_config,
@@ -90,6 +89,17 @@ _sorted_metadata_config = partial(
 )
 
 
+_SORTED_WORKFLOW = _ParallelReportWorkflow(
+    config_from_op=_sorted_metadata_config,
+    options_from_config=_sorted_metadata_options,
+    discover_sets=_discover_sorted_metadata_sets,
+    build_report=_build_sorted_metadata_report_for_set,
+    media_kind="sorted media",
+    partial_label="sorted metadata",
+    gallery_state="sorted",
+)
+
+
 @op(name="sorted_metadata_operation_lock", out=Out(str))
 def _sorted_metadata_operation_lock(context) -> str:
     """Wait for the backup uploader and lock the shared S3 inventory."""
@@ -104,14 +114,7 @@ def _sorted_metadata_operation_lock(context) -> str:
 def sorted_metadata_set_paths(context, coordination_token: str) -> Any:
     """Emit one dynamic output for each sorted-media set parent path."""
 
-    yield from _emit_report_set_paths(
-        context,
-        coordination_token,
-        config_from_op=_sorted_metadata_config,
-        options_from_config=_sorted_metadata_options,
-        discover_sets=_discover_sorted_metadata_sets,
-        media_kind="sorted media",
-    )
+    yield from _SORTED_WORKFLOW.emit_set_paths(context, coordination_token)
 
 
 @op(
@@ -121,15 +124,7 @@ def sorted_metadata_set_paths(context, coordination_token: str) -> Any:
 def sorted_metadata_extract_set(context, relative_set_path: str) -> str:
     """Extract metadata for one sorted-media set and write a partial report."""
 
-    return _extract_report_set(
-        context,
-        relative_set_path,
-        config_from_op=_sorted_metadata_config,
-        options_from_config=_sorted_metadata_options,
-        build_report=_build_sorted_metadata_report_for_set,
-        partial_label="sorted metadata",
-        gallery_state="sorted",
-    )
+    return _SORTED_WORKFLOW.extract_set(context, relative_set_path)
 
 
 @op(

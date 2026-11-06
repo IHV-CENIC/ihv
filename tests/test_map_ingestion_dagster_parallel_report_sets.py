@@ -7,8 +7,7 @@ from typing import Any
 
 from ingestion.dagster import dagster_parallel_report_sets
 from ingestion.dagster.dagster_parallel_report_sets import (
-    emit_report_set_paths,
-    extract_report_set,
+    ParallelReportWorkflow,
 )
 from ingestion.dagster.dagster_report_writers import set_mapping_key
 from common.json_helpers import load_json_object
@@ -47,6 +46,26 @@ def _options_from_config(config: dict[str, Any]) -> str:
     return str(config["source"])
 
 
+def _workflow(
+    *,
+    discover_sets=lambda _: [],
+    build_report=lambda *_: {},
+    media_kind="unsorted media",
+    partial_label="unsorted intake",
+    gallery_state=None,
+):
+    """Bind controlled report callbacks to the real workflow interface."""
+    return ParallelReportWorkflow(
+        config_from_op=_config_from_op,
+        options_from_config=_options_from_config,
+        discover_sets=discover_sets,
+        build_report=build_report,
+        media_kind=media_kind,
+        partial_label=partial_label,
+        gallery_state=gallery_state,
+    )
+
+
 def test_emit_report_set_paths_uses_stable_shared_mapping() -> None:
     """Preserve discovery order, mapping identity, and workflow-specific options."""
 
@@ -58,13 +77,8 @@ def test_emit_report_set_paths_uses_stable_shared_mapping() -> None:
         return ["block-b/set-2", "block-a/set-1"]
 
     outputs = list(
-        emit_report_set_paths(
-            context,
-            "coordination-token",
-            config_from_op=_config_from_op,
-            options_from_config=_options_from_config,
-            discover_sets=discover_sets,
-            media_kind="sorted media",
+        _workflow(discover_sets=discover_sets, media_kind="sorted media").emit_set_paths(
+            context, "coordination-token"
         )
     )
 
@@ -93,13 +107,8 @@ def test_extract_report_set_writes_run_isolated_json(tmp_path: Path) -> None:
         build_calls.append((relative_set_path, options))
         return {"relative_set_path": relative_set_path, "source": options}
 
-    output = extract_report_set(
-        context,
-        "day/set-1",
-        config_from_op=_config_from_op,
-        options_from_config=_options_from_config,
-        build_report=build_report,
-        partial_label="unsorted intake",
+    output = _workflow(build_report=build_report, partial_label="unsorted intake").extract_set(
+        context, "day/set-1"
     )
 
     output_path = Path(output)
@@ -123,15 +132,15 @@ def test_parallel_job_adapters_delegate_per_set_mechanics() -> None:
         "dagster_unsorted_intake_parallel.py",
     ):
         source = (ingestion / filename).read_text(encoding="utf-8")
-        assert "_emit_report_set_paths" in source, filename
-        assert "_extract_report_set" in source, filename
+        assert ".emit_set_paths(" in source, filename
+        assert ".extract_set(" in source, filename
         assert "DynamicOutput(" not in source, filename
         assert "_partial_report_artifact_path" not in source, filename
         assert "_write_json_report" not in source, filename
 
     assert set(dagster_parallel_report_sets.__all__) == {
-        "emit_report_set_paths",
-        "extract_report_set",
+        "ParallelReportWorkflow",
+        "report_run_observed_at",
     }
 
 
@@ -145,15 +154,11 @@ def test_extract_report_set_publishes_after_persistence(tmp_path, monkeypatch):
     )
     report = {"sets": []}
     context = _Context({"source": "s3://bucket/prefix", "partial_output_root": str(tmp_path)})
-    output = extract_report_set(
-        context,
-        "one",
-        config_from_op=_config_from_op,
-        options_from_config=_options_from_config,
+    output = _workflow(
         build_report=lambda *args: report,
         partial_label="unsorted intake",
         gallery_state="unsorted",
-    )
+    ).extract_set(context, "one")
     assert Path(output).is_file()
     assert calls == [(report, "unsorted")]
 

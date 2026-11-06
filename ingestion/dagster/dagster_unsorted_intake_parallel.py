@@ -49,9 +49,8 @@ from ingestion.dagster.dagster_report_writers import (
     write_configured_report as _write_configured_report,
 )
 from ingestion.dagster.dagster_parallel_report_sets import (
-    emit_report_set_paths as _emit_report_set_paths,
+    ParallelReportWorkflow as _ParallelReportWorkflow,
     report_run_observed_at as _report_run_observed_at,
-    extract_report_set as _extract_report_set,
 )
 from ingestion.dagster.dagster_run_config import (
     unsorted_media_review_table_run_config as _unsorted_media_review_table_run_config,
@@ -91,6 +90,17 @@ _unsorted_review_config = partial(
 )
 
 
+_UNSORTED_WORKFLOW = _ParallelReportWorkflow(
+    config_from_op=_unsorted_review_config,
+    options_from_config=_unsorted_intake_options,
+    discover_sets=_discover_unsorted_sets,
+    build_report=_build_unsorted_report_for_set,
+    media_kind="unsorted media",
+    partial_label="unsorted intake",
+    gallery_state="unsorted",
+)
+
+
 @op(name="unsorted_intake_operation_lock", out=Out(str))
 def _unsorted_intake_operation_lock(context) -> str:
     """Wait for the backup uploader and lock the shared S3 inventory."""
@@ -105,14 +115,7 @@ def _unsorted_intake_operation_lock(context) -> str:
 def unsorted_intake_set_paths(context, coordination_token: str) -> Any:
     """Emit one dynamic output for each unsorted-media set path."""
 
-    yield from _emit_report_set_paths(
-        context,
-        coordination_token,
-        config_from_op=_unsorted_review_config,
-        options_from_config=_unsorted_intake_options,
-        discover_sets=_discover_unsorted_sets,
-        media_kind="unsorted media",
-    )
+    yield from _UNSORTED_WORKFLOW.emit_set_paths(context, coordination_token)
 
 
 @op(
@@ -122,15 +125,7 @@ def unsorted_intake_set_paths(context, coordination_token: str) -> Any:
 def unsorted_intake_extract_set(context, relative_set_path: str) -> str:
     """Extract intake metadata for one unsorted-media set."""
 
-    return _extract_report_set(
-        context,
-        relative_set_path,
-        config_from_op=_unsorted_review_config,
-        options_from_config=_unsorted_intake_options,
-        build_report=_build_unsorted_report_for_set,
-        partial_label="unsorted intake",
-        gallery_state="unsorted",
-    )
+    return _UNSORTED_WORKFLOW.extract_set(context, relative_set_path)
 
 
 @op(
