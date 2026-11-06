@@ -8,6 +8,10 @@
 
 ### Priority
 
+- [x] Diagnose the full-gate local Dagster restart fixture timeout without changing its
+      ten-second deadline. Keep the fixture, two workers and all production state unchanged.
+      See the [diagnostic record](tmp/tasks/dev/restart-timeout-2026-11-05/REPORT.md).
+
 - [ ] Qualify the mounted report-readback bundle at the next authorized recovery boundary.
       Stage its complete immutable ConfigMap and run the distinct native preflight before full
       use. Preserve credentials, East-only guards, retained proof formats and original limits.

@@ -2,6 +2,11 @@
 
 ## 2026-11-05
 
+- Qualify the unchanged local Dagster restart timeout case. It passes in 2.36 seconds with its
+  original ten-second limit. No cause or repair is established. Retain failed full-gate
+  evidence and require the complete checkpoint again before slice 10 commits. See the
+  [bounded control](tmp/tasks/dev/restart-timeout-2026-11-05/REPORT.md).
+
 - Separate guarded report reads, retained checkpoint proofs and worker orchestration. Package
   the complete source set with explicit ConfigMap paths. All 77 focused tests pass, including
   isolated bundle startup; all fifteen original operation bodies retain their syntax after
