@@ -2,6 +2,12 @@
 
 ## 2026-11-06
 
+- Retire the superseded in-tree Sage forwarder, its build and publication artifacts, and its
+  exclusive tests. Remove 585 lines across three runtime modules. Promote the integration guide
+  and update maintained links. All 117 focused checks pass after staging the owned deletions
+  for strict source discovery. Both reviews have no findings. Keep the standalone repository
+  unchanged and its base-image update required before publication.
+
 - Separate browser sensor-history transport, aggregation and shared validation. Update chart
   callers and native Node fixtures to use direct owners. Preserve all 29 case bodies, test
   assertions, limits and algorithms. All 30 focused checks and the frontend typecheck/build

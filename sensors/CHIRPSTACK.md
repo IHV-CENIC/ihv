@@ -81,11 +81,11 @@ adding a second server-side output path and leaves all existing archive and sink
 The canonical app is maintained in the standalone
 [`ihv-cenic1/sage-lorawan`](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan) repository,
 with the public [`ordingj/sage-lorawan`](https://github.com/ordingj/sage-lorawan) mirror used
-by Sage ECR. The earlier `sage/ihv_chirpstack_forwarder/` tree in this repository is the
-superseded staging copy and must not be used for publication. The standalone app adapts the
-existing IHV-CENIC decoded-object shape to Sage measurements. It preserves the source
-nanosecond timestamp and LoRa device identity. It subscribes with a fixed persistent QoS-1
-session. It acknowledges each MQTT delivery only after PyWaggle accepts every scalar.
+by Sage ECR. The earlier in-tree staging application has been retired. This repository keeps
+[Sage integration guidance](../sage/README.md). The standalone app adapts the existing
+IHV-CENIC decoded-object shape to Sage measurements. It preserves the source nanosecond
+timestamp and LoRa device identity. It subscribes with a fixed persistent QoS-1 session. It
+acknowledges each MQTT delivery only after PyWaggle accepts every scalar.
 
 The stock Sage LoRaWAN Listener expects `object.measurements[]`, while the IHV-CENIC codecs
 intentionally emit named fields directly under `object`. The adapter keeps that difference at

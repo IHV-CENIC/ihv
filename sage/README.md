@@ -2,7 +2,7 @@
 
 > **Canonical source:**
 > [`ihv-cenic1/sage-lorawan`](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan). This
-> in-tree directory is the original staging copy. Do not publish it to Sage ECR.
+> directory keeps integration guidance. The superseded staging application has been retired.
 
 The production Sage app subscribes H02A to the existing IHV-CENIC ChirpStack MQTT uplink topic
 and republishes decoded measurements through PyWaggle. ECR version `0.2.5` is active as job
@@ -71,9 +71,9 @@ cd sage-lorawan
 make all
 ```
 
-The in-tree staging Dockerfile follows the reviewed, digest-pinned IHV repository Python 3.14.7
-Alpine baseline. Sync and validate that dependency update in the canonical repository before
-its next release. Do not publish the in-tree staging copy.
+The retired staging Dockerfile used the reviewed, digest-pinned IHV Python 3.14.7 Alpine base.
+Sync and validate that dependency update in the canonical repository before its next release.
+Build and publication belong to the canonical repository.
 
 Both deployments run ECR version `0.2.5`:
 
@@ -83,7 +83,7 @@ Both deployments run ECR version `0.2.5`:
 - The Tracker deployment reconciled all 27 enabled ChirpStack devices at startup. It holds zero
   restarts and current H02A connection timestamps.
 
-[sensors/CHIRPSTACK.md](../../sensors/CHIRPSTACK.md) records the digests, canary results, and
+[sensors/CHIRPSTACK.md](../sensors/CHIRPSTACK.md) records the digests, canary results, and
 cross-system audit behind that state.
 
 ## References

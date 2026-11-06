@@ -84,9 +84,9 @@ own their behavior and deployment inputs. Shared packages supply reusable mechan
 | Shared development    | Validation and source-analysis tools. `common/` supplies cross-component Python primitives without owning domain policy.                  | [dev/](dev/README.md), [common/](common/README.md)                                            |
 | Supporting assets     | Optional Coder infrastructure, capture-device notes, and vendor SDK/reference assets.                                                     | [coder/](coder/README.md), `glasses/`, [metadata/](metadata/README.md)                        |
 
-The `sage/ihv_chirpstack_forwarder/` tree is a superseded staging copy. The standalone
-[Sage repository](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan) owns that
-application's maintained source and publication.
+The standalone [Sage repository](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan) owns
+H02A forwarder source, tests, build inputs and publication. This repository keeps
+[integration guidance](sage/README.md). The superseded staging application has been retired.
 
 ## Data flows and durable state
 
@@ -218,7 +218,7 @@ qualification records remain with their owners. Some repositories require group 
 | Repository                                                                                         | Relationship to this project                                                                                                                                          |
 | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [ihv](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv)                                               | This integration repository. It owns the components and deployment configuration described above.                                                                     |
-| [sage-lorawan](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan)                             | Canonical Sage H02A LoRaWAN forwarder and inventory tracker. Replaces the staging source under `sage/`.                                                               |
+| [sage-lorawan](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan)                             | Canonical Sage H02A LoRaWAN forwarder and inventory tracker. Integration guidance remains under `sage/`.                                                              |
 | [supersplat](https://gitlab.nrp-nautilus.io/ihv-cenic1/supersplat)                                 | Separate SuperSplat deployment manifests, forked from `nrp/supersplat`. Its own namespace, ingress, and splat volume are outside this checkout's processing pipeline. |
 | [dragino-la66](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66)                             | LA66 adapter firmware and IHV firmware development. The [LA66 guide](sensors/la66/README.md) owns hardware and image qualification.                                   |
 | [dragino-la66-mobile-app](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app)       | Android operator tools for sensor configuration, console access, and LA66 workflows.                                                                                  |

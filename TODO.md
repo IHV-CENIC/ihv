@@ -1,3 +1,4 @@
+<!-- working-on: Complete the substantial simplify and docs series. -->
 <!-- working-on: Diagnose reproduced local process-execution stalls affecting short shell checks. -->
 <!-- working-on: Review the 52 overdue node exclusions and verify the weekly review schedule. -->
 <!-- working-on: Clear the Studio archive delivery backlog and verify delivery by sink. -->
@@ -7,6 +8,21 @@
 ## Pending
 
 ### Priority
+
+- [/] Complete the substantial simplify and docs series. Continue to 25 slices or confirmed
+  candidate exhaustion. Preserve behavior and unrelated work. Commit each focused-validated
+  slice. Run the full gate after each five slices and at completion. See the
+  [series record](tmp/tasks/dev/simplify-2026-11-06/series.json).
+
+- [ ] Sync and validate the reviewed Sage base image and fix README status before publication.
+      The read-only checkout still uses Python 3.12, while its release record names 0.2.5 and
+      the README opens with 0.2.4. Keep the standalone repository unchanged in this task. See
+      the
+      [retirement record](tmp/tasks/dev/simplify-2026-11-06/slice04-sage/verification.json).
+
+- [x] Retire superseded in-tree Sage application artifacts. Keep the integration guide and
+      canonical repository unchanged. Remove obsolete publication paths and exclusive tests.
+      See the [slice record](tmp/tasks/dev/simplify-2026-11-06/slice04-sage/verification.json).
 
 - [x] Separate sensor history transport and aggregation. Share validation and preserve
       pagination, cancellation, caching, precision, gaps and chart contracts. See the

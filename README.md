@@ -56,7 +56,7 @@ Database services have setup links where no public browser endpoint exists.
 - `coder/` - NRP Coder Helm values, PostgreSQL and owner-bootstrap manifests, deployment
   automation, and runtime verification
 - `mcp/` - MCP/Qdrant services, retrieval indexers, Kubernetes manifests, and runbooks
-- `sage/` - the ChirpStack-to-Sage forwarder that runs on the H02A node
+- [`sage/`](sage/README.md) - integration guidance for the standalone H02A forwarder
 - `storage/` - S3, CephFS, WebDAV, and macOS/Windows backup and mount resources
 - `splat/` - Gaussian splatting pipeline configs, jobs, scripts, and docs
 - `yolo/` - vineyard vision workflow notes plus the in-cluster CVAT labeling deployment
@@ -82,8 +82,7 @@ Database services have setup links where no public browser endpoint exists.
   [sensors/thingsboard/UPGRADE.md](sensors/thingsboard/UPGRADE.md)
 - ChirpStack implementation and outage recovery: [sensors/CHIRPSTACK.md](sensors/CHIRPSTACK.md)
 - MCP stack: [mcp/README.md](mcp/README.md)
-- Sage ChirpStack forwarder:
-  [sage/ihv_chirpstack_forwarder/README.md](sage/ihv_chirpstack_forwarder/README.md)
+- Sage ChirpStack forwarder: [sage/README.md](sage/README.md)
 - Field data storage and backup flow: [storage/README.md](storage/README.md)
 - Shared scripts and operational helpers: [k8s/README.md](k8s/README.md)
 - Unsorted media sorter: [ingestion/sorter/README.md](ingestion/sorter/README.md)
