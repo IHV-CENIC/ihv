@@ -2,6 +2,10 @@
 
 ## 2026-11-05
 
+- Use one finite deterministic JSON byte encoder for persisted identities across six ingestion
+  modules. Preserve key order, escaping, numeric bytes and non-finite rejection. Delete two
+  local encoding wrappers. All 177 focused tests and scoped type checks pass.
+
 - Bind sorted and unsorted Dagster report workflows once for discovery and extraction. Keep
   stable mapping keys, report paths and persistence before gallery publication. All 43 focused
   Dagster tests and scoped type checks pass.

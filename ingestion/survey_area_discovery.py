@@ -13,6 +13,7 @@ from pathlib import PurePosixPath
 import re
 from typing import Any
 
+from common.json_helpers import canonical_json_bytes
 from ingestion.capture_area_partitions import (
     CaptureFamily,
     CaptureSource,
@@ -34,9 +35,7 @@ def survey_boundary_revision(boundaries: Sequence[Mapping[str, Any]]) -> str:
         {key: b[key] for key in ("boundary_id", "boundary_type", "boundary_name", "geometry")}
         for b in sorted(boundaries, key=lambda b: str(b["boundary_id"]))
     ]
-    return sha256(
-        json.dumps(rows, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
-    ).hexdigest()
+    return sha256(canonical_json_bytes(rows)).hexdigest()
 
 
 def _ratio(value: Mapping[str, Any] | None) -> float:

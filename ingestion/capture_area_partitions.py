@@ -13,11 +13,11 @@ from copy import deepcopy
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from hashlib import sha256
-import json
 import math
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from common.json_helpers import canonical_json_bytes
 from GIS.kmz.kml_polygon_geometry import point_in_polygon, point_segment_distance
 from ingestion.geojson_polygon_geometry import polygon_groups_from_geojson, PolygonRings
 
@@ -145,9 +145,7 @@ def plan_capture_area_partitions(
             row["family_ref"] for row in families if row["assignment_status"] != "candidate"
         ],
     }
-    digest = sha256(
-        json.dumps(report, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
-    ).hexdigest()
+    digest = sha256(canonical_json_bytes(report)).hexdigest()
     return {**report, "plan_sha256": digest}
 
 

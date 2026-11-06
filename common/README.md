@@ -89,6 +89,11 @@ same package path.
 It owns canonical decoded JSON validation, tolerant non-copying mapping adaptation,
 object-shaped cloning/readers, and writers for reusable Python workflows.
 
+Its finite identity encoder supplies sorted, compact UTF-8 bytes for survey plans, capture
+partitions, metadata retries and direct-ODM selections. It preserves standard ASCII escaping
+and numeric formatting. Hashes and domain object shapes stay with each caller. Permissive JSON
+and human-readable artifact formatting keep their separate contracts.
+
 Its strict object/list validator centralizes container shape checks for ThingsBoard transport
 and templates, InfluxDB responses, and PurpleAir source/history readers. Its tolerant mapping
 adapter centralizes empty malformed-value fallback for five consumers. Those are map reports

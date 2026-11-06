@@ -18,7 +18,11 @@ import re
 from tempfile import NamedTemporaryFile
 from typing import Any
 
-from common.json_helpers import load_json_object, write_json_object_atomically
+from common.json_helpers import (
+    canonical_json_bytes,
+    load_json_object,
+    write_json_object_atomically,
+)
 from ingestion.catalog_backends import catalog_store_from_settings
 from ingestion.capture_coverage_estimate import measure_footprint_area
 from ingestion.direct_odm_batch_entry import (
@@ -185,11 +189,6 @@ def _immutable(path: Path, raw: bytes) -> None:
             temporary.unlink()
 
 
-def _json_bytes(value: Any) -> bytes:
-    """Serialize immutable finite admission data."""
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
-
-
 def _admission_without_timestamp(planned: Mapping[str, Any]) -> dict[str, Any]:
     """Compare immutable input contracts independently of the first approval time."""
     value = deepcopy(dict(planned))
@@ -263,7 +262,7 @@ def advance_survey_areas(context: DirectOdmBatchEntryContext) -> dict[str, Any] 
                             raise ValueError("Immutable survey admission differs")
                         planned = retained
                     else:
-                        _immutable(frozen, _json_bytes(planned))
+                        _immutable(frozen, canonical_json_bytes(planned))
                     state["products"][version] = dict(
                         admission=str(frozen),
                         admission_sha256=sha256(frozen.read_bytes()).hexdigest(),

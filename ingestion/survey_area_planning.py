@@ -10,19 +10,14 @@ from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from datetime import date
 from hashlib import sha256
-import json
 import math
 import re
 from typing import Any
 
+from common.json_helpers import canonical_json_bytes
 from ingestion.direct_odm_batch_approval import build_direct_odm_batch_approval_manifest
 from ingestion.direct_odm_source_selection import selected_source_inventory
 from ingestion.sorted_odm_planning import build_sorted_odm_pipeline_report
-
-
-def _canonical(value: Any) -> bytes:
-    """Encode a finite JSON value with deterministic object ordering."""
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
 def build_survey_area_plan(
@@ -114,10 +109,10 @@ def build_survey_area_plan(
         "source_family_selection_sha256": inventory.digest,
         "sources": deepcopy(dict(header_sources)),
     }
-    review_raw = _canonical(review)
+    review_raw = canonical_json_bytes(review)
     review_digest = sha256(review_raw).hexdigest()
     version = sha256(
-        _canonical(
+        canonical_json_bytes(
             {
                 "bucket": bucket,
                 "selection_sha256": inventory.digest,

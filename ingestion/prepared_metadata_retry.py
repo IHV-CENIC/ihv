@@ -4,11 +4,14 @@ from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import asdict, dataclass
 from hashlib import sha256
-import json
 from pathlib import Path
 from typing import Any
 
-from common.json_helpers import load_json_object, write_json_object_atomically
+from common.json_helpers import (
+    canonical_json_bytes,
+    load_json_object,
+    write_json_object_atomically,
+)
 from common.time_helpers import utc_now_iso
 from ingestion import direct_odm_batch_kubernetes as transport
 from ingestion.direct_odm_batch_job_support import (
@@ -46,9 +49,7 @@ class MetadataRetryApproval:
 
 
 def _digest(value: Any) -> str:
-    return sha256(
-        json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
-    ).hexdigest()
+    return sha256(canonical_json_bytes(value)).hexdigest()
 
 
 def _inputs(entry: dict[str, Any]) -> str:

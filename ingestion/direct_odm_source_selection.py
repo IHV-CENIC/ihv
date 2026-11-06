@@ -18,6 +18,8 @@ import re
 import zlib
 from typing import Any
 
+from common.json_helpers import canonical_json_bytes
+
 SOURCE_SELECTION_REPORT = "odm-selected-source-review.json"
 _BANDS = frozenset({"RGB", "Green", "Red", "RedEdge", "NIR"})
 
@@ -206,9 +208,7 @@ def selected_source_inventory(entry: Mapping[str, Any]) -> SelectedSourceInvento
     ):
         if type(container.get(field)) is not int or container[field] != expected_count:
             raise ValueError("The selected image counts differ from the complete families")
-    raw = json.dumps(
-        selection, sort_keys=True, separators=(",", ":"), allow_nan=False
-    ).encode()
+    raw = canonical_json_bytes(selection)
     return SelectedSourceInventory(
         hashlib.sha256(raw).hexdigest(),
         tuple(
