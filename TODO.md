@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Remove the obsolete plaintext sorter module from the JSON writer inventory. See the
+      [repair record](tmp/tasks/dev/sorter-json-adoption-2026-11-05/verification.json).
+
 - [x] Diagnose the Splat build fixture timeout without changing its 30-second deadline. See the
       [diagnostic record](tmp/tasks/dev/splat-build-timeout-2026-11-05/verification.json).
 

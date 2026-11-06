@@ -2,6 +2,10 @@
 
 ## 2026-11-05
 
+- Remove the plaintext sorter report module from the JSON writer inventory. Keep JSON adoption
+  checks on the run-output owner. All 29 focused checks and the full checkpoint pass. See the
+  [repair record](tmp/tasks/dev/sorter-json-adoption-2026-11-05/verification.json).
+
 - Close the Splat manifest fixture timeout diagnosis as unreproduced. The unchanged case passes
   with its original 30-second bound and two test workers. Its historical cause is unknown. Keep
   the full checkpoint pending. See the
