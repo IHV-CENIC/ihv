@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Own pure retry Job rendering for manual and admitted workflows. Remove command-module
+      coupling and repeated node-affinity logic. Preserve Job bytes and approval fingerprints.
+
 - [x] Separate CVAT review task lifecycle, mask work and completion publication. Bind each
       stream once. Preserve resume, frame checks, annotation order, pixel readback and seals.
 

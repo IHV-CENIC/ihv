@@ -279,3 +279,6 @@ qualification.
 Policy validation and source listing use the same prefix check. `survey_source_collection.py`
 owns bounded crawling, stable-upload checks and fair review turns. The survey pipeline owns
 catalog registration, admission and product progress.
+
+`direct_odm_retry_jobs.py` owns pure processor and metadata retry rendering. Manual retry,
+preflight and prepared admission workflows use that owner without sharing approval mutation.

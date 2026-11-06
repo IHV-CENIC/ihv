@@ -20,66 +20,13 @@ from ingestion.direct_odm_batch_job_support import (
     DIRECT_ODM_JOB_NAMESPACE as _DIRECT_ODM_JOB_NAMESPACE,
     direct_odm_retry_job_name as _direct_retry_job_name,
 )
-from ingestion.direct_odm_batch_process_job import build_direct_odm_job as _build_direct_job
-from ingestion.direct_odm_local_job import build_local_odm_job
 from ingestion.direct_odm_metadata_job import (
     ORIENTATION_PREFLIGHT_VERSION,
     odm_metadata_job_name,
     odm_retry_metadata_job_name,
 )
 from ingestion import direct_odm_retry_policy as retry_policy
-
-
-def build_retry_processor(
-    entry: dict[str, Any],
-    *,
-    retry_token: str,
-    previous_job_name: str,
-    metadata_job_name: str | None = None,
-    excluded_node: str | None = None,
-) -> dict[str, Any]:
-    """Render the existing retry contract with an optional approved node exclusion."""
-    name = _direct_retry_job_name(str(entry["dataset_id"]), retry_token)
-    if entry.get("workspace_mode") == "node_local":
-        job = build_local_odm_job(
-            entry,
-            batch_id=f"direct-retry-{retry_token}",
-            job_name=name,
-            require_metadata=True,
-            metadata_job_name=metadata_job_name,
-        )
-    else:
-        job = _build_direct_job(
-            entry, batch_id=f"direct-retry-{retry_token}", require_metadata=True
-        )
-    labels = dict(job["metadata"]["labels"])
-    labels.update(
-        {
-            "ihv.cenic/retry-of": retry_policy.slug_label(previous_job_name),
-            "ihv.cenic/retry-token": retry_policy.slug_label(retry_token),
-        }
-    )
-    job["metadata"].update(name=name, labels=labels)
-    pod = job["spec"]["template"]
-    pod["metadata"]["labels"] = labels
-    if excluded_node is not None:
-        if not excluded_node or excluded_node != excluded_node.strip():
-            raise ValueError("Retry node exclusion is invalid")
-        required = (
-            pod["spec"]
-            .setdefault("affinity", {})
-            .setdefault("nodeAffinity", {})
-            .setdefault("requiredDuringSchedulingIgnoredDuringExecution", {})
-        )
-        for term in required.setdefault("nodeSelectorTerms", [{}]):
-            term.setdefault("matchExpressions", []).append(
-                {
-                    "key": "kubernetes.io/hostname",
-                    "operator": "NotIn",
-                    "values": [excluded_node],
-                }
-            )
-    return job
+from ingestion.direct_odm_retry_jobs import build_retry_processor as _build_retry_processor
 
 
 def retry_failed_direct_odm_entry(
@@ -179,7 +126,7 @@ def retry_failed_direct_odm_entry(
         raise ValueError(f"direct ODM retry Job already exists: {retry_name}")
 
     local_workspace = entry.get("workspace_mode") == "node_local"
-    job = build_retry_processor(
+    job = _build_retry_processor(
         entry,
         retry_token=retry_token,
         previous_job_name=previous_job_name,
@@ -262,4 +209,4 @@ def retry_failed_direct_odm_entry(
     return {"dataset_id": dataset_id, "job_name": retry_name, "state": next_state}
 
 
-__all__ = ["retry_failed_direct_odm_entry", "build_retry_processor"]
+__all__ = ["retry_failed_direct_odm_entry"]

@@ -2,6 +2,11 @@
 
 ## 2026-11-06
 
+- Give manual and admitted ODM retries a direct pure Job renderer. Remove their command-module
+  dependency and repeated node-exclusion logic. Preserve approval fingerprints and both
+  workspace modes. All 120 focused checks pass. All 52 real Job and error comparisons match the
+  baseline.
+
 - Separate CVAT review task readiness, stream mask preparation and completion publication.
   Preserve asynchronous recovery, frame and label checks, annotation order and completion
   seals. All 50 focused checks pass, including real packed-array and CVAT codec paths. Retained
