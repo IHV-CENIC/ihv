@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from ingestion.altitude_samples import AltitudeSample
+from ingestion.media_set_record_options import MediaInspectionReaders
+from ingestion.sorting_approval import build_sorting_approval_plan
 from ingestion.unsorted_intake import build_unsorted_media_intake_report
 from ingestion.unsorted_intake_options import UnsortedIntakeOptions
-from ingestion.sorting_approval import build_sorting_approval_plan
 from tests.block_polygon_test_support import h4_block_polygons
 from tests.map_ingestion_unsorted_report_support import (
     I360_KEY,
@@ -44,7 +45,7 @@ def test_unsorted_intake_assigns_block_from_embedded_media_gps() -> None:
             embedded_gps_max_points=12,
         ),
         object_lister=object_lister([s3_object(MINI_JPG_KEY, size=20)]),
-        embedded_gps_loader=fake_embedded_gps_loader,
+        readers=MediaInspectionReaders(embedded_gps_loader=fake_embedded_gps_loader),
         block_polygons=h4_block_polygons(),
     )
 
@@ -141,8 +142,9 @@ def test_unsorted_intake_embedded_gps_only_runs_when_sidecars_have_no_points() -
                 s3_object(I360_LRV_KEY, size=15),
             ]
         ),
-        sidecar_loader=fake_sidecar_loader,
-        embedded_gps_loader=fake_embedded_gps_loader,
+        readers=MediaInspectionReaders(
+            sidecar_loader=fake_sidecar_loader, embedded_gps_loader=fake_embedded_gps_loader
+        ),
         block_polygons=h4_block_polygons(),
     )
 
@@ -244,7 +246,9 @@ def test_unsorted_intake_limits_embedded_gps_sets() -> None:
                 s3_object(second_i360_lrv_key, size=15),
             ]
         ),
-        embedded_gps_loader=recording_embedded_gps_loader(seen_embedded_keys),
+        readers=MediaInspectionReaders(
+            embedded_gps_loader=recording_embedded_gps_loader(seen_embedded_keys)
+        ),
         block_polygons=h4_block_polygons(),
     )
 
@@ -287,7 +291,7 @@ def test_unsorted_intake_groups_daily_same_block_i360_videos_for_actions() -> No
                 s3_object(second_i360_lrv_key, size=15),
             ]
         ),
-        embedded_gps_loader=fake_embedded_gps_loader,
+        readers=MediaInspectionReaders(embedded_gps_loader=fake_embedded_gps_loader),
         block_polygons=h4_block_polygons(),
     )
 
@@ -346,7 +350,9 @@ def test_unsorted_intake_skips_embedded_gps_when_media_exceeds_size_cap() -> Non
                 s3_object(I360_LRV_KEY, size=15),
             ]
         ),
-        embedded_gps_loader=recording_embedded_gps_loader(seen_embedded_keys),
+        readers=MediaInspectionReaders(
+            embedded_gps_loader=recording_embedded_gps_loader(seen_embedded_keys)
+        ),
     )
 
     assert seen_embedded_keys == []

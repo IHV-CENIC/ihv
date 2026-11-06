@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from ingestion.cli import main as ingestion_main
 from ingestion.dagster.dagster_media_report_previews import sorted_media_metadata_preview
+from ingestion.media_set_record_options import MediaInspectionReaders
 from ingestion.metadata_report import (
     build_sorted_media_metadata_report,
 )
@@ -65,7 +66,7 @@ def test_build_sorted_media_metadata_report_links_sidecars() -> None:
     report = build_sorted_media_metadata_report(
         MetadataReportOptions(endpoint_url="https://s3-west.nrp-nautilus.io"),
         object_lister=fake_lister,
-        sidecar_loader=fake_sidecar_loader,
+        readers=MediaInspectionReaders(sidecar_loader=fake_sidecar_loader),
     )
 
     files = {item["file_name"]: item for item in report["files"]}
@@ -168,8 +169,10 @@ def test_build_sorted_media_metadata_report_records_extractor_outputs(
             parse_sidecar_content=False,
         ),
         object_lister=fake_lister,
-        extractor_runner=successful_extractor_runner,
-        rasterio_reader=lambda path: {"crs": "EPSG:4326", "name": path.name},
+        readers=MediaInspectionReaders(
+            extractor_runner=successful_extractor_runner,
+            rasterio_reader=lambda path: {"crs": "EPSG:4326", "name": path.name},
+        ),
     )
 
     files = {item["file_name"]: item for item in report["files"]}

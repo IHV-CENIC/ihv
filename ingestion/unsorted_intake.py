@@ -7,90 +7,84 @@ their own transport and parsing behavior. Per-set caching retains its write orde
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
 from pathlib import Path as _Path
+from typing import Any, Mapping, Sequence
 
 from common.json_helpers import load_json_object as _load_json_object
-from ingestion.glasses_i360_matching import match_glasses_to_i360 as _match_glasses_to_i360
+from common.summary_values import sorted_string_counts
+from storage.s3_cli import list_s3_objects as _list_s3_objects
+from storage.s3_uri import parse_s3_uri as _parse_s3_uri
 
-from ingestion.embedded_gps import (
-    EmbeddedGpsBatchLoader as _EmbeddedGpsBatchLoader,
-    EmbeddedGpsLoader as _EmbeddedGpsLoader,
+from ingestion.dagster.dagster_artifact_io import (
+    read_optional_json_report as _read_optional_json_report,
 )
-from ingestion.extractor_recording_config import (
-    ExtractorRunner as _ExtractorRunner,
-    RasterioReader as _RasterioReader,
+from ingestion.dagster.dagster_artifact_io import (
+    write_optional_json_report as _write_optional_json_report,
 )
-from ingestion.metadata_file_contracts import SidecarLoader as _SidecarLoader
-from ingestion.s3_media_objects import (
-    S3ObjectLister as _S3ObjectLister,
-    S3MediaObject as _S3MediaObject,
+from ingestion.glasses_i360_matching import match_glasses_to_i360 as _match_glasses_to_i360
+from ingestion.media_set_record_options import MediaInspectionReaders
+from ingestion.media_set_record_options import (
+    build_media_set_record_options as _build_media_set_record_options,
 )
 from ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
+from ingestion.s3_media_objects import (
+    S3MediaObject as _S3MediaObject,
+)
+from ingestion.s3_media_objects import (
+    S3ObjectLister as _S3ObjectLister,
+)
 from ingestion.set_quality_flags import (
     annotate_set_quality_flags as _annotate_set_quality_flags,
 )
-from common.summary_values import sorted_string_counts
 from ingestion.single_block_source_grouping import (
     group_single_block_source_sets as _group_single_block_source_sets,
 )
-from ingestion.spatial_set_relations import (
-    annotate_spatial_set_relations as _annotate_spatial_set_relations,
-)
-from ingestion.spatial_kml import BlockPolygons as _BlockPolygons
 from ingestion.spatial_boundary_source import (
     load_spatial_boundary_snapshot as _load_spatial_boundary_snapshot,
+)
+from ingestion.spatial_kml import BlockPolygons as _BlockPolygons
+from ingestion.spatial_set_relations import (
+    annotate_spatial_set_relations as _annotate_spatial_set_relations,
 )
 from ingestion.unsorted_intake_grouping import group_path as _unsorted_group_path
 from ingestion.unsorted_intake_inventory import (
     discovered_unsorted_set_paths as _discovered_unsorted_set_paths,
+)
+from ingestion.unsorted_intake_inventory import (
     listed_unsorted_objects as _listed_unsorted_objects,
+)
+from ingestion.unsorted_intake_inventory import (
     set_listing_prefix as _set_listing_prefix,
 )
 from ingestion.unsorted_intake_options import (
     UnsortedIntakeOptions as _UnsortedIntakeOptions,
 )
-from ingestion.media_set_record_options import (
-    build_media_set_record_options as _build_media_set_record_options,
-)
 from ingestion.unsorted_intake_sets import build_set_records as _build_set_records
-from ingestion.dagster.dagster_artifact_io import (
-    read_optional_json_report as _read_optional_json_report,
-    write_optional_json_report as _write_optional_json_report,
-)
 from ingestion.unsorted_set_report_cache import (
     unsorted_set_report_cache_path as _unsorted_set_report_cache_path,
 )
-from storage.s3_cli import list_s3_objects as _list_s3_objects
-from storage.s3_uri import parse_s3_uri as _parse_s3_uri
 
 
 def build_unsorted_media_intake_report(
     options: _UnsortedIntakeOptions | None = None,
     *,
     object_lister: _S3ObjectLister | None = None,
-    sidecar_loader: _SidecarLoader | None = None,
+    readers: MediaInspectionReaders | None = None,
     block_polygons: _BlockPolygons | None = None,
-    embedded_gps_loader: _EmbeddedGpsLoader | None = None,
-    embedded_gps_batch_loader: _EmbeddedGpsBatchLoader | None = None,
-    extractor_runner: _ExtractorRunner | None = None,
-    rasterio_reader: _RasterioReader | None = None,
 ) -> dict[str, Any]:
     """Build an unsorted-media intake manifest from S3 object inventory.
 
     Args:
         options: Intake scanning, metadata extraction, cache, and destination settings.
         object_lister: Optional replacement for S3 inventory listing.
-        sidecar_loader: Optional text-object loader used for SRT, MRK, GPX, and CSV sidecars.
+        readers: Optional sidecar, embedded GPS, extractor and Rasterio readers.
         block_polygons: Preloaded physical-block polygons for tests and local callers.
-        embedded_gps_loader: Optional single-file embedded GPS loader.
-        embedded_gps_batch_loader: Optional batch embedded GPS loader.
-        extractor_runner: Optional process runner for external metadata tools.
-        rasterio_reader: Optional Rasterio reader used when recording extractor outputs.
 
     Returns:
         The serialized unsorted-media report payload.
     """
+
+    readers = readers or MediaInspectionReaders()
 
     config = options or _UnsortedIntakeOptions()
     bucket, prefix = _parse_s3_uri(config.uri)
@@ -115,13 +109,9 @@ def build_unsorted_media_intake_report(
             config,
             sorted_prefix=config.sorted_prefix,
             max_sets=config.max_sets,
-            sidecar_loader=sidecar_loader,
+            readers=readers,
             block_polygons=block_polygons,
             boundary_snapshot=boundary_snapshot,
-            embedded_gps_loader=embedded_gps_loader,
-            embedded_gps_batch_loader=embedded_gps_batch_loader,
-            extractor_runner=extractor_runner,
-            rasterio_reader=rasterio_reader,
         ),
     )
     sets = _match_glasses(sets, config, block_polygons=block_polygons)
@@ -167,12 +157,8 @@ def build_unsorted_media_intake_report_for_set(
     options: _UnsortedIntakeOptions | None = None,
     *,
     object_lister: _S3ObjectLister | None = None,
-    sidecar_loader: _SidecarLoader | None = None,
+    readers: MediaInspectionReaders | None = None,
     block_polygons: _BlockPolygons | None = None,
-    embedded_gps_loader: _EmbeddedGpsLoader | None = None,
-    embedded_gps_batch_loader: _EmbeddedGpsBatchLoader | None = None,
-    extractor_runner: _ExtractorRunner | None = None,
-    rasterio_reader: _RasterioReader | None = None,
 ) -> dict[str, Any]:
     """Build an unsorted intake report containing one grouped media set.
 
@@ -180,16 +166,14 @@ def build_unsorted_media_intake_report_for_set(
         relative_set_path: Group path relative to the configured unsorted prefix.
         options: Intake scanning, extraction, cache, and destination settings.
         object_lister: Optional replacement for S3 inventory listing.
-        sidecar_loader: Optional text-object loader used for sidecar metadata.
+        readers: Optional sidecar, embedded GPS, extractor and Rasterio readers.
         block_polygons: Preloaded block polygons for spatial assignment.
-        embedded_gps_loader: Optional single-file embedded GPS loader.
-        embedded_gps_batch_loader: Optional batch embedded GPS loader.
-        extractor_runner: Optional process runner for external metadata tools.
-        rasterio_reader: Optional Rasterio reader used when recording extractor outputs.
 
     Returns:
         A standard unsorted-media report payload scoped to the requested set.
     """
+
+    readers = readers or MediaInspectionReaders()
 
     config = options or _UnsortedIntakeOptions()
     bucket, prefix = _parse_s3_uri(config.uri)
@@ -229,13 +213,9 @@ def build_unsorted_media_intake_report_for_set(
             config,
             sorted_prefix=config.sorted_prefix,
             max_sets=None,
-            sidecar_loader=sidecar_loader,
+            readers=readers,
             block_polygons=block_polygons,
             boundary_snapshot=boundary_snapshot,
-            embedded_gps_loader=embedded_gps_loader,
-            embedded_gps_batch_loader=embedded_gps_batch_loader,
-            extractor_runner=extractor_runner,
-            rasterio_reader=rasterio_reader,
         ),
     )
     report = _build_unsorted_intake_report_payload(

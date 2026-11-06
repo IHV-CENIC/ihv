@@ -2,6 +2,12 @@
 
 ## 2026-11-06
 
+- Bind five media inspection readers in one immutable record across six runtime modules.
+  Sorted, unsorted, per-set and selected extractor reports share the same inputs. Preserve
+  loader defaults, single-file and batch selection, cache order and output contracts. All 162
+  existing focused cases and nine reader/options cases pass. Both reviews have no findings.
+  Full validation remains due at slice five and goal completion.
+
 - Set up local validation on the new Mac with Python 3.14.8, Node 26.13.0, and npm 12.0.2.
   Install both Python environments, all three npm projects, native tools, and PSScriptAnalyzer.
   Configure the GIS interpreter, Git hook, and clone identity. The full gate passes 6,287 main

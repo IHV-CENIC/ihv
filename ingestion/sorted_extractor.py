@@ -5,12 +5,8 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from ingestion.extractor_recording_config import (
-    ExtractorRunner,
-    RasterioReader,
-)
 from ingestion.extractor_output_summary import extractor_output_summary
-from ingestion.metadata_file_contracts import SidecarLoader
+from ingestion.media_set_record_options import MediaInspectionReaders
 from ingestion.metadata_report_options import MetadataReportOptions
 from ingestion.s3_media_objects import S3ObjectLister
 from ingestion.sorted_metadata_report_fanout import (
@@ -24,16 +20,26 @@ def build_selected_sorted_extractor_report(
     options: MetadataReportOptions,
     *,
     object_lister: S3ObjectLister | None = None,
-    sidecar_loader: SidecarLoader | None = None,
+    readers: MediaInspectionReaders | None = None,
     block_polygons: BlockPolygons | None = None,
-    extractor_runner: ExtractorRunner | None = None,
-    rasterio_reader: RasterioReader | None = None,
 ) -> dict[str, Any]:
     """Run the configured extractor stack for one sorted set's source assets only.
 
     An empty selection writes a safe skipped report. Derivative subtrees are always excluded,
     because they are processor outputs rather than raw inputs for metadata extraction.
+
+    Args:
+        selected_set_path: Sorted source set to inspect, or an empty selection to skip.
+        options: Inspection settings with bounded source-only extraction.
+        object_lister: Optional replacement for source inventory listing.
+        readers: Optional sidecar, embedded GPS, extractor and Rasterio readers.
+        block_polygons: Optional preloaded polygons for spatial assignment.
+
+    Returns:
+        The source-only report with extractor execution and summary fields.
     """
+
+    readers = readers or MediaInspectionReaders()
 
     selected_set_path = selected_set_path.strip("/")
     if not selected_set_path:
@@ -55,10 +61,8 @@ def build_selected_sorted_extractor_report(
         selected_set_path,
         source_options,
         object_lister=object_lister,
-        sidecar_loader=sidecar_loader,
+        readers=readers,
         block_polygons=block_polygons,
-        extractor_runner=extractor_runner,
-        rasterio_reader=rasterio_reader,
     )
     extractor_summary = extractor_output_summary(report.get("files") or [])
     execution = {

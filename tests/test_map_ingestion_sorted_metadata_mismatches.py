@@ -6,6 +6,7 @@ import csv
 import json
 from pathlib import Path
 
+from ingestion.media_set_record_options import MediaInspectionReaders
 from ingestion.metadata_report import build_sorted_media_metadata_report
 from ingestion.metadata_report_options import MetadataReportOptions
 from ingestion.metadata_set_validation import build_sorted_set_validation
@@ -40,9 +41,11 @@ def test_build_sorted_media_metadata_report_flags_spatial_block_discrepancy() ->
     report = build_sorted_media_metadata_report(
         MetadataReportOptions(parse_sidecar_content=True),
         object_lister=fake_lister,
-        sidecar_loader=srt_gps_sidecar_loader(
-            H4_FOOTPRINT_GPS_POINTS,
-            expected_key=sidecar_key,
+        readers=MediaInspectionReaders(
+            sidecar_loader=srt_gps_sidecar_loader(
+                H4_FOOTPRINT_GPS_POINTS,
+                expected_key=sidecar_key,
+            )
         ),
         block_polygons=h4_block_polygons(),
     )
@@ -89,14 +92,16 @@ def test_build_sorted_media_metadata_report_flags_split_candidate() -> None:
     report = build_sorted_media_metadata_report(
         MetadataReportOptions(parse_sidecar_content=True),
         object_lister=fake_lister,
-        sidecar_loader=srt_gps_sidecar_loader(
-            (
-                (38.488, -122.452),
-                (38.488, -122.388),
-                (38.512, -122.388),
-                (38.512, -122.452),
-            ),
-            expected_key=sidecar_key,
+        readers=MediaInspectionReaders(
+            sidecar_loader=srt_gps_sidecar_loader(
+                (
+                    (38.488, -122.452),
+                    (38.488, -122.388),
+                    (38.512, -122.388),
+                    (38.512, -122.452),
+                ),
+                expected_key=sidecar_key,
+            )
         ),
         block_polygons=split_polygons(),
     )
@@ -136,9 +141,11 @@ def test_sorted_mini_metadata_ignores_big_route_boundary_fit() -> None:
     report = build_sorted_media_metadata_report(
         MetadataReportOptions(parse_sidecar_content=True),
         object_lister=fake_lister,
-        sidecar_loader=srt_gps_sidecar_loader(
-            H4_FOOTPRINT_GPS_POINTS,
-            expected_key=sidecar_key,
+        readers=MediaInspectionReaders(
+            sidecar_loader=srt_gps_sidecar_loader(
+                H4_FOOTPRINT_GPS_POINTS,
+                expected_key=sidecar_key,
+            )
         ),
         block_polygons={
             "Big 1/Still boundary": [
@@ -351,7 +358,7 @@ def test_build_sorted_media_metadata_report_flags_review_needed_sets() -> None:
 
     report = build_sorted_media_metadata_report(
         object_lister=fake_lister,
-        sidecar_loader=lambda *_: None,
+        readers=MediaInspectionReaders(sidecar_loader=lambda *_: None),
     )
 
     validation = report["set_validation"]

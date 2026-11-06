@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ingestion.media_set_record_options import MediaInspectionReaders
 from ingestion.unsorted_intake import build_unsorted_media_intake_report
 from ingestion.unsorted_intake_options import UnsortedIntakeOptions
 from tests.block_polygon_test_support import h4_block_polygons
@@ -69,7 +70,7 @@ def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None
                 ),
             ]
         ),
-        sidecar_loader=fake_sidecar_loader,
+        readers=MediaInspectionReaders(sidecar_loader=fake_sidecar_loader),
     )
 
     assert report["summary"] == {
@@ -218,8 +219,10 @@ def test_unsorted_intake_records_extractor_outputs(tmp_path: Path) -> None:
                 s3_object(I360_KEY, size=40, etag="etag-video"),
             ]
         ),
-        extractor_runner=successful_extractor_runner,
-        rasterio_reader=lambda path: {"crs": "EPSG:4326", "name": path.name},
+        readers=MediaInspectionReaders(
+            extractor_runner=successful_extractor_runner,
+            rasterio_reader=lambda path: {"crs": "EPSG:4326", "name": path.name},
+        ),
     )
 
     files = {item["key"]: item for media_set in report["sets"] for item in media_set["files"]}
@@ -275,7 +278,9 @@ def test_unsorted_intake_assigns_block_from_sidecar_gps() -> None:
                 ),
             ]
         ),
-        sidecar_loader=srt_gps_sidecar_loader(H4_FOOTPRINT_GPS_POINTS),
+        readers=MediaInspectionReaders(
+            sidecar_loader=srt_gps_sidecar_loader(H4_FOOTPRINT_GPS_POINTS)
+        ),
         block_polygons=h4_block_polygons(),
     )
 
@@ -335,7 +340,7 @@ def test_unsorted_intake_keeps_a7cr_pair_and_uses_embedded_camera_metadata() -> 
                 s3_object(hif_key, size=16_691_200, etag="etag-hif"),
             ]
         ),
-        embedded_gps_loader=fake_embedded_loader,
+        readers=MediaInspectionReaders(embedded_gps_loader=fake_embedded_loader),
         block_polygons=h4_block_polygons(),
     )
 
@@ -405,9 +410,11 @@ def test_june_8_mini_zero_gps_is_reviewed_without_a_block_candidate() -> None:
                 s3_object(f"{set_prefix}/{stem}.SRT", size=10),
             ]
         ),
-        sidecar_loader=srt_gps_sidecar_loader(
-            ((0.0, 0.0),) * 630,
-            expected_key=f"{set_prefix}/{stem}.SRT",
+        readers=MediaInspectionReaders(
+            sidecar_loader=srt_gps_sidecar_loader(
+                ((0.0, 0.0),) * 630,
+                expected_key=f"{set_prefix}/{stem}.SRT",
+            )
         ),
     )
 

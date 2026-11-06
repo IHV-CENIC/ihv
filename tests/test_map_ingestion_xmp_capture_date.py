@@ -1,7 +1,7 @@
 """Capture-date evidence from XMP sidecars must survive intake."""
 
 import pytest
-
+from ingestion.media_set_record_options import MediaInspectionReaders
 from ingestion.unsorted_intake import build_unsorted_media_intake_report
 from ingestion.unsorted_intake_options import UnsortedIntakeOptions
 from tests.map_ingestion_unsorted_report_support import object_lister, s3_object
@@ -24,7 +24,7 @@ def test_glasses_xmp_capture_date_precedes_upload_date() -> None:
                 s3_object(stem + ".xmp", size=367, modified="2026-08-18T15:07:34+00:00"),
             ]
         ),
-        sidecar_loader=lambda *_args: content,
+        readers=MediaInspectionReaders(sidecar_loader=lambda *_args: content),
     )
     record = report["sets"][0]
     assert record["extracted_metadata"]["capture_date"] == "2026-07-24"
@@ -51,6 +51,6 @@ def test_invalid_xmp_keeps_upload_fallback(content: str) -> None:
                 s3_object(stem + ".xmp", size=10),
             ]
         ),
-        sidecar_loader=lambda *_: content,
+        readers=MediaInspectionReaders(sidecar_loader=lambda *_: content),
     )
     assert report["sets"][0]["extracted_metadata"]["capture_date_source"] == "s3_last_modified"

@@ -9,6 +9,7 @@ from ingestion.sorted_metadata_report_fanout import (
     discover_sorted_media_metadata_sets,
     merge_sorted_media_metadata_reports,
 )
+from ingestion.media_set_record_options import MediaInspectionReaders
 from ingestion.metadata_report_options import MetadataReportOptions
 
 
@@ -41,7 +42,7 @@ def test_sorted_media_metadata_report_supports_per_set_split_and_merge() -> None
         "H4/2026-03-25/m3m/DJI_001",
         options,
         object_lister=fake_lister,
-        sidecar_loader=lambda *_: None,
+        readers=MediaInspectionReaders(sidecar_loader=lambda *_: None),
     )
     h5_report = build_sorted_media_metadata_report_for_set(
         "H5/2026-03-26/i360/Camera01",

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Sequence
 
+from ingestion.media_set_record_options import MediaInspectionReaders
 from ingestion.metadata_report import build_sorted_media_metadata_report
 from ingestion.metadata_report_options import MetadataReportOptions
 from tests.block_polygon_test_support import h4_block_polygons
@@ -42,7 +43,7 @@ def test_build_sorted_media_metadata_report_uses_embedded_gps_fallback() -> None
             max_embedded_gps_media_bytes=100,
         ),
         object_lister=fake_lister,
-        embedded_gps_loader=fake_embedded_gps_loader,
+        readers=MediaInspectionReaders(embedded_gps_loader=fake_embedded_gps_loader),
         block_polygons=h4_block_polygons(),
     )
 
@@ -100,7 +101,7 @@ def test_sorted_review_groups_daily_i360_videos_with_majority_block_hits() -> No
             max_embedded_gps_media_bytes=100,
         ),
         object_lister=fake_lister,
-        embedded_gps_loader=fake_embedded_gps_loader,
+        readers=MediaInspectionReaders(embedded_gps_loader=fake_embedded_gps_loader),
         block_polygons=polygons,
     )
 
@@ -162,8 +163,9 @@ def test_build_sorted_media_metadata_report_skips_embedded_gps_with_sidecars() -
             parse_embedded_gps_content=True,
         ),
         object_lister=fake_lister,
-        sidecar_loader=fake_sidecar_loader,
-        embedded_gps_loader=unexpected_embedded_loader,
+        readers=MediaInspectionReaders(
+            sidecar_loader=fake_sidecar_loader, embedded_gps_loader=unexpected_embedded_loader
+        ),
         block_polygons=h4_block_polygons(),
     )
 
@@ -214,7 +216,7 @@ def test_sorted_metadata_skips_unparseable_gps_sidecar_downloads() -> None:
     report = build_sorted_media_metadata_report(
         MetadataReportOptions(parse_sidecar_content=True),
         object_lister=fake_lister,
-        sidecar_loader=unexpected_sidecar_loader,
+        readers=MediaInspectionReaders(sidecar_loader=unexpected_sidecar_loader),
     )
 
     assert report["files"][0]["sidecar_gps_metadata"] == {
@@ -274,8 +276,9 @@ def test_build_sorted_media_metadata_report_processes_all_embedded_media() -> No
             skip_embedded_gps_when_sidecar_points=False,
         ),
         object_lister=fake_lister,
-        sidecar_loader=fake_sidecar_loader,
-        embedded_gps_loader=fake_embedded_gps_loader,
+        readers=MediaInspectionReaders(
+            sidecar_loader=fake_sidecar_loader, embedded_gps_loader=fake_embedded_gps_loader
+        ),
         block_polygons=h4_block_polygons(),
     )
 
@@ -342,7 +345,7 @@ def test_build_sorted_media_metadata_report_batches_default_embedded_loader() ->
             max_embedded_gps_sets=0,
         ),
         object_lister=fake_lister,
-        embedded_gps_batch_loader=fake_batch_loader,
+        readers=MediaInspectionReaders(embedded_gps_batch_loader=fake_batch_loader),
         block_polygons=h4_block_polygons(),
     )
 
@@ -382,7 +385,9 @@ def test_build_sorted_media_metadata_report_uses_current_m3m_band_extraction() -
             max_embedded_gps_sets=0,
         ),
         object_lister=fake_lister,
-        embedded_gps_loader=recording_embedded_gps_loader(seen_embedded_keys),
+        readers=MediaInspectionReaders(
+            embedded_gps_loader=recording_embedded_gps_loader(seen_embedded_keys)
+        ),
         block_polygons=h4_block_polygons(),
     )
 

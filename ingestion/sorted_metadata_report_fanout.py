@@ -4,21 +4,24 @@ from __future__ import annotations
 
 import typing as _typing
 
-from ingestion.metadata_file_contracts import SidecarLoader as _SidecarLoader
+from ingestion.media_set_record_options import MediaInspectionReaders
 from ingestion.metadata_report_options import (
     MetadataReportOptions as _MetadataReportOptions,
 )
 from ingestion.s3_media_objects import S3ObjectLister as _S3ObjectLister
-from ingestion.spatial_boundary_source import (
-    load_spatial_boundary_snapshot as _load_spatial_boundary_snapshot,
-)
 from ingestion.sorted_metadata_report_assembly import (
     build_sorted_metadata_report_from_objects as _build_sorted_metadata_report_from_objects,
 )
 from ingestion.sorted_metadata_report_inventory import (
     discover_sorted_metadata_set_paths as _discover_sorted_metadata_set_paths,
+)
+from ingestion.sorted_metadata_report_inventory import (
     list_sorted_metadata_objects as _list_sorted_metadata_objects,
+)
+from ingestion.sorted_metadata_report_inventory import (
     list_sorted_metadata_set_objects as _list_sorted_metadata_set_objects,
+)
+from ingestion.sorted_metadata_report_inventory import (
     sorted_metadata_report_source as _sorted_metadata_report_source,
 )
 from ingestion.sorted_metadata_report_merge import (
@@ -27,10 +30,11 @@ from ingestion.sorted_metadata_report_merge import (
 from ingestion.sorted_set_report_cache import (
     SortedSetReportCache as _SortedSetReportCache,
 )
+from ingestion.spatial_boundary_source import (
+    load_spatial_boundary_snapshot as _load_spatial_boundary_snapshot,
+)
 
 if _typing.TYPE_CHECKING:
-    from ingestion.embedded_gps import EmbeddedGpsBatchLoader, EmbeddedGpsLoader
-    from ingestion.extractor_recording_config import ExtractorRunner, RasterioReader
     from ingestion.spatial_kml import BlockPolygons
 
 
@@ -58,12 +62,8 @@ def build_sorted_media_metadata_report_for_set(
     options: _MetadataReportOptions | None = None,
     *,
     object_lister: _S3ObjectLister | None = None,
-    sidecar_loader: _SidecarLoader | None = None,
-    embedded_gps_loader: EmbeddedGpsLoader | None = None,
-    embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None = None,
+    readers: MediaInspectionReaders | None = None,
     block_polygons: BlockPolygons | None = None,
-    extractor_runner: ExtractorRunner | None = None,
-    rasterio_reader: RasterioReader | None = None,
 ) -> dict[str, _typing.Any]:
     """Build a sorted-media metadata report for one set parent path.
 
@@ -71,12 +71,8 @@ def build_sorted_media_metadata_report_for_set(
         relative_set_path: Set path relative to the configured sorted prefix.
         options: Optional report configuration.
         object_lister: Injectable S3 object lister for tests.
-        sidecar_loader: Injectable text-sidecar loader for tests.
-        embedded_gps_loader: Injectable single-file embedded-GPS loader for tests.
-        embedded_gps_batch_loader: Injectable batch embedded-GPS loader for tests.
+        readers: Optional sidecar, embedded GPS, extractor and Rasterio readers.
         block_polygons: Optional block polygons for spatial assignment.
-        extractor_runner: Injectable external extractor runner for tests.
-        rasterio_reader: Injectable Rasterio reader for tests.
 
     Returns:
         The per-set report payload, optionally loaded from the set cache.
@@ -84,6 +80,8 @@ def build_sorted_media_metadata_report_for_set(
     Raises:
         ValueError: If ``relative_set_path`` is empty after slash normalization.
     """
+
+    readers = readers or MediaInspectionReaders()
 
     config = options or _MetadataReportOptions()
     bucket, sorted_prefix = _sorted_metadata_report_source(config)
@@ -114,12 +112,8 @@ def build_sorted_media_metadata_report_for_set(
         bucket,
         sorted_prefix,
         objects,
-        sidecar_loader=sidecar_loader,
-        embedded_gps_loader=embedded_gps_loader,
-        embedded_gps_batch_loader=embedded_gps_batch_loader,
+        readers=readers,
         boundary_snapshot=boundary_snapshot,
-        extractor_runner=extractor_runner,
-        rasterio_reader=rasterio_reader,
     )
     cache.write(report)
     return report

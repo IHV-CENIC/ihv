@@ -2,9 +2,10 @@
 
 from ingestion.capture_date_scope import same_date_capture_files
 from ingestion.capture_gallery import publish_report_gallery
-from tests.capture_gallery_support import gallery_publisher as gallery_publisher
+from ingestion.media_set_record_options import MediaInspectionReaders
 from ingestion.unsorted_intake import build_unsorted_media_intake_report
 from ingestion.unsorted_intake_options import UnsortedIntakeOptions
+from tests.capture_gallery_support import gallery_publisher as gallery_publisher
 from tests.map_ingestion_unsorted_report_support import object_lister, s3_object
 
 
@@ -28,7 +29,7 @@ def test_nested_other_date_is_excluded_from_gps_but_preserved_in_inventory(
     report = build_unsorted_media_intake_report(
         UnsortedIntakeOptions(parse_embedded_gps_content=True),
         object_lister=object_lister([s3_object(key, size=10) for key in points]),
-        embedded_gps_loader=load_gps,
+        readers=MediaInspectionReaders(embedded_gps_loader=load_gps),
     )
     assert len(report["sets"]) == 1
     row = report["sets"][0]

@@ -8,6 +8,11 @@
 
 ### Priority
 
+- [x] Bind shared media inspection readers across report flows. Preserve loader defaults,
+      single-file and batch selection, cache order and output contracts. Run focused checks for
+      each slice and full checks after each five slices. See the
+      [slice record](tmp/tasks/dev/simplify-2026-11-06/slice01-readers/verification.json).
+
 - [ ] Review seven npm audit findings in the root documentation tools, including three high
       findings. Check compatible dependency fixes and rerun the formatting and Markdown gates.
       Preserve the package lock until the dependency repair is validated.

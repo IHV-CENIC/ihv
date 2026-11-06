@@ -1,11 +1,11 @@
 """Exercise glasses location inference through the complete intake path."""
 
+import json
 from datetime import datetime
 from pathlib import Path
-import json
 
 import pytest
-
+from ingestion.media_set_record_options import MediaInspectionReaders
 from ingestion.sorter.gps_exiftool_parsing import parse_insta360_timed_gps_text
 from ingestion.unsorted_intake import build_unsorted_media_intake_report
 from ingestion.unsorted_intake_options import UnsortedIntakeOptions
@@ -90,20 +90,22 @@ def test_intake_matches_only_overlapping_close_i360_samples(
                 s3_object(i360, size=1000),
             ]
         ),
-        sidecar_loader=lambda *_: content,
-        embedded_gps_loader=lambda _b, key, _e, _m: {
-            "capture_datetime": container_capture if key != i360 else None,
-            "duration_seconds": 120.0 if key != i360 else None,
-            "points": [point for _, point in samples]
-            if key == i360 and not use_reference
-            else [],
-            "gps_samples": [
-                {"timestamp": f"2026-07-24T{time}+00:00", "point": point}
-                for time, point in samples
-            ]
-            if key == i360 and not use_reference
-            else [],
-        },
+        readers=MediaInspectionReaders(
+            sidecar_loader=lambda *_: content,
+            embedded_gps_loader=lambda _b, key, _e, _m: {
+                "capture_datetime": container_capture if key != i360 else None,
+                "duration_seconds": 120.0 if key != i360 else None,
+                "points": [point for _, point in samples]
+                if key == i360 and not use_reference
+                else [],
+                "gps_samples": [
+                    {"timestamp": f"2026-07-24T{time}+00:00", "point": point}
+                    for time, point in samples
+                ]
+                if key == i360 and not use_reference
+                else [],
+            },
+        ),
         block_polygons=h4_block_polygons(),
     )
     record = next(s for s in report["sets"] if s["sorting_candidate"]["source"] == "glasses")
@@ -179,9 +181,11 @@ def test_parallel_merge_matches_across_partial_reports():
                 s3_object(i360, size=1000),
             ]
         ),
-        sidecar_loader=lambda *_: (
-            '<x xmlns:p="http://ns.adobe.com/photoshop/1.0/" '
-            'p:DateCreated="2026-07-24T12:35:13-07:00"/>'
+        readers=MediaInspectionReaders(
+            sidecar_loader=lambda *_: (
+                '<x xmlns:p="http://ns.adobe.com/photoshop/1.0/" '
+                'p:DateCreated="2026-07-24T12:35:13-07:00"/>'
+            )
         ),
     )
     for record in report["sets"]:

@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ingestion import sorted_set_report_cache
+from ingestion.media_set_record_options import MediaInspectionReaders
 from ingestion.metadata_report import build_sorted_media_metadata_report
 from ingestion.metadata_report_options import MetadataReportOptions
 from ingestion.s3_media_objects import S3MediaObject
@@ -125,13 +126,15 @@ def test_build_sorted_media_metadata_report_reuses_embedded_gps_cache(
     first_report = build_sorted_media_metadata_report(
         options,
         object_lister=fake_lister,
-        embedded_gps_loader=recording_embedded_gps_loader(seen_embedded_keys),
+        readers=MediaInspectionReaders(
+            embedded_gps_loader=recording_embedded_gps_loader(seen_embedded_keys)
+        ),
         block_polygons=h4_block_polygons(),
     )
     second_report = build_sorted_media_metadata_report(
         options,
         object_lister=fake_lister,
-        embedded_gps_loader=unexpected_embedded_gps_loader,
+        readers=MediaInspectionReaders(embedded_gps_loader=unexpected_embedded_gps_loader),
         block_polygons=h4_block_polygons(),
     )
 
@@ -172,14 +175,16 @@ def test_sorted_media_metadata_report_for_set_reuses_set_report_cache(
         "H4/2026-03-25/m3m/DJI_001",
         options,
         object_lister=fake_lister,
-        embedded_gps_loader=recording_embedded_gps_loader(seen_embedded_keys),
+        readers=MediaInspectionReaders(
+            embedded_gps_loader=recording_embedded_gps_loader(seen_embedded_keys)
+        ),
         block_polygons=h4_block_polygons(),
     )
     second_report = build_sorted_media_metadata_report_for_set(
         "H4/2026-03-25/m3m/DJI_001",
         options,
         object_lister=fake_lister,
-        embedded_gps_loader=unexpected_embedded_gps_loader,
+        readers=MediaInspectionReaders(embedded_gps_loader=unexpected_embedded_gps_loader),
         block_polygons=h4_block_polygons(),
     )
 

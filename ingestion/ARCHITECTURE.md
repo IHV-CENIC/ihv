@@ -87,6 +87,12 @@ authority merely because data is present in `_unsorted`.
 
 ## Processing and publication
 
+Sorted reports, unsorted intake and selected extractor runs share `MediaInspectionReaders` from
+`media_set_record_options`. The immutable record binds sidecar, single-file GPS, batch GPS,
+extractor and Rasterio readers. Set inspection resolves omitted readers. A supplied single-file
+GPS reader suppresses the default batch reader. Supplied batch readers remain independent.
+Inventory listing and typed boundary snapshots keep their existing interfaces.
+
 The production asset sequence in `map_ingestion_production_pipeline_job` is:
 
 1. Inventory grouped raw upload sets from `_unsorted`.

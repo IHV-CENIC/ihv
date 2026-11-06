@@ -7,8 +7,10 @@ from pathlib import Path
 from ingestion.dagster.dagster_sorted_extractor_run_config import (
     map_sorted_extractor_run_config,
 )
+from ingestion.media_set_record_options import MediaInspectionReaders
 from ingestion.metadata_report_options import MetadataReportOptions
 from ingestion.sorted_extractor import build_selected_sorted_extractor_report
+
 from subprocess_test_support import RecordingTextCommandRunner
 
 
@@ -74,8 +76,9 @@ def test_selected_sorted_extractor_runs_source_files_without_derivatives(
             parse_sidecar_content=False,
         ),
         object_lister=fake_lister,
-        extractor_runner=runner,
-        rasterio_reader=lambda _path: {"driver": "GTiff"},
+        readers=MediaInspectionReaders(
+            extractor_runner=runner, rasterio_reader=lambda _path: {"driver": "GTiff"}
+        ),
     )
 
     assert {item["key"] for item in report["files"]} == {first_key, second_key}

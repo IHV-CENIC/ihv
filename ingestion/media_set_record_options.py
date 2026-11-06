@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any, Protocol
 
-from ingestion.media_report_content_options import (
-    MediaReportContentOptions as _MediaReportContentOptions,
-)
 from ingestion.embedded_gps import EmbeddedGpsBatchLoader, EmbeddedGpsLoader
 from ingestion.embedded_gps_s3 import (
     load_s3_embedded_gps_metadata,
@@ -16,9 +14,10 @@ from ingestion.embedded_gps_s3 import (
 from ingestion.extractor_recording_config import (
     ExtractorRunner,
     RasterioReader,
-)
-from ingestion.extractor_recording_config import (
     build_extractor_output_config,
+)
+from ingestion.media_report_content_options import (
+    MediaReportContentOptions as _MediaReportContentOptions,
 )
 from ingestion.metadata_file_contracts import SidecarLoader
 from ingestion.s3_text_objects import load_s3_text_object
@@ -28,6 +27,29 @@ from ingestion.spatial_boundary_source import (
 )
 from ingestion.spatial_kml import BlockPolygons
 from ingestion.unsorted_intake_sets import SetRecordOptions
+
+
+@dataclass(frozen=True)
+class MediaInspectionReaders:
+    """Bind optional readers shared by sorted and unsorted media inspection.
+
+    Keep omitted readers unresolved until set inspection starts. An explicit
+    single-file GPS reader suppresses the default batch reader. Explicit batch
+    readers remain independent of single-file readers.
+
+    Attributes:
+        sidecar_loader: Text reader for SRT, MRK, GPX and CSV sidecars.
+        embedded_gps_loader: Reader for one media object's embedded GPS.
+        embedded_gps_batch_loader: Reader for a batch of media objects.
+        extractor_runner: Process runner for external metadata tools.
+        rasterio_reader: Rasterio reader for recorded extractor outputs.
+    """
+
+    sidecar_loader: SidecarLoader | None = None
+    embedded_gps_loader: EmbeddedGpsLoader | None = None
+    embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None = None
+    extractor_runner: ExtractorRunner | None = None
+    rasterio_reader: RasterioReader | None = None
 
 
 class MediaSetRecordOptionsConfig(_MediaReportContentOptions, Protocol):
@@ -57,13 +79,9 @@ def build_media_set_record_options(
     *,
     sorted_prefix: str,
     max_sets: int | None,
-    sidecar_loader: SidecarLoader | None = None,
+    readers: MediaInspectionReaders | None = None,
     block_polygons: BlockPolygons | None = None,
     boundary_snapshot: SpatialBoundarySnapshot | None = None,
-    embedded_gps_loader: EmbeddedGpsLoader | None = None,
-    embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None = None,
-    extractor_runner: ExtractorRunner | None = None,
-    rasterio_reader: RasterioReader | None = None,
 ) -> SetRecordOptions:
     """Build shared set inspection options without converting report configurations.
 
@@ -71,22 +89,22 @@ def build_media_set_record_options(
         config: Sorted or unsorted report settings that affect set record output.
         sorted_prefix: Destination prefix used by set sorting proposals.
         max_sets: Optional set limit for the caller; per-set fan-out passes ``None``.
-        sidecar_loader: Optional text-object loader used for SRT, MRK, GPX, and CSV sidecars.
+        readers: Optional sidecar, embedded GPS, extractor and Rasterio readers.
         block_polygons: Preloaded physical-block polygons for tests and local callers.
         boundary_snapshot: Preloaded typed source snapshot shared with cache identity.
-        embedded_gps_loader: Optional single-file embedded GPS loader.
-        embedded_gps_batch_loader: Optional batch embedded GPS loader.
-        extractor_runner: Optional process runner for external metadata tools.
-        rasterio_reader: Optional Rasterio reader used when recording extractor outputs.
 
     Returns:
         A :class:`SetRecordOptions` payload ready for
         :func:`ingestion.unsorted_intake_sets.build_set_records`.
     """
 
-    gps_loader = embedded_gps_loader or _embedded_gps_loader(config.embedded_gps_sample_every)
-    gps_batch_loader = embedded_gps_batch_loader
-    if gps_batch_loader is None and embedded_gps_loader is None:
+    readers = readers or MediaInspectionReaders()
+
+    gps_loader = readers.embedded_gps_loader or _embedded_gps_loader(
+        config.embedded_gps_sample_every
+    )
+    gps_batch_loader = readers.embedded_gps_batch_loader
+    if gps_batch_loader is None and readers.embedded_gps_loader is None:
         gps_batch_loader = _embedded_gps_batch_loader(config.embedded_gps_sample_every)
     snapshot = boundary_snapshot or load_spatial_boundary_snapshot(
         config.boundary_source,
@@ -99,7 +117,7 @@ def build_media_set_record_options(
         endpoint_url=config.endpoint_url,
         max_sidecar_bytes=config.max_sidecar_bytes,
         parse_sidecar_content=config.parse_sidecar_content,
-        sidecar_loader=sidecar_loader or load_s3_text_object,
+        sidecar_loader=readers.sidecar_loader or load_s3_text_object,
         parse_embedded_gps_content=config.parse_embedded_gps_content,
         max_embedded_gps_files_per_set=config.max_embedded_gps_files_per_set,
         max_embedded_gps_sets=config.max_embedded_gps_sets,
@@ -114,8 +132,8 @@ def build_media_set_record_options(
             enabled=config.record_extractor_outputs,
             local_root=config.extractor_local_root,
             max_output_bytes=config.max_extractor_output_bytes,
-            runner=extractor_runner,
-            rasterio_reader=rasterio_reader,
+            runner=readers.extractor_runner,
+            rasterio_reader=readers.rasterio_reader,
             s3_temp_root=config.extractor_s3_temp_root,
             max_input_bytes=config.max_extractor_input_bytes,
             endpoint_url=config.endpoint_url,
