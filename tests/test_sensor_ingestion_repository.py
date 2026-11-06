@@ -271,18 +271,7 @@ def test_raw_event_writer_preserves_live_source_conflict_policy() -> None:
     event = project_event("ack", payload)
     cursor = _ExistingIdentityCursor([])
 
-    write_event(
-        cast(Any, cursor),
-        event_id=event.event_id,
-        event_type="ack",
-        observed_at=event.observed_at,
-        observed_at_ns=event.observed_at_ns,
-        dev_eui=event.dev_eui,
-        device_name=event.device_name,
-        application_name=event.application_name,
-        payload=payload,
-        sources=("chirpstack_http",),
-    )
+    write_event(cast(Any, cursor), event)
 
     assert "insert into chirpstack.events" in cursor.query
     assert "'chirpstack_http' = any(excluded.sources)" in cursor.query
@@ -420,3 +409,40 @@ def test_repository_does_not_retry_unrelated_database_errors() -> None:
         repository._run_transaction(lambda cursor: cursor.execute("insert"))
     assert broken.closed == 0
     assert replacement.retry_cursor.executions == 0
+
+
+@pytest.mark.parametrize("bulk", [False, True])
+def test_event_writers_preserve_payload_copy_boundary(
+    monkeypatch: pytest.MonkeyPatch, bulk: bool
+) -> None:
+    """Keep raw writes on a shallow copy and bulk writes on the projected payload."""
+    rows: list[tuple[Any, ...]] = []
+    payload = uplink_payload()
+
+    class Cursor:
+        """Capture raw SQL values for payload identity checks."""
+
+        def execute(self, _query: str, values: tuple[Any, ...]) -> None:
+            """Retain the adapter before SQL serialization."""
+            rows.append(values)
+
+    if bulk:
+        uplink = uplink_from_http_event(payload)
+        payload = cast(dict[str, Any], uplink.raw_event)
+
+        def capture(
+            _cursor: object, _query: str, values: list[tuple[Any, ...]], **_options: object
+        ) -> None:
+            """Retain bulk adapters before SQL serialization."""
+            rows.extend(values)
+
+        monkeypatch.setattr("psycopg2.extras.execute_values", capture)
+        write_events(Cursor(), [uplink])
+    else:
+        write_event(Cursor(), project_event("ack", payload))
+
+    adapted = rows[0][7].adapted
+    assert (adapted is payload) == bulk
+    assert adapted["object"] is payload["object"]
+    payload["late_field"] = "late change"
+    assert ("late_field" in adapted) == bulk

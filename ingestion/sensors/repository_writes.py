@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping
-from uuid import UUID
+from typing import Any
 
 from map.postgres_json import json_adapter
 from ingestion.sensors.contracts import SensorUplink
 from ingestion.sensors.event_records import (
-    historical_event_payload,
+    SensorEvent,
+    project_uplink_event,
     reconcile_uplink_identities,
     uplink_identity_window,
 )
@@ -31,19 +31,27 @@ on conflict (event_id) do update set
 """
 
 
-def write_event(
-    cursor: Any,
-    *,
-    event_id: UUID,
-    event_type: str,
-    observed_at: object,
-    observed_at_ns: int | None,
-    dev_eui: str | None,
-    device_name: str | None,
-    application_name: str | None,
-    payload: Mapping[str, Any],
-    sources: tuple[str, ...],
-) -> None:
+def _event_values(event: SensorEvent, payload: object) -> tuple[object, ...]:
+    """Order an event's SQL values, using the caller's adapted payload.
+
+    Raw writes adapt a shallow payload copy. Bulk writes adapt the projected mapping
+    directly. Keep that policy at each writer rather than copying during projection.
+    """
+
+    return (
+        event.event_id,
+        event.event_type,
+        event.observed_at,
+        event.observed_at_ns,
+        event.dev_eui,
+        event.device_name,
+        event.application_name,
+        payload,
+        list(event.sources),
+    )
+
+
+def write_event(cursor: Any, event: SensorEvent) -> None:
     """Insert or source-merge one projected sensor event.
 
     Live ChirpStack payloads remain authoritative when historical and live
@@ -58,17 +66,7 @@ def write_event(
         ) values (%s, %s, %s, %s, %s, %s, %s, %s, %s)
         {_EVENT_CONFLICT_CLAUSE}
         """,
-        (
-            event_id,
-            event_type,
-            observed_at,
-            observed_at_ns,
-            dev_eui,
-            device_name,
-            application_name,
-            json_adapter(dict(payload)),
-            list(sources),
-        ),
+        _event_values(event, json_adapter(dict(event.payload))),
     )
 
 
@@ -77,20 +75,10 @@ def write_events(cursor: Any, uplinks: list[SensorUplink]) -> None:
 
     from psycopg2.extras import execute_values
 
-    rows = [
-        (
-            uplink.deduplication_id,
-            "up",
-            uplink.observed_at,
-            uplink.observed_at_ns,
-            uplink.dev_eui,
-            uplink.device_name,
-            uplink.application_name,
-            json_adapter(uplink.raw_event or historical_event_payload(uplink)),
-            list(uplink.sources),
-        )
-        for uplink in uplinks
-    ]
+    rows = []
+    for uplink in uplinks:
+        event = project_uplink_event(uplink)
+        rows.append(_event_values(event, json_adapter(event.payload)))
     execute_values(
         cursor,
         f"""

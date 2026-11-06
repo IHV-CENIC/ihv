@@ -12,7 +12,11 @@ from ingestion.sensors import (
     contracts as sensor_contracts,
 )
 from ingestion.sensors.contracts import historical_deduplication_id, uplink_from_http_event
-from ingestion.sensors.event_records import historical_event_payload, project_event
+from ingestion.sensors.event_records import (
+    historical_event_payload,
+    project_event,
+    project_uplink_event,
+)
 from common.time_helpers import parse_rfc3339_ns
 from tests.sensor_ingestion_support import ingestion_settings, uplink_payload
 
@@ -103,3 +107,30 @@ def test_historical_event_projection_preserves_replay_fields() -> None:
         "object": {"BatV": 3.42, "temperature": 19.4},
         "historical": True,
     }
+
+
+def test_complete_event_projection_keeps_payload_reference_and_source() -> None:
+    """Keep raw event data bound to its derived identity until the transaction writes it."""
+    payload = uplink_payload()
+    event = project_event("watchdog_heartbeat", payload, source="watchdog")
+
+    assert event.payload is payload
+    assert event.event_type == "watchdog_heartbeat"
+    assert event.sources == ("watchdog",)
+    assert event.event_id == UUID(payload["deduplicationId"])
+
+
+def test_uplink_event_projection_preserves_raw_and_historical_payload_selection() -> None:
+    """Use raw payloads by reference, with the existing empty-or-absent fallback."""
+    uplink = uplink_from_http_event(uplink_payload())
+    event = project_uplink_event(uplink)
+    assert event.payload is uplink.raw_event
+    assert event.event_type == "up"
+    assert event.sources == uplink.sources
+    assert event.event_id == uplink.deduplication_id
+    for raw in (None, {}):
+        historical = replace(uplink, raw_event=raw, sources=("influxdb",))
+        projected = project_uplink_event(historical)
+        assert projected.payload == historical_event_payload(historical)
+        assert projected.sources == ("influxdb",)
+        assert projected.observed_at_ns == historical.observed_at_ns

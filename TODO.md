@@ -9,6 +9,11 @@
 
 ### Priority
 
+- [x] Own complete sensor event projection through persistence. Preserve live payload
+      precedence, exact timestamps, JSON adaptation and transaction order. Share raw and bulk
+      row projection. All 71 focused checks pass. Both reviews have no remaining findings. See
+      the [slice record](tmp/tasks/dev/simplify-2026-11-06/slice07-events/verification.json).
+
 - [x] Reuse prepared image contexts for review publication. Preserve context contents, operator
       builds, archive ownership and native publication guards. Run focused checks across all
       builders. All 181 focused checks pass. Both reviews have no findings. See the

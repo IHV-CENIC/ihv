@@ -17,19 +17,30 @@ _HISTORICAL_LIVE_MATCH_TOLERANCE_NS = 5_000_000_000
 
 
 @dataclass(frozen=True)
-class EventProjection:
-    """Persistence fields derived from one non-uplink ChirpStack event."""
+class SensorEvent:
+    """Bind one sensor event's identity, search fields, payload and provenance.
+
+    Payload mappings remain caller-owned. Writers choose when to adapt or copy them.
+    """
 
     event_id: UUID
+    event_type: str
     observed_at: datetime | None
     observed_at_ns: int | None
     dev_eui: str | None
     device_name: str | None
     application_name: str | None
+    payload: Mapping[str, Any]
+    sources: tuple[str, ...]
 
 
-def project_event(event_type: str, payload: Mapping[str, Any]) -> EventProjection:
-    """Return the stable identity and searchable fields for a raw event."""
+def project_event(
+    event_type: str,
+    payload: Mapping[str, Any],
+    *,
+    source: str = "chirpstack_http",
+) -> SensorEvent:
+    """Project a raw event without copying its payload or opening a transaction."""
 
     deduplication_id = payload.get("deduplicationId")
     observed_at = None
@@ -49,13 +60,16 @@ def project_event(event_type: str, payload: Mapping[str, Any]) -> EventProjectio
             )
         )
         event_id = uuid5(_EVENT_NAMESPACE, identity)
-    return EventProjection(
+    return SensorEvent(
         event_id=event_id,
+        event_type=event_type,
         observed_at=observed_at,
         observed_at_ns=observed_at_ns,
         dev_eui=_optional_text(device_info.get("devEui")),
         device_name=_optional_text(device_info.get("deviceName")),
         application_name=_optional_text(device_info.get("applicationName")),
+        payload=payload,
+        sources=(source,),
     )
 
 
@@ -74,6 +88,26 @@ def historical_event_payload(uplink: SensorUplink) -> dict[str, Any]:
         "object": dict(uplink.object),
         "historical": True,
     }
+
+
+def project_uplink_event(uplink: SensorUplink) -> SensorEvent:
+    """Project a canonical uplink, using historical fields when its raw event is absent.
+
+    Preserve an available raw payload by reference. As in the existing bulk writer,
+    an empty raw mapping also selects the historical payload.
+    """
+
+    return SensorEvent(
+        event_id=uplink.deduplication_id,
+        event_type="up",
+        observed_at=uplink.observed_at,
+        observed_at_ns=uplink.observed_at_ns,
+        dev_eui=uplink.dev_eui,
+        device_name=uplink.device_name,
+        application_name=uplink.application_name,
+        payload=uplink.raw_event or historical_event_payload(uplink),
+        sources=uplink.sources,
+    )
 
 
 def uplink_identity_window(
@@ -139,9 +173,10 @@ def _optional_text(value: object) -> str | None:
 
 
 __all__ = [
-    "EventProjection",
+    "SensorEvent",
     "historical_event_payload",
     "project_event",
+    "project_uplink_event",
     "reconcile_uplink_identities",
     "uplink_identity_window",
 ]

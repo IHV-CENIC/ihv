@@ -2,6 +2,13 @@
 
 ## 2026-11-06
 
+- Bind complete sensor events across raw projection, repository transactions and bulk writes.
+  Share SQL value order while retaining transaction-time shallow copies for raw payloads and
+  references for bulk payloads. Preserve timestamp identity, source precedence and retry order.
+  All 71 focused checks pass, including both source orders in isolated PostgreSQL. Match 72 raw
+  SQL writes, nine bulk variants and 90 projection errors against the baseline. Both reviews
+  have no remaining findings. The next full checkpoint is due at slice ten.
+
 - Reuse prepared image archives across review planning and all five native builders. Bind each
   archive to its image and input hash, then upload it without staging sources again. Preserve
   operator builds, archive ownership, registry reuse, failure receipts and cleanup. All 181

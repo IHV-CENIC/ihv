@@ -172,23 +172,12 @@ class SensorRepository(ReconnectablePostgresRepository):
     ) -> UUID:
         """Persist a non-uplink event and return its stable event identity."""
 
-        event = project_event(event_type, payload)
+        event = project_event(event_type, payload, source=source)
 
         def persist(cursor: Any) -> None:
             """Write the projected event inside the shared transaction."""
 
-            write_event(
-                cursor,
-                event_id=event.event_id,
-                event_type=event_type,
-                observed_at=event.observed_at,
-                observed_at_ns=event.observed_at_ns,
-                dev_eui=event.dev_eui,
-                device_name=event.device_name,
-                application_name=event.application_name,
-                payload=payload,
-                sources=(source,),
-            )
+            write_event(cursor, event)
 
         self._run_transaction(persist)
         return event.event_id
