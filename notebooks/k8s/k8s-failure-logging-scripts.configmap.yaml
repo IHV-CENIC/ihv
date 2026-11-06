@@ -37,6 +37,25 @@ data:
     JsonContainerT = TypeVar("JsonContainerT", dict[str, Any], list[Any])
 
 
+    def canonical_json_bytes(value: Any) -> bytes:
+        """Encode finite JSON with sorted keys and compact separators as UTF-8 bytes.
+
+        This byte layout binds persisted plans, source selections and admission files.
+        Keep ordinary report formatting and permissive JSON encoding at their callers.
+
+        Args:
+            value: JSON-serializable value whose complete content identifies an artifact.
+
+        Returns:
+            Deterministic bytes with the standard encoder's ASCII escaping and number format.
+
+        Raises:
+            TypeError: If the value cannot be encoded or its object keys cannot be sorted.
+            ValueError: If the value contains non-finite numbers or circular references.
+        """
+        return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+
+
     def mapping_or_empty(value: object) -> Mapping[str, Any]:
         """Return a mapping value or an empty mapping for another decoded shape.
 

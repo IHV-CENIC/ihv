@@ -2,6 +2,12 @@
 
 ## 2026-11-05
 
+- Refresh the generated failure-logging JSON source after the shared encoder refactor. All 34
+  declared assets match their owners, isolated import and 21 focused checks pass, and the
+  complete checkpoint passes 6,164 main tests plus 151 Dagster tests. Document local
+  regeneration beside the shared helper. No deployment runs. See the
+  [package repair](tmp/tasks/dev/failure-package-refresh-2026-11-05/REPORT.md).
+
 - Qualify the unchanged local Dagster restart timeout case. It passes in 2.36 seconds with its
   original ten-second limit. No cause or repair is established. Retain failed full-gate
   evidence and require the complete checkpoint again before slice 10 commits. See the

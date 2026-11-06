@@ -8,6 +8,11 @@
 
 ### Priority
 
+- [x] Refresh the generated failure-logging package after the shared JSON encoder change. All
+      34 declared assets match their source. All 21 focused checks and the full checkpoint
+      pass. No deployment runs. See the
+      [repair record](tmp/tasks/dev/failure-package-refresh-2026-11-05/verification.json).
+
 - [x] Diagnose the full-gate local Dagster restart fixture timeout without changing its
       ten-second deadline. Keep the fixture, two workers and all production state unchanged.
       See the [diagnostic record](tmp/tasks/dev/restart-timeout-2026-11-05/REPORT.md).
