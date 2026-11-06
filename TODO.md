@@ -8,6 +8,10 @@
 
 ### Priority
 
+- [x] Centralize complete set GPS evidence and provenance policy. Preserve date scope, point
+      order, inferred source labels and direct altitude preference. See the
+      [slice record](tmp/tasks/dev/simplify-2026-11-06/slice02-gps/verification.json).
+
 - [x] Bind shared media inspection readers across report flows. Preserve loader defaults,
       single-file and batch selection, cache order and output contracts. Run focused checks for
       each slice and full checks after each five slices. See the

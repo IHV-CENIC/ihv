@@ -141,7 +141,9 @@ missing, conflicting, or partial coverage for review. Shared geometry validates 
 pairs and preserves polygon rings. Unsupported geometry cannot silently remove a boundary.
 
 Disconnected GPS segments retain their separate footprint evidence. Source-neutral metadata
-records preserve sidecar versus embedded provenance and altitude evidence. Single-block sources
+records preserve sidecar versus embedded provenance and altitude evidence. `SetGpsEvidence`
+owns the three GPS source summaries, ordered points, direct altitude selection and inferred
+geometry labels. Analysis and grouped reports use that same evidence. Single-block sources
 share identity and lineage policy while sorted and unsorted projections keep their own records.
 [Sorting policy](../map/SORTING.md) owns the source-specific decision rules.
 

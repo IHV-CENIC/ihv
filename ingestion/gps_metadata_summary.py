@@ -44,6 +44,80 @@ class GpsEvidence:
     altitude_summary: dict[str, Any]
 
 
+@dataclass(frozen=True)
+class SetGpsEvidence:
+    """Keep ordered GPS sources and their shared set projection rules together.
+
+    Attributes:
+        sidecar: Evidence parsed from date-scoped sidecar records.
+        embedded: Evidence parsed from date-scoped media metadata.
+        inferred: Evidence inferred from I360 timestamp matches.
+    """
+
+    sidecar: GpsEvidence
+    embedded: GpsEvidence
+    inferred: GpsEvidence
+
+    @classmethod
+    def from_files(cls, files: Sequence[Mapping[str, Any]]) -> SetGpsEvidence:
+        """Summarize each GPS source from the caller's already scoped file view.
+
+        Args:
+            files: File records in the order required by the enclosing set.
+
+        Returns:
+            Sidecar, embedded and inferred evidence with independent summaries.
+        """
+        return cls(
+            sidecar=gps_evidence(files, source="sidecar"),
+            embedded=gps_evidence(files, source="embedded"),
+            inferred=gps_evidence(files, source="inferred"),
+        )
+
+    @property
+    def embedded_and_inferred_points(self) -> tuple[tuple[float, float], ...]:
+        """Return embedded points followed by inferred timestamp-match points."""
+        return self.embedded.points + self.inferred.points
+
+    def altitude_for_source(self, source: str) -> dict[str, Any]:
+        """Select direct altitude evidence for a capture source.
+
+        Args:
+            source: Capture source token from the set path.
+
+        Returns:
+            Sidecar altitude when present, then embedded altitude. I360 returns
+            an empty mapping. Inferred altitude never supplies set altitude.
+        """
+        if source.lower() == "i360":
+            return {}
+        return self.sidecar.altitude_summary or self.embedded.altitude_summary
+
+    def geometry_with_provenance(
+        self, geometry: Mapping[str, Any] | None
+    ) -> Mapping[str, Any] | None:
+        """Attach inferred provenance to a detached geometry when points contributed.
+
+        Args:
+            geometry: Existing capture geometry, when any points produced one.
+
+        Returns:
+            The original geometry without inferred points. Otherwise, a shallow
+            copy with embedded, sidecar and timestamp-match source labels.
+        """
+        if not self.inferred.points or geometry is None:
+            return geometry
+        result = dict(geometry)
+        sources = ["i360_timestamp_match"]
+        if self.sidecar.points:
+            sources.insert(0, "sidecar_gps")
+        if self.embedded.points:
+            sources.insert(0, "embedded_gps")
+        result["geometry_source"] = "+".join(sources)
+        result["sources"] = sources
+        return result
+
+
 _SIDECAR_GPS = _GpsEvidenceKind(
     metadata_key="sidecar_gps_metadata",
     altitude_source="sidecar_gps",
@@ -226,6 +300,7 @@ def _gps_points(
 
 __all__ = [
     "GpsEvidence",
+    "SetGpsEvidence",
     "gps_evidence",
     "gps_file_summary",
 ]

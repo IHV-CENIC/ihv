@@ -2,6 +2,11 @@
 
 ## 2026-11-06
 
+- Give complete set GPS evidence one owner across analysis, metadata and grouped reports. Share
+  altitude selection and inferred geometry provenance. Preserve date scope, point order, direct
+  altitude preference and source geometry. All 1,296 serialized metadata comparisons match. All
+  182 focused cases pass. Both reviews have no findings.
+
 - Bind five media inspection readers in one immutable record across six runtime modules.
   Sorted, unsorted, per-set and selected extractor reports share the same inputs. Preserve
   loader defaults, single-file and batch selection, cache order and output contracts. All 162

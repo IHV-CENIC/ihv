@@ -195,6 +195,7 @@ def test_altitude_contract_does_not_restore_the_mixed_compatibility_module() -> 
     }
     assert set(gps_metadata_summary.__all__) == {
         "GpsEvidence",
+        "SetGpsEvidence",
         "gps_evidence",
         "gps_file_summary",
     }
