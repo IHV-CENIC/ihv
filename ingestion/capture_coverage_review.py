@@ -12,16 +12,12 @@ This command does not approve assignments, group flights, tag objects, or move m
 from __future__ import annotations
 
 import argparse
-from hashlib import sha256
 import json
 from pathlib import Path
 from typing import Any
 
-from ingestion.capture_coverage_estimate import (
-    measure_footprint_area,
-    reviewed_scan_footprint,
-)
-from ingestion.capture_telemetry_time import calibrate_mrk_photo_clock
+from ingestion.capture_coverage_estimate import measure_footprint_area
+from ingestion.capture_coverage_sources import ReviewedCaptureSource
 from ingestion.live_catalog import LiveCatalogStore
 from ingestion.postgis_reference import spatial_boundary_polygons_from_records
 from ingestion.review_action_s3_transport import review_action_s3_client
@@ -87,6 +83,7 @@ def estimate_reviewed_sets(
             )
             if snapshot.revision != manifest.get("boundary_revision"):
                 raise ValueError("reviewed boundary revision differs from live catalog")
+            source = ReviewedCaptureSource(s3, bucket, snapshot)
             for capture in manifest["sets"]:
                 set_id = str(capture["set_id"])
                 if set_ids is not None and set_id not in set_ids:
@@ -94,49 +91,8 @@ def estimate_reviewed_sets(
                 if set_id in seen_set_ids:
                     raise ValueError(f"duplicate reviewed set ID: {set_id}")
                 seen_set_ids.add(set_id)
-                objects = _verify_source_inventory(s3, bucket, capture)
-                review_prefix = str(capture["source_prefix"]).rstrip("/")
-                current_prefix = str(capture.get("current_source_prefix") or review_prefix)
-                current_prefix = current_prefix.rstrip("/")
-                footprints: list[dict[str, Any]] = []
-                diagnostics: list[dict[str, Any]] = []
-                clock_alignment: dict[str, float | int | str] | None = None
-                for sidecar in capture["sidecars"]:
-                    key = str(sidecar["key"])
-                    if not key.startswith(review_prefix + "/"):
-                        raise ValueError(f"sidecar outside source prefix: {key}")
-                    current_key = current_prefix + key[len(review_prefix) :]
-                    blob = s3.get_object(Bucket=bucket, Key=current_key)["Body"].read()
-                    if Path(key).suffix.lower() == ".mrk":
-                        first_photo = next(
-                            (
-                                name
-                                for name, _, _ in sorted(objects)
-                                if "_0001_D" in name and name.lower().endswith(".jpg")
-                            ),
-                            None,
-                        )
-                        if first_photo is None:
-                            raise ValueError(f"MRK/photo clock cannot be calibrated: {set_id}")
-                        lines = blob.decode("utf-8", errors="replace").splitlines()
-                        if not lines:
-                            raise ValueError(f"empty MRK sidecar: {set_id}")
-                        first_exposure = lines[0]
-                        clock_alignment = calibrate_mrk_photo_clock(
-                            first_exposure, Path(first_photo).name
-                        )
-                    footprint, details = reviewed_scan_footprint(
-                        blob,
-                        Path(key).suffix,
-                        sidecar,
-                        block_polygons=snapshot.polygons.vineyard_blocks,
-                        route_boundary_polygons=snapshot.polygons.ugcs_route_boundaries,
-                    )
-                    if footprint:
-                        footprints.append(footprint)
-                    diagnostics.append(
-                        {"review_key": key, "current_key": current_key, **details}
-                    )
+                evidence = source.read(capture)
+                footprints = evidence.footprints
                 associations = []
                 seen_associations: set[tuple[str, str]] = set()
                 for scope in capture["boundary_scope"]:
@@ -175,11 +131,11 @@ def estimate_reviewed_sets(
                         "set_id": set_id,
                         "capture_date": capture["capture_date"],
                         "source_prefix": capture["source_prefix"],
-                        "current_source_prefix": current_prefix,
+                        "current_source_prefix": evidence.current_prefix,
                         "source_manifest_sha256": capture["source_manifest_sha256"],
-                        "clock_alignment": clock_alignment,
+                        "clock_alignment": evidence.clock_alignment,
                         "associations": associations,
-                        "sidecars": diagnostics,
+                        "sidecars": evidence.diagnostics,
                     }
                 )
             for (capture_date, boundary_type, boundary_id), group in sorted(
@@ -232,30 +188,6 @@ def estimate_reviewed_sets(
         "sets": results,
         "groups": groups,
     }
-
-
-def _verify_source_inventory(
-    s3: Any, bucket: str, capture: dict[str, Any]
-) -> list[tuple[str, int, str]]:
-    """Return the matching source listing or fail when its inventory changed."""
-
-    review_prefix = str(capture["source_prefix"]).rstrip("/") + "/"
-    prefix = str(capture.get("current_source_prefix") or review_prefix).rstrip("/") + "/"
-    objects = [
-        (obj["Key"], obj["Size"], obj["ETag"])
-        for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix)
-        for obj in page.get("Contents", [])
-    ]
-    if prefix == review_prefix:
-        digest = sha256(json.dumps(sorted(objects)).encode()).hexdigest()
-        if digest != capture.get("source_manifest_sha256"):
-            raise ValueError(f"source inventory changed for {capture['set_id']}")
-    else:
-        shape = sorted((key[len(prefix) :], size) for key, size, _ in objects)
-        digest = sha256(json.dumps(shape).encode()).hexdigest()
-        if digest != capture.get("source_shape_sha256"):
-            raise ValueError(f"relocated source listing changed for {capture['set_id']}")
-    return objects
 
 
 def main() -> None:

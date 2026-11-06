@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Separate reviewed capture-source verification from coverage aggregation. Preserve
+      inventory hashes, sidecar guards, clock calibration, SQL snapshots and group decisions.
+
 - [x] Share S3 missing-object classification across CVAT launcher flows. Preserve caller
       outcomes and package the shared owner. Run the full twenty-slice checkpoint.
 

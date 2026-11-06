@@ -26,6 +26,10 @@ flowchart LR
     Reports --> Artifacts[Retained reports and evidence]
 ```
 
+Reviewed coverage uses `capture_coverage_sources.py` to verify S3 inventories and sidecar
+footprints against one checked boundary snapshot. `capture_coverage_review.py` owns the
+read-only SQL snapshot, area measurements and same-day group decisions.
+
 A report is evidence for a decision. It is not authority to copy, remove, process, or publish
 source objects. S3 retains durable media. CephFS supplies shared intake and working space. The
 [storage guide](../storage/README.md) owns transfer and replica behavior.

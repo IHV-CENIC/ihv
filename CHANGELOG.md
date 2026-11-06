@@ -2,6 +2,11 @@
 
 ## 2026-11-06
 
+- Separate reviewed capture-source verification from SQL coverage aggregation. Bind the source
+  reader to one bucket and checked boundary snapshot. Preserve inventory hashes, relocated
+  listings, sidecar selection, MRK clocks and same-day decisions. All 22 focused checks pass,
+  including eight real SRT and listing guard cases that pass before and after the refactor.
+
 - Share missing-object classification across five CVAT launcher flows. Preserve each caller
   outcome, access-denied failures and missing-version rejection. Include the Storage owner in
   the launcher image and native context. All 57 focused checks pass, including isolated
