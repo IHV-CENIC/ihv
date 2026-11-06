@@ -1,6 +1,7 @@
 """Falsify CSV decoding, temporal aggregation, fault handling, and notebook execution."""
 
 from pathlib import Path
+import hashlib
 import json
 import os
 import subprocess
@@ -283,3 +284,23 @@ def test_hub_csv_choice_resolves_from_export_folder_and_beats_environment(
     assert scope["CSV_PATH"] == selected
     assert scope["source_hash"] is None
     assert selected.read_bytes() == original
+
+
+@pytest.mark.parametrize("size", [0, 8 * 1024 * 1024 + 31])
+def test_saved_notebook_hash_api_matches_standard_digest(tmp_path, size):
+    """Saved notebooks retain exact SHA256 results for empty and multiblock files."""
+    from common.file_hashes import sha256_file
+
+    content = (bytes(range(256)) * ((size + 255) // 256))[:size]
+    path = tmp_path / "source.csv"
+    path.write_bytes(content)
+    expected = hashlib.sha256(content).hexdigest()
+    assert analysis.sha256_file(path) == expected
+    assert sha256_file(path) == expected
+    assert path.read_bytes() == content
+
+
+def test_saved_notebook_hash_api_keeps_file_errors(tmp_path):
+    """A missing source remains a file error through the existing notebook interface."""
+    with pytest.raises(FileNotFoundError):
+        analysis.sha256_file(tmp_path / "missing.csv")

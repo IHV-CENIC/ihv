@@ -173,7 +173,7 @@ def test_cache_unfinished_conversion_is_not_reused_and_hash_is_optional(
         """Reject a repeated source hash read after its receipt is saved."""
         raise AssertionError("Source checksum should be restored from its receipt")
 
-    monkeypatch.setattr(analysis, "sha256_file", forbid_hash)
+    monkeypatch.setattr(cache_module, "sha256_file", forbid_hash)
     assert AnalysisCache(sensor_csv, tmp_path / "cache").source_hash() == expected_hash
 
 

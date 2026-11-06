@@ -8,6 +8,7 @@ sensors/influxdb/sensor_notebook_sources.py
 notebooks/sensor-notebooks/influx-sensor-export.ipynb
 sensors/device_block_map.json
 common/__init__.py
+common/file_hashes.py
 common/time_helpers.py
 sensors/influxdb/sensor_notebook_home.py
 sensors/influxdb/sensor_csv_analysis.py

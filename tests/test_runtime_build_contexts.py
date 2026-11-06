@@ -188,6 +188,10 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
             assert "ingestion/sensors/sensors/main.py" not in names
         if component == "sensor-notebook":
             assert f"COPY {required} /opt/ihv/{required}" in source
+            assert "common/file_hashes.py" in names
+            staged_hashes = bundle.extractfile("./common/file_hashes.py")
+            assert staged_hashes is not None
+            assert staged_hashes.read() == Path("common/file_hashes.py").read_bytes()
         if component == "operations":
             assert "ingestion/dagster/dagster_application_health.py" in names
         if component == "influx-runtime":
@@ -198,7 +202,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
             } <= names
             assert "COPY sensors/influxdb/sensor_notebook_sources.py /app/" in source
         assert not any("__pycache__" in name or ".secret." in name for name in names)
-    if component in {"sorter", "sensor-reconciliation", "dagster"}:
+    if component in {"sorter", "sensor-reconciliation", "dagster", "sensor-notebook"}:
         payload = tmp_path / "payload"
         with tarfile.open(archive) as bundle:
             bundle.extractall(payload, filter="data")
@@ -207,13 +211,14 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
                 sys.executable,
                 "-c",
                 "import "
-                + (
-                    "ingestion.review_action_copy_requests"
-                    if component == "dagster"
-                    else "ingestion.sorter.sort_unsorted_media_by_block"
-                    if component == "sorter"
-                    else "sensors.chirpstack.sensor_store_reconciliation_job"
-                ),
+                + {
+                    "dagster": "ingestion.review_action_copy_requests",
+                    "sorter": "ingestion.sorter.sort_unsorted_media_by_block",
+                    "sensor-reconciliation": (
+                        "sensors.chirpstack.sensor_store_reconciliation_job"
+                    ),
+                    "sensor-notebook": "sensors.influxdb.sensor_csv_analysis_cache",
+                }[component],
             ],
             cwd=payload,
             env={

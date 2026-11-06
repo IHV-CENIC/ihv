@@ -23,6 +23,10 @@ It streams file SHA-256 calculation for I360 source-attachment identity and YOLO
 provenance/runtime validation. Both domains import the same lowercase hexadecimal digest owner.
 The semantic launcher uses the same owner for prepared media and candidate arrays. The Dagster,
 I360 MediaSDK, YOLO26 shim, and semantic launcher image paths stage that dependency directly.
+Sensor CSV caches and new analysis notebook cells import this owner directly. The sensor
+notebook image stages the same file. Saved user notebooks retain the public
+`analysis.sha256_file` entrypoint through a direct import in the analysis module. Stage
+`common/__init__.py` and `common/file_hashes.py` with analysis helpers in persistent overlays.
 
 ## `common.geographic_distance`
 

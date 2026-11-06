@@ -16,6 +16,8 @@ import json
 import pandas as pd
 import polars as pl
 
+from common.file_hashes import sha256_file
+
 from . import sensor_csv_analysis as analysis
 from . import sensor_csv_decoding as decoding
 from .sensor_analysis_cache_files import (
@@ -103,7 +105,7 @@ class AnalysisCache:
 
         def build(directory):
             path = directory / "sha256.txt"
-            path.write_text(analysis.sha256_file(self.source))
+            path.write_text(sha256_file(self.source))
             return {"hash": path}, {}
 
         files, _ = self._stage("source-hash", {}, build)
@@ -241,7 +243,7 @@ class AnalysisCache:
             days.setdefault(path.parent.name, []).append(path)
         version = _key(
             {
-                name: analysis.sha256_file(Path(analysis.__file__).with_name(name))
+                name: sha256_file(Path(analysis.__file__).with_name(name))
                 for name in (
                     "sensor_csv_analysis.py",
                     "sensor_csv_decoding.py",

@@ -8,6 +8,17 @@
 
 ### Priority
 
+- [ ] Diagnose local macOS cold font discovery before qualifying cold notebook startup. A
+      minimal Matplotlib import waits past its 60-second bound in `system_profiler` font
+      enumeration. Capture bounded owned evidence. Keep fixture deadlines and unrelated
+      processes unchanged. See the
+      [font record](tmp/tasks/dev/simplify-25-2026-11-05/slice13/FONT_DIAGNOSTIC.md).
+
+- [x] Use the shared file digest owner across sensor cache and notebook workflows. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice13/verification.json). Keep
+      `analysis.sha256_file` while saved notebooks use it. Reassess removal after an authorized
+      migration of saved notebooks.
+
 - [x] Share source-file staging across native runtime and MCP image builders. See the
       [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice12/verification.json).
 
@@ -59,7 +70,7 @@
       existing runs and missing labels unchanged. See the
       [source-contract evidence](tmp/tasks/sensors/forecast-257-2026-11-05/REPORT.md).
 
-- [/] Continue the simplification series from slice 13. Keep the slice evidence current. Full
+- [/] Continue the simplification series from slice 14. Keep the slice evidence current. Full
   checkpoints after slices 5 and 10 pass. Keep one commit and focused checks per slice. Run the
   next full checkpoint after slice 15. See the
   [series evidence](tmp/tasks/dev/simplify-25-2026-11-05/evidence/candidates.json).

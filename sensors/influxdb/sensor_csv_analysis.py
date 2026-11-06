@@ -10,12 +10,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from itertools import combinations
 from pathlib import Path
-import hashlib
 import re
 
 import numpy as np
 import pandas as pd
 import polars as pl
+
+# Saved user notebooks retain this public entrypoint. File hashing has one owner.
+from common.file_hashes import sha256_file as sha256_file
 
 from .sensor_notebook_sources import (
     ATMOS41_DEVICE,
@@ -66,15 +68,6 @@ class CsvDataset:
     raw: pl.LazyFrame
     inventory: pd.DataFrame
     receipt: dict[str, object]
-
-
-def sha256_file(path: Path) -> str:
-    """Hash file bytes in bounded blocks. This performs a separate full-file read."""
-    result = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            result.update(block)
-    return result.hexdigest()
 
 
 def _numeric_contracts() -> dict[str, tuple[str, str]]:

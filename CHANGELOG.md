@@ -2,6 +2,10 @@
 
 ## 2026-11-05
 
+- Use the shared file digest owner in sensor caches and generated notebook receipts. Preserve
+  the public analysis entrypoint for saved notebooks. All 64 focused checks pass. Ten CSV
+  tables retain exact bytes. All 28 quality rows retain their exact data and duplicate counts.
+
 - Share source-file staging across runtime and MCP image builders. Keep source selection and
   copy behavior, and create directories only when needed. All 162 focused checks and both
   complete archive comparisons pass.

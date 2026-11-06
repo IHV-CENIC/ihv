@@ -245,7 +245,7 @@ manifest = {
     "libraries": {"pandas": pd.__version__, "polars": pl.__version__, "numpy": np.__version__},
     # Hash the small helper source files to identify the code used for this analysis.
     "helper_sha256": {
-        name: analysis.sha256_file(repo_root / "sensors/influxdb" / name)
+        name: sha256_file(repo_root / "sensors/influxdb" / name)
         for name in (
             "sensor_csv_analysis.py",
             "sensor_csv_decoding.py",
