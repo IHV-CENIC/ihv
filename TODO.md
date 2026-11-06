@@ -8,6 +8,14 @@
 
 ### Priority
 
+- [/] Continue the simplification series from slice 6 after the forecast-data investigation.
+  Five slices are committed after the first full checkpoint. Keep one commit and focused checks
+  per slice. Run the next full checkpoint after slice 10. See the
+  [series evidence](tmp/tasks/dev/simplify-25-2026-11-05/evidence/candidates.json).
+
+- [x] Unify survey source inventory policy and isolate bounded source collection. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice05/verification.json).
+
 - [x] Give guarded review copy execution typed source groups and one owner. See the
       [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice04/verification.json).
 

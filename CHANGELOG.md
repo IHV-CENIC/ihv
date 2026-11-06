@@ -2,6 +2,10 @@
 
 ## 2026-11-05
 
+- Unify physical survey prefix and native-image inventory rules. Separate bounded crawling and
+  source review from product admission. All 110 focused tests pass, including traversal
+  rejection, complete inventories and the thirty-page limit.
+
 - Give review copy execution typed source groups and one direct owner. Keep approved selection
   and marker checks with request reporting. Preserve copy verification before conditional
   source deletion. All 84 focused tests pass, including staged runtime imports.

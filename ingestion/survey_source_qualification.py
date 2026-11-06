@@ -15,6 +15,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from common.geographic_distance import haversine_distance
+from ingestion.survey_source_inventory import native_objects
 from ingestion.altitude_samples import altitude_sample
 from ingestion.altitude_summaries import altitude_summary_from_samples
 from ingestion.capture_telemetry_time import (
@@ -27,15 +28,6 @@ from ingestion.unsorted_intake_sidecar_gps import parse_sidecar_gps_points_text
 
 _PHOTO = re.compile(r"_(\d{4,})_(D|MS_G|MS_R|MS_RE|MS_NIR)(?:_point\d+)?\.(JPG|TIF)$", re.I)
 _AUXILIARY = re.compile(r"^DJI_\d{14}_(\d{4,})_F(?:_point\d+)?\.JPG$", re.I)
-
-
-def native_objects(inventory: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """Retain root native images from a complete physical inventory."""
-    return [
-        dict(o)
-        for o in inventory["objects"]
-        if Path(o["key"]).suffix.lower() in {".jpg", ".jpeg", ".tif", ".tiff"}
-    ]
 
 
 def _number(tags: Mapping[str, Any], name: str) -> float:
@@ -265,4 +257,4 @@ def qualify_survey_source(
     )
 
 
-__all__ = ["native_objects", "qualify_survey_source"]
+__all__ = ["qualify_survey_source"]

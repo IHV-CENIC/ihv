@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import ingestion.survey_area_pipeline as pipeline
+import ingestion.survey_source_collection as collection
 
 
 @pytest.fixture
@@ -28,9 +28,9 @@ def source_queue(tmp_path, monkeypatch):
     clock = SimpleNamespace(seconds=0, slow=None)
     inventories = []
     reviews = []
-    monkeypatch.setattr(pipeline, "_crawl", lambda *_: None)
+    monkeypatch.setattr(collection, "_crawl", lambda *_: None)
     monkeypatch.setattr(
-        pipeline,
+        collection,
         "time",
         SimpleNamespace(monotonic=lambda: clock.seconds, time=lambda: 10000),
     )
@@ -53,8 +53,8 @@ def source_queue(tmp_path, monkeypatch):
             clock.seconds += 121
         return {"status": state["sources"][prefix]["status"]}
 
-    monkeypatch.setattr(pipeline, "source_inventory", inventory)
-    monkeypatch.setattr(pipeline, "advance_survey_source_review", advance)
+    monkeypatch.setattr(collection, "source_inventory", inventory)
+    monkeypatch.setattr(collection, "advance_survey_source_review", advance)
     return SimpleNamespace(
         prefixes=prefixes,
         state=state,
@@ -62,7 +62,7 @@ def source_queue(tmp_path, monkeypatch):
         inventories=inventories,
         reviews=reviews,
         root=tmp_path,
-        collect=lambda: pipeline._collect_sources(
+        collect=lambda: collection.collect_survey_sources(
             object(), {"bucket": "ihv-cenic"}, state, tmp_path
         ),
     )

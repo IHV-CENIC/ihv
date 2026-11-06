@@ -4,6 +4,7 @@ import json
 from types import SimpleNamespace
 
 import ingestion.survey_area_pipeline as pipeline
+import ingestion.survey_source_collection as collection
 from ingestion.direct_odm_batch_entry import DirectOdmBatchEntryContext
 from ingestion.direct_odm_batch_transitions import advance_execution_state
 from ingestion.prepared_metadata_retry import (
@@ -89,7 +90,7 @@ def test_approved_metadata_retry_gets_one_slot_before_ordinary_work(tmp_path, mo
         dataset_queries=SimpleNamespace(list=lambda: []), close=lambda: None
     )
     monkeypatch.setattr(pipeline, "_runtime", lambda *_: (object(), store, []))
-    monkeypatch.setattr(pipeline, "_collect_sources", lambda *_: [])
+    monkeypatch.setattr(collection, "collect_survey_sources", lambda *_: [])
     monkeypatch.setattr(
         pipeline,
         "_discover",

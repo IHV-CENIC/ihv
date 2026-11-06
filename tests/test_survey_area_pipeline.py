@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 import ingestion.survey_area_pipeline as pipeline
+import ingestion.survey_source_collection as collection
 from ingestion.direct_odm_batch_entry import DirectOdmBatchEntryContext
 from ingestion.store import CatalogStore
 
@@ -62,7 +63,7 @@ def test_tick_reuses_existing_physical_sources_and_retains_other_versions(
         )
     ]
     monkeypatch.setattr(pipeline, "_runtime", lambda *_: (object(), store, []))
-    monkeypatch.setattr(pipeline, "_collect_sources", lambda *args: sources)
+    monkeypatch.setattr(collection, "collect_survey_sources", lambda *args: sources)
     monkeypatch.setattr(
         pipeline,
         "_discover",
@@ -116,7 +117,7 @@ def test_admission_is_durable_idempotent_and_resumes_map_readback(tmp_path, monk
     candidate, sources = _candidate_sources()
     store = CatalogStore.from_path(tmp_path / "catalog")
     monkeypatch.setattr(pipeline, "_runtime", lambda *_: (object(), store, []))
-    monkeypatch.setattr(pipeline, "_collect_sources", lambda *args: sources)
+    monkeypatch.setattr(collection, "collect_survey_sources", lambda *args: sources)
     monkeypatch.setattr(
         pipeline,
         "_discover",
@@ -168,7 +169,7 @@ def test_discovery_outage_does_not_starve_admitted_products(tmp_path, monkeypatc
     store = CatalogStore.from_path(tmp_path / "catalog")
     monkeypatch.setattr(pipeline, "_runtime", lambda *_: (object(), store, []))
     monkeypatch.setattr(
-        pipeline, "_collect_sources", lambda *_: (_ for _ in ()).throw(TimeoutError())
+        collection, "collect_survey_sources", lambda *_: (_ for _ in ()).throw(TimeoutError())
     )
     root = tmp_path / "survey-areas"
     root.mkdir()
@@ -235,7 +236,7 @@ def running_surveys(tmp_path, monkeypatch):
     )
     store = CatalogStore.from_path(tmp_path / "catalog")
     monkeypatch.setattr(pipeline, "_runtime", lambda *_: (object(), store, []))
-    monkeypatch.setattr(pipeline, "_collect_sources", lambda *_: [])
+    monkeypatch.setattr(collection, "collect_survey_sources", lambda *_: [])
     monkeypatch.setattr(
         pipeline,
         "_discover",
@@ -327,7 +328,7 @@ def test_global_survey_updates_survive_later_product_interruption(
             """Fail source collection without changing an admitted product."""
             raise TimeoutError("source unavailable")
 
-        monkeypatch.setattr(pipeline, "_collect_sources", unavailable)
+        monkeypatch.setattr(collection, "collect_survey_sources", unavailable)
 
     def advance(entry, *, context):
         """Leave one product unchanged before interrupting the next check."""
@@ -369,16 +370,16 @@ def test_source_refresh_requires_stability_and_restarts_changed_inventory(
         crawl={"queue": []},
     )
     client = SimpleNamespace(list_objects_v2=lambda **_: dict(CommonPrefixes=[]))
-    monkeypatch.setattr(pipeline, "source_inventory", lambda *_args, **_kw: inv)
+    monkeypatch.setattr(collection, "source_inventory", lambda *_args, **_kw: inv)
     calls = []
 
     def review(*args, **kw):
         calls.append(True)
         return dict(status="qualified", inventory_sha256=inv["inventory_sha256"])
 
-    monkeypatch.setattr(pipeline, "advance_survey_source_review", review)
+    monkeypatch.setattr(collection, "advance_survey_source_review", review)
     assert (
-        pipeline._collect_sources(client, dict(bucket="ihv-cenic"), data, tmp_path)[0][
+        collection.collect_survey_sources(client, dict(bucket="ihv-cenic"), data, tmp_path)[0][
             "status"
         ]
         == "pending"
@@ -386,7 +387,7 @@ def test_source_refresh_requires_stability_and_restarts_changed_inventory(
     assert calls == []
     data["sources"][inv["prefix"]]["stable_since"] -= 7201
     assert (
-        pipeline._collect_sources(client, dict(bucket="ihv-cenic"), data, tmp_path)[0][
+        collection.collect_survey_sources(client, dict(bucket="ihv-cenic"), data, tmp_path)[0][
             "status"
         ]
         == "qualified"
@@ -394,7 +395,7 @@ def test_source_refresh_requires_stability_and_restarts_changed_inventory(
     assert calls == [True]
     inv["inventory_sha256"] = "b" * 64
     assert (
-        pipeline._collect_sources(client, dict(bucket="ihv-cenic"), data, tmp_path)[0][
+        collection.collect_survey_sources(client, dict(bucket="ihv-cenic"), data, tmp_path)[0][
             "status"
         ]
         == "pending"
@@ -408,7 +409,7 @@ def test_orphan_admission_is_adopted_after_approval_time_changes(tmp_path, monke
     candidate, sources = _candidate_sources()
     store = CatalogStore.from_path(tmp_path / "catalog")
     monkeypatch.setattr(pipeline, "_runtime", lambda *_: (object(), store, []))
-    monkeypatch.setattr(pipeline, "_collect_sources", lambda *args: sources)
+    monkeypatch.setattr(collection, "collect_survey_sources", lambda *args: sources)
     monkeypatch.setattr(
         pipeline,
         "_discover",
@@ -453,7 +454,7 @@ def test_mutable_entry_cannot_change_frozen_processing_inputs(tmp_path, monkeypa
     candidate, sources = _candidate_sources()
     store = CatalogStore.from_path(tmp_path / "catalog")
     monkeypatch.setattr(pipeline, "_runtime", lambda *_: (object(), store, []))
-    monkeypatch.setattr(pipeline, "_collect_sources", lambda *args: sources)
+    monkeypatch.setattr(collection, "collect_survey_sources", lambda *args: sources)
     monkeypatch.setattr(
         pipeline,
         "_discover",

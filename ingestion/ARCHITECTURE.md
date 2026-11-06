@@ -265,3 +265,8 @@ Native survey qualification lives in `survey_source_qualification.py`. It binds 
 families to headers, MRK positions, clocks and one local capture day. `survey_area_sources.py`
 owns conditional S3 reads, multipart evidence and resumable source checkpoints. Both the
 reviewer and retained-evidence import call the same qualification.
+
+`survey_source_inventory.py` owns approved physical prefixes and native-image inventory rules.
+Policy validation and source listing use the same prefix check. `survey_source_collection.py`
+owns bounded crawling, stable-upload checks and fair review turns. The survey pipeline owns
+catalog registration, admission and product progress.

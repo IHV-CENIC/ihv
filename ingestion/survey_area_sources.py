@@ -15,7 +15,8 @@ import time
 from typing import Any
 
 from common.json_helpers import write_json_object_atomically
-from ingestion.survey_source_qualification import native_objects, qualify_survey_source
+from ingestion.survey_source_qualification import qualify_survey_source
+from ingestion.survey_source_inventory import native_objects
 
 _TAGS = (
     "ExifImageWidth",
@@ -35,42 +36,6 @@ _TAGS = (
     "SerialNumber",
     "ImageSource",
 )
-
-
-def source_inventory(client: Any, prefix: str, *, bucket: str) -> dict[str, Any]:
-    """List one physical capture without entering derivative directories."""
-    prefix = prefix.rstrip("/") + "/"
-    name = prefix.rstrip("/").split("/")[-1]
-    if (
-        not prefix.startswith(("IHV/SORTED/", "IHV_UPLOAD/_unsorted/M3M/"))
-        or not re.fullmatch(r"DJI_\d{12}_\d{3,6}", name)
-        or ".." in prefix.split("/")
-    ):
-        raise ValueError("A physical DJI capture prefix is required")
-    objects: list[dict[str, Any]] = []
-    token: str | None = None
-    for _ in range(30):
-        args = dict(Bucket=bucket, Prefix=prefix, Delimiter="/", MaxKeys=1000)
-        if token:
-            args["ContinuationToken"] = token
-        page = client.list_objects_v2(**args)
-        objects.extend(
-            dict(key=o["Key"], size=o["Size"], etag=o["ETag"])
-            for o in page.get("Contents", [])
-            if o["Size"]
-        )
-        if not page.get("IsTruncated"):
-            break
-        token = page["NextContinuationToken"]
-    else:
-        raise ValueError("Physical source inventory exceeds the page bound")
-    objects.sort(key=lambda o: o["key"])
-    digest = sha256(
-        json.dumps(objects, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
-    return dict(
-        capture=name, prefix=prefix, objects=objects, inventory_sha256=digest, bucket=bucket
-    )
 
 
 def _read_object(client: Any, bucket: str, obj: Mapping[str, Any], *, header: bool) -> bytes:
@@ -308,7 +273,6 @@ def advance_survey_source_review(
 
 
 __all__ = [
-    "source_inventory",
     "advance_survey_source_review",
     "persist_qualified_survey_source",
 ]
