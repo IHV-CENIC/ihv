@@ -2,6 +2,14 @@
 
 ## 2026-11-06
 
+- Set up local validation on the new Mac with Python 3.14.8, Node 26.13.0, and npm 12.0.2.
+  Install both Python environments, all three npm projects, native tools, and PSScriptAnalyzer.
+  Configure the GIS interpreter, Git hook, and clone identity. The full gate passes 6,287 main
+  Python tests and 152 Dagster tests with no failures or inconclusive timeouts. Nine Python
+  cases require an isolated PostGIS database or the pinned TiTiler image. Nine JavaScript tests
+  pass, with two database cases skipped. Track seven npm audit findings as a priority
+  follow-up.
+
 - Keep sorted-metadata classification and fanout tests local by injecting their sidecar
   loaders. Preserve all assertions and production transport behavior. All 42 metadata checks
   pass without an AWS CLI or S3 credentials.

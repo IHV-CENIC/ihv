@@ -167,16 +167,22 @@ make all
 make s3-mount
 make s3-unmount
 
-# Markdown dependencies
+# JavaScript dependencies
 nvm install
 nvm use
 npm install --global npm@12.0.2
-npm install
+npm ci
+npm --prefix map/frontend ci
+npm --prefix map/better_auth ci
 
 # macOS validation binaries and PowerShell analyzer
-brew install actionlint hadolint nginx powershell prometheus shellcheck
+brew install actionlint coreutils exiftool ffmpeg gdal hadolint helm nginx \
+  postgresql@18 powershell prometheus rclone shellcheck
 pwsh -NoProfile -NonInteractive -Command \
   'Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force'
+
+# Enable the repository Git hook for this clone
+make install-git-hooks
 
 # Individual validation components remain available when diagnosing a failure
 make test
@@ -221,6 +227,10 @@ select another installed Dagster environment. Shared source owners remain in the
 type-check group. The GDAL map diagnostic uses the base Python environment for `osgeo`; set
 `GIS_PYTHON` to a Python executable with GDAL installed when that differs from the base
 interpreter. Missing runtime dependencies fail validation.
+
+The root `.envrc` selects Homebrew Python 3.15 when its GDAL bindings are available. An
+explicit `GIS_PYTHON` value takes precedence. Run `direnv allow` after changing `.envrc` to
+load that configuration in the local shell.
 
 Development dependencies supply S3, YAML, Django, pandas, protobuf, and gRPC stubs, plus the
 sensor notebook, MQTT, Waggle, and Kubernetes libraries. Mypy follows installed source for the

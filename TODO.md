@@ -8,6 +8,10 @@
 
 ### Priority
 
+- [ ] Review seven npm audit findings in the root documentation tools, including three high
+      findings. Check compatible dependency fixes and rerun the formatting and Markdown gates.
+      Preserve the package lock until the dependency repair is validated.
+
 - [x] Align public matric decoding and source-quality provenance before replacing CSV
       checkpoint inputs. The permanent API fix and fresh rerun pass verification. Keep existing
       runs and missing labels unchanged. See the

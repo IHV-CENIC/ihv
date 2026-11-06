@@ -852,6 +852,25 @@ before deletion.
 
 ## Running Tests
 
+For a new machine, install both Python environments, all three npm projects, and the native
+tools listed in the root [setup commands](../README.md#common-commands). Run
+`make install-git-hooks` once per clone. Check both environments with
+`./.venv/bin/python -m pip check` and `./map/.venv/bin/python -m pip check`.
+
+Python 3.14 and Node 26.7.0 or later are required. The npm version is pinned to 12.0.2.
+Homebrew GDAL supplies a separate Python interpreter for the native GIS type check. Set
+`GIS_PYTHON` to that interpreter if the base Python lacks `osgeo.ogr`. See the
+[GIS configuration](../dev/README.md#developer-diagnostics).
+
+Helm, FFmpeg, rclone, Prometheus `promtool`, and PostgreSQL 18 enable local integration checks.
+These checks use local files, rendered manifests, or temporary database sockets. The two Field
+Capture database tests separately require `FIELD_CAPTURE_TEST_POSTGIS_DSN` for an isolated
+PostGIS database. Without that setting, those two cases skip.
+
+The two Better Auth database cases require `IHV_AUTH_MIGRATION_TEST_DATABASE_URL` for an
+isolated PostgreSQL database. Without that setting, those two cases skip. Local unit tests do
+not need production credentials.
+
 The full Make targets use two pytest workers in each Python environment. Both suites retain
 their full collection and warning failures. Each suite reports its 25 slowest cases. The
 aggregate deadline and import deadline remain unchanged.
