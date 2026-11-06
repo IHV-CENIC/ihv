@@ -2,6 +2,14 @@
 
 ## 2026-11-06
 
+- Close the final scene-fixture timeouts as unreproduced. All 20 unchanged scene-resource cases
+  pass within their original limits. The cause remains unknown; retain failure evidence and the
+  separate stack-capture task.
+
+- Reuse the immutable I360 timestamp index across glasses matches. All 221 query results stay
+  exact, with 25 index builds instead of 4,080. Complete all 25 slices; the final full gate
+  passes 6,249 main and 152 Dagster tests, with nine expected skips.
+
 - Retry owned build-context cleanup once after a late filesystem write. Native and MCP builders
   share the bounded cleanup owner; persistent errors still fail. All 70 focused checks pass
   with original limits and unchanged archive identities.

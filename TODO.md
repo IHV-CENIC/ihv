@@ -11,6 +11,9 @@
 - [x] Retry owned build-context cleanup once after a late filesystem write. See the
       [slice record](tmp/tasks/dev/simplify-25-2026-11-05/repairs/slice01/verification.json).
 
+- [x] Reuse each I360 track timestamp index across glasses matches. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice25/verification.json).
+
 - [x] Document inferred GPS provenance across intake, spatial and report owners. See the
       [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice24/verification.json).
 
@@ -115,10 +118,15 @@
       existing runs and missing labels unchanged. See the
       [source-contract evidence](tmp/tasks/sensors/forecast-257-2026-11-05/REPORT.md).
 
-- [/] Continue the simplification series from slice 25. Keep the slice evidence current. Full
-  checkpoints after slices 5, 10, 15 and 20 pass. Keep one commit and focused checks per slice.
-  Run the next full checkpoint after slice 25 or goal completion. See the
-  [series evidence](tmp/tasks/dev/simplify-25-2026-11-05/evidence/candidates.json).
+- [ ] Resolve seven inherited explicit Mypy diagnostics in the exact source-selection tests.
+      Keep test assertions and root validation scope intact. See the
+      [type baseline](tmp/tasks/dev/simplify-25-2026-11-05/slice22/evidence/type-diagnostic-equivalence.json).
+
+- [x] Complete the 25-slice simplification and documentation series. Each slice has its own
+      commit and focused checks. Full checkpoints after slices 5, 10, 15, 20 and 25 pass. The
+      final gate passes 6,249 main and 152 Dagster tests, with nine expected skips. Retain
+      separate native, font-discovery and typing follow-ups. See the
+      [series result](tmp/tasks/dev/simplify-25-2026-11-05/RESULT.md).
 
 - [x] Unify survey source inventory policy and isolate bounded source collection. See the
       [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice05/verification.json).

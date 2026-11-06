@@ -7,6 +7,7 @@ from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from datetime import datetime, timezone
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -27,7 +28,7 @@ class _GpsTrack:
 
     samples: tuple[tuple[datetime, dict[str, Any]], ...]
 
-    @property
+    @cached_property
     def timestamps(self) -> tuple[datetime, ...]:
         return tuple(sample[0] for sample in self.samples)
 
