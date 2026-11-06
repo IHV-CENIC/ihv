@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 import argparse as _argparse
-from collections.abc import Callable as _Callable
 from typing import Any as _Any
 
+from ingestion.cli_command_specs import CatalogCommand as _CatalogCommand
 import ingestion.pipeline as _pipeline
 
 _Subcommands = _argparse._SubParsersAction
-_ParserBuilder = _Callable[[_Subcommands], None]
-_CatalogCommandHandler = _Callable[[_argparse.Namespace, _Any], dict[str, _Any]]
 
 
 def _add_register_parser(subcommands: _Subcommands) -> None:
@@ -122,21 +120,13 @@ def _run_search_command(args: _argparse.Namespace, store: _Any) -> dict[str, _An
     )
 
 
-COMMAND_PARSERS: dict[str, _ParserBuilder] = {
-    "assets": _add_assets_parser,
-    "process": _add_process_parser,
-    "publish": _add_publish_parser,
-    "register": _add_register_parser,
-    "search": _add_search_parser,
-}
-
-CATALOG_COMMANDS: dict[str, _CatalogCommandHandler] = {
-    "assets": _run_assets_command,
-    "process": _run_process_command,
-    "publish": _run_publish_command,
-    "register": _run_register_command,
-    "search": _run_search_command,
-}
+COMMANDS: tuple[_CatalogCommand, ...] = (
+    _CatalogCommand("assets", _add_assets_parser, _run_assets_command),
+    _CatalogCommand("process", _add_process_parser, _run_process_command),
+    _CatalogCommand("publish", _add_publish_parser, _run_publish_command),
+    _CatalogCommand("register", _add_register_parser, _run_register_command),
+    _CatalogCommand("search", _add_search_parser, _run_search_command),
+)
 
 
-__all__ = ["CATALOG_COMMANDS", "COMMAND_PARSERS"]
+__all__ = ["COMMANDS"]

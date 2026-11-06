@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import argparse as _argparse
-from collections.abc import Callable as _Callable
 from typing import Any as _Any
 
+from ingestion.cli_command_specs import DirectCommand as _DirectCommand
 from ingestion.asset_organizer import (
     build_asset_organization_report as _build_asset_organization_report,
 )
@@ -31,8 +31,6 @@ from ingestion.unsorted_intake_options import (
 )
 
 _Subcommands = _argparse._SubParsersAction
-_ParserBuilder = _Callable[[_Subcommands], None]
-_CommandHandler = _Callable[[_argparse.Namespace], dict[str, _Any]]
 
 
 def _add_spatial_classify_parser(subcommands: _Subcommands) -> None:
@@ -122,19 +120,18 @@ def _run_sorting_approval_command(args: _argparse.Namespace) -> dict[str, _Any]:
     )
 
 
-COMMAND_PARSERS: dict[str, _ParserBuilder] = {
-    "asset-organize": _add_asset_organize_parser,
-    "sorting-approval-plan": _add_sorting_approval_parser,
-    "spatial-classify": _add_spatial_classify_parser,
-    "storage-locations": _add_storage_locations_parser,
-}
+COMMANDS: tuple[_DirectCommand, ...] = (
+    _DirectCommand("asset-organize", _add_asset_organize_parser, _run_asset_organize_command),
+    _DirectCommand(
+        "sorting-approval-plan", _add_sorting_approval_parser, _run_sorting_approval_command
+    ),
+    _DirectCommand(
+        "spatial-classify", _add_spatial_classify_parser, _run_spatial_classify_command
+    ),
+    _DirectCommand(
+        "storage-locations", _add_storage_locations_parser, _run_storage_locations_command
+    ),
+)
 
-POST_CATALOG_COMMANDS: dict[str, _CommandHandler] = {
-    "asset-organize": _run_asset_organize_command,
-    "sorting-approval-plan": _run_sorting_approval_command,
-    "spatial-classify": _run_spatial_classify_command,
-    "storage-locations": _run_storage_locations_command,
-}
 
-
-__all__ = ["COMMAND_PARSERS", "POST_CATALOG_COMMANDS"]
+__all__ = ["COMMANDS"]

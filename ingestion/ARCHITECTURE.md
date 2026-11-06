@@ -64,6 +64,10 @@ See [exact-family admission](README.md#exact-whole-family-processing) and
 
 ## Triggers and approval
 
+The ingestion CLI command families declare each parser, handler and catalog requirement once.
+`cli_command_registry.py` supplies the same inventory to parser composition and dispatch. Live
+reference loaders and I360 execution retain their separate startup paths.
+
 The ordinary map intake path is a scheduled Dagster inventory/report refresh or an intentional
 manual run. The current schedules refresh sorted-media metadata at `03:00 UTC` and the unsorted
 review table at `04:00 UTC`. A separate ten-minute schedule advances only an explicitly

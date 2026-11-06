@@ -6,6 +6,8 @@ from argparse import Namespace
 from importlib import import_module
 from importlib.util import find_spec
 from pathlib import Path
+from dataclasses import replace
+from ingestion import cli_command_registry
 
 import pytest
 
@@ -97,22 +99,31 @@ def test_command_dispatch_preserves_catalog_initialization_boundaries(
         catalog_store_from_settings,
     )
     monkeypatch.setitem(
-        cli_commands._EARLY_COMMANDS,
+        cli_command_registry.COMMANDS,
         "i360-stitch-jobs",
-        lambda _args: {"phase": "early"},
+        replace(
+            cli_command_registry.COMMANDS["i360-stitch-jobs"],
+            run=lambda _args: {"phase": "early"},
+        ),
     )
     monkeypatch.setitem(
-        cli_commands._POST_CATALOG_COMMANDS,
+        cli_command_registry.COMMANDS,
         "scan-s3",
-        lambda _args: {"phase": "post-catalog"},
+        replace(
+            cli_command_registry.COMMANDS["scan-s3"],
+            run=lambda _args: {"phase": "post-catalog"},
+        ),
     )
     monkeypatch.setitem(
-        cli_commands._CATALOG_COMMANDS,
+        cli_command_registry.COMMANDS,
         "register",
-        lambda _args, selected_store: {
-            "phase": "catalog",
-            "selected_store": selected_store is store,
-        },
+        replace(
+            cli_command_registry.COMMANDS["register"],
+            run=lambda _args, selected_store: {
+                "phase": "catalog",
+                "selected_store": selected_store is store,
+            },
+        ),
     )
 
     assert cli_commands.run_command(Namespace(command="i360-stitch-jobs")) == {

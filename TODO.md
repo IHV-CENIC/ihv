@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Bind ingestion CLI parsers and handlers in one command inventory. Preserve help order,
+      defaults, direct owners, catalog initialization and live-only loaders.
+
 - [x] Separate reviewed capture-source verification from coverage aggregation. Preserve
       inventory hashes, sidecar guards, clock calibration, SQL snapshots and group decisions.
 

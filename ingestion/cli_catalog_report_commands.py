@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import argparse as _argparse
-from collections.abc import Callable as _Callable
 from typing import Any as _Any
 
+from ingestion.cli_command_specs import CatalogCommand as _CatalogCommand
 import ingestion.sorted_media_registration as _sorted_media_registration
 from ingestion.cli_output import json_command_result as _json_command_result
 from ingestion.cli_report_parser import (
@@ -22,8 +22,6 @@ from ingestion.stac_registrar import (
 )
 
 _Subcommands = _argparse._SubParsersAction
-_ParserBuilder = _Callable[[_Subcommands], None]
-_CatalogCommandHandler = _Callable[[_argparse.Namespace, _Any], dict[str, _Any]]
 
 
 def _add_ingest_sorted_parser(subcommands: _Subcommands) -> None:
@@ -112,17 +110,13 @@ def _run_publish_report_command(
     )
 
 
-COMMAND_PARSERS: dict[str, _ParserBuilder] = {
-    "ingest-sorted-s3": _add_ingest_sorted_parser,
-    "publish-report": _add_publish_report_parser,
-    "stac-register": _add_stac_register_parser,
-}
-
-CATALOG_COMMANDS: dict[str, _CatalogCommandHandler] = {
-    "ingest-sorted-s3": _run_ingest_sorted_s3_command,
-    "publish-report": _run_publish_report_command,
-    "stac-register": _run_stac_register_command,
-}
+COMMANDS: tuple[_CatalogCommand, ...] = (
+    _CatalogCommand(
+        "ingest-sorted-s3", _add_ingest_sorted_parser, _run_ingest_sorted_s3_command
+    ),
+    _CatalogCommand("publish-report", _add_publish_report_parser, _run_publish_report_command),
+    _CatalogCommand("stac-register", _add_stac_register_parser, _run_stac_register_command),
+)
 
 
-__all__ = ["CATALOG_COMMANDS", "COMMAND_PARSERS"]
+__all__ = ["COMMANDS"]

@@ -7,17 +7,15 @@ This owner keeps those parser specifications beside their thin source-to-persist
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable
 from typing import Any
 
+from ingestion.cli_command_specs import DirectCommand as _DirectCommand
 import ingestion.boundaries as _boundaries
 import ingestion.catalog_backends as _catalog_backends
 import ingestion.gis_reference_archive as _gis_reference_archive
 import ingestion.sensor_catalog as _sensors
 
 _Subcommands = argparse._SubParsersAction
-_ParserBuilder = Callable[[_Subcommands], None]
-_CommandHandler = Callable[[argparse.Namespace], dict[str, Any]]
 
 
 def _add_load_boundaries_parser(subcommands: _Subcommands) -> None:
@@ -110,17 +108,26 @@ def _run_migrate_gis_reference_command(args: argparse.Namespace) -> dict[str, An
     return {**_gis_reference_archive.archive_summary(archive), "path": path}
 
 
-COMMAND_PARSERS: dict[str, _ParserBuilder] = {
-    "load-boundaries": _add_load_boundaries_parser,
-    "load-sensors": _add_load_sensors_parser,
-    "migrate-gis-reference": _add_migrate_gis_reference_parser,
-}
+COMMANDS: tuple[_DirectCommand, ...] = (
+    _DirectCommand(
+        "load-boundaries",
+        _add_load_boundaries_parser,
+        _run_load_boundaries_command,
+        requires_catalog=False,
+    ),
+    _DirectCommand(
+        "load-sensors",
+        _add_load_sensors_parser,
+        _run_load_sensors_command,
+        requires_catalog=False,
+    ),
+    _DirectCommand(
+        "migrate-gis-reference",
+        _add_migrate_gis_reference_parser,
+        _run_migrate_gis_reference_command,
+        requires_catalog=False,
+    ),
+)
 
-LIVE_SOURCE_COMMANDS: dict[str, _CommandHandler] = {
-    "load-boundaries": _run_load_boundaries_command,
-    "load-sensors": _run_load_sensors_command,
-    "migrate-gis-reference": _run_migrate_gis_reference_command,
-}
 
-
-__all__ = ["COMMAND_PARSERS", "LIVE_SOURCE_COMMANDS"]
+__all__ = ["COMMANDS"]

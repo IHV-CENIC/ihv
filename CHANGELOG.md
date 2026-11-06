@@ -2,6 +2,11 @@
 
 ## 2026-11-06
 
+- Bind CLI parsers, handlers and catalog requirements in one inventory across seven ingestion
+  command owners. Remove parallel parser and phase registries. Preserve all 20 command help
+  texts, defaults, choices and startup paths. All 66 focused checks pass. All 42 parser and
+  handler function bodies match the baseline.
+
 - Separate reviewed capture-source verification from SQL coverage aggregation. Bind the source
   reader to one bucket and checked boundary snapshot. Preserve inventory hashes, relocated
   listings, sidecar selection, MRK clocks and same-day decisions. All 22 focused checks pass,
