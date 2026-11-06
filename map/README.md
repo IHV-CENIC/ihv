@@ -1127,9 +1127,10 @@ This one-time command stores the byte-exact archive, KML, ZIP manifest, every em
 resource, and normalized 3D placemark features. Normal operations read
 `gis.map_catalog_boundaries` and `gis.map_catalog_sensors`. They do not reopen the KMZ.
 
-`gis_reference_archive.py` owns complete archive construction: binary retention, KML parsing,
-feature hierarchy and identity, and embedded-resource joins. Intermediate projections stay
-private. `GIS.scripts.xml_namespaces` supplies local names shared with GPX parsing,
+`gis_reference_archive.py` owns complete archive retention, ZIP manifests and embedded-resource
+joins. `gis_reference_kml.py` projects retained KML into feature hierarchy, identity,
+normalized geometry and embedded references. Intermediate projections stay within archive
+construction. `GIS.scripts.xml_namespaces` supplies local names shared with GPX parsing,
 `gis_reference_kml_queries.py` owns document queries, and `gis_reference_geometry.py` owns
 recursive geometry conversion and coordinate counts. Catalog persistence consumes the complete
 archive result.

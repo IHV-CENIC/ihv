@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 import pytest
 
 from GIS.scripts.xml_namespaces import local_name
-from ingestion import gis_reference_geometry, gis_reference_archive
+from ingestion import gis_reference_geometry, gis_reference_archive, gis_reference_kml
 from ingestion.gis_reference_geometry import (
     count_geometry_coordinates,
     is_kml_geometry,
@@ -17,7 +17,7 @@ from ingestion.gis_reference_geometry import (
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-KML_MODULE = REPO_ROOT / "ingestion/gis_reference_archive.py"
+KML_MODULE = REPO_ROOT / "ingestion/gis_reference_kml.py"
 
 
 def _element(payload: str) -> ET.Element:
@@ -91,7 +91,9 @@ def test_geometry_owner_is_direct_without_kml_reexports() -> None:
         "parse_kml_geometry",
     ]
     assert all(
-        name not in vars(gis_reference_archive) for name in gis_reference_geometry.__all__
+        name not in vars(owner)
+        for owner in (gis_reference_archive, gis_reference_kml)
+        for name in gis_reference_geometry.__all__
     )
     assert "_geometry_owner.parse_kml_geometry" in source
     assert "def _coordinates(" not in source

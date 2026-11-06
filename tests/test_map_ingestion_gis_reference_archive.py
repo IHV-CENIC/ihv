@@ -13,7 +13,7 @@ from ingestion.gis_reference_archive import (
     archive_summary,
     build_gis_reference_archive,
 )
-from ingestion.gis_reference_archive import _parse_gis_reference_kml
+from ingestion.gis_reference_kml import parse_gis_reference_kml
 from ingestion.live_catalog import LiveCatalogStore
 
 
@@ -81,7 +81,7 @@ def test_kml_parser_composes_hierarchy_geometry_and_embedded_references() -> Non
 </kml>
 """
 
-    parsed = _parse_gis_reference_kml(payload, archive_id="fixture-archive")
+    parsed = parse_gis_reference_kml(payload, archive_id="fixture-archive")
 
     assert parsed.document_name == "Fixture GIS"
     assert [container["path"] for container in parsed.containers] == [
@@ -112,7 +112,7 @@ def test_archive_owner_hides_projection_stages_and_keeps_geometry_independent() 
         "build_gis_reference_archive",
     ]
     source = ARCHIVE_MODULE.read_text(encoding="utf-8")
-    assert "_geometry_owner.parse_kml_geometry" in source
+    assert "_kml_owner.parse_gis_reference_kml" in source
     assert "def _geometry(" not in source
 
 

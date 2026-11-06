@@ -2,6 +2,10 @@
 
 ## 2026-11-05
 
+- Separate KML hierarchy and feature projection from retained KMZ bytes and resource joins.
+  Preserve all 228 features, 55 resources and the complete archive result hash. All 16 focused
+  tests, scoped types and archive parity checks pass.
+
 - Use one finite deterministic JSON byte encoder for persisted identities across six ingestion
   modules. Preserve key order, escaping, numeric bytes and non-finite rejection. Delete two
   local encoding wrappers. All 177 focused tests and scoped type checks pass.

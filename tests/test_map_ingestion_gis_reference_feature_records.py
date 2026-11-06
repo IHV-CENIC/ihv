@@ -6,10 +6,10 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 from GIS.scripts.xml_namespaces import local_name
-from ingestion import gis_reference_archive, gis_reference_kml_queries
-from ingestion.gis_reference_archive import (
+from ingestion import gis_reference_kml, gis_reference_kml_queries
+from ingestion.gis_reference_kml import (
     _feature_records,
-    _normalize_kmz_resource_path,
+    normalize_kmz_resource_path,
 )
 from ingestion.gis_reference_kml_queries import (
     direct_text,
@@ -19,7 +19,7 @@ from ingestion.gis_reference_kml_queries import (
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-KML_MODULE = REPO_ROOT / "ingestion/gis_reference_archive.py"
+KML_MODULE = REPO_ROOT / "ingestion/gis_reference_kml.py"
 
 
 def _root() -> ET.Element:
@@ -69,7 +69,7 @@ def test_feature_owner_projects_hierarchy_geometry_and_local_resources() -> None
     assert features[0]["feature_kind"] == "Point"
     assert features[0]["coordinate_count"] == 1
     assert features[0]["resource_references"] == ["files/photo.jpg"]
-    assert _normalize_kmz_resource_path("./files/photo.jpg") == "files/photo.jpg"
+    assert normalize_kmz_resource_path("./files/photo.jpg") == "files/photo.jpg"
 
 
 def test_projection_owners_are_direct_without_parser_forwarding() -> None:
@@ -83,7 +83,7 @@ def test_projection_owners_are_direct_without_parser_forwarding() -> None:
     ]
     assert not hasattr(gis_reference_kml_queries, "local_name")
     assert gis_reference_kml_queries._local_name is local_name
-    assert gis_reference_archive._local_name is local_name
+    assert gis_reference_kml._local_name is local_name
     assert "def _feature_records(" in source
     assert "_query_owner.serialized_elements" in source
     assert "def _direct_text(" not in source

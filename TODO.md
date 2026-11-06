@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Separate retained KMZ archives from KML feature projection. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice08/verification.json).
+
 - [x] Use one finite deterministic JSON encoder for persisted identities. See the
       [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice07/verification.json).
 
@@ -28,7 +31,7 @@
       existing runs and missing labels unchanged. See the
       [source-contract evidence](tmp/tasks/sensors/forecast-257-2026-11-05/REPORT.md).
 
-- [/] Continue the simplification series from slice 8. Seven slices are committed, with the
+- [/] Continue the simplification series from slice 9. Eight slices are committed, with the
   full checkpoint after slice 5. Keep one commit and focused checks per slice. Run the next
   full checkpoint after slice 10. See the
   [series evidence](tmp/tasks/dev/simplify-25-2026-11-05/evidence/candidates.json).
