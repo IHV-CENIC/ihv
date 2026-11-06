@@ -2,6 +2,9 @@
 
 ## 2026-11-06
 
+- Align exact source-selection tests with approval, preflight, download and transport owners.
+  All 30 focused cases pass with unchanged test bodies and deadlines.
+
 - Align local ODM tests with job, process, upload and retry owners. Preserve all 29 test bodies
   and shared source fixtures; all 81 focused cases pass.
 

@@ -40,6 +40,10 @@ Local ODM tests follow Job/resource, processor-evidence, upload and retry owners
 approved RGB entry shares the existing Job test-support module with the separate multispectral
 entry. Real subprocess and rclone checks retain their original limits and failure assertions.
 
+Exact source-selection tests follow approval, native preflight, download/retry and transport
+owners. Each uses the same fresh reviewed family fixture. Real rclone and native subprocess
+checks keep their original cases, assertions and deadlines.
+
 Every test function here carries a docstring that states the contract it protects, so a failure
 names the rule that broke instead of leaving the reader to read its assertions. Keep that when
 we add a test.
