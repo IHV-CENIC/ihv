@@ -108,7 +108,7 @@ s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${image_name}-${TAG}.tgz"
 
 mkdir -p "${root}/tmp"
 tmpdir="$(mktemp -d "${root}/tmp/runtime-build-context.XXXXXX")"
-trap 'rm -rf "${tmpdir}"' EXIT
+trap 'k8s_image_cleanup_context "${tmpdir}"' EXIT
 mkdir -p "${tmpdir}/context/$(dirname "${dockerfile_relative_path}")" \
     "${tmpdir}/context/map"
 cp "${dockerfile_path}" "${tmpdir}/context/${dockerfile_relative_path}"

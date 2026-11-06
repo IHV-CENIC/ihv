@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Retry owned build-context cleanup once after a late filesystem write. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/repairs/slice01/verification.json).
+
 - [x] Document inferred GPS provenance across intake, spatial and report owners. See the
       [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice24/verification.json).
 

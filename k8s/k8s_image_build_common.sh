@@ -125,6 +125,13 @@ k8s_image_stage_source_file() {
     cp "${root}/${relative_path}" "${context}/${relative_path}"
 }
 
+# Remove only this invocation's disposable mktemp context. Retry once after a late write.
+# Args: $1 is the owned context directory. Persistent removal errors remain failures.
+k8s_image_cleanup_context() {
+    local context="$1"
+    rm -rf "${context}" || rm -rf "${context}"
+}
+
 # Copy a prepared archive to a new local destination without replacing existing data.
 # Args: $1 is the prepared archive; $2 is the requested output path.
 k8s_image_export_build_context() {

@@ -2,6 +2,10 @@
 
 ## 2026-11-06
 
+- Retry owned build-context cleanup once after a late filesystem write. Native and MCP builders
+  share the bounded cleanup owner; persistent errors still fail. All 70 focused checks pass
+  with original limits and unchanged archive identities.
+
 - Document inferred GPS evidence across summary, spatial and report owners. Explain timestamp
   matching, provenance, nested date scope and altitude policy; all 39 focused cases pass with
   executable code unchanged.
