@@ -21,6 +21,21 @@ forwarder-reference scans count uses from tests and omit missing files. The comp
 include root tests, excludes `.venv`, and skips files with filesystem or syntax errors. The
 audit can also include root tests.
 
+The Mypy gate separates caches by runtime and interpreter identity. This prevents native import
+metadata from leaking between the main, Dagster, and GIS checks. `MYPY_CACHE_DIR` selects the
+parent cache directory. Its null-device setting still disables caching.
+
+Set `GIS_PYTHON` to an installed interpreter with working `osgeo.ogr` bindings when the
+project's base interpreter lacks them. The core virtual environment does not need a Python
+upgrade. On this Mac, the November 6 qualification uses:
+
+```sh
+GIS_PYTHON=/opt/homebrew/bin/python3.15 make all
+```
+
+The GIS group retains native source analysis with `--follow-untyped-imports`. This cache repair
+adds no source exclusions or diagnostic suppressions.
+
 `dev.python_source_facts` owns parsed module records, normalized function bodies, and direct
 forwarder facts. Maintainability scoring and report formatting stay in
 `dev.python_maintainability`. Strict queries raise source errors. Batch queries collect them.

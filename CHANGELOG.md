@@ -2,6 +2,11 @@
 
 ## 2026-11-06
 
+- Separate Mypy caches by runtime and the interpreter selected through `PATH`. Keep all
+  maintained sources and native GIS checks. Eight focused checks pass. The full gate completes
+  with 6,277 main passes, 152 Dagster passes, nine expected skips and ten inconclusive
+  timeouts.
+
 - Close the Map boundary Node timeout diagnostic as unreproduced. Both unchanged geometry cases
   pass within their original 15-second child limit. The cause remains unknown, and the separate
   process-stall task and required full gate remain open.

@@ -8,6 +8,10 @@
 
 ### Priority
 
+- [x] Isolate Mypy caches by runtime and interpreter, then qualify the installed GIS bindings.
+      Keep all maintained sources and native type checks. See the
+      [repair record](tmp/tasks/sensors/public-matric-permanent-2026-11-06/gdal-gate/verification.json).
+
 - [x] Close the full-gate Map boundary Node timeout as unreproduced. Both geometry cases pass
       unchanged within the original 15-second child limit. Keep the cause unknown and the
       separate process-stall task open. Keep both geometry cases and the full gate. See the
