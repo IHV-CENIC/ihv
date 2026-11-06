@@ -2,6 +2,10 @@
 
 ## 2026-11-06
 
+- Separate capture-map drawing from gallery figure composition and file output. Preserve track
+  separation, boundary labels, GPS gaps, file paths and figure cleanup. All nine focused checks
+  pass. All 20 PNG byte comparisons match the baseline.
+
 - Share public sensor response types, export fields and strict row validation across the API
   and notebook reader. Preserve pagination, field rejection, quality checks and nanoseconds.
   Repair the reproduced missing quality-module import in the notebook image payload. All 56

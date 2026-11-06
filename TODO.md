@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Separate geographic capture plotting from gallery output lifecycle. Preserve PNG bytes,
+      GPS evidence, paths, labels and figure cleanup. Run the full fifteen-slice checkpoint.
+
 - [x] Share the public sensor response contract across serialization and notebook validation.
       Preserve strict fields, quality checks, pagination, nanoseconds and credential isolation.
 
