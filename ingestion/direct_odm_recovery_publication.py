@@ -5,20 +5,17 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from hashlib import sha256
-from io import BytesIO
 import json
 import math
-import os
 from pathlib import Path
 import time
 from typing import Any
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
 from botocore.exceptions import BotoCoreError, ClientError
 
 from common.json_helpers import load_json_object, write_json_object_atomically
 from ingestion.direct_odm_batch_context import ExecutionContext
+from ingestion.publication_readback import published_map_readback
 from ingestion.direct_odm_batch_registration import register_publication as _register
 from ingestion.review_action_s3_transport import review_action_s3_client as _s3_client
 from storage.s3_uri import parse_s3_uri
@@ -186,7 +183,9 @@ def advance_recovery_publications(context: ExecutionContext) -> list[dict[str, s
                         raise TimeoutError("Public COG verification is pending")
                     execution.update(phase="registered", state="awaiting_map")
                     save()
-                execution["map_readback"] = _map_readback(product, context.titiler_url)
+                execution["map_readback"] = published_map_readback(
+                    product, context.titiler_url
+                )
                 execution["state"] = "completed"
                 execution.pop("reason", None)
                 execution.pop("retry_after", None)
@@ -257,65 +256,3 @@ def _retry(execution: dict[str, Any], error: Exception) -> None:
         execution["state"] = "failed"
     else:
         execution["retry_after"] = time.time() + min(30 * 2**attempt, 300)
-
-
-def published_map_readback(product: Mapping[str, Any], titiler_url: str) -> dict[str, Any]:
-    """Require the registered STAC identity and an actual nonempty NDVI or RGB tile."""
-    origin = os.environ.get(
-        "MAP_STAC_API_URL", "http://map-stac-api.ihv-cenic.svc:8080"
-    ).rstrip("/")
-    request = Request(
-        origin + "/search",
-        data=json.dumps({"ids": [product["dataset_id"]], "limit": 2}).encode(),
-        headers={"Content-Type": "application/json"},
-    )
-    with urlopen(request, timeout=30) as response:
-        catalog = json.loads(response.read(4 * 1024 * 1024))
-    features = catalog.get("features", [])
-    if (
-        len(features) != 1
-        or features[0]["id"] != product["dataset_id"]
-        or not any(
-            asset.get("href") == product["public_asset_uri"]
-            for asset in features[0].get("assets", {}).values()
-        )
-    ):
-        raise RuntimeError("Published area is not visible in STAC")
-    west, south, east, north = features[0]["bbox"][:4]
-    longitude, latitude = (west + east) / 2, (south + north) / 2
-    sample = product.get("map_sample_point")
-    if sample is not None:
-        if (
-            not isinstance(sample, list)
-            or len(sample) != 2
-            or not all(isinstance(v, (int, float)) and math.isfinite(v) for v in sample)
-            or not west <= sample[0] <= east
-            or not south <= sample[1] <= north
-        ):
-            raise ValueError("Published map sample point is invalid")
-        longitude, latitude = sample
-    zoom = 17
-    x = int((longitude + 180) / 360 * 2**zoom)
-    y = int((1 - math.asinh(math.tan(math.radians(latitude))) / math.pi) / 2 * 2**zoom)
-    query = {"url": str(product["public_asset_uri"])}
-    if product["modality"] == "multispectral_orthomosaic":
-        query.update(expression="(b3-b1)/(b3+b1)", rescale="-1,1", colormap_name="rdylgn")
-    tile_path = f"/cog/tiles/WebMercatorQuad/{zoom}/{x}/{y}.png"
-    tile = titiler_url.rstrip("/") + tile_path + "?" + urlencode(query)
-    with urlopen(tile, timeout=60) as response:
-        body = response.read(4 * 1024 * 1024)
-    from PIL import Image
-
-    with Image.open(BytesIO(body)) as image:
-        if image.convert("RGBA").getchannel("A").getextrema()[1] == 0:
-            raise RuntimeError("Published map tile has no visible pixels")
-    return {
-        "status": "passed",
-        "dataset_id": product["dataset_id"],
-        "tile_url": tile,
-        "png_sha256": sha256(body).hexdigest(),
-    }
-
-
-# Keep the existing internal patch seam used by the recovery journal owner.
-_map_readback = published_map_readback

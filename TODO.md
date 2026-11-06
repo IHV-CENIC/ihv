@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Give survey and recovery publication one map readback owner. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice16/verification.json).
+
 - [x] Remove the obsolete plaintext sorter module from the JSON writer inventory. See the
       [repair record](tmp/tasks/dev/sorter-json-adoption-2026-11-05/verification.json).
 
@@ -84,7 +87,7 @@
       existing runs and missing labels unchanged. See the
       [source-contract evidence](tmp/tasks/sensors/forecast-257-2026-11-05/REPORT.md).
 
-- [/] Continue the simplification series from slice 16. Keep the slice evidence current. Full
+- [/] Continue the simplification series from slice 17. Keep the slice evidence current. Full
   checkpoints after slices 5, 10 and 15 pass. Keep one commit and focused checks per slice. Run
   the next full checkpoint after slice 20. See the
   [series evidence](tmp/tasks/dev/simplify-25-2026-11-05/evidence/candidates.json).

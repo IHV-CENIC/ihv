@@ -72,7 +72,7 @@ def admitted(tmp_path, monkeypatch):
 
     monkeypatch.setattr("ingestion.direct_odm_recovery_publication._register", register)
     monkeypatch.setattr(
-        "ingestion.direct_odm_recovery_publication._map_readback",
+        "ingestion.direct_odm_recovery_publication.published_map_readback",
         lambda *args: {"status": "passed"},
     )
     context = SimpleNamespace(
@@ -127,11 +127,13 @@ def test_unavailable_map_does_not_complete_or_repeat_copy(tmp_path, monkeypatch)
     def unavailable(*args):
         raise TimeoutError("temporary tile timeout")
 
-    monkeypatch.setattr("ingestion.direct_odm_recovery_publication._map_readback", unavailable)
+    monkeypatch.setattr(
+        "ingestion.direct_odm_recovery_publication.published_map_readback", unavailable
+    )
     assert advance_recovery_publications(context)[0]["state"] == "awaiting_map"
     assert len(calls) == 3
     monkeypatch.setattr(
-        "ingestion.direct_odm_recovery_publication._map_readback",
+        "ingestion.direct_odm_recovery_publication.published_map_readback",
         lambda *args: {"status": "passed"},
     )
     manifest = json.loads(path.read_text())
@@ -243,45 +245,6 @@ def test_one_transient_product_does_not_stop_other_areas(tmp_path, monkeypatch):
     monkeypatch.setattr("ingestion.direct_odm_recovery_publication._promote", promote)
     result = advance_recovery_publications(context)
     assert [x["state"] for x in result] == ["queued", "completed"]
-
-
-def test_map_readback_requires_catalog_asset_and_visible_tile(monkeypatch):
-    """A successful HTTP response with a transparent image cannot close publication."""
-    from io import BytesIO
-    from PIL import Image
-    import pytest
-    from ingestion.direct_odm_recovery_publication import _map_readback
-
-    product = {
-        "dataset_id": "area",
-        "public_asset_uri": "https://s3/cog.tif",
-        "modality": "multispectral_orthomosaic",
-    }
-    catalog = {
-        "features": [
-            {
-                "id": "area",
-                "bbox": [-123, 38, -122, 39],
-                "assets": {"image": {"href": "https://s3/cog.tif"}},
-            }
-        ]
-    }
-
-    def check(alpha, features):
-        buffer = BytesIO()
-        Image.new("RGBA", (2, 2), (100, 100, 100, alpha)).save(buffer, format="PNG")
-        replies = iter([json.dumps({"features": features}).encode(), buffer.getvalue()])
-        monkeypatch.setattr(
-            "ingestion.direct_odm_recovery_publication.urlopen",
-            lambda *a, **k: BytesIO(next(replies)),
-        )
-        return _map_readback(product, "http://tiles")
-
-    with pytest.raises(RuntimeError):
-        check(255, [])
-    with pytest.raises(RuntimeError):
-        check(0, catalog["features"])
-    assert check(255, catalog["features"])["status"] == "passed"
 
 
 def test_malformed_journal_does_not_hide_an_independent_publication(tmp_path, monkeypatch):

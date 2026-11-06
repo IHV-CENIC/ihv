@@ -173,8 +173,10 @@ Missing physical sources receive separate records before processing. Each new pr
 ordinary download, ODM, retry, geometry and publication owners. A new survey must pass the
 existing 99% valid-pixel screen for at least one declared physical field. A partial route keeps
 its partial label. Completion also requires the exact public STAC item and a visible map tile.
-Previous products and their objects remain available. Map controls show each new survey
-revision. Activation and historical backfill results are tracked in the Map TODO.
+Survey admission and recovery publication use `publication_readback.published_map_readback` for
+the same bounded catalog and tile checks. Previous products and their objects remain available.
+Map controls show each new survey revision. Activation and historical backfill results are
+tracked in the Map TODO.
 
 ## Publish verified recovery COGs
 

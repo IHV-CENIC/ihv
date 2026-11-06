@@ -2,6 +2,11 @@
 
 ## 2026-11-05
 
+- Give survey admission and recovery publication one map readback owner. Move bounded catalog
+  and rendered-tile proof checks out of the recovery journal and remove its test-only alias.
+  All 48 focused checks pass. The staged Dagster source archive imports both callers through
+  the canonical function; no image build or deployment runs.
+
 - Concentrate Python parsing and normalized function facts in one owner for maintainability and
   four analysis commands. Preserve command output, path scope, collected errors and the public
   function-record export. All 11 focused tests, five fixed-corpus command comparisons and the

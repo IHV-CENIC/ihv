@@ -29,7 +29,7 @@ from ingestion.direct_odm_batch_entry import (
     DirectOdmBatchEntryContext,
     advance_direct_odm_batch_entry,
 )
-from ingestion.direct_odm_recovery_publication import published_map_readback
+from ingestion.publication_readback import published_map_readback
 from ingestion.pipeline import register_dataset
 from ingestion.postgis_reference import load_postgis_boundary_records
 from ingestion.review_action_s3_config import review_action_s3_runtime
