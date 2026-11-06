@@ -1,14 +1,14 @@
-"""Define unsorted per-set cache identity and delegate optional JSON transport.
+"""Define unsorted per-set cache identity.
 
-This module retains the unsorted intake cache key and raw payload contract;
-``dagster_artifact_io`` owns best-effort local and S3 cache transport.
+This module retains the unsorted intake cache key and schema. Intake callers use
+``dagster_artifact_io`` directly for best-effort local and S3 cache transport.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-from typing import Any, Mapping, Protocol, Sequence
+from typing import Protocol, Sequence
 
 from ingestion.media_report_content_options import (
     MediaReportContentOptions as _MediaReportContentOptions,
@@ -17,8 +17,6 @@ from ingestion.media_report_content_options import (
 from ingestion.dagster.dagster_artifact_io import (
     ArtifactLocation as _ArtifactLocation,
     join_artifact_uri as _join_artifact_uri,
-    read_optional_json_report as _read_optional_json_report,
-    write_optional_json_report as _write_optional_json_report,
 )
 from ingestion.s3_media_objects import S3MediaObject
 
@@ -82,41 +80,8 @@ def unsorted_set_report_cache_path(
     return _join_artifact_uri(config.set_report_cache_root, digest[:2], f"{digest}.json")
 
 
-def read_unsorted_set_report_cache(
-    cache_path: _ArtifactLocation | None,
-) -> dict[str, Any] | None:
-    """Read a cached per-set unsorted report if present and valid.
-
-    Args:
-        cache_path: Local or S3 cache object path returned by
-            :func:`unsorted_set_report_cache_path`.
-
-    Returns:
-        Cached report payload when present and readable; otherwise ``None``.
-    """
-
-    return _read_optional_json_report(cache_path)
-
-
-def write_unsorted_set_report_cache(
-    cache_path: _ArtifactLocation | None,
-    report: Mapping[str, Any],
-) -> None:
-    """Write one per-set unsorted report cache entry on a best-effort basis.
-
-    Args:
-        cache_path: Local or S3 cache object path returned by
-            :func:`unsorted_set_report_cache_path`.
-        report: Per-set unsorted report payload to cache.
-    """
-
-    _write_optional_json_report(cache_path, report)
-
-
 __all__ = [
     "UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION",
     "UnsortedSetReportCacheOptions",
-    "read_unsorted_set_report_cache",
     "unsorted_set_report_cache_path",
-    "write_unsorted_set_report_cache",
 ]

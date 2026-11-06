@@ -76,8 +76,8 @@ def test_unsorted_set_report_cache_tracks_postgis_boundary_revision(tmp_path: Pa
     assert first != second
 
 
-def test_unsorted_set_report_cache_exposes_only_cache_operations() -> None:
-    """The unsorted set cache should not re-export artifact-writer helpers."""
+def test_unsorted_set_report_cache_exposes_only_cache_identity() -> None:
+    """The unsorted cache owner exposes identity without transport facades."""
 
     assert "ArtifactLocation" not in unsorted_set_report_cache.__dict__
     assert "is_s3_uri" not in unsorted_set_report_cache.__dict__
@@ -86,10 +86,10 @@ def test_unsorted_set_report_cache_exposes_only_cache_operations() -> None:
     assert "read_optional_json_report" not in unsorted_set_report_cache.__dict__
     assert "write_json_report" not in unsorted_set_report_cache.__dict__
     assert "write_optional_json_report" not in unsorted_set_report_cache.__dict__
+    assert "read_unsorted_set_report_cache" not in unsorted_set_report_cache.__dict__
+    assert "write_unsorted_set_report_cache" not in unsorted_set_report_cache.__dict__
     assert set(unsorted_set_report_cache.__all__) == {
         "UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION",
         "UnsortedSetReportCacheOptions",
-        "read_unsorted_set_report_cache",
         "unsorted_set_report_cache_path",
-        "write_unsorted_set_report_cache",
     }

@@ -2,6 +2,11 @@
 
 ## 2026-11-05
 
+- Route per-set unsorted cache reads and writes directly to the existing artifact owner. Remove
+  two public forwarding functions while preserving cache identity and schema 26. All 41 focused
+  checks pass. Complete cold, warm, malformed, disabled and unavailable cache reports, cache
+  paths and JSON bytes match the baseline.
+
 - Move 36 authored semantic launcher and CVAT cases into default test discovery. Split the
   mixed-owner test module across contract, real-media, launcher, Kubernetes, postprocessing,
   mask and model-control owners. Share the existing scoped launcher fixture. All 70 focused

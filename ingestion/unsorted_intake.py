@@ -54,10 +54,12 @@ from ingestion.media_set_record_options import (
     build_media_set_record_options as _build_media_set_record_options,
 )
 from ingestion.unsorted_intake_sets import build_set_records as _build_set_records
+from ingestion.dagster.dagster_artifact_io import (
+    read_optional_json_report as _read_optional_json_report,
+    write_optional_json_report as _write_optional_json_report,
+)
 from ingestion.unsorted_set_report_cache import (
-    read_unsorted_set_report_cache as _read_unsorted_set_report_cache,
     unsorted_set_report_cache_path as _unsorted_set_report_cache_path,
-    write_unsorted_set_report_cache as _write_unsorted_set_report_cache,
 )
 from storage.s3_cli import list_s3_objects as _list_s3_objects
 from storage.s3_uri import parse_s3_uri as _parse_s3_uri
@@ -216,7 +218,7 @@ def build_unsorted_media_intake_report_for_set(
         set_objects,
         boundary_revision=boundary_snapshot.revision if boundary_snapshot else None,
     )
-    cached_report = _read_unsorted_set_report_cache(cache_path)
+    cached_report = _read_optional_json_report(cache_path)
     if cached_report is not None:
         return cached_report
     sets = _build_set_records(
@@ -243,7 +245,7 @@ def build_unsorted_media_intake_report_for_set(
         set_objects,
         sets,
     )
-    _write_unsorted_set_report_cache(cache_path, report)
+    _write_optional_json_report(cache_path, report)
     return report
 
 
