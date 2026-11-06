@@ -9,6 +9,11 @@
 
 ### Priority
 
+- [x] Separate CVAT archive and publication ownership. Preserve capture, restore, encryption,
+      readback, private receipts and retention. Test regional commands from their projected
+      code without contacting services. See the
+      [slice record](tmp/tasks/dev/simplify-2026-11-06/slice09-backup-publication/verification.json).
+
 - [x] Own Redis protocol across CVAT recovery and autoscaling. Preserve command and reply
       behavior, queue policy and native packaging. Verify both packaged entrypoints without
       contacting services. See the

@@ -181,6 +181,8 @@ spec:
                     path: storage/recovery/cvat_cloud_copy.py
                   - key: cvat_backend_backup.py
                     path: storage/recovery/cvat_backend_backup.py
+                  - key: cvat_backend_publication.py
+                    path: storage/recovery/cvat_backend_publication.py
                   - key: s3_version_copy.py
                     path: storage/recovery/s3_version_copy.py
                   - key: byte_samples.py

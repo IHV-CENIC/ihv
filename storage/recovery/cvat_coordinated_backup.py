@@ -21,6 +21,7 @@ import psycopg2
 from psycopg2 import sql
 
 from storage.recovery import cvat_backend_backup as backend
+from storage.recovery import cvat_backend_publication as publication
 from storage.recovery import cvat_cloud_copy as cloud
 from common.redis_protocol import redis_scalar_command
 
@@ -375,7 +376,7 @@ def run(source: Path, west: Any, east: Any, directory: Path) -> dict[str, Any]:
         for path in sorted(captured.iterdir()):
             bundle.add(path, arcname=path.name, recursive=False)
     ciphertext = directory / "recovery.tar.gz.age"
-    backend.encrypt(archive, Path("/backup-recipient/recipient.txt"), ciphertext)
+    publication.encrypt(archive, Path("/backup-recipient/recipient.txt"), ciphertext)
     return cloud.publish_bundle(east, ciphertext, receipt, copied)
 
 

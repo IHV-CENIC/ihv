@@ -83,6 +83,8 @@ spec:
                   value: "true"
                 - name: PYTHONDONTWRITEBYTECODE
                   value: "1"
+                - name: PYTHONPATH
+                  value: /scripts
                 - name: AWS_ACCESS_KEY_ID
                   valueFrom:
                     secretKeyRef:
@@ -123,7 +125,8 @@ spec:
               command:
                 - python3
                 - -u
-                - /scripts/cvat_backend_backup.py
+                - -m
+                - storage.recovery.cvat_backend_backup
                 - backup
           volumes:
             - name: scratch
@@ -139,6 +142,11 @@ spec:
             - name: scripts
               configMap:
                 name: cvat-backend-backup-code
+                items:
+                  - key: cvat_backend_backup.py
+                    path: storage/recovery/cvat_backend_backup.py
+                  - key: cvat_backend_publication.py
+                    path: storage/recovery/cvat_backend_publication.py
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -225,6 +233,8 @@ spec:
                   value: "true"
                 - name: PYTHONDONTWRITEBYTECODE
                   value: "1"
+                - name: PYTHONPATH
+                  value: /scripts
                 - name: AWS_ACCESS_KEY_ID
                   valueFrom:
                     secretKeyRef:
@@ -265,7 +275,8 @@ spec:
               command:
                 - python3
                 - -u
-                - /scripts/cvat_backend_backup.py
+                - -m
+                - storage.recovery.cvat_backend_backup
                 - backup
           volumes:
             - name: scratch
@@ -281,6 +292,11 @@ spec:
             - name: scripts
               configMap:
                 name: cvat-backend-backup-code
+                items:
+                  - key: cvat_backend_backup.py
+                    path: storage/recovery/cvat_backend_backup.py
+                  - key: cvat_backend_publication.py
+                    path: storage/recovery/cvat_backend_publication.py
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -367,6 +383,8 @@ spec:
                   value: "true"
                 - name: PYTHONDONTWRITEBYTECODE
                   value: "1"
+                - name: PYTHONPATH
+                  value: /scripts
                 - name: AWS_ACCESS_KEY_ID
                   valueFrom:
                     secretKeyRef:
@@ -407,7 +425,8 @@ spec:
               command:
                 - python3
                 - -u
-                - /scripts/cvat_backend_backup.py
+                - -m
+                - storage.recovery.cvat_backend_backup
                 - backup
           volumes:
             - name: scratch
@@ -423,3 +442,8 @@ spec:
             - name: scripts
               configMap:
                 name: cvat-backend-backup-code
+                items:
+                  - key: cvat_backend_backup.py
+                    path: storage/recovery/cvat_backend_backup.py
+                  - key: cvat_backend_publication.py
+                    path: storage/recovery/cvat_backend_publication.py

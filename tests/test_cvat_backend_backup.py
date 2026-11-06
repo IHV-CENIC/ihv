@@ -14,18 +14,8 @@ import pytest
 import yaml
 
 from storage.recovery import cvat_backend_backup as backup
-
-
-def source_tree(root: Path) -> Path:
-    source = root / "source"
-    source.mkdir()
-    for name in backup.ROOTS:
-        (source / name).mkdir()
-    (source / "data" / "frame.jpg").write_bytes(b"verified image")
-    (source / "keys" / "secret.key").write_bytes(b"private material")
-    (source / "data" / "empty").mkdir()
-    (source / "keys" / "secret.key").chmod(0o600)
-    return source
+from storage.recovery import cvat_backend_publication as publication
+from tests.cvat_backup_packaging_support import source_tree
 
 
 def test_capture_and_restore_preserve_bytes_empty_directories_modes_and_timestamps(
@@ -188,10 +178,10 @@ def test_only_verified_private_versioned_pairs_can_trigger_retention(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, corrupt: str
 ) -> None:
     """Prune prior versions only after private ciphertext and receipt readbacks both pass."""
-    monkeypatch.setattr(backup.urllib.request, "urlopen", forbid_anonymous)
-    monkeypatch.setattr(backup, "RETAINED_BACKUPS", 1)
+    monkeypatch.setattr(publication.urllib.request, "urlopen", forbid_anonymous)
+    monkeypatch.setattr(publication, "RETAINED_BACKUPS", 1)
     client = Client(corrupt)
-    old = backup.PREFIX + "cvat-backend-20261007T060000Z-12345678.tar.gz.age"
+    old = publication.PREFIX + "cvat-backend-20261007T060000Z-12345678.tar.gz.age"
     client.objects.update({old: b"old", old + ".receipt.json": b"receipt"})
     archive = tmp_path / (
         "cvat-backend-20261008T060000Z-"
@@ -201,12 +191,12 @@ def test_only_verified_private_versioned_pairs_can_trigger_retention(
     archive.write_bytes(b"ciphertext")
     if corrupt:
         with pytest.raises(ValueError, match="readback differs"):
-            backup.publish(client, archive, [], "east")
+            publication.publish(client, archive, [], "east")
         assert client.deleted == []
         if corrupt == ".age":
-            assert backup.PREFIX + archive.name + ".receipt.json" not in client.objects
+            assert publication.PREFIX + archive.name + ".receipt.json" not in client.objects
     else:
-        receipt = backup.publish(client, archive, [], "east")
+        receipt = publication.publish(client, archive, [], "east")
         assert receipt["sha256"] == hashlib.sha256(b"ciphertext").hexdigest()
         assert not receipt["applicationRestoreVerified"]
         assert {row["Key"] for row in client.deleted} == {old, old + ".receipt.json"}
@@ -222,7 +212,7 @@ def test_disabled_versioning_prevents_upload(tmp_path: Path) -> None:
     )
     archive.write_bytes(b"ciphertext")
     with pytest.raises(ValueError, match="versioning"):
-        backup.publish(client, archive, [], "west")
+        publication.publish(client, archive, [], "west")
     assert not client.objects
 
 
@@ -232,28 +222,32 @@ def test_retention_preserves_foreign_orphan_and_legacy_objects(
     """Retention removes only complete owned pairs and preserves unrelated or incomplete
     objects.
     """
-    monkeypatch.setattr(backup, "RETAINED_BACKUPS", 1)
+    monkeypatch.setattr(publication, "RETAINED_BACKUPS", 1)
     current = "cvat-backend-20261008T060000Z-12345678.tar.gz.age"
     older = "cvat-backend-20261007T060000Z-12345678.tar.gz.age"
     versions = [
-        {"Key": backup.PREFIX + name + suffix, "VersionId": name + suffix, "IsLatest": True}
+        {
+            "Key": publication.PREFIX + name + suffix,
+            "VersionId": name + suffix,
+            "IsLatest": True,
+        }
         for name in [current, older]
         for suffix in ["", ".receipt.json"]
     ]
     versions += [
         {"Key": key, "VersionId": "protected", "IsLatest": True}
         for key in [
-            backup.PREFIX + "foreign",
-            backup.PREFIX + "cvat-backend-20261006T060000Z-12345678.tar.gz.age",
+            publication.PREFIX + "foreign",
+            publication.PREFIX + "cvat-backend-20261006T060000Z-12345678.tar.gz.age",
             "_backups/cvat_backend/v1/cvat-backend-20261007T172202Z.tar.gz.age",
         ]
     ]
-    assert {row["Key"] for row in backup.retention_plan(versions, current)} == {
-        backup.PREFIX + older,
-        backup.PREFIX + older + ".receipt.json",
+    assert {row["Key"] for row in publication.retention_plan(versions, current)} == {
+        publication.PREFIX + older,
+        publication.PREFIX + older + ".receipt.json",
     }
     with pytest.raises(ValueError, match="missing"):
-        backup.retention_plan([], current)
+        publication.retention_plan([], current)
 
 
 def test_failed_encryption_removes_partial_ciphertext(
@@ -262,16 +256,16 @@ def test_failed_encryption_removes_partial_ciphertext(
     """Failed encryption removes partial ciphertext and cannot publish it."""
     recipient = tmp_path / "recipient"
     recipient.write_bytes(b"public recipient")
-    monkeypatch.setattr(backup, "RECIPIENT_SHA256", backup.digest(recipient))
+    monkeypatch.setattr(publication, "RECIPIENT_SHA256", backup.digest(recipient))
     destination = tmp_path / "encrypted.age"
 
     def failed(*args: Any, **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
         destination.write_bytes(b"partial")
         return subprocess.CompletedProcess(args[0], 1, b"", b"failure")
 
-    monkeypatch.setattr(backup.subprocess, "run", failed)
+    monkeypatch.setattr(publication.subprocess, "run", failed)
     with pytest.raises(ValueError, match="encryption failed"):
-        backup.encrypt(tmp_path / "archive", recipient, destination)
+        publication.encrypt(tmp_path / "archive", recipient, destination)
     assert not destination.exists()
 
 
@@ -312,7 +306,7 @@ def test_existing_capture_and_ciphertext_are_preserved(tmp_path: Path) -> None:
     with pytest.raises(FileExistsError):
         backup.capture(source, existing)
     with pytest.raises(FileExistsError):
-        backup.encrypt(source, tmp_path / "absent-recipient", existing)
+        publication.encrypt(source, tmp_path / "absent-recipient", existing)
     assert existing.read_bytes() == b"preserve"
 
 
@@ -321,7 +315,7 @@ def test_publish_rejects_different_bytes_under_a_prior_ciphertext_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, digest_length: int
 ) -> None:
     """Reject different bytes under a prior ciphertext name without conditional PUT support."""
-    monkeypatch.setattr(backup.urllib.request, "urlopen", forbid_anonymous)
+    monkeypatch.setattr(publication.urllib.request, "urlopen", forbid_anonymous)
     original = b"original ciphertext"
     name = (
         "cvat-backend-20261008T060000Z-"
@@ -331,9 +325,9 @@ def test_publish_rejects_different_bytes_under_a_prior_ciphertext_name(
     archive = tmp_path / name
     archive.write_bytes(b"different ciphertext")
     client = Client()
-    key = backup.PREFIX + name
+    key = publication.PREFIX + name
     client.objects[key] = original
     with pytest.raises(ValueError, match="ciphertext name"):
-        backup.publish(client, archive, [], "east")
+        publication.publish(client, archive, [], "east")
     assert client.objects[key] == original
     assert not client.deleted

@@ -20,9 +20,11 @@ nanosecond modification time. It limits source content to 256 MiB and the invent
 entries. Archives and ciphertext must each fit within 260 MiB. These limits leave room within
 the bounded scratch volume. Growth beyond a limit fails the Job and requires capacity review.
 
-The module verifies the pinned public recipient before encryption. The private identity stays
-on the recovery workstation. It never enters a Job, ConfigMap, or archive. Temporary plaintext
-and ciphertext disappear when the Job's private scratch volume disappears.
+The [publication module](cvat_backend_publication.py) owns encryption, regional readback,
+private receipts and retention. Both the archive CLI and coordinated capture use this owner. It
+verifies the pinned public recipient before encryption. The private identity stays on the
+recovery workstation. It never enters a Job, ConfigMap, or archive. Temporary plaintext and
+ciphertext disappear when the Job's private scratch volume disappears.
 
 A unique archive goes under `_backups/cvat_backend/periodic/v1/`. Publication requires enabled
 bucket versioning and a private ACL. Its filename includes the complete ciphertext SHA-256. The

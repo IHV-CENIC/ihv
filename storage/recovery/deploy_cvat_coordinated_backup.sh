@@ -14,6 +14,7 @@ repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 source_paths=(
   "$repo_root/storage/recovery/byte_samples.py"
   "$repo_root/storage/recovery/cvat_backend_backup.py"
+  "$repo_root/storage/recovery/cvat_backend_publication.py"
   "$repo_root/storage/recovery/cvat_cloud_copy.py"
   "$repo_root/storage/recovery/cvat_coordinated_backup.py"
   "$repo_root/storage/recovery/s3_version_copy.py"

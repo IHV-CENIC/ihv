@@ -113,7 +113,8 @@ retain queued jobs, Redis state, or ClickHouse analytics.
 
 The East copy verifies every cloud version through the existing bounded copier. Its complete
 receipt must match the captured inventory hash. Only then can the module publish the encrypted
-matching bundle and its private completion receipt. Both objects require exact-version full
+matching bundle and its private completion receipt. Bundle encryption uses the shared
+[publication owner](cvat_backend_publication.py). Both objects require exact-version full
 readback, private ACLs, and anonymous denial. Plaintext exports stay in private temporary
 storage. Failure cannot publish a qualified completion receipt or prune any recovery copy.
 

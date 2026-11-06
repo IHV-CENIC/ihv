@@ -2,6 +2,13 @@
 
 ## 2026-11-06
 
+- Separate CVAT encryption, regional readback, receipts and retention from local archive
+  capture and restore. Share the publication owner between the daily CLI and coordinated
+  captures. Include the complete dependency set in both immutable code bundles. Preserve
+  source-file commands and all archive and publication algorithms. All 48 focused checks pass
+  on unchanged inputs, including restores through all three regional projected commands. Both
+  reviews have no findings. The next full checkpoint is due at slice ten.
+
 - Give Redis scalar protocol one direct owner for CVAT recovery and autoscaling. Update the
   native operations context and immutable recovery ConfigMap to carry the shared module.
   Preserve command bytes, parser errors, authentication, deadlines and queue policies. All 70
