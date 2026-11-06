@@ -8,11 +8,10 @@ import json
 import os
 from pathlib import Path
 import re
-import threading
-import time
 
 
 from storage.recovery import report_readback_core as _core
+from storage.recovery.report_readback_budget import ReadbackBudget
 from storage.recovery import report_readback_checkpoint as _checkpoint
 
 
@@ -21,33 +20,7 @@ def resumable_main():
     uid = os.environ["READBACK_POD_UID"]
     output = Path(os.environ["READBACK_OUTPUT"])
     output.mkdir(parents=True, exist_ok=True)
-    final_deadline = time.monotonic() + 10200
-    data_deadline = final_deadline - 120
-    stop = threading.Event()
-
-    def retention_deadline():
-        """Reserve the final worker interval for bounded checkpoint retention."""
-        _core.demand(
-            time.monotonic() < final_deadline, "Checkpoint retention deadline reached"
-        )
-
-    def check_deadline():
-        """Stop data reads at cancellation or the original mode deadline."""
-        _core.demand(
-            not stop.is_set() and time.monotonic() < data_deadline, "Readback deadline reached"
-        )
-
-    bandwidth_lock, next_read = threading.Lock(), time.monotonic()
-
-    def throttle(size):
-        """Share the original aggregate byte rate and interrupt on cancellation."""
-        nonlocal next_read
-        with bandwidth_lock:
-            now = time.monotonic()
-            next_read = max(now, next_read) + size / (32 * 1024 * 1024)
-            delay = next_read - now
-        if stop.wait(delay):
-            raise _core.ReadbackGuard("Readback stopped")
+    budget = ReadbackBudget(seconds=10200, retention_seconds=120)
 
     transport = _core.RegionalTransport()
     _core.demand(re.fullmatch(_checkpoint.UID_PATTERN, uid), "Invalid Pod UID")
@@ -76,12 +49,14 @@ def resumable_main():
             retained = body.read(_checkpoint.MAX_PROOF_BYTES + 1)
         _core.demand(len(retained) == response["ContentLength"], "Retained list is incomplete")
         names = _core.selection(retained)
-        session = _checkpoint.ReadbackCheckpoint(reader, publisher, uid, retention_deadline)
+        session = _checkpoint.ReadbackCheckpoint(
+            reader, publisher, uid, budget.check_retention_deadline
+        )
         resume = os.environ.get("READBACK_RESUME", "")
         if resume:
             snapshots, prior = session.load(json.loads(resume), names)
         else:
-            current, older = _core.inventory(reader, names, check_deadline)
+            current, older = _core.inventory(reader, names, budget.check_data_deadline)
             snapshots = {"current": current, "older": older, "historical": []}
             prior = []
             session.prepare(snapshots)
@@ -96,7 +71,9 @@ def resumable_main():
                 if name in completed_historical:
                     continue
                 snapshots["historical"].append(
-                    _core.read_version(reader, row, check_deadline, throttle)
+                    _core.read_version(
+                        reader, row, budget.check_data_deadline, budget.throttle
+                    )
                 )
                 session.prepare(snapshots)
                 session.save(proof, names)
@@ -105,9 +82,9 @@ def resumable_main():
                 names,
                 snapshots["current"],
                 proof,
-                check_deadline,
-                throttle,
-                stop.set,
+                budget.check_data_deadline,
+                budget.throttle,
+                budget.stop.set,
                 resumed=prior,
                 checkpoint=lambda path: session.save(path, names),
             )
@@ -168,26 +145,7 @@ def main():
     )
     output = Path(os.environ["READBACK_OUTPUT"])
     output.mkdir(parents=True, exist_ok=True)
-    deadline = time.monotonic() + (240 if mode == "preflight" else 10200)
-    stop = threading.Event()
-
-    def check_deadline():
-        """Stop data reads at cancellation or the original mode deadline."""
-        _core.demand(
-            not stop.is_set() and time.monotonic() < deadline, "Readback deadline reached"
-        )
-
-    bandwidth_lock, next_read = threading.Lock(), time.monotonic()
-
-    def throttle(size):
-        """Share the original aggregate byte rate and interrupt on cancellation."""
-        nonlocal next_read
-        with bandwidth_lock:
-            now = time.monotonic()
-            next_read = max(now, next_read) + size / (32 * 1024 * 1024)
-            delay = next_read - now
-        if stop.wait(delay):
-            raise _core.ReadbackGuard("Readback stopped")
+    budget = ReadbackBudget(seconds=240 if mode == "preflight" else 10200)
 
     transport = _core.RegionalTransport()
     evidence = f"_backups/dagster-report-readback/v1/{_core.PARENT_SHA256}/{uid}/east/"
@@ -222,7 +180,7 @@ def main():
                 len(retained) == response["ContentLength"], "Retained list is incomplete"
             )
             names = _core.selection(retained)
-            current, older = _core.inventory(reader, names, check_deadline)
+            current, older = _core.inventory(reader, names, budget.check_data_deadline)
             snapshots = {"current": current, "older": older}
             with gzip.open(output / proof_names[0], "wt", encoding="utf-8") as file:
                 json.dump(snapshots, file, sort_keys=True)
@@ -236,11 +194,21 @@ def main():
             historical = []
             for name in chosen:
                 row = next(row for row in older[name] if 0 < row["bytes"] <= _core.BLOCK_SIZE)
-                historical.append(_core.read_version(reader, row, check_deadline, throttle))
+                historical.append(
+                    _core.read_version(
+                        reader, row, budget.check_data_deadline, budget.throttle
+                    )
+                )
             proof = output / "read-proof.jsonl"
             if mode == "full":
                 total = _core.read_current_set(
-                    reader, names, current, proof, check_deadline, throttle, stop.set
+                    reader,
+                    names,
+                    current,
+                    proof,
+                    budget.check_data_deadline,
+                    budget.throttle,
+                    budget.stop.set,
                 )
                 _core.demand(
                     total == sum(row["bytes"] for row in current.values()),
@@ -252,7 +220,11 @@ def main():
                     row for row in current.values() if 0 < row["bytes"] <= _core.BLOCK_SIZE
                 )
                 proof.write_text(
-                    json.dumps(_core.read_version(reader, sample, check_deadline, throttle))
+                    json.dumps(
+                        _core.read_version(
+                            reader, sample, budget.check_data_deadline, budget.throttle
+                        )
+                    )
                     + "\n"
                 )
                 result.update(reportsRead=1, bytesRead=sample["bytes"])
@@ -261,7 +233,7 @@ def main():
                 gzip.open(output / proof_names[1], "wb") as target,
             ):
                 for chunk in iter(lambda: source.read(_core.BLOCK_SIZE), b""):
-                    check_deadline()
+                    budget.check_data_deadline()
                     target.write(chunk)
             proof.unlink()
             result.update(
@@ -295,7 +267,7 @@ def main():
                 )
             ) as publisher:
                 for filename in proof_names:
-                    check_deadline()
+                    budget.check_data_deadline()
                     if filename == "completion.json":
                         result["proofReadbackPassed"] = True
                         (output / filename).write_text(
@@ -321,7 +293,7 @@ def main():
                 flush=True,
             )
         except BaseException:
-            stop.set()
+            budget.stop.set()
             raise
 
 

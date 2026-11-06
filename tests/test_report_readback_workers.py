@@ -12,6 +12,7 @@ import pytest
 from storage.recovery import report_readback_core as core
 from storage.recovery import report_readback_checkpoint as checkpoint
 from storage.recovery import report_readback as worker
+from storage.recovery import report_readback_budget as budget_owner
 
 from tests.report_readback_test_support import (
     CheckpointStore,
@@ -123,7 +124,7 @@ def test_complete_worker_pins_all_versions_and_publishes_only_verified_auxiliary
         return Client()
 
     monkeypatch.setattr(core, "make_client", make_client)
-    monkeypatch.setattr(worker.time, "monotonic", lambda: 0)
+    monkeypatch.setattr(budget_owner.time, "monotonic", lambda: 0)
     worker.main()
     result = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert result["complete"] and result["proofReadbackPassed"]

@@ -8,6 +8,8 @@ imports.
 `report_readback` owns full and resumable worker orchestration. `report_readback_core` owns
 region and operation guards, pinned version reads and completed-row validation.
 `report_readback_checkpoint` owns retained proof validation and publication.
+`report_readback_budget` owns shared cancellation, data and retention deadlines, and the
+aggregate 32 MiB/s schedule. Resumable workers retain their final two-minute proof interval.
 `report_readback_bundle` renders the exact immutable ConfigMap source set locally. See the
 [readback workflow](../regional-s3-artifacts.md#full-report-readback) for runtime
 qualification.

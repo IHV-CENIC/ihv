@@ -12,6 +12,7 @@ READBACK_CONFIGMAP_NAME = "regional-s3-report-readback-bundle-v1"
 READBACK_SOURCE_PATHS = {
     "storage-init.py": "storage/__init__.py",
     "report_readback.py": "storage/recovery/report_readback.py",
+    "report_readback_budget.py": "storage/recovery/report_readback_budget.py",
     "report_readback_core.py": "storage/recovery/report_readback_core.py",
     "report_readback_checkpoint.py": "storage/recovery/report_readback_checkpoint.py",
 }
@@ -24,7 +25,7 @@ def build_readback_configmap(name: str = READBACK_CONFIGMAP_NAME) -> dict[str, A
         name: ConfigMap name to match in the recovery Job manifest.
 
     Returns:
-        A ConfigMap object containing all four maintained source files. It uses
+        A ConfigMap object containing all five maintained source files. It uses
         the Job's existing namespace and contains no credentials.
 
     Raises:

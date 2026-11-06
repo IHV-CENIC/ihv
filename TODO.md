@@ -17,6 +17,9 @@
       ten-second deadline. Keep the fixture, two workers and all production state unchanged.
       See the [diagnostic record](tmp/tasks/dev/restart-timeout-2026-11-05/REPORT.md).
 
+- [x] Give recovery workers one shared deadline, cancellation and bandwidth budget. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice10/verification.json).
+
 - [ ] Qualify the mounted report-readback bundle at the next authorized recovery boundary.
       Stage its complete immutable ConfigMap and run the distinct native preflight before full
       use. Preserve credentials, East-only guards, retained proof formats and original limits.
@@ -49,9 +52,9 @@
       existing runs and missing labels unchanged. See the
       [source-contract evidence](tmp/tasks/sensors/forecast-257-2026-11-05/REPORT.md).
 
-- [/] Continue the simplification series from slice 10. Nine slices are committed, with the
-  full checkpoint after slice 5. Keep one commit and focused checks per slice. Run the next
-  full checkpoint after slice 10. See the
+- [/] Continue the simplification series from slice 11. Ten slices are committed. Full
+  checkpoints after slices 5 and 10 pass. Keep one commit and focused checks per slice. Run the
+  next full checkpoint after slice 15. See the
   [series evidence](tmp/tasks/dev/simplify-25-2026-11-05/evidence/candidates.json).
 
 - [x] Unify survey source inventory policy and isolate bounded source collection. See the

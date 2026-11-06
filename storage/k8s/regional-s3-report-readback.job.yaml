@@ -92,6 +92,8 @@ spec:
                 path: storage/__init__.py
               - key: report_readback.py
                 path: storage/recovery/report_readback.py
+              - key: report_readback_budget.py
+                path: storage/recovery/report_readback_budget.py
               - key: report_readback_core.py
                 path: storage/recovery/report_readback_core.py
               - key: report_readback_checkpoint.py

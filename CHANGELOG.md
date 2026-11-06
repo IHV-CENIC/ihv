@@ -2,6 +2,11 @@
 
 ## 2026-11-05
 
+- Give full and resumable recovery workers one shared deadline, cancellation and bandwidth
+  budget. Preserve the final two-minute retention interval. All 82 focused tests and the full
+  checkpoint pass: 6,164 main tests and 151 Dagster tests. All 3,330 tracked inputs stay
+  unchanged during that checkpoint.
+
 - Refresh the generated failure-logging JSON source after the shared encoder refactor. All 34
   declared assets match their owners, isolated import and 21 focused checks pass, and the
   complete checkpoint passes 6,164 main tests plus 151 Dagster tests. Document local

@@ -302,10 +302,10 @@ python -m storage.recovery.report_readback_bundle > tmp/report-readback-configma
 ```
 
 The Job starts `storage.recovery.report_readback` from `/readback`. Its ConfigMap maps the
-regular `storage` package root, worker, guarded reader and checkpoint owner to their explicit
-package paths. `--name` selects a distinct immutable ConfigMap name; match it in the Job. A
-source change requires a fresh immutable ConfigMap. Keep the native preflight gate. Use a
-distinct preflight Job with `READBACK_MODE=preflight` and a five-minute deadline. Require
+regular `storage` package root, worker, guarded reader, shared budget and checkpoint owner to
+their explicit package paths. `--name` selects a distinct immutable ConfigMap name; match it in
+the Job. A source change requires a fresh immutable ConfigMap. Keep the native preflight gate.
+Use a distinct preflight Job with `READBACK_MODE=preflight` and a five-minute deadline. Require
 native completion, exit zero, the blocked West control, complete selected-name coverage, and
 proof readback. Check the original indexed copy's UID and all 71 batch receipts before the full
 reader starts.
