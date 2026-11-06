@@ -111,6 +111,20 @@ k8s_image_registry_digest() {
 	printf '%s\n' "${image_digest}"
 }
 
+# Stage one trusted repository file at its relative path in a disposable context.
+# Args: $1 is the checkout root, $2 the context root, and $3 a relative file path.
+# Notes: Selection stays with the recipe. Retain cp permission, link, and failure behavior;
+# create a parent only when needed rather than starting dirname/mkdir per file.
+k8s_image_stage_source_file() {
+    local root="$1" context="$2" relative_path="$3" parent
+    case "${relative_path}" in
+        */*) parent="${context}/${relative_path%/*}" ;;
+        *) parent="${context}" ;;
+    esac
+    [[ -d "${parent}" ]] || mkdir -p "${parent}" || return $?
+    cp "${root}/${relative_path}" "${context}/${relative_path}"
+}
+
 # Copy a prepared archive to a new local destination without replacing existing data.
 # Args: $1 is the prepared archive; $2 is the requested output path.
 k8s_image_export_build_context() {

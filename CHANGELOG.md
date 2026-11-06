@@ -2,6 +2,10 @@
 
 ## 2026-11-05
 
+- Share source-file staging across runtime and MCP image builders. Keep source selection and
+  copy behavior, and create directories only when needed. All 162 focused checks and both
+  complete archive comparisons pass.
+
 - Concentrate sorter heartbeats and JSON payloads in the existing run output owner. Remove the
   old payload module and long state-forwarding interfaces. All 70 focused checks pass; fifteen
   complete artifacts retain their exact bytes across filesystem and S3 cases.

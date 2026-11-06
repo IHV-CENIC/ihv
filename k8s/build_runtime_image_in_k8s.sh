@@ -126,8 +126,7 @@ elif [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" || -n "${sources_file:
         cp "${root}/${sources_file}" "${source_list}"
     fi
     while IFS= read -r source_relative_path; do
-        mkdir -p "${tmpdir}/context/$(dirname "${source_relative_path}")"
-        cp "${root}/${source_relative_path}" "${tmpdir}/context/${source_relative_path}"
+        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "${source_relative_path}"
     done <"${source_list}"
 elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor" ]]; then
     mkdir -p "${tmpdir}/context/sensors/influxdb" "${tmpdir}/context/common" "${tmpdir}/context/k8s" "${tmpdir}/context/ingestion"
@@ -157,9 +156,7 @@ elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor-reconciliation" ]]; then
         while IFS= read -r source_relative_path; do
             source_path="${root}/${source_relative_path}"
             [[ -f "${source_path}" ]] || continue
-            relative_path="${source_relative_path}"
-            mkdir -p "${tmpdir}/context/$(dirname "${relative_path}")"
-            cp "${source_path}" "${tmpdir}/context/${relative_path}"
+            k8s_image_stage_source_file "${root}" "${tmpdir}/context" "${source_relative_path}"
         done < <(
             git -C "${root}" ls-files -co --exclude-standard -- \
                 ":(glob)${package}/**/*.py"

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import shlex
+import stat
 import subprocess
 from pathlib import Path
 
@@ -247,3 +249,75 @@ def test_splat_image_builder_preserves_required_environment_failure() -> None:
 
     assert proc.returncode == 2
     assert "Missing required env var: K8S_NAMESPACE" in proc.stderr
+
+
+def test_stage_source_file_keeps_literal_names_copy_modes_and_symlink_behavior(tmp_path):
+    """Stage selected files with the same cp and umask contract as native recipes."""
+    root = tmp_path / "repository with spaces"
+    context = tmp_path / "build context"
+    nested = root / "nested directory"
+    nested.mkdir(parents=True)
+    (root / "plain.txt").write_bytes(b"root payload")
+    source = nested / "[literal]*.sh"
+    source.write_bytes(b"executable payload")
+    source.chmod(0o751)
+    (nested / "alias.sh").symlink_to(source)
+    proc = run_shell(
+        f"set -euo pipefail\nsource {shlex.quote(str(COMMON_SH))}\n"
+        "umask 027\n"
+        + "".join(
+            f"k8s_image_stage_source_file {shlex.quote(str(root))} "
+            f"{shlex.quote(str(context))} {shlex.quote(path)}\n"
+            for path in (
+                "plain.txt",
+                "nested directory/[literal]*.sh",
+                "nested directory/alias.sh",
+            )
+        )
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert (context / "plain.txt").read_bytes() == b"root payload"
+    for name in ("[literal]*.sh", "alias.sh"):
+        staged = context / "nested directory" / name
+        assert staged.read_bytes() == b"executable payload"
+        assert stat.S_IMODE(staged.stat().st_mode) == 0o750
+        assert not staged.is_symlink()
+
+
+def test_stage_source_file_preserves_existing_destination_mode(tmp_path):
+    """A repeated selected source replaces bytes without resetting destination modes."""
+    root, context = tmp_path / "repository", tmp_path / "context"
+    root.mkdir()
+    context.mkdir()
+    (root / "payload").write_bytes(b"replacement")
+    (root / "payload").chmod(0o755)
+    staged = context / "payload"
+    staged.write_bytes(b"previous")
+    staged.chmod(0o600)
+    proc = run_shell(
+        f"set -euo pipefail\nsource {shlex.quote(str(COMMON_SH))}\n"
+        f"k8s_image_stage_source_file {shlex.quote(str(root))} "
+        f"{shlex.quote(str(context))} payload\n"
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert staged.read_bytes() == b"replacement"
+    assert stat.S_IMODE(staged.stat().st_mode) == 0o600
+
+
+def test_stage_source_file_propagates_missing_source_and_parent_failures(tmp_path):
+    """Native recipes must stop rather than publish after a staging failure."""
+    root = tmp_path / "repository"
+    root.mkdir()
+    blocked = tmp_path / "blocked-context"
+    blocked.write_bytes(b"retained")
+    (root / "payload").write_bytes(b"source")
+    for context, relative in ((tmp_path / "context", "missing"), (blocked, "payload")):
+        proc = run_shell(
+            f"set -euo pipefail\nsource {shlex.quote(str(COMMON_SH))}\n"
+            f"k8s_image_stage_source_file {shlex.quote(str(root))} "
+            f"{shlex.quote(str(context))} {relative}\n"
+            "printf unexpected-success\n"
+        )
+        assert proc.returncode != 0
+        assert "unexpected-success" not in proc.stdout
+    assert blocked.read_bytes() == b"retained"
