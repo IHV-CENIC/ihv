@@ -12,6 +12,8 @@ import os
 from pathlib import Path
 import tempfile
 
+from storage.s3_client import is_missing_object_error
+
 from botocore.exceptions import ClientError
 import numpy as np
 import zstandard as zstd
@@ -185,11 +187,7 @@ def derive_dirt() -> None:
                 print(f"reuse {key}", flush=True)
                 return
         except ClientError as exc:
-            if exc.response.get("Error", {}).get("Code") not in (
-                "404",
-                "NoSuchKey",
-                "NotFound",
-            ):
+            if not is_missing_object_error(exc):
                 raise
         raw = work / "dirt.npy"
         result = np.lib.format.open_memmap(

@@ -9,6 +9,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY common/__init__.py /app/common/__init__.py
 COPY common/file_hashes.py /app/common/file_hashes.py
+COPY storage/__init__.py storage/s3_client.py /app/storage/
 COPY yolo/semantic_launcher /app/yolo/semantic_launcher
 EXPOSE 8080
 CMD ["uvicorn", "yolo.semantic_launcher.app:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1"]

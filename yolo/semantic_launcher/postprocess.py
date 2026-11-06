@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import tempfile
 
+from storage.s3_client import is_missing_object_error
+
 from botocore.exceptions import ClientError
 from cvat_sdk.api_client import models
 from cvat_sdk.core.proxies.annotations import AnnotationUpdateAction
@@ -64,11 +66,7 @@ def import_review() -> None:
             try:
                 seal = get_json(s3, seal_key)
             except ClientError as exc:
-                if exc.response.get("Error", {}).get("Code") not in (
-                    "404",
-                    "NoSuchKey",
-                    "NotFound",
-                ):
+                if not is_missing_object_error(exc):
                     raise
                 seal = None
             if seal is not None:

@@ -2,6 +2,13 @@
 
 ## 2026-11-06
 
+- Share missing-object classification across five CVAT launcher flows. Preserve each caller
+  outcome, access-denied failures and missing-version rejection. Include the Storage owner in
+  the launcher image and native context. All 57 focused checks pass, including isolated
+  projected imports. The full twenty-slice gate passes 6,336 main Python tests and 152 Dagster
+  tests, with nine expected skips and no inconclusive results. All tracked inputs stay
+  unchanged during the gate.
+
 - Give manual and admitted ODM retries a direct pure Job renderer. Remove their command-module
   dependency and repeated node-exclusion logic. Preserve approval fingerprints and both
   workspace modes. All 120 focused checks pass. All 52 real Job and error comparisons match the

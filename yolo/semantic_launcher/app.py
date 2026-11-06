@@ -11,6 +11,8 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request as UrlRequest, urlopen
 
+from storage.s3_client import is_missing_object_error
+
 from botocore.exceptions import ClientError
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, Response
@@ -106,7 +108,7 @@ def source_identity(key: str) -> dict:
     try:
         obj = s3_client().head_object(Bucket=BUCKET, Key=key)
     except ClientError as exc:
-        if exc.response.get("Error", {}).get("Code") in ("404", "NoSuchKey", "NotFound"):
+        if is_missing_object_error(exc):
             raise HTTPException(404, "Selected source was not found") from exc
         raise
     return {

@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Share S3 missing-object classification across CVAT launcher flows. Preserve caller
+      outcomes and package the shared owner. Run the full twenty-slice checkpoint.
+
 - [x] Own pure retry Job rendering for manual and admitted workflows. Remove command-module
       coupling and repeated node-affinity logic. Preserve Job bytes and approval fingerprints.
 
