@@ -8,6 +8,9 @@
 
 ### Priority
 
+- [x] Reconcile Map classification and extraction ownership guides. Correct broken source
+      links, current boundary inputs, job lookup and definition counts from code evidence.
+
 - [x] Own shared S3 construction and missing-object classification in Storage. Update direct
       callers and native build inputs. Preserve each caller's credential and timeout policy.
 

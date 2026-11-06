@@ -2,6 +2,11 @@
 
 ## 2026-11-06
 
+- Reconcile Map classification and extraction guides with their current owners. Repair ten
+  source links. Correct Mini grouping, destination reuse, typed PostGIS inputs, job lookup and
+  the two-sensor definition count. All 42 focused checks pass. Preserve all implementation
+  code.
+
 - Give shared boto3 construction and missing-object classification to Storage. Remove Map
   transport coupling across ingestion and Field Capture. Update native image contexts and
   direct callers. Preserve credentials, retries, timeouts and missing-version rejection. All

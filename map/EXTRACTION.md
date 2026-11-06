@@ -11,34 +11,36 @@ objects, capture file-level metadata, record which external extractors are requi
 file type, parse bounded GPS sidecar text, optionally sample embedded media GPS with ExifTool,
 optionally record bounded ExifTool, ffprobe, GDAL, and Rasterio output for locally mounted
 objects, link parsed I360 embedded GPS summaries to the `metadata/I360_EMBEDDED.csv` field
-catalog, and pass parsed GPS points into block assignment when KML boundaries are configured.
-The Dagster runtime image now packages ExifTool, ffmpeg/ffprobe, GDAL, and Rasterio for live
-cluster runs. Embedded-GPS extraction invokes the packaged PATH-resolved `exiftool` command.
-There is no map-specific environment override. Ready intake candidates can be rewritten into
-the canonical `IHV/SORTED/BLOCKS/...` layout for approval planning, and ready organized reports
-can produce non-destructive derivative-generation plans. Ready report sets can also be
-explicitly registered through the local catalog or live PostGIS/pgSTAC store, then
-report-driven publish decisions can either make registered datasets visible or keep them
-catalog-only with an audit event. Dagster now exposes that report chain through
-`map_ingestion_production_pipeline_job`. The pipeline does not execute the full media extractor
-stack across every raw media asset by default or upload processed outputs by itself.
-`map_sorted_extractor_job` provides an explicit selected-set path for full-media metadata
-extraction without a FUSE mount: it excludes nested `derivatives/` outputs, gives each bounded
-worker one source object in temporary storage, removes it after extraction, and records bounded
-tool output. This selected batch path carries an extractor-only Kubernetes resource profile
-rather than inheriting the generic report-job cap: `throughput` requests 16 CPU and 32 GiB for
-16 workers, and the pod releases that allocation immediately after the run completes. In
-Dagster, the production job exposes each report step as a numbered stage asset so operators can
-see the sequence before and after a run. `dagster_production_workflow` owns sequential
-execution for the standalone report-chain helper. `dagster_production_results` separately
-shapes the already-materialized stage outputs used by the final asset without invoking report
-builders.
+catalog, and pass parsed GPS points into block assignment through a typed PostGIS snapshot.
+Current boundary reads accept `postgis://gis/map_catalog_boundaries`. KML/KMZ archive import
+and export use their separate parser functions. The Dagster runtime image now packages
+ExifTool, ffmpeg/ffprobe, GDAL, and Rasterio for live cluster runs. Embedded-GPS extraction
+invokes the packaged PATH-resolved `exiftool` command. There is no map-specific environment
+override. Ready intake candidates can be rewritten into the canonical `IHV/SORTED/BLOCKS/...`
+layout for approval planning, and ready organized reports can produce non-destructive
+derivative-generation plans. Ready report sets can also be explicitly registered through the
+local catalog or live PostGIS/pgSTAC store, then report-driven publish decisions can either
+make registered datasets visible or keep them catalog-only with an audit event. Dagster now
+exposes that report chain through `map_ingestion_production_pipeline_job`. The pipeline does
+not execute the full media extractor stack across every raw media asset by default or upload
+processed outputs by itself. `map_sorted_extractor_job` provides an explicit selected-set path
+for full-media metadata extraction without a FUSE mount: it excludes nested `derivatives/`
+outputs, gives each bounded worker one source object in temporary storage, removes it after
+extraction, and records bounded tool output. This selected batch path carries an extractor-only
+Kubernetes resource profile rather than inheriting the generic report-job cap: `throughput`
+requests 16 CPU and 32 GiB for 16 workers, and the pod releases that allocation immediately
+after the run completes. In Dagster, the production job exposes each report step as a numbered
+stage asset so operators can see the sequence before and after a run.
+`dagster_production_workflow` owns sequential execution for the standalone report-chain helper.
+`dagster_production_results` separately shapes the already-materialized stage outputs used by
+the final asset without invoking report builders.
 
-The checked-in definitions assemble 10 explicit named jobs, 20 assets, 3 schedules, and 1
-sensor. Module `dagster_asset_jobs` owns the ordered jobs. Module `dagster_schedules` owns
-nightly and guarded direct-ODM policy. Module `dagster_defs` composes those direct owners. A
-scheduled sorted-media report records 0 extractor outputs. The scheduled path is
-requirement/report-first, not a full external-tool execution over every object.
+The checked-in definitions assemble 10 explicit named jobs, 20 assets, 3 schedules, and 2
+sensors. Module `dagster_asset_jobs` owns the ordered jobs. Module `dagster_schedules` owns
+nightly and guarded direct-ODM policy. The sensors admit queued media reports and watch unified
+uploads. Module `dagster_defs` composes those direct owners. A scheduled sorted-media report
+records 0 extractor outputs. The scheduled path is requirement/report-first, not a full
+external-tool execution over every object.
 
 ## What runs today
 
@@ -196,10 +198,13 @@ requirement/report-first, not a full external-tool execution over every object.
   current dataset state.
 - `ingestion.sorted_media_registration` scans, classifies, de-duplicates, and batch-registers
   sorted S3 media sets. `ingestion.pipeline` remains the dataset lifecycle owner.
-- `ingestion.dagster.dagster_defs.map_ingestion_production_pipeline_job` materializes the
-  ordered report chain as numbered Dagster assets: unsorted intake, spatial classification,
-  asset organization, derivative planning, storage locations, STAC registration, publish
-  decision, and final summary.
+- `ingestion.dagster.dagster_asset_jobs` constructs the named
+  `map_ingestion_production_pipeline_job`. Use
+  `load_definitions().get_repository_def().get_job("map_ingestion_production_pipeline_job")`
+  from `ingestion.dagster.dagster_defs` to retrieve it. It materializes the ordered report
+  chain as numbered Dagster assets: unsorted intake, spatial classification, asset
+  organization, derivative planning, storage locations, STAC registration, publish decision,
+  and final summary.
 - `ingestion.sorted_metadata_report_inventory` owns sorted S3 source normalization,
   scannable-object filtering, derivative exclusion, bounded extractor-media selection, and
   independently processable set discovery for full reports, selected-set extraction, and
