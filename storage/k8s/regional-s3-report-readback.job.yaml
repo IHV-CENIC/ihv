@@ -34,7 +34,11 @@ spec:
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e
           command:
             - python3
-            - /readback/report_readback.py
+            - -E
+            - -s
+            - -m
+            - storage.recovery.report_readback
+          workingDir: /readback
           env:
             - name: READBACK_MODE
               value: resumable
@@ -81,5 +85,14 @@ spec:
             sizeLimit: 512Mi
         - name: readback
           configMap:
-            name: regional-s3-report-ranges-20261011
+            name: regional-s3-report-readback-bundle-v1
             defaultMode: 292
+            items:
+              - key: storage-init.py
+                path: storage/__init__.py
+              - key: report_readback.py
+                path: storage/recovery/report_readback.py
+              - key: report_readback_core.py
+                path: storage/recovery/report_readback_core.py
+              - key: report_readback_checkpoint.py
+                path: storage/recovery/report_readback_checkpoint.py

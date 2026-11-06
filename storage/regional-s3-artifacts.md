@@ -290,15 +290,25 @@ schedule remain separate. Central retries remain held. No batch routes clients o
 
 ## Full report readback
 
-The [standalone reader](recovery/report_readback.py) verifies the complete retained East report
+The [mounted reader](recovery/report_readback.py) verifies the complete retained East report
 selection. The [Job manifest](k8s/regional-s3-report-readback.job.yaml) uses the existing
 Secret and immutable alert-audit backup image with `python3`. Native preflight qualifies this
 runtime before full use. No production claim or API token is mounted.
 
-Create an immutable ConfigMap from the complete reader. Use a distinct preflight Job with
-`READBACK_MODE=preflight` and a five-minute deadline. Require native completion, exit zero, the
-blocked West control, complete selected-name coverage, and proof readback. Check the original
-indexed copy's UID and all 71 batch receipts before the full reader starts.
+Render the complete immutable source bundle locally:
+
+```bash
+python -m storage.recovery.report_readback_bundle > tmp/report-readback-configmap.json
+```
+
+The Job starts `storage.recovery.report_readback` from `/readback`. Its ConfigMap maps the
+regular `storage` package root, worker, guarded reader and checkpoint owner to their explicit
+package paths. `--name` selects a distinct immutable ConfigMap name; match it in the Job. A
+source change requires a fresh immutable ConfigMap. Keep the native preflight gate. Use a
+distinct preflight Job with `READBACK_MODE=preflight` and a five-minute deadline. Require
+native completion, exit zero, the blocked West control, complete selected-name coverage, and
+proof readback. Check the original indexed copy's UID and all 71 batch receipts before the full
+reader starts.
 
 The full reader pins returned East version IDs for all 70,221 selected names. Sixteen bounded
 streams read complete bodies with the same shared 32 MiB/s limit. Every result records a
@@ -309,8 +319,10 @@ Its three-hour deadline and zero retries remain fixed.
 The reader rejects West before HTTP transmission. It also rejects other hosts and non-HTTPS
 requests. Read operations cannot write reports. A separate publisher can write only its three
 exact auxiliary proof keys. The private proof prefix is
-`_backups/dagster-report-readback/v1/<selection-sha256>/<pod-uid>/east/`. Require complete
-native success and exact-version readback of both proof files and the completion record.
+`_backups/dagster-report-readback/v1/<selection-sha256>/<pod-uid>/east/` for preflight and full
+mode. Resumable mode retains its separate `v2` checkpoint protocol with exact-version
+references and `checkpoint.json`. Require complete native success and exact-version readback of
+both proof files and the applicable completion or checkpoint record.
 
 This qualifies selected East versions and client recovery reads. It does not establish an
 atomic snapshot, current West parity, all historical-version bytes, or an update schedule. Keep

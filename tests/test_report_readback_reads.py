@@ -16,7 +16,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from storage.recovery import report_readback as reader
+from storage.recovery import report_readback_core as core
 
 from tests.report_readback_test_support import (
     row,
@@ -44,8 +44,8 @@ def test_full_version_read_rejects_false_identity_and_false_body(change):
     else:
         response["Body"] = BytesIO(b"broken")
     client = SimpleNamespace(get_object=lambda **kw: response)
-    with pytest.raises(reader.ReadbackGuard):
-        reader.read_version(client, expected, lambda: None)
+    with pytest.raises(core.ReadbackGuard):
+        core.read_version(client, expected, lambda: None)
     assert response["Body"].closed
 
 
@@ -64,14 +64,12 @@ def test_full_version_read_keeps_multipart_sha_without_inventing_etag_md5():
             "Body": BytesIO(b"sample"),
         }
 
-    result = reader.read_version(
-        SimpleNamespace(get_object=get_object), expected, lambda: None
-    )
+    result = core.read_version(SimpleNamespace(get_object=get_object), expected, lambda: None)
     assert result["sha256"] == hashlib.sha256(b"sample").hexdigest()
     assert calls == [
         {
             "Bucket": "ihv-cenic",
-            "Key": reader.REPORT_PREFIX + "report.json",
+            "Key": core.REPORT_PREFIX + "report.json",
             "VersionId": "current",
         }
     ]
@@ -94,8 +92,8 @@ def test_range_retry_discards_partial_bytes_and_preserves_ordered_whole_hash(
     monkeypatch, multipart
 ):
     """A second-range interruption must not repeat prior ranges or double-hash bytes."""
-    monkeypatch.setattr(reader, "RANGE_BYTES", 4)
-    monkeypatch.setattr(reader, "BLOCK_SIZE", 2)
+    monkeypatch.setattr(core, "RANGE_BYTES", 4)
+    monkeypatch.setattr(core, "BLOCK_SIZE", 2)
     payload = b"0123456789a"
     expected = row(payload=payload)
     if multipart:
@@ -121,7 +119,7 @@ def test_range_retry_discards_partial_bytes_and_preserves_ordered_whole_hash(
         bodies.append(response["Body"])
         return response
 
-    result = reader.read_version(
+    result = core.read_version(
         SimpleNamespace(get_object=get_object), expected, lambda: None, charged.append
     )
     assert result == {
@@ -140,7 +138,7 @@ def test_range_retry_discards_partial_bytes_and_preserves_ordered_whole_hash(
 )
 def test_range_guards_fail_without_retry_or_complete_proof(monkeypatch, change):
     """Identity and body mismatches must stay failures, including ignored Range headers."""
-    monkeypatch.setattr(reader, "RANGE_BYTES", 4)
+    monkeypatch.setattr(core, "RANGE_BYTES", 4)
     payload = b"012345"
     expected = row(payload=payload)
     calls, bodies = [], []
@@ -169,8 +167,8 @@ def test_range_guards_fail_without_retry_or_complete_proof(monkeypatch, change):
         bodies.append(response["Body"])
         return response
 
-    with pytest.raises(reader.ReadbackGuard):
-        reader.read_version(SimpleNamespace(get_object=get_object), expected, lambda: None)
+    with pytest.raises(core.ReadbackGuard):
+        core.read_version(SimpleNamespace(get_object=get_object), expected, lambda: None)
     assert len(calls) == (2 if change == "corrupt" else 1)
     assert all(body.closed for body in bodies)
 
@@ -188,7 +186,7 @@ def test_range_guards_fail_without_retry_or_complete_proof(monkeypatch, change):
 )
 def test_range_transport_retries_have_a_fixed_bound(monkeypatch, error):
     """Transport faults cannot become an unbounded scan or advance the range."""
-    monkeypatch.setattr(reader, "RANGE_BYTES", 4)
+    monkeypatch.setattr(core, "RANGE_BYTES", 4)
     calls = []
 
     def get_object(**kwargs):
@@ -197,15 +195,15 @@ def test_range_transport_retries_have_a_fixed_bound(monkeypatch, error):
         raise error
 
     with pytest.raises(type(error)):
-        reader.read_version(SimpleNamespace(get_object=get_object), row(), lambda: None)
-    assert len(calls) == reader.BODY_READ_ATTEMPTS == 3
+        core.read_version(SimpleNamespace(get_object=get_object), row(), lambda: None)
+    assert len(calls) == core.BODY_READ_ATTEMPTS == 3
     assert all(c["Range"] == "bytes=0-3" for c in calls)
 
 
 @pytest.mark.parametrize("status", [403, 404, 412, 503])
 def test_range_service_errors_do_not_retry(monkeypatch, status):
     """Authentication, missing versions, conditions and service errors need a new decision."""
-    monkeypatch.setattr(reader, "RANGE_BYTES", 4)
+    monkeypatch.setattr(core, "RANGE_BYTES", 4)
     calls = []
 
     def get_object(**kwargs):
@@ -217,13 +215,13 @@ def test_range_service_errors_do_not_retry(monkeypatch, status):
         )
 
     with pytest.raises(ClientError):
-        reader.read_version(SimpleNamespace(get_object=get_object), row(), lambda: None)
+        core.read_version(SimpleNamespace(get_object=get_object), row(), lambda: None)
     assert len(calls) == 1
 
 
 def test_range_retry_respects_the_original_deadline(monkeypatch):
     """A connection fault cannot extend a deadline or bypass a concurrent abort."""
-    monkeypatch.setattr(reader, "RANGE_BYTES", 4)
+    monkeypatch.setattr(core, "RANGE_BYTES", 4)
     calls = []
 
     def get_object(**kwargs):
@@ -234,10 +232,10 @@ def test_range_retry_respects_the_original_deadline(monkeypatch):
     def deadline():
         """Expire the original deadline after the first attempted read."""
         if calls:
-            raise reader.ReadbackGuard("Readback deadline reached")
+            raise core.ReadbackGuard("Readback deadline reached")
 
-    with pytest.raises(reader.ReadbackGuard, match="deadline"):
-        reader.read_version(SimpleNamespace(get_object=get_object), row(), deadline)
+    with pytest.raises(core.ReadbackGuard, match="deadline"):
+        core.read_version(SimpleNamespace(get_object=get_object), row(), deadline)
     assert len(calls) == 1
 
 
@@ -254,7 +252,7 @@ def test_small_reports_use_bounded_parallel_reads(tmp_path):
     def get_object(**kwargs):
         """Track simultaneous pinned reads and return the selected report."""
         nonlocal active, peak
-        name = kwargs["Key"].removeprefix(reader.REPORT_PREFIX)
+        name = kwargs["Key"].removeprefix(core.REPORT_PREFIX)
         assert kwargs["VersionId"] == current[name]["versionId"]
         with lock:
             active += 1
@@ -272,7 +270,7 @@ def test_small_reports_use_bounded_parallel_reads(tmp_path):
                 active -= 1
 
     proof = tmp_path / "proof.jsonl"
-    total = reader.read_current_set(
+    total = core.read_current_set(
         SimpleNamespace(get_object=get_object),
         names,
         current,
@@ -313,7 +311,7 @@ def test_small_transport_fault_retries_without_hashing_partial_bytes(fault):
             "Body": BrokenBody(b"sample") if len(calls) == 1 else BytesIO(b"sample"),
         }
 
-    result = reader.read_version(SimpleNamespace(get_object=get_object), row(), lambda: None)
+    result = core.read_version(SimpleNamespace(get_object=get_object), row(), lambda: None)
     assert len(calls) == 2
     assert result["bytes"] == 6 and result["sha256"] == hashlib.sha256(b"sample").hexdigest()
 
@@ -328,5 +326,5 @@ def test_small_transport_fault_has_a_fixed_retry_bound():
         raise ReadTimeoutError(endpoint_url="https://example.invalid", error="timeout")
 
     with pytest.raises(ReadTimeoutError):
-        reader.read_version(SimpleNamespace(get_object=get_object), row(), lambda: None)
+        core.read_version(SimpleNamespace(get_object=get_object), row(), lambda: None)
     assert len(calls) == 3

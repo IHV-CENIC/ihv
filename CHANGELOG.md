@@ -2,6 +2,11 @@
 
 ## 2026-11-05
 
+- Separate guarded report reads, retained checkpoint proofs and worker orchestration. Package
+  the complete source set with explicit ConfigMap paths. All 77 focused tests pass, including
+  isolated bundle startup; all fifteen original operation bodies retain their syntax after
+  owner qualification. Native recovery preflight remains a separate gate.
+
 - Separate KML hierarchy and feature projection from retained KMZ bytes and resource joins.
   Preserve all 228 features, 55 resources and the complete archive result hash. All 16 focused
   tests, scoped types and archive parity checks pass.

@@ -6,7 +6,8 @@ import json
 
 import pytest
 
-from storage.recovery import report_readback as reader
+from storage.recovery import report_readback_core as core
+from storage.recovery import report_readback_checkpoint as checkpoint
 
 from tests.report_readback_test_support import (
     CheckpointStore,
@@ -28,7 +29,7 @@ def checkpoint_fixture(tmp_path):
         }
         for name in names
     ]
-    session = reader.ReadbackCheckpoint(
+    session = checkpoint.ReadbackCheckpoint(
         store, store, "11111111-2222-3333-4444-555555555555", lambda: None
     )
     session.prepare({"current": current, "older": older, "historical": historical})
@@ -85,7 +86,7 @@ def test_checkpoint_rejects_corrupt_resume_evidence_before_skipping(change, tmp_
     elif change == "outside_prefix":
         ref["key"] = "IHV_UPLOAD/source"
     elif change == "oversize":
-        ref["bytes"] = reader.MAX_PROOF_BYTES + 1
+        ref["bytes"] = checkpoint.MAX_PROOF_BYTES + 1
     else:
         if change == "selection":
             state["selectionSHA256"] = "0" * 64
@@ -119,7 +120,7 @@ def test_checkpoint_rejects_corrupt_resume_evidence_before_skipping(change, tmp_
         data = json.dumps(state).encode()
         store.objects[(ref["key"], ref["versionId"])] = data
         ref.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
-    with pytest.raises(reader.ReadbackGuard):
+    with pytest.raises(core.ReadbackGuard):
         session.load(token, names)
 
 
@@ -128,13 +129,13 @@ def test_failed_checkpoint_publication_never_qualifies_a_resume_token(tmp_path):
     store, names, session, proof, _ = checkpoint_fixture(tmp_path)
     store.wrong_readback = True
     proof.write_text("")
-    with pytest.raises(reader.ReadbackGuard, match="identity"):
+    with pytest.raises(core.ReadbackGuard, match="identity"):
         session.save(proof, names)
     assert session.publication_failed
 
 
 def test_gzip_proof_inflation_has_an_independent_bound(monkeypatch):
     """Reject inflated proof bytes beyond the independent memory bound."""
-    monkeypatch.setattr(reader, "MAX_INFLATED_BYTES", 8)
-    with pytest.raises(reader.ReadbackGuard, match="Inflated"):
-        reader.ReadbackCheckpoint._inflate(gzip.compress(b"x" * 9))
+    monkeypatch.setattr(checkpoint, "MAX_INFLATED_BYTES", 8)
+    with pytest.raises(core.ReadbackGuard, match="Inflated"):
+        checkpoint.ReadbackCheckpoint._inflate(gzip.compress(b"x" * 9))

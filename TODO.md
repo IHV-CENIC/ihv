@@ -8,6 +8,15 @@
 
 ### Priority
 
+- [ ] Qualify the mounted report-readback bundle at the next authorized recovery boundary.
+      Stage its complete immutable ConfigMap and run the distinct native preflight before full
+      use. Preserve credentials, East-only guards, retained proof formats and original limits.
+      Local source closure and 77 focused checks pass. See the
+      [bundle record](tmp/tasks/dev/simplify-25-2026-11-05/slice09/verification.json).
+
+- [x] Separate guarded report reads, checkpoint proofs and worker orchestration. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice09/verification.json).
+
 - [x] Separate retained KMZ archives from KML feature projection. See the
       [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice08/verification.json).
 
@@ -31,7 +40,7 @@
       existing runs and missing labels unchanged. See the
       [source-contract evidence](tmp/tasks/sensors/forecast-257-2026-11-05/REPORT.md).
 
-- [/] Continue the simplification series from slice 9. Eight slices are committed, with the
+- [/] Continue the simplification series from slice 10. Nine slices are committed, with the
   full checkpoint after slice 5. Keep one commit and focused checks per slice. Run the next
   full checkpoint after slice 10. See the
   [series evidence](tmp/tasks/dev/simplify-25-2026-11-05/evidence/candidates.json).

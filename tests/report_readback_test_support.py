@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import hashlib
 from io import BytesIO
 
-from storage.recovery import report_readback as reader
+from storage.recovery import report_readback_core as core
 
 
 def row(name="report.json", payload=b"sample", version="current"):
@@ -22,7 +22,7 @@ def version(name, *, latest=True, version_id="current"):
     """Build one listed current or historical object version for inventory tests."""
     r = row(name, version=version_id)
     return {
-        "Key": reader.REPORT_PREFIX + name,
+        "Key": core.REPORT_PREFIX + name,
         "VersionId": version_id,
         "Size": r["bytes"],
         "ETag": r["etag"],

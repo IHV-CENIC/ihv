@@ -1,8 +1,16 @@
 # Storage recovery tools
 
 These commands audit, restore, compare, and verify selected S3 objects and local files. Run the
-Python commands from this checkout. Direct script and package imports both resolve shared
-repository modules.
+Python commands from this checkout. Full report readback uses its package entrypoint and
+explicit mounted bundle. Other recovery commands retain their direct script and package
+imports.
+
+`report_readback` owns full and resumable worker orchestration. `report_readback_core` owns
+region and operation guards, pinned version reads and completed-row validation.
+`report_readback_checkpoint` owns retained proof validation and publication.
+`report_readback_bundle` renders the exact immutable ConfigMap source set locally. See the
+[readback workflow](../regional-s3-artifacts.md#full-report-readback) for runtime
+qualification.
 
 `report_files.write_recovery_report` owns recovery journal writes. It uses the common JSON
 serializer and a fixed adjacent `.tmp` file. Calls retain sorted keys, two-space indentation,

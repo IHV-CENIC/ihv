@@ -9,7 +9,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from storage.recovery import report_readback as reader
+from storage.recovery import report_readback_core as core
+from storage.recovery import report_readback_checkpoint as checkpoint
+from storage.recovery import report_readback as worker
 
 from tests.report_readback_test_support import (
     CheckpointStore,
@@ -22,12 +24,12 @@ def test_first_stream_failure_aborts_other_reads_before_executor_wait(monkeypatc
     """Abort outstanding reads before waiting for a failed executor to close."""
     stopped = []
     monkeypatch.setattr(
-        reader,
+        core,
         "read_version",
-        lambda *args: (_ for _ in ()).throw(reader.ReadbackGuard("failed")),
+        lambda *args: (_ for _ in ()).throw(core.ReadbackGuard("failed")),
     )
-    with pytest.raises(reader.ReadbackGuard, match="failed"):
-        reader.read_current_set(
+    with pytest.raises(core.ReadbackGuard, match="failed"):
+        core.read_current_set(
             None,
             ["report.json"],
             {"report.json": row()},
@@ -47,9 +49,9 @@ def test_complete_worker_pins_all_versions_and_publishes_only_verified_auxiliary
     names = [f"report-{i:02d}.json" for i in range(12)]
     payload = b"sample"
     retained = ("\n".join(names) + "\n").encode()
-    select = reader.selection
+    select = core.selection
     monkeypatch.setattr(
-        reader,
+        core,
         "selection",
         lambda body: select(body, hashlib.sha256(retained).hexdigest(), len(names)),
     )
@@ -93,7 +95,7 @@ def test_complete_worker_pins_all_versions_and_publishes_only_verified_auxiliary
                 )
                 key = kwargs["Key"]
                 reads.append(kwargs)
-                if key == reader.PARENT_KEY:
+                if key == core.PARENT_KEY:
                     return {"Body": BytesIO(retained), "ContentLength": len(retained)}
                 if key in stored:
                     data = stored[key]
@@ -120,9 +122,9 @@ def test_complete_worker_pins_all_versions_and_publishes_only_verified_auxiliary
 
         return Client()
 
-    monkeypatch.setattr(reader, "make_client", make_client)
-    monkeypatch.setattr(reader.time, "monotonic", lambda: 0)
-    reader.main()
+    monkeypatch.setattr(core, "make_client", make_client)
+    monkeypatch.setattr(worker.time, "monotonic", lambda: 0)
+    worker.main()
     result = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert result["complete"] and result["proofReadbackPassed"]
     assert result["capturedNames"] == 12 and result["blockedWestRequests"] == 1
@@ -150,14 +152,14 @@ def test_failure_stops_a_running_stream_before_executor_shutdown(monkeypatch, tm
         """Fail one read after its peer starts, then require cancellation."""
         if item["name"] == "fail":
             assert started.wait(1)
-            raise reader.ReadbackGuard("failed report")
+            raise core.ReadbackGuard("failed report")
         started.set()
         assert stopped.wait(1), "Executor waited for the stream before requesting its stop"
-        raise reader.ReadbackGuard("stopped stream")
+        raise core.ReadbackGuard("stopped stream")
 
-    monkeypatch.setattr(reader, "read_version", read)
-    with pytest.raises(reader.ReadbackGuard, match="failed report"):
-        reader.read_current_set(
+    monkeypatch.setattr(core, "read_version", read)
+    with pytest.raises(core.ReadbackGuard, match="failed report"):
+        core.read_current_set(
             None,
             ["fail", "stream"],
             {name: row(name) for name in ["fail", "stream"]},
@@ -176,9 +178,9 @@ def test_resumable_worker_retains_failure_progress_and_skips_only_verified_reads
     """Retain an interrupted worker and resume only its unverified exact versions."""
     names = [f"report-{i:02d}.json" for i in range(14)]
     retained = ("\n".join(names) + "\n").encode()
-    select = reader.selection
+    select = core.selection
     monkeypatch.setattr(
-        reader,
+        core,
         "selection",
         lambda body: select(body, hashlib.sha256(retained).hexdigest(), len(names)),
     )
@@ -190,7 +192,7 @@ def test_resumable_worker_retains_failure_progress_and_skips_only_verified_reads
     failing = [True]
     progress_saved = Event()
     if failure_stage == "current":
-        monkeypatch.setattr(reader, "CHECKPOINT_EVERY", 5)
+        monkeypatch.setattr(core, "CHECKPOINT_EVERY", 5)
 
     def make_client(region, transport, publication_keys=None):
         """Build a guarded client with retained checkpoints and one fault."""
@@ -226,11 +228,11 @@ def test_resumable_worker_retains_failure_progress_and_skips_only_verified_reads
                 transport.gate(
                     SimpleNamespace(url=f"https://s3-{region}.nrp-nautilus.io/ihv-cenic/key")
                 )
-                if request["Key"] == reader.PARENT_KEY:
+                if request["Key"] == core.PARENT_KEY:
                     return {"Body": BytesIO(retained), "ContentLength": len(retained)}
-                if request["Key"].startswith(reader.CHECKPOINT_PREFIX):
+                if request["Key"].startswith(checkpoint.CHECKPOINT_PREFIX):
                     return store.get_object(**request)
-                name = request["Key"].removeprefix(reader.REPORT_PREFIX)
+                name = request["Key"].removeprefix(core.REPORT_PREFIX)
                 (current_reads if request["VersionId"] == "current" else older_reads).append(
                     name
                 )
@@ -259,9 +261,9 @@ def test_resumable_worker_retains_failure_progress_and_skips_only_verified_reads
 
         return Client()
 
-    monkeypatch.setattr(reader, "make_client", make_client)
+    monkeypatch.setattr(core, "make_client", make_client)
     with pytest.raises(ConnectionError, match="Interrupted"):
-        reader.main()
+        worker.main()
     events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     checkpoints = [
         e["verifiedReadbackCheckpoint"] for e in events if "verifiedReadbackCheckpoint" in e
@@ -298,12 +300,12 @@ def test_resumable_worker_retains_failure_progress_and_skips_only_verified_reads
     monkeypatch.setenv("READBACK_RESUME", json.dumps(last["resumeToken"]))
     monkeypatch.setenv("READBACK_POD_UID", "99999999-2222-3333-4444-555555555555")
     monkeypatch.setenv("READBACK_OUTPUT", str(tmp_path / "resumed"))
-    reader.main()
+    worker.main()
     result = json.loads(capsys.readouterr().out.splitlines()[-1])
     assert result["complete"] and result["reportsRead"] == len(names)
     assert result["bytesRead"] == 6 * len(names)
     assert set(current_reads) == set(names) - resumed_names
     assert result["resumedReports"] == len(resumed_names)
     assert len(inventories) == 1
-    assert set(older_reads) == set(reader._older_sample(frozen["older"])) - prior_older
+    assert set(older_reads) == set(core.older_version_sample(frozen["older"])) - prior_older
     assert result["blockedWestRequests"] == 1 and result["wholeMigrationComplete"] is False
