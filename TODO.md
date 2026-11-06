@@ -8,6 +8,20 @@
 
 ### Priority
 
+- [x] Investigate the 257 unscorable API forecast opportunities and decide how to handle
+      missing decoded readings. All are block P baseline true negatives under frozen CSV
+      labels. Historical-format decoding restores their coverage without changing targets or
+      baseline F1. Keep both runs frozen. See the
+      [decision](tmp/tasks/sensors/forecast-257-2026-11-05/REPORT.md).
+
+- [ ] Align public matric decoding and source-quality provenance before replacing CSV
+      checkpoint inputs. Reuse the canonical parser with its fault and checksum checks.
+      Preserve unavailable historical checksums and the existing Cc unknown-unit policy. Verify
+      runtime packaging and native behavior before rollout. Then take a new API snapshot and
+      rerun the unchanged pipeline, including training-only fitting and model freezing. Keep
+      existing runs and missing labels unchanged. See the
+      [source-contract evidence](tmp/tasks/sensors/forecast-257-2026-11-05/REPORT.md).
+
 - [/] Continue the simplification series from slice 6 after the forecast-data investigation.
   Five slices are committed after the first full checkpoint. Keep one commit and focused checks
   per slice. Run the next full checkpoint after slice 10. See the

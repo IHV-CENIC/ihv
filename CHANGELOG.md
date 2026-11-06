@@ -2,6 +2,13 @@
 
 ## 2026-11-05
 
+- Trace all 257 missing forecast examples to block P historical-format decoding. Frozen replay
+  confirms baseline true negatives, unchanged F1 and exact restoration under the existing
+  broader parser. Four bounded live probes confirm the decoder mechanism. Preserve both runs
+  and record source-quality repair as a follow-up, including Cc units and checksum limits. All
+  23 focused decoder tests and independent evidence checks pass. See the
+  [investigation and decision](tmp/tasks/sensors/forecast-257-2026-11-05/REPORT.md).
+
 - Unify physical survey prefix and native-image inventory rules. Separate bounded crawling and
   source review from product admission. All 110 focused tests pass, including traversal
   rejection, complete inventories and the thirty-page limit.
