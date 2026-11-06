@@ -16,10 +16,9 @@ import ssl
 import time
 import urllib.request
 from pathlib import Path
-from typing import Any, BinaryIO, TYPE_CHECKING
+from typing import Any
 
-if TYPE_CHECKING:
-    from io import BufferedRWPair
+from common.redis_protocol import redis_scalar_command
 
 
 SERVICE_ACCOUNT_ROOT = Path("/var/run/secrets/kubernetes.io/serviceaccount")
@@ -44,31 +43,6 @@ def desired_replicas(*, queued: int, active: int) -> int:
     return int(queued > 0 or active > 0)
 
 
-def _redis_command(stream: BinaryIO | BufferedRWPair, *parts: str) -> str | int:
-    """Write one Redis RESP command and parse its scalar response."""
-
-    encoded = [part.encode("utf-8") for part in parts]
-    stream.write(f"*{len(encoded)}\r\n".encode("ascii"))
-    for part in encoded:
-        stream.write(f"${len(part)}\r\n".encode("ascii"))
-        stream.write(part + b"\r\n")
-    stream.flush()
-
-    prefix = stream.read(1)
-    payload = stream.readline()
-    if not payload.endswith(b"\r\n"):
-        raise RuntimeError("Redis returned a truncated response")
-    value = payload[:-2]
-    if prefix == b":":
-        return int(value)
-    if prefix == b"+":
-        return value.decode("utf-8")
-    if prefix == b"-":
-        message = value.decode("utf-8", errors="replace")
-        raise RuntimeError(f"Redis command failed: {message}")
-    raise RuntimeError(f"Unexpected Redis response prefix: {prefix!r}")
-
-
 def _queue_counts() -> tuple[int, int]:
     """Read queued and active import counts from Redis over RESP."""
 
@@ -81,9 +55,9 @@ def _queue_counts() -> tuple[int, int]:
     with socket.create_connection(address, timeout=5) as connection:
         connection.settimeout(5)
         with connection.makefile("rwb") as stream:
-            _redis_command(stream, "AUTH", os.environ["CVAT_REDIS_INMEM_PASSWORD"])
-            queued = _redis_command(stream, "LLEN", queue_key)
-            active = _redis_command(stream, "ZCARD", active_key)
+            redis_scalar_command(stream, "AUTH", os.environ["CVAT_REDIS_INMEM_PASSWORD"])
+            queued = redis_scalar_command(stream, "LLEN", queue_key)
+            active = redis_scalar_command(stream, "ZCARD", active_key)
     return int(queued), int(active)
 
 

@@ -187,8 +187,10 @@ spec:
                     path: storage/recovery/byte_samples.py
                   - key: s3_object_metadata.py
                     path: storage/s3_object_metadata.py
-                  - key: cvat_import_worker_autoscaler.py
-                    path: yolo/scripts/cvat_import_worker_autoscaler.py
+                  - key: __init__.py
+                    path: common/__init__.py
+                  - key: redis_protocol.py
+                    path: common/redis_protocol.py
             - name: postgres-ca
               secret:
                 secretName: cvat-postgres-source-server

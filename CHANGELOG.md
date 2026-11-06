@@ -2,6 +2,13 @@
 
 ## 2026-11-06
 
+- Give Redis scalar protocol one direct owner for CVAT recovery and autoscaling. Update the
+  native operations context and immutable recovery ConfigMap to carry the shared module.
+  Preserve command bytes, parser errors, authentication, deadlines and queue policies. All 70
+  focused checks pass on unchanged inputs, including offline imports from both packaged file
+  layouts. All 48 behavior comparisons match the baseline. Both reviews have no findings. The
+  next full checkpoint is due at slice ten.
+
 - Bind complete sensor events across raw projection, repository transactions and bulk writes.
   Share SQL value order while retaining transaction-time shallow copies for raw payloads and
   references for bulk payloads. Preserve timestamp identity, source precedence and retry order.

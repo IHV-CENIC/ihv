@@ -18,7 +18,8 @@ source_paths=(
   "$repo_root/storage/recovery/cvat_coordinated_backup.py"
   "$repo_root/storage/recovery/s3_version_copy.py"
   "$repo_root/storage/s3_object_metadata.py"
-  "$repo_root/yolo/scripts/cvat_import_worker_autoscaler.py"
+  "$repo_root/common/__init__.py"
+  "$repo_root/common/redis_protocol.py"
 )
 arguments=()
 for source_path in "${source_paths[@]}"; do

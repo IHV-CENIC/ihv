@@ -79,7 +79,7 @@ def test_idle_gate_rejects_pending_work_and_changed_queue_registry(monkeypatch, 
             return int(fault != "name")
         return int(operation == fault or arguments[0].startswith(fault))
 
-    monkeypatch.setattr(backup, "_redis_command", command)
+    monkeypatch.setattr(backup, "redis_scalar_command", command)
     with pytest.raises(ValueError):
         backup.require_idle()
 

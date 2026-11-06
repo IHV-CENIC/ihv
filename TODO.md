@@ -9,6 +9,11 @@
 
 ### Priority
 
+- [x] Own Redis protocol across CVAT recovery and autoscaling. Preserve command and reply
+      behavior, queue policy and native packaging. Verify both packaged entrypoints without
+      contacting services. See the
+      [slice record](tmp/tasks/dev/simplify-2026-11-06/slice08-redis/verification.json).
+
 - [x] Own complete sensor event projection through persistence. Preserve live payload
       precedence, exact timestamps, JSON adaptation and transaction order. Share raw and bulk
       row projection. All 71 focused checks pass. Both reviews have no remaining findings. See

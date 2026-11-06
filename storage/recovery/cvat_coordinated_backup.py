@@ -22,7 +22,7 @@ from psycopg2 import sql
 
 from storage.recovery import cvat_backend_backup as backend
 from storage.recovery import cvat_cloud_copy as cloud
-from yolo.scripts.cvat_import_worker_autoscaler import _redis_command
+from common.redis_protocol import redis_scalar_command
 
 
 MAX_DATABASE_BYTES = 128 * 1024 * 1024
@@ -45,13 +45,15 @@ def require_idle() -> None:
     with socket.create_connection(("cvat-redis-master", 6379), timeout=5) as connection:
         connection.settimeout(5)
         with connection.makefile("rwb") as stream:
-            _redis_command(stream, "AUTH", os.environ["CVAT_REDIS_INMEM_PASSWORD"])
-            registered = _redis_command(stream, "SCARD", "rq:queues")
+            redis_scalar_command(stream, "AUTH", os.environ["CVAT_REDIS_INMEM_PASSWORD"])
+            registered = redis_scalar_command(stream, "SCARD", "rq:queues")
             if not isinstance(registered, int) or not 0 <= registered <= len(QUEUE_NAMES):
                 raise ValueError("Unexpected CVAT queue registry")
             known = 0
             for name in QUEUE_NAMES:
-                member = _redis_command(stream, "SISMEMBER", "rq:queues", "rq:queue:" + name)
+                member = redis_scalar_command(
+                    stream, "SISMEMBER", "rq:queues", "rq:queue:" + name
+                )
                 if member not in (0, 1):
                     raise ValueError("Unexpected CVAT queue membership")
                 known += int(member)
@@ -61,7 +63,7 @@ def require_idle() -> None:
                     ("ZCARD", "rq:scheduled:"),
                     ("ZCARD", "rq:deferred:"),
                 ]:
-                    if _redis_command(stream, operation, prefix + name) != 0:
+                    if redis_scalar_command(stream, operation, prefix + name) != 0:
                         raise ValueError("CVAT recovery requires idle queues")
             if known != registered:
                 raise ValueError("Unexpected CVAT queue name")
