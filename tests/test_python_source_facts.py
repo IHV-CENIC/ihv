@@ -1,0 +1,165 @@
+"""Preserve analysis facts, lexical scope, path rules and strict versus collected errors."""
+
+from dataclasses import asdict
+from pathlib import Path
+import subprocess
+
+import pytest
+
+from dev import python_maintainability as maintainability
+from dev.analysis import forwarding_families as families
+from dev.python_source_facts import parse_module, parse_modules
+
+
+SOURCE = '''import external.worker
+from package.worker import run
+from . import relative
+
+def top():
+    """Ignore this leading description."""
+    return worker.target(1)
+
+class Thing:
+    def method(self):
+        emit()
+
+    async def async_method(self):
+        return runner()
+
+    def nested(self):
+        def inner():
+            return child()
+        return inner()
+
+    class Inner:
+        def hidden(self):
+            return hidden()
+
+async def async_top():
+    return go()
+
+async def awaiting():
+    return await send()
+
+if True:
+    def conditional():
+        return conditional_call()
+'''
+
+
+@pytest.fixture
+def source_repo(tmp_path, monkeypatch):
+    """Keep all source and Git index changes inside an isolated repository."""
+    for name in ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR"):
+        monkeypatch.delenv(name, raising=False)
+    root = tmp_path / "repo"
+    root.mkdir()
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    path = root / "app.py"
+    path.write_text(SOURCE)
+    subprocess.run(["git", "-C", str(root), "add", "app.py"], check=True)
+    monkeypatch.setattr(families, "ROOT", root)
+    return root, path
+
+
+def test_full_facts_keep_body_fields_nested_functions_and_import_policy(source_repo):
+    """Keep exact public model fields while full facts include nested definitions."""
+    root, path = source_repo
+    module = parse_module(root, path)
+    assert module.path == Path("app.py")
+    assert module.module_name == "app"
+    assert module.definition_count == 4
+    assert module.imports == frozenset({"external.worker", "package.worker"})
+    records = {record.name: record for record in module.functions}
+    assert set(records) == {
+        "top",
+        "method",
+        "async_method",
+        "nested",
+        "inner",
+        "hidden",
+        "async_top",
+        "awaiting",
+        "conditional",
+    }
+    assert {name for name, record in records.items() if record.is_forwarder} == {
+        "top",
+        "method",
+        "async_method",
+        "inner",
+        "hidden",
+        "async_top",
+        "conditional",
+    }
+    top = records["top"]
+    assert isinstance(top, maintainability.FunctionRecord)
+    assert set(asdict(top)) == {
+        "path",
+        "name",
+        "line",
+        "body_key",
+        "body_source",
+        "body_tokens",
+        "statement_count",
+        "is_forwarder",
+    }
+    assert top.line == 5
+    assert top.body_source == "return worker.target(1)"
+    assert top.statement_count == 1
+    assert top.body_tokens == ("return", "worker", ".", "target", "(", "1", ")")
+    assert records["nested"].statement_count == 2
+    assert records["awaiting"].is_forwarder is False
+
+
+def test_direct_forwarders_keep_lexical_owner_scope_and_targets(source_repo):
+    """The family command omits nested and conditional functions while retaining methods."""
+    _, _path = source_repo
+    records = families.forwarders()
+    assert [(r.owner, r.name, r.target) for r in records] == [
+        ("<module>", "top", "worker.target"),
+        ("Thing", "method", "emit"),
+        ("Thing", "async_method", "runner"),
+        ("<module>", "async_top", "go"),
+    ]
+    assert all(record.path == Path("app.py") for record in records)
+    assert records[0].line == 5
+
+
+def test_parser_collects_distinct_bad_paths_but_direct_calls_raise(source_repo):
+    """Keep missing, invalid syntax and undecodable source visible without changing policy."""
+    root, path = source_repo
+    invalid = root / "invalid.py"
+    invalid.write_text("def broken(:\n")
+    undecodable = root / "undecodable.py"
+    undecodable.write_bytes(b"\xff")
+    missing = root / "missing.py"
+    modules, failures = parse_modules(root, [path, invalid, path, missing, undecodable])
+    assert len(modules) == 1
+    assert {item[0] for item in failures} == {
+        Path("invalid.py"),
+        Path("missing.py"),
+        Path("undecodable.py"),
+    }
+    with pytest.raises(SyntaxError):
+        parse_module(root, invalid)
+    with pytest.raises(FileNotFoundError):
+        parse_module(root, missing)
+    subprocess.run(["git", "-C", str(root), "add", "invalid.py"], check=True)
+    with pytest.raises(SyntaxError):
+        families.forwarders()
+
+
+def test_direct_forwarders_preserve_lexical_symlink_paths(source_repo, tmp_path):
+    """A tracked alias keeps its repository path even when its target lies outside it."""
+    root, _path = source_repo
+    target = tmp_path / "outside.py"
+    target.write_text("def alias_target():\n    return elsewhere()\n")
+    alias = root / "alias.py"
+    alias.symlink_to(target)
+    subprocess.run(["git", "-C", str(root), "add", "alias.py"], check=True)
+    records = families.forwarders()
+    assert [(r.path, r.name) for r in records if r.name == "alias_target"] == [
+        (Path("alias.py"), "alias_target")
+    ]
+    with pytest.raises(ValueError):
+        parse_module(root, alias)

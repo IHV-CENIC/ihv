@@ -10,7 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from dev.python_maintainability import FunctionRecord, _parse_module  # noqa: E402
+from dev.python_source_facts import FunctionRecord, parse_module  # noqa: E402
 from dev.python_sources import tracked_python_paths  # noqa: E402
 
 
@@ -25,7 +25,7 @@ def main() -> None:
     for path in tracked_python_paths(root, existing_only=False):
         if "tests" in path.relative_to(root).parts:
             continue
-        for function in _parse_module(root, path).functions:
+        for function in parse_module(root, path).functions:
             if function.statement_count == 1 and len(function.body_tokens) >= MIN_TOKENS:
                 groups[function.body_key].append(function)
     duplicates = [

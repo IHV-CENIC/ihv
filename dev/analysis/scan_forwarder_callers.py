@@ -18,7 +18,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from dev.python_maintainability import _parse_modules  # noqa: E402
+from dev.python_source_facts import parse_modules  # noqa: E402
 from dev.python_sources import tracked_python_paths  # noqa: E402
 
 
@@ -37,7 +37,7 @@ def main() -> None:
         for path in paths
     }
 
-    modules, _ = _parse_modules(root, paths)
+    modules, _ = parse_modules(root, paths)
     forwarders = [
         record
         for module in modules

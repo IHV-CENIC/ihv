@@ -2,29 +2,15 @@
 
 from __future__ import annotations
 
-import ast
 from collections import defaultdict
 from collections.abc import Container, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 import difflib
-from io import StringIO
 import itertools
 from pathlib import Path
-import tokenize
 
-
-@dataclass(frozen=True)
-class FunctionRecord:
-    """Describe one function found in a parsed Python module."""
-
-    path: Path
-    name: str
-    line: int
-    body_key: str
-    body_source: str
-    body_tokens: tuple[str, ...]
-    statement_count: int
-    is_forwarder: bool
+import dev.python_source_facts as _source_facts
+from dev.python_source_facts import FunctionRecord as FunctionRecord
 
 
 @dataclass(frozen=True)
@@ -58,18 +44,6 @@ class MaintainabilityReport:
     parse_failures: tuple[tuple[Path, str], ...]
 
 
-@dataclass(frozen=True)
-class _ParsedModule:
-    """Retain the facts needed by both function and module analysis."""
-
-    path: Path
-    module_name: str
-    line_count: int
-    definition_count: int
-    imports: frozenset[str]
-    functions: tuple[FunctionRecord, ...]
-
-
 def analyze_python_files(
     root: Path,
     paths: Iterable[Path],
@@ -91,7 +65,7 @@ def analyze_python_files(
         Deterministically ordered duplication, similarity, forwarder, and fan-in results.
     """
 
-    parsed_modules, parse_failures = _parse_modules(root, paths)
+    parsed_modules, parse_failures = _source_facts.parse_modules(root, paths)
     functions = [function for module in parsed_modules for function in module.functions]
 
     return MaintainabilityReport(
@@ -111,22 +85,6 @@ def analyze_python_files(
         modules=_module_metrics(parsed_modules, large_module_lines=large_module_lines),
         parse_failures=tuple(sorted(parse_failures, key=lambda item: str(item[0]))),
     )
-
-
-def _parse_modules(
-    root: Path,
-    paths: Iterable[Path],
-) -> tuple[list[_ParsedModule], list[tuple[Path, str]]]:
-    """Parse each distinct path once, collecting unreadable files instead of raising."""
-
-    parsed_modules: list[_ParsedModule] = []
-    parse_failures: list[tuple[Path, str]] = []
-    for path in sorted(set(paths)):
-        try:
-            parsed_modules.append(_parse_module(root, path))
-        except (OSError, SyntaxError, ValueError) as error:
-            parse_failures.append((_relative_path(root, path), str(error)))
-    return parsed_modules, parse_failures
 
 
 def _duplicate_groups(
@@ -218,7 +176,7 @@ def _similarity_score(
 
 
 def _module_metrics(
-    parsed_modules: Sequence[_ParsedModule],
+    parsed_modules: Sequence[_source_facts.ParsedModule],
     *,
     large_module_lines: int,
 ) -> tuple[ModuleMetric, ...]:
@@ -246,7 +204,7 @@ def _module_metrics(
 
 
 def _importers_by_module(
-    parsed_modules: Sequence[_ParsedModule],
+    parsed_modules: Sequence[_source_facts.ParsedModule],
 ) -> dict[str, set[Path]]:
     """Collect the importing file paths for each parsed module.
 
@@ -314,111 +272,6 @@ def render_report(report: MaintainabilityReport, *, similarity_limit: int = 60) 
         for module in report.modules
     )
     return "\n".join(lines) + "\n"
-
-
-def _parse_module(root: Path, path: Path) -> _ParsedModule:
-    """Parse one Python module into function and import analysis facts."""
-
-    source = path.read_text(encoding="utf-8")
-    tree = ast.parse(source, filename=str(path))
-    relative_path = _relative_path(root, path)
-    return _ParsedModule(
-        path=relative_path,
-        module_name=_module_name(relative_path),
-        line_count=len(source.splitlines()),
-        definition_count=sum(
-            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
-            for node in tree.body
-        ),
-        imports=frozenset(_imported_modules(tree)),
-        functions=tuple(
-            _function_record(relative_path, node)
-            for node in ast.walk(tree)
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-        ),
-    )
-
-
-def _function_record(
-    path: Path,
-    node: ast.FunctionDef | ast.AsyncFunctionDef,
-) -> FunctionRecord:
-    """Build one normalized function record without its leading docstring.
-
-    A forwarder has one call statement, either returned or used as an expression.
-    """
-
-    body = list(node.body)
-    if (
-        body
-        and isinstance(body[0], ast.Expr)
-        and isinstance(body[0].value, ast.Constant)
-        and isinstance(body[0].value.value, str)
-    ):
-        body = body[1:]
-    statement = body[0] if len(body) == 1 else None
-    is_forwarder = isinstance(statement, (ast.Return, ast.Expr)) and isinstance(
-        statement.value, ast.Call
-    )
-    body_module = ast.Module(body=body, type_ignores=[])
-    body_source = ast.unparse(body_module)
-    return FunctionRecord(
-        path=path,
-        name=node.name,
-        line=node.lineno,
-        body_key=ast.dump(body_module, include_attributes=False),
-        body_source=body_source,
-        body_tokens=_source_tokens(body_source),
-        statement_count=len(body),
-        is_forwarder=is_forwarder,
-    )
-
-
-def _relative_path(root: Path, path: Path) -> Path:
-    """Return a repository-relative path after resolving both operands."""
-
-    return path.resolve().relative_to(root.resolve())
-
-
-def _module_name(path: Path) -> str:
-    """Convert a repository-relative Python path to its absolute import name."""
-
-    parts = list(path.with_suffix("").parts)
-    if parts[:2] == ["mcp", "src"]:
-        parts = parts[2:]
-    if parts[-1] == "__init__":
-        parts.pop()
-    return ".".join(parts)
-
-
-def _imported_modules(tree: ast.Module) -> set[str]:
-    """Return absolute modules imported anywhere in a parsed source tree."""
-
-    modules: set[str] = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            modules.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-            modules.add(node.module)
-    return modules
-
-
-def _source_tokens(source: str) -> tuple[str, ...]:
-    """Return semantic Python tokens from normalized function source."""
-
-    ignored = {
-        tokenize.ENCODING,
-        tokenize.ENDMARKER,
-        tokenize.INDENT,
-        tokenize.DEDENT,
-        tokenize.NEWLINE,
-        tokenize.NL,
-    }
-    return tuple(
-        token.string
-        for token in tokenize.generate_tokens(StringIO(source).readline)
-        if token.type not in ignored
-    )
 
 
 def _function_location(function: FunctionRecord) -> tuple[str, int, str]:

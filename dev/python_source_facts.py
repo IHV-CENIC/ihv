@@ -1,0 +1,257 @@
+"""Read immutable Python source facts for maintainability and analysis consumers.
+
+Source selection, scoring and output policy stay with callers. Strict module facts
+use canonical paths; direct forwarders retain lexical paths and immediate scope.
+"""
+
+from __future__ import annotations
+
+import ast
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from io import StringIO
+from pathlib import Path
+import tokenize
+
+
+@dataclass(frozen=True)
+class FunctionRecord:
+    """Describe one function found in a parsed Python module."""
+
+    path: Path
+    name: str
+    line: int
+    body_key: str
+    body_source: str
+    body_tokens: tuple[str, ...]
+    statement_count: int
+    is_forwarder: bool
+
+
+@dataclass(frozen=True)
+class Forwarder:
+    """Describe one single-call production function."""
+
+    path: Path
+    owner: str
+    name: str
+    line: int
+    target: str
+
+
+@dataclass(frozen=True)
+class ParsedModule:
+    """Retain the facts needed by both function and module analysis."""
+
+    path: Path
+    module_name: str
+    line_count: int
+    definition_count: int
+    imports: frozenset[str]
+    functions: tuple[FunctionRecord, ...]
+
+
+def parse_modules(
+    root: Path,
+    paths: Iterable[Path],
+) -> tuple[list[ParsedModule], list[tuple[Path, str]]]:
+    """Parse distinct repository paths and collect their source failures.
+
+    Args:
+        root: Repository root for canonical paths and module identities.
+        paths: Selected source paths. Each distinct path is read once in sorted order.
+
+    Returns:
+        Parsed modules and relative-path diagnostics for unreadable or invalid sources.
+        Paths must resolve beneath the repository root, including diagnostic paths.
+    """
+
+    parsed_modules: list[ParsedModule] = []
+    parse_failures: list[tuple[Path, str]] = []
+    for path in sorted(set(paths)):
+        try:
+            parsed_modules.append(parse_module(root, path))
+        except (OSError, SyntaxError, ValueError) as error:
+            parse_failures.append((_relative_path(root, path), str(error)))
+    return parsed_modules, parse_failures
+
+
+def parse_module(root: Path, path: Path) -> ParsedModule:
+    """Read canonical module facts, including nested function definitions.
+
+    Args:
+        root: Repository root for resolved paths and module names.
+        path: Source path selected by the caller.
+
+    Returns:
+        Immutable module facts. Function order follows ``ast.walk``; definition counts
+        cover only immediate module definitions. Imports include absolute imports only.
+
+    Raises:
+        OSError: If source cannot be read or its path cannot be resolved.
+        SyntaxError: If Python cannot parse the source.
+        ValueError: If source cannot be decoded or its resolved path is outside ``root``.
+    """
+
+    source, tree = _read_tree(path)
+    relative_path = _relative_path(root, path)
+    return ParsedModule(
+        path=relative_path,
+        module_name=_module_name(relative_path),
+        line_count=len(source.splitlines()),
+        definition_count=sum(
+            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+            for node in tree.body
+        ),
+        imports=frozenset(_imported_modules(tree)),
+        functions=tuple(
+            _function_record(relative_path, node)
+            for node in ast.walk(tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        ),
+    )
+
+
+def direct_forwarders(root: Path, path: Path) -> tuple[Forwarder, ...]:
+    """Read direct module functions and immediate class methods that forward one call.
+
+    Args:
+        root: Lexical repository root used for display paths.
+        path: Source path selected by the caller, including tracked symlink aliases.
+
+    Returns:
+        Forwarders in source order, retaining lexical paths and class owner names.
+        Nested functions, conditional definitions and nested classes are omitted.
+
+    Raises:
+        OSError: If the source cannot be read.
+        SyntaxError: If Python cannot parse the source.
+        ValueError: If decoding fails or the lexical path is outside ``root``.
+    """
+    _, tree = _read_tree(path)
+    relative = path.relative_to(root)
+    records: list[Forwarder] = []
+    for top_level in tree.body:
+        owner = "<module>"
+        nodes: list[ast.AST] = [top_level]
+        if isinstance(top_level, ast.ClassDef):
+            owner = top_level.name
+            nodes = list(top_level.body)
+        for node in nodes:
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            call = _forwarding_call(_body_statements(node))
+            if call is not None:
+                records.append(
+                    Forwarder(relative, owner, node.name, node.lineno, ast.unparse(call.func))
+                )
+    return tuple(records)
+
+
+def _read_tree(path: Path) -> tuple[str, ast.Module]:
+    """Read UTF-8 source and retain its original path in parser diagnostics."""
+    source = path.read_text(encoding="utf-8")
+    return source, ast.parse(source, filename=str(path))
+
+
+def _body_statements(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[ast.stmt]:
+    """Copy the body and omit only its leading literal docstring."""
+    body = list(node.body)
+    if (
+        body
+        and isinstance(body[0], ast.Expr)
+        and isinstance(body[0].value, ast.Constant)
+        and isinstance(body[0].value.value, str)
+    ):
+        body = body[1:]
+    return body
+
+
+def _forwarding_call(body: Sequence[ast.stmt]) -> ast.Call | None:
+    """Return a sole returned or expression call, preserving await and other exclusions."""
+    statement = body[0] if len(body) == 1 else None
+    if isinstance(statement, (ast.Return, ast.Expr)) and isinstance(statement.value, ast.Call):
+        return statement.value
+    return None
+
+
+def _function_record(
+    path: Path,
+    node: ast.FunctionDef | ast.AsyncFunctionDef,
+) -> FunctionRecord:
+    """Build one normalized function record without its leading docstring.
+
+    A forwarder has one call statement, either returned or used as an expression.
+    """
+
+    body = _body_statements(node)
+    is_forwarder = _forwarding_call(body) is not None
+    body_module = ast.Module(body=body, type_ignores=[])
+    body_source = ast.unparse(body_module)
+    return FunctionRecord(
+        path=path,
+        name=node.name,
+        line=node.lineno,
+        body_key=ast.dump(body_module, include_attributes=False),
+        body_source=body_source,
+        body_tokens=_source_tokens(body_source),
+        statement_count=len(body),
+        is_forwarder=is_forwarder,
+    )
+
+
+def _relative_path(root: Path, path: Path) -> Path:
+    """Return a repository-relative path after resolving both operands."""
+
+    return path.resolve().relative_to(root.resolve())
+
+
+def _module_name(path: Path) -> str:
+    """Convert a repository-relative Python path to its absolute import name."""
+
+    parts = list(path.with_suffix("").parts)
+    if parts[:2] == ["mcp", "src"]:
+        parts = parts[2:]
+    if parts[-1] == "__init__":
+        parts.pop()
+    return ".".join(parts)
+
+
+def _imported_modules(tree: ast.Module) -> set[str]:
+    """Return absolute modules imported anywhere in a parsed source tree."""
+
+    modules: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            modules.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            modules.add(node.module)
+    return modules
+
+
+def _source_tokens(source: str) -> tuple[str, ...]:
+    """Return semantic Python tokens from normalized function source."""
+
+    ignored = {
+        tokenize.ENCODING,
+        tokenize.ENDMARKER,
+        tokenize.INDENT,
+        tokenize.DEDENT,
+        tokenize.NEWLINE,
+        tokenize.NL,
+    }
+    return tuple(
+        token.string
+        for token in tokenize.generate_tokens(StringIO(source).readline)
+        if token.type not in ignored
+    )
+
+
+__all__ = [
+    "Forwarder",
+    "FunctionRecord",
+    "ParsedModule",
+    "direct_forwarders",
+    "parse_module",
+    "parse_modules",
+]

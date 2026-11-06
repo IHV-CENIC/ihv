@@ -2,6 +2,11 @@
 
 ## 2026-11-05
 
+- Concentrate Python parsing and normalized function facts in one owner for maintainability and
+  four analysis commands. Preserve command output, path scope, collected errors and the public
+  function-record export. All 11 focused tests, five fixed-corpus command comparisons and the
+  full checkpoint pass.
+
 - Remove the plaintext sorter report module from the JSON writer inventory. Keep JSON adoption
   checks on the run-output owner. All 29 focused checks and the full checkpoint pass. See the
   [repair record](tmp/tasks/dev/sorter-json-adoption-2026-11-05/verification.json).

@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import ast
 from collections import defaultdict
-from dataclasses import dataclass
 from pathlib import Path
 import sys
 
@@ -12,74 +10,17 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from dev.python_source_facts import Forwarder, direct_forwarders  # noqa: E402
 from dev.python_sources import tracked_python_paths  # noqa: E402
-
-
-@dataclass(frozen=True)
-class Forwarder:
-    """Describe one single-call production function."""
-
-    path: Path
-    owner: str
-    name: str
-    line: int
-    target: str
-
-
-def _forwarding_call(
-    node: ast.FunctionDef | ast.AsyncFunctionDef,
-) -> ast.Call | None:
-    """Return the sole forwarded call after ignoring a leading docstring."""
-
-    body = list(node.body)
-    if (
-        body
-        and isinstance(body[0], ast.Expr)
-        and isinstance(body[0].value, ast.Constant)
-        and isinstance(body[0].value.value, str)
-    ):
-        body = body[1:]
-    if len(body) != 1:
-        return None
-    statement = body[0]
-    if isinstance(statement, ast.Return) and isinstance(statement.value, ast.Call):
-        return statement.value
-    if isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call):
-        return statement.value
-    return None
 
 
 def forwarders() -> list[Forwarder]:
     """Return production forwarders with their lexical owner and call target."""
-
     records: list[Forwarder] = []
     for path in tracked_python_paths(ROOT, existing_only=False):
         if "tests" in path.relative_to(ROOT).parts:
             continue
-        source = path.read_text(encoding="utf-8")
-        tree = ast.parse(source, filename=str(path))
-        relative = path.relative_to(ROOT)
-        for top_level in tree.body:
-            owner = "<module>"
-            nodes: list[ast.AST] = [top_level]
-            if isinstance(top_level, ast.ClassDef):
-                owner = top_level.name
-                nodes = list(top_level.body)
-            for node in nodes:
-                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    continue
-                call = _forwarding_call(node)
-                if call is None:
-                    continue
-                records.append(
-                    Forwarder(
-                        path=relative,
-                        owner=owner,
-                        name=node.name,
-                        line=node.lineno,
-                        target=ast.unparse(call.func),
-                    )
-                )
+        records.extend(direct_forwarders(ROOT, path))
     return records
 
 

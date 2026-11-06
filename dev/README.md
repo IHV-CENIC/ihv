@@ -21,6 +21,14 @@ forwarder-reference scans count uses from tests and omit missing files. The comp
 include root tests, excludes `.venv`, and skips files with filesystem or syntax errors. The
 audit can also include root tests.
 
+`dev.python_source_facts` owns parsed module records, normalized function bodies, and direct
+forwarder facts. Maintainability scoring and report formatting stay in
+`dev.python_maintainability`. Strict queries raise source errors. Batch queries collect them.
+
+Direct forwarders keep lexical paths and immediate module or class scope. Full module facts
+resolve paths and retain nested functions. `FunctionRecord` stays exported through the public
+maintainability report interface.
+
 Use `make prose` to score the prose that changed against `PROSE_BASE`, which defaults to
 `HEAD`. CI should pass its merge base instead. A new file must score at or below
 `PROSE_MAX_SCORE`, which defaults to 2.5. An existing file may keep its legacy score, but that

@@ -14,6 +14,11 @@
 - [x] Diagnose the Splat build fixture timeout without changing its 30-second deadline. See the
       [diagnostic record](tmp/tasks/dev/splat-build-timeout-2026-11-05/verification.json).
 
+- [x] Give Python source facts one owner for maintainability and analysis tools. See the
+      [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice15/verification.json). Keep
+      `python_maintainability.FunctionRecord` as a current public export while saved records
+      use that path. Remove it only through an explicit public-model migration.
+
 - [x] Route Studio recovery summaries through the existing report writer. See the
       [slice record](tmp/tasks/dev/simplify-25-2026-11-05/slice14/verification.json).
 
@@ -79,9 +84,9 @@
       existing runs and missing labels unchanged. See the
       [source-contract evidence](tmp/tasks/sensors/forecast-257-2026-11-05/REPORT.md).
 
-- [/] Continue the simplification series from slice 15. Keep the slice evidence current. Full
-  checkpoints after slices 5 and 10 pass. Keep one commit and focused checks per slice. Run the
-  next full checkpoint after slice 15. See the
+- [/] Continue the simplification series from slice 16. Keep the slice evidence current. Full
+  checkpoints after slices 5, 10 and 15 pass. Keep one commit and focused checks per slice. Run
+  the next full checkpoint after slice 20. See the
   [series evidence](tmp/tasks/dev/simplify-25-2026-11-05/evidence/candidates.json).
 
 - [x] Unify survey source inventory policy and isolate bounded source collection. See the
