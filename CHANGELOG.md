@@ -2,6 +2,10 @@
 
 ## 2026-11-06
 
+- Restore both maintained references after the user supplied the local Studio access guide.
+  Close the missing-guidance follow-up. The guide stays outside Git. Preserve connection
+  safeguards.
+
 - Replace dangling Studio guide links with the verified checkout gap and the required approved
   guidance prerequisite. Track restoration without inventing VPN instructions. Preserve source
   binding, other VPN sessions and strict saved host keys. Link the historical credential review

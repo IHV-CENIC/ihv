@@ -8,11 +8,9 @@
 
 ### Priority
 
-- [ ] Restore authoritative Studio access guidance. Locate the approved guide and give both
-      maintained access documents one stable reference. The checkout has no `STUDIO.md` or
-      tracked history for it. Get guidance before Studio or Teleport access. Preserve VPN
-      sessions, source binding and strict saved-host-key checks. See the
-      [guidance gap](tmp/tasks/dev/simplify-2026-11-06/slice25-access-docs/missing-studio-guide.md).
+- [x] Restore the [local Studio access guide](STUDIO.md) and both maintained references. Keep
+      the guide outside Git. Preserve VPN sessions, source binding and strict saved-host-key
+      checks.
 
 - [x] Reconcile missing Studio guidance and archived credential evidence links. Preserve access
       prerequisites, source binding, saved host keys and historical facts. Run the final
