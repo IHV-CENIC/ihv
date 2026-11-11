@@ -2,6 +2,13 @@
 
 ## 2026-11-11
 
+- Classify the short East audit-backup response as a container-runtime log retrieval error.
+  Keep its application failure cause unknown. Inspect twelve exact failed templates and eight
+  additional stable archive prefixes. Recover no historical diagnostic. Record direct-command
+  persistence gaps and a native free-space logger check as separate tasks. Preserve production
+  state, failed Jobs, credentials and notifications. See the
+  [availability check](tmp/tasks/k8s/missing-failure-evidence-2026-11-11/README.md).
+
 - Review the retained November 11 failure cohort with bounded, safe log projections. All 23
   remaining cohort Jobs have a later schedule success. Preserve DNS, timeout, connection and
   checksum signatures without assigning unsupported causes. Find no archived objects in the

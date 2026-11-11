@@ -68,11 +68,23 @@
       or unclassified causes open. Preserve direct-ODM holds and resource settings. See the
       [failure review](tmp/tasks/k8s/retained-failure-review-2026-11-11/README.md).
 
-- [ ] Recover missing or unclassified monitoring failure evidence. Twelve missing-Pod Jobs have
-      empty canonical Job and Pod archive prefixes. Check alternate historical identities and
-      deployed wrappers. Classify the short East audit-backup log before a cause claim.
-      Preserve retained failures and credentials. See the
-      [failure review](tmp/tasks/k8s/retained-failure-review-2026-11-11/README.md).
+- [x] Inspect missing monitoring diagnostics and classify the short East audit-backup response.
+      Confirm a runtime log-retrieval error rather than application output. Inspect twelve
+      exact failed templates and eight additional empty archive prefixes. Recover no historical
+      diagnostic. Keep original causes unknown and logging gaps separate. See the
+      [availability check](tmp/tasks/k8s/missing-failure-evidence-2026-11-11/README.md).
+
+- [ ] Add bounded durable failure diagnostics to the direct monitoring entrypoints. Cover
+      autoscaling, TLS health, weather sync, archive deadman and the email bridge through their
+      existing owners. Preserve command behavior, deadlines, credentials and notification
+      policy. Require focused tests and native failure controls. See the
+      [availability check](tmp/tasks/k8s/missing-failure-evidence-2026-11-11/README.md).
+
+- [ ] Qualify durable failure capture for the free-space check. Its wrapper has no archived
+      bundle in the checked prefixes. The observed namespace Role grants only lease access.
+      Test actual API capture and upload before assigning a cause or changing permissions.
+      Preserve the free-space threshold, read-only source mount and alerts. See the
+      [availability check](tmp/tasks/k8s/missing-failure-evidence-2026-11-11/README.md).
 
 - [ ] Diagnose recurring CVAT server and Kafka broker 2 probe timeouts. Capture bounded
       application, database and resource evidence. Both Pods currently remain Ready. Preserve
