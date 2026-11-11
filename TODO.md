@@ -155,9 +155,18 @@
       each slice and full checks after each five slices. See the
       [slice record](tmp/tasks/dev/simplify-2026-11-06/slice01-readers/verification.json).
 
-- [ ] Review seven npm audit findings in the root documentation tools, including three high
-      findings. Check compatible dependency fixes and rerun the formatting and Markdown gates.
-      Preserve the package lock until the dependency repair is validated.
+- [x] Resolve all high and moderate root documentation-tool npm findings. Update Markdownlint
+      and CLI2, align the patched core and regenerate the validated lockfile. Clean
+      installation, dependency-tree checks, all 165 Markdown files and the full repository gate
+      pass. Preserve the existing lint policy and Prettier version. Four low package entries
+      remain through one upstream KaTeX advisory. See the
+      [dependency record](tmp/tasks/dev/npm-audit-2026-11-11/README.md).
+
+- [ ] Resolve the remaining low KaTeX advisory through a supported math-extension update. The
+      root audit reports four low package entries for one advisory. Preserve current lint
+      behavior and avoid the forced legacy-tool downgrade. Recheck the scoped core override
+      when CLI2 includes the patched version. See the
+      [dependency record](tmp/tasks/dev/npm-audit-2026-11-11/README.md).
 
 - [x] Align public matric decoding and source-quality provenance before replacing CSV
       checkpoint inputs. The permanent API fix and fresh rerun pass verification. Keep existing

@@ -2,6 +2,14 @@
 
 ## 2026-11-11
 
+- Remove all high and moderate findings from the root documentation-tool dependency graph.
+  Update Markdownlint and CLI2, align CLI2 with the patched core and regenerate the lockfile
+  with the declared npm 12.0.2. Preserve Prettier 3.9.6 and the existing lint configuration.
+  Clean installation, dependency-tree checks and all 165 Markdown files pass. The full gate
+  passes 6,335 main Python tests and 152 Dagster tests, with nine expected main skips. Retain
+  four low package entries from the upstream KaTeX advisory as a separate follow-up. See the
+  [dependency record](tmp/tasks/dev/npm-audit-2026-11-11/README.md).
+
 - Classify the short East audit-backup response as a container-runtime log retrieval error.
   Keep its application failure cause unknown. Inspect twelve exact failed templates and eight
   additional stable archive prefixes. Recover no historical diagnostic. Record direct-command
