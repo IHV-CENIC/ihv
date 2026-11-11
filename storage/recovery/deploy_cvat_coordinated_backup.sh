@@ -22,6 +22,12 @@ source_paths=(
   "$repo_root/common/__init__.py"
   "$repo_root/common/redis_protocol.py"
 )
+# shellcheck source=../../k8s/failure_logging_asset_paths.sh
+source "$repo_root/k8s/failure_logging_asset_paths.sh"
+while IFS= read -r relative_path; do
+  [[ "$relative_path" == common/__init__.py ]] && continue
+  source_paths+=("$repo_root/$relative_path")
+done < <(failure_logging_asset_paths)
 code_manifest=$(python3 "$repo_root/k8s/immutable_code_configmap.py" \
   --namespace ihv-cenic --name-prefix cvat-coordinated-backup-code "${source_paths[@]}")
 code_name=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["metadata"]["name"])' <<<"$code_manifest")

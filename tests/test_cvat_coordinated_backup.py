@@ -184,3 +184,37 @@ def test_manifest_keeps_source_readonly_and_credentials_projected():
     assert env["PGSSLMODE"]["value"] == "verify-full"
     assert env["PGPASSWORD"]["valueFrom"]["secretKeyRef"]["name"] == "cvat-postgres-secret"
     assert "identity" not in json.dumps(pod).lower()
+
+
+def test_manifest_persists_command_logs_without_kubernetes_credentials():
+    """Retain failure output, the original backup command, and the token policy."""
+    root = Path(__file__).resolve().parents[1]
+    job = yaml.safe_load((root / "storage/k8s/cvat-coordinated-backup.yaml").read_text())
+    pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    container = pod["containers"][0]
+    command = container["command"]
+    assert command[:5] == [
+        "python3",
+        "-u",
+        "-m",
+        "k8s.run_with_python_failure_logging",
+        "--",
+    ]
+    assert command[5:] == [
+        "timeout",
+        "-s",
+        "INT",
+        "-k",
+        "15",
+        "1100",
+        "python3",
+        "-u",
+        "-m",
+        "storage.recovery.cvat_coordinated_backup",
+    ]
+    env = {item["name"]: item for item in container["env"]}
+    assert env["PERSIST_COMMAND_LOGS_ONLY"]["value"] == "1"
+    assert env["SEND_FAILURE_ALERTS"]["value"] == "0"
+    assert env["POD_NAME"]["valueFrom"]["fieldRef"]["fieldPath"] == "metadata.name"
+    assert env["POD_NAMESPACE"]["valueFrom"]["fieldRef"]["fieldPath"] == "metadata.namespace"
+    assert pod["automountServiceAccountToken"] is False

@@ -2,6 +2,16 @@
 
 ## 2026-11-11
 
+- Add durable command failure logs to coordinated CVAT backups without a Kubernetes token. Keep
+  default resource capture for other harness callers. Verify the mounted package and native
+  private log readback before activation. Preserve the deployed producer bytes, image, timeout,
+  source protections and notification policy. All 56 focused checks pass. The full gate passes
+  6,335 main Python tests and 152 Dagster tests, with nine expected main skips. Both reviews
+  have no remaining findings. Activate only the logging fields and verify the other 139
+  controller and claim specifications are unchanged. Retain the separate image download timeout
+  and next natural-run check. See the
+  [logging record](tmp/tasks/storage/cvat-backup-failure-logging-2026-11-11/README.md).
+
 - Restore East coordinated CVAT backup freshness with one guarded exact-template Job. Verify
   the encrypted bundle and both receipt bodies at their exact private East versions. Bind 69
   tables, 26 backend files and 217 cloud objects to the unchanged source interval. Both custom

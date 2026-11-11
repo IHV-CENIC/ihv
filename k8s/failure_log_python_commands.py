@@ -115,6 +115,9 @@ def persist_failure_logs(
 ) -> None:
     """Run the Python-native Kubernetes capture helper after a failed command.
 
+    Set ``PERSIST_COMMAND_LOGS_ONLY=1`` to upload the included command artifacts
+    without Kubernetes API capture. Other callers retain full resource triage.
+
     Args:
         bundle_dir: Temporary bundle directory containing command stdout and stderr.
         exit_code: Child command exit status.
@@ -124,20 +127,21 @@ def persist_failure_logs(
     if os.environ.get("PERSIST_FAILURE_LOGS", "1") == "0":
         return
 
-    _run_module(
-        [
-            DEFAULT_HELPER_MODULE,
-            target.resource_type,
-            target.resource_name,
-            target.namespace,
-            "--reason",
-            _wrapped_command_reason(exit_code),
-            "--tail",
-            os.environ.get("PERSIST_LOG_TAIL", "2000"),
-            "--include-dir",
-            str(bundle_dir),
-        ]
-    )
+    arguments = [
+        DEFAULT_HELPER_MODULE,
+        target.resource_type,
+        target.resource_name,
+        target.namespace,
+        "--reason",
+        _wrapped_command_reason(exit_code),
+        "--tail",
+        os.environ.get("PERSIST_LOG_TAIL", "2000"),
+        "--include-dir",
+        str(bundle_dir),
+    ]
+    if os.environ.get("PERSIST_COMMAND_LOGS_ONLY", "0") == "1":
+        arguments.append("--command-logs-only")
+    _run_module(arguments)
 
 
 def record_alert_status(

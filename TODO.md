@@ -29,11 +29,22 @@
       prefixes. Keep its cause unproven. See the
       [recovery record](tmp/tasks/storage/cvat-east-backup-2026-11-11/README.md).
 
-- [ ] Add durable failure logging to coordinated CVAT backups before Pod garbage collection.
-      Use the existing credential-safe failure harness. Preserve command behavior, read-only
-      source mounts, deadlines, encryption and backup guards. Require focused tests and a
-      native failure control before deployment. See the
-      [recovery record](tmp/tasks/storage/cvat-east-backup-2026-11-11/README.md).
+- [x] Add durable failure logging to coordinated CVAT backups before Pod garbage collection.
+      Activate the shared token-free command capture after 56 focused checks, the full gate and
+      a private native failure control pass. Preserve all seven live producer files and the
+      other 139 controller and claim specifications. See the
+      [logging record](tmp/tasks/storage/cvat-backup-failure-logging-2026-11-11/README.md).
+
+- [ ] Verify the first natural coordinated CVAT backup with durable failure logging. The next
+      schedule is November 11 at 22:47 Pacific. Confirm completion, fresh private receipts and
+      alert state. Keep application restore qualification separate. See the
+      [logging record](tmp/tasks/storage/cvat-backup-failure-logging-2026-11-11/README.md).
+
+- [ ] Diagnose the native backup-control image download timeout on Haosu-15. The container
+      never starts before its original twenty-minute deadline. A control on another allowed
+      node passes. Preserve the failed control and node evidence. Do not infer a node cause or
+      change exclusions from this result. See the
+      [logging record](tmp/tasks/storage/cvat-backup-failure-logging-2026-11-11/README.md).
 
 - [ ] Inspect the old terminating ThingsBoard gateway Pod and confirm its shutdown state. Two
       replacement Pods are Ready. Preserve the old Pod until fresh tenant evidence supports a
