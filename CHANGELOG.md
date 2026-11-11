@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-11
+
+- Audit tenant stack health and alerts without changing production state. All desired
+  controller replicas, 125 bound claims and 20 discovered scrape targets pass their checks.
+  Retain 43 firing and 12 pending alert series. Identify the failed Studio checksum audit,
+  stale East CVAT backups, a terminating gateway Pod and the Alertmanager health route failure.
+  Confirm SMTP acceptance for all 17 audited deliveries in the preceding 24 hours. Update
+  archive observations and record recovery tasks. See the
+  [local audit](tmp/ihv-health-evidence/audit-2026-11-11/README.md).
+
 ## 2026-11-06
 
 - Build immutable code ConfigMap names and payloads from one read of each source in both CVAT

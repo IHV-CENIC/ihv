@@ -8,6 +8,36 @@
 
 ### Priority
 
+- [x] Check stack health and audit alerts. Complete the November 11 tenant audit. Retain active
+      faults and separate recovery requirements. See the
+      [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md).
+
+- [ ] Diagnose the failed Studio checksum audit from November 8. Inspect aggregate raw and
+      sorted reports for content differences or transport errors. Preserve media and upload
+      state. Require a healthy authenticated watchdog before closing archive recovery. See the
+      [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md).
+
+- [ ] Recover the East coordinated CVAT backup failure bundle and restore scheduled backups.
+      The November 11 Job fails and its Pod is absent. Last success is November 10 UTC.
+      Preserve existing backups. Require guarded recovery and destination readback. See the
+      [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md).
+
+- [ ] Inspect the old terminating ThingsBoard gateway Pod and confirm its shutdown state. Two
+      replacement Pods are Ready. Preserve the old Pod until fresh tenant evidence supports a
+      guarded disposition. See the
+      [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md).
+
+- [ ] Verify the public Alertmanager health route and the Studio external monitor
+      configuration. The maintained health URL returns HTTP 404. Preserve notification policy
+      and distinguish a route failure from a service outage. See the
+      [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md).
+
+- [ ] Review retained failed Jobs and recurring probe or transport failures from November 11.
+      Recover missing logs before root-cause claims. Later scheduled successes exist for audit
+      backups, PurpleAir, the email bridge and several health checks. Preserve direct-ODM
+      holds, failure evidence, database cache and resource settings. See the
+      [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md).
+
 - [x] Bind immutable code names to their published source bytes. Preserve stable hashes and
       deployment policy. All 56 focused checks and the full ten-slice gate pass. Both reviews
       have no findings. See the
@@ -111,14 +141,13 @@
       Keep test assertions and root validation scope intact. See the
       [type baseline](tmp/tasks/dev/simplify-25-2026-11-05/slice22/evidence/type-diagnostic-equivalence.json).
 
-- [/] Clear the Studio archive delivery backlog and verify delivery by sink. The approved
-  rule-engine replacement restores delivery. Two failed events now pass independent checks in
-  all three sinks. At 3:36 PM Pacific on November 5, 7,739 ThingsBoard deliveries remain.
-  Observe the existing worker without another restart, manual replay or setting change.
-  Preserve receipts, payloads and history. Require backlog clearance and a healthy watchdog
-  before completion. See the
-  [latest checkpoint](tmp/tasks/sensors/archive-backlog-2026-11-03/resume-10/evidence/summary.json)
-  and [recovery record](tmp/tasks/sensors/archive-backlog-2026-11-03/README.md).
+- [/] Clear the Studio archive delivery backlog and verify delivery by sink. On November 11 at
+  08:18 Pacific, each sink has 635,611 delivered rows and one newly queued row without a
+  recorded error. The authenticated watchdog is fresh and fails only `checksum-audit`. Observe
+  the existing worker without another restart, manual replay or setting change. Preserve
+  receipts, payloads and history. Require backlog clearance and a healthy watchdog before
+  completion. See the [current audit](tmp/ihv-health-evidence/audit-2026-11-11/README.md) and
+  [recovery record](tmp/tasks/sensors/archive-backlog-2026-11-03/README.md).
 
 - [/] Review the 52 overdue node exclusions and verify the weekly review schedule. The schedule
   is active. The approved Kafka control reproduces its five-second body-read timeout. Preserve
