@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 import json
+import math
 import os
 from pathlib import Path
 from typing import Callable, Sequence
@@ -30,7 +31,6 @@ from k8s.send_k8s_failure_alert import (
 
 DEFAULT_PROMETHEUS_HEALTH_URL = "https://prometheus.nrp-nautilus.io/-/healthy"
 DEFAULT_PROMETHEUS_QUERY_URL = "https://prometheus.nrp-nautilus.io/api/v1/query"
-DEFAULT_ALERTMANAGER_HEALTH_URL = "https://alertmanager.nrp-nautilus.io/-/healthy"
 DEFAULT_RULE_EVALUATION_QUERY = (
     "max(time() - prometheus_rule_group_last_evaluation_timestamp_seconds"
     '{rule_group=~".*ihv.*"})'
@@ -53,13 +53,15 @@ class ClusterMonitorConfig:
 
     prometheus_health_url: str
     prometheus_query_url: str
-    alertmanager_health_url: str
+    alertmanager_health_url: str | None
     request_timeout_seconds: float
     rule_evaluation_max_age_seconds: float
     email_bridge_max_age_seconds: float
     failure_confirmations: int
     recovery_confirmations: int
     state_file: Path
+    alertmanager_expected_replicas: int = 3
+    alertmanager_max_sample_age_seconds: float = 120
 
     @classmethod
     def from_environment(cls) -> ClusterMonitorConfig:
@@ -80,9 +82,10 @@ class ClusterMonitorConfig:
                 "IHV_EXTERNAL_PROMETHEUS_QUERY_URL",
                 DEFAULT_PROMETHEUS_QUERY_URL,
             ),
-            alertmanager_health_url=required_text_env(
-                "IHV_EXTERNAL_ALERTMANAGER_HEALTH_URL",
-                DEFAULT_ALERTMANAGER_HEALTH_URL,
+            alertmanager_health_url=(
+                required_text_env("IHV_EXTERNAL_ALERTMANAGER_HEALTH_URL")
+                if "IHV_EXTERNAL_ALERTMANAGER_HEALTH_URL" in os.environ
+                else None
             ),
             request_timeout_seconds=positive_float_env(
                 "IHV_EXTERNAL_MONITOR_TIMEOUT_SECONDS",
@@ -105,6 +108,12 @@ class ClusterMonitorConfig:
                 3,
             ),
             state_file=state_directory / "external-cluster-monitor-alerts.json",
+            alertmanager_expected_replicas=positive_int_env(
+                "IHV_EXTERNAL_ALERTMANAGER_EXPECTED_REPLICAS", 3
+            ),
+            alertmanager_max_sample_age_seconds=positive_float_env(
+                "IHV_EXTERNAL_ALERTMANAGER_MAX_SAMPLE_AGE_SECONDS", 120
+            ),
         )
 
 
@@ -166,13 +175,76 @@ def _query_scalar(
     if not isinstance(payload, dict) or payload.get("status") != "success":
         raise ValueError("Prometheus query did not return success")
     data = payload.get("data")
-    result = data.get("result") if isinstance(data, dict) else None
+    if not isinstance(data, dict) or data.get("resultType") != "vector":
+        raise ValueError("Prometheus query did not return an instant vector")
+    result = data.get("result")
     if not isinstance(result, list) or len(result) != 1:
         raise ValueError("Prometheus query did not return exactly one scalar sample")
     value = result[0].get("value") if isinstance(result[0], dict) else None
-    if not isinstance(value, list) or len(value) < 2:
+    if not isinstance(value, list) or len(value) != 2 or not isinstance(value[1], str):
         raise ValueError("Prometheus scalar sample has no value")
-    return float(value[1])
+    if (
+        isinstance(value[0], bool)
+        or not isinstance(value[0], (int, float))
+        or not math.isfinite(value[0])
+    ):
+        raise ValueError("Prometheus scalar sample has an invalid timestamp")
+    scalar = float(value[1])
+    if not math.isfinite(scalar):
+        raise ValueError("Prometheus scalar sample is not finite")
+    return scalar
+
+
+def _alertmanager_readiness_query(config: ClusterMonitorConfig) -> str:
+    """Require the complete replica inventory to have fresh ready and process samples."""
+
+    replicas = config.alertmanager_expected_replicas
+    maximum_age = config.alertmanager_max_sample_age_seconds
+    if replicas < 1 or not math.isfinite(maximum_age) or maximum_age <= 0:
+        raise ValueError("Alertmanager readiness settings must be positive and finite")
+    process = 'up{namespace="monitoring",service="alertmanager-main",container="alertmanager"}'
+    ready = (
+        'kube_pod_status_ready{namespace="monitoring",'
+        'pod=~"alertmanager-main-[0-9]+",condition="true"}'
+    )
+
+    def fresh(source: str) -> str:
+        age = f"(time() - timestamp({source}))"
+        return f"({source} and ({age} >= 0) and ({age} <= {maximum_age}))"
+
+    processes = f"min by (pod) ({process})"
+    readiness = f"min by (pod) ({ready})"
+    healthy = (
+        f"(min by (pod) ({fresh(process)}) == 1) and on (pod) "
+        f"(min by (pod) ({fresh(ready)}) == 1)"
+    )
+    return " * ".join(
+        f"((count({series}) or vector(0)) == bool {replicas})"
+        for series in (processes, readiness, healthy)
+    )
+
+
+def _alertmanager_readiness_check(
+    config: ClusterMonitorConfig,
+) -> tuple[bool, str, dict[str, object]]:
+    """Read readiness and process health from the public Prometheus API, failing closed."""
+
+    query = _alertmanager_readiness_query(config)
+    value = _query_scalar(
+        config.prometheus_query_url, query, timeout_seconds=config.request_timeout_seconds
+    )
+    return (
+        value == 1,
+        "Alertmanager replica readiness and fresh process scrapes "
+        + ("pass" if value == 1 else "fail"),
+        {
+            "source": "prometheus-replica-readiness",
+            "expected_replicas": config.alertmanager_expected_replicas,
+            "maximum_sample_age_seconds": config.alertmanager_max_sample_age_seconds,
+            "value": value,
+            "query": query,
+        },
+    )
 
 
 def _observation(
@@ -205,12 +277,14 @@ def _observation(
 
 
 def collect_checks(config: ClusterMonitorConfig) -> list[CheckResult]:
-    """Observe both public health endpoints and Prometheus-owned freshness signals."""
+    """Observe service health and Prometheus-owned readiness and freshness signals."""
 
     def endpoint_check(url: str, component: str) -> tuple[bool, str, dict[str, object]]:
         """Check that one public health endpoint answers, keeping a bounded excerpt."""
 
         body = _request_text(url, timeout_seconds=config.request_timeout_seconds)
+        if component == "Alertmanager" and body != "OK":
+            return False, "Alertmanager health response is not OK", {"body": body[:500]}
         return True, f"{component} public health endpoint is readable", {"body": body[:500]}
 
     def maximum_check(
@@ -252,7 +326,11 @@ def collect_checks(config: ClusterMonitorConfig) -> list[CheckResult]:
         ),
         _observation(
             "alertmanager-health",
-            lambda: endpoint_check(config.alertmanager_health_url, "Alertmanager"),
+            lambda: (
+                endpoint_check(config.alertmanager_health_url, "Alertmanager")
+                if config.alertmanager_health_url is not None
+                else _alertmanager_readiness_check(config)
+            ),
         ),
         _observation(
             "ihv-rule-evaluation-freshness",

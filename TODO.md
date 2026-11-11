@@ -57,10 +57,12 @@
       and service health. See the
       [verification](tmp/tasks/k8s/alertmanager-route-2026-11-11/README.md).
 
-- [ ] Restore a verified tenant-accessible external Alertmanager health probe. The default
-      public route returns HTTP 404 while internal process scrapes pass. Keep notification
-      policy and the required failure signal. Do not treat a generic HTTP 200 as health proof.
-      See the [verification](tmp/tasks/k8s/alertmanager-route-2026-11-11/README.md).
+- [x] Restore a verified tenant-accessible external Alertmanager health probe. Validate
+      matching ready and process inventories with fresh public Prometheus samples. Preserve
+      explicit HTTP overrides and reject unrelated HTTP 200 responses. Five natural Studio runs
+      pass all five checks. The existing confirmation policy clears the failure state. Keep
+      direct API reachability and delivery proof separate. See the
+      [probe record](tmp/tasks/k8s/alertmanager-health-probe-2026-11-11/README.md).
 
 - [x] Review retained failed Jobs and recurring probe or transport failures from November 11.
       Complete the bounded 26-Job review. All 23 remaining cohort Jobs have a later schedule

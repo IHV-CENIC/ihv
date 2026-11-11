@@ -2,6 +2,15 @@
 
 ## 2026-11-11
 
+- Restore the Studio Alertmanager health check through fresh public readiness and process
+  metrics. Require matching complete replica inventories and reject missing, stale, unready or
+  malformed data. Preserve explicit HTTP overrides with response validation. All 24 focused
+  checks and the full local gate pass, including 6,350 main Python tests and 152 Dagster tests
+  with nine expected main skips. Activate one guarded source file. Five natural observations
+  pass all checks, and the original confirmation policy clears the failure state. Keep
+  configuration, schedules, credentials and state ownership unchanged. See the
+  [probe record](tmp/tasks/k8s/alertmanager-health-probe-2026-11-11/README.md).
+
 - Remove all high and moderate findings from the root documentation-tool dependency graph.
   Update Markdownlint and CLI2, align CLI2 with the patched core and regenerate the lockfile
   with the declared npm 12.0.2. Preserve Prettier 3.9.6 and the existing lint configuration.

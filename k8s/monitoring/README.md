@@ -352,10 +352,21 @@ not modify production CronJob annotations or steady-state notification policy.
 ## Independent external cluster monitor
 
 `com.ihv.external-cluster-monitor` runs every minute on the Mac Studio, outside the Kubernetes
-failure domain. It directly checks the public Prometheus and Alertmanager health endpoints, IHV
+failure domain. It checks public Prometheus health, Alertmanager replica readiness, IHV
 rule-evaluation freshness and failures, and the Prometheus-observed last-success age. The
 bridge query retains five minutes of observed last-success samples. A short kube-state-metrics
 scrape gap therefore cannot become a false external-monitor failure.
+
+The default Alertmanager probe uses the public Prometheus query endpoint. It requires all three
+expected Pods to report ready and have successful process scrapes. Both metric inventories must
+match, and their source samples must be at most 120 seconds old. Missing, stale, nonfinite or
+malformed data fails the check. This observes replica readiness through Prometheus. It does not
+qualify external access to Alertmanager's API or notification delivery.
+
+Set `IHV_EXTERNAL_ALERTMANAGER_EXPECTED_REPLICAS` when the maintained replica count changes.
+`IHV_EXTERNAL_ALERTMANAGER_MAX_SAMPLE_AGE_SECONDS` controls the sample-age ceiling. An explicit
+`IHV_EXTERNAL_ALERTMANAGER_HEALTH_URL` retains direct HTTP probing and must return `OK`. An
+unrelated HTTP 200 response does not qualify Alertmanager health.
 
 It retains direct transition-aware SMTP because Prometheus and the namespace email bridge
 cannot reliably report their own total failure. A failure requires two consecutive
