@@ -72,3 +72,19 @@ under `../../../tmp/ihv-health-evidence/alert-audit-central-2026-11-11/`.
 
 The old Pod's runtime cleanup needs fresh node-owner evidence. Preserve it while that state is
 unknown. A future natural schedule is separate from the bounded recovery run.
+
+## First natural run after recovery
+
+The unchanged hourly schedule starts `ihv-alert-audit-backup-central-29907261` at 22:21 UTC, or
+14:21 Pacific. It completes at 22:21:22 UTC on `gpn-fiona-mizzou-3.rnet.missouri.edu`. The
+container exits zero. The Job has the scheduler timestamp, original CronJob owner and exact
+corrected template. No active or terminating execution remains for that Job.
+
+Independent exact-version reads verify the private 305,110-byte archive and receipt. Both
+objects have owner-only ACLs and reject anonymous access with HTTP 403. The 22:33 observation
+finds matching controller and exported success times, zero active Jobs and no Central stale
+alert. All CronJob policy fields match the post-repair baseline.
+
+This qualifies the first natural run. It does not establish future continuous health,
+application restore or cleanup of the original node runtime. Keep that node task open. See the
+[natural-run record](../../../tmp/tasks/storage/alert-audit-central-natural-2026-11-11/README.md).

@@ -2,6 +2,13 @@
 
 ## 2026-11-11
 
+- Verify the first natural Central alert-audit backup after runtime recovery. The unchanged
+  schedule starts the 14:21 Pacific Job, which completes at 14:21:22 with exit zero.
+  Independent exact-version reads confirm its private 305,110-byte archive and receipt.
+  Controller success, fresh metrics, zero active Jobs and absent staleness alert pass. Keep
+  node-runtime cleanup separate. See the
+  [verification](tmp/tasks/storage/alert-audit-central-natural-2026-11-11/README.md).
+
 - Recover Central alert-audit backups after container-runtime cleanup leaves an expired Job
   blocking the hourly schedule. Add a Central-only node exclusion with a November 18 review.
   Verify the original completed export, run the corrected template and independently read its

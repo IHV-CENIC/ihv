@@ -15,10 +15,12 @@
       alert. Preserve the original Pod and complete expired-Job evidence. See the
       [recovery](k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md).
 
-- [ ] Verify the next natural Central alert-audit backup after November 11 at 14:21 Pacific.
-      Require normal completion, private archive readback, fresh controller success and no
-      stale alert. Preserve the corrected placement and backup policy. See the
-      [recovery record](tmp/tasks/storage/alert-audit-central-stale-2026-11-11/README.md).
+- [x] Verify the next natural Central alert-audit backup after November 11 at 14:21 Pacific.
+      The scheduled Job completes at 14:21:22 with exit zero on an allowed node. Independent
+      exact-version reads verify its private 305,110-byte archive and receipt. Controller and
+      Prometheus success times match. The active count is zero and the stale alert is absent.
+      Keep placement and backup policy unchanged. See the
+      [verification](tmp/tasks/storage/alert-audit-central-natural-2026-11-11/README.md).
 
 - [ ] Qualify `gp-argo.usd.edu` runtime cleanup before releasing its Central backup exclusion.
       Obtain fresh node-owner evidence and verify normal backup completion and termination.
