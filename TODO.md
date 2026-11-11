@@ -62,11 +62,22 @@
       policy and the required failure signal. Do not treat a generic HTTP 200 as health proof.
       See the [verification](tmp/tasks/k8s/alertmanager-route-2026-11-11/README.md).
 
-- [ ] Review retained failed Jobs and recurring probe or transport failures from November 11.
-      Recover missing logs before root-cause claims. Later scheduled successes exist for audit
-      backups, PurpleAir, the email bridge and several health checks. Preserve direct-ODM
-      holds, failure evidence, database cache and resource settings. See the
-      [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md).
+- [x] Review retained failed Jobs and recurring probe or transport failures from November 11.
+      Complete the bounded 26-Job review. All 23 remaining cohort Jobs have a later schedule
+      success. Retain observed DNS, timeout, connection and checksum signatures. Keep missing
+      or unclassified causes open. Preserve direct-ODM holds and resource settings. See the
+      [failure review](tmp/tasks/k8s/retained-failure-review-2026-11-11/README.md).
+
+- [ ] Recover missing or unclassified monitoring failure evidence. Twelve missing-Pod Jobs have
+      empty canonical Job and Pod archive prefixes. Check alternate historical identities and
+      deployed wrappers. Classify the short East audit-backup log before a cause claim.
+      Preserve retained failures and credentials. See the
+      [failure review](tmp/tasks/k8s/retained-failure-review-2026-11-11/README.md).
+
+- [ ] Diagnose recurring CVAT server and Kafka broker 2 probe timeouts. Capture bounded
+      application, database and resource evidence. Both Pods currently remain Ready. Preserve
+      probe deadlines, database cache, requests and limits until the cause is supported. See
+      the [failure review](tmp/tasks/k8s/retained-failure-review-2026-11-11/README.md).
 
 - [x] Bind immutable code names to their published source bytes. Preserve stable hashes and
       deployment policy. All 56 focused checks and the full ten-slice gate pass. Both reviews

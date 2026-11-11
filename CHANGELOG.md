@@ -2,6 +2,14 @@
 
 ## 2026-11-11
 
+- Review the retained November 11 failure cohort with bounded, safe log projections. All 23
+  remaining cohort Jobs have a later schedule success. Preserve DNS, timeout, connection and
+  checksum signatures without assigning unsupported causes. Find no archived objects in the
+  checked canonical prefixes for twelve missing-Pod Jobs. Record missing evidence and recurring
+  CVAT/Kafka probe timeouts as separate follow-ups. Preserve failed Jobs, direct-ODM holds,
+  cache, resources and notification policy. See the
+  [failure review](tmp/tasks/k8s/retained-failure-review-2026-11-11/README.md).
+
 - Add durable command failure logs to coordinated CVAT backups without a Kubernetes token. Keep
   default resource capture for other harness callers. Verify the mounted package and native
   private log readback before activation. Preserve the deployed producer bytes, image, timeout,
