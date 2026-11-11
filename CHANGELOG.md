@@ -2,6 +2,14 @@
 
 ## 2026-11-11
 
+- Restore East coordinated CVAT backup freshness with one guarded exact-template Job. Verify
+  the encrypted bundle and both receipt bodies at their exact private East versions. Bind 69
+  tables, 26 backend files and 217 cloud objects to the unchanged source interval. Both custom
+  backup alerts clear, and all 140 controller and claim specifications remain unchanged.
+  Preserve the failed Job and keep its missing historical error unproven. Record durable
+  failure logging as a separate task. See the
+  [recovery record](tmp/tasks/storage/cvat-east-backup-2026-11-11/README.md).
+
 - Verify the public Alertmanager health route and Studio monitor configuration. Confirm HTTP
   404 at the configured route, three healthy process scrapes and three discovered Alertmanagers
   per Prometheus replica. Preserve the external monitor failure and notification policy. Record

@@ -22,10 +22,18 @@
       delete guards and audit thresholds. Keep installation and full content proof separate.
       See the [diagnosis](tmp/tasks/storage/checksum-diagnosis-2026-11-11/README.md).
 
-- [ ] Recover the East coordinated CVAT backup failure bundle and restore scheduled backups.
-      The November 11 Job fails and its Pod is absent. Last success is November 10 UTC.
-      Preserve existing backups. Require guarded recovery and destination readback. See the
-      [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md).
+- [x] Restore East coordinated CVAT backup freshness after checking missing failure evidence.
+      The guarded retry completes at 09:40 Pacific on November 11. Exact-version East bundle
+      and receipt readbacks pass. Both custom alerts clear. All 140 controller and claim
+      specifications remain unchanged. No original failure bundle exists in the checked archive
+      prefixes. Keep its cause unproven. See the
+      [recovery record](tmp/tasks/storage/cvat-east-backup-2026-11-11/README.md).
+
+- [ ] Add durable failure logging to coordinated CVAT backups before Pod garbage collection.
+      Use the existing credential-safe failure harness. Preserve command behavior, read-only
+      source mounts, deadlines, encryption and backup guards. Require focused tests and a
+      native failure control before deployment. See the
+      [recovery record](tmp/tasks/storage/cvat-east-backup-2026-11-11/README.md).
 
 - [ ] Inspect the old terminating ThingsBoard gateway Pod and confirm its shutdown state. Two
       replacement Pods are Ready. Preserve the old Pod until fresh tenant evidence supports a
