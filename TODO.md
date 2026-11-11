@@ -32,10 +32,16 @@
       guarded disposition. See the
       [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md).
 
-- [ ] Verify the public Alertmanager health route and the Studio external monitor
-      configuration. The maintained health URL returns HTTP 404. Preserve notification policy
-      and distinguish a route failure from a service outage. See the
-      [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md).
+- [x] Verify the public Alertmanager health route and the Studio external monitor
+      configuration. Confirm public HTTP 404 and the missing URL override. All three
+      Alertmanager process scrapes pass. Preserve the distinction between public reachability
+      and service health. See the
+      [verification](tmp/tasks/k8s/alertmanager-route-2026-11-11/README.md).
+
+- [ ] Restore a verified tenant-accessible external Alertmanager health probe. The default
+      public route returns HTTP 404 while internal process scrapes pass. Keep notification
+      policy and the required failure signal. Do not treat a generic HTTP 200 as health proof.
+      See the [verification](tmp/tasks/k8s/alertmanager-route-2026-11-11/README.md).
 
 - [ ] Review retained failed Jobs and recurring probe or transport failures from November 11.
       Recover missing logs before root-cause claims. Later scheduled successes exist for audit

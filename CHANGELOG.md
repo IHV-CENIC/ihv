@@ -2,6 +2,12 @@
 
 ## 2026-11-11
 
+- Verify the public Alertmanager health route and Studio monitor configuration. Confirm HTTP
+  404 at the configured route, three healthy process scrapes and three discovered Alertmanagers
+  per Prometheus replica. Preserve the external monitor failure and notification policy. Record
+  a tenant-accessible health-probe follow-up. See the
+  [verification](tmp/tasks/k8s/alertmanager-route-2026-11-11/README.md).
+
 - Diagnose the November 8 Studio checksum failure before content comparison. Both S3 roots
   return `is a file not a directory`, and neither content report exists. Fresh independent S3
   and native rclone root controls pass. Keep the historical server response unknown and
