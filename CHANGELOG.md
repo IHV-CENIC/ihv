@@ -2,6 +2,12 @@
 
 ## 2026-11-11
 
+- Diagnose the November 8 Studio checksum failure before content comparison. Both S3 roots
+  return `is a file not a directory`, and neither content report exists. Fresh independent S3
+  and native rclone root controls pass. Keep the historical server response unknown and
+  preserve media, upload state and archive recovery gates. Record an explicit-directory-root
+  repair task. See the [diagnosis](tmp/tasks/storage/checksum-diagnosis-2026-11-11/README.md).
+
 - Audit tenant stack health and alerts without changing production state. All desired
   controller replicas, 125 bound claims and 20 discovered scrape targets pass their checks.
   Retain 43 firing and 12 pending alert series. Identify the failed Studio checksum audit,

@@ -12,10 +12,15 @@
       faults and separate recovery requirements. See the
       [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md).
 
-- [ ] Diagnose the failed Studio checksum audit from November 8. Inspect aggregate raw and
-      sorted reports for content differences or transport errors. Preserve media and upload
-      state. Require a healthy authenticated watchdog before closing archive recovery. See the
-      [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md).
+- [x] Diagnose the failed Studio checksum audit from November 8. Both S3 roots fail before
+      content comparison with `is a file not a directory`. Current root controls pass. The
+      historical server response remains unknown. Preserve the failed audit and recovery gates.
+      See the [diagnosis](tmp/tasks/storage/checksum-diagnosis-2026-11-11/README.md).
+
+- [ ] Make checksum-audit S3 roots explicit directories and qualify the installed audit.
+      Reproduce root-file classification with native rclone. Preserve copy mode, filters,
+      delete guards and audit thresholds. Keep installation and full content proof separate.
+      See the [diagnosis](tmp/tasks/storage/checksum-diagnosis-2026-11-11/README.md).
 
 - [ ] Recover the East coordinated CVAT backup failure bundle and restore scheduled backups.
       The November 11 Job fails and its Pod is absent. Last success is November 10 UTC.
