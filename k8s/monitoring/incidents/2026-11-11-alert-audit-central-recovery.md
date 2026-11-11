@@ -70,8 +70,8 @@ The task record and live results remain under
 `../../../tmp/tasks/storage/alert-audit-central-stale-2026-11-11/`. Health projections remain
 under `../../../tmp/ihv-health-evidence/alert-audit-central-2026-11-11/`.
 
-The old Pod's runtime cleanup needs fresh node-owner evidence. Preserve it while that state is
-unknown. A future natural schedule is separate from the bounded recovery run.
+The old Pod remains retained while shutdown is unknown. Node/runtime administration belongs to
+cluster support. The first natural schedule is verified below.
 
 ## First natural run after recovery
 
@@ -86,5 +86,21 @@ finds matching controller and exported success times, zero active Jobs and no Ce
 alert. All CronJob policy fields match the post-repair baseline.
 
 This qualifies the first natural run. It does not establish future continuous health,
-application restore or cleanup of the original node runtime. Keep that node task open. See the
+application restore or cleanup of the original node runtime. Retain the scoped exclusion. See
+the
 [natural-run record](../../../tmp/tasks/storage/alert-audit-central-natural-2026-11-11/README.md).
+
+## Tenant scope and support escalation
+
+The user confirms that node administration is outside project scope. Remove the runtime
+qualification follow-up from our queue. Keep the Central-only node exclusion and continue
+project work. No node diagnostics or repair are required from the tenant team.
+
+The 22:54 UTC tenant check confirms the exclusion, the natural 22:21:22 success, no active
+backup and no Central stale alert. The only Pod found on this node in the checked `ihv-cenic`
+and `nrp-thingsboard` namespaces is the retained, ownerless terminating backup Pod. It does not
+block the current Central schedule. No Urgent support task is needed for this incident.
+
+If a node fault still blocks project work after a safe workload exclusion, add a concise task
+under `### Urgent` for the user to report to support. Include the affected workload, node,
+observed failure and current impact. Otherwise keep the scoped exclusion and move on.

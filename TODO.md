@@ -22,11 +22,11 @@
       Keep placement and backup policy unchanged. See the
       [verification](tmp/tasks/storage/alert-audit-central-natural-2026-11-11/README.md).
 
-- [ ] Qualify `gp-argo.usd.edu` runtime cleanup before releasing its Central backup exclusion.
-      Obtain fresh node-owner evidence and verify normal backup completion and termination.
-      Preserve the original terminating Pod while shutdown is unknown. Review the exclusion by
-      November 18. See the
-      [recovery](k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md).
+- [x] Keep `gp-argo.usd.edu` excluded from Central backups and remove node administration from
+      our queue. Natural backup and private readback checks pass. No affected tenant workload
+      remains blocked. Node repair belongs to cluster support. Add a concise support item under
+      Urgent only when a current tenant blocker remains. See the
+      [scope decision](k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md).
 
 - [x] Check stack health and audit alerts. Complete the November 11 tenant audit. Retain active
       faults and separate recovery requirements. See the

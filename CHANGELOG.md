@@ -2,6 +2,12 @@
 
 ## 2026-11-11
 
+- Remove the `gp-argo.usd.edu` runtime-qualification follow-up from the tenant queue. Node
+  administration belongs to cluster support. Keep the Central-only exclusion and recovered
+  schedule. Fresh tenant checks find no remaining Central backup blocker, so no Urgent support
+  task is needed for this incident. Preserve the retained Pod and evidence. See the
+  [scope decision](k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md).
+
 - Verify the first natural Central alert-audit backup after runtime recovery. The unchanged
   schedule starts the 14:21 Pacific Job, which completes at 14:21:22 with exit zero.
   Independent exact-version reads confirm its private 305,110-byte archive and receipt.
