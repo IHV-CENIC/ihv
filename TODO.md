@@ -8,6 +8,24 @@
 
 ### Priority
 
+- [x] Investigate and fix Central alert-audit backup staleness. Exclude the failing runtime
+      node only from Central backups. The corrected-template recovery completes at 14:04:36
+      Pacific. Independent reads verify its private archive and receipt. The controller clears
+      the stale active reference, and fresh metrics confirm zero active Jobs and no stale
+      alert. Preserve the original Pod and complete expired-Job evidence. See the
+      [recovery](k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md).
+
+- [ ] Verify the next natural Central alert-audit backup after November 11 at 14:21 Pacific.
+      Require normal completion, private archive readback, fresh controller success and no
+      stale alert. Preserve the corrected placement and backup policy. See the
+      [recovery record](tmp/tasks/storage/alert-audit-central-stale-2026-11-11/README.md).
+
+- [ ] Qualify `gp-argo.usd.edu` runtime cleanup before releasing its Central backup exclusion.
+      Obtain fresh node-owner evidence and verify normal backup completion and termination.
+      Preserve the original terminating Pod while shutdown is unknown. Review the exclusion by
+      November 18. See the
+      [recovery](k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md).
+
 - [x] Check stack health and audit alerts. Complete the November 11 tenant audit. Retain active
       faults and separate recovery requirements. See the
       [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md).

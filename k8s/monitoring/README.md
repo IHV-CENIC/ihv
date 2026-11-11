@@ -458,7 +458,9 @@ or production roles and grants.
 three hours, or its success metric is missing. Check source access and regional object
 readback. Keep prior versions while resolving a failure. Native restore qualification and
 activation evidence belong in the
-[recovery record](incidents/2026-10-03-alert-audit-recovery.md).
+[recovery record](incidents/2026-10-03-alert-audit-recovery.md). The
+[Central runtime recovery](incidents/2026-11-11-alert-audit-central-recovery.md) shows how a
+completed export can still block scheduled success during failed container cleanup.
 
 ## Retained OOM reasons
 

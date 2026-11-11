@@ -143,7 +143,8 @@
     "audit-backup-east": ["nrp-fiona-001.sdmz.amnh.org"],
     "dagster-artifacts-east": ["k8s-chase-ci-07.calit2.optiputer.net"],
     "s3-cephfs-mirror": ["pas.hart2.net.internet2.edu", "nautilus-ext-gpu01.fullerton.edu"],
-    "thingsboard-kafka": ["nautilus-it-gpu06.fullerton.edu"]
+    "thingsboard-kafka": ["nautilus-it-gpu06.fullerton.edu"],
+    "audit-backup-central": ["gp-argo.usd.edu"]
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
@@ -926,6 +927,15 @@
       ],
       "last_reviewed": "2026-10-08",
       "review_due": "2026-10-15"
+    },
+    "gp-argo.usd.edu": {
+      "reason": "Central audit backup publishes its verified archive, then runtime cleanup stalls. Repeated container and sandbox kill timeouts leave the expired Job active and block the hourly schedule. Node Ready does not qualify runtime completion. Require a normal backup and termination check before release.",
+      "evidence": [
+        "k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md",
+        "tmp/tasks/storage/alert-audit-central-stale-2026-11-11/evidence/pod-events.json"
+      ],
+      "last_reviewed": "2026-11-11",
+      "review_due": "2026-11-18"
     }
   },
   "targets": [

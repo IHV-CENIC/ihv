@@ -2,6 +2,16 @@
 
 ## 2026-11-11
 
+- Recover Central alert-audit backups after container-runtime cleanup leaves an expired Job
+  blocking the hourly schedule. Add a Central-only node exclusion with a November 18 review.
+  Verify the original completed export, run the corrected template and independently read its
+  private 304,981-byte replacement archive and receipt. Preserve the original Pod and complete
+  expired-Job evidence. Guarded orphan deletion and normal reconciliation clear the active
+  reference. Fresh metrics confirm zero active Jobs and no Central stale alert. All 55 focused
+  checks pass. Keep schedule, credentials, image, retention and notification policy unchanged.
+  Track the next natural run and node cleanup separately. See the
+  [recovery](k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md).
+
 - Restore the Studio Alertmanager health check through fresh public readiness and process
   metrics. Require matching complete replica inventories and reject missing, stale, unready or
   malformed data. Preserve explicit HTTP overrides with response validation. All 24 focused
