@@ -83,28 +83,33 @@
       collector settings and Google reports. Audit older stored counters separately below. See
       the [qualification](tmp/tasks/sensors/purpleair-uptime-2026-11-12/README.md).
 
-- [ ] Diagnose ThingsBoard remote-JavaScript timeouts and qualify reliable historical
-      ingestion. Two bounded replay paths receive HTTP success but fail exact ThingsBoard
-      readback. Preserve all completed Jobs, counters and failure evidence. Correlate script
-      identities, request timing, executor responses and queue lag. Qualify reliable delivery
-      before any remaining historical replay. Do not reset services or relax existing limits.
-      See the [checkpoint](tmp/tasks/sensors/purpleair-legacy-uptime-2026-11-12/README.md).
+- [x] Diagnose ThingsBoard remote-JavaScript timeouts and qualify reliable historical
+      ingestion. Retained logs and the live graph show the pre-storage JavaScript gate. The
+      exact timeout cause remains unproven. Qualify the existing canonical telemetry API
+      through native three-record and full 500-record controls. All original fields and current
+      latest readings match. No services, rules, credentials or deadlines change. Retain the
+      failed preflight and original delivery failures. Both reviews and all 39 controls pass.
+      See the [qualification](tmp/tasks/sensors/thingsboard-js-delivery-2026-11-12/README.md).
 
 - [ ] Audit and correct pre-existing PurpleAir historical uptime counters from supported source
-      values. All 12,983 original source timestamps and averaging intervals reconcile. Correct
-      1,100 counters in primary and standby and verify 1,097 in ThingsBoard. Preserve all other
-      original fields and the original live tail. SKIP: three touched ThingsBoard counters
-      remain old after accepted requests, and 11,883 timestamps have not been replayed. Hold
-      further replay until the separate ingestion task qualifies reliable delivery. Keep the
-      original failures and exact source cache. See the
-      [checkpoint](tmp/tasks/sensors/purpleair-legacy-uptime-2026-11-12/README.md).
+      values. All 12,983 original source timestamps and averaging intervals reconcile. Retained
+      readbacks verify 1,600 corrected timestamps in all three stores. Resume the remaining
+      11,383 timestamps through the qualified canonical path. Require fresh source and
+      destination guards, exact independent readbacks and latest-value preservation. Preserve
+      the original failures and source cache. See the
+      [checkpoint](tmp/tasks/sensors/purpleair-legacy-uptime-2026-11-12/README.md) and
+      [qualified path](tmp/tasks/sensors/thingsboard-js-delivery-2026-11-12/README.md).
 
 - [ ] Add durable per-sink PurpleAir collection diagnostics before failed Pods expire. Retain
       source timestamps, each independent sink outcome, bounded durations and safe exception
-      classes. Preserve cadence, timeouts, retry policy, resources and credentials. Qualify a
-      failed-sink native control and a natural scheduled success. Keep the historical outage
-      cause unproven. See the
-      [recovery evidence](tmp/tasks/sensors/purpleair-gap-2026-11-11/README.md).
+      classes. Keep accepted submission counts separate from verified delivery. Include safe
+      source hashes, execution identities and request timing for future failures. Preserve
+      cadence, timeouts, retry policy, resources and credentials. Qualify a failed-sink native
+      control and a natural scheduled success. Keep the historical outage and remote JavaScript
+      timeout causes unproven. See the
+      [recovery evidence](tmp/tasks/sensors/purpleair-gap-2026-11-11/README.md) and
+      [delivery qualification](tmp/tasks/sensors/thingsboard-js-delivery-2026-11-12/README.md).
+
 
 - [x] Handle entirely missing report metadata under warning-strict CSV analysis. Normalize the
       three text metadata columns before their existing fallbacks. Both regressions, all ten

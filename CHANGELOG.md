@@ -2,6 +2,16 @@
 
 ## 2026-11-12
 
+- Qualify the authenticated canonical telemetry API for historical PurpleAir correction.
+  Recover the three remaining old ThingsBoard counters, then verify a full 500-record native
+  batch in all three stores. Preserve all original fields, current latest readings and live
+  collector settings. Pass 39 controls, both reviews, a real native private-channel preflight
+  and exact readbacks. Credentials remain in memory during the handoff. Keep the original
+  delivery failures and failed preflight. The underlying remote JavaScript timeout cause
+  remains unproven. Retained proof now covers 1,600 corrected historical timestamps per store.
+  Resume the other 11,383 through the qualified path. See the
+  [qualification](tmp/tasks/sensors/thingsboard-js-delivery-2026-11-12/README.md).
+
 - Reconcile all 12,983 original PurpleAir historical uptime counters with fresh API seconds.
   Correct 1,100 counters in primary and standby and verify 1,097 in ThingsBoard. Preserve all
   57,200 other field values in the touched batches and all 612 original live-tail values.
