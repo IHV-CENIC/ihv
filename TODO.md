@@ -437,10 +437,13 @@
 
 ### Maintenance
 
-- [ ] Characterize PDF constructor `TypeError` retries before retiring compatibility. Confirm
-      malformed-input error behavior against the declared pypdf floor. Keep the retry until
-      evidence supports removal. See the
-      [candidate record](tmp/tasks/dev/simplify-2026-11-06/slice05-pdf-docs/verification.json).
+- [x] Characterize PDF constructor `TypeError` retries and retire obsolete compatibility.
+      Verify real malformed and healthy PDFs at pypdf 6.16.1 and installed 6.21.2. Preserve
+      reader error types and messages, metadata, page text and bounded per-page fallback.
+      Remove the duplicate parse after an internal constructor error. All 30 focused
+      extraction, caller and entrypoint tests pass at each version. Real CLI extraction, scoped
+      types, lint and both reviews pass. No dependency or production image changes. See the
+      [qualification](tmp/tasks/dev/pdf-constructor-floor-2026-11-12/README.md).
 
 ## Deferred
 

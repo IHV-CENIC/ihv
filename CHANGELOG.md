@@ -2,6 +2,16 @@
 
 ## 2026-11-12
 
+- Remove obsolete PDF reader constructor retries after real floor and current-version checks.
+  Both supported constructors accept `strict=False`. The declared pypdf 6.16.1 floor raises an
+  internal `TypeError` for malformed encryption data. The former fallback repeats that failed
+  parse without recovery. Preserve error types and messages while constructing once. Keep
+  metadata, healthy text, image-only pages, Unicode repair and bounded Poppler fallback
+  behavior. All 30 extraction, caller and entrypoint tests pass at both 6.16.1 and 6.21.2. Real
+  CLI output, scoped types, lint and both review axes pass. No dependency, stored-data or
+  production image changes occur. See the
+  [qualification](tmp/tasks/dev/pdf-constructor-floor-2026-11-12/README.md).
+
 - Upgrade root Markdownlint CLI2 to 0.24.1 and remove its obsolete core override. The supported
   release directly pins patched Markdownlint 0.42.1. Preserve lint rules, Prettier and the
   declared Node and npm requirements. Clean installation, all 168 Markdown files and the full
