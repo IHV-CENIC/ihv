@@ -95,20 +95,21 @@ canonical media.
 
 ## Kubernetes manifests (`storage/k8s/`)
 
-| File                                      | Purpose                                                    |
-| ----------------------------------------- | ---------------------------------------------------------- |
-| `ihv-data-cephfs-pvc.yaml`                | Preserved Pacific legacy claim (`ihv-data-cephfs`)         |
-| `ihv-data-cephfs-west-pvc.yaml`           | Active 10 TiB West shared-media claim                      |
-| `cephfs-webdav.yaml`                      | rclone WebDAV server exposing the PVC over HTTPS           |
-| `cephfs-webdav-credentials.yaml.example`  | Credential secret scaffold (copy → fill → apply)           |
-| `s3-to-cephfs-cronjob.yaml`               | Nightly S3 → CephFS sync, Lease lock, and free-space alert |
-| `seed-ihv-data-cephfs-from-s3.job.yaml`   | One-time full-bucket S3 → CephFS seed Job                  |
-| `check-s3-mirror.job.yaml`                | Small S3 read probe Job for validating the mirrored prefix |
-| `regional-s3-artifacts.yaml`              | Enabled Central and East log and approval copy schedules   |
-| `regional-s3-artifacts-readback.job.yaml` | Destination-only log and approval readback Jobs            |
-| `notebook-cephfs-pvc.yaml`                | 100 GiB CephFS PVC for JupyterHub notebooks                |
-| `notebook-cephfs-transfer-pod.yaml`       | Helper pod that mounts notebook PVC at `/pvc`              |
-| `storage-copy-pod.yaml`                   | Ephemeral pod for ad-hoc data copies between PVCs          |
+| File                                            | Purpose                                                    |
+| ----------------------------------------------- | ---------------------------------------------------------- |
+| `ihv-data-cephfs-pvc.yaml`                      | Preserved Pacific legacy claim (`ihv-data-cephfs`)         |
+| `ihv-data-cephfs-west-pvc.yaml`                 | Active 10 TiB West shared-media claim                      |
+| `cephfs-webdav.yaml`                            | rclone WebDAV server exposing the PVC over HTTPS           |
+| `cephfs-webdav-credentials.yaml.example`        | Credential secret scaffold (copy → fill → apply)           |
+| `s3-to-cephfs-cronjob.yaml`                     | Nightly S3 → CephFS sync, Lease lock, and free-space alert |
+| `cephfs-free-space-failure-code.configmap.json` | Immutable command-log helpers for the free-space check     |
+| `seed-ihv-data-cephfs-from-s3.job.yaml`         | One-time full-bucket S3 → CephFS seed Job                  |
+| `check-s3-mirror.job.yaml`                      | Small S3 read probe Job for validating the mirrored prefix |
+| `regional-s3-artifacts.yaml`                    | Enabled Central and East log and approval copy schedules   |
+| `regional-s3-artifacts-readback.job.yaml`       | Destination-only log and approval readback Jobs            |
+| `notebook-cephfs-pvc.yaml`                      | 100 GiB CephFS PVC for JupyterHub notebooks                |
+| `notebook-cephfs-transfer-pod.yaml`             | Helper pod that mounts notebook PVC at `/pvc`              |
+| `storage-copy-pod.yaml`                         | Ephemeral pod for ad-hoc data copies between PVCs          |
 
 The shared-media consumers now use the 10 TiB West claim `ihv-data-cephfs-west-v1`. The earlier
 Pacific claim remains intact. Notebook shared-media defaults now use West. CVAT backend
@@ -131,7 +132,8 @@ kubectl -n ihv-cenic apply -f storage/k8s/cephfs-webdav-credentials.yaml
 # 3. Deploy the WebDAV server
 kubectl -n ihv-cenic apply -f storage/k8s/cephfs-webdav.yaml
 
-# 4. Deploy the nightly sync CronJob
+# 4. Install the immutable free-space logging helpers and both storage CronJobs
+kubectl -n ihv-cenic apply -f storage/k8s/cephfs-free-space-failure-code.configmap.json
 kubectl -n ihv-cenic apply -f storage/k8s/s3-to-cephfs-cronjob.yaml
 ```
 
@@ -142,6 +144,28 @@ drops below 500 GB. The mirror also avoids `nautilus-ext-gpu01.fullerton.edu` th
 quarantine. Require normal client and native mirror qualification before removing that
 exclusion. Both storage CronJobs avoid `pas.hart2.net.internet2.edu`. On that node the health
 pod and unrelated workloads stayed in `ContainerCreating` until their deadline.
+
+The free-space wrapper archives command stdout, stderr and metadata without Pod API capture.
+Its existing service account cannot read its Pod. The API capture path aborts before upload
+when that read returns HTTP 403. `PERSIST_COMMAND_LOGS_ONLY=1` uses the qualified command-log
+mode without expanding permissions. The application exit code, 500 GB threshold, read-only
+source mount, deadline, service account and notification settings stay unchanged.
+
+The content-hashed ConfigMap overlays only `failure_log_python_commands.py` and
+`persist_k8s_failure_logs.py`. The existing runtime installer and application images remain
+pinned. Other wrapper callers retain their default API capture. The generated JSON is a build
+artifact of the two maintained `k8s/` sources. Regenerate it after either source changes:
+
+```bash
+python3 k8s/immutable_code_configmap.py \
+  --namespace ihv-cenic --name-prefix ihv-cephfs-free-space-failure-code \
+  k8s/failure_log_python_commands.py k8s/persist_k8s_failure_logs.py \
+  > storage/k8s/cephfs-free-space-failure-code.configmap.json
+```
+
+Set the `command-log-code` ConfigMap reference in the CronJob to the generated name. Apply the
+new ConfigMap before updating the CronJob. The package test rejects stale payloads or a
+mismatched reference. Retain previous immutable ConfigMaps while rollback needs them.
 
 ---
 

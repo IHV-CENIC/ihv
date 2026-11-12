@@ -2,6 +2,15 @@
 
 ## 2026-11-11
 
+- Restore durable command diagnostics for the free-space check. A native control proves the
+  existing Pod API denial aborts before upload. Enable the qualified command-only mode with two
+  immutable helper overlays. A tokenless native failure retains exit 23 and all four private
+  artifacts pass independent exact-version readback. All 19 focused checks and the complete
+  local gate pass: 6,352 main tests and 152 Dagster tests, with nine expected skips. Preserve
+  the threshold, read-only source mount, runtime images, service account, deadline, schedule
+  and notification policy. No permission expansion or intentional test notification. See the
+  [qualification](tmp/tasks/k8s/free-space-failure-capture-2026-11-11/README.md).
+
 - Remove the `gp-argo.usd.edu` runtime-qualification follow-up from the tenant queue. Node
   administration belongs to cluster support. Keep the Central-only exclusion and recovered
   schedule. Fresh tenant checks find no remaining Central backup blocker, so no Urgent support

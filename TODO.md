@@ -102,11 +102,11 @@
       policy. Require focused tests and native failure controls. See the
       [availability check](tmp/tasks/k8s/missing-failure-evidence-2026-11-11/README.md).
 
-- [ ] Qualify durable failure capture for the free-space check. Its wrapper has no archived
-      bundle in the checked prefixes. The observed namespace Role grants only lease access.
-      Test actual API capture and upload before assigning a cause or changing permissions.
-      Preserve the free-space threshold, read-only source mount and alerts. See the
-      [availability check](tmp/tasks/k8s/missing-failure-evidence-2026-11-11/README.md).
+- [x] Qualify durable failure capture for the free-space check. Reproduce a current Pod API
+      denial before upload. Activate command-log capture through two immutable helper overlays.
+      Native failure preserves exit 23, and independent reads verify all four private artifact
+      versions. Preserve the threshold, source mount, images, deadline, roles and alerts. See
+      the [qualification](tmp/tasks/k8s/free-space-failure-capture-2026-11-11/README.md).
 
 - [ ] Diagnose recurring CVAT server and Kafka broker 2 probe timeouts. Capture bounded
       application, database and resource evidence. Both Pods currently remain Ready. Preserve

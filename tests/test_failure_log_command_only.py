@@ -248,3 +248,104 @@ def test_cvat_deployer_packages_the_command_only_runtime(tmp_path):
         "stderr.log",
         "wrapped-command.env",
     }, result.stderr
+
+
+def test_free_space_manifest_archives_command_failure_without_api(tmp_path):
+    """The free-space entrypoint retains failed command output without API access."""
+    root = Path(__file__).resolve().parents[1]
+    job = next(
+        item
+        for item in yaml.safe_load_all(
+            (root / "storage/k8s/s3-to-cephfs-cronjob.yaml").read_text()
+        )
+        if item.get("kind") == "CronJob"
+        and item["metadata"]["name"] == "ihv-cephfs-free-space-health"
+    )
+    container = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    settings = {item["name"]: item["value"] for item in container["env"] if "value" in item}
+    with _s3_uploads() as (endpoint, uploads):
+        result = subprocess.run(
+            [
+                sys.executable,
+                *container["command"][1:],
+                "import sys; print('free-space stdout'); "
+                "print('free-space stderr', file=sys.stderr); raise SystemExit(23)",
+            ],
+            cwd=root,
+            env={
+                **os.environ,
+                "PATH": str(Path(sys.executable).parent) + os.pathsep + os.environ["PATH"],
+                "PYTHONPATH": str(root),
+                "TMPDIR": str(tmp_path),
+                "PERSIST_FAILURE_LOGS": settings["PERSIST_FAILURE_LOGS"],
+                "PERSIST_COMMAND_LOGS_ONLY": settings.get("PERSIST_COMMAND_LOGS_ONLY", "0"),
+                "SEND_FAILURE_ALERTS": "0",
+                "POD_NAME": "free-space-fixture",
+                "POD_NAMESPACE": "fixture-ns",
+                "RESOURCE_NAME": "free-space-fixture",
+                "RESOURCE_TYPE": "pod",
+                "LOG_S3_BUCKET": "fixture-bucket",
+                "LOG_S3_PREFIX": "fixture-logs",
+                "LOG_S3_ENDPOINT_URL": endpoint,
+                "AWS_ACCESS_KEY_ID": "fixture-access",
+                "AWS_SECRET_ACCESS_KEY": "fixture-secret",
+                "KUBERNETES_SERVICE_HOST": "invalid.fixture.test",
+            },
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+    assert result.returncode == 23
+    artifacts = {Path(key).name: value for key, value in uploads.items()}
+    assert set(artifacts) == {
+        "stdout.log",
+        "stderr.log",
+        "wrapped-command.env",
+        "metadata.env",
+    }, result.stderr
+    assert artifacts["stdout.log"] == b"free-space stdout\n"
+    assert artifacts["stderr.log"] == b"free-space stderr\n"
+    assert b"exit_code=23" in artifacts["wrapped-command.env"]
+    assert not list(tmp_path.iterdir())
+
+
+def test_free_space_command_capture_mounts_current_immutable_helpers():
+    """The two helper overlays must bind current bytes without changing alert helpers."""
+    from k8s.immutable_code_configmap import build_immutable_code_configmap
+
+    root = Path(__file__).resolve().parents[1]
+    names = ["failure_log_python_commands.py", "persist_k8s_failure_logs.py"]
+    payload = json.loads(
+        (root / "storage/k8s/cephfs-free-space-failure-code.configmap.json").read_text()
+    )
+    assert payload == build_immutable_code_configmap(
+        "ihv-cenic",
+        "ihv-cephfs-free-space-failure-code",
+        [root / "k8s" / name for name in names],
+    )
+    job = next(
+        item
+        for item in yaml.safe_load_all(
+            (root / "storage/k8s/s3-to-cephfs-cronjob.yaml").read_text()
+        )
+        if item.get("kind") == "CronJob"
+        and item["metadata"]["name"] == "ihv-cephfs-free-space-health"
+    )
+    pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    assert next(v for v in pod["volumes"] if v["name"] == "command-log-code") == {
+        "name": "command-log-code",
+        "configMap": {"name": payload["metadata"]["name"]},
+    }
+    mounts = pod["containers"][0]["volumeMounts"]
+    assert [v for v in mounts if v["name"] == "command-log-code"] == [
+        {
+            "name": "command-log-code",
+            "mountPath": "/scripts/k8s/" + name,
+            "subPath": name,
+            "readOnly": True,
+        }
+        for name in names
+    ]
+    assert next(v for v in mounts if v["name"] == "data")["readOnly"] is True
+    assert pod["serviceAccountName"] == "ihv-s3-to-cephfs-sync"

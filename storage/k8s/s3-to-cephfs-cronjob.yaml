@@ -631,6 +631,14 @@ spec:
                 - name: scripts-volume
                   mountPath: /scripts
                   readOnly: true
+                - name: command-log-code
+                  mountPath: /scripts/k8s/failure_log_python_commands.py
+                  subPath: failure_log_python_commands.py
+                  readOnly: true
+                - name: command-log-code
+                  mountPath: /scripts/k8s/persist_k8s_failure_logs.py
+                  subPath: persist_k8s_failure_logs.py
+                  readOnly: true
               env:
                 - name: FAILURE_ALERT_AUDIT_URL
                   value: http://ihv-alert-audit.ihv-cenic.svc:8080/chirpstack-integration?event=alert_delivery
@@ -642,6 +650,8 @@ spec:
                 - name: PYTHONPATH
                   value: "/scripts"
                 - name: PERSIST_FAILURE_LOGS
+                  value: "1"
+                - name: PERSIST_COMMAND_LOGS_ONLY
                   value: "1"
                 - name: POD_NAME
                   valueFrom:
@@ -690,3 +700,6 @@ spec:
                 claimName: ihv-data-cephfs-west-v1
             - name: scripts-volume
               emptyDir: {}
+            - name: command-log-code
+              configMap:
+                name: ihv-cephfs-free-space-failure-code-6b4fc5df53a3e30c0939e20cf04a7379388806f2a1becca8ff65eef1ab2ba36f
