@@ -2,6 +2,16 @@
 
 ## 2026-11-12
 
+- Complete the source-supported historical PurpleAir uptime repair. All 12,983 counters match
+  original API seconds in primary, standby and ThingsBoard. Verify every original timestamp and
+  averaging interval, 675,116 other field values, the complete typed primary inventory and all
+  612 original live-tail values. Verify actual Job and Pod identities, execution settings,
+  proof freshness and current latest readings. The final 24 native batches apply exactly 11,380
+  remaining updates per writable sink. Keep all original partial-delivery failures and the
+  bounded login-failure evidence. Preserve collector settings and Google reports. The remote
+  JavaScript timeout and transient login failure causes remain unproven. See the
+  [complete qualification](tmp/tasks/sensors/purpleair-legacy-uptime-2026-11-12/canonical-ready-resume/README.md).
+
 - Refresh historical replay guards after exact native Pod readiness. A verified 89-second
   startup delay expired the earlier proof before authentication. Preserve every original
   deadline and leave that failed Job untouched. The new proof binds fresh checks from all three

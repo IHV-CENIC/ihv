@@ -100,15 +100,14 @@
       replay. See the
       [qualification](tmp/tasks/sensors/canonical-ready-guard-2026-11-12/README.md).
 
-- [/] Audit and correct pre-existing PurpleAir historical uptime counters from supported source
-  values. All 12,983 original source timestamps and averaging intervals reconcile. Retained
-  readbacks verify 1,603 corrected timestamps in all three stores. Resume the remaining 11,380
-  timestamps through the qualified canonical path with fresh proofs after Pod readiness.
-  Require exact independent readbacks and latest-value preservation. Preserve the original
-  failures and source cache. See the
-  [checkpoint](tmp/tasks/sensors/purpleair-legacy-uptime-2026-11-12/README.md) and
-  [fresh-proof qualification](tmp/tasks/sensors/canonical-ready-guard-2026-11-12/README.md).
-
+- [x] Audit and correct pre-existing PurpleAir historical uptime counters from supported source
+      values. All 12,983 counters match original API seconds in all three stores. Preserve
+      every original timestamp, averaging interval and other field value. The final audit
+      verifies 675,116 other field values, the typed global inventory, all 612 original
+      live-tail values and latest readings. Actual native Job and Pod settings match. Keep the
+      original partial-delivery failures and transient login failures without a cause claim.
+      Collector settings and Google reports remain unchanged. See the
+      [complete qualification](tmp/tasks/sensors/purpleair-legacy-uptime-2026-11-12/canonical-ready-resume/README.md).
 
 - [ ] Add durable per-sink PurpleAir collection diagnostics before failed Pods expire. Retain
       source timestamps, each independent sink outcome, bounded durations and safe exception
