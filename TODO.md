@@ -6,12 +6,12 @@
 
 ### Urgent
 
-- [/] Finish the ATMOS weather report refresh after the qualified decoder rollout. Both API
-  replicas run the strict framing repair. All 16 weather exports match the retained raw period,
-  including all 44,998 restored observations per field. Rerun rain-event detection, both report
-  paths, native Sheets charts and the sharing bundle. Replace provisional results only after
-  independent readback checks. Preserve original snapshots. See the
-  [repair and refresh record](tmp/tasks/sensors/atmos-framing-2026-11-11/README.md).
+- [x] Fix and verify the public API's ATMOS escaped-line-ending decoder. Both replicas run the
+      strict repair. All 16 weather fields match 120,025 retained raw observations each,
+      including all 44,998 restored observations per field. Original values remain unchanged.
+      The user limits this task to API confirmation and requests no Google Doc report edits.
+      Report refresh is outside this task's completion claim. See the
+      [API verification](tmp/tasks/sensors/atmos-framing-2026-11-11/README.md).
 
 ### Priority
 

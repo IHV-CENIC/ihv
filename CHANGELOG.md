@@ -2,6 +2,13 @@
 
 ## 2026-11-11
 
+- Confirm the deployed ATMOS API repair across all 16 weather fields and close the API task.
+  Each field matches all 120,025 retained raw observations, with all 44,998 framing omissions
+  restored and original values unchanged. Per the user's scope correction, do not edit the
+  Google Doc reports. No Google Doc or Sheet write occurs during this refresh attempt. Local
+  corrected analysis is retained without claiming report completion. See the
+  [API verification](tmp/tasks/sensors/atmos-framing-2026-11-11/README.md).
+
 - Repair empty text metadata in warning-strict sensor report analysis. Normalize device, block
   and slope columns before their existing fallback values. Both new regressions and all ten
   reporting tests pass. The exact corrected full-period command processes 2,950,393 rows and
