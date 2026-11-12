@@ -278,13 +278,15 @@
     this series. See the
     [review](tmp/tasks/sensors/matric-cr-framing-2026-11-11/review/results.json).
 
-- [/] SKIP: The canonical repository is outside this task and must remain unchanged. Sync and
-  validate the reviewed Sage base image and fix README status before publication. The November
-  12 read-only check confirms Python 3.12 and a README prepared-version claim of 0.2.4, while
-  the release record names 0.2.5. This task explicitly requires the standalone repository to
-  remain unchanged. Make and qualify the repair in its canonical repository before publication.
-  No source, image or deployment changes occur. See the
-  [scope check](tmp/tasks/dev/sage-scope-2026-11-12/README.md).
+- [ ] Update the base image and README release status in our authored canonical Sage repository
+      before publication. The checkout uses Python 3.12 and its README says 0.2.4 while the
+      release record names 0.2.5.
+
+  The unchanged-repository constraint applied only to retiring the duplicate in-tree
+  application. It is not a ban on maintaining the canonical application. Keep the retired copy
+  absent. Qualify dependency, build and native release checks in `sage-lorawan` before
+  publication. See the
+  [ownership clarification](tmp/tasks/dev/task-dispositions-2026-11-12/sage/README.md).
 
 - [x] Resolve all high and moderate root documentation-tool npm findings. Update Markdownlint
       and CLI2, align the patched core and regenerate the validated lockfile. Clean

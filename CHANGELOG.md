@@ -2,6 +2,12 @@
 
 ## 2026-11-12
 
+- Correct the Sage follow-up's inherited scope restriction. The canonical `sage-lorawan`
+  application is our authored repository, with a GitLab origin and GitHub publishing mirror.
+  The unchanged-repository condition belonged to retiring its duplicate in-tree application.
+  Remove that condition as a permanent blocker. Keep canonical dependency and release
+  qualification pending, and leave the external checkout unchanged during this clarification.
+
 - Close the local process-stall diagnosis by disposition at the user's request. Unchanged
   bounded checks pass, and no causal evidence supports a repair. Retain the conditional
   observer, failed evidence and original deadlines. A concrete recurrence can open a new
