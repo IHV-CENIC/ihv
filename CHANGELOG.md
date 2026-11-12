@@ -2,6 +2,14 @@
 
 ## 2026-11-11
 
+- Verify natural application runs after direct-monitoring diagnostics activation. The first
+  Weather.gov run completes at 20:16:59 Pacific and reports 130 records written. Historical
+  metrics confirm the first TLS Job completes at 20:01:07. Retained later TLS Pods verify the
+  immutable package, certificate checks, zero exits and no restarts. The original TLS Job is no
+  longer retained, so its exact template is not reconstructed. Preserve source, schedules,
+  credentials and notification policy. Keep weather module reconciliation separate. See the
+  [verification](tmp/tasks/k8s/direct-monitoring-natural-2026-11-11/README.md).
+
 - Activate bounded durable diagnostics for five direct monitoring owners. The immutable ZIP
   runs in each original application image and preserves child imports, arguments and working
   directory. Retain 1 MiB per stream, redact named secret values, bound logging helpers and

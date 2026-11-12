@@ -104,11 +104,12 @@
       archive Secret mirrors three existing keys without rotation. See the
       [qualification](tmp/tasks/k8s/direct-monitoring-failure-diagnostics-2026-11-11/README.md).
 
-- [ ] Verify the first natural runs of the newly wrapped CVAT TLS check and Weather.gov sync.
-      The next schedules after activation are November 11 at 20:00 and 20:15 Pacific. Confirm
-      the immutable package reference and normal application completion. Keep native failure
-      proof separate. See the
-      [qualification](tmp/tasks/k8s/direct-monitoring-failure-diagnostics-2026-11-11/README.md).
+- [x] Verify natural CVAT TLS and Weather.gov runs after logging activation. The first weather
+      run completes at 20:16:59 Pacific and reports 130 records written. Historical metrics
+      confirm the first TLS success at 20:01:07. Its original Job is no longer retained. Later
+      TLS Pods bind the qualified package and exit zero without restarts. Preserve this
+      evidence boundary and keep weather source/live reconciliation separate. See the
+      [verification](tmp/tasks/k8s/direct-monitoring-natural-2026-11-11/README.md).
 
 - [ ] Reconcile the Weather.gov collector's live and source module paths before its next image
       deployment. The live command uses dashboard.thingsboard while the source uses
