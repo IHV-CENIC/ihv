@@ -170,5 +170,5 @@ def load_public_readings(
         + (tuple(QUALITY_VALUES) if include_quality else ())
     )
     frame = pd.DataFrame.from_records(rows, columns=list(columns))
-    frame["time"] = pd.to_datetime(frame["time"], utc=True)
+    frame["time"] = pd.to_datetime(frame["time"], utc=True, format="ISO8601")
     return frame.sort_values(["time", "sensor", "measurement"], ignore_index=True)

@@ -2,6 +2,12 @@
 
 ## 2026-11-12
 
+- Repair public sensor reads that fail when a historical page mixes whole-second and fractional
+  ISO timestamps. Parse the ISO format explicitly while preserving UTC instants and nanosecond
+  precision. Three HTTP regression cases and all 23 focused client, quality and reporting tests
+  pass. Ruff and mypy pass. Resume the historical rainfall read without source edits, sensor
+  commands or Google report changes.
+
 - Record the user's sensor-scope clarification. The user confirms no current or future EM300-DI
   deployment at IHV. Expand its existing cleanup task to cover documentation, inventory and
   health-audit references.

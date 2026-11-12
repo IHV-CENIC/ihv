@@ -12,7 +12,7 @@ from sensors.influxdb.public_client import load_public_readings
 
 
 @contextmanager
-def anonymous_api(extra_field=False, metadata=False):
+def anonymous_api(extra_field=False, metadata=False, timestamps=None):
     """Serve two pages of fixed public values and retain request headers for assertions."""
     requests = []
 
@@ -22,7 +22,11 @@ def anonymous_api(extra_field=False, metadata=False):
             requests.append((self.path, dict(self.headers)))
             offset = int(query.get("offset", ["0"])[0])
             row = {
-                "time": "2026-10-30T00:00:00.123456789Z",
+                "time": (
+                    timestamps[offset]
+                    if timestamps is not None
+                    else "2026-10-30T00:00:00.123456789Z"
+                ),
                 "sensor": "sensor-" + "a" * 24,
                 "measurement": "temperature",
                 "value": 12.5 + offset,
@@ -95,6 +99,41 @@ def test_public_reader_has_no_credentials_or_private_fields(monkeypatch):
             "limit",
             "offset",
         }
+
+
+@pytest.mark.parametrize(
+    "timestamps, expected",
+    [
+        (
+            ("2026-10-30T00:00:00Z", "2026-10-30T00:00:01.123456789Z"),
+            ("2026-10-30T00:00:00+00:00", "2026-10-30T00:00:01.123456789+00:00"),
+        ),
+        (
+            ("2026-10-30T00:00:01.123456789Z", "2026-10-30T00:00:00Z"),
+            ("2026-10-30T00:00:00+00:00", "2026-10-30T00:00:01.123456789+00:00"),
+        ),
+        (
+            ("2026-10-30T00:00:00.123456Z", "2026-10-30T00:00:01.123456789Z"),
+            (
+                "2026-10-30T00:00:00.123456+00:00",
+                "2026-10-30T00:00:01.123456789+00:00",
+            ),
+        ),
+    ],
+)
+def test_public_reader_preserves_mixed_timestamp_precision(timestamps, expected):
+    """Retain exact UTC instants and sorted values across differently formatted pages."""
+    with anonymous_api(timestamps=timestamps) as (url, requests):
+        frame = load_public_readings(
+            ("temperature",),
+            start="2026-10-30T00:00:00Z",
+            stop="2026-10-31T00:00:00Z",
+            base_url=url,
+        )
+    assert tuple(value.isoformat() for value in frame.time) == expected
+    expected_values = [13.5, 12.5] if timestamps[0] > timestamps[1] else [12.5, 13.5]
+    assert frame.value.tolist() == expected_values
+    assert len(requests) == 2
 
 
 def test_public_reader_rejects_extra_private_metadata():

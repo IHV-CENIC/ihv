@@ -4,6 +4,13 @@
 
 ### Urgent
 
+- [x] Repair public-client parsing of ISO timestamps with mixed fractional precision. Preserve
+      whole seconds, microseconds and nanoseconds across pages, exact UTC instants and sorted
+      values. Three HTTP regression cases, all 23 focused client, quality and reporting tests,
+      Ruff and mypy pass. Keep query bounds, privacy checks, source values and sensor state
+      unchanged. See the
+      [repair](tmp/tasks/sensors/public-client-time-precision-2026-11-12/README.md).
+
 - [x] Audit all sensors during the October 31 rain-onset window. Check all 57 public aliases,
       139 observed series and 14,685 event values across 25 LoRaWAN devices and one PurpleAir
       device. Twelve soil-water channels on six nodes pass the change screen. One B North
