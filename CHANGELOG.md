@@ -2,6 +2,13 @@
 
 ## 2026-11-11
 
+- Verify the first natural coordinated CVAT backup through the qualified logging package. The
+  22:47 Pacific schedule completes at 22:52:17 with exit zero and no restart. Independent
+  exact-version reads verify two private receipts and the 15,350,577-byte encrypted bundle. The
+  cloud receipt binds 217 objects. Controller and fresh Prometheus success times match. All
+  relevant rules are healthy and no custom backup alert is active. Keep application restore
+  separate. See the [natural result](tmp/tasks/storage/cvat-natural-2026-11-11/README.md).
+
 - Confirm the deployed ATMOS API repair across all 16 weather fields and close the API task.
   Each field matches all 120,025 retained raw observations, with all 44,998 framing omissions
   restored and original values unchanged. Per the user's scope correction, do not edit the

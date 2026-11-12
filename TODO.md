@@ -70,12 +70,12 @@
       other 139 controller and claim specifications. See the
       [logging record](tmp/tasks/storage/cvat-backup-failure-logging-2026-11-11/README.md).
 
-- [ ] Verify the first natural coordinated CVAT backup with durable failure logging. The next
-      schedule is November 11 at 22:47 Pacific. Confirm completion, fresh private receipts and
-      alert state. Keep application restore qualification separate. See the
-      [logging record](tmp/tasks/storage/cvat-backup-failure-logging-2026-11-11/README.md).
-      SKIP: The next natural schedule is November 11 at 22:47 Pacific. Preserve the schedule
-      and check after that run instead of starting a substitute Job.
+- [x] Verify the first natural coordinated CVAT backup with durable failure logging. The
+      November 11 at 22:47 Pacific schedule completes at 22:52:17 with exit zero and no
+      restart. Independent exact-version reads verify both private receipts and the encrypted
+      bundle. The qualified logging package is active. Fresh controller and Prometheus success
+      times match, and no custom backup alert is active. Keep application restore separate. See
+      the [natural result](tmp/tasks/storage/cvat-natural-2026-11-11/README.md).
 
 - [x] Exclude Haosu-15 only from coordinated CVAT backups and retire node diagnosis. The
       guarded placement update and live review-input delta pass. No current affected tenant
