@@ -2,6 +2,13 @@
 
 ## 2026-11-11
 
+- Recheck the remaining root KaTeX advisory against current upstream releases. The math
+  extension still excludes the patched KaTeX line. Four low entries remain and no higher
+  findings appear. Mark the supported dependency repair SKIP pending upstream compatibility.
+  CLI2 0.24.1 includes the patched core, so its scoped override can leave with a validated
+  update. Keep the installed graph unchanged. See the
+  [upstream check](tmp/tasks/dev/katex-followup-2026-11-11/README.md).
+
 - Recheck the canonical Sage source without changing it. Its clean checkout remains at 654c32d6
   with Python 3.12 and a README opening status of 0.2.4 while sage.yaml names 0.2.5. Mark the
   cross-repository update SKIP under its unchanged-checkout constraint. Publication remains
