@@ -2,6 +2,12 @@
 
 ## 2026-11-11
 
+- Recheck the canonical Sage source without changing it. Its clean checkout remains at 654c32d6
+  with Python 3.12 and a README opening status of 0.2.4 while sage.yaml names 0.2.5. Mark the
+  cross-repository update SKIP under its unchanged-checkout constraint. Publication remains
+  gated on the canonical repository's dependency and release validation. See the
+  [source check](tmp/tasks/dev/sage-upstream-followup-2026-11-11/README.md).
+
 - Qualify cold macOS notebook startup under the original 60-second bounds. The empty-cache
   Matplotlib import takes 12.4 seconds. Saved and current notebooks take 16.6 and 14.2 seconds.
   Ten output tables match by bytes. All 28 quality rows and duplicate counts match under the

@@ -177,10 +177,10 @@
       See the [series record](tmp/tasks/dev/simplify-2026-11-06/series.json).
 
 - [ ] Sync and validate the reviewed Sage base image and fix README status before publication.
-      The read-only checkout still uses Python 3.12, while its release record names 0.2.5 and
-      the README opens with 0.2.4. Keep the standalone repository unchanged in this task. See
-      the
-      [retirement record](tmp/tasks/dev/simplify-2026-11-06/slice04-sage/verification.json).
+      The standalone checkout still uses Python 3.12 and opens its README with 0.2.4 while
+      sage.yaml names 0.2.5. SKIP: This task requires the standalone repository to stay
+      unchanged. Keep the release gate open for work in that repository before publication. See
+      the [source check](tmp/tasks/dev/sage-upstream-followup-2026-11-11/README.md).
 
 - [x] Retire superseded in-tree Sage application artifacts. Keep the integration guide and
       canonical repository unchanged. Remove obsolete publication paths and exclusive tests.
