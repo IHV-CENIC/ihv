@@ -2,12 +2,19 @@
 
 ## 2026-11-11
 
+- Classify active queue waits and blocked diagnostics under the all-tasks goal. Mark the live
+  checksum audit, future natural CVAT schedule, node-owner shutdown check, retained node
+  exclusions and unreproduced local timing diagnosis as SKIP with explicit reasons. Preserve
+  required gates, original deadlines, retained evidence and tenant scope. The gateway has both
+  Ready replacements. No node administration or workload restart runs. Continue the unblocked
+  queue. See the [queue record](tmp/tasks/dev/goal-queue-2026-11-11/README.md).
+
 - Add reusable public sensor export, quality screening, comparison tables, figures, and dual
   reporting paths. Reuse the public client and notebook aggregation functions. Produce the
-  October 1 through November 11 Markdown report and native Google Doc with eight linked
-  Sheets charts. All 39 focused tests, type and lint checks pass. All 5,838 native daily
-  cells match the CLI, including 634 missing cells. Preserve raw snapshots and operational
-  edits. See the [workflow](sensors/reporting/README.md) and
+  October 1 through November 11 Markdown report and native Google Doc with eight linked Sheets
+  charts. All 39 focused tests, type and lint checks pass. All 5,838 native daily cells match
+  the CLI, including 634 missing cells. Preserve raw snapshots and operational edits. See the
+  [workflow](sensors/reporting/README.md) and
   [report evidence](tmp/tasks/sensors/reusable-report-20261111/).
 
 - Qualify the distinct Weather.gov image/module release contracts. The live digest imports only

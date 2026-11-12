@@ -1,5 +1,3 @@
-<!-- working-on: Diagnose reproduced local process-execution stalls affecting short shell checks. -->
-<!-- working-on: Review the 52 overdue node exclusions and verify the weekly review schedule. -->
 <!-- working-on: Clear the Studio archive delivery backlog and verify delivery by sink. -->
 
 # IHV - TODO Tasklist
@@ -40,7 +38,9 @@
 - [ ] Make checksum-audit S3 roots explicit directories and qualify the installed audit.
       Reproduce root-file classification with native rclone. Preserve copy mode, filters,
       delete guards and audit thresholds. Keep installation and full content proof separate.
-      See the [diagnosis](tmp/tasks/storage/checksum-diagnosis-2026-11-11/README.md).
+      See the [diagnosis](tmp/tasks/storage/checksum-diagnosis-2026-11-11/README.md). SKIP: The
+      existing audit process is live and advancing. Wait for both terminal content reports and
+      the authenticated watchdog. Do not restart it or weaken these gates.
 
 - [x] Restore East coordinated CVAT backup freshness after checking missing failure evidence.
       The guarded retry completes at 09:40 Pacific on November 11. Exact-version East bundle
@@ -59,6 +59,8 @@
       schedule is November 11 at 22:47 Pacific. Confirm completion, fresh private receipts and
       alert state. Keep application restore qualification separate. See the
       [logging record](tmp/tasks/storage/cvat-backup-failure-logging-2026-11-11/README.md).
+      SKIP: The next natural schedule is November 11 at 22:47 Pacific. Preserve the schedule
+      and check after that run instead of starting a substitute Job.
 
 - [x] Exclude Haosu-15 only from coordinated CVAT backups and retire node diagnosis. The
       guarded placement update and live review-input delta pass. No current affected tenant
@@ -70,7 +72,10 @@
 - [ ] Inspect the old terminating ThingsBoard gateway Pod and confirm its shutdown state. Two
       replacement Pods are Ready. Preserve the old Pod until fresh tenant evidence supports a
       guarded disposition. See the
-      [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md).
+      [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md). SKIP: Physical
+      shutdown remains unknown and requires node-owner evidence. Node administration is outside
+      user scope. Both tenant replacements are Ready. Preserve the old Pod and escalate only a
+      current tenant blocker.
 
 - [x] Verify the public Alertmanager health route and the Studio external monitor
       configuration. Confirm public HTTP 404 and the missing URL override. All three
@@ -258,6 +263,9 @@
   capture. Keep production state, exclusions and dates unchanged. See the
   [native result](tmp/tasks/k8s/node-review-2026-11-03/resume-01/README.md) and
   [PostGIS result](tmp/tasks/k8s/node-review-2026-11-03/postgis-control/resume-01/README.md).
+  SKIP: Original node paths remain unqualified. Retain all exclusions and dates under the user
+  scope decision. Do not perform node administration or reset deadlines. Report a specific
+  tenant blocker to support only if one is observed.
 
 - [ ] Recheck the 14 retained scratch attachment warnings at the next authorized recovery
       boundary. Require fresh tenant-visible evidence and a healthy alert evaluation before
@@ -271,7 +279,10 @@
   its four-second limit and writes no stack file. Capture a bounded stack on a concrete
   recurrence. Preserve fixture deadlines, two workers, warning failures and unrelated user
   processes. The cause remains unknown. See the
-  [latest record](tmp/tasks/dev/process-stall-stack-2026-11-03/README.md).
+  [latest record](tmp/tasks/dev/process-stall-stack-2026-11-03/README.md). SKIP: No current
+  recurrence or causal evidence supports a repair. Keep the owned conditional observer and
+  original deadlines for a future recurrence. Do not repeat timing probes solely to chase the
+  historical error.
 
 ### Maintenance
 
