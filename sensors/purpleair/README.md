@@ -149,6 +149,14 @@ sensor field. Those records therefore omit live-only confidence/channel diagnost
 metadata rather than invent values. Both sources include Wi-Fi RSSI, uptime, environmental
 measurements, and separate A/B PM mass concentrations.
 
+Uptime units differ by source. The live API uses minutes in the verified IHV samples, while
+history returns seconds. Both adapters produce integer `uptimeSeconds`, rounding fractional
+historical seconds to the nearest integer. The local diagnostic JSON also reports seconds. Keep
+the live-minute conversion separate from historical replay. Retained source controls and the
+unit regression fixture cover both endpoint contracts. Do not infer units from the field name
+alone or multiply historical seconds by sixty. Correcting the adapter does not rewrite stored
+counters or change particulate measurements.
+
 ## Provision the sinks
 
 The provisioner uses the ignored operator credential files already maintained for dashboard

@@ -75,17 +75,22 @@
 
 ### Priority
 
-- [ ] Verify and correct PurpleAir historical uptime units before replaying counters.
-      Ten-minute history increases uptime by about 600 units per 600 wall-clock seconds, but
-      the historical adapter multiplies it by 60. Verify live and history endpoint contracts
-      separately, add source-backed regressions and preserve existing measurements. Omit this
-      counter from the bounded cloud-gap recovery until its units are qualified. See the
-      [source evidence](tmp/tasks/sensors/purpleair-gap-2026-11-11/cloud-recovery/evidence/uptime-source-evidence.json).
+- [x] Verify and correct PurpleAir historical uptime units before replaying counters. History
+      preserves seconds while the verified live-minute conversion remains unchanged. Source
+      controls cover ten-minute, hourly and daily history. The immutable native image restores
+      exactly 36 held uptime fields. All three stores match those counters and preserve every
+      original field in the interval. Full tests, types and both reviews pass. Preserve
+      collector settings and Google reports. Audit older stored counters separately below. See
+      the [qualification](tmp/tasks/sensors/purpleair-uptime-2026-11-12/README.md).
 
-  - Use the
-    [live/local unit control](tmp/tasks/sensors/purpleair-channel-agreement-2026-11-12/evidence/uptime-cross-endpoint.json)
-    to preserve the independently supported live-minute conversion during the historical
-    repair.
+- [ ] Audit and correct pre-existing PurpleAir historical uptime counters from supported source
+      values. Six August 3 samples match the old sixtyfold conversion and contradict raw
+      history seconds. Reconcile the earlier 12,983-record replay at its original averaging
+      resolutions. Recover the original cache or qualified API source, then correct only
+      supported uptime fields with fresh destination guards and independent three-store
+      readbacks. Preserve timestamps, averaging provenance, live counters and every other
+      measurement. Do not divide stored values blindly. See the
+      [sample evidence](tmp/tasks/sensors/purpleair-uptime-2026-11-12/evidence/legacy-counter-sample.json).
 
 - [ ] Add durable per-sink PurpleAir collection diagnostics before failed Pods expire. Retain
       source timestamps, each independent sink outcome, bounded durations and safe exception

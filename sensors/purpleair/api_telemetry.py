@@ -66,7 +66,7 @@ def api_telemetry_record(sensor: dict[str, Any]) -> dict[str, Any]:
         "sensorIndex": str(sensor_index),
         **_string_values(sensor),
         **_numeric_values(sensor),
-        **_uptime_value(sensor),
+        **_uptime_value(sensor, seconds_per_unit=60),
     }
     placement = _sensor_placement(sensor.get("location_type"))
     if placement is not None:
@@ -108,7 +108,7 @@ def historical_telemetry_record(
         "sensorIndex": str(sensor_index),
         "sampleAverageMinutes": average_minutes,
         **_numeric_values(row),
-        **_uptime_value(row),
+        **_uptime_value(row, seconds_per_unit=1),
     }
     if len(values) == 2:
         raise ValueError("PurpleAir history row contains no supported measurements")
@@ -145,13 +145,13 @@ def _numeric_values(payload: dict[str, Any]) -> dict[str, int | float]:
     return values
 
 
-def _uptime_value(payload: dict[str, Any]) -> dict[str, int]:
-    """Convert API uptime minutes to canonical seconds when usable."""
+def _uptime_value(payload: dict[str, Any], *, seconds_per_unit: int) -> dict[str, int]:
+    """Normalize finite uptime with the caller's endpoint-specific unit scale."""
 
-    uptime_minutes = _finite_number(payload.get("uptime"))
-    if uptime_minutes is None:
+    uptime = _finite_number(payload.get("uptime"))
+    if uptime is None:
         return {}
-    return {"uptimeSeconds": int(round(uptime_minutes * 60))}
+    return {"uptimeSeconds": int(round(uptime * seconds_per_unit))}
 
 
 def _sensor_placement(location_type: object) -> str | None:

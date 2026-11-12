@@ -2,6 +2,16 @@
 
 ## 2026-11-12
 
+- Correct PurpleAir historical uptime units while preserving the verified live-minute
+  conversion. Add source-backed regressions and qualify ten-minute, hourly and daily history.
+  The immutable native candidate passes 42 source controls. A guarded replay restores only 36
+  held uptime fields. Independent reads verify all 108 destination counter values and preserve
+  all 1,872 original field values. Collector settings and Google reports remain unchanged. All
+  97 focused checks, four worker controls, 6,422 main tests, 152 Dagster tests, type checks and
+  both reviews pass, with nine expected main skips. Record the confirmed older counter error as
+  a separate Priority repair. See the
+  [qualification](tmp/tasks/sensors/purpleair-uptime-2026-11-12/README.md).
+
 - Expose accepted observation counts beside hourly coverage in both sensor report paths. Add an
   hourly count artifact, elapsed-hour rates and one shared completeness table for CLI reports
   and native workbooks. Preserve all nine existing analysis tables, original inventory columns
