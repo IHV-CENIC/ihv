@@ -2,6 +2,14 @@
 
 ## 2026-11-12
 
+- Record the user's sensor-scope clarification. The user confirms no current or future EM300-DI
+  deployment at IHV. Expand its existing cleanup task to cover documentation, inventory and
+  health-audit references.
+
+  The Seismic Sensor exists but is dormant and low priority. Ignore its silence until the user
+  creates an activation task. Correct the fleet guide and local audit classification. Preserve
+  historical observations, live registrations and Google reports.
+
 - Audit the October 31 rain-onset window across the full observed sensor fleet. Check 57 public
   aliases, 139 series and 14,685 event values from 25 LoRaWAN devices and one PurpleAir device
   against the preceding day. Twelve soil-water channels on six nodes pass the change screen.

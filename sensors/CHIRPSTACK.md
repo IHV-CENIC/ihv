@@ -320,6 +320,12 @@ restore direct integrations while replay is running.
 
 ## Live Fleet
 
+On November 12, 2026, the user confirms no current or future EM300-DI deployment at IHV.
+Exclude it from IHV deployment health gaps. The Seismic Sensor exists but is dormant and low
+priority. Exclude its silence from active-fleet health gaps and defer activation work until the
+user creates an activation task. These classifications supersede deployment expectations in the
+historical inventory below.
+
 The tenant contained 27 registered devices on 2026-08-03, including the legacy `EM300-DI`. This
 device is outside the IHV project and awaits future retirement. Of the 26 project-scope
 registrations, 25 were actively uplinking and the prototype seismic sensor had never joined.
@@ -335,7 +341,7 @@ application, but no further routing reconciliation is planned for this out-of-sc
 | Dragino SE0X-LS                |       4 | Active. All report 1.0.0                                                 | No datalog or history-query contract is documented for the deployed family                                                                               |
 | SenseCAP S2103                 |       2 | Active                                                                   | Storage cannot be claimed: the guide's offline `0x7f` examples are S2107-specific, while S210X downlinks document only interval changes and reboot       |
 | Milesight EM300-DI             |       1 | Legacy, outside project scope. Scheduled for future removal              | Historical audit evidence is retained. No further source reconciliation or recovery work is planned                                                      |
-| RAK WisBlock seismic prototype |       1 | Inactive. Not deployed. Deployment pending                               | No source telemetry exists to recover                                                                                                                    |
+| RAK WisBlock seismic prototype |       1 | Dormant. Activate only on a user-created task                            | No source telemetry exists to recover                                                                                                                    |
 
 The
 [2026-10-16 Dragino firmware audit](../tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md)

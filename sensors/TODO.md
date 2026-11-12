@@ -206,9 +206,13 @@ The [dashboard guide](dashboard/README.md) owns usage, assets, access, and recon
 
 ## Legacy devices and shared cleanup
 
-- [ ] Retire legacy `EM300-DI` integration and inventory entries. The device is outside the IHV
-      project scope. Retain its existing audit evidence and tooling until it is retired, but do
-      not schedule further source reconciliation or recovery work.
+- [ ] Review and clean EM300-DI references in project documentation, inventory and health
+      audits. The user confirms no current or future deployment at IHV. Remove active-fleet
+      expectations from maintained guides and exclude it from IHV missing-device or outage
+      findings. Review `CHIRPSTACK.md`, `dashboard/README.md`, audit tooling and related
+      inventory entries. Keep dated historical evidence clearly labeled. Retire unused
+      integration and inventory entries through the existing retirement scope. Do not schedule
+      further source reconciliation or recovery work for this device.
 
 The [project cleanup tracker](../TODO.md#cleanup-and-recovery) owns quarantined ThingsBoard and
 Map resource retirement. Keep that shared task open until its process-stop, storage, fencing,

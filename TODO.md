@@ -9,8 +9,9 @@
       device. Twelve soil-water channels on six nodes pass the change screen. One B North
       downslope channel shows increased variability. Four matric series show no comparable
       step, but all 231 temperature prefixes remain incomplete. Source replay and independent
-      soil registers match. Keep two silent configured devices unassessable, history clocks
-      unqualified, physical causes open and Google reports unchanged. See the
+      soil registers match. Exclude undeployed EM300-DI and the dormant Seismic Sensor from
+      deployment health gaps. Keep history clocks unqualified, physical causes open and Google
+      reports unchanged. See the
       [audit](tmp/tasks/sensors/fleet-event-audit-2026-11-12/README.md).
 
 - [/] WAIT: Local logger command, cut and timing readbacks are needed. Diagnose incomplete
