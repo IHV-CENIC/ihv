@@ -2,6 +2,17 @@
 
 ## 2026-11-11
 
+- Activate bounded durable diagnostics for five direct monitoring owners. The immutable ZIP
+  runs in each original application image and preserves child imports, arguments and working
+  directory. Retain 1 MiB per stream, redact named secret values, bound logging helpers and
+  forward termination with the original container exit convention. Keep wrapper notifications
+  disabled and preserve application policy. All 73 focused checks, 6,361 main tests and 152
+  Dagster tests pass, with nine expected skips. Five native controls verify twenty private
+  exact-version artifacts. Guarded activation preserves all other fields of the original
+  CronJobs. Keep natural TLS/weather checks and weather source/live reconciliation separate.
+  See the
+  [qualification](tmp/tasks/k8s/direct-monitoring-failure-diagnostics-2026-11-11/README.md).
+
 - Exclude Haosu-15 only from coordinated CVAT backups under the tenant scope decision. Preserve
   the unexplained image download timeout and both native controls. The scoped live update keeps
   every other backup field unchanged. Refresh only this profile and its evidence in the weekly

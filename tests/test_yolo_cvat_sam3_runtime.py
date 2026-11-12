@@ -175,8 +175,8 @@ def test_cvat_import_autoscaler_is_queue_and_active_job_aware() -> None:
     assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
     assert cronjob["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 300
     assert pod_spec["serviceAccountName"] == "cvat-import-worker-autoscaler"
-    assert not pod_spec.get("volumes")
-    assert not container.get("volumeMounts")
+    assert {v["name"] for v in pod_spec["volumes"]} == {"failure-code", "failure-temporary"}
+    assert not any("persistentVolumeClaim" in v for v in pod_spec["volumes"])
     assert "ihv-operations@sha256:" in container["image"]
     assert pod_spec["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"

@@ -7,11 +7,13 @@ cluster transport or retain secret material.
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import tempfile
 
 from sensors import kubectl_transport
+from k8s.failure_logging_runtime import build_runtime_configmap, render_manifest
 
 
 NAMESPACE = "ihv-cenic"
@@ -64,7 +66,11 @@ def deploy_sync(*, token: str, namespace: str = NAMESPACE) -> None:
         if temporary_path is not None:
             Path(temporary_path).unlink(missing_ok=True)
 
-    kubectl_transport.run(["apply", "-f", str(CRONJOB_MANIFEST_PATH)])
+    code = build_runtime_configmap(namespace)
+    manifest = render_manifest(
+        CRONJOB_MANIFEST_PATH.read_text(), code["metadata"]["name"], namespace
+    )
+    kubectl_transport.apply_rendered_manifest(json.dumps(code) + "\n---\n" + manifest)
 
 
 __all__ = ["CRONJOB_MANIFEST_PATH", "NAMESPACE", "SECRET_NAME", "deploy_sync"]

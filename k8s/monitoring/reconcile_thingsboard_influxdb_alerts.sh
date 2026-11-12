@@ -90,6 +90,28 @@ sync_deadman_token_secret() {
         }' <<<"${source_json}" | kubectl apply -f -
 }
 
+sync_log_secret() {
+    local key source_json
+    source_json="$(kubectl -n ihv-cenic get secret s3-credentials -o json)"
+    for key in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY S3_ENDPOINT_URL; do
+        jq -e --arg key "${key}" '.data[$key] != null' <<<"${source_json}" >/dev/null
+    done
+    jq --arg namespace "${NAMESPACE}" '{
+        apiVersion: "v1", kind: "Secret", type: "Opaque",
+        metadata: {name: "ihv-monitoring-log-s3", namespace: $namespace},
+        data: {
+            AWS_ACCESS_KEY_ID: .data.AWS_ACCESS_KEY_ID,
+            AWS_SECRET_ACCESS_KEY: .data.AWS_SECRET_ACCESS_KEY,
+            S3_ENDPOINT_URL: .data.S3_ENDPOINT_URL
+        }
+    }' <<<"${source_json}" | kubectl apply -f -
+}
+
+apply_logged_monitor() {
+    python3 "${SCRIPT_DIR}/../failure_logging_runtime.py" --namespace "${NAMESPACE}" \
+        --manifest "$1" | kubectl -n "${NAMESPACE}" apply -f -
+}
+
 kubectl apply --dry-run=server -f "${RESOURCE_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${PUBLIC_API_MANIFEST}" >/dev/null
@@ -99,12 +121,13 @@ kubectl apply --dry-run=client -f "${DEADMAN_MANIFEST}" >/dev/null
 kubectl apply --dry-run=client -f "${BACKUP_DEADMAN_MANIFEST}" >/dev/null
 sync_smtp_secret
 sync_deadman_token_secret
+sync_log_secret
 kubectl apply -f "${RESOURCE_MANIFEST}"
 kubectl apply -f "${MANIFEST}"
 kubectl apply -f "${PUBLIC_API_MANIFEST}"
-kubectl apply -f "${BRIDGE_MANIFEST}"
+apply_logged_monitor "${BRIDGE_MANIFEST}"
 kubectl apply -f "${DEADMAN_MANIFEST}"
-kubectl apply -f "${BACKUP_DEADMAN_MANIFEST}"
+apply_logged_monitor "${BACKUP_DEADMAN_MANIFEST}"
 kubectl apply -f "${CRONJOB_MONITOR_MANIFEST}"
 kubectl apply --dry-run=server -f "${BRIDGE_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${DEADMAN_MANIFEST}" >/dev/null

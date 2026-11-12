@@ -97,11 +97,24 @@
       diagnostic. Keep original causes unknown and logging gaps separate. See the
       [availability check](tmp/tasks/k8s/missing-failure-evidence-2026-11-11/README.md).
 
-- [ ] Add bounded durable failure diagnostics to the direct monitoring entrypoints. Cover
-      autoscaling, TLS health, weather sync, archive deadman and the email bridge through their
-      existing owners. Preserve command behavior, deadlines, credentials and notification
-      policy. Require focused tests and native failure controls. See the
-      [availability check](tmp/tasks/k8s/missing-failure-evidence-2026-11-11/README.md).
+- [x] Add bounded durable failure diagnostics to the five direct monitoring owners. Activate
+      the immutable Python package after 73 focused checks, the full local gate and five native
+      controls pass. Independent reads verify all twenty private artifact versions. Preserve
+      original application commands, images, deadlines, resources, roles and alert policy. The
+      archive Secret mirrors three existing keys without rotation. See the
+      [qualification](tmp/tasks/k8s/direct-monitoring-failure-diagnostics-2026-11-11/README.md).
+
+- [ ] Verify the first natural runs of the newly wrapped CVAT TLS check and Weather.gov sync.
+      The next schedules after activation are November 11 at 20:00 and 20:15 Pacific. Confirm
+      the immutable package reference and normal application completion. Keep native failure
+      proof separate. See the
+      [qualification](tmp/tasks/k8s/direct-monitoring-failure-diagnostics-2026-11-11/README.md).
+
+- [ ] Reconcile the Weather.gov collector's live and source module paths before its next image
+      deployment. The live command uses dashboard.thingsboard while the source uses
+      sensors.thingsboard. Qualify both imports in the exact pinned image before changing the
+      working command or image. This logging update preserves the live entrypoint. See the
+      [qualification](tmp/tasks/k8s/direct-monitoring-failure-diagnostics-2026-11-11/README.md).
 
 - [x] Qualify durable failure capture for the free-space check. Reproduce a current Pod API
       denial before upload. Activate command-log capture through two immutable helper overlays.

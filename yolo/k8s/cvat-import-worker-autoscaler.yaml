@@ -82,7 +82,12 @@ spec:
             - name: autoscaler
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:b80d693ee0aedba30bfa5150baf24cb582b3685b08eabf7d068e36dfc327dbe6
               imagePullPolicy: IfNotPresent
-              command: ["python3", "/opt/ihv/autoscaler.py"]
+              command:
+                - python3
+                - /failure-code/failure-logging.pyz
+                - --
+                - python3
+                - /opt/ihv/autoscaler.py
               env:
                 - name: POD_NAMESPACE
                   valueFrom:
@@ -97,6 +102,41 @@ spec:
                     secretKeyRef:
                       name: cvat-redis-secret
                       key: password
+                - name: PERSIST_COMMAND_LOGS_ONLY
+                  value: "1"
+                - name: PERSIST_FAILURE_LOGS
+                  value: "1"
+                - name: SEND_FAILURE_ALERTS
+                  value: "0"
+                - name: PERSIST_LOG_MAX_BYTES
+                  value: "1048576"
+                - name: PERSIST_LOG_REDACT_ENV
+                  value: AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,CVAT_REDIS_INMEM_PASSWORD,THINGSBOARD_DEVICE_TOKEN,SENSOR_INGESTION_TOKEN,FAILURE_ALERT_AUDIT_TOKEN,SMTP_USERNAME,SMTP_PASSWORD,SLACK_WEBHOOK_URL
+                - name: PERSIST_HELPER_TIMEOUT_SECONDS
+                  value: "30"
+                - name: LOG_S3_BUCKET
+                  value: ihv-cenic
+                - name: LOG_S3_PREFIX
+                  value: _logs
+                - name: POD_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.name
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_SECRET_ACCESS_KEY
+                - name: LOG_S3_ENDPOINT_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: S3_ENDPOINT_URL
               securityContext:
                 allowPrivilegeEscalation: false
                 runAsNonRoot: true
@@ -110,3 +150,17 @@ spec:
                 limits:
                   cpu: 50m
                   memory: 64Mi
+              volumeMounts:
+                - name: failure-code
+                  mountPath: /failure-code
+                  readOnly: true
+                - name: failure-temporary
+                  mountPath: /tmp
+          volumes:
+            - name: failure-code
+              configMap:
+                name: ihv-direct-monitoring-failure-code
+                defaultMode: 292
+            - name: failure-temporary
+              emptyDir:
+                sizeLimit: 8Mi

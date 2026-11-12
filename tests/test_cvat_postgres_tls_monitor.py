@@ -4,7 +4,7 @@ from pathlib import Path
 import yaml
 
 
-def test_cvat_monitor_checks_certificate_and_reload_without_private_credentials():
+def test_cvat_monitor_checks_certificate_without_database_private_credentials():
     monitor = yaml.safe_load(Path("yolo/k8s/cvat-postgres-tls-health.yaml").read_text())
     assert monitor["spec"]["suspend"] is False
     job = monitor["spec"]["jobTemplate"]["spec"]
@@ -14,7 +14,13 @@ def test_cvat_monitor_checks_certificate_and_reload_without_private_credentials(
     assert not any("persistentVolumeClaim" in v for v in spec["volumes"])
     assert spec["volumes"][0]["secret"]["items"] == [{"key": "tls.crt", "path": "tls.crt"}]
     container = spec["containers"][0]
-    assert not {"env", "envFrom"} & container.keys()
+    assert "envFrom" not in container
+    settings = {e["name"]: e for e in container["env"]}
+    assert not {"PGPASSWORD", "PGUSER", "PGSSLKEY"} & settings.keys()
+    assert (
+        settings["AWS_SECRET_ACCESS_KEY"]["valueFrom"]["secretKeyRef"]["name"]
+        == "s3-credentials"
+    )
     command = container["command"]
     assert command[command.index("--host") + 1] == "cvat-postgresql.ihv-cenic.svc"
     assert command[command.index("--reload-health-port") + 1] == "8081"

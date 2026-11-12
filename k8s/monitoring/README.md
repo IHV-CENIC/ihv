@@ -492,3 +492,37 @@ Replay the candidate with `promtool` on `PATH`:
 ```bash
 .venv/bin/python -m pytest -q tests/test_container_waiting_alert.py
 ```
+
+## Durable diagnostics for direct monitoring commands
+
+The CVAT import autoscaler, CVAT TLS check, Weather.gov sync, backup deadman and email bridge
+use the shared Python failure harness. Their existing images and application commands remain in
+place. The wrapper archives failed command output without Kubernetes resource capture. Existing
+application notification owners remain active. Wrapper notifications are disabled.
+
+Each retained stdout and stderr tail has a 1 MiB limit. Live console output is unchanged. The
+wrapper removes the configured secret environment values from retained output and command
+metadata. It does not archive the environment. Each logging helper has a thirty-second limit.
+The original Job deadline stays unchanged, so an exhausted deadline can still prevent complete
+diagnostic upload. Container termination is forwarded to the application.
+
+The immutable ZIP contains the canonical failure-logging assets. It runs in the existing
+application image. Helper subprocesses import the ZIP. The original child keeps its own Python
+path, working directory and arguments. The package uses a read-only ConfigMap mount. A bounded
+temporary volume is added only where the original container has no temporary mount.
+
+The CVAT deployer, Weather.gov deployment owner and monitoring reconciler bind the package name
+before applying their CronJobs. For a direct manifest deployment, render both resources:
+
+```bash
+python3 k8s/failure_logging_runtime.py --namespace ihv-cenic \
+  --manifest yolo/k8s/cvat-postgres-tls-health.yaml | kubectl apply -f -
+```
+
+The three archive keys come from the existing S3 credential. The monitoring reconciler copies
+only those keys into `nrp-thingsboard/ihv-monitoring-log-s3`. It does not rotate credentials.
+The collectors in `ihv-cenic` retain the existing `s3-credentials` reference. Provision those
+Secret references before deploying into another namespace. Keep role permissions unchanged.
+
+Diagnostic upload is a failure path. Native controls must disable application notifications and
+use isolated state. Private artifact readback is separate from natural schedule success.

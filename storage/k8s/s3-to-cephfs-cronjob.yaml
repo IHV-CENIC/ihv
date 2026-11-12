@@ -702,4 +702,4 @@ spec:
               emptyDir: {}
             - name: command-log-code
               configMap:
-                name: ihv-cephfs-free-space-failure-code-6b4fc5df53a3e30c0939e20cf04a7379388806f2a1becca8ff65eef1ab2ba36f
+                name: ihv-cephfs-free-space-failure-code-6ea42d8dcf66244abc08d1da1f988f0d67beba05c8cf95c636c34cc8268e2f3c
