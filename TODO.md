@@ -47,6 +47,14 @@
       Report refresh is outside this task's completion claim. See the
       [API verification](tmp/tasks/sensors/atmos-framing-2026-11-11/README.md).
 
+- [ ] Explain the simultaneous soil-moisture steps around October 31 at 23:00 Pacific. All 176
+      checked live packets and 1,059 soil values match the source and public export. Corrected
+      rain totals 3.825 mm and overlaps the mixed-direction changes. The next rain also
+      overlaps the 72-hour comparison window. SKIP: physical attribution and correction require
+      dated field, irrigation, calibration and installed-configuration records. Preserve soil
+      values, withheld history and Google reports. See the
+      [diagnosis](tmp/tasks/sensors/soil-step-2026-11-12/README.md).
+
 ### Priority
 
 - [ ] Verify and correct PurpleAir historical uptime units before replaying counters.

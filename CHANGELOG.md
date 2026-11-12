@@ -2,6 +2,15 @@
 
 ## 2026-11-12
 
+- Trace the October 31 soil-moisture changes to the original radio values. All 176 checked live
+  packets pass current codec replay and independent moisture-register decoding. All 1,059
+  scalar values match the frozen public export. Corrected rain totals 3.825 mm during the
+  overlapping event. Record the mixed directions and the next rain inside the 72-hour window.
+  Verify local figures. Keep physical attribution and numerical correction blocked on field,
+  irrigation, calibration and saved-configuration records. Preserve source values, withheld
+  history and Google reports. See the
+  [diagnosis](tmp/tasks/sensors/soil-step-2026-11-12/README.md).
+
 - Diagnose PurpleAir A/B disagreement before applying a correction. All 324 checked live
   samples match four public PM2.5 fields exactly. Independent cloud and on-device readings
   retain the disagreement. Five October 17 samples mark channel B downgraded with confidence of
