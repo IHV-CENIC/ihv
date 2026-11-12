@@ -43,13 +43,17 @@
   retained without Google report edits. See the
   [diagnosis](tmp/tasks/sensors/purpleair-channel-agreement-2026-11-12/README.md).
 
-- [/] WAIT: Dated field, irrigation, calibration and installation records are needed. Explain
-  the simultaneous soil-moisture steps around October 31 at 23:00 Pacific. All 176 checked live
-  packets and 1,059 soil values match the source and public export. Corrected rain totals 3.825
-  mm and overlaps the mixed-direction changes. The next rain also overlaps the 72-hour
-  comparison window. Physical attribution and correction require dated field, irrigation,
-  calibration and installed-configuration records. Preserve soil values, withheld history and
-  Google reports. See the [diagnosis](tmp/tasks/sensors/soil-step-2026-11-12/README.md).
+- [/] SKIP: The remaining physical cause needs independent evidence from the event. Explain the
+  October 31 soil-moisture changes under confirmed site history. The user confirms no
+  installation changes, no irrigation and no sensor calibration since installation. No further
+  activity records are requested.
+
+  All 176 checked packets and 1,059 values match source decoding and public export. Recorded
+  rain totals 3.825 mm and overlaps changes with opposite signs across probes. The data show
+  rain coincidence, not one proven physical mechanism. No numerical correction is supported.
+  Preserve source values, withheld history and Google reports. See the
+  [site-history clarification](tmp/tasks/sensors/soil-site-history-2026-11-12/README.md) and
+  [original diagnosis](tmp/tasks/sensors/soil-step-2026-11-12/README.md).
 
 - [/] WAIT: Fresh NFC reads and colocated reference measurements are needed. Investigate
   persistent CO2 offsets before interpreting slope effects. All 223 checked packets, including

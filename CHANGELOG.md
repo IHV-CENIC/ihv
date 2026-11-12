@@ -2,6 +2,15 @@
 
 ## 2026-11-12
 
+- Record soil-sensor site history from the user. The user reports no installation changes, no
+  irrigation and no sensor calibration since installation. Remove the wait for activity
+  records.
+
+  Exact packet and public value comparisons support no numerical correction. Keep rain
+  coincidence separate from an unproven physical mechanism. The remaining attribution requires
+  independent evidence from the event. Preserve source values and Google reports. See the
+  [clarification](tmp/tasks/sensors/soil-site-history-2026-11-12/README.md).
+
 - Close the old terminating ThingsBoard gateway follow-up at the user's request. The dated
   inspection found two Ready replacements. Keep the old process shutdown state unconfirmed and
   preserve the Pod and evidence. Node-owner verification remains outside the tenant task. No
