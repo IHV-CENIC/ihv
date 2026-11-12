@@ -2,6 +2,11 @@
 
 ## 2026-11-12
 
+- Close the old terminating ThingsBoard gateway follow-up at the user's request. The dated
+  inspection found two Ready replacements. Keep the old process shutdown state unconfirmed and
+  preserve the Pod and evidence. Node-owner verification remains outside the tenant task. No
+  force deletion, node operation or workload change occurs.
+
 - Resolve the low KaTeX advisory through a scoped exact 0.18.2 override under the math
   extension. Test both the patched floor and the requested open range, which selects 0.19.1.
   Both retain lint diagnostics and parser tokens across eight markup controls, pass five

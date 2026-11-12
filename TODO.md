@@ -187,14 +187,13 @@
       The full local gate and both reviews pass. Verify the next natural backup separately. See
       the [placement record](tmp/tasks/storage/cvat-backup-haosu-scope-2026-11-11/README.md).
 
-- [/] SKIP: Physical shutdown proof requires the node owner. Inspect the old terminating
-  ThingsBoard gateway Pod and confirm its shutdown state. The node is unreachable with Ready
-  Unknown. Both replacements are Ready. The old process state cannot be confirmed from stale
-  container status. Preserve the Pod and recheck when fresh shutdown evidence is available. See
-  the [inspection](tmp/tasks/k8s/gateway-termination-2026-11-11/README.md). Physical shutdown
-  remains unknown and requires node-owner evidence. Node administration is outside user scope.
-  Both tenant replacements are Ready. Preserve the old Pod and escalate only a current tenant
-  blocker.
+- [x] Close the old terminating gateway follow-up by tenant scope disposition. The user
+      requests this closure. The retained inspection found two Ready replacements.
+
+  Physical shutdown of the old process remains unconfirmed and belongs to the node owner.
+  Preserve the old Pod and evidence. No force deletion, node operation or workload change
+  occurs. Open an Urgent support item only for a specific current tenant blocker. See the
+  [inspection](tmp/tasks/k8s/gateway-termination-2026-11-11/README.md).
 
 - [x] Verify the public Alertmanager health route and the Studio external monitor
       configuration. Confirm public HTTP 404 and the missing URL override. All three
