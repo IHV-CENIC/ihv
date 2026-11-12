@@ -15,6 +15,12 @@
 
 ### Priority
 
+- [x] Handle entirely missing report metadata under warning-strict CSV analysis. Normalize the
+      three text metadata columns before their existing fallbacks. Both regressions, all ten
+      reporting tests and the 2,950,393-row analysis pass with warnings as errors. Preserve
+      source rows, numerical values and quality exclusions. Plots and tables pass. See the
+      [repair record](tmp/tasks/sensors/report-metadata-types-2026-11-11/README.md).
+
 - [x] Investigate and fix Central alert-audit backup staleness. Exclude the failing runtime
       node only from Central backups. The corrected-template recovery completes at 14:04:36
       Pacific. Independent reads verify its private archive and receipt. The controller clears

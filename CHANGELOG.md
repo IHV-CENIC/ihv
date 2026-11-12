@@ -2,6 +2,13 @@
 
 ## 2026-11-11
 
+- Repair empty text metadata in warning-strict sensor report analysis. Normalize device, block
+  and slope columns before their existing fallback values. Both new regressions and all ten
+  reporting tests pass. The exact corrected full-period command processes 2,950,393 rows and
+  preserves all 46,287 quality exclusions. Four plot pairs and report tables pass under the
+  same warning policy. Type, style and both reviews pass. See the
+  [repair record](tmp/tasks/sensors/report-metadata-types-2026-11-11/README.md).
+
 - Qualify the mounted report-readback bundle in its distinct East-only native preflight. The
   original five-minute Job succeeds with exit zero. Independent reads verify all 70,221
   selected names and three exact private proof versions, with denied anonymous access. The

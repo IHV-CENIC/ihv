@@ -70,10 +70,16 @@ def prepare_observations(source: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     """Keep numeric exclusions explicit and leave the frozen source unchanged."""
     d = source.copy()
     d["time"] = pd.to_datetime(d.time, utc=True, format="mixed")
-    d["device_name"] = d.get("device_name", pd.Series(index=d.index, dtype=str))
+    d["device_name"] = d.get("device_name", pd.Series(index=d.index, dtype=str)).astype(
+        "string"
+    )
     d["device_name"] = d.device_name.fillna(d.sensor)
     for field in ["block", "slope"]:
-        d[field] = d.get(field, pd.Series(index=d.index, dtype=str)).fillna("unassigned")
+        d[field] = (
+            d.get(field, pd.Series(index=d.index, dtype=str))
+            .astype("string")
+            .fillna("unassigned")
+        )
     d["channel"] = d.measurement.replace({"atmos_precipitation_mm": "precipitation_mm"})
     d["unit"] = d.measurement.map(unit_for)
     pipe_pressure = (d.measurement == "pressure") & d.device_name.str.startswith("EM500-PP")

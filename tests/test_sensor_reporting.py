@@ -48,6 +48,32 @@ def test_unknown_matric_units_are_not_accepted_and_source_stays_intact():
     assert audit["excluded"] == 1
 
 
+@pytest.mark.parametrize("missing_device", [False, True])
+def test_empty_csv_metadata_keeps_fallbacks_and_values(missing_device):
+    """Accept CSV-inferred empty metadata without warnings or source mutation."""
+    source = pd.DataFrame(
+        {
+            "time": ["2026-11-03T08:00:00Z"],
+            "sensor": ["weather-alias"],
+            "device_name": [float("nan") if missing_device else "weather-station"],
+            "measurement": ["atmos_precipitation_mm"],
+            "value": [0.017],
+            "block": [float("nan")],
+            "slope": [float("nan")],
+        }
+    )
+    before = source.copy(deep=True)
+    observations, audit = prepare_observations(source)
+    pd.testing.assert_frame_equal(source, before)
+    assert observations.device_name.tolist() == [
+        "weather-alias" if missing_device else "weather-station"
+    ]
+    assert observations.block.tolist() == ["unassigned"]
+    assert observations.slope.tolist() == ["unassigned"]
+    assert observations.accepted_value.tolist() == [0.017]
+    assert audit == {"rows": 1, "excluded": 0}
+
+
 def test_rain_clusters_are_sensor_specific_and_threshold_is_explicit():
     rain = pd.DataFrame(
         {
