@@ -81,12 +81,12 @@ can include `level` and `page_break`.
 Generate numerical tables for the chosen dates. Keep reviewed interpretation in a separate
 content template.
 
-Tables identify source nodes and measured channels. Soil-water values use SE01-LS
-`soil_water` or SE0X-LS `soil_water_1` through `soil_water_4`, in reported percent.
-TEROS-22 `matric_potential_kpa` is a separate measurement. Air slope comparisons use
-EM500-CO2 `temperature`, `humidity`, and `co2`. Preserve these distinctions in narrative
-and figure captions. The workbook `Inventory` and `ReadMe` tabs retain source identities,
-units, and aggregation rules.
+Tables identify source nodes and measured channels. Soil-water values use SE01-LS `soil_water`
+or SE0X-LS `soil_water_1` through `soil_water_4`, in reported percent. TEROS-22
+`matric_potential_kpa` is a separate measurement. Air slope comparisons use EM500-CO2
+`temperature`, `humidity`, and `co2`. Preserve these distinctions in narrative and figure
+captions. The workbook `Inventory` and `ReadMe` tabs retain source identities, units, and
+aggregation rules.
 
 ```bash
 .venv/bin/python -m sensors.reporting.tables \
@@ -101,7 +101,21 @@ units, and aggregation rules.
 ```
 
 Use table references such as `{ "kind": "table_ref", "name": "soil_single" }`. The generated
-table names are `rain`, `soil_single`, `soil_all`, and `slopes`.
+table names are `rain`, `soil_single`, `soil_all`, `slopes`, and `completeness`.
+
+Add `{ "kind": "table_ref", "name": "completeness" }` to show observation counts in a Markdown
+report. The workbook includes the same table in its `Completeness` tab. This table separates
+source rows, accepted rows and exclusions from clock-hour presence. It also shows accepted
+observations per elapsed selection hour and median accepted observations per clock hour. The
+elapsed rate uses the exact selection duration. Clock-hour counts include empty and partial
+boundary hours. Rerun analysis to populate these new rate fields in an older inventory.
+
+The analysis writes `hourly_observation_counts.csv.gz` on the same UTC-based grid as the
+values. Zero in this file means no accepted observations. A measured zero still counts as one
+accepted observation. These counts preserve both repeated local hours at daylight-saving
+fallback. They do not prove a configured schedule or establish radio-loss rates. Compare them
+with dated device settings and source counters before interpreting missing reports or block
+differences.
 
 Review the narrative for each new period. The renderer preserves supplied findings. It does not
 invent explanations, update numbers in prose, or infer causes from a chart.

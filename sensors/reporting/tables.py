@@ -18,6 +18,34 @@ def number(value: float, *, sign: bool = False) -> str:
     return f"{value:+.2f}" if sign else f"{value:.2f}"
 
 
+def completeness_table(inventory: pd.DataFrame) -> list[list[str]]:
+    """Show accepted observation counts separately from hourly presence and values."""
+    rows = [
+        [
+            "Location / source series",
+            "Source rows",
+            "Accepted rows",
+            "Excluded rows",
+            "Observed / selected clock hours",
+            "Accepted / elapsed hour",
+            "Median accepted / clock hour",
+        ]
+    ]
+    for series, item in inventory.sort_index().iterrows():
+        rows.append(
+            [
+                f"{item.block} {item.slope}\n{series}",
+                str(int(item.n_source)),
+                str(int(item.n_accepted)),
+                str(int(item.n_source - item.n_accepted)),
+                f"{int(item.observed_hours)} / {int(item.selected_hours)}",
+                number(item.get("accepted_per_elapsed_hour", float("nan"))),
+                number(item.get("median_accepted_per_clock_hour", float("nan"))),
+            ]
+        )
+    return rows
+
+
 def build_tables(analysis: Path, pre_date: str, post_date: str) -> dict:
     """Build date-specific tables without changing the reviewed report narrative."""
     daily = read_time(analysis / "daily.csv")
@@ -107,6 +135,7 @@ def build_tables(analysis: Path, pre_date: str, post_date: str) -> dict:
             ("soil_single", single),
             ("soil_all", soil),
             ("slopes", slopes),
+            ("completeness", completeness_table(inventory)),
         ]
     }
 

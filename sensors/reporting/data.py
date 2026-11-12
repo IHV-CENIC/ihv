@@ -166,6 +166,7 @@ def analyze_snapshot(
     )
     rain = pd.DataFrame()
     quality_rows = []
+    observation_counts = []
     for measurement in config["measurements"]:
         receipt = manifest["files"][measurement]
         path = snapshot / receipt["path"]
@@ -233,6 +234,15 @@ def analyze_snapshot(
             selection,
             minimum_daily_hours=minimum_daily_hours,
         )
+        counts = (
+            obs.groupby([obs.time.dt.floor("h"), "series"])
+            .accepted_value.count()
+            .unstack("series")
+            .reindex(index=hourly.index, columns=hourly.columns)
+            .fillna(0)
+            .astype(int)
+        )
+        observation_counts.append(counts)
         hour_frames.append(hourly)
         daily_frames.append(daily)
         hour_counts.append(coverage)
@@ -252,6 +262,12 @@ def analyze_snapshot(
     inventory["hourly_median"] = hourly.median()
     inventory["observed_hours"] = hourly.count()
     inventory["selected_hours"] = len(hourly)
+    counts = pd.concat(observation_counts, axis=1)
+    inventory["accepted_per_elapsed_hour"] = inventory.n_accepted / (
+        (right - left).total_seconds() / 3600
+    )
+    inventory["median_accepted_per_clock_hour"] = counts.median()
+    counts.to_csv(output / "hourly_observation_counts.csv.gz", index_label="time")
     inventory.to_csv(output / "inventory.csv")
     hourly.to_csv(output / "hourly.csv.gz", index_label="time")
     daily.to_csv(output / "daily.csv", index_label="time")

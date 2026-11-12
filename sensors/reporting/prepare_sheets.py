@@ -10,6 +10,7 @@ from typing import Any
 import pandas as pd
 
 from sensors.reporting.data import TZ, read_time
+from sensors.reporting.tables import completeness_table
 
 
 def column_name(index: int) -> str:
@@ -249,6 +250,11 @@ def prepare(analysis: Path, pre_date: str | None = None, post_date: str | None =
         ],
         ["Missing data", "Blank cells remain missing; zero is a measured zero."],
         [
+            "Observation counts",
+            "Counts do not establish schedules or RF loss. "
+            "No reports differs from a measured zero.",
+        ],
+        [
             "Dates",
             "UTC hour keys preserve both repeated local hours on the 25-hour November 1 day.",
         ],
@@ -321,6 +327,7 @@ def prepare(analysis: Path, pre_date: str | None = None, post_date: str | None =
         "Daily": daily_spec,
         "Hourly_source": source,
         "Inventory": dict(values=inventory_values, widths={"A:A": 65}),
+        "Completeness": dict(values=completeness_table(inventory), widths={"A:A": 65}),
         "ReadMe": dict(values=notes, widths={"A:A": 29, "B:B": 105}),
     }
     result = dict(

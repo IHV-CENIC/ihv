@@ -232,3 +232,72 @@ def test_fallback_day_keeps_25_hours_and_missing_rain_is_not_zero(tmp_path):
         stream.write(b"changed")
     with pytest.raises(ValueError, match="hash mismatch"):
         analyze_snapshot(source, output)
+
+
+def test_observation_counts_expose_sparse_hours_without_changing_values(tmp_path):
+    """Count accepted zeroes, exclusions, partial hours and both fallback hours."""
+    source, output = tmp_path / "snapshot", tmp_path / "analysis"
+    source.mkdir()
+    files = {}
+    for measurement, times, values in [
+        (
+            "soil_water",
+            [
+                "2026-11-01T07:35Z",
+                "2026-11-01T07:40Z",
+                "2026-11-01T08:05Z",
+                "2026-11-01T08:30Z",
+                "2026-11-01T09:29Z",
+            ],
+            [10.0, 101.0, 0.0, 12.0, 11.0],
+        ),
+        ("atmos_precipitation_mm", ["2026-11-01T07:35Z"], [0.0]),
+    ]:
+        path = source / f"{measurement}.csv.gz"
+        pd.DataFrame(
+            dict(
+                time=times,
+                sensor="one",
+                device_name="SE01-LS-1",
+                measurement=measurement,
+                value=values,
+                block="Cc",
+                slope="downslope",
+            )
+        ).to_csv(path, index=False)
+        files[measurement] = dict(path=path.name, rows=len(values), sha256=sha256_file(path))
+    manifest = dict(
+        complete=True,
+        config=dict(
+            start="2026-11-01T07:30Z",
+            stop="2026-11-03T07:30Z",
+            measurements=list(files),
+            base_url="https://example.invalid/anonymous/v1",
+        ),
+        files=files,
+    )
+    (source / "manifest.json").write_text(json.dumps(manifest))
+    analyze_snapshot(source, output, minimum_daily_hours=1)
+    counts = pd.read_csv(output / "hourly_observation_counts.csv.gz", index_col=0)
+    series = "SE01-LS-1::soil_water"
+    assert counts[series].tolist() == [1, 2, 1] + [0] * 46
+    assert pd.to_datetime(counts.index, utc=True).is_unique
+    inventory = pd.read_csv(output / "inventory.csv", index_col=0)
+    row = inventory.loc[series]
+    assert (row.n_source, row.n_accepted, row.observed_hours, row.selected_hours) == (
+        5,
+        4,
+        3,
+        49,
+    )
+    assert row.accepted_per_elapsed_hour == pytest.approx(4 / 48)
+    assert row.median_accepted_per_clock_hour == 0
+    hourly = pd.read_csv(output / "hourly.csv.gz", index_col=0)
+    assert hourly[series].iloc[:3].tolist() == [10, 6, 11]
+    assert hourly[series].iloc[3:].isna().all()
+    tables = build_tables(output, "2026-11-01", "2026-11-02")
+    table = tables["completeness"]["rows"]
+    soil_row = next(r for r in table[1:] if "::soil_water" in r[0])
+    assert soil_row[1:] == ["5", "4", "1", "3 / 49", "0.08", "0.00"]
+    workbook = prepare(output, pre_date="2026-11-01", post_date="2026-11-02")
+    assert workbook["sheets"]["Completeness"]["values"] == table

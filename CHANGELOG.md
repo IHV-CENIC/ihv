@@ -2,6 +2,16 @@
 
 ## 2026-11-12
 
+- Expose accepted observation counts beside hourly coverage in both sensor report paths. Add an
+  hourly count artifact, elapsed-hour rates and one shared completeness table for CLI reports
+  and native workbooks. Preserve all nine existing analysis tables, original inventory columns
+  and 46,287 quality exclusions across the 2,950,803-row snapshot. Compare all 17,911 selected
+  source values, complete sink ledgers, counter gaps and bounded gateway controls. Retain
+  sampling-sensitivity results and explicit limits on installed settings and RF attribution.
+  Focused checks, full tests and types, both reviews and local workbook inspection pass.
+  Preserve Google reports and live settings. See the
+  [qualification](tmp/tasks/sensors/report-counts-2026-11-12/README.md).
+
 - Diagnose CO2 offsets with exact source controls and dated calibration records. All 223
   selected radio packets, including each unit's minimum, match independent CO2-word decoding,
   current codec replay and public values. Recompute P, B North and F with the same matched-hour

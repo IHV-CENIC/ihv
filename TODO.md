@@ -63,6 +63,16 @@
       and F. Preserve original values and Google reports. See the
       [diagnosis](tmp/tasks/sensors/co2-offset-2026-11-12/README.md).
 
+- [ ] Diagnose unequal report counts hidden by nearly complete hourly coverage. Add shared
+      observation-count tables to both report paths and preserve existing values and quality
+      exclusions. All 17,911 selected public values match retained archive reports. All three
+      sink ledgers are complete for that cohort. Frame counters contain 6,199 unobserved
+      positions. Fresh gateway controls and dated received-frame exceptions prevent a universal
+      RF-loss claim. SKIP: exact installed-timer readback and unique RF-versus-forwarding
+      attribution remain unverified. No supported setting change is identified. Retain count
+      and sampling-sensitivity evidence without Google report edits. See the
+      [implementation and diagnosis](tmp/tasks/sensors/report-counts-2026-11-12/README.md).
+
 ### Priority
 
 - [ ] Verify and correct PurpleAir historical uptime units before replaying counters.
