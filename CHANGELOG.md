@@ -2,6 +2,15 @@
 
 ## 2026-11-12
 
+- Upgrade root Markdownlint CLI2 to 0.24.1 and remove its obsolete core override. The supported
+  release directly pins patched Markdownlint 0.42.1. Preserve lint rules, Prettier and the
+  declared Node and npm requirements. Clean installation, all 168 Markdown files and the full
+  gate pass with 6,468 main tests, nine expected skips and 152 Dagster tests. Verify matching
+  source bytes, file kinds and executable permissions between the qualified worktree and main.
+  Preserve existing data-file permissions and unrelated task edits. The four low KaTeX package
+  findings remain blocked by the upstream math-extension range. See the
+  [dependency qualification](tmp/tasks/dev/katex-upstream-2026-11-12/README.md).
+
 - Prepare an offline TEROS22 logger and decoder candidate before new matric sensor deployment.
   Preserve TAB and remove one outer CR/LF pair so the existing API parser verifies complete
   captured frames. Keep original numerical values and both checksum checks. The exact-base

@@ -353,12 +353,13 @@
       remain through one upstream KaTeX advisory. See the
       [dependency record](tmp/tasks/dev/npm-audit-2026-11-11/README.md).
 
-- [ ] Resolve the remaining low KaTeX advisory through a supported math-extension update. SKIP:
-      The current math extension still requires KaTeX ^0.16.0, excluding patched 0.18.2. The
-      root audit retains four low entries and no higher findings. CLI2 0.24.1 now pins patched
-      Markdownlint 0.42.1. Remove the scoped override only with a separately validated CLI
-      update. Preserve lint behavior and avoid forced downgrades or unsupported overrides. See
-      the [upstream check](tmp/tasks/dev/katex-followup-2026-11-11/README.md).
+- [/] Resolve the remaining low KaTeX advisory through a supported math-extension update.
+  Upgrade CLI2 to 0.24.1 and remove the obsolete core override. Clean installation, all 168
+  Markdown files and the full gate pass with 6,468 main tests, nine expected skips and 152
+  Dagster tests. SKIP: the latest math extension still requires KaTeX ^0.16.0, while the fix
+  requires 0.18.2. Preserve lint behavior and avoid forced overrides or legacy-tool downgrades.
+  Recheck when upstream supports the fixed KaTeX range. See the
+  [upstream check](tmp/tasks/dev/katex-upstream-2026-11-12/README.md).
 
 - [x] Align public matric decoding and source-quality provenance before replacing CSV
       checkpoint inputs. The permanent API fix and fresh rerun pass verification. Keep existing
