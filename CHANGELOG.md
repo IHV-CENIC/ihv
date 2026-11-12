@@ -2,6 +2,11 @@
 
 ## 2026-11-12
 
+- Close the overdue node-path review by tenant scope disposition at the user's request.
+  Preserve all 52 exclusions, original review dates and native failure evidence. Keep node
+  qualification with cluster support. Open an Urgent support item only for a specific current
+  tenant blocker. No node, workload or policy change occurs.
+
 - Label all sixteen open root tasks in progress. Start ten tasks with `WAIT:` and six with
   `SKIP:`, each followed by its reason. Separate user actions and scheduled completion from
   upstream, scope and external evidence blockers. Preserve task requirements, completed

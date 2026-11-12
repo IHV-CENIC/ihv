@@ -329,18 +329,13 @@
   the [current audit](tmp/ihv-health-evidence/audit-2026-11-11/README.md) and
   [recovery record](tmp/tasks/sensors/archive-backlog-2026-11-03/README.md).
 
-- [/] SKIP: Node-path qualification is outside the tenant scope. Review the 52 overdue node
-  exclusions and verify the weekly review schedule. The schedule is active. The approved Kafka
-  control reproduces its five-second body-read timeout. Preserve the failed Job and evidence.
-  Retain all exclusions and dates. Continue controls for the other original workload paths. The
-  approved PostGIS write and reopen controls pass within their original deadlines. Only
-  successful owned control resources are removed after evidence capture. Keep production state,
-  exclusions and dates unchanged. See the
-  [native result](tmp/tasks/k8s/node-review-2026-11-03/resume-01/README.md) and
-  [PostGIS result](tmp/tasks/k8s/node-review-2026-11-03/postgis-control/resume-01/README.md).
-  Original node paths remain unqualified. Retain all exclusions and dates under the user scope
-  decision. Do not perform node administration or reset deadlines. Report a specific tenant
-  blocker to support only if one is observed.
+- [x] Close the overdue node-path review by tenant scope disposition. Retain all 52 exclusions
+      and original review dates. The prior weekly schedule check passed. Target-node
+      qualification and repair belong to cluster support. No node, workload, exclusion or
+      deadline changes occur. Open an Urgent support item only for a specific current tenant
+      blocker. Preserve the
+      [native result](tmp/tasks/k8s/node-review-2026-11-03/resume-01/README.md) and
+      [PostGIS control](tmp/tasks/k8s/node-review-2026-11-03/postgis-control/resume-01/README.md).
 
 - [/] WAIT: The next authorized recovery boundary is needed. Recheck the 14 retained scratch
   attachment warnings at the next authorized recovery boundary. Require fresh tenant-visible
