@@ -109,15 +109,14 @@
       Collector settings and Google reports remain unchanged. See the
       [complete qualification](tmp/tasks/sensors/purpleair-legacy-uptime-2026-11-12/canonical-ready-resume/README.md).
 
-- [ ] Add durable per-sink PurpleAir collection diagnostics before failed Pods expire. Retain
-      source timestamps, each independent sink outcome, bounded durations and safe exception
-      classes. Keep accepted submission counts separate from verified delivery. Include safe
-      source hashes, execution identities and request timing for future failures. Preserve
-      cadence, timeouts, retry policy, resources and credentials. Qualify a failed-sink native
-      control and a natural scheduled success. Keep the historical outage and remote JavaScript
-      timeout causes unproven. See the
-      [recovery evidence](tmp/tasks/sensors/purpleair-gap-2026-11-11/README.md) and
-      [delivery qualification](tmp/tasks/sensors/thingsboard-js-delivery-2026-11-12/README.md).
+- [x] Add durable per-sink PurpleAir collection diagnostics before failed Pods expire. Retain
+      source hashes, execution identities, request timing and independent sink outcomes. Keep
+      accepted submissions distinct from verified delivery. The native failed-sink control and
+      independent S3 bundle read pass. A natural scheduled success matches all original fields
+      in three stores. All focused controls, full tests, types and both reviews pass. Preserve
+      cadence, deadlines, retries, resources and credentials. Keep historical outage and
+      JavaScript timeout causes unproven. Google reports remain unchanged. See the
+      [qualification](tmp/tasks/sensors/purpleair-diagnostics-2026-11-12/README.md).
 
 
 - [x] Handle entirely missing report metadata under warning-strict CSV analysis. Normalize the

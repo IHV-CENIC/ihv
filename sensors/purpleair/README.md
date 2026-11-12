@@ -206,6 +206,32 @@ The collector runs as a bounded Kubernetes CronJob in `ihv-cenic`. See the check
 and deployment command below. Its Secret contains the PurpleAir read key plus the two
 least-privilege sink tokens. The image contains the source modules.
 
+The deployment command also binds the shared Python failure logger to an immutable ConfigMap.
+Failed runs retain bounded, redacted command output under the existing S3 `_logs` prefix.
+Command-only capture needs no Kubernetes service-account token. It sends no alert. The
+collector keeps its ten-minute schedule, request timeouts, retry policy and resource limits.
+
+### Collection diagnostics
+
+Every collection report includes an execution ID and the native Pod UID when available. The
+source section records the original sample timestamp and a SHA256 hash of the normalized API
+telemetry record. It stores no source payload. Each phase records UTC start and completion
+times plus elapsed seconds. Source and sink failures retain only the exception class and an
+HTTP status when available. Error messages and request URLs do not enter the report. Handled
+HTTP error responses close before the handler returns. A cleanup failure retains its safe error
+class.
+
+The collector attempts both sinks independently. A partial failure emits the complete report
+before returning failure status. The other sink's outcome remains in the report. Source failure
+leaves both sinks marked `not_attempted`.
+
+A successful request marks its sink `accepted` and records `acceptedRecords`. The legacy
+`thingsboardWritten` and `influxdbWritten` keys retain those accepted counts. The report sets
+`deliveryVerified` to false because it performs no independent datastore readback. Use source
+timestamps, execution IDs and hashes to correlate a later delivery audit. The shared
+[failure logger](../../k8s/run_with_python_failure_logging.py) preserves failed-run reports
+after the original Pod expires.
+
 InfluxDB writes use the direct in-cluster service. The public hostname intentionally terminates
 at a read-only proxy whose write path returns HTTP 404.
 

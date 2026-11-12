@@ -2,6 +2,17 @@
 
 ## 2026-11-12
 
+- Add durable per-sink PurpleAir diagnostics and bounded S3 failure capture. Retain safe source
+  hashes, execution identities, timing and independent sink outcomes. Keep accepted submissions
+  separate from verified delivery. Pass 41 focused source controls, 22 native and S3 controls,
+  20 natural-run verifier controls, 6,431 main tests, 152 Dagster tests and all type checks.
+  Both review axes pass. The native failed-sink control produces a verified four-file S3
+  bundle. The natural scheduled collector succeeds on the immutable image. Independent reads
+  match 24 fields in each InfluxDB store and 25 ThingsBoard fields against the original source
+  hash. Preserve cadence, deadlines, retries, resources, credentials and Google reports. The
+  historical outage and remote JavaScript timeout causes remain unproven. See the
+  [qualification](tmp/tasks/sensors/purpleair-diagnostics-2026-11-12/README.md).
+
 - Complete the source-supported historical PurpleAir uptime repair. All 12,983 counters match
   original API seconds in primary, standby and ThingsBoard. Verify every original timestamp and
   averaging interval, 675,116 other field values, the complete typed primary inventory and all
