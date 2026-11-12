@@ -247,11 +247,12 @@
       does not reproduce. Its cause remains unknown. No runtime repair is claimed. See the
       [cold-start record](tmp/tasks/dev/cold-font-current-2026-11-11/README.md).
 
-- [ ] Qualify the mounted report-readback bundle at the next authorized recovery boundary.
-      Stage its complete immutable ConfigMap and run the distinct native preflight before full
-      use. Preserve credentials, East-only guards, retained proof formats and original limits.
-      Local source closure and 77 focused checks pass. See the
-      [bundle record](tmp/tasks/dev/simplify-25-2026-11-05/slice09/verification.json).
+- [x] Qualify the mounted report-readback bundle in the distinct native East preflight. The
+      original five-minute Job succeeds. Verify all 70,221 selected names, one current report,
+      ten natural older versions and all three private proof versions. The West request is
+      blocked before transmission. Preserve the original indexed-copy UID and all 71
+      batch-receipt gates before full use. See the
+      [native record](tmp/tasks/storage/report-readback-native-2026-11-11/README.md).
 
 - [x] Resolve seven inherited explicit Mypy diagnostics in the exact source-selection tests.
       Add explicit non-null and dictionary shape assertions. The unchanged five-file Mypy scope

@@ -2,6 +2,13 @@
 
 ## 2026-11-11
 
+- Qualify the mounted report-readback bundle in its distinct East-only native preflight. The
+  original five-minute Job succeeds with exit zero. Independent reads verify all 70,221
+  selected names and three exact private proof versions, with denied anonymous access. The
+  native worker reads one current report and ten natural older versions and blocks West. Keep
+  full-byte readback separate and preserve its original-copy and 71-receipt gates. See the
+  [native record](tmp/tasks/storage/report-readback-native-2026-11-11/README.md).
+
 - Repair strict ATMOS decoding for retained escaped CR/LF endings. Preserve complete-field
   validation and malformed-payload rejection. Both API replicas mount the exact reviewed
   immutable package and remain Ready without restarts. All 101 focused tests, 6,382 main tests
