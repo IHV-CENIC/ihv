@@ -83,14 +83,21 @@
       collector settings and Google reports. Audit older stored counters separately below. See
       the [qualification](tmp/tasks/sensors/purpleair-uptime-2026-11-12/README.md).
 
+- [ ] Diagnose ThingsBoard remote-JavaScript timeouts and qualify reliable historical
+      ingestion. Two bounded replay paths receive HTTP success but fail exact ThingsBoard
+      readback. Preserve all completed Jobs, counters and failure evidence. Correlate script
+      identities, request timing, executor responses and queue lag. Qualify reliable delivery
+      before any remaining historical replay. Do not reset services or relax existing limits.
+      See the [checkpoint](tmp/tasks/sensors/purpleair-legacy-uptime-2026-11-12/README.md).
+
 - [ ] Audit and correct pre-existing PurpleAir historical uptime counters from supported source
-      values. Six August 3 samples match the old sixtyfold conversion and contradict raw
-      history seconds. Reconcile the earlier 12,983-record replay at its original averaging
-      resolutions. Recover the original cache or qualified API source, then correct only
-      supported uptime fields with fresh destination guards and independent three-store
-      readbacks. Preserve timestamps, averaging provenance, live counters and every other
-      measurement. Do not divide stored values blindly. See the
-      [sample evidence](tmp/tasks/sensors/purpleair-uptime-2026-11-12/evidence/legacy-counter-sample.json).
+      values. All 12,983 original source timestamps and averaging intervals reconcile. Correct
+      1,100 counters in primary and standby and verify 1,097 in ThingsBoard. Preserve all other
+      original fields and the original live tail. SKIP: three touched ThingsBoard counters
+      remain old after accepted requests, and 11,883 timestamps have not been replayed. Hold
+      further replay until the separate ingestion task qualifies reliable delivery. Keep the
+      original failures and exact source cache. See the
+      [checkpoint](tmp/tasks/sensors/purpleair-legacy-uptime-2026-11-12/README.md).
 
 - [ ] Add durable per-sink PurpleAir collection diagnostics before failed Pods expire. Retain
       source timestamps, each independent sink outcome, bounded durations and safe exception

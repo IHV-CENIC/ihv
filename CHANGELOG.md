@@ -2,6 +2,17 @@
 
 ## 2026-11-12
 
+- Reconcile all 12,983 original PurpleAir historical uptime counters with fresh API seconds.
+  Correct 1,100 counters in primary and standby and verify 1,097 in ThingsBoard. Preserve all
+  57,200 other field values in the touched batches and all 612 original live-tail values.
+  Retain three old ThingsBoard counters and 11,883 unreplayed timestamps as open work. Two
+  accepted replay paths fail exact ThingsBoard readback with remote JavaScript timeout
+  evidence. Stop both paths and add a separate ingestion diagnosis before further replay. Five
+  native write Jobs finish with zero restarts. Both reviews, 36 controls, two native preflights
+  and unchanged full-source receipts qualify the partial slice. Preserve collector settings and
+  Google reports. See the
+  [checkpoint](tmp/tasks/sensors/purpleair-legacy-uptime-2026-11-12/README.md).
+
 - Correct PurpleAir historical uptime units while preserving the verified live-minute
   conversion. Add source-backed regressions and qualify ten-minute, hourly and daily history.
   The immutable native candidate passes 42 source controls. A guarded replay restores only 36
