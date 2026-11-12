@@ -1,26 +1,26 @@
-<!-- working-on: Clear the Studio archive delivery backlog and verify delivery by sink. -->
-
 # IHV - TODO Tasklist
 
 ## Pending
 
 ### Urgent
 
-- [ ] Investigate PurpleAir A/B particulate disagreement. The 324 checked live samples match
-      all four public PM2.5 estimate fields exactly. Channel B was downgraded in five October
-      17 observations, with confidence of 16 to 18 percent. On-device and cloud values also
-      disagree. SKIP: correction and installation-condition validation require physical
-      inspection and a reference comparison. Keep both channels and estimate variants separate.
-      Local agreement limits and figures are retained without Google report edits. See the
-      [diagnosis](tmp/tasks/sensors/purpleair-channel-agreement-2026-11-12/README.md).
+- [/] WAIT: Physical inspection and a reference comparison are needed. Investigate PurpleAir
+  A/B particulate disagreement. The 324 checked live samples match all four public PM2.5
+  estimate fields exactly. Channel B was downgraded in five October 17 observations, with
+  confidence of 16 to 18 percent. On-device and cloud values also disagree. Correction and
+  installation-condition validation require physical inspection and a reference comparison.
+  Keep both channels and estimate variants separate. Local agreement limits and figures are
+  retained without Google report edits. See the
+  [diagnosis](tmp/tasks/sensors/purpleair-channel-agreement-2026-11-12/README.md).
 
-- [/] Diagnose the existing TEROS22 logger and decoder setup, then prepare the capture fix
-  before configuring and deploying new matric sensors. The offline candidate, exact-base codec,
-  packet verifier, commissioning procedure and rollback requirements are prepared. All 104
-  focused tests, types and both reviews pass. Replay preserves values and quality flags across
-  821 retained packets. No live codec, logger setting or source data changes. SKIP: obtain all
-  four installed-setting readbacks, verify power and radio capacity, pass release qualification
-  and prove complete scheduled capture on one unit before activation. Commission each new unit
+- [/] WAIT: Four local configuration readbacks and one-unit bench qualification are needed.
+  Diagnose the existing TEROS22 logger and decoder setup, then prepare the capture fix before
+  configuring and deploying new matric sensors. The offline candidate, exact-base codec, packet
+  verifier, commissioning procedure and rollback requirements are prepared. All 104 focused
+  tests, types and both reviews pass. Replay preserves values and quality flags across 821
+  retained packets. No live codec, logger setting or source data changes. Obtain all four
+  installed-setting readbacks, verify power and radio capacity, pass release qualification and
+  prove complete scheduled capture on one unit before activation. Commission each new unit
   before deployment. Preserve missing-temperature flags, calibration uncertainty and Google
   reports. See the [commissioning procedure](sensors/chirpstack/TEROS22_COMMISSIONING.md) and
   [preparation evidence](tmp/tasks/sensors/teros22-fix-preparation-2026-11-12/README.md).
@@ -41,15 +41,15 @@
       exclusions and Google reports. See the
       [qualification](tmp/tasks/sensors/matric-cr-framing-2026-11-11/README.md).
 
-- [ ] Diagnose incomplete matric-temperature responses and recover only supported values.
-      Scheduled radio bodies remain limited to ten or eleven bytes. A nonpersistent LoRaWAN
-      test identifies B North as TEROS22 firmware 1.00 and returns a complete 17.4-degree
-      temperature with verified legacy and CRC6 checksums. SKIP: the documented LoRaWAN
-      interface cannot dump saved command, DATACUT and timing settings. Obtain those settings
-      through a supported local or separate diagnostic path before a one-unit capture repair.
-      Leave unrecoverable temperatures missing and preserve quality flags. See the
-      [remote proof](tmp/tasks/sensors/teros22-lora-probe-2026-11-11/README.md) and
-      [wire review](tmp/tasks/sensors/teros22-decoder-review-2026-11-11/README.md).
+- [/] WAIT: Local logger command, cut and timing readbacks are needed. Diagnose incomplete
+  matric-temperature responses and recover only supported values. Scheduled radio bodies remain
+  limited to ten or eleven bytes. A nonpersistent LoRaWAN test identifies B North as TEROS22
+  firmware 1.00 and returns a complete 17.4-degree temperature with verified legacy and CRC6
+  checksums. The documented LoRaWAN interface cannot dump saved command, DATACUT and timing
+  settings. Obtain those settings through a supported local or separate diagnostic path before
+  a one-unit capture repair. Leave unrecoverable temperatures missing and preserve quality
+  flags. See the [remote proof](tmp/tasks/sensors/teros22-lora-probe-2026-11-11/README.md) and
+  [wire review](tmp/tasks/sensors/teros22-decoder-review-2026-11-11/README.md).
 
 - [x] Fix and verify the public API's ATMOS escaped-line-ending decoder. Both replicas run the
       strict repair. All 16 weather fields match 120,025 retained raw observations each,
@@ -58,31 +58,31 @@
       Report refresh is outside this task's completion claim. See the
       [API verification](tmp/tasks/sensors/atmos-framing-2026-11-11/README.md).
 
-- [ ] Explain the simultaneous soil-moisture steps around October 31 at 23:00 Pacific. All 176
-      checked live packets and 1,059 soil values match the source and public export. Corrected
-      rain totals 3.825 mm and overlaps the mixed-direction changes. The next rain also
-      overlaps the 72-hour comparison window. SKIP: physical attribution and correction require
-      dated field, irrigation, calibration and installed-configuration records. Preserve soil
-      values, withheld history and Google reports. See the
-      [diagnosis](tmp/tasks/sensors/soil-step-2026-11-12/README.md).
+- [/] WAIT: Dated field, irrigation, calibration and installation records are needed. Explain
+  the simultaneous soil-moisture steps around October 31 at 23:00 Pacific. All 176 checked live
+  packets and 1,059 soil values match the source and public export. Corrected rain totals 3.825
+  mm and overlaps the mixed-direction changes. The next rain also overlaps the 72-hour
+  comparison window. Physical attribution and correction require dated field, irrigation,
+  calibration and installed-configuration records. Preserve soil values, withheld history and
+  Google reports. See the [diagnosis](tmp/tasks/sensors/soil-step-2026-11-12/README.md).
 
-- [ ] Investigate persistent CO2 offsets before interpreting slope effects. All 223 checked
-      packets, including all eight minima, match independent payload decoding and public
-      values. P remains -103 ppm across 1,005 paired hours. August NFC records do not establish
-      November settings or calibration history. SKIP: exposure validation and supported
-      correction require fresh NFC reads and a colocated reference comparison for P, B North
-      and F. Preserve original values and Google reports. See the
-      [diagnosis](tmp/tasks/sensors/co2-offset-2026-11-12/README.md).
+- [/] WAIT: Fresh NFC reads and colocated reference measurements are needed. Investigate
+  persistent CO2 offsets before interpreting slope effects. All 223 checked packets, including
+  all eight minima, match independent payload decoding and public values. P remains -103 ppm
+  across 1,005 paired hours. August NFC records do not establish November settings or
+  calibration history. Exposure validation and supported correction require fresh NFC reads and
+  a colocated reference comparison for P, B North and F. Preserve original values and Google
+  reports. See the [diagnosis](tmp/tasks/sensors/co2-offset-2026-11-12/README.md).
 
-- [ ] Diagnose unequal report counts hidden by nearly complete hourly coverage. Add shared
-      observation-count tables to both report paths and preserve existing values and quality
-      exclusions. All 17,911 selected public values match retained archive reports. All three
-      sink ledgers are complete for that cohort. Frame counters contain 6,199 unobserved
-      positions. Fresh gateway controls and dated received-frame exceptions prevent a universal
-      RF-loss claim. SKIP: exact installed-timer readback and unique RF-versus-forwarding
-      attribution remain unverified. No supported setting change is identified. Retain count
-      and sampling-sensitivity evidence without Google report edits. See the
-      [implementation and diagnosis](tmp/tasks/sensors/report-counts-2026-11-12/README.md).
+- [/] WAIT: Exact installed-timer readbacks are needed. Diagnose unequal report counts hidden
+  by nearly complete hourly coverage. Add shared observation-count tables to both report paths
+  and preserve existing values and quality exclusions. All 17,911 selected public values match
+  retained archive reports. All three sink ledgers are complete for that cohort. Frame counters
+  contain 6,199 unobserved positions. Fresh gateway controls and dated received-frame
+  exceptions prevent a universal RF-loss claim. Exact installed-timer readback and unique
+  RF-versus-forwarding attribution remain unverified. No supported setting change is
+  identified. Retain count and sampling-sensitivity evidence without Google report edits. See
+  the [implementation and diagnosis](tmp/tasks/sensors/report-counts-2026-11-12/README.md).
 
 ### Priority
 
@@ -165,12 +165,13 @@
       historical server response remains unknown. Preserve the failed audit and recovery gates.
       See the [diagnosis](tmp/tasks/storage/checksum-diagnosis-2026-11-11/README.md).
 
-- [ ] Make checksum-audit S3 roots explicit directories and qualify the installed audit.
-      Reproduce root-file classification with native rclone. Preserve copy mode, filters,
-      delete guards and audit thresholds. Keep installation and full content proof separate.
-      See the [diagnosis](tmp/tasks/storage/checksum-diagnosis-2026-11-11/README.md). SKIP: The
-      existing audit process is live and advancing. Wait for both terminal content reports and
-      the authenticated watchdog. Do not restart it or weaken these gates.
+- [/] WAIT: The existing checksum audit and authenticated watchdog must pass. Make
+  checksum-audit S3 roots explicit directories and qualify the installed audit. Reproduce
+  root-file classification with native rclone. Preserve copy mode, filters, delete guards and
+  audit thresholds. Keep installation and full content proof separate. See the
+  [diagnosis](tmp/tasks/storage/checksum-diagnosis-2026-11-11/README.md). The existing audit
+  process is live and advancing. Wait for both terminal content reports and the authenticated
+  watchdog. Do not restart it or weaken these gates.
 
 - [x] Restore East coordinated CVAT backup freshness after checking missing failure evidence.
       The guarded retry completes at 09:40 Pacific on November 11. Exact-version East bundle
@@ -199,13 +200,13 @@
       The full local gate and both reviews pass. Verify the next natural backup separately. See
       the [placement record](tmp/tasks/storage/cvat-backup-haosu-scope-2026-11-11/README.md).
 
-- [ ] Inspect the old terminating ThingsBoard gateway Pod and confirm its shutdown state. Two
-      replacement Pods are Ready. Preserve the old Pod until fresh tenant evidence supports a
-      guarded disposition. See the
-      [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md). SKIP: Physical
-      shutdown remains unknown and requires node-owner evidence. Node administration is outside
-      user scope. Both tenant replacements are Ready. Preserve the old Pod and escalate only a
-      current tenant blocker.
+- [/] SKIP: Physical shutdown proof requires the node owner. Inspect the old terminating
+  ThingsBoard gateway Pod and confirm its shutdown state. Two replacement Pods are Ready.
+  Preserve the old Pod until fresh tenant evidence supports a guarded disposition. See the
+  [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md). Physical shutdown remains
+  unknown and requires node-owner evidence. Node administration is outside user scope. Both
+  tenant replacements are Ready. Preserve the old Pod and escalate only a current tenant
+  blocker.
 
 - [x] Verify the public Alertmanager health route and the Studio external monitor
       configuration. Confirm public HTTP 404 and the missing URL override. All three
@@ -312,22 +313,24 @@
       parser bounds and publication order. Run the required five-slice full checkpoint. See the
       [slice record](tmp/tasks/dev/simplify-2026-11-06/slice05-pdf-docs/verification.json).
 
-- [ ] Complete the substantial simplify and docs series. Paused at user request after ten
-      committed slices and the full checkpoint. Resume only when requested. Continue to 25
-      slices or confirmed candidate exhaustion. Preserve behavior and unrelated work. Commit
-      each focused-validated slice. Run the full gate after each five slices and at completion.
-      See the [series record](tmp/tasks/dev/simplify-2026-11-06/series.json).
+- [/] WAIT: The user must explicitly resume this paused series. Complete the substantial
+  simplify and docs series. Paused at user request after ten committed slices and the full
+  checkpoint. Resume only when requested. Continue to 25 slices or confirmed candidate
+  exhaustion. Preserve behavior and unrelated work. Commit each focused-validated slice. Run
+  the full gate after each five slices and at completion. See the
+  [series record](tmp/tasks/dev/simplify-2026-11-06/series.json).
 
   - Review the duplicated Cc response-shape guard in public and notebook quality consumers.
     Preserve cross-consumer regressions. This nonblocking framing-review candidate belongs to
     this series. See the
     [review](tmp/tasks/sensors/matric-cr-framing-2026-11-11/review/results.json).
 
-- [/] Sync and validate the reviewed Sage base image and fix README status before publication.
-  The November 12 read-only check confirms Python 3.12 and a README prepared-version claim of
-  0.2.4, while the release record names 0.2.5. SKIP: this task explicitly requires the
-  standalone repository to remain unchanged. Make and qualify the repair in its canonical
-  repository before publication. No source, image or deployment changes occur. See the
+- [/] SKIP: The canonical repository is outside this task and must remain unchanged. Sync and
+  validate the reviewed Sage base image and fix README status before publication. The November
+  12 read-only check confirms Python 3.12 and a README prepared-version claim of 0.2.4, while
+  the release record names 0.2.5. This task explicitly requires the standalone repository to
+  remain unchanged. Make and qualify the repair in its canonical repository before publication.
+  No source, image or deployment changes occur. See the
   [scope check](tmp/tasks/dev/sage-scope-2026-11-12/README.md).
 
 - [x] Retire superseded in-tree Sage application artifacts. Keep the integration guide and
@@ -354,12 +357,13 @@
       remain through one upstream KaTeX advisory. See the
       [dependency record](tmp/tasks/dev/npm-audit-2026-11-11/README.md).
 
-- [/] Resolve the remaining low KaTeX advisory through a supported math-extension update.
-  Upgrade CLI2 to 0.24.1 and remove the obsolete core override. Clean installation, all 168
-  Markdown files and the full gate pass with 6,468 main tests, nine expected skips and 152
-  Dagster tests. SKIP: the latest math extension still requires KaTeX ^0.16.0, while the fix
-  requires 0.18.2. Preserve lint behavior and avoid forced overrides or legacy-tool downgrades.
-  Recheck when upstream supports the fixed KaTeX range. See the
+- [/] SKIP: The upstream math extension does not support fixed KaTeX 0.18.2. Resolve the
+  remaining low KaTeX advisory through a supported math-extension update. Upgrade CLI2 to
+  0.24.1 and remove the obsolete core override. Clean installation, all 168 Markdown files and
+  the full gate pass with 6,468 main tests, nine expected skips and 152 Dagster tests. The
+  latest math extension still requires KaTeX ^0.16.0, while the fix requires 0.18.2. Preserve
+  lint behavior and avoid forced overrides or legacy-tool downgrades. Recheck when upstream
+  supports the fixed KaTeX range. See the
   [upstream check](tmp/tasks/dev/katex-upstream-2026-11-12/README.md).
 
 - [x] Align public matric decoding and source-quality provenance before replacing CSV
@@ -399,42 +403,44 @@
       and all 30 original runtime tests pass. Keep test coverage and root validation scope
       intact. See the [type record](tmp/tasks/dev/source-selection-types-2026-11-11/README.md).
 
-- [/] Clear the Studio archive delivery backlog and verify delivery by sink. On November 11 at
-  08:18 Pacific, each sink has 635,611 delivered rows and one newly queued row without a
-  recorded error. The authenticated watchdog is fresh and fails only `checksum-audit`. Observe
-  the existing worker without another restart, manual replay or setting change. Preserve
-  receipts, payloads and history. Require backlog clearance and a healthy watchdog before
-  completion. See the [current audit](tmp/ihv-health-evidence/audit-2026-11-11/README.md) and
+- [/] WAIT: The checksum audit, backlog clearance and authenticated watchdog must pass. Clear
+  the Studio archive delivery backlog and verify delivery by sink. On November 11 at 08:18
+  Pacific, each sink has 635,611 delivered rows and one newly queued row without a recorded
+  error. The authenticated watchdog is fresh and fails only `checksum-audit`. Observe the
+  existing worker without another restart, manual replay or setting change. Preserve receipts,
+  payloads and history. Require backlog clearance and a healthy watchdog before completion. See
+  the [current audit](tmp/ihv-health-evidence/audit-2026-11-11/README.md) and
   [recovery record](tmp/tasks/sensors/archive-backlog-2026-11-03/README.md).
 
-- [/] Review the 52 overdue node exclusions and verify the weekly review schedule. The schedule
-  is active. The approved Kafka control reproduces its five-second body-read timeout. Preserve
-  the failed Job and evidence. Retain all exclusions and dates. Continue controls for the other
-  original workload paths. The approved PostGIS write and reopen controls pass within their
-  original deadlines. Only successful owned control resources are removed after evidence
-  capture. Keep production state, exclusions and dates unchanged. See the
+- [/] SKIP: Node-path qualification is outside the tenant scope. Review the 52 overdue node
+  exclusions and verify the weekly review schedule. The schedule is active. The approved Kafka
+  control reproduces its five-second body-read timeout. Preserve the failed Job and evidence.
+  Retain all exclusions and dates. Continue controls for the other original workload paths. The
+  approved PostGIS write and reopen controls pass within their original deadlines. Only
+  successful owned control resources are removed after evidence capture. Keep production state,
+  exclusions and dates unchanged. See the
   [native result](tmp/tasks/k8s/node-review-2026-11-03/resume-01/README.md) and
   [PostGIS result](tmp/tasks/k8s/node-review-2026-11-03/postgis-control/resume-01/README.md).
-  SKIP: Original node paths remain unqualified. Retain all exclusions and dates under the user
-  scope decision. Do not perform node administration or reset deadlines. Report a specific
-  tenant blocker to support only if one is observed.
+  Original node paths remain unqualified. Retain all exclusions and dates under the user scope
+  decision. Do not perform node administration or reset deadlines. Report a specific tenant
+  blocker to support only if one is observed.
 
-- [ ] Recheck the 14 retained scratch attachment warnings at the next authorized recovery
-      boundary. Require fresh tenant-visible evidence and a healthy alert evaluation before
-      claiming clearance. Preserve the scratch claim and recovery hold. Do not create a
-      consumer or delete CSI objects to silence the warnings. Retain the bounded Pod-list
-      access failure until a complete consumer read succeeds. See the
-      [follow-up record](tmp/ihv-health-evidence/scratch-attachments-2026-11-04/recheck-2218/summary.json).
+- [/] WAIT: The next authorized recovery boundary is needed. Recheck the 14 retained scratch
+  attachment warnings at the next authorized recovery boundary. Require fresh tenant-visible
+  evidence and a healthy alert evaluation before claiming clearance. Preserve the scratch claim
+  and recovery hold. Do not create a consumer or delete CSI objects to silence the warnings.
+  Retain the bounded Pod-list access failure until a complete consumer read succeeds. See the
+  [follow-up record](tmp/ihv-health-evidence/scratch-attachments-2026-11-04/recheck-2218/summary.json).
 
-- [/] Diagnose reproduced local process-execution stalls affecting short shell checks. The
-  latest scene case passes unchanged after its aggregate timeout. The bounded sampler reaches
-  its four-second limit and writes no stack file. Capture a bounded stack on a concrete
-  recurrence. Preserve fixture deadlines, two workers, warning failures and unrelated user
-  processes. The cause remains unknown. See the
-  [latest record](tmp/tasks/dev/process-stall-stack-2026-11-03/README.md). SKIP: No current
-  recurrence or causal evidence supports a repair. Keep the owned conditional observer and
-  original deadlines for a future recurrence. Do not repeat timing probes solely to chase the
-  historical error.
+- [/] SKIP: No current recurrence or causal evidence supports a repair. Diagnose reproduced
+  local process-execution stalls affecting short shell checks. The latest scene case passes
+  unchanged after its aggregate timeout. The bounded sampler reaches its four-second limit and
+  writes no stack file. Capture a bounded stack on a concrete recurrence. Preserve fixture
+  deadlines, two workers, warning failures and unrelated user processes. The cause remains
+  unknown. See the [latest record](tmp/tasks/dev/process-stall-stack-2026-11-03/README.md). No
+  current recurrence or causal evidence supports a repair. Keep the owned conditional observer
+  and original deadlines for a future recurrence. Do not repeat timing probes solely to chase
+  the historical error.
 
 ### Maintenance
 
@@ -448,4 +454,5 @@
 
 ## Deferred
 
-- [/] Qualify direct-ODM recovery activation after the historical catalog reconciliation.
+- [/] SKIP: Exclusive writer and recovery activation evidence remain unqualified. Qualify
+  direct-ODM recovery activation after the historical catalog reconciliation.

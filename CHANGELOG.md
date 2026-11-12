@@ -2,6 +2,12 @@
 
 ## 2026-11-12
 
+- Label all sixteen open root tasks in progress. Start ten tasks with `WAIT:` and six with
+  `SKIP:`, each followed by its reason. Separate user actions and scheduled completion from
+  upstream, scope and external evidence blockers. Preserve task requirements, completed
+  entries, source changes and recovery holds. Confirm the existing checksum audit remains
+  running without logged errors. No process, schedule, node or Google report changes occur.
+
 - Recheck the separate Sage repository without changing its source or runtime. Confirm the
   Python 3.12 base and stale README version against its 0.2.5 release record. Mark the pending
   synchronization task SKIP under its explicit unchanged-repository constraint. Keep base-image
