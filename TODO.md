@@ -14,6 +14,18 @@
       Local agreement limits and figures are retained without Google report edits. See the
       [diagnosis](tmp/tasks/sensors/purpleair-channel-agreement-2026-11-12/README.md).
 
+- [ ] Diagnose the existing TEROS22 logger and decoder setup, then prepare the capture fix
+      before configuring and deploying new matric sensors. Use the retained wire review and
+      remote measurement proof. Prepare a reviewed logger command, full-response capture and
+      timing profile, matching decoder checks, a commissioning checklist and rollback settings.
+      Cover sensor identification, SDI-12 address, firmware, checksums, variable-width values
+      and LoRaWAN payload limits. Read the four installed loggers' settings through a supported
+      path and verify complete scheduled capture on one unit before rollout. Validate the
+      prepared profile on each new unit before deployment. Preserve original readings,
+      missing-temperature flags and Google reports. Do not infer missing digits. See the
+      [existing diagnosis](tmp/tasks/sensors/teros22-decoder-review-2026-11-11/README.md) and
+      [remote proof](tmp/tasks/sensors/teros22-lora-probe-2026-11-11/README.md).
+
 - [x] Diagnose and recover the three PurpleAir report gaps. Restore 582 original live
       observations from ThingsBoard and 36 marked ten-minute cloud averages. Primary and
       standby each match all 14,580 expected field values. All fifteen public channels match

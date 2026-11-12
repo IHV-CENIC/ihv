@@ -2,6 +2,11 @@
 
 ## 2026-11-12
 
+- Queue TEROS22 logger and decoder diagnosis with capture-fix preparation before new matric
+  sensor deployment. Require reviewed configuration, decoder checks, commissioning and rollback
+  steps. Keep installed-setting readback and a complete scheduled capture on one unit as
+  rollout gates. Preserve source readings, quality flags and Google reports.
+
 - Add bounded read-only probe timeline capture for CVAT and Kafka broker 2. Preserve Pod
   identities, aligned thirty-second samples, probe counters, resource signals and explicit
   telemetry gaps. Reuse the existing Prometheus query tool. Independent query failures retain
