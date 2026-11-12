@@ -2,6 +2,15 @@
 
 ## 2026-11-12
 
+- Fix regional CVAT database diagnostic selectors to use the existing metrics Services.
+  Versioned PostgreSQL 18 Pod names no longer hide healthy exporter data. The real Prometheus
+  regression rejects an unrelated legacy-name target. All 14 focused tests, scoped types, lint,
+  documentation checks and both review axes pass. The corrected live timeline verifies 244
+  regional database samples. Document that primary `pg_up` requires an exporter and its absence
+  is expected in the current deployment. Keep timeout causes undetermined and preserve
+  workloads, database cache, credentials and probe settings. See the
+  [verification](tmp/tasks/k8s/cvat-database-metrics-2026-11-12/README.md).
+
 - Queue TEROS22 logger and decoder diagnosis with capture-fix preparation before new matric
   sensor deployment. Require reviewed configuration, decoder checks, commissioning and rollback
   steps. Keep installed-setting readback and a complete scheduled capture on one unit as

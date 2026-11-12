@@ -232,6 +232,35 @@ def test_prometheus_replay_preserves_probe_identity_and_deduplicates_scrapes(tmp
             ],
         }
     )
+    for metric, value in [("cnpg_last_error", 0), ("cnpg_pg_replication_in_recovery", 1)]:
+        inputs.append(
+            {
+                "series": metric + '{namespace="ihv-cenic",pod="cvat-postgres18-east-1",'
+                'service="cvat-postgres-east-metrics"}',
+                "values": f"{value}+0x12",
+            }
+        )
+        inputs.append(
+            {
+                "series": metric + '{namespace="ihv-cenic",pod="cvat-postgres-east-1",'
+                'service="unrelated-database"}',
+                "values": "99+0x12",
+            }
+        )
+    for name, value in [("database_errors", 0), ("database_recovery", 1)]:
+        checks.append(
+            {
+                "expr": "diag_" + name,
+                "eval_time": "150s",
+                "exp_samples": [
+                    {
+                        "labels": "diag_" + name + '{namespace="ihv-cenic",'
+                        'pod="cvat-postgres18-east-1"}',
+                        "value": value,
+                    }
+                ],
+            }
+        )
     fixture = tmp_path / "replay.yaml"
     fixture.write_text(
         yaml.safe_dump(

@@ -549,6 +549,8 @@ while preserving other results. Missing or nonfinite telemetry remains an explic
 coverage describes the whole result. Inspect each Pod and container for partial coverage. A
 complete capture does not prove health or identify a cause. The command runs on demand.
 
-The primary database signal selects `cvat-postgresql` exporter series. The other database
-signals cover the regional CNPG replicas. Missing series do not establish database failure.
-Preserve probe deadlines, database cache, requests and limits until evidence supports a change.
+The primary database signal selects `cvat-postgresql` exporter series. It requires a PostgreSQL
+exporter. If none is deployed, absent `pg_up` data is expected. Regional CNPG signals select
+the stable metrics Services, so versioned Pod names do not hide their samples. Missing series
+do not establish database failure. Preserve probe deadlines, database cache, requests and
+limits until evidence supports a change.

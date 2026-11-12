@@ -61,12 +61,13 @@ def queries() -> dict[str, str]:
         ),
         "database_errors": (
             "max by (namespace, pod) "
-            '(cnpg_last_error{namespace="ihv-cenic",pod=~"cvat-postgres-.+"})'
+            '(cnpg_last_error{namespace="ihv-cenic",'
+            'service=~"cvat-postgres-(east|pacific)-metrics"})'
         ),
         "database_recovery": (
             "max by (namespace, pod) "
             '(cnpg_pg_replication_in_recovery{namespace="ihv-cenic",'
-            'pod=~"cvat-postgres-.+"})'
+            'service=~"cvat-postgres-(east|pacific)-metrics"})'
         ),
     }
 

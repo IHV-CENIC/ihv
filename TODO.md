@@ -270,12 +270,13 @@
       claimed. See the
       [diagnosis and capture](tmp/tasks/k8s/probe-diagnostics-2026-11-12/README.md).
 
-- [ ] Verify missing CVAT database diagnostic metrics. The bounded capture returns no primary
-      `pg_up` or regional CNPG error and recovery series under the expected selectors. Inspect
-      exporter targets and labels before changing monitoring. This is a telemetry gap, not a
-      database failure finding. Preserve database cache, credentials, workloads and probe
-      settings. See the
-      [capture](tmp/tasks/k8s/probe-diagnostics-2026-11-12/evidence/live-timeline-final/manifest.json).
+- [x] Verify missing CVAT database diagnostic metrics. Fix stale diagnostic Pod-name selectors
+      by selecting the existing regional metrics Services. Both replicas return all 244
+      expected error and recovery samples. Their exporters report zero errors and recovery mode
+      enabled. The primary has no PostgreSQL exporter, so absent `pg_up` is expected. Pass the
+      real Prometheus regression, all 14 focused tests, types and both reviews. Preserve
+      workloads, database cache, credentials and probes. Timeout causes remain undetermined.
+      See the [verification](tmp/tasks/k8s/cvat-database-metrics-2026-11-12/README.md).
 
 - [x] Bind immutable code names to their published source bytes. Preserve stable hashes and
       deployment policy. All 56 focused checks and the full ten-slice gate pass. Both reviews
