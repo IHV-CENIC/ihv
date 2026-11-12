@@ -262,15 +262,20 @@ sorted_filters=(
     --exclude "**/_COMBINED SET - continues *.txt"
     --exclude "**/_SPLIT SET - from set *.txt"
 )
+raw_rclone_destination=":s3:${S3_BUCKET%/}/${s3_prefix}"
+sorted_rclone_destination=":s3:${S3_BUCKET%/}/${sorted_s3_prefix}"
 if [[ "${upload_mode}" == "audit" ]]; then
     audit_report_dir="${UPLOAD_AUDIT_REPORT_DIR:-${HOME}/Library/Logs/ihv/checksum-audit/$(date -u +%Y%m%dT%H%M%SZ)}"
     transfer_base=(rclone check --download --one-way --stats 1m --stats-log-level NOTICE)
     raw_filters+=(--combined "${audit_report_dir}/raw.txt")
     sorted_filters+=(--combined "${audit_report_dir}/sorted.txt")
+    # Audit roots are directories. A final slash skips rclone's optional S3 root-file probe.
+    raw_rclone_destination+="/"
+    sorted_rclone_destination+="/"
     echo "Content audit reports: ${audit_report_dir}" >&2
 fi
-raw_sync_cmd=("${transfer_base[@]}" "${raw_filters[@]}" "${local_dir%/}/" ":s3:${S3_BUCKET%/}/${s3_prefix}")
-sorted_sync_cmd=("${transfer_base[@]}" "${sorted_filters[@]}" "${sorted_local_dir%/}/" ":s3:${S3_BUCKET%/}/${sorted_s3_prefix}")
+raw_sync_cmd=("${transfer_base[@]}" "${raw_filters[@]}" "${local_dir%/}/" "${raw_rclone_destination}")
+sorted_sync_cmd=("${transfer_base[@]}" "${sorted_filters[@]}" "${sorted_local_dir%/}/" "${sorted_rclone_destination}")
 
 # Metadata selection is shared by raw and sorted copies. The delete-enabled operator mode
 # and weekly content audit retain their existing rclone commands.

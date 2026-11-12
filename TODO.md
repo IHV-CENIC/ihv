@@ -4,14 +4,15 @@
 
 ### Urgent
 
-- [/] WAIT: Physical inspection and a reference comparison are needed. Investigate PurpleAir
-  A/B particulate disagreement. The 324 checked live samples match all four public PM2.5
-  estimate fields exactly. Channel B was downgraded in five October 17 observations, with
-  confidence of 16 to 18 percent. On-device and cloud values also disagree. Correction and
-  installation-condition validation require physical inspection and a reference comparison.
-  Keep both channels and estimate variants separate. Local agreement limits and figures are
-  retained without Google report edits. See the
-  [diagnosis](tmp/tasks/sensors/purpleair-channel-agreement-2026-11-12/README.md).
+- [/] WAIT: Local logger command, cut and timing readbacks are needed. Diagnose incomplete
+  matric-temperature responses and recover only supported values. Scheduled radio bodies remain
+  limited to ten or eleven bytes. A nonpersistent LoRaWAN test identifies B North as TEROS22
+  firmware 1.00 and returns a complete 17.4-degree temperature with verified legacy and CRC6
+  checksums. The documented LoRaWAN interface cannot dump saved command, DATACUT and timing
+  settings. Obtain those settings through a supported local or separate diagnostic path before
+  a one-unit capture repair. Leave unrecoverable temperatures missing and preserve quality
+  flags. See the [remote proof](tmp/tasks/sensors/teros22-lora-probe-2026-11-11/README.md) and
+  [wire review](tmp/tasks/sensors/teros22-decoder-review-2026-11-11/README.md).
 
 - [/] WAIT: Four local configuration readbacks and one-unit bench qualification are needed.
   Diagnose the existing TEROS22 logger and decoder setup, then prepare the capture fix before
@@ -33,30 +34,14 @@
       diagnostics separately. See the
       [recovery](tmp/tasks/sensors/purpleair-gap-2026-11-11/README.md).
 
-- [x] Resolve B North's matric-potential framing omissions during peak November wetting. Both
-      API replicas run the reviewed framing repair. Each matric field matches all 47,133
-      retained observations and quality flags, restoring 205 B North rows while preserving all
-      46,928 original values. The wetting window regains 194 rows and 17 clock-hour bins. Local
-      wetting comparisons pass. Preserve calibration uncertainty, incomplete-temperature
-      exclusions and Google reports. See the
-      [qualification](tmp/tasks/sensors/matric-cr-framing-2026-11-11/README.md).
-
-- [/] WAIT: Local logger command, cut and timing readbacks are needed. Diagnose incomplete
-  matric-temperature responses and recover only supported values. Scheduled radio bodies remain
-  limited to ten or eleven bytes. A nonpersistent LoRaWAN test identifies B North as TEROS22
-  firmware 1.00 and returns a complete 17.4-degree temperature with verified legacy and CRC6
-  checksums. The documented LoRaWAN interface cannot dump saved command, DATACUT and timing
-  settings. Obtain those settings through a supported local or separate diagnostic path before
-  a one-unit capture repair. Leave unrecoverable temperatures missing and preserve quality
-  flags. See the [remote proof](tmp/tasks/sensors/teros22-lora-probe-2026-11-11/README.md) and
-  [wire review](tmp/tasks/sensors/teros22-decoder-review-2026-11-11/README.md).
-
-- [x] Fix and verify the public API's ATMOS escaped-line-ending decoder. Both replicas run the
-      strict repair. All 16 weather fields match 120,025 retained raw observations each,
-      including all 44,998 restored observations per field. Original values remain unchanged.
-      The user limits this task to API confirmation and requests no Google Doc report edits.
-      Report refresh is outside this task's completion claim. See the
-      [API verification](tmp/tasks/sensors/atmos-framing-2026-11-11/README.md).
+- [/] WAIT: Physical inspection and a reference comparison are needed. Investigate PurpleAir
+  A/B particulate disagreement. The 324 checked live samples match all four public PM2.5
+  estimate fields exactly. Channel B was downgraded in five October 17 observations, with
+  confidence of 16 to 18 percent. On-device and cloud values also disagree. Correction and
+  installation-condition validation require physical inspection and a reference comparison.
+  Keep both channels and estimate variants separate. Local agreement limits and figures are
+  retained without Google report edits. See the
+  [diagnosis](tmp/tasks/sensors/purpleair-channel-agreement-2026-11-12/README.md).
 
 - [/] WAIT: Dated field, irrigation, calibration and installation records are needed. Explain
   the simultaneous soil-moisture steps around October 31 at 23:00 Pacific. All 176 checked live
@@ -129,7 +114,6 @@
       JavaScript timeout causes unproven. Google reports remain unchanged. See the
       [qualification](tmp/tasks/sensors/purpleair-diagnostics-2026-11-12/README.md).
 
-
 - [x] Handle entirely missing report metadata under warning-strict CSV analysis. Normalize the
       three text metadata columns before their existing fallbacks. Both regressions, all ten
       reporting tests and the 2,950,393-row analysis pass with warnings as errors. Preserve
@@ -166,12 +150,15 @@
       See the [diagnosis](tmp/tasks/storage/checksum-diagnosis-2026-11-11/README.md).
 
 - [/] WAIT: The existing checksum audit and authenticated watchdog must pass. Make
-  checksum-audit S3 roots explicit directories and qualify the installed audit. Reproduce
-  root-file classification with native rclone. Preserve copy mode, filters, delete guards and
-  audit thresholds. Keep installation and full content proof separate. See the
-  [diagnosis](tmp/tasks/storage/checksum-diagnosis-2026-11-11/README.md). The existing audit
-  process is live and advancing. Wait for both terminal content reports and the authenticated
-  watchdog. Do not restart it or weaken these gates.
+  checksum-audit S3 roots explicit directories and qualify the installed audit. Install the
+  reviewed exact-base uploader and official rclone 1.76.0 after approval. Independent hashes
+  and mount support pass. The full read-only audit starts November 11 at 09:05 Pacific through
+  the existing LaunchAgent. Keep the task open until both content reports and the authenticated
+  watchdog pass. Preserve rollback copies, media, upload state, schedules, filters, deletion
+  guards and archive recovery gates. See the
+  [qualification record](tmp/tasks/storage/checksum-directory-roots-2026-11-11/README.md). The
+  existing audit process is live and advancing. Wait for both terminal content reports and the
+  authenticated watchdog. Do not restart it or weaken these gates.
 
 - [x] Restore East coordinated CVAT backup freshness after checking missing failure evidence.
       The guarded retry completes at 09:40 Pacific on November 11. Exact-version East bundle
@@ -201,11 +188,12 @@
       the [placement record](tmp/tasks/storage/cvat-backup-haosu-scope-2026-11-11/README.md).
 
 - [/] SKIP: Physical shutdown proof requires the node owner. Inspect the old terminating
-  ThingsBoard gateway Pod and confirm its shutdown state. Two replacement Pods are Ready.
-  Preserve the old Pod until fresh tenant evidence supports a guarded disposition. See the
-  [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md). Physical shutdown remains
-  unknown and requires node-owner evidence. Node administration is outside user scope. Both
-  tenant replacements are Ready. Preserve the old Pod and escalate only a current tenant
+  ThingsBoard gateway Pod and confirm its shutdown state. The node is unreachable with Ready
+  Unknown. Both replacements are Ready. The old process state cannot be confirmed from stale
+  container status. Preserve the Pod and recheck when fresh shutdown evidence is available. See
+  the [inspection](tmp/tasks/k8s/gateway-termination-2026-11-11/README.md). Physical shutdown
+  remains unknown and requires node-owner evidence. Node administration is outside user scope.
+  Both tenant replacements are Ready. Preserve the old Pod and escalate only a current tenant
   blocker.
 
 - [x] Verify the public Alertmanager health route and the Studio external monitor
@@ -278,41 +266,6 @@
       workloads, database cache, credentials and probes. Timeout causes remain undetermined.
       See the [verification](tmp/tasks/k8s/cvat-database-metrics-2026-11-12/README.md).
 
-- [x] Bind immutable code names to their published source bytes. Preserve stable hashes and
-      deployment policy. All 56 focused checks and the full ten-slice gate pass. Both reviews
-      have no findings. See the
-      [slice record](tmp/tasks/dev/simplify-2026-11-06/slice10-code-configmap/verification.json)
-      and [full receipt](tmp/tasks/dev/simplify-2026-11-06/checkpoint10/verification.json).
-
-- [x] Separate CVAT archive and publication ownership. Preserve capture, restore, encryption,
-      readback, private receipts and retention. Test regional commands from their projected
-      code without contacting services. See the
-      [slice record](tmp/tasks/dev/simplify-2026-11-06/slice09-backup-publication/verification.json).
-
-- [x] Own Redis protocol across CVAT recovery and autoscaling. Preserve command and reply
-      behavior, queue policy and native packaging. Verify both packaged entrypoints without
-      contacting services. See the
-      [slice record](tmp/tasks/dev/simplify-2026-11-06/slice08-redis/verification.json).
-
-- [x] Own complete sensor event projection through persistence. Preserve live payload
-      precedence, exact timestamps, JSON adaptation and transaction order. Share raw and bulk
-      row projection. All 71 focused checks pass. Both reviews have no remaining findings. See
-      the [slice record](tmp/tasks/dev/simplify-2026-11-06/slice07-events/verification.json).
-
-- [x] Reuse prepared image contexts for review publication. Preserve context contents, operator
-      builds, archive ownership and native publication guards. Run focused checks across all
-      builders. All 181 focused checks pass. Both reviews have no findings. See the
-      [slice record](tmp/tasks/dev/simplify-2026-11-06/slice06-prepared-context/verification.json).
-
-- [x] Qualify the full checkpoint with unchanged Make command boundaries. Keep existing scope
-      assertions and use environment options for test artifact directories. Rerun the same full
-      gate. See the
-      [failure record](tmp/tasks/dev/simplify-2026-11-06/checkpoint05/verification.json).
-
-- [x] Correct PDF extraction and parent-selection documentation. Preserve executable code,
-      parser bounds and publication order. Run the required five-slice full checkpoint. See the
-      [slice record](tmp/tasks/dev/simplify-2026-11-06/slice05-pdf-docs/verification.json).
-
 - [/] WAIT: The user must explicitly resume this paused series. Complete the substantial
   simplify and docs series. Paused at user request after ten committed slices and the full
   checkpoint. Resume only when requested. Continue to 25 slices or confirmed candidate
@@ -333,23 +286,6 @@
   No source, image or deployment changes occur. See the
   [scope check](tmp/tasks/dev/sage-scope-2026-11-12/README.md).
 
-- [x] Retire superseded in-tree Sage application artifacts. Keep the integration guide and
-      canonical repository unchanged. Remove obsolete publication paths and exclusive tests.
-      See the [slice record](tmp/tasks/dev/simplify-2026-11-06/slice04-sage/verification.json).
-
-- [x] Separate sensor history transport and aggregation. Share validation and preserve
-      pagination, cancellation, caching, precision, gaps and chart contracts. See the
-      [slice record](tmp/tasks/dev/simplify-2026-11-06/slice03-history/verification.json).
-
-- [x] Centralize complete set GPS evidence and provenance policy. Preserve date scope, point
-      order, inferred source labels and direct altitude preference. See the
-      [slice record](tmp/tasks/dev/simplify-2026-11-06/slice02-gps/verification.json).
-
-- [x] Bind shared media inspection readers across report flows. Preserve loader defaults,
-      single-file and batch selection, cache order and output contracts. Run focused checks for
-      each slice and full checks after each five slices. See the
-      [slice record](tmp/tasks/dev/simplify-2026-11-06/slice01-readers/verification.json).
-
 - [x] Resolve all high and moderate root documentation-tool npm findings. Update Markdownlint
       and CLI2, align the patched core and regenerate the validated lockfile. Clean
       installation, dependency-tree checks, all 165 Markdown files and the full repository gate
@@ -365,25 +301,6 @@
   lint behavior and avoid forced overrides or legacy-tool downgrades. Recheck when upstream
   supports the fixed KaTeX range. See the
   [upstream check](tmp/tasks/dev/katex-upstream-2026-11-12/README.md).
-
-- [x] Align public matric decoding and source-quality provenance before replacing CSV
-      checkpoint inputs. The permanent API fix and fresh rerun pass verification. Keep existing
-      runs and missing labels unchanged. See the
-      [verified result](tmp/tasks/sensors/public-matric-permanent-2026-11-06/REPORT.md).
-
-- [x] Record exceeded test timeouts as inconclusive and continue the suite. Keep deadlines and
-      semantic failures. Verify serial and two-worker reporting before resuming the public
-      matric rollout. See the
-      [policy record](tmp/tasks/sensors/public-matric-permanent-2026-11-06/timeout-policy/verification.json).
-
-- [x] Close the full-gate Map boundary Node timeout as unreproduced. Both geometry cases pass
-      unchanged within the original 15-second child limit. Keep the cause unknown and the
-      separate process-stall task open. Keep both geometry cases and the full gate. See the
-      [diagnostic record](tmp/tasks/sensors/public-matric-permanent-2026-11-06/boundary-timeout/verification.json).
-
-- [x] Isolate Mypy caches by runtime and interpreter, then qualify the installed GIS bindings.
-      Keep all maintained sources and native type checks. See the
-      [repair record](tmp/tasks/sensors/public-matric-permanent-2026-11-06/gdal-gate/verification.json).
 
 - [x] Qualify local macOS cold font and notebook startup with empty private caches. The
       original 60-second checks pass for the minimal import and both saved/current notebooks.
