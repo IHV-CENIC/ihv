@@ -2,6 +2,18 @@
 
 ## 2026-11-12
 
+- Prepare an offline TEROS22 logger and decoder candidate before new matric sensor deployment.
+  Preserve TAB and remove one outer CR/LF pair so the existing API parser verifies complete
+  captured frames. Keep original numerical values and both checksum checks. The exact-base
+  generator emits only local candidate files and refuses source drift or inadequate asserted
+  radio capacity. Add strict packet checks, a commissioning procedure and rollback gates. All
+  104 focused tests, scoped types and both review axes pass. Replay preserves numeric results
+  and quality flags for all 821 retained packets. Fresh tenant reads verify the four original
+  profile assignments and codec hash. No live profile, logger, telemetry or Google report
+  changes occur. Keep installed-setting readback, full release qualification, one-unit
+  scheduled capture and each new unit's commissioning pending. See the
+  [preparation evidence](tmp/tasks/sensors/teros22-fix-preparation-2026-11-12/README.md).
+
 - Fix regional CVAT database diagnostic selectors to use the existing metrics Services.
   Versioned PostgreSQL 18 Pod names no longer hide healthy exporter data. The real Prometheus
   regression rejects an unrelated legacy-name target. All 14 focused tests, scoped types, lint,

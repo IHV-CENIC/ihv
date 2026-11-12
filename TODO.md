@@ -14,17 +14,16 @@
       Local agreement limits and figures are retained without Google report edits. See the
       [diagnosis](tmp/tasks/sensors/purpleair-channel-agreement-2026-11-12/README.md).
 
-- [ ] Diagnose the existing TEROS22 logger and decoder setup, then prepare the capture fix
-      before configuring and deploying new matric sensors. Use the retained wire review and
-      remote measurement proof. Prepare a reviewed logger command, full-response capture and
-      timing profile, matching decoder checks, a commissioning checklist and rollback settings.
-      Cover sensor identification, SDI-12 address, firmware, checksums, variable-width values
-      and LoRaWAN payload limits. Read the four installed loggers' settings through a supported
-      path and verify complete scheduled capture on one unit before rollout. Validate the
-      prepared profile on each new unit before deployment. Preserve original readings,
-      missing-temperature flags and Google reports. Do not infer missing digits. See the
-      [existing diagnosis](tmp/tasks/sensors/teros22-decoder-review-2026-11-11/README.md) and
-      [remote proof](tmp/tasks/sensors/teros22-lora-probe-2026-11-11/README.md).
+- [/] Diagnose the existing TEROS22 logger and decoder setup, then prepare the capture fix
+  before configuring and deploying new matric sensors. The offline candidate, exact-base codec,
+  packet verifier, commissioning procedure and rollback requirements are prepared. All 104
+  focused tests, types and both reviews pass. Replay preserves values and quality flags across
+  821 retained packets. No live codec, logger setting or source data changes. SKIP: obtain all
+  four installed-setting readbacks, verify power and radio capacity, pass release qualification
+  and prove complete scheduled capture on one unit before activation. Commission each new unit
+  before deployment. Preserve missing-temperature flags, calibration uncertainty and Google
+  reports. See the [commissioning procedure](sensors/chirpstack/TEROS22_COMMISSIONING.md) and
+  [preparation evidence](tmp/tasks/sensors/teros22-fix-preparation-2026-11-12/README.md).
 
 - [x] Diagnose and recover the three PurpleAir report gaps. Restore 582 original live
       observations from ThingsBoard and 36 marked ten-minute cloud averages. Primary and
