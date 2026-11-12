@@ -6,6 +6,14 @@
 
 ### Urgent
 
+- [ ] Investigate PurpleAir A/B particulate disagreement. The 324 checked live samples match
+      all four public PM2.5 estimate fields exactly. Channel B was downgraded in five October
+      17 observations, with confidence of 16 to 18 percent. On-device and cloud values also
+      disagree. SKIP: correction and installation-condition validation require physical
+      inspection and a reference comparison. Keep both channels and estimate variants separate.
+      Local agreement limits and figures are retained without Google report edits. See the
+      [diagnosis](tmp/tasks/sensors/purpleair-channel-agreement-2026-11-12/README.md).
+
 - [x] Diagnose and recover the three PurpleAir report gaps. Restore 582 original live
       observations from ThingsBoard and 36 marked ten-minute cloud averages. Primary and
       standby each match all 14,580 expected field values. All fifteen public channels match
@@ -47,6 +55,11 @@
       separately, add source-backed regressions and preserve existing measurements. Omit this
       counter from the bounded cloud-gap recovery until its units are qualified. See the
       [source evidence](tmp/tasks/sensors/purpleair-gap-2026-11-11/cloud-recovery/evidence/uptime-source-evidence.json).
+
+  - Use the
+    [live/local unit control](tmp/tasks/sensors/purpleair-channel-agreement-2026-11-12/evidence/uptime-cross-endpoint.json)
+    to preserve the independently supported live-minute conversion during the historical
+    repair.
 
 - [ ] Add durable per-sink PurpleAir collection diagnostics before failed Pods expire. Retain
       source timestamps, each independent sink outcome, bounded durations and safe exception

@@ -2,6 +2,15 @@
 
 ## 2026-11-12
 
+- Diagnose PurpleAir A/B disagreement before applying a correction. All 324 checked live
+  samples match four public PM2.5 fields exactly. Independent cloud and on-device readings
+  retain the disagreement. Five October 17 samples mark channel B downgraded with confidence of
+  16 to 18 percent. Record agreement limits across 1,002 paired hourly medians and verify local
+  figures. Keep calibration and field-condition work blocked on physical inspection and a
+  reference comparison. Preserve both channels and Google reports. The same read supplies a
+  live/local uptime-unit control for the existing Priority repair. See the
+  [diagnosis](tmp/tasks/sensors/purpleair-channel-agreement-2026-11-12/README.md).
+
 - Recover all three PurpleAir public-data gaps with original source values. Replay 582 retained
   live observations to InfluxDB and add 36 explicitly marked ten-minute cloud averages to both
   sinks. Independent primary and standby reads each match all 14,580 typed field values. Every
