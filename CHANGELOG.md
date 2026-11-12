@@ -2,6 +2,15 @@
 
 ## 2026-11-11
 
+- Repair strict ATMOS decoding for retained escaped CR/LF endings. Preserve complete-field
+  validation and malformed-payload rejection. Both API replicas mount the exact reviewed
+  immutable package and remain Ready without restarts. All 101 focused tests, 6,382 main tests
+  and 152 Dagster tests pass, with nine expected main skips. All 16 corrected weather fields
+  match 120,025 independent raw-period observations each at exact numeric equality. Preserve
+  all original values and restore 44,998 observations per field. Both reviews have no blockers.
+  Report analysis, native charts and the sharing bundle remain in progress. See the
+  [decoder and rollout record](tmp/tasks/sensors/atmos-framing-2026-11-11/README.md).
+
 - Recheck the remaining root KaTeX advisory against current upstream releases. The math
   extension still excludes the patched KaTeX line. Four low entries remain and no higher
   findings appear. Mark the supported dependency repair SKIP pending upstream compatibility.

@@ -4,6 +4,15 @@
 
 ## Pending
 
+### Urgent
+
+- [/] Finish the ATMOS weather report refresh after the qualified decoder rollout. Both API
+  replicas run the strict framing repair. All 16 weather exports match the retained raw period,
+  including all 44,998 restored observations per field. Rerun rain-event detection, both report
+  paths, native Sheets charts and the sharing bundle. Replace provisional results only after
+  independent readback checks. Preserve original snapshots. See the
+  [repair and refresh record](tmp/tasks/sensors/atmos-framing-2026-11-11/README.md).
+
 ### Priority
 
 - [x] Investigate and fix Central alert-audit backup staleness. Exclude the failing runtime

@@ -52,6 +52,64 @@ def test_atmos_reuses_all_existing_numeric_decoder_fields() -> None:
     assert decode_value("atmos_north_wind_speed_m_s", ATMOS) == -2.25
 
 
+@pytest.mark.parametrize("ending", [r"\r", r"\n", r"\r\n", r"\r\n\r\n"])
+def test_atmos_accepts_retained_escaped_line_endings(ending: str) -> None:
+    """Keep every scalar when retained transport framing follows a complete response."""
+    expected = (
+        286.6,
+        0.0,
+        0.0,
+        0.0,
+        2.53,
+        152.5,
+        3.08,
+        20.2,
+        1.48,
+        101.1,
+        63.0,
+        22.8,
+        -0.1,
+        -1.5,
+        -2.25,
+        1.0,
+    )
+    for field, value in zip(ATMOS_FIELDS, expected, strict=True):
+        assert decode_value("atmos_" + field, " \t" + ATMOS + ending + "\r\n ") == value
+
+
+@pytest.mark.parametrize(
+    "packet",
+    [
+        ATMOS + r"\rjunk",
+        ATMOS + r"\r\n+123",
+        ATMOS + r"\r\t",
+        ATMOS + "\\",
+        r"\r" + ATMOS,
+        ATMOS.replace("+20.2", r"+20.2\r"),
+        "0+1+2" + r"\r\n",
+    ],
+)
+def test_atmos_escaped_framing_does_not_admit_malformed_payloads(packet: str) -> None:
+    """Reject extra text, fields, interior framing, and incomplete numeric responses."""
+    for field in ATMOS_FIELDS:
+        assert decode_value("atmos_" + field, packet) is None
+
+
+def test_atmos_escaped_framing_preserves_public_response_shape() -> None:
+    """Return the retained observation without exposing its raw transport framing."""
+    result = public_rows(
+        packet_csv(ATMOS + r"\r\n"),
+        Selection.parse("measurement=atmos_air_temperature_c", NOW),
+        b"a" * 32,
+    )
+    assert len(result["readings"]) == 1
+    row = result["readings"][0]
+    assert row["value"] == 20.2
+    assert set(row) == {"time", "sensor", "measurement", "value"}
+    assert "private-" not in json.dumps(result)
+    assert ATMOS not in json.dumps(result)
+
+
 @pytest.mark.parametrize("packet", ["-536.5 26.", "0-536.5+26.0", " -536.5 26\r\n"])
 def test_matric_formats_keep_negative_kpa_and_temperature(packet: str) -> None:
     """Decode retained numeric pairs and complete SDI responses without unit changes."""

@@ -126,6 +126,10 @@ Precipitation is the source interval amount, not a rolling total. The API retain
 available in stored packets. It cannot restore digits already absent from the source string.
 The compatibility placeholder in the ATMOS response is not a measurement and is omitted.
 
+Complete ATMOS responses can end with retained literal `\r` and `\n` framing markers. The API
+accepts these trailing markers after all 17 signed numeric fields. It still rejects incomplete
+responses, extra fields, interior framing markers, and arbitrary trailing text.
+
 ## UV-A and PurpleAir measurements
 
 Use `uv_a_irradiance_w_m2` for Apogee SU-221 UV-A irradiance in W/m². This field selects the

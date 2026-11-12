@@ -9,8 +9,8 @@ in a fresh checkout.
 
 - [x] Make sensor analysis and dual-path reporting repeatable. Produce the October 1 through
       November 11 report through native Sheets/Docs and CLI/Markdown. Document dependencies,
-      parameterized commands, quality rules, and verification. Preserve operational edits.
-      See [task evidence](../tmp/tasks/sensors/reusable-report-20261111/).
+      parameterized commands, quality rules, and verification. Preserve operational edits. See
+      [task evidence](../tmp/tasks/sensors/reusable-report-20261111/).
 
 - [x] Retire the unregistered Dragino Android Bluetooth prototype and its exclusive resources.
       Preserve registered entry points and active compiled code after resource-ID
