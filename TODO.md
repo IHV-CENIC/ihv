@@ -249,10 +249,21 @@
       versions. Preserve the threshold, source mount, images, deadline, roles and alerts. See
       the [qualification](tmp/tasks/k8s/free-space-failure-capture-2026-11-11/README.md).
 
-- [ ] Diagnose recurring CVAT server and Kafka broker 2 probe timeouts. Capture bounded
-      application, database and resource evidence. Both Pods currently remain Ready. Preserve
-      probe deadlines, database cache, requests and limits until the cause is supported. See
-      the [failure review](tmp/tasks/k8s/retained-failure-review-2026-11-11/README.md).
+- [x] Diagnose recurring CVAT server and Kafka broker 2 probe timeouts. The current Pods are
+      Ready with zero restarts. The replacement CVAT Pod retains a few probe timeouts. The
+      cause remains undetermined. Add a bounded read-only timeline command with aligned probe,
+      resource, readiness and database signals. All ten live queries, 14 focused tests, types
+      and both reviews pass. Missing telemetry remains explicit. Preserve probe deadlines,
+      database cache, requests and limits. No workload repair or continuous observation is
+      claimed. See the
+      [diagnosis and capture](tmp/tasks/k8s/probe-diagnostics-2026-11-12/README.md).
+
+- [ ] Verify missing CVAT database diagnostic metrics. The bounded capture returns no primary
+      `pg_up` or regional CNPG error and recovery series under the expected selectors. Inspect
+      exporter targets and labels before changing monitoring. This is a telemetry gap, not a
+      database failure finding. Preserve database cache, credentials, workloads and probe
+      settings. See the
+      [capture](tmp/tasks/k8s/probe-diagnostics-2026-11-12/evidence/live-timeline-final/manifest.json).
 
 - [x] Bind immutable code names to their published source bytes. Preserve stable hashes and
       deployment policy. All 56 focused checks and the full ten-slice gate pass. Both reviews

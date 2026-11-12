@@ -526,3 +526,29 @@ Secret references before deploying into another namespace. Keep role permissions
 
 Diagnostic upload is a failure path. Native controls must disable application notifications and
 use isolated state. Private artifact readback is separate from natural schedule success.
+
+## Probe timeout evidence
+
+Use the read-only timeline command after a CVAT server or Kafka broker 2 probe timeout:
+
+```bash
+python -m k8s.diagnostics.probe_timeline \
+  --output tmp/ihv-health-evidence/probe-capture-UNIQUE --minutes 30
+```
+
+Choose a new output directory for every capture. To inspect an earlier incident, add `--end`
+with its UTC Unix timestamp. The window can cover 1 to 120 minutes. All queries share a
+thirty-second sample grid and twenty-second HTTP timeouts. CPU rates cover five minutes.
+
+The capture preserves probe counters by Pod identity, readiness, restarts, CPU use, throttling,
+memory and available database exporter signals. It includes replaced CVAT Pod series still
+retained by Prometheus. It uses the existing query tool and changes no workload or database.
+
+Read `manifest.json` before comparing the timelines. A failed query makes the command fail
+while preserving other results. Missing or nonfinite telemetry remains an explicit gap. Query
+coverage describes the whole result. Inspect each Pod and container for partial coverage. A
+complete capture does not prove health or identify a cause. The command runs on demand.
+
+The primary database signal selects `cvat-postgresql` exporter series. The other database
+signals cover the regional CNPG replicas. Missing series do not establish database failure.
+Preserve probe deadlines, database cache, requests and limits until evidence supports a change.

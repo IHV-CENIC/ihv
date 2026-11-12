@@ -2,6 +2,16 @@
 
 ## 2026-11-12
 
+- Add bounded read-only probe timeline capture for CVAT and Kafka broker 2. Preserve Pod
+  identities, aligned thirty-second samples, probe counters, resource signals and explicit
+  telemetry gaps. Reuse the existing Prometheus query tool. Independent query failures retain
+  other evidence, and new capture directories protect earlier reports. Pass 14 focused tests,
+  real Prometheus replay, scoped types, the ten-query live capture and both review axes. The
+  sparse-scrape regression verifies the five-minute CPU rate window. The current workloads
+  remain Ready with zero restarts. Keep recurring timeout causes undetermined and record
+  database telemetry coverage separately. No workload, probe, cache, resource or credential
+  changes occur. See the [diagnosis](tmp/tasks/k8s/probe-diagnostics-2026-11-12/README.md).
+
 - Add durable per-sink PurpleAir diagnostics and bounded S3 failure capture. Retain safe source
   hashes, execution identities, timing and independent sink outcomes. Keep accepted submissions
   separate from verified delivery. Pass 41 focused source controls, 22 native and S3 controls,
