@@ -2,6 +2,16 @@
 
 ## 2026-11-12
 
+- Recover all three PurpleAir public-data gaps with original source values. Replay 582 retained
+  live observations to InfluxDB and add 36 explicitly marked ten-minute cloud averages to both
+  sinks. Independent primary and standby reads each match all 14,580 typed field values. Every
+  public channel matches all 618 source observations and regains all 58 previously empty hourly
+  bins. Preserve original live records and Google reports. All 41 focused tests, both native
+  preflights, both guarded replay Jobs and both review axes pass. Keep historical uptime units
+  and durable per-sink diagnostics as separate Priority tasks. The original collector
+  specification remains unchanged. See the
+  [recovery](tmp/tasks/sensors/purpleair-gap-2026-11-11/README.md).
+
 - Verify a complete TEROS22 sensor response through LoRaWAN on B North. Two nonpersistent debug
   queries return sensor identification and a nineteen-byte measurement response. The identified
   sensor is TEROS22 firmware 1.00 at address zero. Its reported -313.2 kPa and 17.4-degree

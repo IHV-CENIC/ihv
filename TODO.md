@@ -6,6 +6,14 @@
 
 ### Urgent
 
+- [x] Diagnose and recover the three PurpleAir report gaps. Restore 582 original live
+      observations from ThingsBoard and 36 marked ten-minute cloud averages. Primary and
+      standby each match all 14,580 expected field values. All fifteen public channels match
+      all 618 source observations and regain all 58 empty hourly bins. Preserve original
+      values, averaging provenance and Google reports. Track uptime units and durable sink
+      diagnostics separately. See the
+      [recovery](tmp/tasks/sensors/purpleair-gap-2026-11-11/README.md).
+
 - [x] Resolve B North's matric-potential framing omissions during peak November wetting. Both
       API replicas run the reviewed framing repair. Each matric field matches all 47,133
       retained observations and quality flags, restoring 205 B North rows while preserving all
@@ -32,6 +40,20 @@
       [API verification](tmp/tasks/sensors/atmos-framing-2026-11-11/README.md).
 
 ### Priority
+
+- [ ] Verify and correct PurpleAir historical uptime units before replaying counters.
+      Ten-minute history increases uptime by about 600 units per 600 wall-clock seconds, but
+      the historical adapter multiplies it by 60. Verify live and history endpoint contracts
+      separately, add source-backed regressions and preserve existing measurements. Omit this
+      counter from the bounded cloud-gap recovery until its units are qualified. See the
+      [source evidence](tmp/tasks/sensors/purpleair-gap-2026-11-11/cloud-recovery/evidence/uptime-source-evidence.json).
+
+- [ ] Add durable per-sink PurpleAir collection diagnostics before failed Pods expire. Retain
+      source timestamps, each independent sink outcome, bounded durations and safe exception
+      classes. Preserve cadence, timeouts, retry policy, resources and credentials. Qualify a
+      failed-sink native control and a natural scheduled success. Keep the historical outage
+      cause unproven. See the
+      [recovery evidence](tmp/tasks/sensors/purpleair-gap-2026-11-11/README.md).
 
 - [x] Handle entirely missing report metadata under warning-strict CSV analysis. Normalize the
       three text metadata columns before their existing fallbacks. Both regressions, all ten
