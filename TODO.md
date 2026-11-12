@@ -344,15 +344,14 @@
   Retain the bounded Pod-list access failure until a complete consumer read succeeds. See the
   [follow-up record](tmp/ihv-health-evidence/scratch-attachments-2026-11-04/recheck-2218/summary.json).
 
-- [/] SKIP: No current recurrence or causal evidence supports a repair. Diagnose reproduced
-  local process-execution stalls affecting short shell checks. The latest scene case passes
-  unchanged after its aggregate timeout. The bounded sampler reaches its four-second limit and
-  writes no stack file. Capture a bounded stack on a concrete recurrence. Preserve fixture
-  deadlines, two workers, warning failures and unrelated user processes. The cause remains
-  unknown. See the [latest record](tmp/tasks/dev/process-stall-stack-2026-11-03/README.md). No
-  current recurrence or causal evidence supports a repair. Keep the owned conditional observer
-  and original deadlines for a future recurrence. Do not repeat timing probes solely to chase
-  the historical error.
+- [x] Close the local process-stall diagnosis as unreproduced, with cause unknown. Unchanged
+      bounded checks pass.
+
+  The evidence establishes no repair or stack capture. Retain the conditional observer and
+  original deadlines. Keep two workers, warning failures and unrelated user processes
+  unchanged. Open a new diagnosis only for a concrete recurrence. Do not repeat timing probes
+  to chase the historical timeout. See the
+  [diagnostic record](tmp/tasks/dev/process-stall-stack-2026-11-03/README.md).
 
 ### Maintenance
 

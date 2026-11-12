@@ -2,6 +2,11 @@
 
 ## 2026-11-12
 
+- Close the local process-stall diagnosis by disposition at the user's request. Unchanged
+  bounded checks pass, and no causal evidence supports a repair. Retain the conditional
+  observer, failed evidence and original deadlines. A concrete recurrence can open a new
+  diagnosis. The evidence establishes no repair or stack capture. Host settings stay unchanged.
+
 - Close the overdue node-path review by tenant scope disposition at the user's request.
   Preserve all 52 exclusions, original review dates and native failure evidence. Keep node
   qualification with cluster support. Open an Urgent support item only for a specific current
