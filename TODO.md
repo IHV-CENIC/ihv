@@ -243,9 +243,10 @@
       Local source closure and 77 focused checks pass. See the
       [bundle record](tmp/tasks/dev/simplify-25-2026-11-05/slice09/verification.json).
 
-- [ ] Resolve seven inherited explicit Mypy diagnostics in the exact source-selection tests.
-      Keep test assertions and root validation scope intact. See the
-      [type baseline](tmp/tasks/dev/simplify-25-2026-11-05/slice22/evidence/type-diagnostic-equivalence.json).
+- [x] Resolve seven inherited explicit Mypy diagnostics in the exact source-selection tests.
+      Add explicit non-null and dictionary shape assertions. The unchanged five-file Mypy scope
+      and all 30 original runtime tests pass. Keep test coverage and root validation scope
+      intact. See the [type record](tmp/tasks/dev/source-selection-types-2026-11-11/README.md).
 
 - [/] Clear the Studio archive delivery backlog and verify delivery by sink. On November 11 at
   08:18 Pacific, each sink has 635,611 delivered rows and one newly queued row without a

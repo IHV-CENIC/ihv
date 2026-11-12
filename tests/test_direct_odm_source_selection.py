@@ -25,7 +25,9 @@ def test_exact_selection_keeps_spectral_families_and_binds_all_reviewed_images()
     assert {r["band"] for r in selection.images} == {"Green", "Red", "RedEdge", "NIR"}
     changed = copy.deepcopy(entry)
     changed["source_family_selection"]["source_objects"][0]["header_sha256"] = "b" * 64
-    assert selected_source_inventory(changed).digest != selection.digest
+    changed_selection = selected_source_inventory(changed)
+    assert changed_selection is not None
+    assert changed_selection.digest != selection.digest
     assert selected_source_inventory({}) is None
 
 
@@ -71,8 +73,10 @@ def test_approval_binds_exact_families_to_loaded_header_review(change: str | Non
         total_size=30,
     )
     entry["path_metadata"].update(source="m3m", set_name="mission-big-1")
+    selection = selected_source_inventory(entry)
+    assert selection is not None
     evidence = {
-        "source_family_selection_sha256": selected_source_inventory(entry).digest,
+        "source_family_selection_sha256": selection.digest,
         "sources": {
             member["source"]: {
                 "source_manifest_sha256": member["source_manifest_sha256"],
@@ -96,7 +100,10 @@ def test_approval_binds_exact_families_to_loaded_header_review(change: str | Non
     if change in {"partial_source", "mixed_source"}:
         entry["source_inputs"][0]["source_native_image_count"] = 10
         if change == "mixed_source":
-            quality = evidence["sources"][entry["source_inputs"][0]["source"]]
+            source_reviews = evidence["sources"]
+            assert isinstance(source_reviews, dict)
+            quality = source_reviews[entry["source_inputs"][0]["source"]]
+            assert isinstance(quality, dict)
             quality.update(
                 native_headers_checked=10,
                 rgb_headers=2,

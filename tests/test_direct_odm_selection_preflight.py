@@ -26,6 +26,7 @@ def test_native_preflight_checks_selected_bytes_and_capture_identity(
     """A real generated script rejects changed bytes, UUIDs and unselected images."""
     entry = selected_entry()
     selection = selected_source_inventory(entry)
+    assert selection is not None
     images = tmp_path / "images"
     images.mkdir()
     photos = []
@@ -63,10 +64,12 @@ def test_shared_processor_stops_before_odm_when_selection_guard_fails(
     entry = selected_entry()
     destination = tmp_path / "processor-ran"
     if failure == "bytes":
+        selection = selected_source_inventory(entry)
+        assert selection is not None
         (tmp_path / "odm-selected-source-review.json").write_text(
             json.dumps(
                 {
-                    "selection_sha256": selected_source_inventory(entry).digest,
+                    "selection_sha256": selection.digest,
                     "images_verified": 8,
                 }
             )

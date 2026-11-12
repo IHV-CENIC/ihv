@@ -48,8 +48,10 @@ def test_real_download_stages_only_selected_native_families(tmp_path: Path) -> N
         timeout=30,
     )
     assert result.returncode == 0, result.stderr
+    selection = selected_source_inventory(entry)
+    assert selection is not None
     assert {p.name for p in (workdir / "images").iterdir()} == {
-        Path(r["key"]).name for r in selected_source_inventory(entry).images
+        Path(r["key"]).name for r in selection.images
     }
     assert all(p.read_bytes() == b"abc" for p in original_keys)
     assert not list(workdir.glob("member-*"))

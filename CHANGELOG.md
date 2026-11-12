@@ -2,6 +2,12 @@
 
 ## 2026-11-11
 
+- Resolve seven explicit Mypy diagnostics in the source-selection tests. Add non-null and
+  dictionary shape assertions without suppressions or production changes. The original
+  five-file type scope and all 30 runtime cases pass with two workers and warnings as errors.
+  Scoped Ruff and saved-format checks pass. See the
+  [type record](tmp/tasks/dev/source-selection-types-2026-11-11/README.md).
+
 - Classify active queue waits and blocked diagnostics under the all-tasks goal. Mark the live
   checksum audit, future natural CVAT schedule, node-owner shutdown check, retained node
   exclusions and unreproduced local timing diagnosis as SKIP with explicit reasons. Preserve
