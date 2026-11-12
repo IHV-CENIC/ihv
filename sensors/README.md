@@ -122,3 +122,9 @@ The sensor receiver excludes `bak-hpc2.csub.edu`. Kubelet stalls on that node ca
 heartbeat API liveness failures. Remove that quarantine only after independent node health
 verification. The [node registry](../k8s/config/cluster-node-exclusions.json) and
 [receiver manifest](../ingestion/sensors/k8s/sensor-ingestion.yaml) retain the exclusion.
+
+## Analysis reports
+
+Use the [reporting workflow](reporting/README.md) to export a frozen public dataset and compare
+rain, soil response, blocks, and slopes. It supports CLI figures and Markdown reports, plus
+native Google Sheets formulas and charts embedded in Google Docs.

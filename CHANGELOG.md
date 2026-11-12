@@ -2,6 +2,14 @@
 
 ## 2026-11-11
 
+- Add reusable public sensor export, quality screening, comparison tables, figures, and dual
+  reporting paths. Reuse the public client and notebook aggregation functions. Produce the
+  October 1 through November 11 Markdown report and native Google Doc with eight linked
+  Sheets charts. All 39 focused tests, type and lint checks pass. All 5,838 native daily
+  cells match the CLI, including 634 missing cells. Preserve raw snapshots and operational
+  edits. See the [workflow](sensors/reporting/README.md) and
+  [report evidence](tmp/tasks/sensors/reusable-report-20261111/).
+
 - Qualify the distinct Weather.gov image/module release contracts. The live digest imports only
   the legacy dashboard path. The checked-in digest imports only the sensors path. Both selected
   CLIs start through the shared logging wrapper in credential-free native Jobs. Preserve the
