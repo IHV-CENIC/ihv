@@ -2,6 +2,15 @@
 
 ## 2026-11-12
 
+- Diagnose CO2 offsets with exact source controls and dated calibration records. All 223
+  selected radio packets, including each unit's minimum, match independent CO2-word decoding,
+  current codec replay and public values. Recompute P, B North and F with the same matched-hour
+  method. Retain P's -103 ppm difference without applying an unsupported correction. August NFC
+  records and eight status exchanges do not establish November calibration state or calibration
+  history. Mark fresh exposure and reference-comparison work SKIP. Preserve measurements,
+  device settings and Google reports. See the
+  [diagnosis](tmp/tasks/sensors/co2-offset-2026-11-12/README.md).
+
 - Trace the October 31 soil-moisture changes to the original radio values. All 176 checked live
   packets pass current codec replay and independent moisture-register decoding. All 1,059
   scalar values match the frozen public export. Corrected rain totals 3.825 mm during the

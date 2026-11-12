@@ -55,6 +55,14 @@
       values, withheld history and Google reports. See the
       [diagnosis](tmp/tasks/sensors/soil-step-2026-11-12/README.md).
 
+- [ ] Investigate persistent CO2 offsets before interpreting slope effects. All 223 checked
+      packets, including all eight minima, match independent payload decoding and public
+      values. P remains -103 ppm across 1,005 paired hours. August NFC records do not establish
+      November settings or calibration history. SKIP: exposure validation and supported
+      correction require fresh NFC reads and a colocated reference comparison for P, B North
+      and F. Preserve original values and Google reports. See the
+      [diagnosis](tmp/tasks/sensors/co2-offset-2026-11-12/README.md).
+
 ### Priority
 
 - [ ] Verify and correct PurpleAir historical uptime units before replaying counters.
