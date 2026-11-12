@@ -2,6 +2,12 @@
 
 ## 2026-11-12
 
+- Recheck the separate Sage repository without changing its source or runtime. Confirm the
+  Python 3.12 base and stale README version against its 0.2.5 release record. Mark the pending
+  synchronization task SKIP under its explicit unchanged-repository constraint. Keep base-image
+  qualification and publication pending in the canonical repository. See the
+  [scope check](tmp/tasks/dev/sage-scope-2026-11-12/README.md).
+
 - Remove obsolete PDF reader constructor retries after real floor and current-version checks.
   Both supported constructors accept `strict=False`. The declared pypdf 6.16.1 floor raises an
   internal `TypeError` for malformed encryption data. The former fallback repeats that failed

@@ -323,11 +323,12 @@
     this series. See the
     [review](tmp/tasks/sensors/matric-cr-framing-2026-11-11/review/results.json).
 
-- [ ] Sync and validate the reviewed Sage base image and fix README status before publication.
-      The standalone checkout still uses Python 3.12 and opens its README with 0.2.4 while
-      sage.yaml names 0.2.5. SKIP: This task requires the standalone repository to stay
-      unchanged. Keep the release gate open for work in that repository before publication. See
-      the [source check](tmp/tasks/dev/sage-upstream-followup-2026-11-11/README.md).
+- [/] Sync and validate the reviewed Sage base image and fix README status before publication.
+  The November 12 read-only check confirms Python 3.12 and a README prepared-version claim of
+  0.2.4, while the release record names 0.2.5. SKIP: this task explicitly requires the
+  standalone repository to remain unchanged. Make and qualify the repair in its canonical
+  repository before publication. No source, image or deployment changes occur. See the
+  [scope check](tmp/tasks/dev/sage-scope-2026-11-12/README.md).
 
 - [x] Retire superseded in-tree Sage application artifacts. Keep the integration guide and
       canonical repository unchanged. Remove obsolete publication paths and exclusive tests.
