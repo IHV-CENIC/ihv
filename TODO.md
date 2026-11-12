@@ -231,11 +231,11 @@
       Keep all maintained sources and native type checks. See the
       [repair record](tmp/tasks/sensors/public-matric-permanent-2026-11-06/gdal-gate/verification.json).
 
-- [ ] Diagnose local macOS cold font discovery before qualifying cold notebook startup. A
-      minimal Matplotlib import waits past its 60-second bound in `system_profiler` font
-      enumeration. Capture bounded owned evidence. Keep fixture deadlines and unrelated
-      processes unchanged. See the
-      [font record](tmp/tasks/dev/simplify-25-2026-11-05/slice13/FONT_DIAGNOSTIC.md).
+- [x] Qualify local macOS cold font and notebook startup with empty private caches. The
+      original 60-second checks pass for the minimal import and both saved/current notebooks.
+      All 11 output tables match under the existing comparison rules. The historical timeout
+      does not reproduce. Its cause remains unknown. No runtime repair is claimed. See the
+      [cold-start record](tmp/tasks/dev/cold-font-current-2026-11-11/README.md).
 
 - [ ] Qualify the mounted report-readback bundle at the next authorized recovery boundary.
       Stage its complete immutable ConfigMap and run the distinct native preflight before full

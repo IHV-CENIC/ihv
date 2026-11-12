@@ -2,6 +2,13 @@
 
 ## 2026-11-11
 
+- Qualify cold macOS notebook startup under the original 60-second bounds. The empty-cache
+  Matplotlib import takes 12.4 seconds. Saved and current notebooks take 16.6 and 14.2 seconds.
+  Ten output tables match by bytes. All 28 quality rows and duplicate counts match under the
+  existing row-order rule. The historical timeout does not reproduce and its cause remains
+  unknown. Preserve shared caches, services and original settings. See the
+  [cold-start record](tmp/tasks/dev/cold-font-current-2026-11-11/README.md).
+
 - Resolve seven explicit Mypy diagnostics in the source-selection tests. Add non-null and
   dictionary shape assertions without suppressions or production changes. The original
   five-file type scope and all 30 runtime cases pass with two workers and warnings as errors.
