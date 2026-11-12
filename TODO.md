@@ -6,6 +6,14 @@
 
 ### Urgent
 
+- [ ] Diagnose incomplete matric-temperature responses and recover only supported values. SKIP:
+      the review of 821 radio packets finds fixed ten- or eleven-byte sensor bodies.
+      Temperature digits are absent before server decoding, and field separators survive. Read
+      the four matric loggers' command, DATACUT, conversion and receive settings, then verify
+      complete sensor-to-radio responses on one unit. Exact settings and sensor identity
+      require field readback. Preserve quality flags and missing temperatures. See the
+      [decoder review](tmp/tasks/sensors/teros22-decoder-review-2026-11-11/README.md).
+
 - [x] Fix and verify the public API's ATMOS escaped-line-ending decoder. Both replicas run the
       strict repair. All 16 weather fields match 120,025 retained raw observations each,
       including all 44,998 restored observations per field. Original values remain unchanged.

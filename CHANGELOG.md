@@ -2,6 +2,14 @@
 
 ## 2026-11-11
 
+- Trace incomplete matric temperature to the retained radio payloads. Exact replay of the
+  current live codec matches all 798 wetting-window and 23 recent packets. All field separators
+  survive, but each logger transmits a fixed ten- or eleven-byte sensor body. Longer potential
+  text leaves less room for temperature. Manufacturer documentation makes DATACUT the leading
+  configuration candidate. Keep its exact value, receive timing and sensor identity unverified
+  until field readback. No device settings, deployment or Google report changes occur. See the
+  [decoder review](tmp/tasks/sensors/teros22-decoder-review-2026-11-11/README.md).
+
 - Verify the first natural coordinated CVAT backup through the qualified logging package. The
   22:47 Pacific schedule completes at 22:52:17 with exit zero and no restart. Independent
   exact-version reads verify two private receipts and the 15,350,577-byte encrypted bundle. The
