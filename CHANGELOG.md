@@ -2,6 +2,16 @@
 
 ## 2026-11-12
 
+- Refresh historical replay guards after exact native Pod readiness. A verified 89-second
+  startup delay expired the earlier proof before authentication. Preserve every original
+  deadline and leave that failed Job untouched. The new proof binds fresh checks from all three
+  stores to the immutable plan and exact running Pod. Pass 54 controls, both reviews, a native
+  private-socket preflight and a three-record control in both writable sinks. All original
+  fields and current latest readings match. The unchanged writer retains its earlier 500-record
+  native qualification. Retained proof now covers 1,603 historical timestamps per store. The
+  other 11,380 remain in the separate replay task. See the
+  [qualification](tmp/tasks/sensors/canonical-ready-guard-2026-11-12/README.md).
+
 - Qualify the authenticated canonical telemetry API for historical PurpleAir correction.
   Recover the three remaining old ThingsBoard counters, then verify a full 500-record native
   batch in all three stores. Preserve all original fields, current latest readings and live

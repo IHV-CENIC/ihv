@@ -91,14 +91,24 @@
       failed preflight and original delivery failures. Both reviews and all 39 controls pass.
       See the [qualification](tmp/tasks/sensors/thingsboard-js-delivery-2026-11-12/README.md).
 
-- [ ] Audit and correct pre-existing PurpleAir historical uptime counters from supported source
-      values. All 12,983 original source timestamps and averaging intervals reconcile. Retained
-      readbacks verify 1,600 corrected timestamps in all three stores. Resume the remaining
-      11,383 timestamps through the qualified canonical path. Require fresh source and
-      destination guards, exact independent readbacks and latest-value preservation. Preserve
-      the original failures and source cache. See the
-      [checkpoint](tmp/tasks/sensors/purpleair-legacy-uptime-2026-11-12/README.md) and
-      [qualified path](tmp/tasks/sensors/thingsboard-js-delivery-2026-11-12/README.md).
+- [x] Refresh canonical replay guards after native Pod readiness. Create the fresh proof after
+      the exact Pod reports readiness. Repeat all three store checks and latest-value checks,
+      then revalidate the running Pod before credential handoff. Preserve every original
+      deadline. Pass 54 controls, both reviews and a native private-socket preflight. The
+      native control corrects three counters in each writable sink. All three stores preserve
+      every other field and current latest readings. Retain the original failed Job without
+      replay. See the
+      [qualification](tmp/tasks/sensors/canonical-ready-guard-2026-11-12/README.md).
+
+- [/] Audit and correct pre-existing PurpleAir historical uptime counters from supported source
+  values. All 12,983 original source timestamps and averaging intervals reconcile. Retained
+  readbacks verify 1,603 corrected timestamps in all three stores. Resume the remaining 11,380
+  timestamps through the qualified canonical path with fresh proofs after Pod readiness.
+  Require exact independent readbacks and latest-value preservation. Preserve the original
+  failures and source cache. See the
+  [checkpoint](tmp/tasks/sensors/purpleair-legacy-uptime-2026-11-12/README.md) and
+  [fresh-proof qualification](tmp/tasks/sensors/canonical-ready-guard-2026-11-12/README.md).
+
 
 - [ ] Add durable per-sink PurpleAir collection diagnostics before failed Pods expire. Retain
       source timestamps, each independent sink outcome, bounded durations and safe exception
