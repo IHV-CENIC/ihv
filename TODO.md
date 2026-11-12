@@ -295,14 +295,13 @@
       remain through one upstream KaTeX advisory. See the
       [dependency record](tmp/tasks/dev/npm-audit-2026-11-11/README.md).
 
-- [/] SKIP: The upstream math extension does not support fixed KaTeX 0.18.2. Resolve the
-  remaining low KaTeX advisory through a supported math-extension update. Upgrade CLI2 to
-  0.24.1 and remove the obsolete core override. Clean installation, all 168 Markdown files and
-  the full gate pass with 6,468 main tests, nine expected skips and 152 Dagster tests. The
-  latest math extension still requires KaTeX ^0.16.0, while the fix requires 0.18.2. Preserve
-  lint behavior and avoid forced overrides or legacy-tool downgrades. Recheck when upstream
-  supports the fixed KaTeX range. See the
-  [upstream check](tmp/tasks/dev/katex-upstream-2026-11-12/README.md).
+- [x] Resolve the remaining KaTeX advisory with a qualified scoped exact 0.18.2 override. The
+      minimum patched version and the requested open range both pass compatibility controls.
+      Preserve lint diagnostics, parsed tokens, rendering boundaries and all 168 Markdown
+      files. Clean installs and dependency trees pass with zero audit findings. Both reviews
+      and the full gate pass. Adopt the exact pin to avoid unqualified future minor versions.
+      Keep the upstream ^0.16.0 range exception explicit. See the
+      [qualification](tmp/tasks/dev/katex-override-trial-2026-11-12/README.md).
 
 - [x] Qualify local macOS cold font and notebook startup with empty private caches. The
       original 60-second checks pass for the minimal import and both saved/current notebooks.

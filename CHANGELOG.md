@@ -2,6 +2,16 @@
 
 ## 2026-11-12
 
+- Resolve the low KaTeX advisory through a scoped exact 0.18.2 override under the math
+  extension. Test both the patched floor and the requested open range, which selects 0.19.1.
+  Both retain lint diagnostics and parser tokens across eight markup controls, pass five
+  rendering controls and lint all 168 Markdown files. The security control rejects inherited
+  trust in both patched versions while retaining explicit trusted rendering. Clean
+  installation, valid dependency trees, both reviews and the full repository gate pass. Main
+  source identity and installed tools verify, and the root audit reports zero vulnerabilities.
+  Preserve lint rules, Markdownlint, CLI2, Prettier and engine requirements. See the
+  [qualification](tmp/tasks/dev/katex-override-trial-2026-11-12/README.md).
+
 - Correct the Sage follow-up's inherited scope restriction. The canonical `sage-lorawan`
   application is our authored repository, with a GitLab origin and GitHub publishing mirror.
   The unchanged-repository condition belonged to retiring its duplicate in-tree application.

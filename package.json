@@ -17,5 +17,10 @@
     "map:dev": "npm --prefix map/frontend run dev --",
     "map:preview": "npm --prefix map/frontend run preview --",
     "map:typecheck": "npm --prefix map/frontend run typecheck"
+  },
+  "overrides": {
+    "micromark-extension-math": {
+      "katex": "0.18.2"
+    }
   }
 }
