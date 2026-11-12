@@ -81,13 +81,13 @@ def create_figures(analysis: Path, output: Path) -> None:
         fontweight="bold",
         pad=15,
     )
-    axes[0].set_ylabel("Recorded rain\n(mm/day)")
+    axes[0].set_ylabel("ATMOS 41 rain\n(mm/day)")
     for ax, measurement, label in [
-        (axes[1], "soil_water", "Soil moisture (%)\nsingle probes"),
+        (axes[1], "soil_water", "SE01-LS soil water (%)"),
         (
             axes[2],
             "matric_potential_kpa",
-            "Reported matric potential (kPa)\nless negative = wetter",
+            "TEROS-22 matric potential (kPa)\nless negative = wetter",
         ),
     ]:
         for series, m in inventory[inventory.measurement == measurement].iterrows():
@@ -96,11 +96,13 @@ def create_figures(analysis: Path, output: Path) -> None:
                 hourly[series],
                 color=COLORS.get(m.block),
                 lw=1.6,
-                label=f"{m.block} {m.slope}",
+                label=f"{m.block} {m.slope} / {m.device_name}",
             )
         ax.set_ylabel(label)
     if axes[1].lines:
         axes[1].legend(ncols=2, fontsize=9, loc="upper left")
+    if axes[2].lines:
+        axes[2].legend(ncols=2, fontsize=8, loc="upper left")
     finish(
         fig,
         axes,
@@ -116,16 +118,18 @@ def create_figures(analysis: Path, output: Path) -> None:
             (inventory.block == block) & inventory.measurement.str.startswith("soil_water")
         ]
         for series, m in subset.iterrows():
-            suffix = (
-                "single probe"
-                if m.measurement == "soil_water"
-                else f"quad {m.measurement[-1]}"
+            ax.plot(
+                hourly.index,
+                hourly[series],
+                lw=1.2,
+                label=f"{m.slope}, {m.device_name}, {m.measurement}",
             )
-            ax.plot(hourly.index, hourly[series], lw=1.2, label=f"{m.slope}, {suffix}")
         ax.set_ylabel(f"{block}\nMoisture (%)")
         if not subset.empty:
             ax.legend(ncols=3, fontsize=8, loc="upper left")
-    axes[0].set_title("Individual moisture probes by block", loc="left", fontsize=17)
+    axes[0].set_title(
+        "SE01-LS and SE0X-LS soil water content by block", loc="left", fontsize=17
+    )
     finish(
         fig,
         axes,
@@ -137,12 +141,17 @@ def create_figures(analysis: Path, output: Path) -> None:
 
     fig, axes = plt.subplots(3, 1, figsize=(12, 10), sharex=True)
     for ax, measurement, label in [
-        (axes[0], "temperature", "Air temperature (°C)"),
-        (axes[1], "humidity", "Relative humidity (%)"),
-        (axes[2], "co2", "CO₂ (ppm)"),
+        (axes[0], "temperature", "EM500-CO2 air temperature (°C)"),
+        (axes[1], "humidity", "EM500-CO2 relative humidity (%)"),
+        (axes[2], "co2", "EM500-CO2 CO₂ (ppm)"),
     ]:
         for series, m in inventory[inventory.measurement == measurement].iterrows():
-            ax.plot(daily.index, daily[series], lw=1.25, label=f"{m.block} {m.slope}")
+            ax.plot(
+                daily.index,
+                daily[series],
+                lw=1.25,
+                label=f"{m.block} {m.slope} / {m.device_name}",
+            )
         ax.set_ylabel(label)
         if ax.lines:
             ax.legend(ncols=4, fontsize=7, loc="upper left")
@@ -157,11 +166,11 @@ def create_figures(analysis: Path, output: Path) -> None:
     )
 
     extra = [
-        ("atmos_gust_speed_m_s", "Wind gust (m/s)"),
-        ("atmos_solar_w_m2", "Solar irradiance (W/m²)"),
-        ("uv_a_irradiance_w_m2", "UV-A irradiance (W/m²)"),
+        ("atmos_gust_speed_m_s", "ATMOS 41 gust (m/s)"),
+        ("atmos_solar_w_m2", "ATMOS 41 solar (W/m²)"),
+        ("uv_a_irradiance_w_m2", "Apogee SU-221 UV-A (W/m²)"),
         ("purpleair_pm2_5_atm_a_ug_m3", "PurpleAir PM₂.₅ ATM (µg/m³)"),
-        ("pressure", "Pipe pressure (kPa)"),
+        ("pressure", "EM500-PP pressure (kPa)"),
     ]
     fig, axes = plt.subplots(5, 1, figsize=(12, 13), sharex=True)
     for ax, (measurement, label) in zip(axes, extra):

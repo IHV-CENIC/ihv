@@ -227,7 +227,7 @@ def test_fallback_day_keeps_25_hours_and_missing_rain_is_not_zero(tmp_path):
     assert "C2:C26" in workbook["sheets"]["Daily"]["formulas"]["B2"]
     assert "C27:C50" in workbook["sheets"]["Daily"]["formulas"]["B3"]
     tables = build_tables(output, "2026-11-01", "2026-11-02")
-    assert tables["soil_single"]["rows"][1] == ["F upslope", "13.00", "n.a.", "n.a."]
+    assert tables["soil_single"]["rows"][1] == ["F upslope\na", "13.00", "n.a.", "n.a."]
     with (source / "soil_water.csv.gz").open("ab") as stream:
         stream.write(b"changed")
     with pytest.raises(ValueError, match="hash mismatch"):

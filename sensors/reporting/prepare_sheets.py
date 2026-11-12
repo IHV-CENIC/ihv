@@ -99,9 +99,12 @@ def prepare(analysis: Path, pre_date: str | None = None, post_date: str | None =
         ["Iron Horse vineyard sensor comparison"],
         [f"{info['config']['start']} through {info['config']['stop']}"],
         ["Final calendar day is partial. Rain totals contain missing intervals."],
-        [f"Moisture comparison: {pre_date} and {post_date}. Change is percentage points."],
-        [],
-        ["Block", "Slope", "Probe", pre_date, post_date, "Change (points)"],
+        [f"Soil water content (%): {pre_date} and {post_date}. Change is percentage points."],
+        [
+            "Dragino SE01-LS: soil_water. SE0X-LS: soil_water_1–4. "
+            "Daily medians of hourly medians."
+        ],
+        ["Block", "Slope", "Dragino node / channel", pre_date, post_date, "Change (pp)"],
     ]
     overview_formulas = {}
     for series_key, m in (
@@ -115,7 +118,7 @@ def prepare(analysis: Path, pre_date: str | None = None, post_date: str | None =
             [
                 m.block,
                 m.slope,
-                "single" if m.measurement == "soil_water" else f"quad {m.measurement[-1]}",
+                f"{m.device_name} / {m.measurement}",
                 None,
                 None,
                 None,
@@ -134,14 +137,15 @@ def prepare(analysis: Path, pre_date: str | None = None, post_date: str | None =
         formulas=overview_formulas,
         headerRow=5,
         numberFormats={f"D7:F{len(overview)}": "0.00"},
+        widths={"C:C": 31},
     )
     chart_groups = [
-        ("Recorded rain", "COLUMN", "mm/day", ["atmos_precipitation_mm"]),
-        ("Single-probe soil moisture", "LINE", "%", ["soil_water"]),
-        ("Reported matric potential", "LINE", "kPa", ["matric_potential_kpa"]),
-        ("Air temperature", "LINE", "°C", ["temperature"]),
-        ("Air relative humidity", "LINE", "%", ["humidity"]),
-        ("Air CO2", "LINE", "ppm", ["co2"]),
+        ("ATMOS 41 rainfall", "COLUMN", "mm/day", ["atmos_precipitation_mm"]),
+        ("SE01-LS soil water content", "LINE", "%", ["soil_water"]),
+        ("TEROS-22 reported matric potential", "LINE", "kPa", ["matric_potential_kpa"]),
+        ("EM500-CO2 air temperature", "LINE", "°C", ["temperature"]),
+        ("EM500-CO2 relative humidity", "LINE", "%", ["humidity"]),
+        ("EM500-CO2 carbon dioxide", "LINE", "ppm", ["co2"]),
     ]
     chart_values: list[list[Any]] = [["Local date"]] + [[excel_day(t)] for t in daily.index]
     chart_formulas = {}
@@ -156,6 +160,7 @@ def prepare(analysis: Path, pre_date: str | None = None, post_date: str | None =
             label = f"{m.block} {m.slope}" if m.block != "unassigned" else m.measurement
             if m.slope == "unassigned" and m.block != "unassigned":
                 label = f"Block {m.block}"
+            label += f" / {m.device_name}"
             chart_values[0].append(label)
             source_col = column_name(list(hourly.columns).index(series) + 1)
             for row in range(2, len(daily) + 2):
@@ -204,7 +209,7 @@ def prepare(analysis: Path, pre_date: str | None = None, post_date: str | None =
     pipe_columns = [i + 1 for i, s in enumerate(extra_series) if s in pipe_series]
     for title, unit, columns in [
         ("PurpleAir PM2.5 hourly medians", "µg/m³", pm_columns),
-        ("Pipe pressure hourly medians", "kPa", pipe_columns),
+        ("EM500-PP pipe pressure hourly medians", "kPa", pipe_columns),
     ]:
         if columns:
             chart_plan.append(
@@ -261,6 +266,40 @@ def prepare(analysis: Path, pre_date: str | None = None, post_date: str | None =
             "Placement",
             "Inventory is current deployment metadata. "
             "Probe depths and equal calibration are unconfirmed.",
+        ],
+        [
+            "Rain instrument / field",
+            "ATMOS 41 Gen2 via SDI-12-LS-US915-3: atmos_precipitation_mm. "
+            "Sum of available interval amounts, in mm.",
+        ],
+        [
+            "Soil-water instruments / fields",
+            "Dragino SE01-LS: soil_water. SE0X-LS: soil_water_1–4. "
+            "Reported soil water content (%); changes are percentage points.",
+        ],
+        [
+            "Matric instrument / field",
+            "TEROS-22 via SDI-12-LS nodes: matric_potential_kpa. "
+            "Negative kPa; calibration unvalidated. Separate from soil-water percent.",
+        ],
+        [
+            "Air comparison instruments / fields",
+            "Milesight EM500-CO2-915M only: temperature (°C), humidity (% RH), co2 (ppm). "
+            "Matching-hour downslope-minus-upslope differences.",
+        ],
+        [
+            "Pressure instruments / fields",
+            "EM500-PP-4842 pressure is pipe pressure in kPa. "
+            "EM500-CO2 pressure is atmospheric pressure in hPa. Keep separate.",
+        ],
+        [
+            "UV-A instrument / field",
+            "Apogee SU-221 via SDI-12-LS-US915-6: uv_a_irradiance_w_m2 (W/m²).",
+        ],
+        [
+            "Particulate fields",
+            "PurpleAir PM2.5 ATM A/B: purpleair_pm2_5_atm_a_ug_m3 and "
+            "purpleair_pm2_5_atm_b_ug_m3. Hourly medians in µg/m³; channels stay separate.",
         ],
     ]
     sheets = {

@@ -28,9 +28,22 @@ def build_tables(analysis: Path, pre_date: str, post_date: str) -> dict:
     before = daily.iloc[days.index(pre_date)]
     after = daily.iloc[days.index(post_date)]
     soil = [
-        ["Block / slope", "Probe", f"{pre_date} (%)", f"{post_date} (%)", "Change, points"]
+        [
+            "Block / slope",
+            "Dragino node / channel",
+            f"{pre_date}\nsoil water (%)",
+            f"{post_date}\nsoil water (%)",
+            "Change (pp)",
+        ]
     ]
-    single = [["Location", f"{pre_date} (%)", f"{post_date} (%)", "Change, points"]]
+    single = [
+        [
+            "Location / SE01-LS node",
+            f"{pre_date}\nsoil water (%)",
+            f"{post_date}\nsoil water (%)",
+            "Change (pp)",
+        ]
+    ]
     for series_key, meta in (
         inventory[inventory.measurement.str.startswith("soil_water")]
         .sort_values(["block", "slope", "measurement"])
@@ -40,15 +53,15 @@ def build_tables(analysis: Path, pre_date: str, post_date: str) -> dict:
         pre, post = before[series], after[series]
         row = [
             f"{meta.block} {meta.slope}",
-            "single" if meta.measurement == "soil_water" else f"quad {meta.measurement[-1]}",
+            f"{meta.device_name}\n{meta.measurement}",
             number(pre),
             number(post),
             number(post - pre, sign=True),
         ]
         soil.append(row)
         if meta.measurement == "soil_water":
-            single.append([row[0], *row[2:]])
-    rain = [["Recorded period (Pacific)", "Recorded mm", "Wet records"]]
+            single.append([f"{row[0]}\n{meta.device_name}", *row[2:]])
+    rain = [["ATMOS 41 interval (Pacific)", "Rain sum (mm)", "Positive interval reports"]]
     event_path = analysis / "rain_events.csv"
     if event_path.exists() and event_path.stat().st_size > 1:
         events = pd.read_csv(event_path).sort_values("recorded_mm", ascending=False).head(3)
@@ -58,7 +71,9 @@ def build_tables(analysis: Path, pre_date: str, post_date: str) -> dict:
             rain.append(
                 [f"{start} to {end}", f"{event.recorded_mm:.3f}", str(event.wet_records)]
             )
-    slopes = [["Block", "Air Δ°C", "Humidity Δpoints", "CO₂ Δppm", "Paired hours"]]
+    slopes = [
+        ["Block / EM500-CO2 units", "Air temp Δ°C", "RH Δpp", "CO₂ Δppm", "Paired hours"]
+    ]
     try:
         pairs = pd.read_csv(analysis / "slope_pairs.csv")
     except pd.errors.EmptyDataError:
@@ -68,9 +83,16 @@ def build_tables(analysis: Path, pre_date: str, post_date: str) -> dict:
             g = group.set_index("measurement")
             if not {"temperature", "humidity", "co2"} <= set(g.index):
                 continue
+            units = inventory[
+                (inventory.block == block) & (inventory.measurement == "temperature")
+            ]
+            identities = [
+                f"{slope}: {', '.join(units.loc[units.slope == slope, 'device_name'])}"
+                for slope in ["upslope", "downslope"]
+            ]
             slopes.append(
                 [
-                    str(block),
+                    "\n".join([str(block), *identities]),
                     *[
                         number(g["downslope_minus_upslope"][m], sign=True)
                         for m in ["temperature", "humidity", "co2"]

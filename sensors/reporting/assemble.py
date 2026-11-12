@@ -58,13 +58,15 @@ def document_requests(content: dict, tab_id: str) -> dict:
     lists: list[dict] = []
     tables: list[dict] = []
 
-    def append(value, style="NORMAL_TEXT", page_break=False):
+    def append(value, style="NORMAL_TEXT", page_break=False, keep_lines=True):
         nonlocal text
         start = 1 + utf16_length(text)
         text += value + "\n"
         end = 1 + utf16_length(text)
         span = dict(startIndex=start, endIndex=end, tabId=tab_id)
-        para = dict(namedStyleType=style)
+        para = dict(namedStyleType=style, keepLinesTogether=keep_lines)
+        if style.startswith("HEADING_"):
+            para["keepWithNext"] = True
         if page_break:
             para["pageBreakBefore"] = True
         styles.append(
@@ -99,7 +101,7 @@ def document_requests(content: dict, tab_id: str) -> dict:
                 block.get("page_break", False),
             )
         elif kind == "paragraph":
-            span = append(block["text"])
+            span = append(block["text"], keep_lines=not block.get("url"))
             if block.get("url"):
                 styles.append(
                     dict(
@@ -216,6 +218,16 @@ def table_requests(plan: dict, document: dict, tab_id: str) -> list[dict]:
         )
         for x in native_elements
     ]
+    requests.extend(
+        dict(
+            updateTableRowStyle=dict(
+                tableStartLocation=dict(index=x["startIndex"], tabId=tab_id),
+                tableRowStyle=dict(preventOverflow=True),
+                fields="preventOverflow",
+            )
+        )
+        for x in native_elements
+    )
     for index, text, header, old_end in sorted(inserts, reverse=True):
         if old_end > index:
             requests.append(

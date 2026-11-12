@@ -81,6 +81,13 @@ can include `level` and `page_break`.
 Generate numerical tables for the chosen dates. Keep reviewed interpretation in a separate
 content template.
 
+Tables identify source nodes and measured channels. Soil-water values use SE01-LS
+`soil_water` or SE0X-LS `soil_water_1` through `soil_water_4`, in reported percent.
+TEROS-22 `matric_potential_kpa` is a separate measurement. Air slope comparisons use
+EM500-CO2 `temperature`, `humidity`, and `co2`. Preserve these distinctions in narrative
+and figure captions. The workbook `Inventory` and `ReadMe` tabs retain source identities,
+units, and aggregation rules.
+
 ```bash
 .venv/bin/python -m sensors.reporting.tables \
   --analysis tmp/sensor-report/analysis \
