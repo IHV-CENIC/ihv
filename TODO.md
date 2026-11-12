@@ -6,6 +6,14 @@
 
 ### Urgent
 
+- [x] Resolve B North's matric-potential framing omissions during peak November wetting. Both
+      API replicas run the reviewed framing repair. Each matric field matches all 47,133
+      retained observations and quality flags, restoring 205 B North rows while preserving all
+      46,928 original values. The wetting window regains 194 rows and 17 clock-hour bins. Local
+      wetting comparisons pass. Preserve calibration uncertainty, incomplete-temperature
+      exclusions and Google reports. See the
+      [qualification](tmp/tasks/sensors/matric-cr-framing-2026-11-11/README.md).
+
 - [ ] Diagnose incomplete matric-temperature responses and recover only supported values. SKIP:
       the review of 821 radio packets finds fixed ten- or eleven-byte sensor bodies.
       Temperature digits are absent before server decoding, and field separators survive. Read
@@ -198,6 +206,11 @@
       slices or confirmed candidate exhaustion. Preserve behavior and unrelated work. Commit
       each focused-validated slice. Run the full gate after each five slices and at completion.
       See the [series record](tmp/tasks/dev/simplify-2026-11-06/series.json).
+
+  - Review the duplicated Cc response-shape guard in public and notebook quality consumers.
+    Preserve cross-consumer regressions. This nonblocking framing-review candidate belongs to
+    this series. See the
+    [review](tmp/tasks/sensors/matric-cr-framing-2026-11-11/review/results.json).
 
 - [ ] Sync and validate the reviewed Sage base image and fix README status before publication.
       The standalone checkout still uses Python 3.12 and opens its README with 0.2.4 while

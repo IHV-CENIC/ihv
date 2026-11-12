@@ -54,7 +54,7 @@ def matric_reading_quality(
     temperature estimate is inferred from an incomplete numeric field.
     """
     uncertain = device_name in {None, "SDI-12-LS-US915-2"} and bool(
-        re.fullmatch(r"-?\d+\.\d{4} \d+", raw.strip())
+        re.fullmatch(r"-?\d+\.\d{4} \d+(?:\\[rn])*", raw.strip())
     )
     token = reading.temperature_text
     if re.fullmatch(r"[+-]?\d", token):

@@ -80,6 +80,13 @@ partial frames with a valid legacy checksum, and complete frames with valid lega
 checksums. A fault in either field omits both values. Malformed frames and checksum failures
 remain omitted.
 
+Complete numeric pairs can retain trailing literal `\r` or `\n` markers. Historical
+`v`-terminated pairs can retain an actual or literal carriage return before `v`. These
+transport forms preserve the original values and quality flags. They do not establish a
+verified checksum. Extra trailer data and checksum failures remain rejected. Reported zero
+potential is retained without claiming calibrated saturation. The manufacturer's guide permits
+readings up to zero kPa on a wetting path.
+
 ### Matric quality provenance
 
 ```bash

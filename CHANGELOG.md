@@ -2,6 +2,16 @@
 
 ## 2026-11-11
 
+- Repair shared matric carriage-return framing and qualify both live API replicas. Each matric
+  field matches all 47,133 independent retained observations and every quality flag. Restore
+  205 B North rows per field and preserve all 46,928 original observations and aliases. The
+  peak-wetting window regains 194 rows and 17 hourly bins, including 159 reported zeros. Rerun
+  the 2,950,803-row local analysis with unchanged incomplete-temperature exclusions. Both
+  affected 72-hour wetting maxima now reach reported zero kPa. Keep calibration uncertainty and
+  the separate field-logger capture blocker. All 163 focused tests, 6,411 main tests, 152
+  Dagster tests and both reviews pass, with nine expected main skips. No Google reports change.
+  See the [qualification](tmp/tasks/sensors/matric-cr-framing-2026-11-11/README.md).
+
 - Trace incomplete matric temperature to the retained radio payloads. Exact replay of the
   current live codec matches all 798 wetting-window and 23 recent packets. All field separators
   survive, but each logger transmits a fixed ten- or eleven-byte sensor body. Longer potential

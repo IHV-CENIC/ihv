@@ -36,6 +36,9 @@ def source_csv(raw: str, device: str = "SDI-12-LS-US915-1") -> str:
         ("0-11.1 13.4v@N ", -11.1, 13.4),
         ("0.0 9.5v6", 0.0, 9.5),
         ("\t-34.8 22.3\rk@l", -34.8, 22.3),
+        ("0.0 14.7\rv", 0.0, 14.7),
+        (r"0.0 14.7\rv", 0.0, 14.7),
+        (r"-1.1 14.5\r", -1.1, 14.5),
     ],
 )
 def test_public_matric_accepts_canonical_historical_frames(raw, potential, temp):
@@ -45,7 +48,18 @@ def test_public_matric_accepts_canonical_historical_frames(raw, potential, temp)
 
 
 @pytest.mark.parametrize(
-    "raw", ["0-11.1 13.4v@O", "0.0 9.5v7", "0.0 -9992v", "-9999 20v", "0.0 9.5v6private"]
+    "raw",
+    [
+        "0-11.1 13.4v@O",
+        "0.0 9.5v7",
+        "0.0 -9992v",
+        "-9999 20v",
+        "0.0 9.5v6private",
+        r"0.0 9.5v\n",
+        r"0.0 14.7\rv7",
+        r"0.0 14.7\rjunkv",
+        r"0.0 -9992\rv",
+    ],
 )
 def test_public_matric_preserves_checksum_and_fault_rejection(raw):
     """Invalid checksums, sentinels and trailing data never yield either public scalar."""
@@ -60,6 +74,8 @@ def test_public_matric_preserves_checksum_and_fault_rejection(raw):
         ("0-11.1 13.4v@N ", "meter_complete_frame", "verified"),
         ("0.0 9.5v6", "meter_partial_frame", "legacy_verified_crc_unavailable"),
         ("-536.5 26.0", "original_pair", "not_present"),
+        (r"0.0 14.7\rv", "historical_v_terminated_pair", "unavailable"),
+        (r"-1.1 14.5\r", "original_pair", "not_present"),
     ],
 )
 def test_opt_in_quality_retains_provenance_without_raw_packets(raw, response_format, checksum):
@@ -83,10 +99,11 @@ def test_opt_in_quality_retains_provenance_without_raw_packets(raw, response_for
 
 
 @pytest.mark.parametrize("device", ["SDI-12-LS-US915-1", "SDI-12-LS-US915-2"])
-def test_cc_unknown_units_remain_identifiable_without_affecting_other_sensors(device):
+@pytest.mark.parametrize("ending", ["", r"\r", r"\r\n"])
+def test_cc_unknown_units_remain_identifiable_without_affecting_other_sensors(device, ending):
     """The checkpoint can exclude Cc's uncertain early units without inventing a conversion."""
     result = public_rows(
-        source_csv("0.0462 81", device),
+        source_csv("0.0462 81" + ending, device),
         Selection.parse("measurement=matric_potential_kpa&include_quality=true", NOW),
         b"a" * 32,
     )
