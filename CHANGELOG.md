@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-12
+
+- Verify a complete TEROS22 sensor response through LoRaWAN on B North. Two nonpersistent debug
+  queries return sensor identification and a nineteen-byte measurement response. The identified
+  sensor is TEROS22 firmware 1.00 at address zero. Its reported -313.2 kPa and 17.4-degree
+  temperature pass both checksum checks. Fresh transmit acknowledgements bind both queued
+  queries, and the queue is empty after each response. Saved settings, sampling schedules and
+  Google reports remain unchanged. Keep saved-setting readback and the scheduled capture repair
+  open. See the [remote proof](tmp/tasks/sensors/teros22-lora-probe-2026-11-11/README.md).
+
 ## 2026-11-11
 
 - Repair shared matric carriage-return framing and qualify both live API replicas. Each matric

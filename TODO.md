@@ -14,13 +14,15 @@
       exclusions and Google reports. See the
       [qualification](tmp/tasks/sensors/matric-cr-framing-2026-11-11/README.md).
 
-- [ ] Diagnose incomplete matric-temperature responses and recover only supported values. SKIP:
-      the review of 821 radio packets finds fixed ten- or eleven-byte sensor bodies.
-      Temperature digits are absent before server decoding, and field separators survive. Read
-      the four matric loggers' command, DATACUT, conversion and receive settings, then verify
-      complete sensor-to-radio responses on one unit. Exact settings and sensor identity
-      require field readback. Preserve quality flags and missing temperatures. See the
-      [decoder review](tmp/tasks/sensors/teros22-decoder-review-2026-11-11/README.md).
+- [ ] Diagnose incomplete matric-temperature responses and recover only supported values.
+      Scheduled radio bodies remain limited to ten or eleven bytes. A nonpersistent LoRaWAN
+      test identifies B North as TEROS22 firmware 1.00 and returns a complete 17.4-degree
+      temperature with verified legacy and CRC6 checksums. SKIP: the documented LoRaWAN
+      interface cannot dump saved command, DATACUT and timing settings. Obtain those settings
+      through a supported local or separate diagnostic path before a one-unit capture repair.
+      Leave unrecoverable temperatures missing and preserve quality flags. See the
+      [remote proof](tmp/tasks/sensors/teros22-lora-probe-2026-11-11/README.md) and
+      [wire review](tmp/tasks/sensors/teros22-decoder-review-2026-11-11/README.md).
 
 - [x] Fix and verify the public API's ATMOS escaped-line-ending decoder. Both replicas run the
       strict repair. All 16 weather fields match 120,025 retained raw observations each,
