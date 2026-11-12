@@ -111,11 +111,13 @@
       evidence boundary and keep weather source/live reconciliation separate. See the
       [verification](tmp/tasks/k8s/direct-monitoring-natural-2026-11-11/README.md).
 
-- [ ] Reconcile the Weather.gov collector's live and source module paths before its next image
-      deployment. The live command uses dashboard.thingsboard while the source uses
-      sensors.thingsboard. Qualify both imports in the exact pinned image before changing the
-      working command or image. This logging update preserves the live entrypoint. See the
-      [qualification](tmp/tasks/k8s/direct-monitoring-failure-diagnostics-2026-11-11/README.md).
+- [x] Qualify the Weather.gov live and source image/module release pairs. Native imports show
+      that the live digest supports dashboard.thingsboard while the checked-in digest supports
+      sensors.thingsboard. Each selected CLI starts through the logging wrapper. Add a
+      regression guard that rejects crossed pairs and unqualified images. Preserve the working
+      collector, image pins, arguments, schedules and credentials. Future promotion still
+      requires normal application qualification. See the
+      [contract record](tmp/tasks/sensors/weather-image-contract-2026-11-11/README.md).
 
 - [x] Qualify durable failure capture for the free-space check. Reproduce a current Pod API
       denial before upload. Activate command-log capture through two immutable helper overlays.

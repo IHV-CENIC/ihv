@@ -2,6 +2,16 @@
 
 ## 2026-11-11
 
+- Qualify the distinct Weather.gov image/module release contracts. The live digest imports only
+  the legacy dashboard path. The checked-in digest imports only the sensors path. Both selected
+  CLIs start through the shared logging wrapper in credential-free native Jobs. Preserve the
+  running collector and image pins. Add an independent native-evidence fixture and regression
+  guard that rejects crossed pairs and unknown images. All nine focused tests, three negative
+  pairing controls and scoped format, lint and prose checks pass. Both review axes have no
+  blockers. Import and CLI proof remain separate from future telemetry or production
+  activation. See the
+  [contract record](tmp/tasks/sensors/weather-image-contract-2026-11-11/README.md).
+
 - Verify natural application runs after direct-monitoring diagnostics activation. The first
   Weather.gov run completes at 20:16:59 Pacific and reports 130 records written. Historical
   metrics confirm the first TLS Job completes at 20:01:07. Retained later TLS Pods verify the

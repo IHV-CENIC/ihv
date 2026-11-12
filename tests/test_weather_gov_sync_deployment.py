@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -87,3 +88,22 @@ def test_deployment_binds_shared_failure_code_before_cronjob(
         next(v for v in pod["volumes"] if v["name"] == "failure-code")["configMap"]["name"]
         == code["metadata"]["name"]
     )
+
+
+def test_pinned_collector_entrypoint_has_native_image_qualification() -> None:
+    """Keep the immutable image and module paired with native startup evidence."""
+    root = Path(__file__).resolve().parents[1]
+    qualification = json.loads(
+        (root / "tests/fixtures/weather-gov-image-entrypoints.json").read_text()
+    )
+    manifest = yaml.safe_load(sync_deployment.CRONJOB_MANIFEST_PATH.read_text())
+    container = manifest["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    command = container["command"]
+    application = command[command.index("--") + 1 :]
+    module = application[application.index("-m") + 1]
+    matches = [item for item in qualification["images"] if item["image"] == container["image"]]
+    assert len(matches) == 1, "Qualify the exact image before changing its pin."
+    qualified = matches[0]
+    assert qualified["entrypoint"] == module
+    assert qualified["module_imports"][module] is True
+    assert qualified["cli_help_exit"] == 0
