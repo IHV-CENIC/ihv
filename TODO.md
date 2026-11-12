@@ -60,11 +60,12 @@
       alert state. Keep application restore qualification separate. See the
       [logging record](tmp/tasks/storage/cvat-backup-failure-logging-2026-11-11/README.md).
 
-- [ ] Diagnose the native backup-control image download timeout on Haosu-15. The container
-      never starts before its original twenty-minute deadline. A control on another allowed
-      node passes. Preserve the failed control and node evidence. Do not infer a node cause or
-      change exclusions from this result. See the
-      [logging record](tmp/tasks/storage/cvat-backup-failure-logging-2026-11-11/README.md).
+- [x] Exclude Haosu-15 only from coordinated CVAT backups and retire node diagnosis. The
+      guarded placement update and live review-input delta pass. No current affected tenant
+      workload remains blocked, so no Urgent support item is needed. Preserve the unexplained
+      control timeout, passing alternate control, all existing review dates and other scopes.
+      The full local gate and both reviews pass. Verify the next natural backup separately. See
+      the [placement record](tmp/tasks/storage/cvat-backup-haosu-scope-2026-11-11/README.md).
 
 - [ ] Inspect the old terminating ThingsBoard gateway Pod and confirm its shutdown state. Two
       replacement Pods are Ready. Preserve the old Pod until fresh tenant evidence supports a

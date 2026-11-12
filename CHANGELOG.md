@@ -2,6 +2,15 @@
 
 ## 2026-11-11
 
+- Exclude Haosu-15 only from coordinated CVAT backups under the tenant scope decision. Preserve
+  the unexplained image download timeout and both native controls. The scoped live update keeps
+  every other backup field unchanged. Refresh only this profile and its evidence in the weekly
+  review input, preserving existing drift and all review dates. Both reviews, 35 focused checks
+  and the full gate pass: 6,352 main tests and 152 Dagster tests, with nine expected skips. No
+  current affected tenant blocker requires an Urgent support item. Keep the next natural backup
+  verification open. See the
+  [placement record](tmp/tasks/storage/cvat-backup-haosu-scope-2026-11-11/README.md).
+
 - Restore durable command diagnostics for the free-space check. A native control proves the
   existing Pod API denial aborts before upload. Enable the qualified command-only mode with two
   immutable helper overlays. A tokenless native failure retains exit 23 and all four private
