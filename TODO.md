@@ -4,6 +4,15 @@
 
 ### Urgent
 
+- [x] Audit all sensors during the October 31 rain-onset window. Check all 57 public aliases,
+      139 observed series and 14,685 event values across 25 LoRaWAN devices and one PurpleAir
+      device. Twelve soil-water channels on six nodes pass the change screen. One B North
+      downslope channel shows increased variability. Four matric series show no comparable
+      step, but all 231 temperature prefixes remain incomplete. Source replay and independent
+      soil registers match. Keep two silent configured devices unassessable, history clocks
+      unqualified, physical causes open and Google reports unchanged. See the
+      [audit](tmp/tasks/sensors/fleet-event-audit-2026-11-12/README.md).
+
 - [/] WAIT: Local logger command, cut and timing readbacks are needed. Diagnose incomplete
   matric-temperature responses and recover only supported values. Scheduled radio bodies remain
   limited to ten or eleven bytes. A nonpersistent LoRaWAN test identifies B North as TEROS22

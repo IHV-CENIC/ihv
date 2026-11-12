@@ -2,6 +2,19 @@
 
 ## 2026-11-12
 
+- Audit the October 31 rain-onset window across the full observed sensor fleet. Check 57 public
+  aliases, 139 series and 14,685 event values from 25 LoRaWAN devices and one PurpleAir device
+  against the preceding day. Twelve soil-water channels on six nodes pass the change screen.
+  One B North downslope channel shows increased variability. Four matric series show no
+  comparable step, while all 231 temperature prefixes remain incomplete.
+
+  Replay all 1,609 archived uplinks and independently check 1,059 soil-water words. All 14,235
+  corresponding public values and quality flags match. Preserve the explicit precision record
+  for 71 scalar timestamps. Retain reporting gaps, eight unqualified history clocks and two
+  silent configured devices as evidence limits. Nine numerical controls and five figure checks
+  pass. Preserve source values, physical uncertainty and Google reports. See the
+  [audit](tmp/tasks/sensors/fleet-event-audit-2026-11-12/README.md).
+
 - Record soil-sensor site history from the user. The user reports no installation changes, no
   irrigation and no sensor calibration since installation. Remove the wait for activity
   records.
