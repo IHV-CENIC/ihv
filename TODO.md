@@ -102,6 +102,12 @@
       Tracker and bucket retention. See the
       [containment record](tmp/tasks/dev/h02a-loader-capacity-2026-11-13/README.md).
 
+- [x] Prepare and qualify an exact-base H02A loader safety patch. All 11 actual-image tests
+      pass for rejected writes, invalid batches, acknowledgements and bounded prefetch. The
+      patch preserves original fields and applies without fuzz to the verified source hash.
+      Keep the live loader paused until native capacity, retention and delivery gates pass. See
+      the [candidate record](tmp/tasks/dev/h02a-loader-safety-2026-11-13/README.md).
+
 - [/] Recover the H02A local InfluxDB loader from batches beyond retention. The unsafe loader
   remains paused. Qualify bounded delivery and acknowledgements that require successful writes.
   Then qualify backlog age, a durable destination, native replay capacity and complete

@@ -2,6 +2,13 @@
 
 ## 2026-11-13
 
+- Prepare an exact-base H02A node-loader patch that leaves rejected or invalid batches
+  unacknowledged and bounds prefetch to a maximum 250-record batch. The final source passes all
+  11 actual-image contract tests and preserves original fields. The patch reapplies without
+  fuzz. Keep the live loader paused pending native memory, redelivery, capacity and destination
+  qualification. See the
+  [candidate record](tmp/tasks/dev/h02a-loader-safety-2026-11-13/README.md).
+
 - Pause the H02A local InfluxDB loader after its rejected-write acknowledgement path is
   reproduced in the exact published image. Native readback confirms no loader Pod or consumer,
   with 408,716 queued records retained. Keep the database, production Sage and Tracker on their

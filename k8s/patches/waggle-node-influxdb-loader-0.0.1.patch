@@ -1,0 +1,58 @@
+--- a/loader.py
++++ b/loader.py
+@@ -68,14 +68,14 @@
+             try:
+                 msg = message.load(body)
+             except Exception:
+-                logging.exception("failed to parse message")
+-                continue
++                logging.error("Message parsing failed. Batch remains unacknowledged.")
++                raise
+ 
+             try:
+                 assert_valid_message(msg)
+             except Exception:
+-                logging.exception("dropping invalid message: %s", msg)
+-                continue
++                logging.error("Message validation failed. Batch remains unacknowledged.")
++                raise
+ 
+             # # check that meta["node"] matches user_id
+             # if "node-"+msg.meta["node"] != properties.user_id:
+@@ -97,12 +97,13 @@
+         with self.influxdb_client.write_api(write_options=SYNCHRONOUS) as write_api:
+             try:
+                 write_api.write(self.influxdb_bucket, self.influxdb_org, records, write_precision=WritePrecision.NS)
+-            except InfluxDBError as exc:
++            except InfluxDBError:
+                 # TODO(sean) InfluxDB only responds with single invalid data point message.
+                 # Although the write goes through for the valid data points, getting this info
+                 # could be helpful for debugging. We may need to leverage a known schema later
+                 # to be more proactive about the problem.
+-                logging.error("error when writing batch: %s", exc.message)
++                logging.error("Database write failed. Batch remains unacknowledged.")
++                raise
+ 
+         # ack entire batch
+         logging.info("acking batch")
+@@ -159,9 +160,11 @@
+     parser.add_argument("--influxdb_bucket", default=getenv("INFLUXDB_BUCKET", "waggle"))
+     parser.add_argument("--influxdb_org", default=getenv("INFLUXDB_ORG", "waggle"))
+     parser.add_argument("--max_flush_interval", default=getenv("MAX_FLUSH_INTERVAL", "1.0"), type=float, help="max flush interval")
+-    parser.add_argument("--max_batch_size", default=getenv("MAX_BATCH_SIZE", "5000"), type=int, help="max batch size")
++    parser.add_argument("--max_batch_size", default=getenv("MAX_BATCH_SIZE", "250"), type=int, help="max batch size")
+     parser.add_argument("--metrics_port", default=getenv("METRICS_PORT", "8080"), type=int, help="port to expose metrics")
+     args = parser.parse_args()
++    if not 1 <= args.max_batch_size <= 250:
++        parser.error("max batch size must be between 1 and 250")
+ 
+     logging.basicConfig(
+         level=logging.DEBUG if args.debug else logging.INFO,
+@@ -209,6 +212,7 @@
+             max_flush_interval=args.max_flush_interval,
+             max_batch_size=args.max_batch_size,
+         )
++        ch.basic_qos(prefetch_count=args.max_batch_size)
+         ch.basic_consume(args.rabbitmq_queue, handler.handle)
+         ch.start_consuming()
+ 

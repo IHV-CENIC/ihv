@@ -40,6 +40,13 @@ times with recovery times. Treat successful partial writes as possible duplicate
 Do not restore two-day retention after importing older records unless those records have a
 verified durable destination. Restoring retention can delete the recovered history.
 
+The [exact-base candidate patch](../k8s/patches/waggle-node-influxdb-loader-0.0.1.patch)
+addresses acknowledgement failures and adds a prefetch bound. Its
+[actual-image tests](../tmp/tasks/dev/h02a-loader-safety-2026-11-13/README.md) pass. This
+qualifies the prepared source only. Require exact original and candidate hashes when building
+or mounting it. Keep native redelivery, memory, destination and capacity gates required before
+rollout.
+
 ## Storage checks
 
 Read the declared claim capacity and the actual filesystem separately. Local-path storage can
