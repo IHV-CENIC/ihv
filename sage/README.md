@@ -7,7 +7,7 @@
 The production Sage app subscribes H02A to the existing IHV-CENIC ChirpStack MQTT uplink topic
 and republishes decoded measurements through PyWaggle. ECR version `0.2.5` runs as job `5792`,
 with physical units, canonical field metadata, and the documented sensor sentinel policy. The
-November 12 check does not establish fresh cloud delivery. The separate inventory-only Tracker
+November 13 readback confirms fresh cloud delivery. The separate inventory-only Tracker
 deployment is also live on H02A and uses the same `0.2.5` image.
 
 ## Current design
@@ -83,12 +83,37 @@ uplinks, 478 measurements and zero warnings, errors, invalid sentinels or restar
 Pod and MQTT session are cleaned up. This qualifies forward mode, MQTT and filtering. It does
 not qualify cloud admission, production delivery or Tracker mode.
 
-Activation remains blocked. The node InfluxDB memory and credential repairs restore health,
+At the November 12 check, activation remains blocked. The node InfluxDB repairs restore health,
 queries and scheduling. Job `5792` runs again in namespace `ses`, with zero restarts at the
 bounded readback. The public H02A query returns no recent records. Separately, the local loader
 fails on expired batches. Preserve all queues and require independent destination proof. No
 `0.2.6` production job is submitted. Build and publication belong to the canonical repository.
 See the [canary record](../tmp/tasks/dev/sage-canary-2026-11-12/README.md).
+
+On November 13, fresh cloud readback passes on `0.2.5`: 46 measurements retain the required
+source identity. A one-minute window from the earlier empty period now returns 36 records. The
+historical cause remains unknown. This clears the cloud delivery blocker. The local loader's
+retention failure remains a separate issue.
+
+The fresh November 13 canary fails its zero-error gate. It processes 73 uplinks and 536 dry-run
+measurements, but logs two rejections for decoded objects without scalar measurements. It has
+zero restarts, invalid sentinels or warnings. The owned Pod and MQTT session are cleaned up.
+Keep activation blocked pending source-correlated evidence and a passing canary. Do not rerun
+the canary to seek a quiet interval. Production and Tracker remain on `0.2.5`.
+
+Run the maintained destination check from the IHV repository root:
+
+```bash
+.venv/bin/python -m dev.check_sage_delivery \
+  --plugin registry.sagecontinuum.org/ordingj/ihv-cenic-chirpstack-devices:0.2.5
+```
+
+The command returns a value-free JSON summary and exits nonzero when delivery is unqualified.
+It uses the
+[official Sage query format](https://github.com/waggle-sensor/waggle-beehive-v2/blob/main/docs/querying-measurements.md).
+It checks a fixed two-minute window, source identity and the requested image reference. It
+keeps native canary, previous-writer shutdown and post-cutover delivery as separate gates. No
+monitoring schedule is added.
 
 Both deployments run ECR version `0.2.5`:
 

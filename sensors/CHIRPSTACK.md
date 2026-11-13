@@ -121,6 +121,13 @@ candidate job is submitted. Preserve the queues and require fresh delivery proof
 activation. Tracker retains the same UID, container and 314 pre-existing restarts. See the
 [current Sage qualification](../sage/README.md).
 
+The November 13 readback confirms fresh `0.2.5` destination records with complete source
+identity. The previously empty cloud interval now contains data. Its earlier availability cause
+remains unknown. Use the [bounded Sage delivery check](../sage/README.md) for future readbacks.
+Local loader retention recovery remains separate. The fresh 0.2.6 canary logs two empty
+decoded-uplink rejections and fails its zero-error gate. Its Pod and MQTT session are cleaned
+up. Keep production and Tracker on 0.2.5 pending source evidence and a passing canary.
+
 ## Dragino Decoder and Sink Safety (Live)
 
 The live `SDI-12-LS`, `SDI-12-LS-Apogee`, `SE01-LS`, and `SE0X-LS` device profiles are hardened

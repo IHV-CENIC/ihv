@@ -9,6 +9,15 @@ Keep generated reports and task notes in `tmp/`. Follow the
 
 Developer-only diagnostics live under `dev/`.
 
+Use `python3 -m dev.check_sage_delivery` to verify recent H02A application records in Sage's
+cloud store. The command checks a fixed two-minute window and exits nonzero for empty,
+malformed, stale or incomplete results. Pass `--plugin` with an exact published image reference
+to qualify a release. The JSON output contains counts, timestamps, response hashes and failure
+categories. It does not retain sensor values or device identities. A passing readback proves
+destination records, while an empty readback leaves the cause undetermined. It does not qualify
+native runtime, restart or previous-writer shutdown gates. See
+[Sage operations](../sage/README.md).
+
 Use `python3 -m dev.audit_python_maintainability` to rank large Python modules by direct import
 fan-in. It also reports exact duplicate bodies, same-name similarity candidates, and one-call
 forwarding wrappers across tracked first-party source. The audit excludes tests and vendored or

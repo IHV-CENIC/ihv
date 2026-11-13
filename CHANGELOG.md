@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-11-13
+
+- Verify fresh Sage cloud delivery from H02A on production 0.2.5. The final bounded readback
+  returns 46 measurements with source identity. A previously empty one-minute window now
+  returns 36 records. The historical cause remains unknown. Add a value-free diagnostic command
+  with fixed windows, exact image checks and failure categories. All 27 focused tests, lint and
+  types pass. Keep local loader recovery and 0.2.6 activation separate. See the
+  [delivery record](tmp/tasks/dev/sage-cloud-delivery-2026-11-13/README.md).
+- Keep Sage 0.2.6 inactive after the fresh canary fails its zero-error gate. It processes 73
+  uplinks and 536 dry-run measurements before cleanup, with two rejected empty decoded objects.
+  Preserve production and Tracker on 0.2.5. Delete only the owned Pod and clear only its MQTT
+  session. Retain the source-evidence requirement before another canary.
+
 ## 2026-11-12
 
 - Qualify the published Sage 0.2.6 image in a native H02A dry-run canary. The container runs

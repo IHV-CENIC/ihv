@@ -83,15 +83,15 @@
 
 ### Priority
 
-- [/] SKIP: Fresh cloud delivery remains unqualified. Restore H02A rule evaluation after the
-  node InfluxDB OOM loop. The memory repair restores health with the same image and PVC. The
+- [/] SKIP: Local loader readiness remains blocked. Restore H02A rule evaluation after the node
+  InfluxDB OOM loop. The memory repair restores health with the same image and PVC. The
   credential repair restores queries and scheduling. Job 5792 runs again on 0.2.5. Keep loader
   readiness and independent writer/data proof required. See the
   [repair record](tmp/tasks/dev/sage-rule-dependency-2026-11-12/README.md).
 
-- [/] SKIP: Loader readiness and cloud delivery remain blocked. Restore the H02A rule checker's
-  existing read-only InfluxDB credential. The configured query now passes. The checker uses the
-  existing read-only token, and the loader uses its existing read/write Secret. No database
+- [/] SKIP: Local loader readiness remains blocked. Restore the H02A rule checker's existing
+  read-only InfluxDB credential. The configured query now passes. The checker uses the existing
+  read-only token, and the loader uses its existing read/write Secret. No database
   authorization changes. Keep remaining gates required. See the
   [credential repair](tmp/tasks/dev/sage-influx-auth-2026-11-12/README.md).
 
@@ -101,13 +101,13 @@
   acknowledge discarded batches or change retention without capacity proof. See the
   [remaining gates](tmp/tasks/dev/sage-influx-auth-2026-11-12/README.md).
 
-- [/] SKIP: Cloud-side delivery evidence is unavailable through current node access. Verify
-  H02A cloud validation and destination delivery. The native writer forwards uplinks, but the
-  public two-minute node query returns zero records. The cloud shovel reports running, with 55
-  unacknowledged messages in `to-beehive` and 200 in `to-validator`. Retain diagnostic counts
-  and require collector receipts before a repair or replay. Keep this gap separate from the
-  local loader's retention failure. See the
-  [transport controls](tmp/tasks/dev/sage-influx-auth-2026-11-12/README.md).
+- [x] Verify H02A cloud validation and destination delivery. Fresh readback returns 46
+      production 0.2.5 measurements with complete source identity. A previously empty
+      one-minute window now returns 36 records. The earlier availability gap no longer
+      reproduces, and its cause remains unknown. Add a bounded, value-free delivery check with
+      failure diagnostics and HTTP regression tests. Preserve queues and the separate loader
+      recovery. See the
+      [delivery record](tmp/tasks/dev/sage-cloud-delivery-2026-11-13/README.md).
 
 - [x] Qualify the native live Sage 0.2.6 canary. The published ARM64 digest runs for 664.5
       uninterrupted seconds, with 62 decoded uplinks and 478 dry-run measurements.
@@ -115,11 +115,17 @@
       Delete only the owned Pod and clear only its MQTT session. Production and Tracker remain
       on 0.2.5. See the [canary record](tmp/tasks/dev/sage-canary-2026-11-12/README.md).
 
-- [/] SKIP: Fresh destination delivery remains unqualified. Activate Sage 0.2.6 only after the
-  delivery blocker clears and the live canary remains applicable. No candidate job is
-  submitted. Keep exact image identity, previous-writer shutdown and fresh destination records
-  required at cutover. Preserve rollback and leave Tracker unqualified for 0.2.6. See the
-  [activation disposition](tmp/tasks/dev/sage-canary-2026-11-12/README.md).
+- [/] SKIP: The fresh live canary fails its zero-error gate. Activate Sage 0.2.6 only after a
+  passing canary. Cloud delivery now passes on 0.2.5. The new canary records two rejected
+  uplinks without scalar measurements. Keep exact image identity, previous-writer shutdown,
+  post-cutover delivery and rollback required. Production and Tracker remain on 0.2.5. See the
+  [current qualification](tmp/tasks/dev/sage-cloud-delivery-2026-11-13/README.md).
+
+- [/] SKIP: Rejected-uplink identity is missing from the current canary logs. Diagnose the two
+  empty decoded-uplink rejections before the next Sage activation. Obtain source-correlated
+  input evidence or safe rejection metadata. Preserve sensor values, codecs, source timestamps
+  and the zero-error gate. Do not rerun canaries to seek a quiet interval. See the
+  [canary failures](tmp/tasks/dev/sage-cloud-delivery-2026-11-13/evidence/canary-errors.json).
 
 - [x] Publish the qualified Sage Python 3.14 update as version 0.2.6. Jenkins build 9 succeeds
       from reviewed source `df193ac`. Hosted pipeline 92751 passes. Independent registry reads
