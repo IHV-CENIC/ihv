@@ -2,6 +2,13 @@
 
 ## 2026-11-13
 
+- Close the bounded Sage 0.2.7 canary observation without activation. The second window runs
+  for 3,019 clean seconds, with 266 uplinks and 1,963 measurements. It sees only one filtered
+  event and does not pass the required two-event gate. Delete only the owned Pod and clear only
+  its MQTT session. Production and Tracker keep their original 0.2.5 containers. Preserve all
+  cutover gates and stop polling. See the
+  [closeout](tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
+
 - Qualify the Studio archive backlog snapshot at 10:34 Pacific. Each of the three sinks has
   651,749 delivered rows and zero outstanding rows. The fresh authenticated watchdog is
   healthy, and both selected events pass independent reads in all sinks. All ten Studio

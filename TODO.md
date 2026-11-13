@@ -108,12 +108,13 @@
       Keep the live loader paused until native capacity, retention and delivery gates pass. See
       the [candidate record](tmp/tasks/dev/h02a-loader-safety-2026-11-13/README.md).
 
-- [/] Recover the H02A local InfluxDB loader from batches beyond retention. The unsafe loader
-  remains paused. Qualify bounded delivery and acknowledgements that require successful writes.
-  Then qualify backlog age, a durable destination, native replay capacity and complete
-  delivery. The live bucket retains two days. The local-path claim declares 5G and has no
-  expansion support, although its backing filesystem has substantial free space. Do not purge,
-  discard rejected batches or change retention without capacity proof. Follow the
+- [/] SKIP: Native recovery storage, memory and redelivery remain unqualified. Recover the H02A
+  local InfluxDB loader from batches beyond retention. The unsafe loader remains paused.
+  Qualify bounded delivery and acknowledgements that require successful writes. Then qualify
+  backlog age, a durable destination, native replay capacity and complete delivery. The live
+  bucket retains two days. The local-path claim declares 5G and has no expansion support,
+  although its backing filesystem has substantial free space. Do not purge, discard rejected
+  batches or change retention without capacity proof. Follow the
   [recovery gates](sage/H02A_INFLUX_RECOVERY.md).
 
 - [x] Verify H02A cloud validation and destination delivery. Fresh readback returns 46
@@ -145,13 +146,14 @@
       digests unchanged. Production and Tracker remain on 0.2.5. See the
       [publication record](tmp/tasks/dev/sage-publication-2026-11-13/README.md).
 
-- [/] WAIT: Live regression-event coverage is pending. Qualify the published 0.2.7 canary, then
-  verify cutover. The first window is clean for 918 seconds but sees only one required event.
-  The bounded second window starts November 13 at 09:46 Pacific and stops near 10:36. Check
-  after 10:24. Require ten uninterrupted minutes, two source-correlated unsupported-port
-  events, decoded measurements and zero warnings, errors, invalid sentinels or restarts.
-  Require native goal withdrawal, absence of all old writers across two scheduling cycles and
-  fresh 0.2.7 destination records. Keep 0.2.5 rollback and leave Tracker unchanged. See the
+- [/] SKIP: Required live regression-event coverage remains unmet. Qualify the published 0.2.7
+  canary, then verify cutover. The two bounded windows run cleanly for 918 and 3,019 seconds,
+  but each sees only one filtered event. Both owned Pods and MQTT sessions are cleaned up. Keep
+  ten uninterrupted minutes, two source-correlated events, decoded measurements and zero
+  warnings, errors, invalid sentinels or restarts required. Resume with a justified
+  event-coverage plan. Require native goal withdrawal, absence of all old writers across two
+  scheduling cycles and fresh 0.2.7 destination records. Keep production, rollback and Tracker
+  on 0.2.5. See the
   [live qualification record](tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
 
 - [x] Publish the qualified Sage Python 3.14 update as version 0.2.6. Jenkins build 9 succeeds

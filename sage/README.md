@@ -124,12 +124,13 @@ application files match the reviewed source. The manifest-list digest is
 and `0.2.6` digests remain unchanged. Live canary and cutover stay required. See the
 [publication record](../tmp/tasks/dev/sage-publication-2026-11-13/README.md).
 
-The first published 0.2.7 canary runs cleanly for 918 seconds, with 79 uplinks and 545
-measurements. It sees only one required regression event. A second bounded window runs from
-09:46 to about 10:36 Pacific on November 13, based on the archived 30-minute event cadence.
-Keep activation pending two source-correlated events and all runtime gates. The cutover must
-prove native goal withdrawal and absence of replacement writers across two scheduling cycles.
-See the [live qualification record](../tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
+The published 0.2.7 canaries run cleanly for 918 and 3,019 seconds. The second processes 266
+uplinks and 1,963 measurements, with zero warnings, errors, invalid sentinels or restarts. Each
+window sees only one filtered event, so neither passes the required two-event gate. Both owned
+Pods and isolated MQTT sessions are cleaned up. Keep activation blocked until a justified
+observation meets every gate. The prepared cutover also requires native goal withdrawal and
+absence of replacement writers across two scheduling cycles. See the
+[live qualification record](../tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
 
 Run the maintained destination check from the IHV repository root:
 
