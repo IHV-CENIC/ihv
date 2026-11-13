@@ -83,6 +83,18 @@
 
 ### Priority
 
+- [/] SKIP: Rule evaluation now fails with HTTP 401. Restore H02A rule evaluation after the
+  node InfluxDB OOM loop. The reviewed memory-limit-only change from 1000 MiB to 4 GiB restores
+  database health. The same PVC and image remain, with zero replacement-Pod restarts. The
+  configured query token matches no active database token. Keep rule evaluation and writer/data
+  readback required. Candidate activation remains separate. See the
+  [repair record](tmp/tasks/dev/sage-rule-dependency-2026-11-12/README.md).
+
+- [ ] Restore the H02A rule checker's existing read-only InfluxDB credential. Qualify the
+      active bucket-read token, preserve its permissions and all credential values in private
+      memory, guard the Secret update, restart only affected consumers and verify rule
+      evaluation and production delivery. Do not use the operator token or create new access.
+
 - [x] Publish the qualified Sage Python 3.14 update as version 0.2.6. Jenkins build 9 succeeds
       from reviewed source `df193ac`. Hosted pipeline 92751 passes. Independent registry reads
       confirm AMD64 and ARM64 manifests. Both published images pass CLI checks and match all

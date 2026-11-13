@@ -2,6 +2,12 @@
 
 ## 2026-11-12
 
+- Restore H02A node InfluxDB health with a guarded memory-limit-only change from 1000 MiB to 4
+  GiB. Preserve the image and PVC identity. The same health check passes and the replacement
+  Pod has zero restarts. Rule evaluation now fails with HTTP 401 because its token matches no
+  active database token. Keep delivery and activation blocked for the separate credential
+  repair. See the [repair record](tmp/tasks/dev/sage-rule-dependency-2026-11-12/README.md).
+
 - Verify Sage 0.2.6 publication from source `df193ac` through successful Jenkins build 9.
   Independent registry reads confirm both platform manifests and manifest-list digest
   `sha256:5b6844902e7d5c552e6b07d8cee2e39a1a4f36eb4da79b88eb2bdb7172fa4a42`. Both published CLI
