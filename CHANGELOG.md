@@ -2,6 +2,11 @@
 
 ## 2026-11-12
 
+- Qualify the installed read-only checksum audit after both reports complete. Verify 507,794
+  raw files and 242,892 sorted files, with no differences or audit errors. The authenticated
+  watchdog is healthy. Preserve rollback copies and the separate archive recovery gate. See the
+  [qualification](tmp/tasks/dev/todo-sweep-2026-11-12/checksum/README.md).
+
 - Repair public sensor reads that fail when a historical page mixes whole-second and fractional
   ISO timestamps. Parse the ISO format explicitly while preserving UTC instants and nanosecond
   precision. Three HTTP regression cases and all 23 focused client, quality and reporting tests

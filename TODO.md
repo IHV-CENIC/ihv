@@ -1,5 +1,3 @@
-<!-- working-on: Compare soil-sensor responses across rainfall events. -->
-
 # IHV - TODO Tasklist
 
 ## Pending
@@ -75,16 +73,17 @@
 
 ### Priority
 
-- [/] WAIT: The existing checksum audit and authenticated watchdog must pass. Make
-  checksum-audit S3 roots explicit directories and qualify the installed audit. Install the
-  reviewed exact-base uploader and official rclone 1.76.0 after approval. Independent hashes
-  and mount support pass. The full read-only audit starts November 11 at 09:05 Pacific through
-  the existing LaunchAgent. Keep the task open until both content reports and the authenticated
-  watchdog pass. Preserve rollback copies, media, upload state, schedules, filters, deletion
-  guards and archive recovery gates. See the
-  [qualification record](tmp/tasks/storage/checksum-directory-roots-2026-11-11/README.md). The
-  existing audit process is live and advancing. Wait for both terminal content reports and the
-  authenticated watchdog. Do not restart it or weaken these gates.
+- [x] Qualify the installed checksum audit. Both content reports pass: 507,794 raw files and
+      242,892 sorted files match. The authenticated watchdog is healthy. Independent hashes
+      confirm the reviewed exact-base uploader and official rclone 1.76.0.
+
+  The audit starts November 11 at 09:05 Pacific through the existing LaunchAgent. It completes
+  November 12 at 16:42 Pacific. Keep rollback copies, media and upload state. Preserve
+  schedules, filters, deletion guards and the separate archive recovery gates.
+
+  Both reports contain only matching prefixes. Their hashes remain in local evidence. The final
+  log has zero errors. No process restarts or manual replay occur. See the
+  [qualification](tmp/tasks/dev/todo-sweep-2026-11-12/checksum/README.md).
 
 - [ ] Review the duplicated Cc response-shape guard in public and notebook quality consumers.
       Preserve cross-consumer regressions. See the
