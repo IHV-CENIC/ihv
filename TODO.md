@@ -83,17 +83,31 @@
 
 ### Priority
 
-- [/] SKIP: Rule evaluation now fails with HTTP 401. Restore H02A rule evaluation after the
-  node InfluxDB OOM loop. The reviewed memory-limit-only change from 1000 MiB to 4 GiB restores
-  database health. The same PVC and image remain, with zero replacement-Pod restarts. The
-  configured query token matches no active database token. Keep rule evaluation and writer/data
-  readback required. Candidate activation remains separate. See the
+- [/] SKIP: Fresh cloud delivery remains unqualified. Restore H02A rule evaluation after the
+  node InfluxDB OOM loop. The memory repair restores health with the same image and PVC. The
+  credential repair restores queries and scheduling. Job 5792 runs again on 0.2.5. Keep loader
+  readiness and independent writer/data proof required. See the
   [repair record](tmp/tasks/dev/sage-rule-dependency-2026-11-12/README.md).
 
-- [ ] Restore the H02A rule checker's existing read-only InfluxDB credential. Qualify the
-      active bucket-read token, preserve its permissions and all credential values in private
-      memory, guard the Secret update, restart only affected consumers and verify rule
-      evaluation and production delivery. Do not use the operator token or create new access.
+- [/] SKIP: Loader readiness and cloud delivery remain blocked. Restore the H02A rule checker's
+  existing read-only InfluxDB credential. The configured query now passes. The checker uses the
+  existing read-only token, and the loader uses its existing read/write Secret. No database
+  authorization changes. Keep remaining gates required. See the
+  [credential repair](tmp/tasks/dev/sage-influx-auth-2026-11-12/README.md).
+
+- [/] SKIP: A data-preserving backlog and capacity plan is needed. Recover the H02A local
+  InfluxDB loader from batches beyond retention. The observed batch has 5,000 old records, and
+  its queue has 500,503 records. Preserve the queue, database and 5 GiB claim. Do not purge,
+  acknowledge discarded batches or change retention without capacity proof. See the
+  [remaining gates](tmp/tasks/dev/sage-influx-auth-2026-11-12/README.md).
+
+- [/] SKIP: Cloud-side delivery evidence is unavailable through current node access. Verify
+  H02A cloud validation and destination delivery. The native writer forwards uplinks, but the
+  public two-minute node query returns zero records. The cloud shovel reports running, with 55
+  unacknowledged messages in `to-beehive` and 200 in `to-validator`. Retain diagnostic counts
+  and require collector receipts before a repair or replay. Keep this gap separate from the
+  local loader's retention failure. See the
+  [transport controls](tmp/tasks/dev/sage-influx-auth-2026-11-12/README.md).
 
 - [x] Publish the qualified Sage Python 3.14 update as version 0.2.6. Jenkins build 9 succeeds
       from reviewed source `df193ac`. Hosted pipeline 92751 passes. Independent registry reads

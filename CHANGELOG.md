@@ -2,6 +2,13 @@
 
 ## 2026-11-12
 
+- Restore H02A role-specific InfluxDB credentials without changing database permissions. The
+  checker query passes and production job 5792 runs again on 0.2.5. Preserve the original
+  Secret and use the loader's existing read/write Secret. The local loader still fails on
+  expired batches. Cloud delivery remains unqualified despite a running transport. Preserve all
+  queues and keep activation blocked. See the
+  [credential repair](tmp/tasks/dev/sage-influx-auth-2026-11-12/README.md).
+
 - Restore H02A node InfluxDB health with a guarded memory-limit-only change from 1000 MiB to 4
   GiB. Preserve the image and PVC identity. The same health check passes and the replacement
   Pod has zero restarts. Rule evaluation now fails with HTTP 401 because its token matches no
