@@ -130,11 +130,14 @@
       digests unchanged. Production and Tracker remain on 0.2.5. See the
       [publication record](tmp/tasks/dev/sage-publication-2026-11-13/README.md).
 
-- [ ] Qualify the published 0.2.7 live canary and activate only after its gates pass. Require
-      ten uninterrupted minutes, decoded measurements, at least two known unsupported-port
-      events filtered normally, and zero warnings, errors, invalid sentinels or restarts.
-      Verify prior-writer shutdown and fresh destination records after cutover. Keep 0.2.5
-      rollback and leave Tracker on 0.2.5 until its own qualification.
+- [/] WAIT: Live regression-event coverage is pending. Qualify the published 0.2.7 canary, then
+  verify cutover. The first window is clean for 918 seconds but sees only one required event.
+  The bounded second window starts November 13 at 09:46 Pacific and stops near 10:36. Check
+  after 10:24. Require ten uninterrupted minutes, two source-correlated unsupported-port
+  events, decoded measurements and zero warnings, errors, invalid sentinels or restarts.
+  Require native goal withdrawal, absence of all old writers across two scheduling cycles and
+  fresh 0.2.7 destination records. Keep 0.2.5 rollback and leave Tracker unchanged. See the
+  [live qualification record](tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
 
 - [x] Publish the qualified Sage Python 3.14 update as version 0.2.6. Jenkins build 9 succeeds
       from reviewed source `df193ac`. Hosted pipeline 92751 passes. Independent registry reads

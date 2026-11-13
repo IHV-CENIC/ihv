@@ -118,6 +118,13 @@ application files match the reviewed source. The manifest-list digest is
 and `0.2.6` digests remain unchanged. Live canary and cutover stay required. See the
 [publication record](../tmp/tasks/dev/sage-publication-2026-11-13/README.md).
 
+The first published 0.2.7 canary runs cleanly for 918 seconds, with 79 uplinks and 545
+measurements. It sees only one required regression event. A second bounded window runs from
+09:46 to about 10:36 Pacific on November 13, based on the archived 30-minute event cadence.
+Keep activation pending two source-correlated events and all runtime gates. The cutover must
+prove native goal withdrawal and absence of replacement writers across two scheduling cycles.
+See the [live qualification record](../tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
+
 Run the maintained destination check from the IHV repository root:
 
 ```bash
@@ -135,7 +142,8 @@ monitoring schedule is added.
 Both deployments run ECR version `0.2.5`:
 
 - Production job `5792` is the sole forwarder. It publishes decoded measurements with live
-  physical units and canonical field metadata. Fresh destination delivery remains unqualified.
+  physical units and canonical field metadata. Fresh 0.2.5 destination delivery passes on
+  November 13.
 
 - The Tracker deployment reconciled all 27 enabled ChirpStack devices at its original startup.
   The November 12 baseline has 314 pre-existing restarts. Its UID and container remain

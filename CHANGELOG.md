@@ -2,6 +2,12 @@
 
 ## 2026-11-13
 
+- Preserve the first 0.2.7 canary result: 918 clean seconds, 79 uplinks and 545 measurements,
+  with only one required regression event. Start a bounded 50-minute observation based on
+  archive cadence. Prepare native goal-withdrawal and replacement-writer guards before the
+  authorized cutover. Keep activation pending and preserve production and Tracker on 0.2.5. See
+  the [live qualification record](tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
+
 - Publish Sage 0.2.7 through Jenkins build 10 from reviewed source `ecbb0d2`. Hosted pipeline
   92826 passes. Both architecture images pass CLI, unsupported-port behavior and six-file
   source checks. Keep earlier published digests unchanged. Production and Tracker remain on
