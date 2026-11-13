@@ -2,6 +2,18 @@
 
 ## 2026-11-13
 
+- Scaffold the Dagster video 3DGS workflow with incoming and historical report discovery.
+  Nominate same-day fields from canonical paths and observed GPS points. Preserve recording
+  breaks, pair Insta360 lens files, and propose GPS continuation joins. Write baseline, joint
+  reconstruction and gated combination requests with Splatfacto, ODM/OpenSplat and InfiniSplat
+  profiles. Keep held archives separate from eligible trial inputs. Fresh sorted and intake
+  reports identify 19 field/day candidates, including 17 since May. The local Dagster run
+  reproduces all 19. The main suite passes 6,548 tests with nine existing skips. All 156
+  isolated Dagster tests, 28 focused tests and repository type checks pass. Native worker
+  qualification, route-frame selection and deployment remain pending. See the
+  [workflow guide](splat/DAGSTER_VIDEO_WORKFLOW.md) and
+  [candidate list](tmp/tasks/splat/dagster-video-scaffold-2026-11-13/evidence/dual-3dgs-candidates.md).
+
 - Roll out Sage Tracker 0.2.7 after a native H02A canary. Both startups reconcile all 27
   devices. Three inventory audits preserve every connection ID and hardware link, with no extra
   registrations. The final production check has 45 live updates across 21 devices and zero

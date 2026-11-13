@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import PurePosixPath
 import re
 from typing import Any
@@ -60,53 +60,42 @@ def i360_clips(files: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
 
 
 def build_i360_continuity(clips: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Propose time-ordered joins within 20 meters and one hour.
+    """Propose time-ordered joins within 20 meters and 15 minutes.
 
     Retain all clips in the reconstruction even when no join is supported.
-    Nearest unambiguous successors form chains. Branches require review.
+    Compare consecutive timed clips. Small timestamp overlaps require review.
     """
     timed = sorted(
         (clip for clip in clips if clip.get("status") == "timed_track"),
         key=lambda clip: (clip["start_time"], clip["clip_id"]),
     )
-    possible = []
-    for first in timed:
-        for second in timed:
-            end, start = _time(first["end_time"]), _time(second["start_time"])
-            if end is None or start is None or first["clip_id"] == second["clip_id"]:
-                continue
-            gap = (start - end).total_seconds()
-            if not 0 <= gap <= 3600:
-                continue
-            a, b = first["end_point"], second["start_point"]
-            distance = haversine_distance(a[1], a[0], b[1], b[0], unit="m")
-            if distance <= 20:
-                possible.append(
-                    {
-                        "from_clip": first["clip_id"],
-                        "to_clip": second["clip_id"],
-                        "distance_m": round(distance, 3),
-                        "gap_seconds": gap,
-                    }
-                )
     joins = []
-    for edge in possible:
-        ambiguous = any(
-            other != edge
-            and (
-                other["from_clip"] == edge["from_clip"] or other["to_clip"] == edge["to_clip"]
+    for first, second in zip(timed, timed[1:]):
+        end, start = _time(first["end_time"]), _time(second["start_time"])
+        if end is None or start is None:
+            continue
+        gap = (start - end).total_seconds()
+        if not -2 <= gap <= 900:
+            continue
+        a, b = first["end_point"], second["start_point"]
+        distance = haversine_distance(a[1], a[0], b[1], b[0], unit="m")
+        if distance <= 20:
+            joins.append(
+                {
+                    "from_clip": first["clip_id"],
+                    "to_clip": second["clip_id"],
+                    "distance_m": round(distance, 3),
+                    "gap_seconds": gap,
+                    "status": "needs_timing_review" if gap < 0 else "proposed_continuation",
+                }
             )
-            for other in possible
-        )
-        joins.append(
-            {**edge, "status": "needs_branch_review" if ambiguous else "proposed_continuation"}
-        )
     return {
         "clips": list(clips),
         "joins": joins,
         "policy": {
             "max_endpoint_distance_m": 20,
-            "max_gap_seconds": 3600,
+            "max_gap_seconds": 900,
+            "timestamp_overlap_tolerance_seconds": 2,
             "preserve_recording_breaks": True,
             "visual_alignment_required": True,
         },
@@ -116,7 +105,7 @@ def build_i360_continuity(clips: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 def _time(value):
     try:
         parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        return parsed if parsed.tzinfo is not None else None
+        return parsed.astimezone(UTC) if parsed.tzinfo is not None else None
     except ValueError:
         return None
 

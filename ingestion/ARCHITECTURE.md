@@ -278,3 +278,13 @@ reviewer and retained-evidence import call the same qualification.
 Policy validation and source listing use the same prefix check. `survey_source_collection.py`
 owns bounded crawling, stable-upload checks and fair review turns. The survey pipeline owns
 catalog registration, admission and product progress.
+
+## Video Gaussian reconstruction
+
+Production derivative planning embeds same-day drone and Insta360 candidates. The
+`splat_workflow` Dagster group reads incoming and historical reports, then writes
+reconstruction and combination requests. Field membership includes partial-block track
+observations. Recording breaks stay visible in proposed Insta360 continuation chains. These
+assets plan work. They do not submit GPU Jobs or publish completed splats. The
+[video workflow guide](../splat/DAGSTER_VIDEO_WORKFLOW.md) owns request profiles and
+qualification gates. The Splat scene workflow owns reconstruction and training execution.

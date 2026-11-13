@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import json
 from typing import Any
 
 from dagster import (  # type: ignore[import-not-found]
@@ -25,6 +26,21 @@ from ingestion.splat_workflow import (
     build_splat_combination_requests,
     build_splat_reconstruction_requests,
 )
+
+# Full sorted inventories exceed 600 MB before JSON decoding. Keep this budget job-scoped.
+SPLAT_WORKFLOW_K8S_TAGS = {
+    "dagster-k8s/config": json.dumps(
+        {
+            "container_config": {
+                "resources": {
+                    "requests": {"cpu": "2", "memory": "8Gi"},
+                    "limits": {"cpu": "2", "memory": "16Gi"},
+                }
+            }
+        },
+        sort_keys=True,
+    )
+}
 
 
 def history_report_path() -> str:
@@ -103,4 +119,4 @@ SPLAT_WORKFLOW_ASSETS = (
     map_splat_03_combination,
 )
 
-__all__ = ["SPLAT_WORKFLOW_ASSETS", "history_report_path"]
+__all__ = ["SPLAT_WORKFLOW_ASSETS", "SPLAT_WORKFLOW_K8S_TAGS", "history_report_path"]

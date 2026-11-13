@@ -148,3 +148,10 @@ observation timeouts do not establish failure or authorize overlapping replaceme
 Reconstruction reuse and train-only execution remain explicit selections. The checked-in
 Argo/Helm experiments are future work under `_wip/`; direct stage Jobs own the current scene
 submission path.
+
+## Ingestion video requests
+
+The [Dagster video workflow](DAGSTER_VIDEO_WORKFLOW.md) nominates same-day sensor-area drone
+and Insta360 captures. It writes baseline, joint reconstruction and combination requests with
+explicit source and alignment holds. Its execution adapters remain unqualified. These requests
+do not replace scene selection, native image qualification or export readback.

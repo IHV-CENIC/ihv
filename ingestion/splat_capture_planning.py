@@ -14,7 +14,7 @@ from typing import Any
 from common.numeric_values import finite_float
 from ingestion.altitude_summaries import has_only_relative_altitude_reference
 from ingestion.report_sets import report_capture_source, report_set_reference
-from ingestion.spatial_boundary_labels import canonical_block_id
+from ingestion.spatial_boundary_labels import canonical_block_id, is_big_route_boundary
 from ingestion.splat_i360_continuity import build_i360_continuity, i360_clips
 
 LOW_ALTITUDE_MAX_M = 50.0
@@ -55,13 +55,13 @@ def build_splat_capture_plan(reports: Sequence[Mapping[str, Any]]) -> dict[str, 
                 continue
             key = source["source_id"]
             if key in sources and sources[key] != source:
-                raise ValueError("Conflicting splat source inventories: " + key)
+                source = _reconcile_source(sources[key], source)
             sources[key] = source
     ordered = sorted(sources.values(), key=lambda s: (s["capture_date"], s["source_id"]))
     groups: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for source in ordered:
-        if source["block_id"]:
-            groups[(source["capture_date"], source["block_id"])].append(source)
+        for membership in source["block_memberships"]:
+            groups[(source["capture_date"], membership["block_id"])].append(source)
     candidates = []
     for (day, block), group in sorted(groups.items()):
         drones = [s for s in group if s["kind"] == "drone"]
@@ -81,13 +81,19 @@ def build_splat_capture_plan(reports: Sequence[Mapping[str, Any]]) -> dict[str, 
         members = sorted(s["source_version"] for s in group)
         candidates.append(
             {
-                "candidate_id": "splat-dual-" + content_id(members)[:24],
+                "candidate_id": "splat-dual-" + content_id([day, block, members])[:24],
                 "source_versions": members,
                 "capture_date": day,
                 "block_id": block,
                 "timing_delta_days": 0,
                 "spatial_basis": spatial_basis,
                 "status": "awaiting_visual_alignment",
+                "block_memberships": [
+                    {"source_version": s["source_version"], **m}
+                    for s in group
+                    for m in s["block_memberships"]
+                    if m["block_id"] == block
+                ],
                 "i360_continuity": build_i360_continuity(
                     [clip for source in ground for clip in source["i360_clips"]]
                 ),
@@ -104,12 +110,13 @@ def build_splat_capture_plan(reports: Sequence[Mapping[str, Any]]) -> dict[str, 
         "larger_timing_deltas": "disabled_until_positive_same_day_trials",
         "spatial_evidence": "candidate_selection_only",
     }
+    skipped_keys = sorted({(s["set_id"], s["reason"]) for s in skipped})
     result = {
         "schema_version": 1,
         "policy": policy,
         "sources": ordered,
         "candidates": candidates,
-        "skipped_sets": skipped,
+        "skipped_sets": [{"set_id": key, "reason": reason} for key, reason in skipped_keys],
         "summary": {
             "source_count": len(ordered),
             "candidate_count": len(candidates),
@@ -118,6 +125,33 @@ def build_splat_capture_plan(reports: Sequence[Mapping[str, Any]]) -> dict[str, 
         },
     }
     return {"plan_id": content_id(result), **result}
+
+
+def _reconcile_source(first, second):
+    """Reconcile upload and sorted views only when their object identities agree."""
+    if any(first[key] != second[key] for key in ("objects", "kind", "capture_date")):
+        raise ValueError("Conflicting splat source inventories: " + first["source_id"])
+    first_pending = "sorted_object_readback_required" in first["holds"]
+    second_pending = "sorted_object_readback_required" in second["holds"]
+    first_facts = {
+        key: value for key, value in first.items() if key not in {"holds", "source_version"}
+    }
+    second_facts = {
+        key: value for key, value in second.items() if key not in {"holds", "source_version"}
+    }
+    if first_pending == second_pending and first_facts != second_facts:
+        raise ValueError("Conflicting splat source metadata: " + first["source_id"])
+    # The sorted inventory confirms the canonical keys. Workers still verify current bytes.
+    result = deepcopy(second if first_pending else first)
+    holds = set(first["holds"]) | set(second["holds"])
+    if not first_pending or not second_pending:
+        holds.discard("sorted_object_readback_required")
+    if "relative_altitude_evidence_required" not in result["holds"]:
+        holds.discard("relative_altitude_evidence_required")
+    result["holds"] = sorted(holds)
+    result.pop("source_version")
+    result["source_version"] = content_id(result)
+    return result
 
 
 def _source(item, files, bucket, asset_class):
@@ -143,14 +177,18 @@ def _source(item, files, bucket, asset_class):
     except ValueError:
         return None, "invalid_capture_day"
     prefix = (
-        str(item.get("set_prefix") or candidate.get("destination_prefix") or "").rstrip("/")
+        str(candidate.get("destination_prefix") or item.get("set_prefix") or "").rstrip("/")
         + "/"
     )
     if not bucket or not prefix.startswith("IHV/SORTED/") or ".." in prefix.split("/"):
         return None, "missing_canonical_sorted_source"
-    if any(part.startswith("_") for part in prefix.split("/")):
+    if any(
+        part in {"_correction_backups", "_dagster_artifacts", "derivatives"}
+        for part in prefix.split("/")
+    ):
         return None, "backup_or_internal_source"
     media = []
+    normalized_files = []
     for file in files:
         key = str(file.get("key") or "")
         if file.get("role") != "media" or PurePosixPath(key).suffix.lower() not in {
@@ -163,6 +201,7 @@ def _source(item, files, bucket, asset_class):
         name = str(file.get("file_name") or PurePosixPath(key).name)
         target = key if key.startswith(prefix) else prefix + name
         media.append({"key": target, "size": file.get("size"), "etag": file.get("etag")})
+        normalized_files.append({**file, "key": target})
     media.sort(key=lambda f: f["key"])
     if not media or len({f["key"] for f in media}) != len(media):
         return None, "missing_or_duplicate_video_objects"
@@ -208,9 +247,10 @@ def _source(item, files, bucket, asset_class):
         "bbox": bbox,
         "altitude_summary": deepcopy(altitude),
         "objects": media,
-        "holds": holds,
-        "i360_clips": i360_clips(files) if kind == "i360" else [],
+        "holds": sorted(holds),
+        "i360_clips": i360_clips(normalized_files) if kind == "i360" else [],
     }
+    source["block_memberships"] = _block_memberships(source["block_id"], metadata)
     source["source_version"] = content_id(source)
     return source, ""
 
@@ -232,6 +272,39 @@ def _extents_intersect(a, b):
     if a is None or b is None:
         return None
     return max(a[0], b[0]) <= min(a[2], b[2]) and max(a[1], b[1]) <= min(a[3], b[3])
+
+
+def _block_memberships(block, metadata):
+    """Retain path assignments and observed field points from partial-block flights."""
+    memberships = {}
+    if block and not is_big_route_boundary(block):
+        memberships[block] = {"block_id": block, "basis": "canonical_path_block"}
+    assignment = metadata.get("spatial_assignment") or {}
+    fields = (assignment.get("boundary_fit") or {}).get("field_blocks")
+    if isinstance(fields, list):
+        counts = {
+            str(f.get("block_id") or ""): f.get("capture_point_count_inside_boundary")
+            for f in fields
+            if f.get("boundary_type") == "vineyard_block"
+        }
+    else:
+        counts = (
+            assignment.get("block_counts")
+            or (metadata.get("coordinate_summary") or {}).get("block_counts")
+            or {}
+        )
+    for name, count in sorted(counts.items()):
+        if not name or is_big_route_boundary(str(name)) or (finite_float(count) or 0) <= 0:
+            continue
+        canonical = canonical_block_id(str(name))
+        memberships[canonical] = {
+            "block_id": canonical,
+            "basis": "path_and_observed_track_points"
+            if canonical in memberships
+            else "observed_track_points",
+            "point_count": count,
+        }
+    return [memberships[key] for key in sorted(memberships)]
 
 
 __all__ = ["build_splat_capture_plan", "content_id"]

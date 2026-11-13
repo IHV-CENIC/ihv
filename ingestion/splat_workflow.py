@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from ingestion.splat_capture_planning import content_id
+from ingestion.splat_i360_continuity import build_i360_continuity
 
 BACKENDS = {
     "splatfacto": {
@@ -39,19 +40,24 @@ def build_splat_reconstruction_requests(
     paired = {v for c in plan["candidates"] for v in c["source_versions"]}
     sources = {s["source_version"]: s for s in plan["sources"]}
     groups = [
-        ("baseline", [s])
+        ("baseline", [s], None)
         for s in sorted(
             sources.values(),
             key=lambda s: (s["source_version"] not in paired, s["source_version"]),
         )
     ]
     groups += [
-        ("joint", [sources[v] for v in c["source_versions"]]) for c in plan["candidates"]
+        ("joint", [sources[v] for v in c["source_versions"]], c["candidate_id"])
+        for c in plan["candidates"]
     ]
     requests = []
-    for mode, members in groups:
+    for mode, members, candidate_id in groups:
+        nominated_versions = sorted(s["source_version"] for s in members)
+        eligible = [s for s in members if not s["holds"]]
+        if mode == "joint" and {s["kind"] for s in eligible} == {"drone", "i360"}:
+            members = eligible
         versions = sorted(s["source_version"] for s in members)
-        request_id = "splat-" + content_id([1, backend, mode, versions])[:24]
+        request_id = "splat-" + content_id([1, backend, mode, candidate_id, versions])[:24]
         holds = sorted({h for s in members for h in s["holds"]})
         if backend == "odm_opensplat" and any(s["kind"] == "i360" for s in members):
             holds.append("perspective_opensfm_conversion_unqualified")
@@ -59,7 +65,9 @@ def build_splat_reconstruction_requests(
             {
                 "request_id": request_id,
                 "mode": mode,
+                "candidate_id": candidate_id,
                 "source_versions": versions,
+                "excluded_source_versions": sorted(set(nominated_versions) - set(versions)),
                 "backend": backend,
                 "status": "blocked" if holds else "awaiting_worker_qualification",
                 "holds": holds,
@@ -73,6 +81,7 @@ def build_splat_reconstruction_requests(
                     if any(s["kind"] == "i360" for s in members)
                     else "stage_drone_videos",
                     "sample_frames_and_mask_dynamic_regions",
+                    "preserve_clip_breaks_and_propose_gps_continuations",
                     "reproject_equirectangular_to_perspective",
                     BACKENDS[backend]["reconstruction"],
                     "verify_camera_registration_by_source",
@@ -119,12 +128,21 @@ def build_splat_combination_requests(
         for r in reconstruction["requests"]
         if r["mode"] == "baseline"
     }
+    joints = {r["candidate_id"]: r for r in reconstruction["requests"] if r["mode"] == "joint"}
+    sources = {s["source_version"]: s for s in plan["sources"]}
     requests = []
     for candidate in plan["candidates"]:
-        members = candidate["source_versions"]
+        joint = joints[candidate["candidate_id"]]
+        members = joint["source_versions"]
         requests.append(
             {
                 **candidate,
+                "nominated_source_versions": candidate["source_versions"],
+                "source_versions": members,
+                "excluded_source_versions": joint["excluded_source_versions"],
+                "i360_continuity": build_i360_continuity(
+                    [clip for version in members for clip in sources[version]["i360_clips"]]
+                ),
                 "request_id": "splat-combine-"
                 + content_id([reconstruction["backend"], candidate["candidate_id"]])[:24],
                 "baseline_request_ids": [baselines[v] for v in members],

@@ -1,4 +1,3 @@
-<!-- working-on: Scaffold same-day drone and Insta360 3DGS generation and overlap combination in Dagster -->
 # IHV - TODO Tasklist
 
 ## Pending
@@ -84,10 +83,30 @@
 
 ### Priority
 
-- [/] Scaffold same-day drone and Insta360 3DGS generation and overlap combination in Dagster.
-  Discover low-altitude video candidates from incoming and sorted reports. Keep larger date
-  deltas disabled until same-day trials pass. Record training and alignment gates before merging.
+- [x] Scaffold same-day drone and Insta360 3DGS generation and overlap combination in Dagster.
+      Discover low-altitude video candidates from incoming and sorted reports. Keep larger date
+      deltas disabled until same-day trials pass. Record training and alignment gates before
+      merging. The scaffold writes pending worker requests and reproduces all 19 current
+      block/day candidates. See the [workflow guide](splat/DAGSTER_VIDEO_WORKFLOW.md) and
+      [candidate list](tmp/tasks/splat/dagster-video-scaffold-2026-11-13/evidence/dual-3dgs-candidates.md).
 
+- [ ] Qualify native Dagster video 3DGS workers and activate the scaffold. Build and verify the
+      code-location image. Measure planning memory before enabling the sensors. Select one
+      same-day sensor area. Qualify source readback, Insta360 stitching, frame preparation,
+      exact GPU images, baseline and joint outputs, alignment, export readback and
+      cancellation. Preserve source videos and splats. Keep publication withheld until the
+      required evidence passes.
+
+- [ ] Qualify frame selection for partial-field drone routes before 3DGS training. GPS points
+      inside a field can be transit footage. Select clip intervals and camera views that
+      actually cover the sensor rows. Keep the full source lineage and compare recording
+      breaks.
+
+- [ ] Compare InfiniSplat v3, Horizon-GS and SkySplat with the qualified 3DGS baseline. Verify
+      each input contract, runtime, weights and export quality. Record InfiniSplat project
+      registration before organizational activation. Keep larger capture-date differences
+      disabled until same-day visual trials pass. See the
+      [backend notes](splat/DAGSTER_VIDEO_WORKFLOW.md).
 
 - [x] Qualify and roll out Sage Tracker 0.2.7. Native canary and production startup reconcile
       all 27 devices. Before, canary and production audits retain all 27 connection IDs and

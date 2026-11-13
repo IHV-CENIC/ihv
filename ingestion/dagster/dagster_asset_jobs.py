@@ -32,6 +32,9 @@ from ingestion.dagster.dagster_sorted_odm_run_config import (
 from ingestion.dagster.dagster_unsorted_intake_parallel import (
     operator_review_table_job as _operator_review_table_job,
 )
+from ingestion.dagster.dagster_splat_assets import (
+    SPLAT_WORKFLOW_K8S_TAGS as _SPLAT_WORKFLOW_K8S_TAGS,
+)
 
 if TYPE_CHECKING:
     from ingestion.dagster.dagster_standalone_assets import StandaloneDagsterAssetSet
@@ -137,7 +140,9 @@ def build_dagster_asset_jobs(
             direct_odm_batch_assets,
             _map_direct_odm_batch_run_config,
         ),
-        _DagsterAssetJobSpec("map_splat_workflow_job", splat_workflow_assets),
+        _DagsterAssetJobSpec(
+            "map_splat_workflow_job", splat_workflow_assets, tags=_SPLAT_WORKFLOW_K8S_TAGS
+        ),
     )
     by_name = {spec.name: _define_selected_asset_job(spec) for spec in job_specs}
     by_name["operator_review_table_job"] = _operator_review_table_job

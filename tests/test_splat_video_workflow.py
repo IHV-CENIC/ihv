@@ -1,6 +1,7 @@
 """Exercise same-day video discovery and withheld 3DGS worker requests."""
 
 from copy import deepcopy
+from itertools import permutations, product
 
 import pytest
 
@@ -163,6 +164,7 @@ def test_backend_and_stale_plan_cannot_pass_combination():
 def test_backups_are_excluded_and_negative_takeoff_relative_heights_are_retained():
     backup = video_set(name="backup")
     backup["set_prefix"] = "IHV/SORTED/_correction_backups/old/"
+    backup["sorting_candidate"]["destination_prefix"] = backup["set_prefix"]
     drone = video_set()
     drone["extracted_metadata"]["altitude_summary"]["max_altitude_m"] = -10
     plan = build_splat_capture_plan([report(backup, drone)])
@@ -231,3 +233,84 @@ def test_i360_lens_pairs_and_nearby_breaks_form_one_proposed_continuation():
     assert len(continuity["joins"]) == 1
     assert continuity["joins"][0]["gap_seconds"] == 120
     assert continuity["joins"][0]["status"] == "proposed_continuation"
+
+
+def test_route_flight_uses_observed_field_membership_without_claiming_whole_block():
+    drone = video_set()
+    drone["path_metadata"]["block_id"] = None
+    drone["sorting_candidate"]["block_id"] = None
+    drone["extracted_metadata"]["spatial_assignment"] = {
+        "block_counts": {"H4": 30, "Big 1": 90}
+    }
+    plan = build_splat_capture_plan([report(drone, video_set("i360"))])
+    assert plan["candidates"][0]["block_id"] == "H4"
+    membership = next(
+        m
+        for m in plan["candidates"][0]["block_memberships"]
+        if m["basis"] == "observed_track_points"
+    )
+    assert membership["point_count"] == 30
+    assert all(m["block_id"] == "H4" for m in plan["candidates"][0]["block_memberships"])
+
+
+def test_real_upload_and_sorted_views_reconcile_identical_bytes_in_either_order():
+    sorted_report = report(video_set())
+    incoming = deepcopy(sorted_report)
+    incoming["sets"][0]["files"][0]["key"] = "IHV_UPLOAD/_unsorted/mini/a.mp4"
+    expected = build_splat_capture_plan([sorted_report])
+    assert build_splat_capture_plan([incoming, sorted_report]) == expected
+    assert build_splat_capture_plan([sorted_report, incoming]) == expected
+
+
+def test_rejected_set_order_and_repeated_reports_do_not_change_plan_identity():
+    a, b = video_set(name="a"), video_set(name="b")
+    a["extracted_metadata"]["capture_date"] = "wrong"
+    b["extracted_metadata"]["capture_date"] = "wrong"
+    assert build_splat_capture_plan([report(a), report(b)]) == build_splat_capture_plan(
+        [report(b), report(a), report(b)]
+    )
+
+
+def test_held_archives_do_not_block_an_eligible_low_altitude_dual_trial():
+    high = video_set(name="high-archive")
+    high["extracted_metadata"]["altitude_summary"]["max_altitude_m"] = 100
+    plan = build_splat_capture_plan([report(high, video_set(), video_set("i360"))])
+    reconstruction = build_splat_reconstruction_requests(plan)
+    joint = next(r for r in reconstruction["requests"] if r["mode"] == "joint")
+    assert len(plan["candidates"][0]["source_versions"]) == 3
+    assert len(joint["source_versions"]) == 2
+    assert len(joint["excluded_source_versions"]) == 1
+    assert joint["holds"] == []
+    combination = build_splat_combination_requests(plan, reconstruction)
+    assert len(combination["requests"][0]["baseline_request_ids"]) == 2
+
+
+def test_repeated_sorted_views_preserve_conservative_incoming_review_holds():
+    sorted_report = report(video_set())
+    incoming = deepcopy(sorted_report)
+    incoming["sets"][0]["files"][0]["key"] = "IHV_UPLOAD/_unsorted/mini/a.mp4"
+    incoming["sets"][0]["sorting_candidate"]["status"] = "needs_review"
+    expected = build_splat_capture_plan([sorted_report, incoming])
+    assert expected["sources"][0]["holds"] == ["source_review_required"]
+    assert build_splat_capture_plan([incoming, sorted_report, sorted_report]) == expected
+
+
+def test_report_reconciliation_preserves_gates_for_all_view_orders():
+    sorted_report = report(video_set())
+    pending = deepcopy(sorted_report)
+    pending["sets"][0]["files"][0]["key"] = "IHV_UPLOAD/_unsorted/mini/a.mp4"
+    reviewed = deepcopy(pending)
+    reviewed["sets"][0]["sorting_candidate"]["status"] = "needs_review"
+    views = [sorted_report, pending, reviewed]
+    for indexes in product(range(3), repeat=3):
+        expected_holds = []
+        if 0 not in indexes:
+            expected_holds.append("sorted_object_readback_required")
+        if 2 in indexes:
+            expected_holds.append("source_review_required")
+        plans = [
+            build_splat_capture_plan([views[i] for i in order])
+            for order in set(permutations(indexes))
+        ]
+        assert all(plan == plans[0] for plan in plans)
+        assert plans[0]["sources"][0]["holds"] == sorted(expected_holds)
