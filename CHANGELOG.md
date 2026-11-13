@@ -2,6 +2,13 @@
 
 ## 2026-11-12
 
+- Mark remaining root tasks SKIP with their physical-access, reference-measurement or recovery
+  blockers. Preserve every required gate. The final archive read finds 647,556 delivered rows
+  and three outstanding rows per sink. Both selected events pass independent reads in all three
+  sinks. The authenticated watchdog is healthy. Keep zero backlog required and stop polling.
+  See the [health evidence](tmp/ihv-health-evidence/todo-sweep-2026-11-12/README.md) and
+  [task dispositions](tmp/tasks/dev/todo-sweep-2026-11-12/dispositions/README.md).
+
 - Complete the bounded rainfall recurrence comparison across 19 storms and 20 soil-water
   channels. Sixteen onsets pass the rain-coverage screen. Repeated decreases vary by probe,
   season and response window. Match all 20 original October 31 changes and 36 input hashes.

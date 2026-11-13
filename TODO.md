@@ -20,7 +20,7 @@
   comparison reports this gap. See the
   [comparison limits](tmp/tasks/sensors/rain-recurrence-2026-11-12/README.md).
 
-- [/] WAIT: Local logger command, cut and timing readbacks are needed. Diagnose incomplete
+- [/] SKIP: Local logger command, cut and timing readbacks are needed. Diagnose incomplete
   matric-temperature responses and recover only supported values. Scheduled radio bodies remain
   limited to ten or eleven bytes. A nonpersistent LoRaWAN test identifies B North as TEROS22
   firmware 1.00 and returns a complete 17.4-degree temperature with verified legacy and CRC6
@@ -30,7 +30,7 @@
   flags. See the [remote proof](tmp/tasks/sensors/teros22-lora-probe-2026-11-11/README.md) and
   [wire review](tmp/tasks/sensors/teros22-decoder-review-2026-11-11/README.md).
 
-- [/] WAIT: Four local configuration readbacks and one-unit bench qualification are needed.
+- [/] SKIP: Four local configuration readbacks and one-unit bench qualification are needed.
   Diagnose the existing TEROS22 logger and decoder setup, then prepare the capture fix before
   configuring and deploying new matric sensors. The offline candidate, exact-base codec, packet
   verifier, commissioning procedure and rollback requirements are prepared. All 104 focused
@@ -42,7 +42,7 @@
   reports. See the [commissioning procedure](sensors/chirpstack/TEROS22_COMMISSIONING.md) and
   [preparation evidence](tmp/tasks/sensors/teros22-fix-preparation-2026-11-12/README.md).
 
-- [/] WAIT: Physical inspection and a reference comparison are needed. Investigate PurpleAir
+- [/] SKIP: Physical inspection and a reference comparison are needed. Investigate PurpleAir
   A/B particulate disagreement. The 324 checked live samples match all four public PM2.5
   estimate fields exactly. Channel B was downgraded in five October 17 observations, with
   confidence of 16 to 18 percent. On-device and cloud values also disagree. Correction and
@@ -63,7 +63,7 @@
   [site-history clarification](tmp/tasks/sensors/soil-site-history-2026-11-12/README.md) and
   [original diagnosis](tmp/tasks/sensors/soil-step-2026-11-12/README.md).
 
-- [/] WAIT: Fresh NFC reads and colocated reference measurements are needed. Investigate
+- [/] SKIP: Fresh NFC reads and colocated reference measurements are needed. Investigate
   persistent CO2 offsets before interpreting slope effects. All 223 checked packets, including
   all eight minima, match independent payload decoding and public values. P remains -103 ppm
   across 1,005 paired hours. August NFC records do not establish November settings or
@@ -71,7 +71,7 @@
   a colocated reference comparison for P, B North and F. Preserve original values and Google
   reports. See the [diagnosis](tmp/tasks/sensors/co2-offset-2026-11-12/README.md).
 
-- [/] WAIT: Exact installed-timer readbacks are needed. Diagnose unequal report counts hidden
+- [/] SKIP: Exact installed-timer readbacks are needed. Diagnose unequal report counts hidden
   by nearly complete hourly coverage. Add shared observation-count tables to both report paths
   and preserve existing values and quality exclusions. All 17,911 selected public values match
   retained archive reports. All three sink ledgers are complete for that cohort. Frame counters
@@ -111,16 +111,16 @@
       platforms and a new canary before production activation. See the
       [qualification](tmp/tasks/dev/todo-sweep-2026-11-12/sage/README.md).
 
-- [/] WAIT: The checksum audit, backlog clearance and authenticated watchdog must pass. Clear
-  the Studio archive delivery backlog and verify delivery by sink. On November 11 at 08:18
-  Pacific, each sink has 635,611 delivered rows and one newly queued row without a recorded
-  error. The authenticated watchdog is fresh and fails only `checksum-audit`. Observe the
-  existing worker without another restart, manual replay or setting change. Preserve receipts,
-  payloads and history. Require backlog clearance and a healthy watchdog before completion. See
-  the [current audit](tmp/ihv-health-evidence/audit-2026-11-11/README.md) and
-  [recovery record](tmp/tasks/sensors/archive-backlog-2026-11-03/README.md).
+- [/] SKIP: Zero outstanding deliveries remain unqualified. Clear the Studio archive delivery
+  backlog and verify delivery by sink. On November 12 at 21:27 Pacific, each sink has 647,556
+  delivered rows and three new outstanding rows without a recorded error. Both selected events
+  pass fresh independent reads in all three sinks. Both checksum reports pass. The
+  authenticated watchdog is fresh and healthy. All ten Studio containers remain unchanged. Keep
+  zero backlog and a healthy watchdog required. Preserve receipts, payloads and history. Do not
+  restart the worker, replay manually or change settings. Stop polling while only waits remain.
+  See the [bounded observation](tmp/ihv-health-evidence/todo-sweep-2026-11-12/README.md).
 
-- [/] WAIT: The next authorized recovery boundary is needed. Recheck the 14 retained scratch
+- [/] SKIP: The next authorized recovery boundary is needed. Recheck the 14 retained scratch
   attachment warnings at the next authorized recovery boundary. Require fresh tenant-visible
   evidence and a healthy alert evaluation before claiming clearance. Preserve the scratch claim
   and recovery hold. Do not create a consumer or delete CSI objects to silence the warnings.
