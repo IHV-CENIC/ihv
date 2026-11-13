@@ -1,3 +1,4 @@
+<!-- working-on: Scaffold same-day drone and Insta360 3DGS generation and overlap combination in Dagster -->
 # IHV - TODO Tasklist
 
 ## Pending
@@ -82,6 +83,11 @@
   the [implementation and diagnosis](tmp/tasks/sensors/report-counts-2026-11-12/README.md).
 
 ### Priority
+
+- [/] Scaffold same-day drone and Insta360 3DGS generation and overlap combination in Dagster.
+  Discover low-altitude video candidates from incoming and sorted reports. Keep larger date
+  deltas disabled until same-day trials pass. Record training and alignment gates before merging.
+
 
 - [x] Qualify and roll out Sage Tracker 0.2.7. Native canary and production startup reconcile
       all 27 devices. Before, canary and production audits retain all 27 connection IDs and

@@ -83,6 +83,7 @@ def build_dagster_asset_jobs(
     sorted_odm_pipeline_assets: Sequence[Any],
     sorted_extractor_assets: Sequence[Any],
     direct_odm_batch_assets: Sequence[Any],
+    splat_workflow_assets: Sequence[Any] = (),
 ) -> DagsterAssetJobs:
     """Build every named map-ingestion asset job in stable display order.
 
@@ -94,6 +95,7 @@ def build_dagster_asset_jobs(
         sorted_odm_pipeline_assets: Selected-set ODM-to-COG-to-STAC assets.
         sorted_extractor_assets: Selected-set source extraction assets.
         direct_odm_batch_assets: Approved direct-ODM backlog assets.
+        splat_workflow_assets: Same-day video discovery and 3DGS worker contracts.
 
     Returns:
         Ordered and name-addressable Dagster asset jobs.
@@ -135,6 +137,7 @@ def build_dagster_asset_jobs(
             direct_odm_batch_assets,
             _map_direct_odm_batch_run_config,
         ),
+        _DagsterAssetJobSpec("map_splat_workflow_job", splat_workflow_assets),
     )
     by_name = {spec.name: _define_selected_asset_job(spec) for spec in job_specs}
     by_name["operator_review_table_job"] = _operator_review_table_job
@@ -150,6 +153,7 @@ def build_dagster_asset_jobs(
         "map_sorted_odm_pipeline_job",
         "map_sorted_extractor_job",
         "map_direct_odm_batch_job",
+        "map_splat_workflow_job",
     )
     return DagsterAssetJobs(
         jobs=[by_name[name] for name in job_order],
