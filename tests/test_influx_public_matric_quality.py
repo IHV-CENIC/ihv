@@ -194,3 +194,50 @@ print("isolated payload passed")
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == "isolated payload passed"
+
+
+@pytest.mark.parametrize(
+    "raw,early",
+    [
+        ("0.0462 81", True),
+        (r"-0.0462 81\r\n", True),
+        (" 0.0462 81\r\n", True),
+        ("0.046 81", False),
+        ("0.04620 81", False),
+        ("+0.0462 81", False),
+        ("0.0462 +81", False),
+        ("0.0462 81.0", False),
+        ("0.0462 81v", False),
+    ],
+)
+@pytest.mark.parametrize("device", ["SDI-12-LS-US915-1", "SDI-12-LS-US915-2"])
+def test_early_shape_policy_through_public_and_notebook_consumers(raw, early, device):
+    """Both consumers preserve the same narrow shape and their distinct quality labels."""
+    import pandas as pd
+
+    from sensors.influxdb.sensor_csv_decoding import _matric_fields
+
+    public = public_rows(
+        source_csv(raw, device),
+        Selection.parse("measurement=matric_potential_kpa&include_quality=true", NOW),
+        b"a" * 32,
+    )["readings"][0]
+    notebook = _matric_fields(raw, device, pd.Timestamp("2026-02-01T00:00:00Z"))
+    uncertain = early and device == "SDI-12-LS-US915-2"
+    assert (public["potential_quality"] == "unknown_first_field_units") == uncertain
+    assert (notebook["potential_quality"] == "early_first_field_assumed_kpa") == uncertain
+    assert public["value"] == notebook["matric_potential_kpa"]
+
+
+def test_missing_identity_retains_public_early_unit_uncertainty():
+    """Public decoding remains conservative when the source identity is unavailable."""
+    from sensors.influxdb.matric_response import decode_response
+    from sensors.influxdb.public_quality import matric_reading_quality
+
+    raw = "0.0462 81"
+    reading = decode_response(raw)
+    assert reading is not None
+    assert (
+        matric_reading_quality(raw, reading, None)["potential_quality"]
+        == "unknown_first_field_units"
+    )

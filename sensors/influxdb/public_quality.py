@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, TypedDict
 
+from .matric_response import has_early_cc_pair_shape
+
 if TYPE_CHECKING:
     from sensors.influxdb.matric_response import MatricReading
 
@@ -53,9 +55,7 @@ def matric_reading_quality(
     Other known sensors retain their reported potential. No conversion or
     temperature estimate is inferred from an incomplete numeric field.
     """
-    uncertain = device_name in {None, "SDI-12-LS-US915-2"} and bool(
-        re.fullmatch(r"-?\d+\.\d{4} \d+(?:\\[rn])*", raw.strip())
-    )
+    uncertain = device_name in {None, "SDI-12-LS-US915-2"} and has_early_cc_pair_shape(raw)
     token = reading.temperature_text
     if re.fullmatch(r"[+-]?\d", token):
         temperature = "one_digit_prefix_unrecoverable"

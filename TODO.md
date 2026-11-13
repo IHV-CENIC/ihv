@@ -85,9 +85,12 @@
   log has zero errors. No process restarts or manual replay occur. See the
   [qualification](tmp/tasks/dev/todo-sweep-2026-11-12/checksum/README.md).
 
-- [ ] Review the duplicated Cc response-shape guard in public and notebook quality consumers.
-      Preserve cross-consumer regressions. See the
-      [review](tmp/tasks/sensors/matric-cr-framing-2026-11-11/review/results.json).
+- [x] Review the duplicated Cc response-shape guard in public and notebook quality consumers.
+      Share the shape check through the parser and preserve both device policies and quality
+      labels. All 103 focused tests pass. The full gate passes 6,500 main and 152 Dagster
+      tests. Both public API replicas load the new source. All 48 fixed HTTP cohort rows retain
+      exact values and quality flags. Keep the old immutable source map for rollback. See the
+      [qualification](tmp/tasks/dev/todo-sweep-2026-11-12/cc-quality/README.md).
 
 - [ ] Update the base image and README release status in our authored canonical Sage repository
       before publication. The checkout uses Python 3.12 and its README says 0.2.4 while the

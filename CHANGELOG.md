@@ -2,6 +2,12 @@
 
 ## 2026-11-12
 
+- Share the historical Cc raw-pair shape check through the matric parser. Preserve public and
+  notebook device policies, values and quality labels. All 103 focused tests and the full gate
+  pass, including 6,500 main tests and 152 Dagster tests. Both reviewed API replicas load the
+  update. All 48 fixed HTTP cohort rows match. Retain the old source map for rollback. See the
+  [qualification](tmp/tasks/dev/todo-sweep-2026-11-12/cc-quality/README.md).
+
 - Qualify the installed read-only checksum audit after both reports complete. Verify 507,794
   raw files and 242,892 sorted files, with no differences or audit errors. The authenticated
   watchdog is healthy. Preserve rollback copies and the separate archive recovery gate. See the

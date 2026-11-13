@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 
-from .matric_response import decode_response
+from .matric_response import decode_response, has_early_cc_pair_shape
 from .sensor_notebook_sources import ATMOS41_DEVICE, decode_atmos41_response
 from .sensor_csv_analysis import RAW, DIRECT, FLAG, SOIL, MATRIC_DEVICES, NUMERIC
 
@@ -63,9 +63,7 @@ def _matric_fields(raw: str, device: str, time: pd.Timestamp) -> dict[str, objec
         checksum_status=reading.checksum_status,
     )
     # Historic Cc fields are unit-unconfirmed and lack fractional temperature digits.
-    early = device == "SDI-12-LS-US915-2" and bool(
-        re.fullmatch(r"-?\d+\.\d{4} \d+(?:\\[rn])*", raw.strip())
-    )
+    early = device == "SDI-12-LS-US915-2" and has_early_cc_pair_shape(raw)
     if early:
         result["potential_quality"] = "early_first_field_assumed_kpa"
         token = reading.temperature_text

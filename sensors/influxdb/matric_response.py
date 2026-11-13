@@ -37,6 +37,11 @@ class MatricReading:
     temperature_text: str = ""
 
 
+def has_early_cc_pair_shape(raw: str) -> bool:
+    """Identify the historical four-decimal pair without assigning device or units."""
+    return re.fullmatch(r"-?\d+\.\d{4} \d+(?:\\[rn])*", raw.strip()) is not None
+
+
 def legacy_checksum(payload):
     """Checksum for TAB + two values + CR + sensor type, excluding address."""
     return chr(sum(payload.encode("ascii")) % 64 + 32)
