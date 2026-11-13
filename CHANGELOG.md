@@ -2,6 +2,13 @@
 
 ## 2026-11-12
 
+- Prepare Sage candidate 0.2.6 in canonical commit `df193ac` and synchronize both remote main
+  branches. Correct the remaining GitLab CI Python 3.12 image to the pinned Python 3.14.7 base.
+  Preserve accepted production and Tracker templates on 0.2.5. All 36 local and exact-image
+  tests pass. Native ARM64 and emulated AMD64 smoke checks pass. Both reviews find no blocker.
+  Keep ECR publication open for authenticated access and hosted pipeline 92751. See the
+  [release record](tmp/tasks/dev/sage-publication-2026-11-12/README.md).
+
 - Mark remaining root tasks SKIP with their physical-access, reference-measurement or recovery
   blockers. Preserve every required gate. The final archive read finds 647,556 delivered rows
   and three outstanding rows per sink. Both selected events pass independent reads in all three
