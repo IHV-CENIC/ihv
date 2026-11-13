@@ -83,15 +83,14 @@
 
 ### Priority
 
-- [/] SKIP: Authenticated Sage access and the hosted CI result remain pending. Publish the
-  qualified Python 3.14 update as candidate 0.2.6. Commit `df193ac` aligns GitLab CI with the
-  pinned application image and prepares the candidate and canary metadata. Both remote main
-  branches match. All 36 local and exact-image CI tests pass. Native ARM64 and emulated AMD64
-  smoke checks pass. Hosted pipeline 92751 is running. Sage redirects to signed-out Globus. Its
-  Continue button accepts terms and requires action-time confirmation. Preserve accepted 0.2.5
-  images and running workloads. Verify ECR publication before closing this task. Production
-  activation still needs a passing canary. See the
-  [release record](tmp/tasks/dev/sage-publication-2026-11-12/README.md).
+- [/] SKIP: Authenticated Sage access remains pending. Publish the qualified Python 3.14 update
+  as candidate 0.2.6. Commit `df193ac` aligns GitLab CI with the pinned application image and
+  prepares the candidate and canary metadata. Both remote main branches match. All 36 local and
+  exact-image CI tests pass. Native ARM64 and emulated AMD64 smoke checks pass. Hosted pipeline
+  92751 passes. Sage redirects to signed-out Globus. Its Continue button accepts terms and
+  requires action-time confirmation. Preserve accepted 0.2.5 images and running workloads.
+  Verify ECR publication before closing this task. Production activation still needs a passing
+  canary. See the [release record](tmp/tasks/dev/sage-publication-2026-11-12/README.md).
 
 - [x] Qualify the installed checksum audit. Both content reports pass: 507,794 raw files and
       242,892 sorted files match. The authenticated watchdog is healthy. Independent hashes

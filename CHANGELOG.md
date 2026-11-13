@@ -2,6 +2,9 @@
 
 ## 2026-11-12
 
+- Verify hosted Sage pipeline 92751 succeeds for candidate commit `df193ac`. The user will
+  complete Sage sign-in. Keep ECR publication open until authenticated access is available.
+
 - Prepare Sage candidate 0.2.6 in canonical commit `df193ac` and synchronize both remote main
   branches. Correct the remaining GitLab CI Python 3.12 image to the pinned Python 3.14.7 base.
   Preserve accepted production and Tracker templates on 0.2.5. All 36 local and exact-image
