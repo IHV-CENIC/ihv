@@ -135,6 +135,11 @@ controls retain exact output hashes. No codec or source data changes. Publicatio
 and cutover remain required. See the
 [repair record](../tmp/tasks/dev/sage-empty-uplinks-2026-11-13/README.md).
 
+Jenkins build 10 publishes Sage candidate 0.2.7 from reviewed source `ecbb0d2`. Hosted pipeline
+92826 and both published image checks pass. The earlier image digests remain unchanged.
+Production and Tracker stay on 0.2.5 pending a passing live canary and verified cutover. See
+the [publication record](../tmp/tasks/dev/sage-publication-2026-11-13/README.md).
+
 ## Dragino Decoder and Sink Safety (Live)
 
 The live `SDI-12-LS`, `SDI-12-LS-Apogee`, `SE01-LS`, and `SE0X-LS` device profiles are hardened

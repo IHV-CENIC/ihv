@@ -111,6 +111,13 @@ must also exercise at least two known unsupported-port events without errors. Pr
 published `0.2.6` artifact, accepted `0.2.5` rollback and separate Tracker qualification. See
 the [repair record](../tmp/tasks/dev/sage-empty-uplinks-2026-11-13/README.md).
 
+Jenkins build `10` now publishes candidate `0.2.7` from reviewed source `ecbb0d2`. Hosted
+pipeline `92826` passes. Both published images pass CLI and unsupported-port checks. All six
+application files match the reviewed source. The manifest-list digest is
+`sha256:cd955af23fb6cc0f414341387a40e4f73be152e23fae153ba96e78823ea0ef25`. The earlier `0.2.5`
+and `0.2.6` digests remain unchanged. Live canary and cutover stay required. See the
+[publication record](../tmp/tasks/dev/sage-publication-2026-11-13/README.md).
+
 Run the maintained destination check from the IHV repository root:
 
 ```bash

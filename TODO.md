@@ -124,9 +124,11 @@
       the zero-error gate. See the
       [repair record](tmp/tasks/dev/sage-empty-uplinks-2026-11-13/README.md).
 
-- [ ] Publish qualified Sage candidate 0.2.7. Require hosted CI, both published architectures,
-      CLI checks and exact application source hashes. Preserve the published 0.2.6 artifact and
-      accepted 0.2.5 production and Tracker workloads.
+- [x] Publish qualified Sage candidate 0.2.7. Hosted pipeline 92826 and Jenkins build 10
+      succeed for reviewed source `ecbb0d2`. Both published architectures pass CLI,
+      unsupported-port behavior and all six source-hash checks. Keep 0.2.5 and 0.2.6 registry
+      digests unchanged. Production and Tracker remain on 0.2.5. See the
+      [publication record](tmp/tasks/dev/sage-publication-2026-11-13/README.md).
 
 - [ ] Qualify the published 0.2.7 live canary and activate only after its gates pass. Require
       ten uninterrupted minutes, decoded measurements, at least two known unsupported-port

@@ -2,6 +2,12 @@
 
 ## 2026-11-13
 
+- Publish Sage 0.2.7 through Jenkins build 10 from reviewed source `ecbb0d2`. Hosted pipeline
+  92826 passes. Both architecture images pass CLI, unsupported-port behavior and six-file
+  source checks. Keep earlier published digests unchanged. Production and Tracker remain on
+  0.2.5 pending live canary and cutover gates. See the
+  [publication record](tmp/tasks/dev/sage-publication-2026-11-13/README.md).
+
 - Repair the Sage SDI-12 empty-object ordering in canonical commit `ecbb0d2` for candidate
   0.2.7. Exact archive replay identifies both canary rejections as deliberately empty FPort 6
   objects. Apply the existing port policy before scalar validation. Both nearby FPort 2 outputs
