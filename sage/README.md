@@ -5,10 +5,10 @@
 > directory keeps integration guidance. The superseded staging application has been retired.
 
 The production Sage app subscribes H02A to the existing IHV-CENIC ChirpStack MQTT uplink topic
-and republishes decoded measurements through PyWaggle. ECR version `0.2.5` runs as job `5792`,
+and republishes decoded measurements through PyWaggle. ECR version `0.2.7` runs as job `5871`,
 with physical units, canonical field metadata, and the documented sensor sentinel policy. The
 November 13 readback confirms fresh cloud delivery. The separate inventory-only Tracker
-deployment is also live on H02A and uses the same `0.2.5` image.
+deployment is also live on H02A and remains on the earlier `0.2.5` image.
 
 ## Current design
 
@@ -124,19 +124,24 @@ application files match the reviewed source. The manifest-list digest is
 and `0.2.6` digests remain unchanged. Live canary and cutover stay required. See the
 [publication record](../tmp/tasks/dev/sage-publication-2026-11-13/README.md).
 
-The published 0.2.7 canaries run cleanly for 918 and 3,019 seconds. The second processes 266
-uplinks and 1,963 measurements, with zero warnings, errors, invalid sentinels or restarts. Each
-window sees only one filtered event, so neither passes the required two-event gate. Both owned
-Pods and isolated MQTT sessions are cleaned up. Keep activation blocked until a justified
-observation meets every gate. The prepared cutover also requires native goal withdrawal and
-absence of replacement writers across two scheduling cycles. See the
-[live qualification record](../tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
+The user explicitly accepts the clean 3,019-second 0.2.7 live run and directs cutover. Its 266
+uplinks and 1,963 measurements have zero warnings, errors, invalid sentinels or restarts. It
+sees one source-correlated empty SDI-12 FPort 6 event. Preserve the original unmet two-event
+result. The acceptance applies to this exact run and does not change other runtime gates.
+
+Job 5792 is suspended. Native acknowledgement, goal withdrawal and old-writer absence are
+verified across 149 seconds and again before submission. New job 5871 is the sole API and
+runtime writer on the published 0.2.7 digest. Its Pod and container stay stable with zero
+restarts. Tracker keeps its original 0.2.5 container. Fresh destination readback verifies 112
+records from 12 events across nine devices, with complete identity, expected physical units and
+no invalid sentinels. The stable MQTT session and queued deliveries are preserved. See the
+[activation record](../tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
 
 Run the maintained destination check from the IHV repository root:
 
 ```bash
 .venv/bin/python -m dev.check_sage_delivery \
-  --plugin registry.sagecontinuum.org/ordingj/ihv-cenic-chirpstack-devices:0.2.5
+  --plugin registry.sagecontinuum.org/ordingj/ihv-cenic-chirpstack-devices:0.2.7
 ```
 
 The command returns a value-free JSON summary and exits nonzero when delivery is unqualified.
@@ -146,11 +151,11 @@ It checks a fixed two-minute window, source identity and the requested image ref
 keeps native canary, previous-writer shutdown and post-cutover delivery as separate gates. No
 monitoring schedule is added.
 
-Both deployments run ECR version `0.2.5`:
+The deployed versions have separate qualification:
 
-- Production job `5792` is the sole forwarder. It publishes decoded measurements with live
-  physical units and canonical field metadata. Fresh 0.2.5 destination delivery passes on
-  November 13.
+- Production job `5871` is the sole forwarder on `0.2.7`. Exact-version destination delivery
+  and physical-unit checks pass on November 13. Retain suspended job `5792` and its 0.2.5 spec
+  for rollback. Verify the new writer stops before restoring it.
 
 - The Tracker deployment reconciled all 27 enabled ChirpStack devices at its original startup.
   The November 12 baseline has 314 pre-existing restarts. Its UID and container remain

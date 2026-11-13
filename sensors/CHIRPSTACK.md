@@ -140,6 +140,15 @@ Jenkins build 10 publishes Sage candidate 0.2.7 from reviewed source `ecbb0d2`. 
 Production and Tracker stay on 0.2.5 pending a passing live canary and verified cutover. See
 the [publication record](../tmp/tasks/dev/sage-publication-2026-11-13/README.md).
 
+The user accepts the clean 3,019-second live 0.2.7 run despite its one-event coverage. The
+original two-event result remains unmet. Job 5792 is suspended, and native checks prove goal
+withdrawal and old-writer absence before new job 5871 starts. The published 0.2.7 image is the
+sole API and runtime writer. Fresh destination readback verifies 112 records from 12 events
+across nine devices, with complete identity, expected units and no invalid sentinels. Tracker
+keeps its original 0.2.5 container. Preserve the stable MQTT session and suspended rollback.
+The local loader remains separately paused. See the
+[activation record](../tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
+
 ## Dragino Decoder and Sink Safety (Live)
 
 The live `SDI-12-LS`, `SDI-12-LS-Apogee`, `SE01-LS`, and `SE0X-LS` device profiles are hardened

@@ -2,6 +2,15 @@
 
 ## 2026-11-13
 
+- Activate Sage 0.2.7 as H02A job 5871 after the user accepts the clean 3,019-second canary
+  despite its one-event coverage. Preserve the original failed two-event result. Suspend job
+  5792 and verify native goal withdrawal and old-writer absence before submission. The exact
+  published image is the sole writer, with zero restarts, warnings or errors. Fresh readback
+  verifies 112 records from 12 events across nine devices, including identity, units and
+  sentinel controls. Keep Tracker on 0.2.5 and preserve the suspended rollback and stable MQTT
+  session. Local loader recovery remains open. See the
+  [activation record](tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
+
 - Close the bounded Sage 0.2.7 canary observation without activation. The second window runs
   for 3,019 clean seconds, with 266 uplinks and 1,963 measurements. It sees only one filtered
   event and does not pass the required two-event gate. Delete only the owned Pod and clear only

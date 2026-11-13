@@ -146,15 +146,15 @@
       digests unchanged. Production and Tracker remain on 0.2.5. See the
       [publication record](tmp/tasks/dev/sage-publication-2026-11-13/README.md).
 
-- [/] SKIP: Required live regression-event coverage remains unmet. Qualify the published 0.2.7
-  canary, then verify cutover. The two bounded windows run cleanly for 918 and 3,019 seconds,
-  but each sees only one filtered event. Both owned Pods and MQTT sessions are cleaned up. Keep
-  ten uninterrupted minutes, two source-correlated events, decoded measurements and zero
-  warnings, errors, invalid sentinels or restarts required. Resume with a justified
-  event-coverage plan. Require native goal withdrawal, absence of all old writers across two
-  scheduling cycles and fresh 0.2.7 destination records. Keep production, rollback and Tracker
-  on 0.2.5. See the
-  [live qualification record](tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
+- [x] Activate Sage 0.2.7 after the user accepts the clean 3,019-second live canary. Preserve
+      its original unmet two-event coverage result and the explicit acceptance. Suspend job
+      5792 and prove native goal withdrawal and old-writer absence before submitting job 5871.
+      The exact published image is the sole API and runtime writer, with zero restarts,
+      warnings or errors. Fresh readback verifies 112 records from 12 events across nine
+      devices, with source identity, expected units and no invalid sentinels. Preserve the
+      stable MQTT session, suspended 0.2.5 rollback and unchanged Tracker. Local loader
+      recovery remains separate. See the
+      [activation record](tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
 
 - [x] Publish the qualified Sage Python 3.14 update as version 0.2.6. Jenkins build 9 succeeds
       from reviewed source `df193ac`. Hosted pipeline 92751 passes. Independent registry reads
