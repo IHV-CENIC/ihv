@@ -8,7 +8,7 @@ The production Sage app subscribes H02A to the existing IHV-CENIC ChirpStack MQT
 and republishes decoded measurements through PyWaggle. ECR version `0.2.7` runs as job `5871`,
 with physical units, canonical field metadata, and the documented sensor sentinel policy. The
 November 13 readback confirms fresh cloud delivery. The separate inventory-only Tracker
-deployment is also live on H02A and remains on the earlier `0.2.5` image.
+deployment also runs `0.2.7` after its separate native qualification on November 13.
 
 ## Current design
 
@@ -132,9 +132,10 @@ result. The acceptance applies to this exact run and does not change other runti
 Job 5792 is suspended. Native acknowledgement, goal withdrawal and old-writer absence are
 verified across 149 seconds and again before submission. New job 5871 is the sole API and
 runtime writer on the published 0.2.7 digest. Its Pod and container stay stable with zero
-restarts. Tracker keeps its original 0.2.5 container. Fresh destination readback verifies 112
-records from 12 events across nine devices, with complete identity, expected physical units and
-no invalid sentinels. The stable MQTT session and queued deliveries are preserved. See the
+restarts. At that cutover, Tracker retains its original 0.2.5 container. Fresh destination
+readback verifies 112 records from 12 events across nine devices, with complete identity,
+expected physical units and no invalid sentinels. The stable MQTT session and queued deliveries
+are preserved. See the
 [activation record](../tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
 
 Run the maintained destination check from the IHV repository root:
@@ -157,9 +158,17 @@ The deployed versions have separate qualification:
   and physical-unit checks pass on November 13. Retain suspended job `5792` and its 0.2.5 spec
   for rollback. Verify the new writer stops before restoring it.
 
-- The Tracker deployment reconciled all 27 enabled ChirpStack devices at its original startup.
-  The November 12 baseline has 314 pre-existing restarts. Its UID and container remain
-  unchanged during this qualification. Tracker stays on `0.2.5`.
+- Tracker now runs `0.2.7`. Its native canary reconciles all 27 devices at startup and 14 live
+  updates across ten devices in 171 seconds. Production reconciles all 27 at startup, then 45
+  live updates across 21 devices at the final check. Both have zero warnings, errors or
+  restarts. Three inventory audits retain every connection ID and hardware link, with no extra
+  registrations. The old Pod stops before the canary, which stops before production. The
+  existing credentials, settings and stable MQTT session are preserved. Both owned helpers are
+  removed. The forwarder keeps its original Pod and container, and 86 fresh cloud records pass
+  the destination check. Retain the
+  [immutable 0.2.5 manifest](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan/-/blob/e5f7d307aee4823a2b67ed48515fb05dd4e9b363/deploy/tracker-deployment.yaml)
+  for rollback. See the
+  [Tracker rollout record](../tmp/tasks/dev/sage-tracker-027-2026-11-13/README.md).
 
 [sensors/CHIRPSTACK.md](../sensors/CHIRPSTACK.md) records the digests, canary results, and
 cross-system audit behind that state.

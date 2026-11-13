@@ -2,6 +2,15 @@
 
 ## 2026-11-13
 
+- Roll out Sage Tracker 0.2.7 after a native H02A canary. Both startups reconcile all 27
+  devices. Three inventory audits preserve every connection ID and hardware link, with no extra
+  registrations. The final production check has 45 live updates across 21 devices and zero
+  warnings, errors or restarts. Keep credentials, settings and the stable MQTT session. Remove
+  the owned canary and audit Pods. The forwarder stays unchanged, and 86 fresh cloud records
+  pass the destination check. All 40 canonical tests and the native build pass. Retain the
+  immutable 0.2.5 manifest for rollback. See the
+  [rollout record](tmp/tasks/dev/sage-tracker-027-2026-11-13/README.md).
+
 - Activate Sage 0.2.7 as H02A job 5871 after the user accepts the clean 3,019-second canary
   despite its one-event coverage. Preserve the original failed two-event result. Suspend job
   5792 and verify native goal withdrawal and old-writer absence before submission. The exact

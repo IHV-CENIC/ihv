@@ -83,6 +83,14 @@
 
 ### Priority
 
+- [x] Qualify and roll out Sage Tracker 0.2.7. Native canary and production startup reconcile
+      all 27 devices. Before, canary and production audits retain all 27 connection IDs and
+      hardware links without extra registrations. Production records 45 live updates with zero
+      warnings, errors or restarts at the final check. Preserve credentials, settings, the
+      stable MQTT session and unchanged forwarder. Remove both owned helpers and retain
+      immutable 0.2.5 rollback. See the
+      [rollout record](tmp/tasks/dev/sage-tracker-027-2026-11-13/README.md).
+
 - [/] SKIP: Local loader readiness remains blocked. Restore H02A rule evaluation after the node
   InfluxDB OOM loop. The memory repair restores health with the same image and PVC. The
   credential repair restores queries and scheduling. Job 5792 runs again on 0.2.5. Keep loader
