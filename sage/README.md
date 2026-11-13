@@ -5,10 +5,10 @@
 > directory keeps integration guidance. The superseded staging application has been retired.
 
 The production Sage app subscribes H02A to the existing IHV-CENIC ChirpStack MQTT uplink topic
-and republishes decoded measurements through PyWaggle. ECR version `0.2.5` is active as job
-`5792`, with live physical units, canonical field metadata, and the complete documented sensor
-sentinel policy. The separate inventory-only Tracker deployment is also live on H02A and uses
-the same `0.2.5` image.
+and republishes decoded measurements through PyWaggle. ECR version `0.2.5` runs as job `5792`,
+with physical units, canonical field metadata, and the documented sensor sentinel policy. The
+November 12 check does not establish fresh cloud delivery. The separate inventory-only Tracker
+deployment is also live on H02A and uses the same `0.2.5` image.
 
 ## Current design
 
@@ -77,16 +77,27 @@ The canonical Dockerfile uses the digest-pinned IHV Python 3.14.7 Alpine base. J
 images pass CLI checks and retain exact source hashes. ARM64 runs natively. AMD64 uses local
 Docker emulation. Hosted pipeline `92751` and all 36 source tests pass.
 
-The accepted `0.2.5` image remains unchanged. A new live canary must pass before production
-activation. Build and publication belong to the canonical repository.
+The accepted `0.2.5` image remains unchanged. On November 12, the published `0.2.6` ARM64 image
+passes a native H02A dry-run canary. It runs for 664.5 uninterrupted seconds, with 62 decoded
+uplinks, 478 measurements and zero warnings, errors, invalid sentinels or restarts. The owned
+Pod and MQTT session are cleaned up. This qualifies forward mode, MQTT and filtering. It does
+not qualify cloud admission, production delivery or Tracker mode.
+
+Activation remains blocked. The node InfluxDB memory and credential repairs restore health,
+queries and scheduling. Job `5792` runs again in namespace `ses`, with zero restarts at the
+bounded readback. The public H02A query returns no recent records. Separately, the local loader
+fails on expired batches. Preserve all queues and require independent destination proof. No
+`0.2.6` production job is submitted. Build and publication belong to the canonical repository.
+See the [canary record](../tmp/tasks/dev/sage-canary-2026-11-12/README.md).
 
 Both deployments run ECR version `0.2.5`:
 
 - Production job `5792` is the sole forwarder. It publishes decoded measurements with live
-  physical units and canonical field metadata.
+  physical units and canonical field metadata. Fresh destination delivery remains unqualified.
 
-- The Tracker deployment reconciled all 27 enabled ChirpStack devices at startup. It holds zero
-  restarts and current H02A connection timestamps.
+- The Tracker deployment reconciled all 27 enabled ChirpStack devices at its original startup.
+  The November 12 baseline has 314 pre-existing restarts. Its UID and container remain
+  unchanged during this qualification. Tracker stays on `0.2.5`.
 
 [sensors/CHIRPSTACK.md](../sensors/CHIRPSTACK.md) records the digests, canary results, and
 cross-system audit behind that state.

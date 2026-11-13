@@ -91,9 +91,9 @@ The stock Sage LoRaWAN Listener expects `object.measurements[]`, while the IHV-C
 intentionally emit named fields directly under `object`. The adapter keeps that difference at
 the Sage boundary instead of changing every live codec and downstream sink.
 
-Production job `5792` is the sole forwarder on Sage ECR version `0.2.5` with MQTT client ID
-`ihv-sage-h02a`. Previous production job `5789` is suspended. Jenkins build `8` published the
-AMD64/ARM64 manifest list at digest
+The retained 0.2.5 qualification records production job `5792` as the sole forwarder on Sage
+ECR version `0.2.5`, with MQTT client ID `ihv-sage-h02a`. It suspends previous job `5789`.
+Jenkins build `8` published the AMD64/ARM64 manifest list at digest
 `sha256:587d318403966ad82010378fbda6cae81c37094982a37e0bd2e51c0d05c6f498`. Canary `5791` ran
 for 10 minutes 50 seconds with 53 decoded uplinks and zero invalid sentinel measurements,
 runtime failures, or restarts before suspension. The initial production Data API proof returned
@@ -108,6 +108,18 @@ on the published image digest. A fresh cross-system audit matched the 27 exact C
 DevEUIs to 27 H02A Sage connections with exact current timestamps and no sensitive key,
 session, or device address fields. Tracker remains inventory-only: it did not install a second
 ChirpStack or change gateway packet forwarding.
+
+On November 12, the published `0.2.6` ARM64 image passes a native dry-run canary on H02A. It
+runs for 664.5 uninterrupted seconds, processes 62 uplinks and renders 478 measurements. There
+are zero warnings, errors, invalid sentinels or restarts. The owned Pod and MQTT session are
+cleaned up. Cloud admission, destination delivery and Tracker mode remain separate gates.
+
+Production and Tracker remain on `0.2.5`. Node InfluxDB health and role-specific credentials
+recover after guarded repairs. Job `5792` runs again in namespace `ses`, but the public node
+query returns no recent records. The local loader separately fails on expired batches. No
+candidate job is submitted. Preserve the queues and require fresh delivery proof before
+activation. Tracker retains the same UID, container and 314 pre-existing restarts. See the
+[current Sage qualification](../sage/README.md).
 
 ## Dragino Decoder and Sink Safety (Live)
 

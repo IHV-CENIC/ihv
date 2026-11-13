@@ -109,6 +109,18 @@
   local loader's retention failure. See the
   [transport controls](tmp/tasks/dev/sage-influx-auth-2026-11-12/README.md).
 
+- [x] Qualify the native live Sage 0.2.6 canary. The published ARM64 digest runs for 664.5
+      uninterrupted seconds, with 62 decoded uplinks and 478 dry-run measurements.
+      Subscription, filtering and runtime gates pass with zero warnings, errors or restarts.
+      Delete only the owned Pod and clear only its MQTT session. Production and Tracker remain
+      on 0.2.5. See the [canary record](tmp/tasks/dev/sage-canary-2026-11-12/README.md).
+
+- [/] SKIP: Fresh destination delivery remains unqualified. Activate Sage 0.2.6 only after the
+  delivery blocker clears and the live canary remains applicable. No candidate job is
+  submitted. Keep exact image identity, previous-writer shutdown and fresh destination records
+  required at cutover. Preserve rollback and leave Tracker unqualified for 0.2.6. See the
+  [activation disposition](tmp/tasks/dev/sage-canary-2026-11-12/README.md).
+
 - [x] Publish the qualified Sage Python 3.14 update as version 0.2.6. Jenkins build 9 succeeds
       from reviewed source `df193ac`. Hosted pipeline 92751 passes. Independent registry reads
       confirm AMD64 and ARM64 manifests. Both published images pass CLI checks and match all

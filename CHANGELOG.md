@@ -2,6 +2,14 @@
 
 ## 2026-11-12
 
+- Qualify the published Sage 0.2.6 image in a native H02A dry-run canary. The container runs
+  for 664.5 uninterrupted seconds, processes 62 uplinks and renders 478 measurements with zero
+  warnings, errors, invalid sentinels or restarts. Clean up its Pod and MQTT session. Keep
+  production and Tracker on 0.2.5. No candidate job is submitted because fresh cloud delivery
+  remains unqualified. Retain the live canary, prior-writer shutdown and destination gates for
+  any future activation. See the
+  [canary record](tmp/tasks/dev/sage-canary-2026-11-12/README.md).
+
 - Restore H02A role-specific InfluxDB credentials without changing database permissions. The
   checker query passes and production job 5792 runs again on 0.2.5. Preserve the original
   Secret and use the loader's existing read/write Secret. The local loader still fails on
