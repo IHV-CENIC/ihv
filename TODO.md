@@ -1,25 +1,16 @@
+<!-- working-on: Compare soil-sensor responses across rainfall events. -->
+
 # IHV - TODO Tasklist
 
 ## Pending
 
 ### Urgent
 
-- [x] Repair public-client parsing of ISO timestamps with mixed fractional precision. Preserve
-      whole seconds, microseconds and nanoseconds across pages, exact UTC instants and sorted
-      values. Three HTTP regression cases, all 23 focused client, quality and reporting tests,
-      Ruff and mypy pass. Keep query bounds, privacy checks, source values and sensor state
-      unchanged. See the
-      [repair](tmp/tasks/sensors/public-client-time-precision-2026-11-12/README.md).
-
-- [x] Audit all sensors during the October 31 rain-onset window. Check all 57 public aliases,
-      139 observed series and 14,685 event values across 25 LoRaWAN devices and one PurpleAir
-      device. Twelve soil-water channels on six nodes pass the change screen. One B North
-      downslope channel shows increased variability. Four matric series show no comparable
-      step, but all 231 temperature prefixes remain incomplete. Source replay and independent
-      soil registers match. Exclude undeployed EM300-DI and the dormant Seismic Sensor from
-      deployment health gaps. Keep history clocks unqualified, physical causes open and Google
-      reports unchanged. See the
-      [audit](tmp/tasks/sensors/fleet-event-audit-2026-11-12/README.md).
+- [/] Compare soil-sensor responses across rainfall events after October 31 and during the
+  previous winter and spring. Check historical coverage, repeated response direction, timing,
+  temperature and conductivity. Keep source values, quality exclusions, dormant-device scope
+  and Google reports unchanged. See the
+  [comparison](tmp/tasks/sensors/rain-recurrence-2026-11-12/README.md).
 
 - [/] WAIT: Local logger command, cut and timing readbacks are needed. Diagnose incomplete
   matric-temperature responses and recover only supported values. Scheduled radio bodies remain
@@ -42,14 +33,6 @@
   before deployment. Preserve missing-temperature flags, calibration uncertainty and Google
   reports. See the [commissioning procedure](sensors/chirpstack/TEROS22_COMMISSIONING.md) and
   [preparation evidence](tmp/tasks/sensors/teros22-fix-preparation-2026-11-12/README.md).
-
-- [x] Diagnose and recover the three PurpleAir report gaps. Restore 582 original live
-      observations from ThingsBoard and 36 marked ten-minute cloud averages. Primary and
-      standby each match all 14,580 expected field values. All fifteen public channels match
-      all 618 source observations and regain all 58 empty hourly bins. Preserve original
-      values, averaging provenance and Google reports. Track uptime units and durable sink
-      diagnostics separately. See the
-      [recovery](tmp/tasks/sensors/purpleair-gap-2026-11-11/README.md).
 
 - [/] WAIT: Physical inspection and a reference comparison are needed. Investigate PurpleAir
   A/B particulate disagreement. The 324 checked live samples match all four public PM2.5
@@ -92,84 +75,6 @@
 
 ### Priority
 
-- [x] Verify and correct PurpleAir historical uptime units before replaying counters. History
-      preserves seconds while the verified live-minute conversion remains unchanged. Source
-      controls cover ten-minute, hourly and daily history. The immutable native image restores
-      exactly 36 held uptime fields. All three stores match those counters and preserve every
-      original field in the interval. Full tests, types and both reviews pass. Preserve
-      collector settings and Google reports. Audit older stored counters separately below. See
-      the [qualification](tmp/tasks/sensors/purpleair-uptime-2026-11-12/README.md).
-
-- [x] Diagnose ThingsBoard remote-JavaScript timeouts and qualify reliable historical
-      ingestion. Retained logs and the live graph show the pre-storage JavaScript gate. The
-      exact timeout cause remains unproven. Qualify the existing canonical telemetry API
-      through native three-record and full 500-record controls. All original fields and current
-      latest readings match. No services, rules, credentials or deadlines change. Retain the
-      failed preflight and original delivery failures. Both reviews and all 39 controls pass.
-      See the [qualification](tmp/tasks/sensors/thingsboard-js-delivery-2026-11-12/README.md).
-
-- [x] Refresh canonical replay guards after native Pod readiness. Create the fresh proof after
-      the exact Pod reports readiness. Repeat all three store checks and latest-value checks,
-      then revalidate the running Pod before credential handoff. Preserve every original
-      deadline. Pass 54 controls, both reviews and a native private-socket preflight. The
-      native control corrects three counters in each writable sink. All three stores preserve
-      every other field and current latest readings. Retain the original failed Job without
-      replay. See the
-      [qualification](tmp/tasks/sensors/canonical-ready-guard-2026-11-12/README.md).
-
-- [x] Audit and correct pre-existing PurpleAir historical uptime counters from supported source
-      values. All 12,983 counters match original API seconds in all three stores. Preserve
-      every original timestamp, averaging interval and other field value. The final audit
-      verifies 675,116 other field values, the typed global inventory, all 612 original
-      live-tail values and latest readings. Actual native Job and Pod settings match. Keep the
-      original partial-delivery failures and transient login failures without a cause claim.
-      Collector settings and Google reports remain unchanged. See the
-      [complete qualification](tmp/tasks/sensors/purpleair-legacy-uptime-2026-11-12/canonical-ready-resume/README.md).
-
-- [x] Add durable per-sink PurpleAir collection diagnostics before failed Pods expire. Retain
-      source hashes, execution identities, request timing and independent sink outcomes. Keep
-      accepted submissions distinct from verified delivery. The native failed-sink control and
-      independent S3 bundle read pass. A natural scheduled success matches all original fields
-      in three stores. All focused controls, full tests, types and both reviews pass. Preserve
-      cadence, deadlines, retries, resources and credentials. Keep historical outage and
-      JavaScript timeout causes unproven. Google reports remain unchanged. See the
-      [qualification](tmp/tasks/sensors/purpleair-diagnostics-2026-11-12/README.md).
-
-- [x] Handle entirely missing report metadata under warning-strict CSV analysis. Normalize the
-      three text metadata columns before their existing fallbacks. Both regressions, all ten
-      reporting tests and the 2,950,393-row analysis pass with warnings as errors. Preserve
-      source rows, numerical values and quality exclusions. Plots and tables pass. See the
-      [repair record](tmp/tasks/sensors/report-metadata-types-2026-11-11/README.md).
-
-- [x] Investigate and fix Central alert-audit backup staleness. Exclude the failing runtime
-      node only from Central backups. The corrected-template recovery completes at 14:04:36
-      Pacific. Independent reads verify its private archive and receipt. The controller clears
-      the stale active reference, and fresh metrics confirm zero active Jobs and no stale
-      alert. Preserve the original Pod and complete expired-Job evidence. See the
-      [recovery](k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md).
-
-- [x] Verify the next natural Central alert-audit backup after November 11 at 14:21 Pacific.
-      The scheduled Job completes at 14:21:22 with exit zero on an allowed node. Independent
-      exact-version reads verify its private 305,110-byte archive and receipt. Controller and
-      Prometheus success times match. The active count is zero and the stale alert is absent.
-      Keep placement and backup policy unchanged. See the
-      [verification](tmp/tasks/storage/alert-audit-central-natural-2026-11-11/README.md).
-
-- [x] Keep `gp-argo.usd.edu` excluded from Central backups and remove node administration from
-      our queue. Natural backup and private readback checks pass. No affected tenant workload
-      remains blocked. Node repair belongs to cluster support. Add a concise support item under
-      Urgent only when a current tenant blocker remains. See the
-      [scope decision](k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md).
-
-- [x] Check stack health and audit alerts. Complete the November 11 tenant audit. Retain active
-      faults and separate recovery requirements. See the
-      [audit record](tmp/ihv-health-evidence/audit-2026-11-11/README.md).
-
-- [x] Diagnose the failed Studio checksum audit from November 8. Both S3 roots fail before
-      content comparison with `is a file not a directory`. Current root controls pass. The
-      historical server response remains unknown. Preserve the failed audit and recovery gates.
-      See the [diagnosis](tmp/tasks/storage/checksum-diagnosis-2026-11-11/README.md).
-
 - [/] WAIT: The existing checksum audit and authenticated watchdog must pass. Make
   checksum-audit S3 roots explicit directories and qualify the installed audit. Install the
   reviewed exact-base uploader and official rclone 1.76.0 after approval. Independent hashes
@@ -181,165 +86,17 @@
   existing audit process is live and advancing. Wait for both terminal content reports and the
   authenticated watchdog. Do not restart it or weaken these gates.
 
-- [x] Restore East coordinated CVAT backup freshness after checking missing failure evidence.
-      The guarded retry completes at 09:40 Pacific on November 11. Exact-version East bundle
-      and receipt readbacks pass. Both custom alerts clear. All 140 controller and claim
-      specifications remain unchanged. No original failure bundle exists in the checked archive
-      prefixes. Keep its cause unproven. See the
-      [recovery record](tmp/tasks/storage/cvat-east-backup-2026-11-11/README.md).
-
-- [x] Add durable failure logging to coordinated CVAT backups before Pod garbage collection.
-      Activate the shared token-free command capture after 56 focused checks, the full gate and
-      a private native failure control pass. Preserve all seven live producer files and the
-      other 139 controller and claim specifications. See the
-      [logging record](tmp/tasks/storage/cvat-backup-failure-logging-2026-11-11/README.md).
-
-- [x] Verify the first natural coordinated CVAT backup with durable failure logging. The
-      November 11 at 22:47 Pacific schedule completes at 22:52:17 with exit zero and no
-      restart. Independent exact-version reads verify both private receipts and the encrypted
-      bundle. The qualified logging package is active. Fresh controller and Prometheus success
-      times match, and no custom backup alert is active. Keep application restore separate. See
-      the [natural result](tmp/tasks/storage/cvat-natural-2026-11-11/README.md).
-
-- [x] Exclude Haosu-15 only from coordinated CVAT backups and retire node diagnosis. The
-      guarded placement update and live review-input delta pass. No current affected tenant
-      workload remains blocked, so no Urgent support item is needed. Preserve the unexplained
-      control timeout, passing alternate control, all existing review dates and other scopes.
-      The full local gate and both reviews pass. Verify the next natural backup separately. See
-      the [placement record](tmp/tasks/storage/cvat-backup-haosu-scope-2026-11-11/README.md).
-
-- [x] Close the old terminating gateway follow-up by tenant scope disposition. The user
-      requests this closure. The retained inspection found two Ready replacements.
-
-  Physical shutdown of the old process remains unconfirmed and belongs to the node owner.
-  Preserve the old Pod and evidence. No force deletion, node operation or workload change
-  occurs. Open an Urgent support item only for a specific current tenant blocker. See the
-  [inspection](tmp/tasks/k8s/gateway-termination-2026-11-11/README.md).
-
-- [x] Verify the public Alertmanager health route and the Studio external monitor
-      configuration. Confirm public HTTP 404 and the missing URL override. All three
-      Alertmanager process scrapes pass. Preserve the distinction between public reachability
-      and service health. See the
-      [verification](tmp/tasks/k8s/alertmanager-route-2026-11-11/README.md).
-
-- [x] Restore a verified tenant-accessible external Alertmanager health probe. Validate
-      matching ready and process inventories with fresh public Prometheus samples. Preserve
-      explicit HTTP overrides and reject unrelated HTTP 200 responses. Five natural Studio runs
-      pass all five checks. The existing confirmation policy clears the failure state. Keep
-      direct API reachability and delivery proof separate. See the
-      [probe record](tmp/tasks/k8s/alertmanager-health-probe-2026-11-11/README.md).
-
-- [x] Review retained failed Jobs and recurring probe or transport failures from November 11.
-      Complete the bounded 26-Job review. All 23 remaining cohort Jobs have a later schedule
-      success. Retain observed DNS, timeout, connection and checksum signatures. Keep missing
-      or unclassified causes open. Preserve direct-ODM holds and resource settings. See the
-      [failure review](tmp/tasks/k8s/retained-failure-review-2026-11-11/README.md).
-
-- [x] Inspect missing monitoring diagnostics and classify the short East audit-backup response.
-      Confirm a runtime log-retrieval error rather than application output. Inspect twelve
-      exact failed templates and eight additional empty archive prefixes. Recover no historical
-      diagnostic. Keep original causes unknown and logging gaps separate. See the
-      [availability check](tmp/tasks/k8s/missing-failure-evidence-2026-11-11/README.md).
-
-- [x] Add bounded durable failure diagnostics to the five direct monitoring owners. Activate
-      the immutable Python package after 73 focused checks, the full local gate and five native
-      controls pass. Independent reads verify all twenty private artifact versions. Preserve
-      original application commands, images, deadlines, resources, roles and alert policy. The
-      archive Secret mirrors three existing keys without rotation. See the
-      [qualification](tmp/tasks/k8s/direct-monitoring-failure-diagnostics-2026-11-11/README.md).
-
-- [x] Verify natural CVAT TLS and Weather.gov runs after logging activation. The first weather
-      run completes at 20:16:59 Pacific and reports 130 records written. Historical metrics
-      confirm the first TLS success at 20:01:07. Its original Job is no longer retained. Later
-      TLS Pods bind the qualified package and exit zero without restarts. Preserve this
-      evidence boundary and keep weather source/live reconciliation separate. See the
-      [verification](tmp/tasks/k8s/direct-monitoring-natural-2026-11-11/README.md).
-
-- [x] Qualify the Weather.gov live and source image/module release pairs. Native imports show
-      that the live digest supports dashboard.thingsboard while the checked-in digest supports
-      sensors.thingsboard. Each selected CLI starts through the logging wrapper. Add a
-      regression guard that rejects crossed pairs and unqualified images. Preserve the working
-      collector, image pins, arguments, schedules and credentials. Future promotion still
-      requires normal application qualification. See the
-      [contract record](tmp/tasks/sensors/weather-image-contract-2026-11-11/README.md).
-
-- [x] Qualify durable failure capture for the free-space check. Reproduce a current Pod API
-      denial before upload. Activate command-log capture through two immutable helper overlays.
-      Native failure preserves exit 23, and independent reads verify all four private artifact
-      versions. Preserve the threshold, source mount, images, deadline, roles and alerts. See
-      the [qualification](tmp/tasks/k8s/free-space-failure-capture-2026-11-11/README.md).
-
-- [x] Diagnose recurring CVAT server and Kafka broker 2 probe timeouts. The current Pods are
-      Ready with zero restarts. The replacement CVAT Pod retains a few probe timeouts. The
-      cause remains undetermined. Add a bounded read-only timeline command with aligned probe,
-      resource, readiness and database signals. All ten live queries, 14 focused tests, types
-      and both reviews pass. Missing telemetry remains explicit. Preserve probe deadlines,
-      database cache, requests and limits. No workload repair or continuous observation is
-      claimed. See the
-      [diagnosis and capture](tmp/tasks/k8s/probe-diagnostics-2026-11-12/README.md).
-
-- [x] Verify missing CVAT database diagnostic metrics. Fix stale diagnostic Pod-name selectors
-      by selecting the existing regional metrics Services. Both replicas return all 244
-      expected error and recovery samples. Their exporters report zero errors and recovery mode
-      enabled. The primary has no PostgreSQL exporter, so absent `pg_up` is expected. Pass the
-      real Prometheus regression, all 14 focused tests, types and both reviews. Preserve
-      workloads, database cache, credentials and probes. Timeout causes remain undetermined.
-      See the [verification](tmp/tasks/k8s/cvat-database-metrics-2026-11-12/README.md).
-
-- [/] WAIT: The user must explicitly resume this paused series. Complete the substantial
-  simplify and docs series. Paused at user request after ten committed slices and the full
-  checkpoint. Resume only when requested. Continue to 25 slices or confirmed candidate
-  exhaustion. Preserve behavior and unrelated work. Commit each focused-validated slice. Run
-  the full gate after each five slices and at completion. See the
-  [series record](tmp/tasks/dev/simplify-2026-11-06/series.json).
-
-  - Review the duplicated Cc response-shape guard in public and notebook quality consumers.
-    Preserve cross-consumer regressions. This nonblocking framing-review candidate belongs to
-    this series. See the
-    [review](tmp/tasks/sensors/matric-cr-framing-2026-11-11/review/results.json).
+- [ ] Review the duplicated Cc response-shape guard in public and notebook quality consumers.
+      Preserve cross-consumer regressions. See the
+      [review](tmp/tasks/sensors/matric-cr-framing-2026-11-11/review/results.json).
 
 - [ ] Update the base image and README release status in our authored canonical Sage repository
       before publication. The checkout uses Python 3.12 and its README says 0.2.4 while the
-      release record names 0.2.5.
-
-  The unchanged-repository constraint applied only to retiring the duplicate in-tree
-  application. It is not a ban on maintaining the canonical application. Keep the retired copy
-  absent. Qualify dependency, build and native release checks in `sage-lorawan` before
-  publication. See the
-  [ownership clarification](tmp/tasks/dev/task-dispositions-2026-11-12/sage/README.md).
-
-- [x] Resolve all high and moderate root documentation-tool npm findings. Update Markdownlint
-      and CLI2, align the patched core and regenerate the validated lockfile. Clean
-      installation, dependency-tree checks, all 165 Markdown files and the full repository gate
-      pass. Preserve the existing lint policy and Prettier version. Four low package entries
-      remain through one upstream KaTeX advisory. See the
-      [dependency record](tmp/tasks/dev/npm-audit-2026-11-11/README.md).
-
-- [x] Resolve the remaining KaTeX advisory with a qualified scoped exact 0.18.2 override. The
-      minimum patched version and the requested open range both pass compatibility controls.
-      Preserve lint diagnostics, parsed tokens, rendering boundaries and all 168 Markdown
-      files. Clean installs and dependency trees pass with zero audit findings. Both reviews
-      and the full gate pass. Adopt the exact pin to avoid unqualified future minor versions.
-      Keep the upstream ^0.16.0 range exception explicit. See the
-      [qualification](tmp/tasks/dev/katex-override-trial-2026-11-12/README.md).
-
-- [x] Qualify local macOS cold font and notebook startup with empty private caches. The
-      original 60-second checks pass for the minimal import and both saved/current notebooks.
-      All 11 output tables match under the existing comparison rules. The historical timeout
-      does not reproduce. Its cause remains unknown. No runtime repair is claimed. See the
-      [cold-start record](tmp/tasks/dev/cold-font-current-2026-11-11/README.md).
-
-- [x] Qualify the mounted report-readback bundle in the distinct native East preflight. The
-      original five-minute Job succeeds. Verify all 70,221 selected names, one current report,
-      ten natural older versions and all three private proof versions. The West request is
-      blocked before transmission. Preserve the original indexed-copy UID and all 71
-      batch-receipt gates before full use. See the
-      [native record](tmp/tasks/storage/report-readback-native-2026-11-11/README.md).
-
-- [x] Resolve seven inherited explicit Mypy diagnostics in the exact source-selection tests.
-      Add explicit non-null and dictionary shape assertions. The unchanged five-file Mypy scope
-      and all 30 original runtime tests pass. Keep test coverage and root validation scope
-      intact. See the [type record](tmp/tasks/dev/source-selection-types-2026-11-11/README.md).
+      release record names 0.2.5. The unchanged-repository constraint applied only to retiring
+      the duplicate in-tree application. It is not a ban on maintaining the canonical
+      application. Keep the retired copy absent. Qualify dependency, build and native release
+      checks in `sage-lorawan` before publication. See the
+      [ownership clarification](tmp/tasks/dev/task-dispositions-2026-11-12/sage/README.md).
 
 - [/] WAIT: The checksum audit, backlog clearance and authenticated watchdog must pass. Clear
   the Studio archive delivery backlog and verify delivery by sink. On November 11 at 08:18
@@ -350,14 +107,6 @@
   the [current audit](tmp/ihv-health-evidence/audit-2026-11-11/README.md) and
   [recovery record](tmp/tasks/sensors/archive-backlog-2026-11-03/README.md).
 
-- [x] Close the overdue node-path review by tenant scope disposition. Retain all 52 exclusions
-      and original review dates. The prior weekly schedule check passed. Target-node
-      qualification and repair belong to cluster support. No node, workload, exclusion or
-      deadline changes occur. Open an Urgent support item only for a specific current tenant
-      blocker. Preserve the
-      [native result](tmp/tasks/k8s/node-review-2026-11-03/resume-01/README.md) and
-      [PostGIS control](tmp/tasks/k8s/node-review-2026-11-03/postgis-control/resume-01/README.md).
-
 - [/] WAIT: The next authorized recovery boundary is needed. Recheck the 14 retained scratch
   attachment warnings at the next authorized recovery boundary. Require fresh tenant-visible
   evidence and a healthy alert evaluation before claiming clearance. Preserve the scratch claim
@@ -365,24 +114,7 @@
   Retain the bounded Pod-list access failure until a complete consumer read succeeds. See the
   [follow-up record](tmp/ihv-health-evidence/scratch-attachments-2026-11-04/recheck-2218/summary.json).
 
-- [x] Close the local process-stall diagnosis as unreproduced, with cause unknown. Unchanged
-      bounded checks pass.
-
-  The evidence establishes no repair or stack capture. Retain the conditional observer and
-  original deadlines. Keep two workers, warning failures and unrelated user processes
-  unchanged. Open a new diagnosis only for a concrete recurrence. Do not repeat timing probes
-  to chase the historical timeout. See the
-  [diagnostic record](tmp/tasks/dev/process-stall-stack-2026-11-03/README.md).
-
 ### Maintenance
-
-- [x] Characterize PDF constructor `TypeError` retries and retire obsolete compatibility.
-      Verify real malformed and healthy PDFs at pypdf 6.16.1 and installed 6.21.2. Preserve
-      reader error types and messages, metadata, page text and bounded per-page fallback.
-      Remove the duplicate parse after an internal constructor error. All 30 focused
-      extraction, caller and entrypoint tests pass at each version. Real CLI extraction, scoped
-      types, lint and both reviews pass. No dependency or production image changes. See the
-      [qualification](tmp/tasks/dev/pdf-constructor-floor-2026-11-12/README.md).
 
 ## Deferred
 
