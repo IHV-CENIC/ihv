@@ -83,14 +83,12 @@
 
 ### Priority
 
-- [/] SKIP: Authenticated Sage access remains pending. Publish the qualified Python 3.14 update
-  as candidate 0.2.6. Commit `df193ac` aligns GitLab CI with the pinned application image and
-  prepares the candidate and canary metadata. Both remote main branches match. All 36 local and
-  exact-image CI tests pass. Native ARM64 and emulated AMD64 smoke checks pass. Hosted pipeline
-  92751 passes. Sage redirects to signed-out Globus. Its Continue button accepts terms and
-  requires action-time confirmation. Preserve accepted 0.2.5 images and running workloads.
-  Verify ECR publication before closing this task. Production activation still needs a passing
-  canary. See the [release record](tmp/tasks/dev/sage-publication-2026-11-12/README.md).
+- [x] Publish the qualified Sage Python 3.14 update as version 0.2.6. Jenkins build 9 succeeds
+      from reviewed source `df193ac`. Hosted pipeline 92751 passes. Independent registry reads
+      confirm AMD64 and ARM64 manifests. Both published images pass CLI checks and match all
+      six application source files. Keep the accepted 0.2.5 image and running workloads
+      unchanged. Production activation still needs a new passing live canary. See the
+      [verified publication](tmp/tasks/dev/sage-publication-2026-11-12/authenticated-resume/README.md).
 
 - [x] Qualify the installed checksum audit. Both content reports pass: 507,794 raw files and
       242,892 sorted files match. The authenticated watchdog is healthy. Independent hashes

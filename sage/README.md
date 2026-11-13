@@ -71,11 +71,14 @@ cd sage-lorawan
 make all
 ```
 
-The canonical Dockerfile now uses the digest-pinned IHV Python 3.14.7 Alpine base. Its
-dependency install, all 36 tests and native ARM64 container build and smoke checks pass. The
-README matches the retained `0.2.5` release record. The update remains unpublished. Qualify
-both release platforms and a new canary before production activation. Build and publication
-belong to the canonical repository.
+The canonical Dockerfile uses the digest-pinned IHV Python 3.14.7 Alpine base. Jenkins build
+`9` publishes version `0.2.6` from reviewed source `df193ac`. Its manifest-list digest is
+`sha256:5b6844902e7d5c552e6b07d8cee2e39a1a4f36eb4da79b88eb2bdb7172fa4a42`. Both published
+images pass CLI checks and retain exact source hashes. ARM64 runs natively. AMD64 uses local
+Docker emulation. Hosted pipeline `92751` and all 36 source tests pass.
+
+The accepted `0.2.5` image remains unchanged. A new live canary must pass before production
+activation. Build and publication belong to the canonical repository.
 
 Both deployments run ECR version `0.2.5`:
 

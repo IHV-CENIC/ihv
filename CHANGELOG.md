@@ -2,6 +2,19 @@
 
 ## 2026-11-12
 
+- Verify Sage 0.2.6 publication from source `df193ac` through successful Jenkins build 9.
+  Independent registry reads confirm both platform manifests and manifest-list digest
+  `sha256:5b6844902e7d5c552e6b07d8cee2e39a1a4f36eb4da79b88eb2bdb7172fa4a42`. Both published CLI
+  paths and all six source hashes pass. Keep accepted version 0.2.5 unchanged. No production
+  activation occurs. See the
+  [publication record](tmp/tasks/dev/sage-publication-2026-11-12/authenticated-resume/README.md).
+
+- Register Sage candidate 0.2.6 after the user completes sign-in. Jenkins build 9 starts from
+  exact source commit `df193ac`. The app retains public visibility. Independent registry reads
+  confirm accepted version 0.2.5 is unchanged. Keep publication open for successful build and
+  AMD64/ARM64 manifest proof. Preserve running workloads. See the
+  [submission record](tmp/tasks/dev/sage-publication-2026-11-12/authenticated-resume/README.md).
+
 - Verify hosted Sage pipeline 92751 succeeds for candidate commit `df193ac`. The user will
   complete Sage sign-in. Keep ECR publication open until authenticated access is available.
 
