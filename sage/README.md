@@ -71,9 +71,11 @@ cd sage-lorawan
 make all
 ```
 
-The retired staging Dockerfile used the reviewed, digest-pinned IHV Python 3.14.7 Alpine base.
-Sync and validate that dependency update in the canonical repository before its next release.
-Build and publication belong to the canonical repository.
+The canonical Dockerfile now uses the digest-pinned IHV Python 3.14.7 Alpine base. Its
+dependency install, all 36 tests and native ARM64 container build and smoke checks pass. The
+README matches the retained `0.2.5` release record. The update remains unpublished. Qualify
+both release platforms and a new canary before production activation. Build and publication
+belong to the canonical repository.
 
 Both deployments run ECR version `0.2.5`:
 

@@ -2,6 +2,12 @@
 
 ## 2026-11-12
 
+- Update the authored canonical Sage repository in commit `36bec2d`. Qualify the pinned Python
+  3.14.7 Alpine base, retain dependency pins, and align the README with the 0.2.5 rollout
+  record. Close HTTP error responses on missing, terminal and retry paths. All 36 tests, lint
+  and the native ARM64 Docker gate pass. Keep publication and production activation separate.
+  See the [qualification](tmp/tasks/dev/todo-sweep-2026-11-12/sage/README.md).
+
 - Share the historical Cc raw-pair shape check through the matric parser. Preserve public and
   notebook device policies, values and quality labels. All 103 focused tests and the full gate
   pass, including 6,500 main tests and 152 Dagster tests. Both reviewed API replicas load the

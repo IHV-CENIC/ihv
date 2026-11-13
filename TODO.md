@@ -92,13 +92,14 @@
       exact values and quality flags. Keep the old immutable source map for rollback. See the
       [qualification](tmp/tasks/dev/todo-sweep-2026-11-12/cc-quality/README.md).
 
-- [ ] Update the base image and README release status in our authored canonical Sage repository
-      before publication. The checkout uses Python 3.12 and its README says 0.2.4 while the
-      release record names 0.2.5. The unchanged-repository constraint applied only to retiring
-      the duplicate in-tree application. It is not a ban on maintaining the canonical
-      application. Keep the retired copy absent. Qualify dependency, build and native release
-      checks in `sage-lorawan` before publication. See the
-      [ownership clarification](tmp/tasks/dev/task-dispositions-2026-11-12/sage/README.md).
+- [x] Update the base image and README release status in the authored canonical Sage
+      repository. Commit `36bec2d` uses the pinned IHV Python 3.14.7 Alpine base and the
+      retained 0.2.5 record. Fix the HTTP response cleanup exposed by Python 3.14. Preserve
+      existing retry and auth rules. The dependency install, all 36 tests, lint, native ARM64
+      build and CLI smoke checks pass. Both reviews have no remaining blocker. Keep the retired
+      in-tree application absent. The source update remains unpublished. Qualify both release
+      platforms and a new canary before production activation. See the
+      [qualification](tmp/tasks/dev/todo-sweep-2026-11-12/sage/README.md).
 
 - [/] WAIT: The checksum audit, backlog clearance and authenticated watchdog must pass. Clear
   the Studio archive delivery backlog and verify delivery by sink. On November 11 at 08:18
