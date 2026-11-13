@@ -1,0 +1,71 @@
+# H02A local InfluxDB recovery
+
+The local loader is separate from Sage cloud delivery. A successful cloud readback does not
+qualify the local database queue. Keep production Sage and Tracker unchanged during recovery.
+
+## Preservation requirements
+
+The loader must acknowledge a message only after its complete database write succeeds. A
+partial write, rejected point, timeout or lost connection must leave the message
+unacknowledged. The broker can redeliver it after the connection closes. A restart alone cannot
+qualify recovery.
+
+The current loader image catches database errors and then acknowledges the entire batch. Do not
+resume that image against the retained queue. Increasing its memory limit alone does not repair
+this behavior. The loader also lacks an explicit consumer prefetch bound.
+
+Keep the original queue, database, bucket retention and claim until the recovery gates pass. Do
+not purge queues, acknowledge rejected records or delete storage. Preserve original message
+identities, observation timestamps, tags, field types and values. Do not replace observation
+times with recovery times. Treat successful partial writes as possible duplicate deliveries.
+
+## Recovery gates
+
+1. Qualify a loader that fails closed on every write error. Bound consumer prefetch, batch size
+   and memory. Prove that failed and partial writes cause no acknowledgements. Prove successful
+   writes acknowledge only their own batch. Include a connection loss after a successful write.
+2. Establish backlog age and storage needs before selecting retention. Queue body size does not
+   bound database index, write-ahead log or compaction space. Use a separate synthetic queue
+   for failure tests. Any production inspection must preserve delivery state and payloads.
+3. Qualify a durable destination for records older than the live bucket permits. Preserve the
+   live retention policy or justify a capacity-backed change. A separate recovery bucket still
+   shares instance storage. A separate claim must have verified capacity and native placement.
+4. Run a bounded native pilot before full replay. Confirm destination identities, timestamps,
+   values and completeness before acknowledgement. Measure storage growth and peak memory. Set
+   stop limits that preserve disk and operating headroom during writes and compaction.
+5. Recover with one owned consumer and bounded batches. Retain durable receipts for every
+   admitted batch. Stop on any mismatch, partial write, memory failure or capacity limit.
+   Require queue clearance, fresh local readback and stable loader health before completion.
+
+Do not restore two-day retention after importing older records unless those records have a
+verified durable destination. Restoring retention can delete the recovered history.
+
+## Storage checks
+
+Read the declared claim capacity and the actual filesystem separately. Local-path storage can
+show the underlying host filesystem rather than an enforced per-claim quota. Host free space
+alone does not authorize exceeding the claim's declared budget.
+
+Check the StorageClass before planning expansion. Preserve the existing claim UID and data
+path. Do not delete and recreate a claim to request more space. Select a supported allocation
+or migration path when expansion is unavailable. Verify node placement, backup capacity,
+compaction allowance and rollback before a storage change.
+
+## Proof boundaries
+
+A broker count does not prove how many points reached the database. A smaller queue does not
+prove successful recovery. A log that starts an acknowledgement loop does not prove the whole
+batch was acknowledged. Quantify historical loss only from matched source and destination
+identities. Retain uncertainty when those receipts are missing.
+
+The
+[upstream loader](https://github.com/waggle-sensor/node-influxdb-loader/blob/0.0.1/loader.py)
+catches write errors before its acknowledgement loop. The observed image's source must match
+that file before using it as runtime evidence. The
+[RabbitMQ prefetch guide](https://www.rabbitmq.com/docs/consumer-prefetch) explains consumer
+bounds. The
+[InfluxDB retention guide](https://docs.influxdata.com/influxdb/v2/reference/internals/data-retention/)
+explains how older records become eligible for deletion.
+
+The dated [containment record](../tmp/tasks/dev/h02a-loader-capacity-2026-11-13/README.md)
+contains the exact image, native identities, capacity measurements and current recovery state.

@@ -2,6 +2,13 @@
 
 ## 2026-11-13
 
+- Pause the H02A local InfluxDB loader after its rejected-write acknowledgement path is
+  reproduced in the exact published image. Native readback confirms no loader Pod or consumer,
+  with 408,716 queued records retained. Keep the database, production Sage and Tracker on their
+  original containers. Document storage measurements and data-preserving recovery gates.
+  Historical loss remains unquantified. Full loader recovery stays pending. See the
+  [containment record](tmp/tasks/dev/h02a-loader-capacity-2026-11-13/README.md).
+
 - Preserve the first 0.2.7 canary result: 918 clean seconds, 79 uplinks and 545 measurements,
   with only one required regression event. Start a bounded 50-minute observation based on
   archive cadence. Prepare native goal-withdrawal and replacement-writer guards before the

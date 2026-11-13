@@ -95,6 +95,12 @@ source identity. A one-minute window from the earlier empty period now returns 3
 historical cause remains unknown. This clears the cloud delivery blocker. The local loader's
 retention failure remains a separate issue.
 
+A separate November 13 check reproduces unsafe acknowledgements in the exact local loader image
+after rejected database writes. The loader is paused at zero replicas. Its queue retains
+408,716 records at the bounded readback. The database, production writer and Tracker keep their
+original containers. Follow the [local recovery gates](H02A_INFLUX_RECOVERY.md) before
+restoring a consumer. This containment does not block independent Sage cloud qualification.
+
 The fresh November 13 canary fails its zero-error gate. It processes 73 uplinks and 536 dry-run
 measurements, but logs two rejections for decoded objects without scalar measurements. It has
 zero restarts, invalid sentinels or warnings. The owned Pod and MQTT session are cleaned up.

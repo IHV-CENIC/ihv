@@ -95,11 +95,20 @@
   authorization changes. Keep remaining gates required. See the
   [credential repair](tmp/tasks/dev/sage-influx-auth-2026-11-12/README.md).
 
-- [/] SKIP: A data-preserving backlog and capacity plan is needed. Recover the H02A local
-  InfluxDB loader from batches beyond retention. The observed batch has 5,000 old records, and
-  its queue has 500,503 records. Preserve the queue, database and 5 GiB claim. Do not purge,
-  acknowledge discarded batches or change retention without capacity proof. See the
-  [remaining gates](tmp/tasks/dev/sage-influx-auth-2026-11-12/README.md).
+- [x] Contain unsafe H02A loader acknowledgements. The exact deployed image acknowledges
+      synthetic records after a rejected database write. Pause only that loader at zero
+      replicas. Native readback confirms its Pod is absent and 408,716 records remain queued,
+      with no consumer or unacknowledged deliveries. Preserve the database, production Sage,
+      Tracker and bucket retention. See the
+      [containment record](tmp/tasks/dev/h02a-loader-capacity-2026-11-13/README.md).
+
+- [/] Recover the H02A local InfluxDB loader from batches beyond retention. The unsafe loader
+  remains paused. Qualify bounded delivery and acknowledgements that require successful writes.
+  Then qualify backlog age, a durable destination, native replay capacity and complete
+  delivery. The live bucket retains two days. The local-path claim declares 5G and has no
+  expansion support, although its backing filesystem has substantial free space. Do not purge,
+  discard rejected batches or change retention without capacity proof. Follow the
+  [recovery gates](sage/H02A_INFLUX_RECOVERY.md).
 
 - [x] Verify H02A cloud validation and destination delivery. Fresh readback returns 46
       production 0.2.5 measurements with complete source identity. A previously empty
