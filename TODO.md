@@ -4,11 +4,21 @@
 
 ### Urgent
 
-- [/] Compare soil-sensor responses across rainfall events after October 31 and during the
-  previous winter and spring. Check historical coverage, repeated response direction, timing,
-  temperature and conductivity. Keep source values, quality exclusions, dormant-device scope
-  and Google reports unchanged. See the
-  [comparison](tmp/tasks/sensors/rain-recurrence-2026-11-12/README.md).
+- [x] Compare soil-sensor responses across rainfall events after October 31 and during the
+      previous winter and spring. Check 19 recorded storms and 20 soil-water channels, with
+      matching temperature and conductivity. Sixteen onsets pass the rain-coverage screen.
+      Verify repeated decreases at P upslope and F downslope channel 2. Keep probe, season and
+      response window separate. All 36 complete input files match their hashes. Eight numerical
+      controls and all 20 original October 31 comparisons pass. Preserve source values, quality
+      exclusions, dormant-device scope and Google reports. Historical matric coverage remains
+      incomplete. See the [comparison](tmp/tasks/sensors/rain-recurrence-2026-11-12/README.md).
+
+- [/] SKIP: Historical matric exports fail the duplicate-identity assertion before saving
+  complete fields. Investigate only from retained evidence or the next needed export. The
+  capture now saves rejected rows and duplicate counts before it fails. Do not rerun a long
+  query without a new need. Do not deduplicate or infer missing values. The completed soil
+  comparison reports this gap. See the
+  [comparison limits](tmp/tasks/sensors/rain-recurrence-2026-11-12/README.md).
 
 - [/] WAIT: Local logger command, cut and timing readbacks are needed. Diagnose incomplete
   matric-temperature responses and recover only supported values. Scheduled radio bodies remain

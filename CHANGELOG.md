@@ -2,6 +2,15 @@
 
 ## 2026-11-12
 
+- Complete the bounded rainfall recurrence comparison across 19 storms and 20 soil-water
+  channels. Sixteen onsets pass the rain-coverage screen. Repeated decreases vary by probe,
+  season and response window. Match all 20 original October 31 changes and 36 input hashes.
+  Eight numerical controls pass. Retain five labeled figures, temperature and conductivity
+  comparisons, quality exclusions and the historical matric-export gap. Preserve source values
+  and Google reports. Add rejected-row capture for a future duplicate-export failure without
+  another long query. See the
+  [comparison](tmp/tasks/sensors/rain-recurrence-2026-11-12/README.md).
+
 - Update the authored canonical Sage repository in commit `36bec2d`. Qualify the pinned Python
   3.14.7 Alpine base, retain dependency pins, and align the README with the 0.2.5 rollout
   record. Close HTTP error responses on missing, terminal and retry paths. All 36 tests, lint
