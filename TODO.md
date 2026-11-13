@@ -189,14 +189,12 @@
       platforms and a new canary before production activation. See the
       [qualification](tmp/tasks/dev/todo-sweep-2026-11-12/sage/README.md).
 
-- [/] SKIP: Zero outstanding deliveries remain unqualified. Clear the Studio archive delivery
-  backlog and verify delivery by sink. On November 12 at 21:27 Pacific, each sink has 647,556
-  delivered rows and three new outstanding rows without a recorded error. Both selected events
-  pass fresh independent reads in all three sinks. Both checksum reports pass. The
-  authenticated watchdog is fresh and healthy. All ten Studio containers remain unchanged. Keep
-  zero backlog and a healthy watchdog required. Preserve receipts, payloads and history. Do not
-  restart the worker, replay manually or change settings. Stop polling while only waits remain.
-  See the [bounded observation](tmp/ihv-health-evidence/todo-sweep-2026-11-12/README.md).
+- [x] Clear the Studio archive delivery backlog and verify delivery by sink. On November 13 at
+      10:34 Pacific, all three sinks have 651,749 delivered rows and zero outstanding rows. The
+      fresh authenticated watchdog is healthy. Both selected events pass independent reads in
+      all three sinks. All ten Studio containers remain unchanged. Reuse the completed matching
+      checksum audit. No restart, manual replay or setting change. See the
+      [qualified snapshot](tmp/ihv-health-evidence/backlog-2026-11-13/README.md).
 
 - [/] SKIP: The next authorized recovery boundary is needed. Recheck the 14 retained scratch
   attachment warnings at the next authorized recovery boundary. Require fresh tenant-visible

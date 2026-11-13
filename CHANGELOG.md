@@ -2,6 +2,13 @@
 
 ## 2026-11-13
 
+- Qualify the Studio archive backlog snapshot at 10:34 Pacific. Each of the three sinks has
+  651,749 delivered rows and zero outstanding rows. The fresh authenticated watchdog is
+  healthy, and both selected events pass independent reads in all sinks. All ten Studio
+  containers remain unchanged. Reuse the completed matching checksum audit. No restart, manual
+  replay or setting change occurs. See the
+  [qualification](tmp/ihv-health-evidence/backlog-2026-11-13/README.md).
+
 - Prepare an exact-base H02A node-loader patch that leaves rejected or invalid batches
   unacknowledged and bounds prefetch to a maximum 250-record batch. The final source passes all
   11 actual-image contract tests and preserves original fields. The patch reapplies without
