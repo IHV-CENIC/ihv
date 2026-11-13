@@ -2,6 +2,14 @@
 
 ## 2026-11-13
 
+- Repair the Sage SDI-12 empty-object ordering in canonical commit `ecbb0d2` for candidate
+  0.2.7. Exact archive replay identifies both canary rejections as deliberately empty FPort 6
+  objects. Apply the existing port policy before scalar validation. Both nearby FPort 2 outputs
+  retain exact hashes. All 40 tests, lint, native image build and CLI smoke pass. Both reviews
+  are clear. Keep publication, live canary and cutover gates required. Preserve production and
+  Tracker on 0.2.5. See the
+  [repair record](tmp/tasks/dev/sage-empty-uplinks-2026-11-13/README.md).
+
 - Verify fresh Sage cloud delivery from H02A on production 0.2.5. The final bounded readback
   returns 46 measurements with source identity. A previously empty one-minute window now
   returns 36 records. The historical cause remains unknown. Add a value-free diagnostic command

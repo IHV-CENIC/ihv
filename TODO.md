@@ -115,17 +115,24 @@
       Delete only the owned Pod and clear only its MQTT session. Production and Tracker remain
       on 0.2.5. See the [canary record](tmp/tasks/dev/sage-canary-2026-11-12/README.md).
 
-- [/] SKIP: The fresh live canary fails its zero-error gate. Activate Sage 0.2.6 only after a
-  passing canary. Cloud delivery now passes on 0.2.5. The new canary records two rejected
-  uplinks without scalar measurements. Keep exact image identity, previous-writer shutdown,
-  post-cutover delivery and rollback required. Production and Tracker remain on 0.2.5. See the
-  [current qualification](tmp/tasks/dev/sage-cloud-delivery-2026-11-13/README.md).
+- [x] Diagnose and fix the two empty decoded-uplink rejections before the next Sage activation.
+      Both archived events are SDI-12 device 4 FPort 6 objects that the codec deliberately
+      leaves empty. Canonical commit `ecbb0d2` moves the existing unsupported-port filter
+      before scalar validation in candidate 0.2.7. Both exact rejections now filter normally.
+      Both nearby FPort 2 outputs retain exact hashes. All 40 tests, lint, native image build
+      and CLI smoke pass, with both reviews clear. Preserve source data, codecs, timestamps and
+      the zero-error gate. See the
+      [repair record](tmp/tasks/dev/sage-empty-uplinks-2026-11-13/README.md).
 
-- [/] SKIP: Rejected-uplink identity is missing from the current canary logs. Diagnose the two
-  empty decoded-uplink rejections before the next Sage activation. Obtain source-correlated
-  input evidence or safe rejection metadata. Preserve sensor values, codecs, source timestamps
-  and the zero-error gate. Do not rerun canaries to seek a quiet interval. See the
-  [canary failures](tmp/tasks/dev/sage-cloud-delivery-2026-11-13/evidence/canary-errors.json).
+- [ ] Publish qualified Sage candidate 0.2.7. Require hosted CI, both published architectures,
+      CLI checks and exact application source hashes. Preserve the published 0.2.6 artifact and
+      accepted 0.2.5 production and Tracker workloads.
+
+- [ ] Qualify the published 0.2.7 live canary and activate only after its gates pass. Require
+      ten uninterrupted minutes, decoded measurements, at least two known unsupported-port
+      events filtered normally, and zero warnings, errors, invalid sentinels or restarts.
+      Verify prior-writer shutdown and fresh destination records after cutover. Keep 0.2.5
+      rollback and leave Tracker on 0.2.5 until its own qualification.
 
 - [x] Publish the qualified Sage Python 3.14 update as version 0.2.6. Jenkins build 9 succeeds
       from reviewed source `df193ac`. Hosted pipeline 92751 passes. Independent registry reads

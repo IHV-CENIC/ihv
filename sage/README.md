@@ -101,6 +101,16 @@ zero restarts, invalid sentinels or warnings. The owned Pod and MQTT session are
 Keep activation blocked pending source-correlated evidence and a passing canary. Do not rerun
 the canary to seek a quiet interval. Production and Tracker remain on `0.2.5`.
 
+The archive identifies both canary rejections as deliberately empty SDI-12 device 4 FPort 6
+events. Canonical commit `ecbb0d2` fixes their filter ordering in candidate `0.2.7`. Both exact
+events now filter normally. Nearby FPort 2 outputs retain exact hashes. All 40 tests, lint,
+native image build and CLI smoke pass. Other empty objects remain invalid.
+
+Candidate `0.2.7` requires publication and a passing live canary before cutover. The canary
+must also exercise at least two known unsupported-port events without errors. Preserve the
+published `0.2.6` artifact, accepted `0.2.5` rollback and separate Tracker qualification. See
+the [repair record](../tmp/tasks/dev/sage-empty-uplinks-2026-11-13/README.md).
+
 Run the maintained destination check from the IHV repository root:
 
 ```bash

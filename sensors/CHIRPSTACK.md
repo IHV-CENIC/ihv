@@ -128,6 +128,13 @@ Local loader retention recovery remains separate. The fresh 0.2.6 canary logs tw
 decoded-uplink rejections and fails its zero-error gate. Its Pod and MQTT session are cleaned
 up. Keep production and Tracker on 0.2.5 pending source evidence and a passing canary.
 
+Exact archive replay identifies both rejected Sage events as SDI-12 device 4 FPort 6 packets
+whose decoded objects are deliberately empty. The standalone forwarder's candidate 0.2.7
+applies its existing unsupported-port policy before empty-object validation. Both valid FPort 2
+controls retain exact output hashes. No codec or source data changes. Publication, live canary
+and cutover remain required. See the
+[repair record](../tmp/tasks/dev/sage-empty-uplinks-2026-11-13/README.md).
+
 ## Dragino Decoder and Sink Safety (Live)
 
 The live `SDI-12-LS`, `SDI-12-LS-Apogee`, `SE01-LS`, and `SE0X-LS` device profiles are hardened
