@@ -2,6 +2,15 @@
 
 ## 2026-11-14
 
+- Trace a public Sage CSV readback mechanism with pinned API, Influx client and Go sources.
+  Three synthetic controls verify CRLF normalization, standalone carriage-return preservation
+  and an escaped-JSON transport alternative. Recheck the exact cloud cohort without querying
+  the H02A database. All 142 rows and the cloud body hash match. Six changed source values
+  contain CRLF, and one contains a standalone carriage return. The public reader mechanism
+  alone does not explain all seven changes. Keep deployed-version and central stored-value
+  verification blocked on service access. See the
+  [research](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/cloud-text-research.md).
+
 - Reconcile the H02A historical backfill after its memory guard stops the run. Completed
   receipts verify 101,686 records. A bounded resumption in groups of 64 also stops safely. Keep
   8,955 tail records outside the completion claim and all 431,205 originals archived. Remove

@@ -200,12 +200,19 @@
       observed errors or restarts. Keep historical backfill required. See the
       [fresh delivery record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/fresh-delivery.md).
 
-- [/] SKIP: Central Sage query service access is unavailable. Investigate carriage-return
-  omission in cloud text responses. Seven of 142 fresh values omit carriage returns that remain
-  exact in the original source and local database. Other values match. The responsible cloud
-  stage and central stored representation remain unknown. Keep source, cloud and local
-  diagnostic hashes for that service's owner. See the
-  [cloud text difference](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/fresh-delivery.md).
+- [x] Trace the public Sage text-readback path and test its normalization behavior. The
+      public API uses an Influx Go client whose CSV reader converts CRLF to LF. Three synthetic
+      controls pass. Recheck the same 142-record cloud cohort and 16 source events. Six changed
+      values contain CRLF; one contains a standalone carriage return. The reader mechanism alone
+      does not explain all seven. Keep deployed-version and central stored-value proof required.
+      See the [research](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/cloud-text-research.md).
+
+- [/] SKIP: The deployed central query path and raw stored-value readback are unavailable.
+  Investigate carriage-return omission in cloud text responses. Public Go CSV normalization
+  reproduces the CRLF class, but one standalone carriage return remains unexplained. Verify
+  the deployed image, parser version and escaped central values before selecting a repair.
+  Preserve source text, local values and exact comparisons. See the
+  [research and controls](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/cloud-text-research.md).
 
 - [x] Reconcile the H02A backfill memory stop and verify containment. The first run completes
       exact checks for 101,686 records. A bounded 64-record resumption also stops at the
