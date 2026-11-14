@@ -418,3 +418,19 @@ def test_artifact_upload_preserves_configured_path_arguments(tmp_path):
         ["s3", "sync", "--no-progress", str(work / tree), f"s3://scene-bucket/outputs/{tree}/"]
         for tree in ["out", "logs"]
     ]
+
+
+@pytest.mark.parametrize("mode", ["local", "server"])
+@pytest.mark.parametrize("cpu_override", [False, True])
+def test_scene_mapping_defaults_to_gpu_and_preserves_explicit_cpu(
+    tmp_path, mode, cpu_override
+):
+    """Use the qualified GPU path by default while retaining explicit CPU allocations."""
+    selected = {"COLMAP_MAPPER_USE_GPU": "0", "COLMAP_GPU_COUNT": "0"} if cpu_override else {}
+    jobs = capture_scene(tmp_path, mode, selected)
+    container = jobs["colmap"]["spec"]["template"]["spec"]["containers"][0]
+    values = {entry["name"]: entry.get("value") for entry in container["env"]}
+    assert values["COLMAP_MAPPER_USE_GPU"] == ("0" if cpu_override else "1")
+    assert container["resources"]["requests"].get("nvidia.com/gpu", "0") == (
+        "0" if cpu_override else "1"
+    )

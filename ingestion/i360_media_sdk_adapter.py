@@ -31,7 +31,10 @@ class _MediaSdkCommandSettings:
 
     Attributes:
         inputs: Ordered raw Insta360 source paths for one segment.
-        output: Destination MP4 path.
+        output: Destination MP4 path, empty for image sequence export.
+        image_sequence_dir: Destination directory for sampled JPEG panoramas.
+        frame_indices: Ordered source frame indices for sparse image export.
+        image_processing_accel: Optional native image-processing accelerator selection.
         stitch_type: Stable repository stitch strategy name.
         enable_flowstate: Whether to apply camera stabilization.
         encoding: Requested H.264 or H.265 output codec.
@@ -54,6 +57,9 @@ class _MediaSdkCommandSettings:
     model_root_dir: str | None
     software_encode: bool = False
     software_decode: bool = False
+    image_sequence_dir: str | None = None
+    frame_indices: tuple[int, ...] = ()
+    image_processing_accel: str | None = None
 
 
 def _resolve_output_size(
@@ -101,21 +107,39 @@ def _build_mediasdk_command(settings: _MediaSdkCommandSettings) -> list[str]:
         ValueError: If an output, bitrate, or model contract is invalid.
     """
 
-    if not settings.output.endswith(".mp4"):
-        raise ValueError("--output must end with .mp4 for video stitching")
+    if settings.image_sequence_dir:
+        if settings.output or not settings.frame_indices:
+            raise ValueError("image sequence export requires frame indices and no MP4 output")
+        output_args = [
+            "-image_sequence_dir",
+            settings.image_sequence_dir,
+            "-image_type",
+            "jpg",
+            "-export_frame_index",
+            "-".join(str(i) for i in settings.frame_indices),
+        ]
+    else:
+        if not settings.output.endswith(".mp4"):
+            raise ValueError("--output must end with .mp4 for video stitching")
+        if settings.frame_indices:
+            raise ValueError("frame indices require --image-sequence-dir")
+        output_args = ["-output", settings.output]
     stitch_type = _SDK_STITCH_TYPES[settings.stitch_type]
     output_size = settings.output_size
     command = [
         settings.sdk_binary,
         "-inputs",
         *settings.inputs,
-        "-output",
-        settings.output,
+        *output_args,
         "-stitch_type",
         stitch_type,
         "-output_size",
         output_size,
     ]
+    if settings.image_processing_accel:
+        command.extend(["-image_processing_accel", settings.image_processing_accel])
+        if settings.image_processing_accel == "cpu":
+            command.append("-disable_cuda")
     command.extend(_model_args(settings.model_root_dir, stitch_type=stitch_type))
     if settings.enable_flowstate:
         command.append("-enable_flowstate")
@@ -201,10 +225,40 @@ def run_adapter(argv: list[str] | None = None) -> int:
     """Parse adapter arguments and run the configured SDK stitching binary."""
 
     args = _parser().parse_args(argv)
+    frame_indices: tuple[int, ...] = ()
+    if args.image_sequence_dir or args.frame_indices is not None:
+        try:
+            frame_indices = tuple(int(i) for i in (args.frame_indices or "").split(","))
+        except ValueError as error:
+            raise ValueError(
+                "frame indices must be ordered unique nonnegative integers"
+            ) from error
+        if (
+            not frame_indices
+            or frame_indices[0] < 0
+            or tuple(sorted(set(frame_indices))) != frame_indices
+        ):
+            raise ValueError("frame indices must be ordered unique nonnegative integers")
+        if not args.image_sequence_dir:
+            raise ValueError("frame indices require --image-sequence-dir")
+    if args.allow_terminal_frame_missing and (
+        not args.image_sequence_dir or not args.source_frame_count
+    ):
+        raise ValueError(
+            "terminal frame omission requires image export and source frame count"
+        )
+    if args.source_frame_count is not None and (
+        args.source_frame_count <= 0
+        or any(index >= args.source_frame_count for index in frame_indices)
+    ):
+        raise ValueError("frame indices must be within the source frame count")
     source_size = _source_video_size(args.input[0]) if args.output_size == "auto" else None
     settings = _MediaSdkCommandSettings(
         inputs=tuple(args.input),
-        output=args.output,
+        output=args.output or "",
+        image_sequence_dir=args.image_sequence_dir,
+        frame_indices=frame_indices,
+        image_processing_accel=args.image_processing_accel,
         stitch_type=args.stitch_type,
         enable_flowstate=args.enable_flowstate,
         encoding=args.encoding,
@@ -222,8 +276,83 @@ def run_adapter(argv: list[str] | None = None) -> int:
         software_decode=args.software_decode,
     )
     command = _build_mediasdk_command(settings)
+    if args.image_sequence_dir:
+        directory = Path(args.image_sequence_dir)
+        directory.mkdir(parents=True, exist_ok=True)
+        if any(directory.iterdir()):
+            raise ValueError("frame export directory must be empty")
     subprocess.run(command, check=True)
+    if args.image_sequence_dir:
+        validate_mediasdk_frame_export(
+            directory,
+            frame_indices,
+            source_frame_count=args.source_frame_count,
+            allow_terminal_frame_missing=args.allow_terminal_frame_missing,
+        )
     return 0
+
+
+def validate_mediasdk_frame_export(
+    directory: Path,
+    frame_indices: tuple[int, ...] | list[int],
+    *,
+    source_frame_count: int | None = None,
+    allow_terminal_frame_missing: bool = False,
+) -> list[int]:
+    """Verify requested samples, permitting only an explicit native end-frame omission.
+
+    MediaSDK 3.1.1 can omit the final indexed frame of an otherwise valid source.
+    All interior samples remain required. Return actual indices for accurate provenance.
+    """
+    expected = {f"{index}.jpg" for index in frame_indices}
+    files = list(directory.iterdir())
+    actual = {path.name for path in files}
+    missing = expected - actual
+    terminal = f"{source_frame_count - 1}.jpg" if source_frame_count else None
+    allowed_tail = allow_terminal_frame_missing and missing == {terminal} and bool(actual)
+    if (
+        actual - expected
+        or (missing and not allowed_tail)
+        or any(not path.is_file() or path.stat().st_size == 0 for path in files)
+    ):
+        raise RuntimeError("MediaSDK frame export did not produce all requested images")
+    indices = [index for index in frame_indices if f"{index}.jpg" in actual]
+    _verify_frame_export([directory / f"{index}.jpg" for index in indices])
+    return indices
+
+
+def _verify_frame_export(files: list[Path]) -> None:
+    """Reject blank or frozen native output even when the SDK returns zero.
+
+    Decode the first, middle and last samples with the runtime's FFmpeg. A native
+    inference failure can emit valid, identical black JPEGs with a successful exit.
+    """
+    # The legacy MP4 command adapter remains usable as a standalone stdlib module.
+    from common.file_hashes import sha256_file
+
+    samples = [files[i] for i in sorted({0, len(files) // 2, len(files) - 1})]
+    for path in samples:
+        pixels = subprocess.check_output(
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-i",
+                str(path),
+                "-vf",
+                "scale=32:16,format=gray",
+                "-frames:v",
+                "1",
+                "-f",
+                "rawvideo",
+                "-",
+            ],
+            timeout=30,
+        )
+        if len(pixels) != 512 or max(pixels) - min(pixels) <= 8:
+            raise RuntimeError("MediaSDK frame export contains a blank image")
+    if len(samples) > 1 and len({sha256_file(path) for path in samples}) == 1:
+        raise RuntimeError("MediaSDK frame export contains identical sampled images")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -233,12 +362,20 @@ def _parser() -> argparse.ArgumentParser:
         description="Run Insta360 Desktop MediaSDK stitching with repo-standard flags."
     )
     parser.add_argument("--input", action="append", required=True)
-    parser.add_argument("--output", required=True)
+    output = parser.add_mutually_exclusive_group(required=True)
+    output.add_argument("--output")
+    output.add_argument("--image-sequence-dir")
+    parser.add_argument("--source-frame-count", type=int)
+    parser.add_argument("--allow-terminal-frame-missing", action="store_true")
+    parser.add_argument(
+        "--frame-indices", help="Ordered zero-based source frame indices, separated by commas"
+    )
     parser.add_argument(
         "--stitch-type",
         choices=tuple(_SDK_STITCH_TYPES),
         default="aiflow",
     )
+    parser.add_argument("--image-processing-accel", choices=("auto", "cpu"))
     parser.add_argument("--enable-flowstate", action="store_true")
     parser.add_argument("--software-encode", action="store_true")
     parser.add_argument("--software-decode", action="store_true")
@@ -328,4 +465,5 @@ __all__ = [
     "DEFAULT_SDK_BINARY",
     "main",
     "run_adapter",
+    "validate_mediasdk_frame_export",
 ]

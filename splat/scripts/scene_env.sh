@@ -139,6 +139,17 @@ export COLMAP_PRESET="${COLMAP_PRESET:-}"
 # Leave empty to use the preset's default.
 export COLMAP_MATCHING="${COLMAP_MATCHING:-}"
 
+# Optional explicit source-pixel intrinsics for one camera model.
+export COLMAP_CAMERA_PARAMS="${COLMAP_CAMERA_PARAMS:-}"
+export COLMAP_MASK_PATH="${COLMAP_MASK_PATH:-}"
+export COLMAP_RIG_CONFIG="${COLMAP_RIG_CONFIG:-}"
+export COLMAP_EXTRA_PAIRS="${COLMAP_EXTRA_PAIRS:-}"
+export COLMAP_MAPPER_USE_GPU="${COLMAP_MAPPER_USE_GPU:-0}"
+export COLMAP_MAPPER_INPUT_PATH="${COLMAP_MAPPER_INPUT_PATH:-}"
+export COLMAP_MAPPER_NUM_THREADS="${COLMAP_MAPPER_NUM_THREADS:-}"
+export COLMAP_SNAPSHOT_FRAMES_FREQ="${COLMAP_SNAPSHOT_FRAMES_FREQ:-0}"
+export COLMAP_SNAPSHOT_PATH="${COLMAP_SNAPSHOT_PATH:-}"
+
 # Optional: select the SfM pipeline.
 # Allowed: incremental | global
 export COLMAP_SFM_MODE="${COLMAP_SFM_MODE:-}"

@@ -15,6 +15,8 @@ fi
 for relative in \
     configs/colmap.yaml \
     images/colmap-runner/Dockerfile \
+    images/colmap-runner/Dockerfile.gpu-solvers \
+    images/colmap-runner/gpu_solver_capabilities.cc \
     images/colmap-runner/colmap_input_acquisition.sh \
     images/colmap-runner/colmap_image_preflight.sh \
     images/colmap-runner/colmap_output_helpers.sh \

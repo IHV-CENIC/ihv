@@ -23,8 +23,11 @@ set -euo pipefail
 #   SPLAT_IMAGE_BUILD_CONFIG_PATH  partial YAML profile; exported environment values take precedence
 #   TAG                        image tag (default: yyyymmdd-hhmmss)
 #   COLMAP_IMAGE_NAME          image name under REGISTRY_REPO (default: colmap-runner)
+#   COLMAP_BASE_IMAGE          optional solver base image passed to the COLMAP Dockerfile
+#   COLMAP_GPU_ARTIFACT_DIR    optional mounted path for solver build recovery archives
 #   TRAIN_BASE_IMAGE_NAME      image name under REGISTRY_REPO (default: splat-trainer-base)
 #   TRAIN_IMAGE_NAME           image name under REGISTRY_REPO (default: splat-trainer)
+#   BASE_TRAIN_IMAGE           optional existing base for the thin trainer build
 #   COLMAP_JOB_PREFIX          prefix before the unique run ID (default: build-colmap)
 #   TRAIN_BASE_JOB_PREFIX      prefix before the unique run ID (default: build-train-base)
 #   TRAIN_JOB_PREFIX           prefix before the unique run ID (default: build-train)
@@ -162,6 +165,15 @@ if [[ "${BUILD_COLMAP}" == "1" && "${BUILD_TRAIN_BASE}" == "1" && "${colmap_job}
 	exit 2
 fi
 
+colmap_build_args_block=""
+if [[ -n "${COLMAP_BASE_IMAGE:-}" ]]; then
+	colmap_build_args_block=$'            - --build-arg=COLMAP_BASE_IMAGE='"${COLMAP_BASE_IMAGE}"$'\n'
+fi
+
+if [[ -n "${COLMAP_GPU_ARTIFACT_DIR:-}" ]]; then
+	colmap_build_args_block+=$'            - --build-arg=GPU_SOLVER_ARTIFACT_DIR='"${COLMAP_GPU_ARTIFACT_DIR}"$'\n'
+fi
+
 train_base_build_args_block=""
 if [[ -n "${NERFSTUDIO_GIT_REF:-}" ]]; then
 	train_base_build_args_block+=$'            - --build-arg=NERFSTUDIO_GIT_REF='"${NERFSTUDIO_GIT_REF}"$'\n'
@@ -170,12 +182,13 @@ if [[ -n "${TORCH_CUDA_INDEX_URL:-}" ]]; then
 	train_base_build_args_block+=$'            - --build-arg=TORCH_CUDA_INDEX_URL='"${TORCH_CUDA_INDEX_URL}"$'\n'
 fi
 
-train_build_args_block=$'            - --build-arg=BASE_TRAIN_IMAGE='"${train_base_image}"$'\n'
+train_parent_image="${BASE_TRAIN_IMAGE:-${train_base_image}}"
+train_build_args_block=$'            - --build-arg=BASE_TRAIN_IMAGE='"${train_parent_image}"$'\n'
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 
-render_splat_image_build_job "${root}/k8s/jobs/build-colmap-image.job.yaml" "$colmap_job" "$colmap_image" "${COLMAP_DOCKERFILE}" "${COLMAP_CONTEXT_SUBPATH}" "" "${active_colmap_s3_context_key}" >"${tmpdir}/build-colmap.yaml"
+render_splat_image_build_job "${root}/k8s/jobs/build-colmap-image.job.yaml" "$colmap_job" "$colmap_image" "${COLMAP_DOCKERFILE}" "${COLMAP_CONTEXT_SUBPATH}" "${colmap_build_args_block}" "${active_colmap_s3_context_key}" >"${tmpdir}/build-colmap.yaml"
 render_splat_image_build_job "${root}/k8s/jobs/build-train-image.job.yaml" "$train_base_job" "$train_base_image" "${TRAIN_BASE_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_base_build_args_block}" "${active_train_s3_context_key}" >"${tmpdir}/build-train-base.yaml"
 render_splat_image_build_job "${root}/k8s/jobs/build-train-image.job.yaml" "$train_job" "$train_image" "${TRAIN_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_build_args_block}" "${active_train_s3_context_key}" >"${tmpdir}/build-train.yaml"
 
@@ -216,10 +229,10 @@ if [[ "${BUILD_TRAIN_FINAL}" == "1" ]]; then
 
 fi
 
-if [[ "${BUILD_TRAIN_BASE}" != "1" && "${BUILD_TRAIN_FINAL}" != "1" ]]; then
+if [[ "${BUILD_TRAIN_BASE}" != "1" ]]; then
 	train_base_image=""
-	train_image=""
-elif [[ "${BUILD_TRAIN_FINAL}" != "1" ]]; then
+fi
+if [[ "${BUILD_TRAIN_FINAL}" != "1" ]]; then
 	train_image=""
 fi
 
@@ -231,6 +244,7 @@ fi
 [[ -n "${colmap_image}" ]] && echo "  ${colmap_image}" >&2
 [[ -n "${train_base_image}" ]] && echo "  ${train_base_image}" >&2
 [[ -n "${train_image}" ]] && echo "  ${train_image}" >&2
+[[ -n "${train_image}" ]] && echo "Trainer base input: ${train_parent_image}" >&2
 
 if [[ "${WAIT_FOR_COMPLETION}" != "1" ]]; then
 	[[ -n "${colmap_image}" ]] && echo "Track colmap build: kubectl -n ${K8S_NAMESPACE} logs -l job-name=${colmap_job} --all-containers --tail=200" >&2
@@ -243,7 +257,11 @@ fi
 
 # Print exports to make chaining easy.
 [[ -n "${colmap_image}" ]] && echo "export COLMAP_IMAGE=${colmap_image}"
-[[ -n "${train_base_image}" ]] && echo "export TRAIN_BASE_IMAGE=${train_base_image}"
+if [[ -n "${train_image}" ]]; then
+	echo "export TRAIN_BASE_IMAGE=${train_parent_image}"
+elif [[ -n "${train_base_image}" ]]; then
+	echo "export TRAIN_BASE_IMAGE=${train_base_image}"
+fi
 [[ -n "${train_image}" ]] && echo "export TRAIN_IMAGE=${train_image}"
 
 exit 0

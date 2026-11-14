@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-11-14
+
+- Qualify a CUDA/cuDSS Ceres runner through the existing COLMAP image workflow. A same-host,
+  1,102-frame comparison takes 120.0 seconds on the original CPU runner versus 42.4 seconds
+  on GPU. All cameras, points and observations remain, and the geometry checks pass. Expose
+  mapping allocation, input poses, threads and snapshots through the existing scene controls.
+  Stop reported CPU fallback immediately. Resume P from a retained checkpoint and verify
+  a newer 1,252-frame checkpoint plus actual GPU use before removing the duplicate CPU Job.
+  The kept model has 1,337 frames and 807,447 points. Camera coverage, training and
+  Dagster worker activation remain open. See the
+  [native run record](tmp/tasks/splat/video-e2e-2026-11-13/README.md).
+
 ## 2026-11-13
 
 - Verify fresh H02A local ingestion against 16 independent ChirpStack archive events. All 142
@@ -53,6 +65,16 @@
   production queue, retention and unchanged database, Tracker and forwarder. Keep the loader
   paused pending durable backlog recovery and fresh ingestion proof. See the
   [native qualification](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/native-qualification.md).
+
+- Distinguish continuous drone flight recordings from separate comparison missions in the 3DGS
+  planner. Bind P July 24 recordings 0006–0008 as one cross-grid flight using reviewed object
+  identities and native telemetry. Retain whole-flight and ground baselines plus one joint
+  request. Exclude concurrent multispectral videos from RGB inputs. Keep complementary flights
+  separate unless matching settings and camera-coverage evidence pass configurable thresholds.
+  Add bounded video sampling, calibrated panorama projections and native export validation
+  through existing processing owners. Worker qualification and all three comparison outputs
+  remain in progress. See the [workflow guide](splat/DAGSTER_VIDEO_WORKFLOW.md) and
+  [run record](tmp/tasks/splat/video-e2e-2026-11-13/README.md).
 
 - Scaffold the Dagster video 3DGS workflow with incoming and historical report discovery.
   Nominate same-day fields from canonical paths and observed GPS points. Preserve recording

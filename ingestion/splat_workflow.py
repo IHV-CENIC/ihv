@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from ingestion.splat_capture_planning import content_id
 from ingestion.splat_i360_continuity import build_i360_continuity
+from ingestion.splat_drone_grouping import drone_trial_groups, resolve_drone_grouping_policy
 
 BACKENDS = {
     "splatfacto": {
@@ -28,9 +29,13 @@ BACKENDS = {
 
 
 def build_splat_reconstruction_requests(
-    plan: Mapping[str, Any], *, backend: str = "splatfacto"
+    plan: Mapping[str, Any],
+    *,
+    backend: str = "splatfacto",
+    drone_groupings: Sequence[Mapping[str, Any]] = (),
+    drone_grouping_policy: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
-    """Plan per-source baselines and joint same-day experiments.
+    """Plan flight and ground-capture baselines plus joint same-day experiments.
 
     Worker activation, image digests and backend-specific resource qualification remain open.
     Every request retains source object identities, camera groups and expected artifacts.
@@ -39,26 +44,101 @@ def build_splat_reconstruction_requests(
         raise ValueError("Unknown splat backend: " + backend)
     paired = {v for c in plan["candidates"] for v in c["source_versions"]}
     sources = {s["source_version"]: s for s in plan["sources"]}
-    groups = [
-        ("baseline", [s], None)
-        for s in sorted(
-            sources.values(),
-            key=lambda s: (s["source_version"] not in paired, s["source_version"]),
+    review_holds: dict[str, set[str]] = {}
+    for review in drone_groupings:
+        for version in review.get("source_versions", []):
+            review_holds.setdefault(version, set()).update(review.get("holds", []))
+    policy = resolve_drone_grouping_policy(drone_grouping_policy)
+    groups: list[
+        tuple[str, list[dict[str, Any]], str | None, list[str], list[dict[str, Any]]]
+    ] = []
+    grouping_reviews: list[dict[str, Any]] = []
+    for candidate in plan["candidates"]:
+        nominated = candidate["source_versions"]
+        eligible = [
+            sources[v]
+            for v in nominated
+            if not sources[v]["holds"] and not review_holds.get(v)
+        ]
+        # Retain the blocked nomination if neither modality has an eligible source.
+        members = (
+            eligible
+            if {s["kind"] for s in eligible} == {"drone", "i360"}
+            else [sources[v] for v in nominated]
         )
-    ]
-    groups += [
-        ("joint", [sources[v] for v in c["source_versions"]], c["candidate_id"])
-        for c in plan["candidates"]
-    ]
+        drones = [s for s in members if s["kind"] == "drone"]
+        ground = [s for s in members if s["kind"] == "i360"]
+        relevant = [
+            e for e in drone_groupings if set(e.get("source_versions", [])) & set(nominated)
+        ]
+        trials, reviews = drone_trial_groups(drones, relevant, policy)
+        grouping_reviews.extend(
+            {"candidate_id": candidate["candidate_id"], **r} for r in reviews
+        )
+        for trial in trials:
+            evidence = [
+                r
+                for r in reviews
+                if r["status"].startswith("combine_") and r["source_versions"] == trial
+            ]
+            order = (
+                evidence[0]["evidence"]["source_versions"]
+                if evidence and evidence[0]["evidence"].get("mode") == "recording_continuation"
+                else trial
+            )
+            groups.append(
+                (
+                    "joint",
+                    [sources[v] for v in order] + ground,
+                    candidate["candidate_id"],
+                    nominated,
+                    evidence,
+                )
+            )
+    # A baseline represents a flight or assembled ground capture, rather than a file split.
+    baseline_groups = {}
+    for _, members, _, _, evidence in groups:
+        for kind in ("drone", "i360"):
+            cohort = [source for source in members if source["kind"] == kind]
+            cohort_versions = tuple(sorted(source["source_version"] for source in cohort))
+            baseline_groups[cohort_versions] = (
+                "baseline",
+                cohort,
+                None,
+                list(cohort_versions),
+                evidence if kind == "drone" else [],
+            )
+    covered = {v for versions in baseline_groups for v in versions}
+    for version in sorted(set(sources) - covered):
+        baseline_groups[(version,)] = ("baseline", [sources[version]], None, [version], [])
+    groups = (
+        sorted(
+            baseline_groups.values(),
+            key=lambda group: (
+                not any(s["source_version"] in paired for s in group[1]),
+                sorted(s["source_version"] for s in group[1]),
+            ),
+        )
+        + groups
+    )
     requests = []
-    for mode, members, candidate_id in groups:
-        nominated_versions = sorted(s["source_version"] for s in members)
-        eligible = [s for s in members if not s["holds"]]
-        if mode == "joint" and {s["kind"] for s in eligible} == {"drone", "i360"}:
-            members = eligible
+    for mode, members, candidate_id, nominated_versions, grouping_evidence in groups:
         versions = sorted(s["source_version"] for s in members)
-        request_id = "splat-" + content_id([1, backend, mode, candidate_id, versions])[:24]
-        holds = sorted({h for s in members for h in s["holds"]})
+        holds = sorted(
+            {
+                h
+                for source in members
+                for h in [*source["holds"], *review_holds.get(source["source_version"], set())]
+            }
+        )
+        request_id = (
+            "splat-"
+            + content_id(
+                [3, backend, mode, candidate_id, versions, grouping_evidence, policy, holds]
+            )[:24]
+        )
+        if any(s["kind"] == "drone" and len(s["objects"]) > 1 for s in members):
+            holds.append("drone_video_variant_review_required")
         if backend == "odm_opensplat" and any(s["kind"] == "i360" for s in members):
             holds.append("perspective_opensfm_conversion_unqualified")
         requests.append(
@@ -68,6 +148,17 @@ def build_splat_reconstruction_requests(
                 "candidate_id": candidate_id,
                 "source_versions": versions,
                 "excluded_source_versions": sorted(set(nominated_versions) - set(versions)),
+                "drone_grouping_evidence": grouping_evidence,
+                "source_frame_selections": {
+                    v: selection
+                    for evidence in grouping_evidence
+                    for v, selection in evidence["evidence"]
+                    .get("frame_selections", {})
+                    .items()
+                },
+                "drone_recording_order": [
+                    s["source_version"] for s in members if s["kind"] == "drone"
+                ],
                 "backend": backend,
                 "status": "blocked" if holds else "awaiting_worker_qualification",
                 "holds": holds,
@@ -110,6 +201,8 @@ def build_splat_reconstruction_requests(
         "backend": backend,
         "backend_contract": dict(BACKENDS[backend]),
         "requests": requests,
+        "drone_grouping_policy": policy,
+        "drone_grouping_reviews": grouping_reviews,
         "summary": {"request_count": len(requests), "submitted_count": 0},
     }
 
@@ -124,15 +217,16 @@ def build_splat_combination_requests(
     if reconstruction["plan_id"] != plan["plan_id"]:
         raise ValueError("Splat reconstruction plan identity differs")
     baselines = {
-        r["source_versions"][0]: r["request_id"]
+        tuple(r["source_versions"]): r["request_id"]
         for r in reconstruction["requests"]
         if r["mode"] == "baseline"
     }
-    joints = {r["candidate_id"]: r for r in reconstruction["requests"] if r["mode"] == "joint"}
+    candidates = {c["candidate_id"]: c for c in plan["candidates"]}
+    joints = [r for r in reconstruction["requests"] if r["mode"] == "joint"]
     sources = {s["source_version"]: s for s in plan["sources"]}
     requests = []
-    for candidate in plan["candidates"]:
-        joint = joints[candidate["candidate_id"]]
+    for joint in joints:
+        candidate = candidates[joint["candidate_id"]]
         members = joint["source_versions"]
         requests.append(
             {
@@ -144,9 +238,17 @@ def build_splat_combination_requests(
                     [clip for version in members for clip in sources[version]["i360_clips"]]
                 ),
                 "request_id": "splat-combine-"
-                + content_id([reconstruction["backend"], candidate["candidate_id"]])[:24],
-                "baseline_request_ids": [baselines[v] for v in members],
-                "status": "awaiting_verified_source_splats_and_alignment",
+                + content_id([reconstruction["backend"], joint["request_id"]])[:24],
+                "reconstruction_request_id": joint["request_id"],
+                "drone_grouping_evidence": joint["drone_grouping_evidence"],
+                "baseline_request_ids": [
+                    baselines[tuple(sorted(v for v in members if sources[v]["kind"] == kind))]
+                    for kind in ("drone", "i360")
+                ],
+                "holds": joint["holds"],
+                "status": "blocked"
+                if joint["holds"]
+                else "awaiting_verified_source_splats_and_alignment",
                 "steps": [
                     "verify_source_splat_hashes",
                     "estimate_similarity_transform",

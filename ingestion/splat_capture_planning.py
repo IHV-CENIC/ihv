@@ -13,6 +13,7 @@ from typing import Any
 
 from common.numeric_values import finite_float
 from ingestion.altitude_summaries import has_only_relative_altitude_reference
+from ingestion.filename_metadata import parse_filename_metadata
 from ingestion.report_sets import report_capture_source, report_set_reference
 from ingestion.spatial_boundary_labels import canonical_block_id, is_big_route_boundary
 from ingestion.splat_i360_continuity import build_i360_continuity, i360_clips
@@ -103,7 +104,8 @@ def build_splat_capture_plan(reports: Sequence[Mapping[str, Any]]) -> dict[str, 
         key=lambda c: (c["spatial_basis"] != "gps_extent_intersection", c["candidate_id"])
     )
     policy = {
-        "version": 1,
+        "version": 2,
+        "drone_spectral_mode": "rgb_only",
         "max_timing_delta_days": 0,
         "require_same_canonical_block": True,
         "low_altitude_max_relative_m": LOW_ALTITUDE_MAX_M,
@@ -188,6 +190,9 @@ def _source(item, files, bucket, asset_class):
     ):
         return None, "backup_or_internal_source"
     media = []
+    excluded_non_rgb = []
+    requires_sorted_readback = False
+    camera_source = report_capture_source(item)
     normalized_files = []
     for file in files:
         key = str(file.get("key") or "")
@@ -200,9 +205,20 @@ def _source(item, files, bucket, asset_class):
         # Incoming reports still refer to upload keys. Bind the sorted destination.
         name = str(file.get("file_name") or PurePosixPath(key).name)
         target = key if key.startswith(prefix) else prefix + name
+        naming = parse_filename_metadata(name)
+        if (
+            asset_class == "drone_rgb_video"
+            and str(camera_source).lower() == "m3m"
+            and (naming.get("camera_suffix") == "F" or naming.get("multispectral_band"))
+        ):
+            excluded_non_rgb.append(target)
+            continue
+        requires_sorted_readback = requires_sorted_readback or not key.startswith(prefix)
         media.append({"key": target, "size": file.get("size"), "etag": file.get("etag")})
         normalized_files.append({**file, "key": target})
     media.sort(key=lambda f: f["key"])
+    if not media and excluded_non_rgb:
+        return None, "non_rgb_drone_video"
     if not media or len({f["key"] for f in media}) != len(media):
         return None, "missing_or_duplicate_video_objects"
     holds = []
@@ -211,10 +227,7 @@ def _source(item, files, bucket, asset_class):
         holds.append("source_review_required")
     if any(not f["size"] or not f["etag"] for f in media):
         holds.append("source_object_identity_required")
-    if any(
-        file.get("role") == "media" and not str(file.get("key") or "").startswith(prefix)
-        for file in files
-    ):
+    if requires_sorted_readback:
         holds.append("sorted_object_readback_required")
     kind = "i360" if asset_class == "i360_row_video" else "drone"
     altitude = metadata.get("altitude_summary") or {}
@@ -233,7 +246,9 @@ def _source(item, files, bucket, asset_class):
         "bucket": bucket,
         "prefix": prefix,
         "kind": kind,
-        "camera_source": report_capture_source(item),
+        "camera_source": camera_source,
+        "spectral_mode": "rgb",
+        "excluded_non_rgb_keys": sorted(excluded_non_rgb),
         "capture_date": day,
         "block_id": canonical_block_id(
             str(

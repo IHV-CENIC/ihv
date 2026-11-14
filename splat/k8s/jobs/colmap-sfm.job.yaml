@@ -24,6 +24,8 @@ spec:
               value: "__SCENE_SCRATCH_DIR__"
             - name: WORK_DIR
               value: "__SCENE_WORK_DIR__"
+            - name: COLMAP_GPU_COUNT
+              value: "__COLMAP_GPU_COUNT__"
             - name: COLMAP_IMAGE
               value: "__COLMAP_IMAGE__"
             - name: COLMAP_CONFIG_PATH
@@ -54,6 +56,24 @@ spec:
               value: "1"
             - name: COLMAP_PRESET
               value: "__COLMAP_PRESET__"
+            - name: COLMAP_CAMERA_PARAMS
+              value: "__COLMAP_CAMERA_PARAMS__"
+            - name: COLMAP_MASK_PATH
+              value: "__COLMAP_MASK_PATH__"
+            - name: COLMAP_RIG_CONFIG
+              value: "__COLMAP_RIG_CONFIG__"
+            - name: COLMAP_EXTRA_PAIRS
+              value: "__COLMAP_EXTRA_PAIRS__"
+            - name: COLMAP_MAPPER_USE_GPU
+              value: "__COLMAP_MAPPER_USE_GPU__"
+            - name: COLMAP_MAPPER_INPUT_PATH
+              value: "__COLMAP_MAPPER_INPUT_PATH__"
+            - name: COLMAP_MAPPER_NUM_THREADS
+              value: "__COLMAP_MAPPER_NUM_THREADS__"
+            - name: COLMAP_SNAPSHOT_FRAMES_FREQ
+              value: "__COLMAP_SNAPSHOT_FRAMES_FREQ__"
+            - name: COLMAP_SNAPSHOT_PATH
+              value: "__COLMAP_SNAPSHOT_PATH__"
             - name: COLMAP_MATCHING
               value: "__COLMAP_MATCHING__"
             - name: COLMAP_SFM_MODE

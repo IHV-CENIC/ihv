@@ -1,4 +1,5 @@
-FROM colmap/colmap:20260427.6785@sha256:187ca5ec98e55ed8fbec5f43f9d8f78b7a322b3b7413356634191f7a43c1efcf
+ARG COLMAP_BASE_IMAGE=colmap/colmap:20260427.6785@sha256:187ca5ec98e55ed8fbec5f43f9d8f78b7a322b3b7413356634191f7a43c1efcf
+FROM ${COLMAP_BASE_IMAGE}
 
 # Runtime image used by the COLMAP job template.
 # The runner extends stable COLMAP 4.0.4 with:
@@ -10,6 +11,16 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
 ENV QT_QPA_PLATFORM=offscreen
 ENV QT_OPENGL=egl
+
+# Login shells reset PATH. Keep the selected solver available at the runner's
+# existing command path and make its transitive libraries visible to the loader.
+RUN if [ -x /opt/colmap-gpu/bin/colmap ]; then \
+      ln -sf /opt/colmap-gpu/bin/colmap /usr/local/bin/colmap && \
+      ln -sf /opt/colmap-gpu/bin/gpu_solver_capabilities /usr/local/bin/gpu_solver_capabilities && \
+      printf '%s\n' /opt/colmap-gpu/lib /opt/colmap-gpu/lib64 \
+        > /etc/ld.so.conf.d/colmap-gpu.conf && \
+      ldconfig && gpu_solver_capabilities; \
+    fi
 
 ARG AWS_CLI_VERSION=2.36.25
 ARG AWS_CLI_X86_64_SHA256=7c09cb85649d9fafef78993df08cd0672c8615c97f9b9f657c229fa5445f35c8
@@ -52,7 +63,7 @@ RUN case "$(dpkg --print-architecture)" in \
     && printf '%s  %s\n' "${aws_cli_sha256}" /tmp/awscliv2.zip > /tmp/awscliv2.sha256 \
     && sha256sum --check --strict /tmp/awscliv2.sha256 \
     && unzip -q /tmp/awscliv2.zip -d /tmp \
-    && /tmp/aws/install \
+    && /tmp/aws/install --update \
     && aws --version \
     && rm -rf /tmp/aws /tmp/awscliv2.zip /tmp/awscliv2.sha256
 

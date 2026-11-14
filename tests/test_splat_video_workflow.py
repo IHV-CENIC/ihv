@@ -147,7 +147,11 @@ def test_worker_requests_keep_baselines_joint_trial_and_merge_gates(backend):
     assert all(r["publication_status"] == "withheld" for r in reconstruction["requests"])
     combined = build_splat_combination_requests(plan, reconstruction)
     assert combined["summary"] == {"combination_count": 1, "merged_count": 0}
-    assert combined["requests"][0]["status"] == "awaiting_verified_source_splats_and_alignment"
+    assert combined["requests"][0]["status"] == (
+        "blocked"
+        if backend == "odm_opensplat"
+        else "awaiting_verified_source_splats_and_alignment"
+    )
     assert len(combined["requests"][0]["baseline_request_ids"]) == 2
 
 
@@ -314,3 +318,258 @@ def test_report_reconciliation_preserves_gates_for_all_view_orders():
         ]
         assert all(plan == plans[0] for plan in plans)
         assert plans[0]["sources"][0]["holds"] == sorted(expected_holds)
+
+
+def variant_plan():
+    return build_splat_capture_plan(
+        [report(video_set(name="parallel"), video_set(name="cross-grid"), video_set("i360"))]
+    )
+
+
+def test_same_day_drone_variants_get_separate_joint_and_combination_requests():
+    plan = variant_plan()
+    reconstruction = build_splat_reconstruction_requests(plan)
+    joints = [r for r in reconstruction["requests"] if r["mode"] == "joint"]
+    assert len(joints) == 2
+    assert all(sum(s["kind"] == "drone" for s in r["inputs"]) == 1 for r in joints)
+    combined = build_splat_combination_requests(plan, reconstruction)
+    assert len(combined["requests"]) == 2
+    assert len({r["request_id"] for r in combined["requests"]}) == 2
+    assert {r["reconstruction_request_id"] for r in combined["requests"]} == {
+        r["request_id"] for r in joints
+    }
+
+
+def complementary_evidence(plan):
+    drones = sorted(s["source_version"] for s in plan["sources"] if s["kind"] == "drone")
+    parameters = {
+        "camera": "mini",
+        "spectral_mode": "rgb",
+        "track_pattern": "parallel",
+        "gimbal_pitch_deg": -30,
+        "height_reference": "takeoff_relative",
+        "height_m": -15,
+        "focal_length_mm": 24,
+        "resolution": [3840, 2160],
+        "fps": 30,
+    }
+    return {
+        "source_versions": drones,
+        "parameters_by_source": {v: deepcopy(parameters) for v in drones},
+        "evidence_uri": "s3://bucket/audit/verified-footprints.json",
+        "coverage_basis": "camera_footprints",
+        "pair_overlaps": [{"source_versions": drones, "intersection_over_smaller": 0.1}],
+        "individual_block_coverage": {v: 0.5 for v in drones},
+        "combined_block_coverage": 0.9,
+    }
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "none",
+        "parameters",
+        "high_overlap",
+        "gps_only",
+        "low_coverage",
+        "stale",
+        "missing_parameter",
+    ],
+)
+def test_drone_grouping_requires_matching_settings_and_complementary_coverage(change):
+    plan = variant_plan()
+    evidence = complementary_evidence(plan)
+    if change == "parameters":
+        evidence["parameters_by_source"][evidence["source_versions"][1]]["track_pattern"] = (
+            "perpendicular"
+        )
+    elif change == "high_overlap":
+        evidence["pair_overlaps"][0]["intersection_over_smaller"] = 0.95
+    elif change == "gps_only":
+        evidence["coverage_basis"] = "buffered_gps_track"
+    elif change == "low_coverage":
+        evidence["combined_block_coverage"] = 0.6
+    elif change == "stale":
+        evidence["source_versions"][1] = "old-source-version"
+    elif change == "missing_parameter":
+        for settings in evidence["parameters_by_source"].values():
+            settings.pop("gimbal_pitch_deg")
+    result = build_splat_reconstruction_requests(plan, drone_groupings=[evidence])
+    joints = [r for r in result["requests"] if r["mode"] == "joint"]
+    assert len(joints) == (1 if change == "none" else 2)
+    if change == "none":
+        assert len(joints[0]["drone_grouping_evidence"]) == 1
+        assert sum(s["kind"] == "drone" for s in joints[0]["inputs"]) == 2
+    else:
+        assert result["drone_grouping_reviews"][0]["status"] == "keep_separate"
+
+
+def test_multiple_drone_files_in_one_set_require_variant_review():
+    drone = video_set()
+    drone["files"].append({**drone["files"][0], "key": drone["set_prefix"] + "variant.mp4"})
+    plan = build_splat_capture_plan([report(drone, video_set("i360"))])
+    result = build_splat_reconstruction_requests(plan)
+    assert all(
+        "drone_video_variant_review_required" in r["holds"]
+        for r in result["requests"]
+        if any(s["kind"] == "drone" for s in r["inputs"])
+    )
+
+
+def test_rgb_selection_excludes_concurrent_m3m_false_color_video():
+    drone = video_set()
+    drone["path_metadata"]["source"] = "m3m"
+    drone["sorting_candidate"]["source"] = "m3m"
+    drone["files"][0]["key"] = drone["set_prefix"] + "DJI_20260713123622_0001_D_point2.MP4"
+    drone["files"].append(
+        {
+            **drone["files"][0],
+            "key": drone["set_prefix"] + "DJI_20260713123622_0001_F_point2.MP4",
+        }
+    )
+    plan = build_splat_capture_plan([report(drone, video_set("i360"))])
+    source = next(s for s in plan["sources"] if s["kind"] == "drone")
+    assert len(source["objects"]) == 1
+    assert "_D_" in source["objects"][0]["key"]
+    assert source["spectral_mode"] == "rgb"
+    assert len(source["excluded_non_rgb_keys"]) == 1
+
+
+def continuation_evidence(plan):
+    record = complementary_evidence(plan)
+    record["mode"] = "recording_continuation"
+    record["flight_id"] = "same-cross-grid-mission"
+    record["recording_links"] = [
+        {
+            "first_source_version": record["source_versions"][0],
+            "second_source_version": record["source_versions"][1],
+            "gap_seconds": 0.033,
+            "endpoint_distance_m": 2.3,
+        }
+    ]
+    # A cross-grid flight can span different legs and overlap heavily at file boundaries.
+    record["pair_overlaps"][0]["intersection_over_smaller"] = 0.95
+    record["parameters_by_source"][record["source_versions"][1]]["track_pattern"] = (
+        "crosswise_leg"
+    )
+    record["parameters_by_source"][record["source_versions"][1]]["height_m"] = -18
+    return record
+
+
+@pytest.mark.parametrize("change", ["none", "gap", "distance", "camera", "missing_link"])
+def test_recording_continuation_can_group_cross_grid_legs_but_requires_continuity(change):
+    plan = variant_plan()
+    evidence = continuation_evidence(plan)
+    if change == "gap":
+        evidence["recording_links"][0]["gap_seconds"] = 1800
+    elif change == "distance":
+        evidence["recording_links"][0]["endpoint_distance_m"] = 100
+    elif change == "camera":
+        evidence["parameters_by_source"][evidence["source_versions"][1]]["focal_length_mm"] = (
+            48
+        )
+    elif change == "missing_link":
+        evidence["recording_links"] = []
+    result = build_splat_reconstruction_requests(plan, drone_groupings=[evidence])
+    joints = [r for r in result["requests"] if r["mode"] == "joint"]
+    assert len(joints) == (1 if change == "none" else 2)
+    if change == "none":
+        assert joints[0]["drone_recording_order"] == evidence["source_versions"]
+
+
+def test_a_continuous_flight_has_one_drone_baseline_for_all_its_recordings():
+    plan = variant_plan()
+    result = build_splat_reconstruction_requests(
+        plan, drone_groupings=[continuation_evidence(plan)]
+    )
+    baselines = [r for r in result["requests"] if r["mode"] == "baseline"]
+    assert len(baselines) == 2
+    drone = next(r for r in baselines if r["inputs"][0]["kind"] == "drone")
+    assert len(drone["source_versions"]) == 2
+    combined = build_splat_combination_requests(plan, result)
+    assert len(combined["requests"]) == 1
+    assert len(combined["requests"][0]["baseline_request_ids"]) == 2
+
+
+def test_false_color_only_set_is_excluded_from_rgb_splat_candidates():
+    drone = video_set()
+    drone["path_metadata"]["source"] = "m3m"
+    drone["sorting_candidate"]["source"] = "m3m"
+    drone["files"][0]["key"] = drone["set_prefix"] + "DJI_20260713123622_0001_F_point2.MP4"
+    plan = build_splat_capture_plan([report(drone, video_set("i360"))])
+    assert plan["candidates"] == []
+    assert plan["skipped_sets"][0]["reason"] == "non_rgb_drone_video"
+
+
+def reviewed_flight_registry(plan):
+    from ingestion.splat_drone_grouping import resolve_reviewed_drone_groupings
+
+    evidence = continuation_evidence(plan)
+    by_version = {s["source_version"]: s for s in plan["sources"]}
+    registry = {
+        "schema_version": 1,
+        "flights": [
+            {
+                "flight_id": "cross-grid-mission",
+                "evidence_uri": "repository:reviewed-flight.json",
+                "recordings": [
+                    {
+                        "objects": by_version[v]["objects"],
+                        "parameters": evidence["parameters_by_source"][v],
+                    }
+                    for v in evidence["source_versions"]
+                ],
+                "recording_links": [
+                    {
+                        "first_recording_index": 0,
+                        "second_recording_index": 1,
+                        "gap_seconds": 0.033,
+                        "endpoint_distance_m": 0.5,
+                    }
+                ],
+            }
+        ],
+    }
+    assert (
+        resolve_reviewed_drone_groupings(plan, registry)["findings"][0]["status"]
+        == "bound_to_current_objects"
+    )
+    return registry
+
+
+def test_reviewed_flights_bind_current_versions_and_block_replaced_rgb_bytes():
+    from ingestion.splat_drone_grouping import resolve_reviewed_drone_groupings
+
+    plan = variant_plan()
+    registry = reviewed_flight_registry(plan)
+    resolved = resolve_reviewed_drone_groupings(plan, registry)
+    result = build_splat_reconstruction_requests(plan, drone_groupings=resolved["groups"])
+    assert len([r for r in result["requests"] if r["mode"] == "joint"]) == 1
+    replaced = deepcopy(plan)
+    next(s for s in replaced["sources"] if s["kind"] == "drone")["objects"][0]["etag"] = (
+        "new-bytes"
+    )
+    resolved = resolve_reviewed_drone_groupings(replaced, registry)
+    assert resolved["findings"][0]["status"] == "held"
+    result = build_splat_reconstruction_requests(replaced, drone_groupings=resolved["groups"])
+    assert all(
+        "reviewed_flight_inventory_changed" in r["holds"]
+        for r in result["requests"]
+        if any(s["kind"] == "drone" for s in r["inputs"])
+    )
+
+
+def test_excluded_ms_object_does_not_require_rgb_source_readback():
+    drone = video_set()
+    drone["path_metadata"]["source"] = "m3m"
+    drone["sorting_candidate"]["source"] = "m3m"
+    drone["files"][0]["key"] = drone["set_prefix"] + "DJI_20260713123622_0001_D_point2.MP4"
+    drone["files"].append(
+        {
+            **drone["files"][0],
+            "key": "IHV_UPLOAD/_unsorted/M3M/DJI_20260713123622_0001_F_point2.MP4",
+        }
+    )
+    source = build_splat_capture_plan([report(drone)])["sources"][0]
+    assert source["holds"] == []
+    assert len(source["objects"]) == 1

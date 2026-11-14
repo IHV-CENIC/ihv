@@ -1,5 +1,5 @@
 <!-- working-on: Recover the H02A local InfluxDB loader from batches beyond retention. -->
-
+<!-- working-on: Run the smallest same-day video 3DGS candidate end to end, then generate all three comparison candidates -->
 # IHV - TODO Tasklist
 
 ## Pending
@@ -84,6 +84,20 @@
   the [implementation and diagnosis](tmp/tasks/sensors/report-counts-2026-11-12/README.md).
 
 ### Priority
+
+- [/] Run the smallest same-day video 3DGS candidate end to end, then generate all three
+  comparison candidates. Start with P on July 24 (32.22 GB). Then run B North on July 13
+  and July 24. Reuse existing Dagster, stitching, COLMAP, trainer and storage elements.
+  Keep dataset choices and processing controls parameterized. Verify source identity,
+  complete reconstructions, renders, output readback and comparison artifacts. Group P
+  recordings 0006–0008 as one continuous cross-grid flight. Use RGB only and exclude
+  concurrent multispectral recordings. Preserve distinct mission variants. See the
+  [active run record](tmp/tasks/splat/video-e2e-2026-11-13/README.md).
+  Restore chronological matching for held-out frames and qualify the trainer's CUDA
+  extension before training. Keep the source-coverage gate intact. Native continuation
+  currently requires recovery of the cluster authentication service. See the
+  [prepared runtime repairs](tmp/tasks/splat/runtime-compat-2026-11-14/README.md).
+
 
 - [x] Scaffold same-day drone and Insta360 3DGS generation and overlap combination in Dagster.
       Discover low-altitude video candidates from incoming and sorted reports. Keep larger date

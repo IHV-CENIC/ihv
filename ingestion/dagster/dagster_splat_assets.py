@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import json
+from pathlib import Path
 from typing import Any
 
 from dagster import (  # type: ignore[import-not-found]
@@ -22,6 +23,7 @@ from ingestion.dagster.dagster_artifact_io import (
     write_json_report,
 )
 from ingestion.splat_capture_planning import build_splat_capture_plan
+from ingestion.splat_drone_grouping import resolve_reviewed_drone_groupings
 from ingestion.splat_workflow import (
     build_splat_combination_requests,
     build_splat_reconstruction_requests,
@@ -87,15 +89,37 @@ def map_splat_01_discovery(context) -> Any:
 
 @asset(
     group_name="splat_workflow",
-    config_schema={"backend": Field(str, default_value="splatfacto")},
+    config_schema={
+        "backend": Field(str, default_value="splatfacto"),
+        "drone_grouping_report_path": Field(str, default_value=""),
+        "drone_flight_registry_path": Field(
+            str,
+            default_value=str(
+                Path(__file__).resolve().parents[1] / "reviewed_splat_drone_flights.json"
+            ),
+        ),
+    },
     description="Plan source baselines and shared-frame reconstructions with explicit holds.",
 )
 def map_splat_02_reconstruction(context, map_splat_01_discovery: dict[str, Any]) -> Any:
     """Write requests for qualified workers without submitting compute jobs."""
     plan = read_json_report(map_splat_01_discovery["output_path"])
-    report = build_splat_reconstruction_requests(
-        plan, backend=context.op_execution_context.op_config["backend"]
+    config = context.op_execution_context.op_config
+    grouping_path = config["drone_grouping_report_path"]
+    grouping = read_json_report(grouping_path) if grouping_path else {}
+    registry_path = config["drone_flight_registry_path"]
+    reviewed = resolve_reviewed_drone_groupings(
+        plan, read_json_report(registry_path) if registry_path else {}
     )
+    report = build_splat_reconstruction_requests(
+        plan,
+        backend=config["backend"],
+        drone_groupings=[*reviewed["groups"], *grouping.get("groups", [])],
+        drone_grouping_policy=grouping.get("policy"),
+    )
+    report["drone_grouping_report_path"] = grouping_path
+    report["drone_flight_registry_path"] = registry_path
+    report["reviewed_flight_findings"] = reviewed["findings"]
     report["discovery_path"] = map_splat_01_discovery["output_path"]
     yield _output(context, "reconstruction", report)
 

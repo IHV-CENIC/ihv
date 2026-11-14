@@ -96,3 +96,37 @@ def test_incoming_sensor_includes_history_and_skips_missing_path(tmp_path, monke
         )
         assert not second.run_requests
         assert "no report path" in second.skip_message
+
+
+def test_dagster_drone_variants_stay_separate_unless_grouping_evidence_passes(tmp_path):
+    from tests.test_splat_video_workflow import complementary_evidence, variant_plan
+
+    input_path = tmp_path / "input.json"
+    input_path.write_text(
+        json.dumps(
+            report(video_set(name="parallel"), video_set(name="cross-grid"), video_set("i360"))
+        )
+    )
+    grouping_path = tmp_path / "grouping.json"
+    grouping_path.write_text(json.dumps({"groups": [complementary_evidence(variant_plan())]}))
+    job = load_definitions().resolve_job_def("map_splat_workflow_job")
+    for grouped in (False, True):
+        result = job.execute_in_process(
+            run_config={
+                "ops": {
+                    "map_splat_01_discovery": {"config": {"report_paths": [str(input_path)]}},
+                    "map_splat_02_reconstruction": {
+                        "config": {
+                            "drone_grouping_report_path": str(grouping_path)
+                            if grouped
+                            else "",
+                        }
+                    },
+                }
+            },
+            tags={"splat/output-root": str(tmp_path / "out")},
+        )
+        assert result.success
+        output = result.output_for_node("map_splat_03_combination")
+        payload = json.loads(Path(output["output_path"]).read_text())
+        assert payload["summary"]["combination_count"] == (1 if grouped else 2)

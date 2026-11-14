@@ -201,27 +201,32 @@ prepare_image_inputs() {
 # find_first_colmap_model_dir returns the sparse model directory with the most registered images.
 find_first_colmap_model_dir() {
 	local sparse_root="$1"
+	[[ -d "$sparse_root" ]] || return 1
 	local best_dir=""
 	local best_count=-1
-	local model_dir registered_count
+	local model_dir registered_count analysis
 
 	# Prefer the sparse model with the highest registered-image count because COLMAP sometimes
 	# emits multiple candidate reconstructions and the densest successful model is the safest
 	# default for downstream training/export steps.
 	while IFS= read -r model_dir; do
-		registered_count="$({
-			colmap model_analyzer --path "$model_dir" 2>/dev/null |
-				sed -n 's/^Registered images: //p' |
-				head -n 1
-		} || true)"
-		if [[ -z "$registered_count" ]]; then
-			registered_count=0
+		if ! analysis="$(colmap model_analyzer --path "$model_dir" 2>&1)"; then
+			continue
 		fi
-		if (( registered_count > best_count )); then
+		registered_count="$(printf '%s\n' "$analysis" |
+			sed -nE 's/^.*Registered images:[[:space:]]*([0-9]+)[[:space:]]*$/\1/p' |
+			head -n 1)"
+		[[ "$registered_count" =~ ^[0-9]+$ ]] || continue
+		((registered_count > 0)) || continue
+		if ((registered_count > best_count)); then
 			best_count=$registered_count
 			best_dir="$model_dir"
 		fi
-	done < <(find "$sparse_root" -maxdepth 1 -mindepth 1 -type d | sort)
+	done < <(
+		# Resumed COLMAP 4 runs write directly to output_path; fresh runs use numbered children.
+		printf '%s\n' "$sparse_root"
+		find "$sparse_root" -maxdepth 1 -mindepth 1 -type d | sort
+	)
 
 	if [[ -n "$best_dir" ]]; then
 		echo "$best_dir"

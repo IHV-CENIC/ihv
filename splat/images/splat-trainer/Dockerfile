@@ -103,6 +103,12 @@ RUN /usr/local/cuda/bin/nvcc --version \
     "opencv-python-headless==4.10.0.84" \
     "setuptools==${SETUPTOOLS_VERSION}"
 
+# Torch 2.1's extension loader imports the removed Setuptools pkg_resources module.
+# Backport its public packaging import without changing the qualified Torch/CUDA family.
+COPY patch_torch_cpp_extension.py /opt/splat/scripts/patch_torch_cpp_extension.py
+RUN python3 /opt/splat/scripts/patch_torch_cpp_extension.py \
+    && python3 -c "import torch.utils.cpp_extension"
+
 # Sanity check: ensure Nerfstudio imports and its core script modules are present.
 RUN python3 -c "import nerfstudio; print('nerfstudio import ok')" \
     && python3 -c "import importlib; importlib.import_module('nerfstudio.scripts.process_data'); importlib.import_module('nerfstudio.scripts.train'); print('nerfstudio scripts ok')"

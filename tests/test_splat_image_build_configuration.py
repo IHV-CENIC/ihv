@@ -46,6 +46,9 @@ def test_splat_image_profile_controls_public_submission(
         "KUBECTL_VALIDATE": "false",
         "TAG": f"profile-{tenant}",
         "COLMAP_CONTEXT_SUBPATH": f"{tenant}-context",
+        "COLMAP_GPU_ARTIFACT_DIR": f"/image-tar/{tenant}/gpu-solvers",
+        "COLMAP_BASE_IMAGE": f"registry.example/{tenant}/gpu-solvers@sha256:" + "a" * 64,
+        "BASE_TRAIN_IMAGE": f"registry.example/{tenant}/cached-trainer@sha256:" + "c" * 64,
         "IMAGE_BUILD_BACKOFF_LIMIT": "2",
         "IMAGE_BUILD_DEADLINE_SECONDS": "9000",
         "IMAGE_BUILD_PULL_POLICY": "Always",
@@ -98,6 +101,12 @@ def test_splat_image_profile_controls_public_submission(
             "K8S_NAMESPACE": f"override-{tenant}",
             "REGISTRY_REPO": f"registry.example/override-{tenant}",
             "KANIKO_IMAGE": f"registry.example/override-{tenant}/executor:custom",
+            "COLMAP_BASE_IMAGE": (
+                f"registry.example/override-{tenant}/gpu-solvers@sha256:" + "b" * 64
+            ),
+            "BASE_TRAIN_IMAGE": (
+                f"registry.example/override-{tenant}/cached-trainer@sha256:" + "d" * 64
+            ),
             "K8S_AWS_CLI_IMAGE": f"registry.example/override-{tenant}/aws-cli:custom",
             "K8S_BUILD_TOOLS_IMAGE": f"registry.example/override-{tenant}/build-tools:custom",
             "COLMAP_S3_CONTEXT_KEY": f"override-{tenant}/colmap.tgz",
@@ -122,6 +131,14 @@ def test_splat_image_profile_controls_public_submission(
     spec = job["spec"]["template"]["spec"]
     stages = {c["name"]: c for c in spec["initContainers"]}
     assert stages["kaniko-build"]["image"] == expected["KANIKO_IMAGE"]
+    assert (
+        f"--build-arg=COLMAP_BASE_IMAGE={expected['COLMAP_BASE_IMAGE']}"
+        in stages["kaniko-build"]["args"]
+    )
+    assert (
+        f"--build-arg=GPU_SOLVER_ARTIFACT_DIR={expected['COLMAP_GPU_ARTIFACT_DIR']}"
+        in stages["kaniko-build"]["args"]
+    )
     assert stages["fetch-context"]["image"] == expected["K8S_AWS_CLI_IMAGE"]
     for stage in ["extract-context", "stage-context", "prepare-image-tar"]:
         assert stages[stage]["image"] == expected["K8S_BUILD_TOOLS_IMAGE"]
@@ -172,6 +189,23 @@ def test_splat_image_profile_controls_public_submission(
     assert s3_env["S3_CONTEXT_KEY"] == (
         expected["COLMAP_S3_CONTEXT_KEY"] if source == "s3" else ""
     )
+
+    env.update(BUILD_COLMAP="0", BUILD_TRAIN_BASE="0", BUILD_TRAIN_FINAL="1")
+    trainer = subprocess.run(
+        ["bash", str(BUILDER)], env=env, capture_output=True, text=True, timeout=30
+    )
+    assert trainer.returncode == 0, trainer.stderr
+    assert len(list(capture.glob("*.yaml"))) == 2
+    trainer_job = yaml.safe_load((capture / "1.yaml").read_text())
+    trainer_stages = {
+        c["name"]: c for c in trainer_job["spec"]["template"]["spec"]["initContainers"]
+    }
+    assert (
+        f"--build-arg=BASE_TRAIN_IMAGE={expected['BASE_TRAIN_IMAGE']}"
+        in trainer_stages["kaniko-build"]["args"]
+    )
+    assert f"export TRAIN_BASE_IMAGE={expected['BASE_TRAIN_IMAGE']}" in trainer.stdout
+    assert "Track train base build:" not in trainer.stderr
 
 
 def test_splat_image_missing_profile_fails_before_submission(tmp_path):
