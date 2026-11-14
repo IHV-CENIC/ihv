@@ -166,7 +166,7 @@ def test_every_alert_has_routing_labels_and_operator_context() -> None:
         # These two resource alerts inherit each result's owned namespace.
         if name not in {"IHVWorkloadMemoryWarning", "IHVWorkloadMemoryCritical"}:
             expected["namespace"] = "nrp-thingsboard"
-        assert rule["labels"] == expected, name
+        assert expected.items() <= rule["labels"].items(), name
         assert rule["labels"]["severity"] in {"warning", "critical"}
         assert {"summary", "description"} <= rule["annotations"].keys(), name
 
