@@ -41,13 +41,13 @@
   [stop record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/stop-record.md).
 
 - Qualify a CUDA/cuDSS Ceres runner through the existing COLMAP image workflow. A same-host,
-  1,102-frame comparison takes 120.0 seconds on the original CPU runner versus 42.4 seconds
-  on GPU. All cameras, points and observations remain, and the geometry checks pass. Expose
+  1,102-frame comparison takes 120.0 seconds on the original CPU runner versus 42.4 seconds on
+  GPU. All cameras, points and observations remain, and the geometry checks pass. Expose
   mapping allocation, input poses, threads and snapshots through the existing scene controls.
-  Stop reported CPU fallback immediately. Resume P from a retained checkpoint and verify
-  a newer 1,252-frame checkpoint plus actual GPU use before removing the duplicate CPU Job.
-  The kept model has 1,337 frames and 807,447 points. Camera coverage, training and
-  Dagster worker activation remain open. See the
+  Stop reported CPU fallback immediately. Resume P from a retained checkpoint and verify a
+  newer 1,252-frame checkpoint plus actual GPU use before removing the duplicate CPU Job. The
+  kept model has 1,337 frames and 807,447 points. Camera coverage, training and Dagster worker
+  activation remain open. See the
   [native run record](tmp/tasks/splat/video-e2e-2026-11-13/README.md).
 
 ## 2026-11-13

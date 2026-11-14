@@ -36,6 +36,9 @@ env:
   COLMAP_DOWNSCALE_JPEG_QUALITY: 2
   COLMAP_GPU_COUNT: 1
   COLMAP_NODE_SELECTOR: ""
+  # Optional hostname pools; empty lets Kubernetes select any non-excluded node.
+  COLMAP_ELIGIBLE_NODES: ""
+  COLMAP_AVOID_NODES: ""
 
   # Video frame extraction
   EXTRACT_VIDEO_FRAMES: 0
@@ -64,6 +67,8 @@ env:
 
   # Node selector for trainer
   TRAIN_NODE_SELECTOR: ""
+  TRAIN_ELIGIBLE_NODES: ""
+  TRAIN_AVOID_NODES: ""
 
   # Pipeline control
   RUN_COLMAP: 1

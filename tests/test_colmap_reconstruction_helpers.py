@@ -357,3 +357,45 @@ def test_reconstruction_owner_runs_global_exhaustive_and_undistort_phases(
         "image_undistorter",
     ]
     assert (colmap_root / "database_global.db").read_bytes() == b"database"
+
+
+@pytest.mark.parametrize("matching", ["sequential", "exhaustive", "pairs"])
+def test_native_matcher_initialization_error_stops_the_workflow(tmp_path, matching):
+    """Native COLMAP may return zero when its GPU feature matcher failed to initialize."""
+    config = tmp_path / "colmap.yaml"
+    write_preset(config)
+    pairs = tmp_path / "pairs.txt"
+    pairs.write_text("a.jpg b.jpg\n")
+    mapped = tmp_path / "mapper-ran"
+    script = f"""
+colmap() {{
+  if [[ "${{2:-}}" == "-h" ]]; then echo 'legacy CLI'; return; fi
+  case "$1" in
+    --version) echo 'COLMAP test' ;;
+    feature_extractor) return 0 ;;
+    sequential_matcher|exhaustive_matcher|matches_importer)
+      echo 'E20261114 feature_matching_utils.cc:101] Failed to create feature matcher.' >&2
+      return 0 ;;
+    mapper) touch '{mapped}' ;;
+    *) return 1 ;;
+  esac
+}}
+"""
+    if matching == "pairs":
+        script += f"run_colmap_pair_matching '{tmp_path / 'database.db'}' '{pairs}'\n"
+    else:
+        script += (
+            f"run_colmap_reconstruction '{tmp_path / 'database.db'}' "
+            f"'{tmp_path}' '{tmp_path / 'colmap'}'\n"
+        )
+    result = run_reconstruction_shell(
+        script,
+        env={
+            "COLMAP_CONFIG_PATH": str(config),
+            "COLMAP_PRESET": "test",
+            "COLMAP_MATCHING": "exhaustive" if matching == "exhaustive" else "sequential",
+        },
+    )
+    assert result.returncode != 0
+    assert "COLMAP feature matcher failed" in result.stderr
+    assert not mapped.exists()

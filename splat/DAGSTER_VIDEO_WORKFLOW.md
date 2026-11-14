@@ -114,49 +114,50 @@ Torchvision weights from the existing trainer stack. Mask artifacts retain input
 detections, settings and static-pixel conventions for both COLMAP and Nerfstudio.
 
 The `balanced_video` COLMAP preset uses 1920-pixel images, 16,384 SIFT features, guided
-matching and 20 sequential neighbors. A 32,768-match limit and two matching threads bound GPU
+matching and 20 sequential neighbors. A 16,384-match limit and one matching worker bound GPU
 memory. Optional `COLMAP_EXTRA_PAIRS` supplies loop or cross-source match proposals, which
 still require geometric verification. `COLMAP_MASK_PATH` and `COLMAP_RIG_CONFIG` select masks
 and calibrated rigs. `COLMAP_CAMERA_PARAMS` supplies an initial intrinsics prior. The runner
-detects COLMAP 3 and 4 option families and disables CUDA in CPU-only allocations.
+detects COLMAP 3 and 4 option families and disables CUDA in CPU-only allocations. Matching
+stops on a reported initialization failure even when COLMAP returns exit status zero.
 
 GPU bundle adjustment also requires a GPU-enabled Ceres library. The original COLMAP 4.0.4
 image has CUDA feature extraction but CPU-only Ceres. Build `Dockerfile.gpu-solvers` through
 the existing image builder to compile pinned Ceres, cuDSS and headless COLMAP sources. This
-variant supports the SIFT reconstruction path and disables ONNX, GUI and CGAL features.
-The build checks both dense and sparse CUDA solver support without allocating a GPU.
-Native device execution and reconstruction quality remain separate promotion checks.
-The solver recipe defaults to a pinned internal runtime base. Override `COLMAP_BASE_IMAGE`
-for another compatible base. `COLMAP_GPU_ARTIFACT_DIR` can select a mounted recovery directory
-for compiled Ceres and complete solver archives before runtime-image assembly.
+variant supports the SIFT reconstruction path and disables ONNX, GUI and CGAL features. The
+build checks both dense and sparse CUDA solver support without allocating a GPU. Native device
+execution and reconstruction quality remain separate promotion checks. The solver recipe
+defaults to a pinned internal runtime base. Override `COLMAP_BASE_IMAGE` for another compatible
+base. `COLMAP_GPU_ARTIFACT_DIR` can select a mounted recovery directory for compiled Ceres and
+complete solver archives before runtime-image assembly.
 
-`COLMAP_BASE_IMAGE` selects this solver image when building the existing runner.
-GPU mapping is the shared default: `COLMAP_MAPPER_USE_GPU=1`, with a positive
-`COLMAP_GPU_COUNT`. The checked-in scene pins the qualified GPU solver runner.
-Use that runner for new scenes. The runner rejects a missing capability probe or a reported CPU fallback.
-Explicit CPU jobs must set both `COLMAP_MAPPER_USE_GPU=0` and `COLMAP_GPU_COUNT=0`.
-Staging, compilation and checks that do not use CUDA keep zero GPU allocations.
-`run_colmap_mapping` accepts an existing matched database without repeating extraction or
-matching. `COLMAP_MAPPER_INPUT_PATH` selects a retained pose model. Use
-`COLMAP_SNAPSHOT_FRAMES_FREQ` and `COLMAP_SNAPSHOT_PATH` for periodic persistent snapshots.
-`COLMAP_MAPPER_NUM_THREADS` sets the mapper CPU thread count. These controls also pass through
-the existing scene configuration and Job renderer. GPU mapping promotion currently targets
-incremental mode. Keep CPU and GPU resource allocations separate in the Dagster worker path.
+`COLMAP_BASE_IMAGE` selects this solver image when building the existing runner. GPU mapping is
+the shared default: `COLMAP_MAPPER_USE_GPU=1`, with a positive `COLMAP_GPU_COUNT`. The
+checked-in scene pins the qualified GPU solver runner. Use that runner for new scenes. The
+runner rejects a missing capability probe or a reported CPU fallback. Explicit CPU jobs must
+set both `COLMAP_MAPPER_USE_GPU=0` and `COLMAP_GPU_COUNT=0`. Staging, compilation and checks
+that do not use CUDA keep zero GPU allocations. `run_colmap_mapping` accepts an existing
+matched database without repeating extraction or matching. `COLMAP_MAPPER_INPUT_PATH` selects a
+retained pose model. Use `COLMAP_SNAPSHOT_FRAMES_FREQ` and `COLMAP_SNAPSHOT_PATH` for periodic
+persistent snapshots. `COLMAP_MAPPER_NUM_THREADS` sets the mapper CPU thread count. These
+controls also pass through the existing scene configuration and Job renderer. GPU mapping
+promotion currently targets incremental mode. Keep CPU and GPU resource allocations separate in
+the Dagster worker path.
 
 `run_colmap_pair_matching` adds explicit image pairs against cached features. It uses the same
 matching policy as the full reconstruction path and does not run extraction or mapping.
 Preserve chronological capture order when proposing these pairs. Split labels must not separate
 neighboring train and evaluation frames in the matching order.
 
-The shared model selector accepts both flat resumed models and numbered model directories.
-It reads registered-camera counts from legacy output and COLMAP 4 logs. Workers must use its
+The shared model selector accepts both flat resumed models and numbered model directories. It
+reads registered-camera counts from legacy output and COLMAP 4 logs. Workers must use its
 selected path rather than assume `sparse/0`.
 
-The trainer backports the public `packaging.version` import for Torch's legacy extension loader.
-This retains the qualified Torch/CUDA family and current Setuptools. Both trainer build stages
-use the same repair helper. `BASE_TRAIN_IMAGE` selects an existing base for the thin trainer
-build. Set `BUILD_TRAIN_BASE=0` when reusing a cached base. Native CUDA-extension compilation
-and device checks remain required before training.
+The trainer backports the public `packaging.version` import for Torch's legacy extension
+loader. This retains the qualified Torch/CUDA family and current Setuptools. Both trainer build
+stages use the same repair helper. `BASE_TRAIN_IMAGE` selects an existing base for the thin
+trainer build. Set `BUILD_TRAIN_BASE=0` when reusing a cached base. Native CUDA-extension
+compilation and device checks remain required before training.
 
 The camera-registration screen reads COLMAP text models before training. It checks each source
 separately, including coverage of its train and evaluation captures. It also checks
@@ -237,3 +238,20 @@ Qualify exact worker images, source staging, stitching and frame preparation bef
 Compare drone-only, Insta360-only, joint reconstruction and separately aligned splats on one
 same-day sensor area. Check recording breaks, source registration, scale, overlap and export
 readback. Retain visual results before combining different capture days.
+
+### Node placement
+
+Scene submissions read `k8s/config/cluster-node-exclusions.json` through the shared policy
+owner. Workers, GPU preflights and the delegated runner use the `dagster-runs` profile; image
+builds use `ml-build`. Reasons and review dates remain in that registry. Exclusions from
+unrelated workload profiles do not apply. Process-level compatibility scope is a pending
+enhancement in `TODO.md`.
+
+Set `COLMAP_ELIGIBLE_NODES` or `TRAIN_ELIGIBLE_NODES` to a comma-separated hostname pool. Leave
+a pool empty to let Kubernetes choose among non-excluded nodes. Existing stage selectors,
+affinity and resource requests also apply. `COLMAP_AVOID_NODES` and `TRAIN_AVOID_NODES` add
+run-local exclusions. Preflight retries retain all failed hosts for that stage and carry them
+into worker manifests. They do not change the registry. Builds accept `BUILD_ELIGIBLE_NODES`
+and `BUILD_AVOID_NODES` through the same policy owner. Changing pools requires no image
+rebuild. Warm and qualify a runtime on candidate hosts without a GPU allocation before adding
+those hosts to a GPU training pool.

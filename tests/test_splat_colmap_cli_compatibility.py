@@ -67,7 +67,8 @@ run_colmap_reconstruction "$WORK_DIR/database.db" "$WORK_DIR/images" "$WORK_DIR/
     extraction_prefix = "FeatureExtraction" if modern else "SiftExtraction"
     matching_prefix = "FeatureMatching" if modern else "SiftMatching"
     assert f"--{extraction_prefix}.max_image_size" in features
-    assert f"--{matching_prefix}.max_num_matches" in matching
+    assert matching[matching.index(f"--{matching_prefix}.max_num_matches") + 1] == "16384"
+    assert matching[matching.index(f"--{matching_prefix}.num_threads") + 1] == "1"
     assert features[features.index("--SiftExtraction.max_num_features") + 1] == "16384"
     assert features[features.index("--ImageReader.single_camera") + 1] == "false"
     assert features[features.index(f"--{extraction_prefix}.use_gpu") + 1] == "0"

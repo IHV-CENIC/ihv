@@ -214,6 +214,7 @@ run_colmap_reconstruction() {
 			"--${COLMAP_RECONSTRUCTION_MATCHING_PREFIX}.max_num_matches" "$COLMAP_RECONSTRUCTION_SIFT_MAX_NUM_MATCHES" \
 			"--${COLMAP_RECONSTRUCTION_MATCHING_PREFIX}.guided_matching" "$COLMAP_RECONSTRUCTION_GUIDED_MATCHING" \
 			2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_sequential_matcher.log"
+		_check_colmap_matching_log "${WORK_DIR:-/work}/logs/colmap_sequential_matcher.log"
 		timing_log "colmap_sequential_matcher" "$((SECONDS - t0))"
 		maybe_checkpoint_after_phase "colmap_sequential_matcher"
 		;;
@@ -227,6 +228,7 @@ run_colmap_reconstruction() {
 			"--${COLMAP_RECONSTRUCTION_MATCHING_PREFIX}.max_num_matches" "$COLMAP_RECONSTRUCTION_SIFT_MAX_NUM_MATCHES" \
 			"--${COLMAP_RECONSTRUCTION_MATCHING_PREFIX}.guided_matching" "$COLMAP_RECONSTRUCTION_GUIDED_MATCHING" \
 			2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_exhaustive_matcher.log"
+		_check_colmap_matching_log "${WORK_DIR:-/work}/logs/colmap_exhaustive_matcher.log"
 		timing_log "colmap_exhaustive_matcher" "$((SECONDS - t0))"
 		maybe_checkpoint_after_phase "colmap_exhaustive_matcher"
 		;;
@@ -245,6 +247,13 @@ run_colmap_pair_matching() {
 	_run_colmap_pair_matching "$1" "$2"
 }
 
+# Native matching can report initialization failure while returning a zero exit status.
+_check_colmap_matching_log() {
+	if grep -Eq 'Failed to create feature matcher|Not enough GPU memory to match' "$1"; then
+		die "COLMAP feature matcher failed; retain cached features and adjust matching limits"
+	fi
+}
+
 _run_colmap_pair_matching() {
 	local db="$1"
 	local pairs="$2"
@@ -259,6 +268,7 @@ _run_colmap_pair_matching() {
 		"--${COLMAP_RECONSTRUCTION_MATCHING_PREFIX}.max_num_matches" "$COLMAP_RECONSTRUCTION_SIFT_MAX_NUM_MATCHES" \
 		"--${COLMAP_RECONSTRUCTION_MATCHING_PREFIX}.guided_matching" "$COLMAP_RECONSTRUCTION_GUIDED_MATCHING" \
 		2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_extra_pairs.log"
+	_check_colmap_matching_log "${WORK_DIR:-/work}/logs/colmap_extra_pairs.log"
 	timing_log "colmap_extra_pairs" "$((SECONDS - t0))"
 	maybe_checkpoint_after_phase "colmap_extra_pairs"
 }

@@ -10,6 +10,7 @@ import sys
 import pytest
 import yaml
 
+from k8s.cluster_node_exclusions import constrain_job_nodes
 from k8s.dev.k8s_resource_ratio import find_ratio_violations
 
 
@@ -252,6 +253,7 @@ def test_artifact_upload_resource_configuration(tmp_path, scenario):
                 "memory": selected["ARTIFACT_UPLOAD_MEMORY"],
             },
         }
+    expected = constrain_job_nodes(expected, profiles=["dagster-runs"])
     assert actual == expected
     assert find_ratio_violations(tmp_path, 1.2, [], ["artifact-upload.yaml"]) == []
     assert find_ratio_violations(tmp_path, 1.0, [], ["artifact-upload.yaml"])

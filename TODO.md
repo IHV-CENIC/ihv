@@ -1,4 +1,5 @@
 <!-- working-on: Run the smallest same-day video 3DGS candidate end to end, then generate all three comparison candidates -->
+
 # IHV - TODO Tasklist
 
 ## Pending
@@ -85,18 +86,27 @@
 ### Priority
 
 - [/] Run the smallest same-day video 3DGS candidate end to end, then generate all three
-  comparison candidates. Start with P on July 24 (32.22 GB). Then run B North on July 13
-  and July 24. Reuse existing Dagster, stitching, COLMAP, trainer and storage elements.
-  Keep dataset choices and processing controls parameterized. Verify source identity,
-  complete reconstructions, renders, output readback and comparison artifacts. Group P
-  recordings 0006–0008 as one continuous cross-grid flight. Use RGB only and exclude
-  concurrent multispectral recordings. Preserve distinct mission variants. See the
-  [active run record](tmp/tasks/splat/video-e2e-2026-11-13/README.md).
-  Restore chronological matching for held-out frames and qualify the trainer's CUDA
-  extension before training. Keep the source-coverage gate intact. Native continuation
-  currently requires recovery of the cluster authentication service. See the
-  [prepared runtime repairs](tmp/tasks/splat/runtime-compat-2026-11-14/README.md).
+  comparison candidates. Start with P on July 24 (32.22 GB). Then run B North on July 13 and
+  July 24. Reuse existing Dagster, stitching, COLMAP, trainer and storage elements. Keep
+  dataset choices and processing controls parameterized. Verify source identity, complete
+  reconstructions, renders, output readback and comparison artifacts. Group P recordings
+  0006–0008 as one continuous cross-grid flight. Use RGB only and exclude concurrent
+  multispectral recordings. Preserve distinct mission variants. See the
+  [active run record](tmp/tasks/splat/video-e2e-2026-11-13/README.md). Restore chronological
+  matching for held-out frames and qualify the trainer's CUDA extension before training. The
+  repaired P drone model passes the unchanged source-coverage gate. Use the qualified GPU mapper
+  by default; keep CPU-only preparation off GPUs. Integrate the shared workload node exclusions
+  and configurable placement pools before training submission. See
+  the [prepared runtime repairs](tmp/tasks/splat/runtime-compat-2026-11-14/README.md).
 
+- [ ] Extend the shared node exclusion registry with process and capability scope. Retain each
+      exclusion's reason, evidence, review date and affected workload. Distinguish transient node
+      faults from runtime or process incompatibilities, such as CUDA driver, GPU architecture,
+      storage or network requirements. A node excluded for one process must remain eligible for
+      other supported processes. Reuse the existing workload profiles and apply the richer policy
+      to discovery, preflight and worker placement. Test that unrelated processes remain eligible
+      and that confirmed faults still block affected jobs. The registry currently records reasons
+      and workload profiles, but does not model these compatibility requirements explicitly.
 
 - [x] Scaffold same-day drone and Insta360 3DGS generation and overlap combination in Dagster.
       Discover low-altitude video candidates from incoming and sorted reports. Keep larger date

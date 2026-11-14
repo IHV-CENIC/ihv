@@ -22,7 +22,9 @@ UPLOAD_TEMPLATE = REPO_ROOT / "splat/k8s/jobs/upload-buildctx.job.yaml"
 
 
 def render_submit_scene_templates(
-    tmp_path: Path, build_context_profile: Path | None = None
+    tmp_path: Path,
+    build_context_profile: Path | None = None,
+    placement: dict[str, str] | None = None,
 ) -> tuple[str, str, str]:
     """Render local and server submit_scene templates through the live shell helpers."""
     fake_bin = tmp_path / "bin"
@@ -51,7 +53,8 @@ def render_submit_scene_templates(
         source "{prefix_file}"
         render_scene_manifest_for_mode local "{TRAIN_TEMPLATE}" >"{train_output}"
         render_scene_manifest_for_mode local "{COLMAP_TEMPLATE}" >"{colmap_output}"
-        render_scene_manifest_for_mode server "{RUNNER_TEMPLATE}" >"{runner_output}"
+        tmpdir="{tmp_path}"
+        stage_submit_scene_manifests_for_mode server
         context_template="{UPLOAD_TEMPLATE}"
         context_local="{tmp_path}/context-local.yaml"
         context_server="{tmp_path}/context-server.yaml"
@@ -92,6 +95,7 @@ def render_submit_scene_templates(
     if build_context_profile is not None:
         env["BUILD_CONTEXT_CONFIG_PATH"] = str(build_context_profile)
 
+    env.update(placement or {})
     proc = subprocess.run(
         ["/bin/bash", "--noprofile", "--norc", "-lc", command],
         check=False,
@@ -118,24 +122,22 @@ def test_submit_scene_rendering_keeps_local_and_server_placeholders_in_sync(
     """Render both mode-specific template paths and preserve escaped placeholder values."""
     train_output, colmap_output, runner_output = render_submit_scene_templates(tmp_path)
 
-    assert "image: ghcr.io/example/train:latest" in train_output
-    assert "name: registry-creds" in train_output
-    assert 'value: "0"' in train_output
-    assert 'value: "--downscale alpha&beta|gamma"' in train_output
-    assert 'value: "--pipeline foo&bar|baz"' in train_output
-    assert "__TRAIN_UPLOAD_S3__" not in train_output
-    assert "__NS_PROCESS_ARGS__" not in train_output
-    assert "__NS_TRAIN_ARGS__" not in train_output
-
-    assert 'value: "*.JPG&keep|*.png"' in colmap_output
-    assert 'value: "*.SRT|*.log&"' in colmap_output
-    assert "__S3_SYNC_INCLUDE__" not in colmap_output
-    assert "__S3_SYNC_EXCLUDE__" not in colmap_output
-
-    assert "image: bitnami/kubectl:1.31.0" in runner_output
-    assert 'value: "demo-ns"' in runner_output
-    assert "__KUBECTL_IMAGE__" not in runner_output
-    assert "__K8S_NAMESPACE__" not in runner_output
+    train = yaml.safe_load(train_output)["spec"]["template"]["spec"]
+    colmap = yaml.safe_load(colmap_output)["spec"]["template"]["spec"]
+    runner = yaml.safe_load(runner_output)["spec"]["template"]["spec"]
+    assert train["containers"][0]["image"] == "ghcr.io/example/train:latest"
+    assert train["imagePullSecrets"] == [{"name": "registry-creds"}]
+    train_env = {item["name"]: item.get("value") for item in train["containers"][0]["env"]}
+    colmap_env = {item["name"]: item.get("value") for item in colmap["containers"][0]["env"]}
+    runner_env = {item["name"]: item.get("value") for item in runner["containers"][0]["env"]}
+    assert train_env["UPLOAD_S3"] == "0"
+    assert train_env["NS_PROCESS_ARGS"] == "--downscale alpha&beta|gamma"
+    assert train_env["NS_TRAIN_ARGS"] == "--pipeline foo&bar|baz"
+    assert colmap_env["S3_SYNC_INCLUDE"] == "*.JPG&keep|*.png"
+    assert colmap_env["S3_SYNC_EXCLUDE"] == "*.SRT|*.log&"
+    assert runner["containers"][0]["image"] == "bitnami/kubectl:1.31.0"
+    assert runner_env["K8S_NAMESPACE"] == "demo-ns"
+    assert not any("__" in output for output in (train_output, colmap_output, runner_output))
 
 
 @pytest.mark.parametrize("tenant", ["alpha", "beta"])
@@ -174,3 +176,63 @@ def test_scene_context_upload_uses_profile_in_both_modes(tmp_path: Path, tenant:
     assert {item["name"]: item["value"] for item in container["env"]}[
         "BUILD_CONTEXT_ARCHIVE_PATH"
     ] == "/staged/bundle.tgz"
+
+
+def test_scene_stage_pools_keep_shared_exclusions(tmp_path: Path) -> None:
+    """Changing pools leaves independent selectors and mandatory exclusions in place."""
+    from k8s.cluster_node_exclusions import MANIFEST, load_manifest
+
+    train_text, colmap_text, _ = render_submit_scene_templates(
+        tmp_path,
+        placement={
+            "TRAIN_ELIGIBLE_NODES": "new-trainer,another-trainer",
+            "COLMAP_ELIGIBLE_NODES": "mapping-host",
+            "TRAIN_AVOID_NODES": "temporary-failure",
+            "TRAIN_NODE_SELECTOR": "topology.kubernetes.io/region=us-west",
+        },
+    )
+    for text, pool, extra in [
+        (train_text, ["another-trainer", "new-trainer"], {"temporary-failure"}),
+        (colmap_text, ["mapping-host"], set()),
+    ]:
+        pod = yaml.safe_load(text)["spec"]["template"]["spec"]
+        expressions = pod["affinity"]["nodeAffinity"][
+            "requiredDuringSchedulingIgnoredDuringExecution"
+        ]["nodeSelectorTerms"][0]["matchExpressions"]
+        assert expressions[0]["operator"] == "NotIn"
+        assert (
+            set(expressions[0]["values"])
+            == set(load_manifest(MANIFEST)["profiles"]["dagster-runs"]) | extra
+        )
+        assert expressions[1]["values"] == pool
+    assert (
+        yaml.safe_load(train_text)["spec"]["template"]["spec"]["nodeSelector"][
+            "topology.kubernetes.io/region"
+        ]
+        == "us-west"
+    )
+
+
+def test_server_embedded_jobs_retain_stage_pools(tmp_path: Path) -> None:
+    """The delegated runner submits the same constrained workers as local mode."""
+    import base64
+
+    _, _, runner_text = render_submit_scene_templates(
+        tmp_path,
+        placement={
+            "TRAIN_ELIGIBLE_NODES": "train-pool-host",
+            "COLMAP_ELIGIBLE_NODES": "colmap-pool-host",
+        },
+    )
+    runner = yaml.safe_load(runner_text)["spec"]["template"]["spec"]["containers"][0]
+    env = {item["name"]: item.get("value") for item in runner["env"]}
+    for key, host in [
+        ("TRAIN_JOB_MANIFEST", "train-pool-host"),
+        ("COLMAP_JOB_MANIFEST", "colmap-pool-host"),
+    ]:
+        job = yaml.safe_load(base64.b64decode(env[key]))
+        expressions = job["spec"]["template"]["spec"]["affinity"]["nodeAffinity"][
+            "requiredDuringSchedulingIgnoredDuringExecution"
+        ]["nodeSelectorTerms"][0]["matchExpressions"]
+        assert expressions[1]["values"] == [host]
+        assert expressions[0]["operator"] == "NotIn" and len(expressions[0]["values"]) > 1
