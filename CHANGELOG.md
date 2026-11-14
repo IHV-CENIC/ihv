@@ -2,6 +2,11 @@
 
 ## 2026-11-14
 
+- Restore an unreachable InfluxDB monitoring routing-label assertion. Enforce shared routing
+  labels while preserving inherited namespaces for the generic memory alerts. All nine
+  monitoring tests pass, including real Prometheus replay. This changes test coverage and
+  records only. No production policy or threshold changes.
+
 - Add a maintained, bounded Sage scheduler diagnostic collector. Capture safe stream-error
   classes, runtime images and identities, queue counters, database memory and configured query
   status together. Reject missing checks and identity drift. Bound the complete run and the

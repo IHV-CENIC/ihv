@@ -158,12 +158,15 @@ def test_every_alert_has_routing_labels_and_operator_context() -> None:
     for name, rule in _rules().items():
         if "alert" not in rule:
             continue
-            assert rule["labels"] == {
-                "namespace": "nrp-thingsboard",
-                "runbook": "ihv-monitoring",
-                "severity": rule["labels"]["severity"],
-                "team": "ihv",
-            }, name
+        expected = {
+            "runbook": "ihv-monitoring",
+            "severity": rule["labels"]["severity"],
+            "team": "ihv",
+        }
+        # These two resource alerts inherit each result's owned namespace.
+        if name not in {"IHVWorkloadMemoryWarning", "IHVWorkloadMemoryCritical"}:
+            expected["namespace"] = "nrp-thingsboard"
+        assert rule["labels"] == expected, name
         assert rule["labels"]["severity"] in {"warning", "critical"}
         assert {"summary", "description"} <= rule["annotations"].keys(), name
 

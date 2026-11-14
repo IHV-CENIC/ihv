@@ -92,6 +92,12 @@
 
 ### Priority
 
+- [x] Restore execution of the InfluxDB alert routing-label assertion. The assertion followed
+      an unconditional `continue`. Check shared routing labels, inherited namespaces for the
+      two generic memory alerts and explicit namespaces for the other alerts. All nine
+      monitoring cases pass, including real Prometheus replay. No live policy change. See the
+      [repair receipt](tmp/tasks/dev/influx-standby-restarts-2026-11-14/routing-assertion/verification.json).
+
 - [/] Run the smallest same-day video 3DGS candidate end to end, then generate all three
   comparison candidates. Start with P on July 24 (32.22 GB). Then run B North on July 13 and
   July 24. Reuse existing Dagster, stitching, COLMAP, trainer and storage elements. Keep
