@@ -1,3 +1,4 @@
+<!-- working-on: Recover the H02A local InfluxDB loader from batches beyond retention. -->
 <!-- working-on: Run the smallest same-day video 3DGS candidate end to end, then generate all three comparison candidates -->
 # IHV - TODO Tasklist
 
@@ -222,13 +223,20 @@
       recovery blocked. See the
       [stop record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/stop-record.md).
 
-- [/] SKIP: Native memory headroom remains unqualified. Recover the H02A local InfluxDB loader
-  from batches beyond retention. The first run verifies 101,686 records. Both guarded runs stop
-  at the unchanged 3 GiB memory limit. All 431,205 originals remain archived, and 8,955 records
-  remain outside completed receipts. Qualify a memory strategy before replay. Preserve exact
-  readback, the 4 GiB hard limit, two-day retention, 5 GB claim and healthy production
-  applications. Both helpers are removed. See the
-  [stop record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/stop-record.md).
+- [x] Qualify an H02A memory strategy before remaining backlog replay. Profile index and
+      query allocations, then qualify indexed exact readback with `GOGC=50`. All 250 read-only
+      control records match with zero writes. The new container's lifetime peak is 1.525 GB,
+      below the unchanged 3 GiB stop. Preserve the image, PVC, two-day retention and 4 GiB hard
+      limit. Fix application readiness before CLI checks and bind checks to deliberate new
+      runtime identities. Keep full backfill required. See the
+      [qualification](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/diagnosis.md).
+
+- [/] Recover the H02A local InfluxDB loader from batches beyond retention. The native
+  memory strategy now passes its read-only gate. Complete the remaining 8,955 source records
+  under original disk, memory and exact-readback limits. All 431,205 originals remain
+  archived. Preserve the two-day retention and 5 GB claim. Require complete source accounting,
+  fresh local delivery, final health and helper cleanup before closing recovery. See the
+  [qualification and current work](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/diagnosis.md).
 
 - [x] Verify H02A cloud validation and destination delivery. Fresh readback returns 46
       production 0.2.5 measurements with complete source identity. A previously empty

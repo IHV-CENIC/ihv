@@ -3,12 +3,12 @@
 The local loader is separate from Sage cloud delivery. A successful cloud readback does not
 qualify the local database queue. Keep production Sage and Tracker unchanged during recovery.
 
-Historical backfill is blocked on qualified native memory headroom. The first run completes
-exact readback for 101,686 records. A bounded resumption also reaches the unchanged memory
-stop. Keep all 431,205 originals archived and 8,955 tail records outside the completion claim.
-Both helpers are absent, and the primary loader remains healthy with an empty queue and no OOM
-events. Do not restart replay before the capacity gate passes. See the
-[stop record](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/stop-record.md).
+The memory strategy passes its native read-only gate with indexed source-identity filters
+and `GOGC=50`. The database and patched loader have new startup identities after a controlled
+restart. The image, PVC, claim, retention and memory limits remain unchanged. Tracker and
+forwarder keep their containers. The remaining 8,955 source records still require bounded
+replay and complete readback before recovery closes. See the
+[memory qualification](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/diagnosis.md).
 
 ## Preservation requirements
 
@@ -136,6 +136,30 @@ Check the StorageClass before planning expansion. Preserve the existing claim UI
 path. Do not delete and recreate a claim to request more space. Select a supported allocation
 or migration path when expansion is unavailable. Verify node placement, backup capacity,
 compaction allowance and rollback before a storage change.
+
+## Memory qualification
+
+Use static measurement and source-identity filters before the exact readback transformations.
+Preserve complete tags, original values and integer nanosecond timestamps. Do not normalize
+conflicts or discard source records to reduce memory use.
+
+The [collection-policy overlay](../k8s/patches/waggle-node-influxdb-gc.statefulset.json) sets
+`GOGC=50`. It does not change resources, replica counts, images, storage or retention. Go
+collects temporary allocations sooner at the cost of more CPU work. Qualify that tradeoff on
+the actual node before accepting replay.
+
+Pause the qualified loader before restarting the database. Verify API and actual runtime
+absence. Preserve the controller and claim identities. Guard changes with UID, resource
+version and complete spec checks. Keep credentials out of saved request bodies and logs.
+Wait for HTTP application health before bucket queries. Require one actual database writer.
+Resume only the qualified loader source and bind subsequent checks to the new runtime
+identities. Preserve the original forwarder and Tracker containers.
+
+Require read-only exact control records and CPU headroom before replay. Keep the original
+3 GB disk stop, 3 GiB memory stop and 4 GiB hard limit. Also check the new container's lifetime
+memory peak. A failed sampler or incomplete measurement window cannot qualify memory.
+Fence delayed requests before declaring rollback. Restore only the known collection setting
+and verify application health before resuming the safe loader.
 
 ## Cloud text readback
 

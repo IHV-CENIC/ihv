@@ -2,6 +2,15 @@
 
 ## 2026-11-14
 
+- Qualify the H02A database memory strategy with indexed source-identity readback and
+  `GOGC=50`. All 250 native read-only control records match exactly with zero writes. The
+  container lifetime peak is 1.525 GB under the unchanged 3 GiB recovery stop. A short CPU
+  sample remains below 0.015 cores. Preserve the image, PVC, bucket, two-day retention,
+  resources and 4 GiB hard limit. Replace Kubernetes-only readiness with bounded HTTP health
+  before CLI checks. Record the first trial's rollback and the corrected rollout. Tracker
+  and forwarder keep their containers. Keep the remaining source tail and fresh delivery
+  required. See the [qualification](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/diagnosis.md).
+
 - Trace a public Sage CSV readback mechanism with pinned API, Influx client and Go sources.
   Three synthetic controls verify CRLF normalization, standalone carriage-return preservation
   and an escaped-JSON transport alternative. Recheck the exact cloud cohort without querying
