@@ -232,6 +232,28 @@ trigger the sustained-throttling alert. Review request rates, standby latency, r
 and upstream errors before raising limits. Do not add primary fallback to clear a standby
 alert.
 
+### Upstream failure evidence
+
+Private metrics distinguish failure phases without retaining query text or returned values:
+
+- `ihv_influx_public_upstream_failures_total` uses fixed `stage` and `reason` labels.
+- Stages are `headers`, `body` and `decode`.
+- Reasons are `http`, `timeout`, `transport`, `response_limit`, `invalid_response` and
+  `unexpected`.
+- `ihv_influx_public_upstream_in_flight` counts active upstream attempts.
+- `ihv_influx_public_upstream_duration_seconds_sum` and `_count` measure complete attempts,
+  including response decoding and failures.
+
+These fields do not change public responses, admission limits or timeouts. HTTP 502 remains a
+sanitized public response. Compare failure phases with standby health, liveness failures,
+runtime heap and GC data, and request-duration counters. Do not infer OOM from a probe timeout.
+
+`IHVInfluxStandbyProbeFailures` warns after three failed standby liveness probes within five
+minutes. It does not change the restart threshold. The standby scrape retains bounded runtime
+and timing families without histogram buckets. Preserve Pod identity, previous-container logs
+and the event timeline before a later restart removes evidence. A healthy short read does not
+prove that a longer bulk workload is repaired.
+
 ## Provision and deploy
 
 The dedicated Secret contains one standby bucket-read token and one private alias key. The API

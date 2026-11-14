@@ -1,4 +1,3 @@
-<!-- working-on: Diagnose and repair readings API InfluxDB standby restarts during fresh downloads. -->
 <!-- working-on: Run the smallest same-day video 3DGS candidate end to end, then generate all three comparison candidates -->
 
 # IHV - TODO Tasklist
@@ -10,9 +9,21 @@
 - [ ] the textbox filter in <https://map-ihv-cenic.nrp-nautilus.io/sources/> does nothing; add
       block and time-based filtering.
 
-- [/] Diagnose and repair readings API InfluxDB standby restarts during fresh downloads.
-  Preserve the two restart records and HTTP 502 evidence. Check probe, resource and query
-  context before selecting a repair. Keep completed source downloads and 3DGS work intact.
+- [x] Restore readings API standby failure diagnostics. Record private failure phases, reasons,
+      active attempts and latency. Retain runtime and request-duration metrics and warn on
+      repeated liveness failures. The 183-case API scope, eight guards and six native vectors
+      pass. Both API replicas load the source, three small readbacks pass, and Prometheus
+      receives the new series and healthy rule. Keep the database container and restart count
+      unchanged. See the
+      [qualification](tmp/tasks/dev/influx-standby-restarts-2026-11-14/diagnosis.md).
+
+- [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
+  the two probe-triggered restarts from new recurrence evidence before selecting a database
+  repair. Historical metrics show no OOM or sustained CPU or memory exhaustion. Private
+  failure-phase and runtime diagnostics are now active. Preserve previous logs and correlate
+  them with failed probes, query activity and exact container identities. Keep probes, limits,
+  source downloads and scientific results unchanged without repair evidence. See the
+  [diagnosis](tmp/tasks/dev/influx-standby-restarts-2026-11-14/diagnosis.md).
 
 - [x] Compare soil-sensor responses across rainfall events after October 31 and during the
       previous winter and spring. Check 19 recorded storms and 20 soil-water channels, with

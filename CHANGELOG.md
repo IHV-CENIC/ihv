@@ -2,6 +2,15 @@
 
 ## 2026-11-14
 
+- Reconstruct two readings API standby interruptions and repair their diagnostic gaps. Sampled
+  history shows probe failures and clean restarts without OOM or sustained resource exhaustion.
+  Deploy private API failure-phase, latency and active-attempt metrics. Retain standby runtime
+  and timing families and add a scoped repeated-probe warning. The full 183-case API scope,
+  eight mutation guards and six native vectors pass. Both API replicas, three small readbacks
+  and live Prometheus verification pass. Preserve the database container, restart count,
+  policies and data. The initial stall cause remains unknown. See the
+  [qualification](tmp/tasks/dev/influx-standby-restarts-2026-11-14/diagnosis.md).
+
 - Restore an unreachable InfluxDB monitoring routing-label assertion. Enforce required routing
   labels while retaining extra context and inherited namespaces for generic memory alerts. All
   nine monitoring tests pass, including real Prometheus replay. This changes test coverage and
