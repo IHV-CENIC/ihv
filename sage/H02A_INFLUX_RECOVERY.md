@@ -97,6 +97,28 @@ claim and existing 4 GiB database limit. Do not change the two-day retention pol
 full backfill and fresh ingestion proof before closing recovery. See the
 [real-data pilot](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/real-pilot.md).
 
+## Patched-loader activation
+
+The qualified loader is active with one consumer. The waiting queue is empty at the first
+health check. Prefetch and maximum batch size are 250. The published image remains unchanged
+and pinned by digest. An immutable ConfigMap mounts the qualified source read-only.
+
+The [deployment overlay](../k8s/patches/waggle-node-influxdb-loader-safety.deployment.json)
+contains the source hash, image pin and mount. It does not change replica count. Create the
+verified immutable ConfigMap before using the overlay. Require exact source hash
+`989fbbcf97c519efd9502fd98d85857fc29ce67e80524c06f30bef64436d2b33`. Preserve existing
+credentials, resources, placement, bucket and claim.
+
+Use deployment UID, resource version and complete spec guards for activation. Validate server
+admission before mutation. Inspect unknown outcomes before further action. On failure, pause
+only the qualified loader and fence delayed requests by advancing the resource version. Verify
+API and runtime absence before declaring containment. Do not resume the unsafe original source.
+Keep the immutable ConfigMap for the qualified deployment.
+
+Require eligible-history backfill, fresh local readback and stable health before closing
+recovery. See the
+[activation record](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/activation.md).
+
 ## Storage checks
 
 Read the declared claim capacity and the actual filesystem separately. Local-path storage can

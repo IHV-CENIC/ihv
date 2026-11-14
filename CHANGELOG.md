@@ -2,6 +2,14 @@
 
 ## 2026-11-13
 
+- Activate the patched H02A local loader with the original digest-pinned image and an immutable
+  read-only source mount. Bound batches and prefetch to 250. The waiting queue clears, and the
+  first health check has zero warnings, errors or restarts. Preserve existing credentials,
+  resources, placement, database and retention. Guard activation and containment by deployment
+  identity and resource version. Fence delayed requests before declaring a safe pause. Keep
+  backfill and independent fresh delivery required. See the
+  [activation record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/activation.md).
+
 - Qualify the H02A real-data backfill pilot with 1,000 exact destination matches. Repair
   readback checks for omitted empty tags and CSV string conversion without changing stored
   values. Eight actual-image regressions and a 157-point read-only diagnostic pass. Bound every

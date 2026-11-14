@@ -170,14 +170,20 @@
       remain required. See the
       [real-data pilot](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/real-pilot.md).
 
+- [x] Activate the qualified H02A loader with one bounded consumer. The mounted source matches
+      the reviewed patch. The waiting queue is empty, prefetch is 250, and startup has zero
+      warnings, errors or restarts. Preserve credentials, resources, database and retention.
+      Keep backfill and fresh ingestion proof required. See the
+      [activation record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/activation.md).
+
 - [/] Recover the H02A local InfluxDB loader from batches beyond retention. Native memory and
   redelivery qualification passes. Preserve and verify the full queue before reset or replay.
-  The unsafe loader remains paused. Qualify bounded delivery and acknowledgements that require
-  successful writes. Then qualify backlog age, a durable destination, native replay capacity
-  and complete delivery. The live bucket retains two days. The local-path claim declares 5G and
-  has no expansion support, although its backing filesystem has substantial free space. Do not
-  purge, discard rejected batches or change retention without capacity proof. Follow the
-  [recovery gates](sage/H02A_INFLUX_RECOVERY.md).
+  The qualified loader is active. Backfill and fresh ingestion remain required. Qualify bounded
+  delivery and acknowledgements that require successful writes. Then qualify backlog age, a
+  durable destination, native replay capacity and complete delivery. The live bucket retains
+  two days. The local-path claim declares 5G and has no expansion support, although its backing
+  filesystem has substantial free space. Do not purge, discard rejected batches or change
+  retention without capacity proof. Follow the [recovery gates](sage/H02A_INFLUX_RECOVERY.md).
 
 - [x] Verify H02A cloud validation and destination delivery. Fresh readback returns 46
       production 0.2.5 measurements with complete source identity. A previously empty
