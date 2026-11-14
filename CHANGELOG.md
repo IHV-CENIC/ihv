@@ -2,6 +2,15 @@
 
 ## 2026-11-14
 
+- Verify the checkout move to `ihv-cenic/ihv`. Repair 55 local map-environment path references
+  and restore both direnv environments. Update Codex MCP and project paths, and verify a fresh
+  MCP process. Create the local group workspace with `ihv` as its own folder. Restore 19 pinned
+  tabs in order, using current development and sorter guides for two obsolete paths. Preserve
+  repository settings, Git helpers and all seven linked worktrees. Add move-recovery guidance.
+  Lint, frontend build, 6,853 Python cases, nine JavaScript cases and three shell checks pass.
+  Nine Python cases and two JavaScript cases remain skipped. See the
+  [local audit](tmp/tasks/dev/checkout-move-2026-11-14/audit.json).
+
 - Reconstruct two readings API standby interruptions and repair their diagnostic gaps. Sampled
   history shows probe failures and clean restarts without OOM or sustained resource exhaustion.
   Deploy private API failure-phase, latency and active-attempt metrics. Retain standby runtime
@@ -46,9 +55,10 @@
   container lifetime peak is 1.525 GB under the unchanged 3 GiB recovery stop. A short CPU
   sample remains below 0.015 cores. Preserve the image, PVC, bucket, two-day retention,
   resources and 4 GiB hard limit. Replace Kubernetes-only readiness with bounded HTTP health
-  before CLI checks. Record the first trial's rollback and the corrected rollout. Tracker
-  and forwarder keep their containers. Keep the remaining source tail and fresh delivery
-  required. See the [qualification](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/diagnosis.md).
+  before CLI checks. Record the first trial's rollback and the corrected rollout. Tracker and
+  forwarder keep their containers. Keep the remaining source tail and fresh delivery required.
+  See the
+  [qualification](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/diagnosis.md).
 
 - Trace a public Sage CSV readback mechanism with pinned API, Influx client and Go sources.
   Three synthetic controls verify CRLF normalization, standalone carriage-return preservation

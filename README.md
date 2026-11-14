@@ -241,6 +241,19 @@ first-party body errors or exclude any first-party modules. Runtime tests cover 
 with injected clients and models. The root type gate does not verify deployment-only package
 APIs.
 
+Open `ihv.code-workspace` for this repository alone. The local checkout is
+`/Users/josephording/Downloads/ihv-cenic/ihv`. Use `../ihv-cenic.code-workspace` for a local
+group workspace. List `ihv` and future sibling repositories as separate folders with relative
+paths. Each repository then loads its own `.vscode/settings.json`. Opening only the containing
+`ihv-cenic` folder does not load the settings in `ihv/.vscode/`. Keep the group workspace
+outside the individual repositories and keep interpreter and formatter settings with each
+owner.
+
+The Python Environments extension manages both Python projects. After moving a checkout, check
+both `.venv` and `map/.venv` for old interpreter paths. Run `direnv allow` in the repository
+root and in `map` after reviewing their `.envrc` files. Check Git credential-helper paths and
+linked worktrees as well.
+
 Reload the VS Code window after replacing an environment so extension processes release the old
 interpreter before rediscovery.
 

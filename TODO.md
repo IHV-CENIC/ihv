@@ -195,6 +195,11 @@
 
 ### Maintenance
 
+- [x] Verify the moved checkout and repair local development paths. Both Python environments,
+      direnv, Git helpers and all seven linked worktrees pass. Create the local group workspace
+      and restore 19 pinned tabs in order. Lint, frontend build and all test targets pass. See
+      the [audit](tmp/tasks/dev/checkout-move-2026-11-14/audit.json).
+
 ## Deferred
 
 - [/] SKIP: Exclusive writer and recovery activation evidence remain unqualified. Qualify
