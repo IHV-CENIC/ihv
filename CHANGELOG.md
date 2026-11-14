@@ -2,6 +2,12 @@
 
 ## 2026-11-14
 
+- Verify canonical Sage recovery records commit `004add1` on GitLab and GitHub. Hosted pipeline
+  92960 and its validation job pass. Close the recorded CI wait without changing application
+  code, images or runtime state. Keep the remaining physical, central-access and
+  recurrence-only investigations SKIP. Preserve the other agent's 3DGS work. See the
+  [CI receipt](tmp/tasks/dev/non-3dgs-resume-2026-11-14/README.md).
+
 - Complete the captured H02A backlog recovery after native memory qualification. Exact readback
   passes for the remaining 8,955 records, including 8,705 missing writes. All 431,205 originals
   reconcile to 110,641 cumulative database-verified source records and 320,564 older archived

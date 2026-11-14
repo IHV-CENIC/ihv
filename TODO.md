@@ -250,6 +250,12 @@
       See the
       [recovery result](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/recovery.md).
 
+- [x] Verify hosted CI for the canonical Sage recovery records. Pipeline 92960 and its
+      validation job pass for commit `004add1`. Both remotes hold the qualified records commit.
+      No application source or image changes accompany the records. Keep central cloud-text
+      access and recurrence diagnostics separate from completed local recovery. See the
+      [CI receipt](tmp/tasks/dev/non-3dgs-resume-2026-11-14/README.md).
+
 - [/] SKIP: Only an isolated scheduler subscription EOF is observed, without a known cause.
   Investigate a recurrence only from useful diagnostic evidence. The configured rule query
   works, and no rule-evaluation failure appears in the checked window. Preserve the first
