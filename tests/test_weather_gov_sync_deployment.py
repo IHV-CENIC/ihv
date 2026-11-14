@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -27,7 +28,8 @@ def test_hourly_sync_manifest_uses_image_and_private_secret() -> None:
     container = pod_spec["containers"][0]
     assert "ihv-environmental-collectors@sha256:" in container["image"]
     assert container["workingDir"] == "/app"
-    assert container["command"] == [
+    assert container["command"][:3] == ["python", "/failure-code/failure-logging.pyz", "--"]
+    assert container["command"][3:] == [
         "python",
         "-m",
         "sensors.thingsboard.weather_gov_observation_sync",
@@ -50,14 +52,14 @@ def test_hourly_sync_manifest_uses_image_and_private_secret() -> None:
         "name": "ihv-weather-gov-reference",
         "key": "thingsboard-device-token",
     }
-    assert not pod_spec.get("volumes")
-    assert not container.get("volumeMounts")
+    assert {v["name"] for v in pod_spec["volumes"]} == {"failure-code", "failure-temporary"}
+    assert not any("persistentVolumeClaim" in v for v in pod_spec["volumes"])
 
 
-def test_deployment_stages_only_secret_and_cronjob(
+def test_deployment_binds_shared_failure_code_before_cronjob(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Keep runtime source out of deployment resources."""
+    """Keep the application image and bind only the immutable shared failure harness."""
     calls: list[tuple[list[str], str | None]] = []
     applied: list[str] = []
 
@@ -75,9 +77,33 @@ def test_deployment_stages_only_secret_and_cronjob(
     sync_deployment.deploy_sync(token="device-token", namespace="test-namespace")
 
     assert all("configmap" not in args for args, _ in calls)
-    assert applied == ["secret-manifest"]
-    assert calls[-1][0] == [
-        "apply",
-        "-f",
-        str(sync_deployment.CRONJOB_MANIFEST_PATH),
-    ]
+    assert applied[0] == "secret-manifest" and len(applied) == 2
+    code, cronjob = list(yaml.safe_load_all(applied[1]))
+    assert code["immutable"] is True and "binaryData" in code
+    assert (
+        code["metadata"]["namespace"] == cronjob["metadata"]["namespace"] == "test-namespace"
+    )
+    pod = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    assert (
+        next(v for v in pod["volumes"] if v["name"] == "failure-code")["configMap"]["name"]
+        == code["metadata"]["name"]
+    )
+
+
+def test_pinned_collector_entrypoint_has_native_image_qualification() -> None:
+    """Keep the immutable image and module paired with native startup evidence."""
+    root = Path(__file__).resolve().parents[1]
+    qualification = json.loads(
+        (root / "tests/fixtures/weather-gov-image-entrypoints.json").read_text()
+    )
+    manifest = yaml.safe_load(sync_deployment.CRONJOB_MANIFEST_PATH.read_text())
+    container = manifest["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    command = container["command"]
+    application = command[command.index("--") + 1 :]
+    module = application[application.index("-m") + 1]
+    matches = [item for item in qualification["images"] if item["image"] == container["image"]]
+    assert len(matches) == 1, "Qualify the exact image before changing its pin."
+    qualified = matches[0]
+    assert qualified["entrypoint"] == module
+    assert qualified["module_imports"][module] is True
+    assert qualified["cli_help_exit"] == 0

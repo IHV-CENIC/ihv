@@ -25,6 +25,7 @@ spec:
             app.kubernetes.io/component: telemetry-ingestion
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           affinity:
             nodeAffinity:
               preferredDuringSchedulingIgnoredDuringExecution:
@@ -52,13 +53,60 @@ spec:
               type: RuntimeDefault
           containers:
             - name: sync
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:7665abc10268a2748db70944e1790dcce925cf6fe8c5c597eb68b7da19c5f71d
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:0bc7b8ea305eca36b0b3ea14a6492c262c536a9487658b045ab55829fb4471af
               imagePullPolicy: IfNotPresent
               workingDir: /app
               command:
                 - python
+                - /failure-code/failure-logging.pyz
+                - --
+                - python
                 - -m
                 - sensors.purpleair.sync
+              env:
+                - name: PERSIST_COMMAND_LOGS_ONLY
+                  value: "1"
+                - name: PERSIST_FAILURE_LOGS
+                  value: "1"
+                - name: SEND_FAILURE_ALERTS
+                  value: "0"
+                - name: PERSIST_LOG_MAX_BYTES
+                  value: "1048576"
+                - name: PERSIST_LOG_REDACT_ENV
+                  value: AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,PURPLEAIR_API_KEY,THINGSBOARD_DEVICE_TOKEN,INFLUXDB_TOKEN
+                - name: PERSIST_HELPER_TIMEOUT_SECONDS
+                  value: "30"
+                - name: LOG_S3_BUCKET
+                  value: ihv-cenic
+                - name: LOG_S3_PREFIX
+                  value: _logs
+                - name: POD_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.name
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+                - name: POD_UID
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.uid
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_SECRET_ACCESS_KEY
+                - name: LOG_S3_ENDPOINT_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: S3_ENDPOINT_URL
               envFrom:
                 - secretRef:
                     name: ihv-purpleair-sync
@@ -75,3 +123,17 @@ spec:
                   drop:
                     - ALL
                 readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: failure-code
+                  mountPath: /failure-code
+                  readOnly: true
+                - name: failure-temporary
+                  mountPath: /tmp
+          volumes:
+            - name: failure-code
+              configMap:
+                name: ihv-direct-monitoring-failure-code
+                defaultMode: 292
+            - name: failure-temporary
+              emptyDir:
+                sizeLimit: 8Mi

@@ -1,0 +1,44 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "wes-node-influxdb-loader",
+    "namespace": "default"
+  },
+  "spec": {
+    "template": {
+      "metadata": {
+        "annotations": {
+          "ihv.cenic/loader-source-sha256": "989fbbcf97c519efd9502fd98d85857fc29ce67e80524c06f30bef64436d2b33"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "wes-node-influxdb-loader",
+            "image": "docker.io/waggle/node-influxdb-loader@sha256:836bd1dde6e7e09c0aec4ee311e8151c44ce711e390ea75f9e9a9437297b879c",
+            "env": [{ "name": "MAX_BATCH_SIZE", "value": "250" }],
+            "volumeMounts": [
+              {
+                "name": "ihv-loader-safety",
+                "mountPath": "/app/loader.py",
+                "subPath": "loader.py",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "ihv-loader-safety",
+            "configMap": {
+              "name": "ihv-node-loader-safety-989fbbcf",
+              "defaultMode": 420,
+              "items": [{ "key": "loader.py", "path": "loader.py" }]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

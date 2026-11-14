@@ -6,8 +6,8 @@
   },
   "packageManager": "npm@12.0.2",
   "devDependencies": {
-    "markdownlint": "^0.41.1",
-    "markdownlint-cli2": "^0.23.2",
+    "markdownlint": "^0.42.1",
+    "markdownlint-cli2": "^0.24.1",
     "prettier": "^3.9.6"
   },
   "scripts": {
@@ -17,5 +17,10 @@
     "map:dev": "npm --prefix map/frontend run dev --",
     "map:preview": "npm --prefix map/frontend run preview --",
     "map:typecheck": "npm --prefix map/frontend run typecheck"
+  },
+  "overrides": {
+    "micromark-extension-math": {
+      "katex": "0.18.2"
+    }
   }
 }

@@ -76,6 +76,10 @@ def test_alias_dedup_conflict_fault_zero_and_rain(sensor_csv, tmp_path):
         ("0.0 9.5v6", 0, 9.5, "legacy_verified_crc_unavailable"),
         ("\t-34.8 22.3\rk@l", -34.8, 22.3, "verified"),
         ("0-40.5+20.2", -40.5, 20.2, "not_present"),
+        ("0.0 14.7\rv", 0.0, 14.7, "unavailable"),
+        (r"0.0 14.7\rv", 0.0, 14.7, "unavailable"),
+        (r"-1.1 14.5\r", -1.1, 14.5, "not_present"),
+        (r"0-1.1+14.5\r\n", -1.1, 14.5, "not_present"),
     ],
 )
 def test_matric_framing(raw, potential, temp, checksum):
@@ -92,17 +96,29 @@ def test_matric_framing(raw, potential, temp, checksum):
 
 
 @pytest.mark.parametrize(
-    "raw", ["0-11.1 13.4v@O", "0.0 16.2garbage", "0.0 -9992v", "0-40+20+99"]
+    "raw",
+    [
+        "0-11.1 13.4v@O",
+        "0.0 16.2garbage",
+        "0.0 -9992v",
+        "0-40+20+99",
+        r"0.0 9.5v\n",
+        r"0.0 14.7\rv7",
+        r"0.0 14.7\rjunkv",
+        r"0.0 14.7\t",
+        r"0.0 14.7\r+1",
+    ],
 )
 def test_matric_bad_frames_rejected(raw):
     """Reject invalid checksums, malformed responses, and device error values."""
     assert decode_response(raw) is None
 
 
-def test_temperature_estimates_preserve_raw_and_potential():
+@pytest.mark.parametrize("ending", ["", r"\r", r"\r\n"])
+def test_temperature_estimates_preserve_raw_and_potential(ending):
     """Keep early temperature assumptions separate from complete reported temperatures."""
     t = decoding.CC_SCALE_CHANGE - pd.Timedelta(days=1)
-    early = decoding._matric_fields("0.0462 81", "SDI-12-LS-US915-2", t)
+    early = decoding._matric_fields("0.0462 81" + ending, "SDI-12-LS-US915-2", t)
     assert early["matric_potential_kpa"] == 0.0462
     assert np.isnan(early["matric_temperature_c"])
     assert early["matric_temperature_estimate_c"] == pytest.approx(27.2222222222)
@@ -111,6 +127,20 @@ def test_temperature_estimates_preserve_raw_and_potential():
     assert later["matric_temperature_estimate_c"] == 20
     digit = decoding._matric_fields("-1917.2 1", "SDI-12-LS-US915-2", t)
     assert np.isnan(digit["matric_temperature_estimate_c"])
+
+
+@pytest.mark.parametrize("ending", ["", r"\r", r"\r\n"])
+def test_cc_single_digit_temperature_stays_unrecoverable_with_framing(ending):
+    """Framing characters cannot make a truncated temperature look complete."""
+    fields = decoding._matric_fields(
+        "0.0462 8" + ending,
+        "SDI-12-LS-US915-2",
+        decoding.CC_SCALE_CHANGE - pd.Timedelta(days=1),
+    )
+    assert fields["potential_quality"] == "early_first_field_assumed_kpa"
+    assert np.isnan(fields["matric_temperature_c"])
+    assert np.isnan(fields["matric_temperature_estimate_c"])
+    assert fields["temperature_second_field_raw"] == 8.0
 
 
 def test_elapsed_slopes_paired_support_thresholds_and_edge_gaps():

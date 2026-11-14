@@ -6,6 +6,8 @@ import os
 import sys
 from pathlib import Path
 
+import pytest
+
 from k8s import failure_log_python_commands as failure_commands
 from k8s import run_with_python_failure_logging as failure_wrapper
 from subprocess_test_support import RecordingTextCommandRunner
@@ -42,8 +44,14 @@ def test_python_wrapper_persists_with_the_canonical_package_module(
         str(tmp_path),
     ]
     expected_environment = dict(os.environ)
-    expected_environment["PYTHONPATH"] = "/:mcp/src"
-    assert runner.calls[0].kwargs == {"check": False, "env": expected_environment}
+    expected_environment["PYTHONPATH"] = (
+        f"{Path(failure_commands.__file__).resolve().parents[1]}:mcp/src"
+    )
+    assert runner.calls[0].kwargs == {
+        "check": False,
+        "env": expected_environment,
+        "timeout": None,
+    }
 
 
 def test_python_wrapper_records_alerts_with_the_canonical_package_module(
@@ -79,8 +87,14 @@ def test_python_wrapper_records_alerts_with_the_canonical_package_module(
         str(tmp_path / "stderr.log"),
     ]
     expected_environment = dict(os.environ)
-    expected_environment["PYTHONPATH"] = "/"
-    assert runner.calls[0].kwargs == {"check": False, "env": expected_environment}
+    expected_environment["PYTHONPATH"] = str(
+        Path(failure_commands.__file__).resolve().parents[1]
+    )
+    assert runner.calls[0].kwargs == {
+        "check": False,
+        "env": expected_environment,
+        "timeout": None,
+    }
 
 
 def test_python_wrapper_separates_alert_identity_from_capture_target(
@@ -199,3 +213,55 @@ def test_python_wrapper_manifest_consumers_use_the_package_entrypoint() -> None:
         source = manifest.read_text(encoding="utf-8")
         assert "from k8s.k8s_service_account import" in source
         assert "ctx = build_service_account_ssl_context()" in source
+
+
+def test_logging_helper_deadline_keeps_failure_status_available(tmp_path, monkeypatch, capsys):
+    """A stalled diagnostic helper returns after its own bounded deadline."""
+    (tmp_path / "slow_diagnostic.py").write_text("import time; time.sleep(10)\n")
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+    monkeypatch.setenv("PERSIST_HELPER_TIMEOUT_SECONDS", "0.1")
+    failure_commands._run_module(["slow_diagnostic"])
+    assert "deadline" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("handle_signal, expected", [(True, 23), (False, 143)])
+def test_wrapper_forwards_termination_to_its_original_child(tmp_path, handle_signal, expected):
+    """Kubernetes termination reaches the application and retains its chosen exit status."""
+    import signal
+    import subprocess
+
+    handler = (
+        "signal.signal(signal.SIGTERM, lambda *_: sys.exit(23)); " if handle_signal else ""
+    )
+    code = "import signal,sys,time; " + handler + "print('ready',flush=True); time.sleep(30)"
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "k8s.run_with_python_failure_logging",
+            "--",
+            sys.executable,
+            "-c",
+            code,
+        ],
+        env={
+            **os.environ,
+            "SEND_FAILURE_ALERTS": "0",
+            "PERSIST_FAILURE_LOGS": "0",
+            "TMPDIR": str(tmp_path),
+        },
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        assert process.stdout is not None
+        assert process.stdout.readline() == "ready\n"
+        process.send_signal(signal.SIGTERM)
+        _, stderr = process.communicate(timeout=5)
+        assert process.returncode == expected, stderr
+        assert not list(tmp_path.iterdir())
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait(timeout=5)

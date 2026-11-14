@@ -1,0 +1,132 @@
+"""Run the 3DGS scaffold through real Dagster definitions and local artifacts."""
+
+import json
+from pathlib import Path
+
+from dagster import AssetMaterialization, DagsterInstance, MetadataValue, build_sensor_context
+
+from ingestion.dagster.dagster_defs import load_definitions
+from tests.test_splat_video_workflow import report, video_set
+
+
+def test_dagster_splat_job_materializes_requests_without_gpu_submission(tmp_path):
+    path = tmp_path / "input.json"
+    path.write_text(json.dumps(report(video_set(), video_set("i360"))))
+    definitions = load_definitions()
+    job = definitions.resolve_job_def("map_splat_workflow_job")
+    with DagsterInstance.ephemeral() as instance:
+        result = job.execute_in_process(
+            instance=instance,
+            run_config={
+                "ops": {
+                    "map_splat_01_discovery": {"config": {"report_paths": [str(path)]}},
+                    "map_splat_02_reconstruction": {"config": {"backend": "infinisplat_v3"}},
+                }
+            },
+            tags={"splat/output-root": str(tmp_path / "out")},
+        )
+    assert result.success
+    output = result.output_for_node("map_splat_03_combination")
+    payload = json.loads(Path(output["output_path"]).read_text())
+    assert payload["summary"] == {"combination_count": 1, "merged_count": 0}
+    assert "awaiting_verified" in payload["requests"][0]["status"]
+
+
+def test_new_splat_sensors_watch_both_incoming_and_sorted_materializations():
+    definitions = load_definitions()
+    repo = definitions.get_repository_def()
+    sensors = {s.name: s for s in repo.sensor_defs}
+    assert "map_splat_incoming_sensor" in sensors
+    assert "map_splat_sorted_sensor" in sensors
+
+
+def test_sorted_sensor_uses_published_report_and_consumes_each_event_once(tmp_path):
+    definitions = load_definitions()
+    sensor = definitions.resolve_sensor_def("map_splat_sorted_sensor")
+    with DagsterInstance.local_temp(str(tmp_path)) as instance:
+        instance.report_runless_asset_event(
+            AssetMaterialization(
+                "standalone_sorted_media_metadata_report",
+                metadata={
+                    "output_path": MetadataValue.path("/worker/report.json"),
+                    "s3_reports": MetadataValue.json(
+                        {"sorted_metadata": "s3://bucket/report.json"}
+                    ),
+                },
+            )
+        )
+        first = sensor.evaluate_tick(build_sensor_context(instance=instance))
+        assert len(first.run_requests) == 1
+        config = first.run_requests[0].run_config["ops"]["map_splat_01_discovery"]["config"]
+        assert config["report_paths"] == ["s3://bucket/report.json"]
+        second = sensor.evaluate_tick(
+            build_sensor_context(instance=instance, cursor=first.cursor)
+        )
+        assert not second.run_requests
+        instance.report_runless_asset_event(
+            AssetMaterialization(
+                "standalone_sorted_media_metadata_report",
+                metadata={"output_path": MetadataValue.path("/worker/report2.json")},
+            )
+        )
+        third = sensor.evaluate_tick(
+            build_sensor_context(instance=instance, cursor=first.cursor)
+        )
+        assert third.run_requests[0].run_key != first.run_requests[0].run_key
+
+
+def test_incoming_sensor_includes_history_and_skips_missing_path(tmp_path, monkeypatch):
+    monkeypatch.setenv("MAP_SPLAT_HISTORY_REPORT_PATH", "s3://bucket/history.json")
+    sensor = load_definitions().resolve_sensor_def("map_splat_incoming_sensor")
+    with DagsterInstance.local_temp(str(tmp_path)) as instance:
+        instance.report_runless_asset_event(
+            AssetMaterialization(
+                "map_ingestion_04_derivative_planning",
+                metadata={"output_path": MetadataValue.path("/worker/incoming.json")},
+            )
+        )
+        first = sensor.evaluate_tick(build_sensor_context(instance=instance))
+        config = first.run_requests[0].run_config["ops"]["map_splat_01_discovery"]["config"]
+        assert config["report_paths"] == ["s3://bucket/history.json", "/worker/incoming.json"]
+        instance.report_runless_asset_event(
+            AssetMaterialization("map_ingestion_04_derivative_planning")
+        )
+        second = sensor.evaluate_tick(
+            build_sensor_context(instance=instance, cursor=first.cursor)
+        )
+        assert not second.run_requests
+        assert "no report path" in second.skip_message
+
+
+def test_dagster_drone_variants_stay_separate_unless_grouping_evidence_passes(tmp_path):
+    from tests.test_splat_video_workflow import complementary_evidence, variant_plan
+
+    input_path = tmp_path / "input.json"
+    input_path.write_text(
+        json.dumps(
+            report(video_set(name="parallel"), video_set(name="cross-grid"), video_set("i360"))
+        )
+    )
+    grouping_path = tmp_path / "grouping.json"
+    grouping_path.write_text(json.dumps({"groups": [complementary_evidence(variant_plan())]}))
+    job = load_definitions().resolve_job_def("map_splat_workflow_job")
+    for grouped in (False, True):
+        result = job.execute_in_process(
+            run_config={
+                "ops": {
+                    "map_splat_01_discovery": {"config": {"report_paths": [str(input_path)]}},
+                    "map_splat_02_reconstruction": {
+                        "config": {
+                            "drone_grouping_report_path": str(grouping_path)
+                            if grouped
+                            else "",
+                        }
+                    },
+                }
+            },
+            tags={"splat/output-root": str(tmp_path / "out")},
+        )
+        assert result.success
+        output = result.output_for_node("map_splat_03_combination")
+        payload = json.loads(Path(output["output_path"]).read_text())
+        assert payload["summary"]["combination_count"] == (1 if grouped else 2)

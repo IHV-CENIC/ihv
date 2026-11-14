@@ -214,6 +214,7 @@ def test_splat_build_manifest_passes_context_contract_to_template_owner() -> Non
         "git_ssh_env_block=\n"
         "git_ssh_volume_block=\n"
         "git_ssh_volume_mount_block=\n"
+        "constrain_scene_job_nodes() { cat; }\n"
         "render_kaniko_job_template() {\n"
         '  printf \'%s\\n\' "$KANIKO_CONTEXT" "$IMAGE_TAR_PATH" '
         '"$S3_CONTEXT_BUCKET" "$S3_CONTEXT_KEY" "$*"\n'

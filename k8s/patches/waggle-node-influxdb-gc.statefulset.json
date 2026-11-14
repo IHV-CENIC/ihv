@@ -1,0 +1,14 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": { "name": "wes-node-influxdb", "namespace": "default" },
+  "spec": {
+    "template": {
+      "spec": {
+        "containers": [
+          { "name": "wes-node-influxdb", "env": [{ "name": "GOGC", "value": "50" }] }
+        ]
+      }
+    }
+  }
+}

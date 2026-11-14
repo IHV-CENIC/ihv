@@ -183,3 +183,48 @@ def test_failed_extraction_continues_later_sources_and_reports_partial_success(
     assert len(calls) == 4
     assert "stderr: fixture failure" in progress
     assert "  Videos processed: 1/2" in progress
+
+
+def test_explicit_frame_selection_can_isolate_a_variant_without_reprobing(extraction):
+    source, output, calls, _ = extraction
+    assert (
+        command.main(
+            [
+                "--input",
+                str(source),
+                "--output",
+                str(output),
+                "--frame-indices",
+                "0,30,60",
+                "--max-dimension",
+                "1920",
+                "--skip-probe",
+            ]
+        )
+        == 0
+    )
+    assert len(calls) == 1
+    ffmpeg = calls[0]
+    filters = ffmpeg[ffmpeg.index("-vf") + 1]
+    assert "eq(n\\,0)+eq(n\\,30)+eq(n\\,60)" in filters
+    assert "1920" in filters and "force_original_aspect_ratio=decrease" in filters
+    assert ffmpeg[ffmpeg.index("-vsync") + 1] == "vfr"
+
+
+@pytest.mark.parametrize("indices", ["", "-1,1", "1,0", "0,0", "missing"])
+def test_invalid_explicit_frame_selection_does_not_run_media(extraction, indices):
+    source, output, calls, _ = extraction
+    assert (
+        command.main(
+            [
+                "--input",
+                str(source),
+                "--output",
+                str(output),
+                "--frame-indices",
+                indices,
+            ]
+        )
+        == 1
+    )
+    assert calls == []

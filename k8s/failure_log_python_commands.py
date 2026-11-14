@@ -19,11 +19,14 @@ DEFAULT_ALERT_MODULE = "k8s.send_k8s_failure_alert"
 
 
 def _failure_log_module_environment() -> dict[str, str]:
-    """Return an environment that imports the mounted ``/scripts`` package."""
+    """Import helpers from this package directory or ZIP without changing the child."""
 
     environment = dict(os.environ)
+    package_root = str(Path(__file__).resolve().parents[1])
     environment["PYTHONPATH"] = (
-        f"/:{environment['PYTHONPATH']}" if environment.get("PYTHONPATH") else "/"
+        f"{package_root}:{environment['PYTHONPATH']}"
+        if environment.get("PYTHONPATH")
+        else package_root
     )
     return environment
 
@@ -48,11 +51,21 @@ def _run_module(arguments: list[str]) -> None:
         arguments: Module name followed by its command-line arguments.
     """
 
-    subprocess.run(
-        [sys.executable, "-m", *arguments],
-        check=False,
-        env=_failure_log_module_environment(),
-    )
+    timeout = os.environ.get("PERSIST_HELPER_TIMEOUT_SECONDS")
+    duration: float | None = None
+    if timeout:
+        duration = float(timeout)
+        if not 0 < duration < float("inf"):
+            raise ValueError("PERSIST_HELPER_TIMEOUT_SECONDS must be positive.")
+    try:
+        subprocess.run(
+            [sys.executable, "-m", *arguments],
+            check=False,
+            env=_failure_log_module_environment(),
+            timeout=duration,
+        )
+    except subprocess.TimeoutExpired:
+        print("Failure-log helper reaches its deadline.", file=sys.stderr)
 
 
 @dataclass(frozen=True)
@@ -115,6 +128,9 @@ def persist_failure_logs(
 ) -> None:
     """Run the Python-native Kubernetes capture helper after a failed command.
 
+    Set ``PERSIST_COMMAND_LOGS_ONLY=1`` to upload the included command artifacts
+    without Kubernetes API capture. Other callers retain full resource triage.
+
     Args:
         bundle_dir: Temporary bundle directory containing command stdout and stderr.
         exit_code: Child command exit status.
@@ -124,20 +140,21 @@ def persist_failure_logs(
     if os.environ.get("PERSIST_FAILURE_LOGS", "1") == "0":
         return
 
-    _run_module(
-        [
-            DEFAULT_HELPER_MODULE,
-            target.resource_type,
-            target.resource_name,
-            target.namespace,
-            "--reason",
-            _wrapped_command_reason(exit_code),
-            "--tail",
-            os.environ.get("PERSIST_LOG_TAIL", "2000"),
-            "--include-dir",
-            str(bundle_dir),
-        ]
-    )
+    arguments = [
+        DEFAULT_HELPER_MODULE,
+        target.resource_type,
+        target.resource_name,
+        target.namespace,
+        "--reason",
+        _wrapped_command_reason(exit_code),
+        "--tail",
+        os.environ.get("PERSIST_LOG_TAIL", "2000"),
+        "--include-dir",
+        str(bundle_dir),
+    ]
+    if os.environ.get("PERSIST_COMMAND_LOGS_ONLY", "0") == "1":
+        arguments.append("--command-logs-only")
+    _run_module(arguments)
 
 
 def record_alert_status(

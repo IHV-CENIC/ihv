@@ -165,6 +165,7 @@ def test_server_scene_owner_applies_rbac_runner_and_optional_context(
     assert read_lines(event_log) == [
         "stage:server",
         "preflight:colmap:colmap-image:1::demo-ns",
+        "stage:server",
         f"apply:{tmp_path}/rbac.yaml:demo-ns",
         f"apply:{tmp_path}/runner.yaml:demo-ns",
         f"apply:{tmp_path}/upload-buildctx.job.yaml:demo-ns",

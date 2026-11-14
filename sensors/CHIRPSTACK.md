@@ -91,9 +91,9 @@ The stock Sage LoRaWAN Listener expects `object.measurements[]`, while the IHV-C
 intentionally emit named fields directly under `object`. The adapter keeps that difference at
 the Sage boundary instead of changing every live codec and downstream sink.
 
-Production job `5792` is the sole forwarder on Sage ECR version `0.2.5` with MQTT client ID
-`ihv-sage-h02a`. Previous production job `5789` is suspended. Jenkins build `8` published the
-AMD64/ARM64 manifest list at digest
+The retained 0.2.5 qualification records production job `5792` as the sole forwarder on Sage
+ECR version `0.2.5`, with MQTT client ID `ihv-sage-h02a`. It suspends previous job `5789`.
+Jenkins build `8` published the AMD64/ARM64 manifest list at digest
 `sha256:587d318403966ad82010378fbda6cae81c37094982a37e0bd2e51c0d05c6f498`. Canary `5791` ran
 for 10 minutes 50 seconds with 53 decoded uplinks and zero invalid sentinel measurements,
 runtime failures, or restarts before suspension. The initial production Data API proof returned
@@ -108,6 +108,65 @@ on the published image digest. A fresh cross-system audit matched the 27 exact C
 DevEUIs to 27 H02A Sage connections with exact current timestamps and no sensitive key,
 session, or device address fields. Tracker remains inventory-only: it did not install a second
 ChirpStack or change gateway packet forwarding.
+
+On November 12, the published `0.2.6` ARM64 image passes a native dry-run canary on H02A. It
+runs for 664.5 uninterrupted seconds, processes 62 uplinks and renders 478 measurements. There
+are zero warnings, errors, invalid sentinels or restarts. The owned Pod and MQTT session are
+cleaned up. Cloud admission, destination delivery and Tracker mode remain separate gates.
+
+Production and Tracker remain on `0.2.5`. Node InfluxDB health and role-specific credentials
+recover after guarded repairs. Job `5792` runs again in namespace `ses`, but the public node
+query returns no recent records. The local loader separately fails on expired batches. No
+candidate job is submitted. Preserve the queues and require fresh delivery proof before
+activation. Tracker retains the same UID, container and 314 pre-existing restarts. See the
+[current Sage qualification](../sage/README.md).
+
+The November 13 readback confirms fresh `0.2.5` destination records with complete source
+identity. The previously empty cloud interval now contains data. Its earlier availability cause
+remains unknown. Use the [bounded Sage delivery check](../sage/README.md) for future readbacks.
+Local loader retention recovery remains separate. The fresh 0.2.6 canary logs two empty
+decoded-uplink rejections and fails its zero-error gate. Its Pod and MQTT session are cleaned
+up. Keep production and Tracker on 0.2.5 pending source evidence and a passing canary.
+
+Exact archive replay identifies both rejected Sage events as SDI-12 device 4 FPort 6 packets
+whose decoded objects are deliberately empty. The standalone forwarder's candidate 0.2.7
+applies its existing unsupported-port policy before empty-object validation. Both valid FPort 2
+controls retain exact output hashes. No codec or source data changes. Publication, live canary
+and cutover remain required. See the
+[repair record](../tmp/tasks/dev/sage-empty-uplinks-2026-11-13/README.md).
+
+Jenkins build 10 publishes Sage candidate 0.2.7 from reviewed source `ecbb0d2`. Hosted pipeline
+92826 and both published image checks pass. The earlier image digests remain unchanged.
+Production and Tracker stay on 0.2.5 pending a passing live canary and verified cutover. See
+the [publication record](../tmp/tasks/dev/sage-publication-2026-11-13/README.md).
+
+The user accepts the clean 3,019-second live 0.2.7 run despite its one-event coverage. The
+original two-event result remains unmet. Job 5792 is suspended, and native checks prove goal
+withdrawal and old-writer absence before new job 5871 starts. The published 0.2.7 image is the
+sole API and runtime writer. Fresh destination readback verifies 112 records from 12 events
+across nine devices, with complete identity, expected units and no invalid sentinels. Tracker
+retains its original 0.2.5 container at that forwarder cutover. Preserve the stable MQTT
+session and suspended rollback. The local loader remains paused at that cutover. See the
+[activation record](../tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
+
+Tracker also runs 0.2.7 after separate native qualification on November 13. The old Tracker
+stops before the canary, and the canary stops before production starts. Both reconcile all 27
+devices at startup and acknowledge real live updates. The final production check records 45
+updates across 21 devices, with zero warnings, errors or restarts. Three inventory audits
+preserve every connection ID and hardware link, with exactly 27 active connections.
+Credentials, settings and the stable MQTT session remain unchanged. Both owned helpers are
+removed. The forwarder keeps its Pod and container, and 86 fresh cloud records pass the
+maintained destination check. See the
+[Tracker rollout record](../tmp/tasks/dev/sage-tracker-027-2026-11-13/README.md).
+
+The captured local loader backlog recovery passes. All 431,205 originals remain archived.
+Cumulative database verification covers 110,641 source records, including the final 8,955.
+Another 320,564 older records remain outside the live window. These counts are not a current
+database point count. All 104 fresh observations from 13 source events match complete local
+tags, values and nanosecond timestamps. The queue is empty and helpers are removed. Preserve
+all raw history, live retention, the claim and production applications. See the
+[local recovery guide](../sage/H02A_INFLUX_RECOVERY.md) and
+[recovery result](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/recovery.md).
 
 ## Dragino Decoder and Sink Safety (Live)
 
@@ -320,6 +379,12 @@ restore direct integrations while replay is running.
 
 ## Live Fleet
 
+On November 12, 2026, the user confirms no current or future EM300-DI deployment at IHV.
+Exclude it from IHV deployment health gaps. The Seismic Sensor exists but is dormant and low
+priority. Exclude its silence from active-fleet health gaps and defer activation work until the
+user creates an activation task. These classifications supersede deployment expectations in the
+historical inventory below.
+
 The tenant contained 27 registered devices on 2026-08-03, including the legacy `EM300-DI`. This
 device is outside the IHV project and awaits future retirement. Of the 26 project-scope
 registrations, 25 were actively uplinking and the prototype seismic sensor had never joined.
@@ -335,7 +400,7 @@ application, but no further routing reconciliation is planned for this out-of-sc
 | Dragino SE0X-LS                |       4 | Active. All report 1.0.0                                                 | No datalog or history-query contract is documented for the deployed family                                                                               |
 | SenseCAP S2103                 |       2 | Active                                                                   | Storage cannot be claimed: the guide's offline `0x7f` examples are S2107-specific, while S210X downlinks document only interval changes and reboot       |
 | Milesight EM300-DI             |       1 | Legacy, outside project scope. Scheduled for future removal              | Historical audit evidence is retained. No further source reconciliation or recovery work is planned                                                      |
-| RAK WisBlock seismic prototype |       1 | Inactive. Not deployed. Deployment pending                               | No source telemetry exists to recover                                                                                                                    |
+| RAK WisBlock seismic prototype |       1 | Dormant. Activate only on a user-created task                            | No source telemetry exists to recover                                                                                                                    |
 
 The
 [2026-10-16 Dragino firmware audit](../tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md)

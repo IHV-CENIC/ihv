@@ -9,7 +9,7 @@ env:
   IMAGE_PULL_SECRET_NAME: gitlab-registry-push
 
   # Container images (set to your registry)
-  COLMAP_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner@sha256:991f0f5e8ecb6b0d03d060f2ca9c1f5aee512a12f5854ac0c440780136817c89
+  COLMAP_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner@sha256:6ebb65775ba8fedf8e829998aaa7817dad08ebaa87006219218e01939313045f
   TRAIN_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer@sha256:0a6dd1329ae8c0bc980d136d93b89672bd76127be80b9ad66563256b5991bac4
 
   # Scene identifiers
@@ -36,6 +36,9 @@ env:
   COLMAP_DOWNSCALE_JPEG_QUALITY: 2
   COLMAP_GPU_COUNT: 1
   COLMAP_NODE_SELECTOR: ""
+  # Optional hostname pools; empty lets Kubernetes select any non-excluded node.
+  COLMAP_ELIGIBLE_NODES: ""
+  COLMAP_AVOID_NODES: ""
 
   # Video frame extraction
   EXTRACT_VIDEO_FRAMES: 0
@@ -64,6 +67,8 @@ env:
 
   # Node selector for trainer
   TRAIN_NODE_SELECTOR: ""
+  TRAIN_ELIGIBLE_NODES: ""
+  TRAIN_AVOID_NODES: ""
 
   # Pipeline control
   RUN_COLMAP: 1

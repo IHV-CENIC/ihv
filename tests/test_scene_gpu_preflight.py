@@ -154,3 +154,51 @@ def test_wait_for_gpu_preflight_job_completion_reports_failure_diagnostics(
         "-n demo-ns describe job demo-job",
         "-n demo-ns logs -l job-name=demo-job --all-containers --tail=80 --timestamps",
     ]
+
+
+def test_preflight_retries_keep_registry_pool_and_all_failed_hosts(tmp_path: Path) -> None:
+    """Three attempts must not return to either previously failed worker."""
+    from k8s.cluster_node_exclusions import MANIFEST, load_manifest
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    write_executable(
+        fake_bin / "kubectl",
+        '#!/bin/bash\ncase "$*" in *" get pods "*) case "$*" in '
+        "*attempt-1*) echo failed-one;; *) echo failed-two;; esac;; esac\n",
+    )
+    script = f"""set -euo pipefail
+source '{GPU_PREFLIGHT_MANIFEST_SH}'
+source '{GPU_PREFLIGHT_EXECUTION_SH}'
+SCENE_ID=scene
+RUN_ID=run
+tmpdir='{tmp_path}'
+TRAIN_ELIGIBLE_NODES=failed-one,failed-two,healthy
+make_k8s_job_name() {{ echo "attempt-${{3##*-}}"; }}
+apply_staged_k8s_manifest() {{ :; }}
+wait_for_gpu_preflight_job_completion() {{ [[ "$1" == attempt-3 ]]; }}
+run_gpu_driver_preflight train example/image 1 '' demo
+printf '%s' "$TRAIN_AVOID_NODES" > '{tmp_path}/avoided'
+"""
+    env = os.environ.copy()
+    env["PATH"] = f"{fake_bin}:" + env["PATH"]
+    proc = run_shell(script, env)
+    assert proc.returncode == 0, proc.stderr
+    registry = set(load_manifest(MANIFEST)["profiles"]["dagster-runs"])
+    for attempt, failures in [
+        (1, set()),
+        (2, {"failed-one"}),
+        (3, {"failed-one", "failed-two"}),
+    ]:
+        job = yaml.safe_load((tmp_path / f"gpu-preflight-train-{attempt}.yaml").read_text())
+        expressions = job["spec"]["template"]["spec"]["affinity"]["nodeAffinity"][
+            "requiredDuringSchedulingIgnoredDuringExecution"
+        ]["nodeSelectorTerms"][0]["matchExpressions"]
+        assert set(expressions[0]["values"]) == registry | failures
+        assert (
+            set(expressions[1]["values"]) == {"failed-one", "failed-two", "healthy"} - failures
+        )
+    assert set((tmp_path / "avoided").read_text().strip(",").split(",")) == {
+        "failed-one",
+        "failed-two",
+    }

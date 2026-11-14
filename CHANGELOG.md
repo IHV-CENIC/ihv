@@ -1,5 +1,790 @@
 # Changelog
 
+## 2026-11-14
+
+- Add a maintained, bounded Sage scheduler diagnostic collector. Capture safe stream-error
+  classes, runtime images and identities, queue counters, database memory and configured query
+  status together. Reject missing checks and identity drift. Bound the complete run and the
+  remote HTTP worker separately. All 16 collector controls, Ruff, Mypy, both review axes and
+  the native read-only capture pass. Preserve production settings and source data. The original
+  isolated EOF remains unexplained. See the
+  [qualification](tmp/tasks/dev/sage-scheduler-diagnostics-2026-11-14/README.md).
+
+- Verify canonical Sage recovery records commit `004add1` on GitLab and GitHub. Hosted pipeline
+  92960 and its validation job pass. Close the recorded CI wait without changing application
+  code, images or runtime state. Keep the remaining physical, central-access and
+  recurrence-only investigations SKIP. Preserve the other agent's 3DGS work. See the
+  [CI receipt](tmp/tasks/dev/non-3dgs-resume-2026-11-14/README.md).
+
+- Complete the captured H02A backlog recovery after native memory qualification. Exact readback
+  passes for the remaining 8,955 records, including 8,705 missing writes. All 431,205 originals
+  reconcile to 110,641 cumulative database-verified source records and 320,564 older archived
+  records. Keep all raw history and unchanged retention and limits. Verify 104 fresh
+  observations from 13 source events with complete effective tags, values and nanosecond
+  timestamps. Close the earlier verifier's non-core-tag gap with four regressions. Remove both
+  helpers and verify an empty bounded queue, query access and zero database OOM events. Final
+  lifetime memory peak is 1.726 GB. Record one separate scheduler stream EOF without claiming
+  its cause or repair. See the
+  [recovery result](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/recovery.md).
+
+- Qualify the H02A database memory strategy with indexed source-identity readback and
+  `GOGC=50`. All 250 native read-only control records match exactly with zero writes. The
+  container lifetime peak is 1.525 GB under the unchanged 3 GiB recovery stop. A short CPU
+  sample remains below 0.015 cores. Preserve the image, PVC, bucket, two-day retention,
+  resources and 4 GiB hard limit. Replace Kubernetes-only readiness with bounded HTTP health
+  before CLI checks. Record the first trial's rollback and the corrected rollout. Tracker
+  and forwarder keep their containers. Keep the remaining source tail and fresh delivery
+  required. See the [qualification](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/diagnosis.md).
+
+- Trace a public Sage CSV readback mechanism with pinned API, Influx client and Go sources.
+  Three synthetic controls verify CRLF normalization, standalone carriage-return preservation
+  and an escaped-JSON transport alternative. Recheck the exact cloud cohort without querying
+  the H02A database. All 142 rows and the cloud body hash match. Six changed source values
+  contain CRLF, and one contains a standalone carriage return. The public reader mechanism
+  alone does not explain all seven changes. Keep deployed-version and central stored-value
+  verification blocked on service access. See the
+  [research](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/cloud-text-research.md).
+
+- Reconcile the H02A historical backfill after its memory guard stops the run. Completed
+  receipts verify 101,686 records. A bounded resumption in groups of 64 also stops safely. Keep
+  8,955 tail records outside the completion claim and all 431,205 originals archived. Remove
+  both helpers and verify unchanged ready containers, an empty queue and zero OOM events. Save
+  measured capacity before guard assertions. Five cursor and three diagnostic regressions pass.
+  Keep replay blocked on qualified native memory headroom, with unchanged limits, retention and
+  claim. Canonical pipeline 92911 passes. See the
+  [stop record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/stop-record.md).
+
+- Qualify a CUDA/cuDSS Ceres runner through the existing COLMAP image workflow. A same-host,
+  1,102-frame comparison takes 120.0 seconds on the original CPU runner versus 42.4 seconds on
+  GPU. All cameras, points and observations remain, and the geometry checks pass. Expose
+  mapping allocation, input poses, threads and snapshots through the existing scene controls.
+  Stop reported CPU fallback immediately. Resume P from a retained checkpoint and verify a
+  newer 1,252-frame checkpoint plus actual GPU use before removing the duplicate CPU Job. The
+  kept model has 1,337 frames and 807,447 points. Camera coverage, training and Dagster worker
+  activation remain open. See the
+  [native run record](tmp/tasks/splat/video-e2e-2026-11-13/README.md).
+
+## 2026-11-13
+
+- Verify fresh H02A local ingestion against 16 independent ChirpStack archive events. All 142
+  observations match original values, complete source identity and nanosecond times. The
+  existing read-only checker query returns HTTP 200. The patched loader has one consumer,
+  prefetch 250 and no observed warnings, errors or restarts. Close the earlier rule and
+  credential readiness gates. Classify seven cloud text responses that omit source carriage
+  returns, while the local database preserves them exactly. Keep that central service
+  investigation blocked on access. Historical backfill continues with per-batch exact readback
+  and capacity checks. See the
+  [fresh delivery record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/fresh-delivery.md).
+
+- Activate the patched H02A local loader with the original digest-pinned image and an immutable
+  read-only source mount. Bound batches and prefetch to 250. The waiting queue clears, and the
+  first health check has zero warnings, errors or restarts. Preserve existing credentials,
+  resources, placement, database and retention. Guard activation and containment by deployment
+  identity and resource version. Fence delayed requests before declaring a safe pause. Keep
+  backfill and independent fresh delivery required. See the
+  [activation record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/activation.md).
+
+- Qualify the H02A real-data backfill pilot with 1,000 exact destination matches. Repair
+  readback checks for omitted empty tags and CSV string conversion without changing stored
+  values. Eight actual-image regressions and a 157-point read-only diagnostic pass. Bound every
+  batch with disk and memory checks. The projected disk use with a fourfold margin remains
+  below the 3 GB stop limit and 5 GB claim. Preserve all original records. Keep full recovery
+  and fresh ingestion required. See the
+  [real-data pilot](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/real-pilot.md).
+
+- Preserve the complete H02A queue snapshot before local database recovery. Archive and verify
+  all 431,205 original records and 401,783,913 body bytes before acknowledgement. The complete
+  census finds 431,158 ChirpStack records and 47 Sage scheduler events, with no other external
+  sensor source. Retain original bodies, timestamps and AMQP properties. The compressed batches
+  total about 83.2 MiB. Keep 409 newer arrivals queued at the final readback. No purge,
+  retention change or production workload restart occurs. Remove the owned helper and keep
+  real-data backfill and fresh ingestion required. See the
+  [preservation record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/archive-preservation.md).
+
+- Qualify a durable Sage queue archive before backlog recovery. Fifteen warning-strict tests
+  pass, including storage failures, corrupt batches and missing permits. A native pilot
+  preserves all 25 test messages after a refused permit, then verifies every body and AMQP
+  property before acknowledgement. Sync data, receipts and every ancestor directory. Bound
+  transfer inactivity and total duration. Remove all owned synthetic resources. Keep the real
+  queue untouched until its separate reviewed transfer. See the
+  [archive qualification](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/archive-qualification.md).
+
+- Qualify the H02A loader safety patch against the real native broker and database. The
+  original image passes all failure and redelivery cases within its 100 MiB limit. A successful
+  250-record batch preserves exact values, timestamps and full tags. A disconnect after a
+  successful write redelivers exactly and replays to one destination point. Native prefetch
+  holds at 250. Remove all synthetic resources and verify API and runtime absence. Preserve the
+  production queue, retention and unchanged database, Tracker and forwarder. Keep the loader
+  paused pending durable backlog recovery and fresh ingestion proof. See the
+  [native qualification](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/native-qualification.md).
+
+- Distinguish continuous drone flight recordings from separate comparison missions in the 3DGS
+  planner. Bind P July 24 recordings 0006–0008 as one cross-grid flight using reviewed object
+  identities and native telemetry. Retain whole-flight and ground baselines plus one joint
+  request. Exclude concurrent multispectral videos from RGB inputs. Keep complementary flights
+  separate unless matching settings and camera-coverage evidence pass configurable thresholds.
+  Add bounded video sampling, calibrated panorama projections and native export validation
+  through existing processing owners. Worker qualification and all three comparison outputs
+  remain in progress. See the [workflow guide](splat/DAGSTER_VIDEO_WORKFLOW.md) and
+  [run record](tmp/tasks/splat/video-e2e-2026-11-13/README.md).
+
+- Scaffold the Dagster video 3DGS workflow with incoming and historical report discovery.
+  Nominate same-day fields from canonical paths and observed GPS points. Preserve recording
+  breaks, pair Insta360 lens files, and propose GPS continuation joins. Write baseline, joint
+  reconstruction and gated combination requests with Splatfacto, ODM/OpenSplat and InfiniSplat
+  profiles. Keep held archives separate from eligible trial inputs. Fresh sorted and intake
+  reports identify 19 field/day candidates, including 17 since May. The local Dagster run
+  reproduces all 19. The main suite passes 6,548 tests with nine existing skips. All 156
+  isolated Dagster tests, 28 focused tests and repository type checks pass. Native worker
+  qualification, route-frame selection and deployment remain pending. See the
+  [workflow guide](splat/DAGSTER_VIDEO_WORKFLOW.md) and
+  [candidate list](tmp/tasks/splat/dagster-video-scaffold-2026-11-13/evidence/dual-3dgs-candidates.md).
+
+- Roll out Sage Tracker 0.2.7 after a native H02A canary. Both startups reconcile all 27
+  devices. Three inventory audits preserve every connection ID and hardware link, with no extra
+  registrations. The final production check has 45 live updates across 21 devices and zero
+  warnings, errors or restarts. Keep credentials, settings and the stable MQTT session. Remove
+  the owned canary and audit Pods. The forwarder stays unchanged, and 86 fresh cloud records
+  pass the destination check. All 40 canonical tests and the native build pass. Retain the
+  immutable 0.2.5 manifest for rollback. See the
+  [rollout record](tmp/tasks/dev/sage-tracker-027-2026-11-13/README.md).
+
+- Activate Sage 0.2.7 as H02A job 5871 after the user accepts the clean 3,019-second canary
+  despite its one-event coverage. Preserve the original failed two-event result. Suspend job
+  5792 and verify native goal withdrawal and old-writer absence before submission. The exact
+  published image is the sole writer, with zero restarts, warnings or errors. Fresh readback
+  verifies 112 records from 12 events across nine devices, including identity, units and
+  sentinel controls. Keep Tracker on 0.2.5 and preserve the suspended rollback and stable MQTT
+  session. Local loader recovery remains open. See the
+  [activation record](tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
+
+- Close the bounded Sage 0.2.7 canary observation without activation. The second window runs
+  for 3,019 clean seconds, with 266 uplinks and 1,963 measurements. It sees only one filtered
+  event and does not pass the required two-event gate. Delete only the owned Pod and clear only
+  its MQTT session. Production and Tracker keep their original 0.2.5 containers. Preserve all
+  cutover gates and stop polling. See the
+  [closeout](tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
+
+- Qualify the Studio archive backlog snapshot at 10:34 Pacific. Each of the three sinks has
+  651,749 delivered rows and zero outstanding rows. The fresh authenticated watchdog is
+  healthy, and both selected events pass independent reads in all sinks. All ten Studio
+  containers remain unchanged. Reuse the completed matching checksum audit. No restart, manual
+  replay or setting change occurs. See the
+  [qualification](tmp/ihv-health-evidence/backlog-2026-11-13/README.md).
+
+- Prepare an exact-base H02A node-loader patch that leaves rejected or invalid batches
+  unacknowledged and bounds prefetch to a maximum 250-record batch. The final source passes all
+  11 actual-image contract tests and preserves original fields. The patch reapplies without
+  fuzz. Keep the live loader paused pending native memory, redelivery, capacity and destination
+  qualification. See the
+  [candidate record](tmp/tasks/dev/h02a-loader-safety-2026-11-13/README.md).
+
+- Pause the H02A local InfluxDB loader after its rejected-write acknowledgement path is
+  reproduced in the exact published image. Native readback confirms no loader Pod or consumer,
+  with 408,716 queued records retained. Keep the database, production Sage and Tracker on their
+  original containers. Document storage measurements and data-preserving recovery gates.
+  Historical loss remains unquantified. Full loader recovery stays pending. See the
+  [containment record](tmp/tasks/dev/h02a-loader-capacity-2026-11-13/README.md).
+
+- Preserve the first 0.2.7 canary result: 918 clean seconds, 79 uplinks and 545 measurements,
+  with only one required regression event. Start a bounded 50-minute observation based on
+  archive cadence. Prepare native goal-withdrawal and replacement-writer guards before the
+  authorized cutover. Keep activation pending and preserve production and Tracker on 0.2.5. See
+  the [live qualification record](tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
+
+- Publish Sage 0.2.7 through Jenkins build 10 from reviewed source `ecbb0d2`. Hosted pipeline
+  92826 passes. Both architecture images pass CLI, unsupported-port behavior and six-file
+  source checks. Keep earlier published digests unchanged. Production and Tracker remain on
+  0.2.5 pending live canary and cutover gates. See the
+  [publication record](tmp/tasks/dev/sage-publication-2026-11-13/README.md).
+
+- Repair the Sage SDI-12 empty-object ordering in canonical commit `ecbb0d2` for candidate
+  0.2.7. Exact archive replay identifies both canary rejections as deliberately empty FPort 6
+  objects. Apply the existing port policy before scalar validation. Both nearby FPort 2 outputs
+  retain exact hashes. All 40 tests, lint, native image build and CLI smoke pass. Both reviews
+  are clear. Keep publication, live canary and cutover gates required. Preserve production and
+  Tracker on 0.2.5. See the
+  [repair record](tmp/tasks/dev/sage-empty-uplinks-2026-11-13/README.md).
+
+- Verify fresh Sage cloud delivery from H02A on production 0.2.5. The final bounded readback
+  returns 46 measurements with source identity. A previously empty one-minute window now
+  returns 36 records. The historical cause remains unknown. Add a value-free diagnostic command
+  with fixed windows, exact image checks and failure categories. All 27 focused tests, lint and
+  types pass. Keep local loader recovery and 0.2.6 activation separate. See the
+  [delivery record](tmp/tasks/dev/sage-cloud-delivery-2026-11-13/README.md).
+- Keep Sage 0.2.6 inactive after the fresh canary fails its zero-error gate. It processes 73
+  uplinks and 536 dry-run measurements before cleanup, with two rejected empty decoded objects.
+  Preserve production and Tracker on 0.2.5. Delete only the owned Pod and clear only its MQTT
+  session. Retain the source-evidence requirement before another canary.
+
+## 2026-11-12
+
+- Qualify the published Sage 0.2.6 image in a native H02A dry-run canary. The container runs
+  for 664.5 uninterrupted seconds, processes 62 uplinks and renders 478 measurements with zero
+  warnings, errors, invalid sentinels or restarts. Clean up its Pod and MQTT session. Keep
+  production and Tracker on 0.2.5. No candidate job is submitted because fresh cloud delivery
+  remains unqualified. Retain the live canary, prior-writer shutdown and destination gates for
+  any future activation. See the
+  [canary record](tmp/tasks/dev/sage-canary-2026-11-12/README.md).
+
+- Restore H02A role-specific InfluxDB credentials without changing database permissions. The
+  checker query passes and production job 5792 runs again on 0.2.5. Preserve the original
+  Secret and use the loader's existing read/write Secret. The local loader still fails on
+  expired batches. Cloud delivery remains unqualified despite a running transport. Preserve all
+  queues and keep activation blocked. See the
+  [credential repair](tmp/tasks/dev/sage-influx-auth-2026-11-12/README.md).
+
+- Restore H02A node InfluxDB health with a guarded memory-limit-only change from 1000 MiB to 4
+  GiB. Preserve the image and PVC identity. The same health check passes and the replacement
+  Pod has zero restarts. Rule evaluation now fails with HTTP 401 because its token matches no
+  active database token. Keep delivery and activation blocked for the separate credential
+  repair. See the [repair record](tmp/tasks/dev/sage-rule-dependency-2026-11-12/README.md).
+
+- Verify Sage 0.2.6 publication from source `df193ac` through successful Jenkins build 9.
+  Independent registry reads confirm both platform manifests and manifest-list digest
+  `sha256:5b6844902e7d5c552e6b07d8cee2e39a1a4f36eb4da79b88eb2bdb7172fa4a42`. Both published CLI
+  paths and all six source hashes pass. Keep accepted version 0.2.5 unchanged. No production
+  activation occurs. See the
+  [publication record](tmp/tasks/dev/sage-publication-2026-11-12/authenticated-resume/README.md).
+
+- Register Sage candidate 0.2.6 after the user completes sign-in. Jenkins build 9 starts from
+  exact source commit `df193ac`. The app retains public visibility. Independent registry reads
+  confirm accepted version 0.2.5 is unchanged. Keep publication open for successful build and
+  AMD64/ARM64 manifest proof. Preserve running workloads. See the
+  [submission record](tmp/tasks/dev/sage-publication-2026-11-12/authenticated-resume/README.md).
+
+- Verify hosted Sage pipeline 92751 succeeds for candidate commit `df193ac`. The user will
+  complete Sage sign-in. Keep ECR publication open until authenticated access is available.
+
+- Prepare Sage candidate 0.2.6 in canonical commit `df193ac` and synchronize both remote main
+  branches. Correct the remaining GitLab CI Python 3.12 image to the pinned Python 3.14.7 base.
+  Preserve accepted production and Tracker templates on 0.2.5. All 36 local and exact-image
+  tests pass. Native ARM64 and emulated AMD64 smoke checks pass. Both reviews find no blocker.
+  Keep ECR publication open for authenticated access and hosted pipeline 92751. See the
+  [release record](tmp/tasks/dev/sage-publication-2026-11-12/README.md).
+
+- Mark remaining root tasks SKIP with their physical-access, reference-measurement or recovery
+  blockers. Preserve every required gate. The final archive read finds 647,556 delivered rows
+  and three outstanding rows per sink. Both selected events pass independent reads in all three
+  sinks. The authenticated watchdog is healthy. Keep zero backlog required and stop polling.
+  See the [health evidence](tmp/ihv-health-evidence/todo-sweep-2026-11-12/README.md) and
+  [task dispositions](tmp/tasks/dev/todo-sweep-2026-11-12/dispositions/README.md).
+
+- Complete the bounded rainfall recurrence comparison across 19 storms and 20 soil-water
+  channels. Sixteen onsets pass the rain-coverage screen. Repeated decreases vary by probe,
+  season and response window. Match all 20 original October 31 changes and 36 input hashes.
+  Eight numerical controls pass. Retain five labeled figures, temperature and conductivity
+  comparisons, quality exclusions and the historical matric-export gap. Preserve source values
+  and Google reports. Add rejected-row capture for a future duplicate-export failure without
+  another long query. See the
+  [comparison](tmp/tasks/sensors/rain-recurrence-2026-11-12/README.md).
+
+- Update the authored canonical Sage repository in commit `36bec2d`. Qualify the pinned Python
+  3.14.7 Alpine base, retain dependency pins, and align the README with the 0.2.5 rollout
+  record. Close HTTP error responses on missing, terminal and retry paths. All 36 tests, lint
+  and the native ARM64 Docker gate pass. Keep publication and production activation separate.
+  See the [qualification](tmp/tasks/dev/todo-sweep-2026-11-12/sage/README.md).
+
+- Share the historical Cc raw-pair shape check through the matric parser. Preserve public and
+  notebook device policies, values and quality labels. All 103 focused tests and the full gate
+  pass, including 6,500 main tests and 152 Dagster tests. Both reviewed API replicas load the
+  update. All 48 fixed HTTP cohort rows match. Retain the old source map for rollback. See the
+  [qualification](tmp/tasks/dev/todo-sweep-2026-11-12/cc-quality/README.md).
+
+- Qualify the installed read-only checksum audit after both reports complete. Verify 507,794
+  raw files and 242,892 sorted files, with no differences or audit errors. The authenticated
+  watchdog is healthy. Preserve rollback copies and the separate archive recovery gate. See the
+  [qualification](tmp/tasks/dev/todo-sweep-2026-11-12/checksum/README.md).
+
+- Repair public sensor reads that fail when a historical page mixes whole-second and fractional
+  ISO timestamps. Parse the ISO format explicitly while preserving UTC instants and nanosecond
+  precision. Three HTTP regression cases and all 23 focused client, quality and reporting tests
+  pass. Ruff and mypy pass. Resume the historical rainfall read without source edits, sensor
+  commands or Google report changes.
+
+- Record the user's sensor-scope clarification. The user confirms no current or future EM300-DI
+  deployment at IHV. Expand its existing cleanup task to cover documentation, inventory and
+  health-audit references.
+
+  The Seismic Sensor exists but is dormant and low priority. Ignore its silence until the user
+  creates an activation task. Correct the fleet guide and local audit classification. Preserve
+  historical observations, live registrations and Google reports.
+
+- Audit the October 31 rain-onset window across the full observed sensor fleet. Check 57 public
+  aliases, 139 series and 14,685 event values from 25 LoRaWAN devices and one PurpleAir device
+  against the preceding day. Twelve soil-water channels on six nodes pass the change screen.
+  One B North downslope channel shows increased variability. Four matric series show no
+  comparable step, while all 231 temperature prefixes remain incomplete.
+
+  Replay all 1,609 archived uplinks and independently check 1,059 soil-water words. All 14,235
+  corresponding public values and quality flags match. Preserve the explicit precision record
+  for 71 scalar timestamps. Retain reporting gaps, eight unqualified history clocks and two
+  silent configured devices as evidence limits. Nine numerical controls and five figure checks
+  pass. Preserve source values, physical uncertainty and Google reports. See the
+  [audit](tmp/tasks/sensors/fleet-event-audit-2026-11-12/README.md).
+
+- Record soil-sensor site history from the user. The user reports no installation changes, no
+  irrigation and no sensor calibration since installation. Remove the wait for activity
+  records.
+
+  Exact packet and public value comparisons support no numerical correction. Keep rain
+  coincidence separate from an unproven physical mechanism. The remaining attribution requires
+  independent evidence from the event. Preserve source values and Google reports. See the
+  [clarification](tmp/tasks/sensors/soil-site-history-2026-11-12/README.md).
+
+- Close the old terminating ThingsBoard gateway follow-up at the user's request. The dated
+  inspection found two Ready replacements. Keep the old process shutdown state unconfirmed and
+  preserve the Pod and evidence. Node-owner verification remains outside the tenant task. No
+  force deletion, node operation or workload change occurs.
+
+- Resolve the low KaTeX advisory through a scoped exact 0.18.2 override under the math
+  extension. Test both the patched floor and the requested open range, which selects 0.19.1.
+  Both retain lint diagnostics and parser tokens across eight markup controls, pass five
+  rendering controls and lint all 168 Markdown files. The security control rejects inherited
+  trust in both patched versions while retaining explicit trusted rendering. Clean
+  installation, valid dependency trees, both reviews and the full repository gate pass. Main
+  source identity and installed tools verify, and the root audit reports zero vulnerabilities.
+  Preserve lint rules, Markdownlint, CLI2, Prettier and engine requirements. See the
+  [qualification](tmp/tasks/dev/katex-override-trial-2026-11-12/README.md).
+
+- Correct the Sage follow-up's inherited scope restriction. The canonical `sage-lorawan`
+  application is our authored repository, with a GitLab origin and GitHub publishing mirror.
+  The unchanged-repository condition belonged to retiring its duplicate in-tree application.
+  Remove that condition as a permanent blocker. Keep canonical dependency and release
+  qualification pending, and leave the external checkout unchanged during this clarification.
+
+- Close the local process-stall diagnosis by disposition at the user's request. Unchanged
+  bounded checks pass, and no causal evidence supports a repair. Retain the conditional
+  observer, failed evidence and original deadlines. A concrete recurrence can open a new
+  diagnosis. The evidence establishes no repair or stack capture. Host settings stay unchanged.
+
+- Close the overdue node-path review by tenant scope disposition at the user's request.
+  Preserve all 52 exclusions, original review dates and native failure evidence. Keep node
+  qualification with cluster support. Open an Urgent support item only for a specific current
+  tenant blocker. No node, workload or policy change occurs.
+
+- Label all sixteen open root tasks in progress. Start ten tasks with `WAIT:` and six with
+  `SKIP:`, each followed by its reason. Separate user actions and scheduled completion from
+  upstream, scope and external evidence blockers. Preserve task requirements, completed
+  entries, source changes and recovery holds. Confirm the existing checksum audit remains
+  running without logged errors. No process, schedule, node or Google report changes occur.
+
+- Recheck the separate Sage repository without changing its source or runtime. Confirm the
+  Python 3.12 base and stale README version against its 0.2.5 release record. Mark the pending
+  synchronization task SKIP under its explicit unchanged-repository constraint. Keep base-image
+  qualification and publication pending in the canonical repository. See the
+  [scope check](tmp/tasks/dev/sage-scope-2026-11-12/README.md).
+
+- Remove obsolete PDF reader constructor retries after real floor and current-version checks.
+  Both supported constructors accept `strict=False`. The declared pypdf 6.16.1 floor raises an
+  internal `TypeError` for malformed encryption data. The former fallback repeats that failed
+  parse without recovery. Preserve error types and messages while constructing once. Keep
+  metadata, healthy text, image-only pages, Unicode repair and bounded Poppler fallback
+  behavior. All 30 extraction, caller and entrypoint tests pass at both 6.16.1 and 6.21.2. Real
+  CLI output, scoped types, lint and both review axes pass. No dependency, stored-data or
+  production image changes occur. See the
+  [qualification](tmp/tasks/dev/pdf-constructor-floor-2026-11-12/README.md).
+
+- Upgrade root Markdownlint CLI2 to 0.24.1 and remove its obsolete core override. The supported
+  release directly pins patched Markdownlint 0.42.1. Preserve lint rules, Prettier and the
+  declared Node and npm requirements. Clean installation, all 168 Markdown files and the full
+  gate pass with 6,468 main tests, nine expected skips and 152 Dagster tests. Verify matching
+  source bytes, file kinds and executable permissions between the qualified worktree and main.
+  Preserve existing data-file permissions and unrelated task edits. The four low KaTeX package
+  findings remain blocked by the upstream math-extension range. See the
+  [dependency qualification](tmp/tasks/dev/katex-upstream-2026-11-12/README.md).
+
+- Prepare an offline TEROS22 logger and decoder candidate before new matric sensor deployment.
+  Preserve TAB and remove one outer CR/LF pair so the existing API parser verifies complete
+  captured frames. Keep original numerical values and both checksum checks. The exact-base
+  generator emits only local candidate files and refuses source drift or inadequate asserted
+  radio capacity. Add strict packet checks, a commissioning procedure and rollback gates. All
+  104 focused tests, scoped types and both review axes pass. Replay preserves numeric results
+  and quality flags for all 821 retained packets. Fresh tenant reads verify the four original
+  profile assignments and codec hash. No live profile, logger, telemetry or Google report
+  changes occur. Keep installed-setting readback, full release qualification, one-unit
+  scheduled capture and each new unit's commissioning pending. See the
+  [preparation evidence](tmp/tasks/sensors/teros22-fix-preparation-2026-11-12/README.md).
+
+- Fix regional CVAT database diagnostic selectors to use the existing metrics Services.
+  Versioned PostgreSQL 18 Pod names no longer hide healthy exporter data. The real Prometheus
+  regression rejects an unrelated legacy-name target. All 14 focused tests, scoped types, lint,
+  documentation checks and both review axes pass. The corrected live timeline verifies 244
+  regional database samples. Document that primary `pg_up` requires an exporter and its absence
+  is expected in the current deployment. Keep timeout causes undetermined and preserve
+  workloads, database cache, credentials and probe settings. See the
+  [verification](tmp/tasks/k8s/cvat-database-metrics-2026-11-12/README.md).
+
+- Queue TEROS22 logger and decoder diagnosis with capture-fix preparation before new matric
+  sensor deployment. Require reviewed configuration, decoder checks, commissioning and rollback
+  steps. Keep installed-setting readback and a complete scheduled capture on one unit as
+  rollout gates. Preserve source readings, quality flags and Google reports.
+
+- Add bounded read-only probe timeline capture for CVAT and Kafka broker 2. Preserve Pod
+  identities, aligned thirty-second samples, probe counters, resource signals and explicit
+  telemetry gaps. Reuse the existing Prometheus query tool. Independent query failures retain
+  other evidence, and new capture directories protect earlier reports. Pass 14 focused tests,
+  real Prometheus replay, scoped types, the ten-query live capture and both review axes. The
+  sparse-scrape regression verifies the five-minute CPU rate window. The current workloads
+  remain Ready with zero restarts. Keep recurring timeout causes undetermined and record
+  database telemetry coverage separately. No workload, probe, cache, resource or credential
+  changes occur. See the [diagnosis](tmp/tasks/k8s/probe-diagnostics-2026-11-12/README.md).
+
+- Add durable per-sink PurpleAir diagnostics and bounded S3 failure capture. Retain safe source
+  hashes, execution identities, timing and independent sink outcomes. Keep accepted submissions
+  separate from verified delivery. Pass 41 focused source controls, 22 native and S3 controls,
+  20 natural-run verifier controls, 6,431 main tests, 152 Dagster tests and all type checks.
+  Both review axes pass. The native failed-sink control produces a verified four-file S3
+  bundle. The natural scheduled collector succeeds on the immutable image. Independent reads
+  match 24 fields in each InfluxDB store and 25 ThingsBoard fields against the original source
+  hash. Preserve cadence, deadlines, retries, resources, credentials and Google reports. The
+  historical outage and remote JavaScript timeout causes remain unproven. See the
+  [qualification](tmp/tasks/sensors/purpleair-diagnostics-2026-11-12/README.md).
+
+- Complete the source-supported historical PurpleAir uptime repair. All 12,983 counters match
+  original API seconds in primary, standby and ThingsBoard. Verify every original timestamp and
+  averaging interval, 675,116 other field values, the complete typed primary inventory and all
+  612 original live-tail values. Verify actual Job and Pod identities, execution settings,
+  proof freshness and current latest readings. The final 24 native batches apply exactly 11,380
+  remaining updates per writable sink. Keep all original partial-delivery failures and the
+  bounded login-failure evidence. Preserve collector settings and Google reports. The remote
+  JavaScript timeout and transient login failure causes remain unproven. See the
+  [complete qualification](tmp/tasks/sensors/purpleair-legacy-uptime-2026-11-12/canonical-ready-resume/README.md).
+
+- Refresh historical replay guards after exact native Pod readiness. A verified 89-second
+  startup delay expired the earlier proof before authentication. Preserve every original
+  deadline and leave that failed Job untouched. The new proof binds fresh checks from all three
+  stores to the immutable plan and exact running Pod. Pass 54 controls, both reviews, a native
+  private-socket preflight and a three-record control in both writable sinks. All original
+  fields and current latest readings match. The unchanged writer retains its earlier 500-record
+  native qualification. Retained proof now covers 1,603 historical timestamps per store. The
+  other 11,380 remain in the separate replay task. See the
+  [qualification](tmp/tasks/sensors/canonical-ready-guard-2026-11-12/README.md).
+
+- Qualify the authenticated canonical telemetry API for historical PurpleAir correction.
+  Recover the three remaining old ThingsBoard counters, then verify a full 500-record native
+  batch in all three stores. Preserve all original fields, current latest readings and live
+  collector settings. Pass 39 controls, both reviews, a real native private-channel preflight
+  and exact readbacks. Credentials remain in memory during the handoff. Keep the original
+  delivery failures and failed preflight. The underlying remote JavaScript timeout cause
+  remains unproven. Retained proof now covers 1,600 corrected historical timestamps per store.
+  Resume the other 11,383 through the qualified path. See the
+  [qualification](tmp/tasks/sensors/thingsboard-js-delivery-2026-11-12/README.md).
+
+- Reconcile all 12,983 original PurpleAir historical uptime counters with fresh API seconds.
+  Correct 1,100 counters in primary and standby and verify 1,097 in ThingsBoard. Preserve all
+  57,200 other field values in the touched batches and all 612 original live-tail values.
+  Retain three old ThingsBoard counters and 11,883 unreplayed timestamps as open work. Two
+  accepted replay paths fail exact ThingsBoard readback with remote JavaScript timeout
+  evidence. Stop both paths and add a separate ingestion diagnosis before further replay. Five
+  native write Jobs finish with zero restarts. Both reviews, 36 controls, two native preflights
+  and unchanged full-source receipts qualify the partial slice. Preserve collector settings and
+  Google reports. See the
+  [checkpoint](tmp/tasks/sensors/purpleair-legacy-uptime-2026-11-12/README.md).
+
+- Correct PurpleAir historical uptime units while preserving the verified live-minute
+  conversion. Add source-backed regressions and qualify ten-minute, hourly and daily history.
+  The immutable native candidate passes 42 source controls. A guarded replay restores only 36
+  held uptime fields. Independent reads verify all 108 destination counter values and preserve
+  all 1,872 original field values. Collector settings and Google reports remain unchanged. All
+  97 focused checks, four worker controls, 6,422 main tests, 152 Dagster tests, type checks and
+  both reviews pass, with nine expected main skips. Record the confirmed older counter error as
+  a separate Priority repair. See the
+  [qualification](tmp/tasks/sensors/purpleair-uptime-2026-11-12/README.md).
+
+- Expose accepted observation counts beside hourly coverage in both sensor report paths. Add an
+  hourly count artifact, elapsed-hour rates and one shared completeness table for CLI reports
+  and native workbooks. Preserve all nine existing analysis tables, original inventory columns
+  and 46,287 quality exclusions across the 2,950,803-row snapshot. Compare all 17,911 selected
+  source values, complete sink ledgers, counter gaps and bounded gateway controls. Retain
+  sampling-sensitivity results and explicit limits on installed settings and RF attribution.
+  Focused checks, full tests and types, both reviews and local workbook inspection pass.
+  Preserve Google reports and live settings. See the
+  [qualification](tmp/tasks/sensors/report-counts-2026-11-12/README.md).
+
+- Diagnose CO2 offsets with exact source controls and dated calibration records. All 223
+  selected radio packets, including each unit's minimum, match independent CO2-word decoding,
+  current codec replay and public values. Recompute P, B North and F with the same matched-hour
+  method. Retain P's -103 ppm difference without applying an unsupported correction. August NFC
+  records and eight status exchanges do not establish November calibration state or calibration
+  history. Mark fresh exposure and reference-comparison work SKIP. Preserve measurements,
+  device settings and Google reports. See the
+  [diagnosis](tmp/tasks/sensors/co2-offset-2026-11-12/README.md).
+
+- Trace the October 31 soil-moisture changes to the original radio values. All 176 checked live
+  packets pass current codec replay and independent moisture-register decoding. All 1,059
+  scalar values match the frozen public export. Corrected rain totals 3.825 mm during the
+  overlapping event. Record the mixed directions and the next rain inside the 72-hour window.
+  Verify local figures. Keep physical attribution and numerical correction blocked on field,
+  irrigation, calibration and saved-configuration records. Preserve source values, withheld
+  history and Google reports. See the
+  [diagnosis](tmp/tasks/sensors/soil-step-2026-11-12/README.md).
+
+- Diagnose PurpleAir A/B disagreement before applying a correction. All 324 checked live
+  samples match four public PM2.5 fields exactly. Independent cloud and on-device readings
+  retain the disagreement. Five October 17 samples mark channel B downgraded with confidence of
+  16 to 18 percent. Record agreement limits across 1,002 paired hourly medians and verify local
+  figures. Keep calibration and field-condition work blocked on physical inspection and a
+  reference comparison. Preserve both channels and Google reports. The same read supplies a
+  live/local uptime-unit control for the existing Priority repair. See the
+  [diagnosis](tmp/tasks/sensors/purpleair-channel-agreement-2026-11-12/README.md).
+
+- Recover all three PurpleAir public-data gaps with original source values. Replay 582 retained
+  live observations to InfluxDB and add 36 explicitly marked ten-minute cloud averages to both
+  sinks. Independent primary and standby reads each match all 14,580 typed field values. Every
+  public channel matches all 618 source observations and regains all 58 previously empty hourly
+  bins. Preserve original live records and Google reports. All 41 focused tests, both native
+  preflights, both guarded replay Jobs and both review axes pass. Keep historical uptime units
+  and durable per-sink diagnostics as separate Priority tasks. The original collector
+  specification remains unchanged. See the
+  [recovery](tmp/tasks/sensors/purpleair-gap-2026-11-11/README.md).
+
+- Verify a complete TEROS22 sensor response through LoRaWAN on B North. Two nonpersistent debug
+  queries return sensor identification and a nineteen-byte measurement response. The identified
+  sensor is TEROS22 firmware 1.00 at address zero. Its reported -313.2 kPa and 17.4-degree
+  temperature pass both checksum checks. Fresh transmit acknowledgements bind both queued
+  queries, and the queue is empty after each response. Saved settings, sampling schedules and
+  Google reports remain unchanged. Keep saved-setting readback and the scheduled capture repair
+  open. See the [remote proof](tmp/tasks/sensors/teros22-lora-probe-2026-11-11/README.md).
+
+## 2026-11-11
+
+- Repair shared matric carriage-return framing and qualify both live API replicas. Each matric
+  field matches all 47,133 independent retained observations and every quality flag. Restore
+  205 B North rows per field and preserve all 46,928 original observations and aliases. The
+  peak-wetting window regains 194 rows and 17 hourly bins, including 159 reported zeros. Rerun
+  the 2,950,803-row local analysis with unchanged incomplete-temperature exclusions. Both
+  affected 72-hour wetting maxima now reach reported zero kPa. Keep calibration uncertainty and
+  the separate field-logger capture blocker. All 163 focused tests, 6,411 main tests, 152
+  Dagster tests and both reviews pass, with nine expected main skips. No Google reports change.
+  See the [qualification](tmp/tasks/sensors/matric-cr-framing-2026-11-11/README.md).
+
+- Trace incomplete matric temperature to the retained radio payloads. Exact replay of the
+  current live codec matches all 798 wetting-window and 23 recent packets. All field separators
+  survive, but each logger transmits a fixed ten- or eleven-byte sensor body. Longer potential
+  text leaves less room for temperature. Manufacturer documentation makes DATACUT the leading
+  configuration candidate. Keep its exact value, receive timing and sensor identity unverified
+  until field readback. No device settings, deployment or Google report changes occur. See the
+  [decoder review](tmp/tasks/sensors/teros22-decoder-review-2026-11-11/README.md).
+
+- Verify the first natural coordinated CVAT backup through the qualified logging package. The
+  22:47 Pacific schedule completes at 22:52:17 with exit zero and no restart. Independent
+  exact-version reads verify two private receipts and the 15,350,577-byte encrypted bundle. The
+  cloud receipt binds 217 objects. Controller and fresh Prometheus success times match. All
+  relevant rules are healthy and no custom backup alert is active. Keep application restore
+  separate. See the [natural result](tmp/tasks/storage/cvat-natural-2026-11-11/README.md).
+
+- Confirm the deployed ATMOS API repair across all 16 weather fields and close the API task.
+  Each field matches all 120,025 retained raw observations, with all 44,998 framing omissions
+  restored and original values unchanged. Per the user's scope correction, do not edit the
+  Google Doc reports. No Google Doc or Sheet write occurs during this refresh attempt. Local
+  corrected analysis is retained without claiming report completion. See the
+  [API verification](tmp/tasks/sensors/atmos-framing-2026-11-11/README.md).
+
+- Repair empty text metadata in warning-strict sensor report analysis. Normalize device, block
+  and slope columns before their existing fallback values. Both new regressions and all ten
+  reporting tests pass. The exact corrected full-period command processes 2,950,393 rows and
+  preserves all 46,287 quality exclusions. Four plot pairs and report tables pass under the
+  same warning policy. Type, style and both reviews pass. See the
+  [repair record](tmp/tasks/sensors/report-metadata-types-2026-11-11/README.md).
+
+- Qualify the mounted report-readback bundle in its distinct East-only native preflight. The
+  original five-minute Job succeeds with exit zero. Independent reads verify all 70,221
+  selected names and three exact private proof versions, with denied anonymous access. The
+  native worker reads one current report and ten natural older versions and blocks West. Keep
+  full-byte readback separate and preserve its original-copy and 71-receipt gates. See the
+  [native record](tmp/tasks/storage/report-readback-native-2026-11-11/README.md).
+
+- Repair strict ATMOS decoding for retained escaped CR/LF endings. Preserve complete-field
+  validation and malformed-payload rejection. Both API replicas mount the exact reviewed
+  immutable package and remain Ready without restarts. All 101 focused tests, 6,382 main tests
+  and 152 Dagster tests pass, with nine expected main skips. All 16 corrected weather fields
+  match 120,025 independent raw-period observations each at exact numeric equality. Preserve
+  all original values and restore 44,998 observations per field. Both reviews have no blockers.
+  Report analysis, native charts and the sharing bundle remain in progress. See the
+  [decoder and rollout record](tmp/tasks/sensors/atmos-framing-2026-11-11/README.md).
+
+- Recheck the remaining root KaTeX advisory against current upstream releases. The math
+  extension still excludes the patched KaTeX line. Four low entries remain and no higher
+  findings appear. Mark the supported dependency repair SKIP pending upstream compatibility.
+  CLI2 0.24.1 includes the patched core, so its scoped override can leave with a validated
+  update. Keep the installed graph unchanged. See the
+  [upstream check](tmp/tasks/dev/katex-followup-2026-11-11/README.md).
+
+- Recheck the canonical Sage source without changing it. Its clean checkout remains at 654c32d6
+  with Python 3.12 and a README opening status of 0.2.4 while sage.yaml names 0.2.5. Mark the
+  cross-repository update SKIP under its unchanged-checkout constraint. Publication remains
+  gated on the canonical repository's dependency and release validation. See the
+  [source check](tmp/tasks/dev/sage-upstream-followup-2026-11-11/README.md).
+
+- Qualify cold macOS notebook startup under the original 60-second bounds. The empty-cache
+  Matplotlib import takes 12.4 seconds. Saved and current notebooks take 16.6 and 14.2 seconds.
+  Ten output tables match by bytes. All 28 quality rows and duplicate counts match under the
+  existing row-order rule. The historical timeout does not reproduce and its cause remains
+  unknown. Preserve shared caches, services and original settings. See the
+  [cold-start record](tmp/tasks/dev/cold-font-current-2026-11-11/README.md).
+
+- Resolve seven explicit Mypy diagnostics in the source-selection tests. Add non-null and
+  dictionary shape assertions without suppressions or production changes. The original
+  five-file type scope and all 30 runtime cases pass with two workers and warnings as errors.
+  Scoped Ruff and saved-format checks pass. See the
+  [type record](tmp/tasks/dev/source-selection-types-2026-11-11/README.md).
+
+- Classify active queue waits and blocked diagnostics under the all-tasks goal. Mark the live
+  checksum audit, future natural CVAT schedule, node-owner shutdown check, retained node
+  exclusions and unreproduced local timing diagnosis as SKIP with explicit reasons. Preserve
+  required gates, original deadlines, retained evidence and tenant scope. The gateway has both
+  Ready replacements. No node administration or workload restart runs. Continue the unblocked
+  queue. See the [queue record](tmp/tasks/dev/goal-queue-2026-11-11/README.md).
+
+- Add reusable public sensor export, quality screening, comparison tables, figures, and dual
+  reporting paths. Reuse the public client and notebook aggregation functions. Produce the
+  October 1 through November 11 Markdown report and native Google Doc with eight linked Sheets
+  charts. All 39 focused tests, type and lint checks pass. All 5,838 native daily cells match
+  the CLI, including 634 missing cells. Preserve raw snapshots and operational edits. See the
+  [workflow](sensors/reporting/README.md) and
+  [report evidence](tmp/tasks/sensors/reusable-report-20261111/).
+
+- Qualify the distinct Weather.gov image/module release contracts. The live digest imports only
+  the legacy dashboard path. The checked-in digest imports only the sensors path. Both selected
+  CLIs start through the shared logging wrapper in credential-free native Jobs. Preserve the
+  running collector and image pins. Add an independent native-evidence fixture and regression
+  guard that rejects crossed pairs and unknown images. All nine focused tests, three negative
+  pairing controls and scoped format, lint and prose checks pass. Both review axes have no
+  blockers. Import and CLI proof remain separate from future telemetry or production
+  activation. See the
+  [contract record](tmp/tasks/sensors/weather-image-contract-2026-11-11/README.md).
+
+- Verify natural application runs after direct-monitoring diagnostics activation. The first
+  Weather.gov run completes at 20:16:59 Pacific and reports 130 records written. Historical
+  metrics confirm the first TLS Job completes at 20:01:07. Retained later TLS Pods verify the
+  immutable package, certificate checks, zero exits and no restarts. The original TLS Job is no
+  longer retained, so its exact template is not reconstructed. Preserve source, schedules,
+  credentials and notification policy. Keep weather module reconciliation separate. See the
+  [verification](tmp/tasks/k8s/direct-monitoring-natural-2026-11-11/README.md).
+
+- Activate bounded durable diagnostics for five direct monitoring owners. The immutable ZIP
+  runs in each original application image and preserves child imports, arguments and working
+  directory. Retain 1 MiB per stream, redact named secret values, bound logging helpers and
+  forward termination with the original container exit convention. Keep wrapper notifications
+  disabled and preserve application policy. All 73 focused checks, 6,361 main tests and 152
+  Dagster tests pass, with nine expected skips. Five native controls verify twenty private
+  exact-version artifacts. Guarded activation preserves all other fields of the original
+  CronJobs. Keep natural TLS/weather checks and weather source/live reconciliation separate.
+  See the
+  [qualification](tmp/tasks/k8s/direct-monitoring-failure-diagnostics-2026-11-11/README.md).
+
+- Exclude Haosu-15 only from coordinated CVAT backups under the tenant scope decision. Preserve
+  the unexplained image download timeout and both native controls. The scoped live update keeps
+  every other backup field unchanged. Refresh only this profile and its evidence in the weekly
+  review input, preserving existing drift and all review dates. Both reviews, 35 focused checks
+  and the full gate pass: 6,352 main tests and 152 Dagster tests, with nine expected skips. No
+  current affected tenant blocker requires an Urgent support item. Keep the next natural backup
+  verification open. See the
+  [placement record](tmp/tasks/storage/cvat-backup-haosu-scope-2026-11-11/README.md).
+
+- Restore durable command diagnostics for the free-space check. A native control proves the
+  existing Pod API denial aborts before upload. Enable the qualified command-only mode with two
+  immutable helper overlays. A tokenless native failure retains exit 23 and all four private
+  artifacts pass independent exact-version readback. All 19 focused checks and the complete
+  local gate pass: 6,352 main tests and 152 Dagster tests, with nine expected skips. Preserve
+  the threshold, read-only source mount, runtime images, service account, deadline, schedule
+  and notification policy. No permission expansion or intentional test notification. See the
+  [qualification](tmp/tasks/k8s/free-space-failure-capture-2026-11-11/README.md).
+
+- Remove the `gp-argo.usd.edu` runtime-qualification follow-up from the tenant queue. Node
+  administration belongs to cluster support. Keep the Central-only exclusion and recovered
+  schedule. Fresh tenant checks find no remaining Central backup blocker, so no Urgent support
+  task is needed for this incident. Preserve the retained Pod and evidence. See the
+  [scope decision](k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md).
+
+- Verify the first natural Central alert-audit backup after runtime recovery. The unchanged
+  schedule starts the 14:21 Pacific Job, which completes at 14:21:22 with exit zero.
+  Independent exact-version reads confirm its private 305,110-byte archive and receipt.
+  Controller success, fresh metrics, zero active Jobs and absent staleness alert pass. Keep
+  node-runtime cleanup separate. See the
+  [verification](tmp/tasks/storage/alert-audit-central-natural-2026-11-11/README.md).
+
+- Recover Central alert-audit backups after container-runtime cleanup leaves an expired Job
+  blocking the hourly schedule. Add a Central-only node exclusion with a November 18 review.
+  Verify the original completed export, run the corrected template and independently read its
+  private 304,981-byte replacement archive and receipt. Preserve the original Pod and complete
+  expired-Job evidence. Guarded orphan deletion and normal reconciliation clear the active
+  reference. Fresh metrics confirm zero active Jobs and no Central stale alert. All 55 focused
+  checks pass. Keep schedule, credentials, image, retention and notification policy unchanged.
+  Track the next natural run and node cleanup separately. See the
+  [recovery](k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md).
+
+- Restore the Studio Alertmanager health check through fresh public readiness and process
+  metrics. Require matching complete replica inventories and reject missing, stale, unready or
+  malformed data. Preserve explicit HTTP overrides with response validation. All 24 focused
+  checks and the full local gate pass, including 6,350 main Python tests and 152 Dagster tests
+  with nine expected main skips. Activate one guarded source file. Five natural observations
+  pass all checks, and the original confirmation policy clears the failure state. Keep
+  configuration, schedules, credentials and state ownership unchanged. See the
+  [probe record](tmp/tasks/k8s/alertmanager-health-probe-2026-11-11/README.md).
+
+- Remove all high and moderate findings from the root documentation-tool dependency graph.
+  Update Markdownlint and CLI2, align CLI2 with the patched core and regenerate the lockfile
+  with the declared npm 12.0.2. Preserve Prettier 3.9.6 and the existing lint configuration.
+  Clean installation, dependency-tree checks and all 165 Markdown files pass. The full gate
+  passes 6,335 main Python tests and 152 Dagster tests, with nine expected main skips. Retain
+  four low package entries from the upstream KaTeX advisory as a separate follow-up. See the
+  [dependency record](tmp/tasks/dev/npm-audit-2026-11-11/README.md).
+
+- Classify the short East audit-backup response as a container-runtime log retrieval error.
+  Keep its application failure cause unknown. Inspect twelve exact failed templates and eight
+  additional stable archive prefixes. Recover no historical diagnostic. Record direct-command
+  persistence gaps and a native free-space logger check as separate tasks. Preserve production
+  state, failed Jobs, credentials and notifications. See the
+  [availability check](tmp/tasks/k8s/missing-failure-evidence-2026-11-11/README.md).
+
+- Review the retained November 11 failure cohort with bounded, safe log projections. All 23
+  remaining cohort Jobs have a later schedule success. Preserve DNS, timeout, connection and
+  checksum signatures without assigning unsupported causes. Find no archived objects in the
+  checked canonical prefixes for twelve missing-Pod Jobs. Record missing evidence and recurring
+  CVAT/Kafka probe timeouts as separate follow-ups. Preserve failed Jobs, direct-ODM holds,
+  cache, resources and notification policy. See the
+  [failure review](tmp/tasks/k8s/retained-failure-review-2026-11-11/README.md).
+
+- Add durable command failure logs to coordinated CVAT backups without a Kubernetes token. Keep
+  default resource capture for other harness callers. Verify the mounted package and native
+  private log readback before activation. Preserve the deployed producer bytes, image, timeout,
+  source protections and notification policy. All 56 focused checks pass. The full gate passes
+  6,335 main Python tests and 152 Dagster tests, with nine expected main skips. Both reviews
+  have no remaining findings. Activate only the logging fields and verify the other 139
+  controller and claim specifications are unchanged. Retain the separate image download timeout
+  and next natural-run check. See the
+  [logging record](tmp/tasks/storage/cvat-backup-failure-logging-2026-11-11/README.md).
+
+- Restore East coordinated CVAT backup freshness with one guarded exact-template Job. Verify
+  the encrypted bundle and both receipt bodies at their exact private East versions. Bind 69
+  tables, 26 backend files and 217 cloud objects to the unchanged source interval. Both custom
+  backup alerts clear, and all 140 controller and claim specifications remain unchanged.
+  Preserve the failed Job and keep its missing historical error unproven. Record durable
+  failure logging as a separate task. See the
+  [recovery record](tmp/tasks/storage/cvat-east-backup-2026-11-11/README.md).
+
+- Verify the public Alertmanager health route and Studio monitor configuration. Confirm HTTP
+  404 at the configured route, three healthy process scrapes and three discovered Alertmanagers
+  per Prometheus replica. Preserve the external monitor failure and notification policy. Record
+  a tenant-accessible health-probe follow-up. See the
+  [verification](tmp/tasks/k8s/alertmanager-route-2026-11-11/README.md).
+
+- Diagnose the November 8 Studio checksum failure before content comparison. Both S3 roots
+  return `is a file not a directory`, and neither content report exists. Fresh independent S3
+  and native rclone root controls pass. Keep the historical server response unknown and
+  preserve media, upload state and archive recovery gates. Record an explicit-directory-root
+  repair task. See the [diagnosis](tmp/tasks/storage/checksum-diagnosis-2026-11-11/README.md).
+
+- Audit tenant stack health and alerts without changing production state. All desired
+  controller replicas, 125 bound claims and 20 discovered scrape targets pass their checks.
+  Retain 43 firing and 12 pending alert series. Identify the failed Studio checksum audit,
+  stale East CVAT backups, a terminating gateway Pod and the Alertmanager health route failure.
+  Confirm SMTP acceptance for all 17 audited deliveries in the preceding 24 hours. Update
+  archive observations and record recovery tasks. See the
+  [local audit](tmp/ihv-health-evidence/audit-2026-11-11/README.md).
+
 ## 2026-11-06
 
 - Restore both maintained references after the user supplied the local Studio access guide.

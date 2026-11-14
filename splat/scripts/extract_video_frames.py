@@ -33,6 +33,8 @@ class _FrameExtractionSettings:
         interval: Optional source-frame interval. It cannot be combined with ``fps``.
         quality: JPEG quality from 1 through 100.
         prefix: Prefix used before the six-digit output frame number.
+        frame_indices: Optional ordered source frame selection, excluding fps and interval.
+        max_dimension: Optional maximum output dimension, preserving aspect ratio.
     """
 
     output_dir: Path
@@ -40,6 +42,8 @@ class _FrameExtractionSettings:
     interval: int | None = None
     quality: int = 95
     prefix: str = "frame"
+    frame_indices: tuple[int, ...] | None = None
+    max_dimension: int | None = None
 
     def validation_error(self) -> str | None:
         """Return an operator-facing validation error, or ``None`` when settings are valid.
@@ -48,6 +52,17 @@ class _FrameExtractionSettings:
             A stable CLI error message when settings are invalid, otherwise ``None``.
         """
 
+        if self.frame_indices is not None:
+            if self.fps is not None or self.interval is not None:
+                return "--frame-indices cannot be combined with --fps or --interval"
+            if (
+                not self.frame_indices
+                or self.frame_indices[0] < 0
+                or tuple(sorted(set(self.frame_indices))) != self.frame_indices
+            ):
+                return "--frame-indices must be ordered unique nonnegative integers"
+        if self.max_dimension is not None and self.max_dimension <= 0:
+            return "--max-dimension must be positive"
         if self.fps is not None and self.interval is not None:
             return "--fps and --interval are mutually exclusive"
         if not 1 <= self.quality <= 100:
@@ -85,10 +100,26 @@ def _build_frame_extraction_command(
     """
 
     command = ["ffmpeg", "-i", str(input_video)]
-    if settings.fps is not None:
-        command.extend(["-vf", f"fps={settings.fps}"])
+    filters = []
+    variable_rate = False
+    if settings.frame_indices is not None:
+        selection = "+".join(f"eq(n\\,{index})" for index in settings.frame_indices)
+        filters.append(f"select='{selection}'")
+        variable_rate = True
+    elif settings.fps is not None:
+        filters.append(f"fps={settings.fps}")
     elif settings.interval is not None:
-        command.extend(["-vf", f"select='not(mod(n\\,{settings.interval}))'", "-vsync", "vfr"])
+        filters.append(f"select='not(mod(n\\,{settings.interval}))'")
+        variable_rate = True
+    if settings.max_dimension is not None:
+        size = settings.max_dimension
+        filters.append(
+            f"scale='min({size},iw)':'min({size},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2"
+        )
+    if filters:
+        command.extend(["-vf", ",".join(filters)])
+    if variable_rate:
+        command.extend(["-vsync", "vfr"])
     command.extend(["-q:v", str(101 - settings.quality)])
     command.append(str(settings.output_dir / f"{settings.prefix}_%06d.jpg"))
     return command
@@ -249,6 +280,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Prefix for output frame filenames (default: frame)",
     )
 
+    parser.add_argument(
+        "--frame-indices", help="Explicit comma-separated source frame indices"
+    )
+    parser.add_argument("--max-dimension", type=int, help="Maximum output image dimension")
+    parser.add_argument(
+        "--skip-probe", action="store_true", help="Use previously verified source metadata"
+    )
     return parser
 
 
@@ -257,12 +295,23 @@ def run_with_args(args: argparse.Namespace) -> int:
 
     output_dir = Path(args.output)
     video_paths = [Path(v) for v in args.input]
+    try:
+        frame_indices = (
+            tuple(int(index) for index in args.frame_indices.split(","))
+            if args.frame_indices is not None
+            else None
+        )
+    except ValueError:
+        log("ERROR: --frame-indices must be ordered unique nonnegative integers")
+        return 1
     settings = _FrameExtractionSettings(
         output_dir=output_dir,
         fps=args.fps,
         interval=args.interval,
         quality=args.quality,
         prefix=args.prefix,
+        frame_indices=frame_indices,
+        max_dimension=args.max_dimension,
     )
     if error := settings.validation_error():
         log(f"ERROR: {error}")
@@ -285,7 +334,7 @@ def run_with_args(args: argparse.Namespace) -> int:
 
     success_count = 0
     for i, video_path in enumerate(video_paths):
-        info = _get_video_info(video_path)
+        info = None if args.skip_probe else _get_video_info(video_path)
         if info:
             log(f"Video {i + 1}/{len(video_paths)}: {video_path.name}")
             log(f"  Duration: {info.duration:.2f}s")

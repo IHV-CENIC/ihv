@@ -72,6 +72,8 @@ submit_server_scene_runner() {
 	if [[ "${RUN_TRAIN:-1}" == "1" ]]; then
 		run_gpu_driver_preflight "train" "$TRAIN_IMAGE" "${TRAIN_GPU_COUNT:-1}" "${TRAIN_NODE_SELECTOR:-}" "$namespace"
 	fi
+	# Re-render after preflight so failed hosts are also excluded from worker Jobs.
+	stage_submit_scene_manifests_for_mode "server"
 	if [[ -n "${COLMAP_CONFIG_SOURCE:-}" && "${RUN_COLMAP:-1}" == "1" ]]; then
         apply_file_configmap "$namespace" "$COLMAP_CONFIGMAP_NAME" --from-file="${COLMAP_CONFIG_KEY}=${COLMAP_CONFIG_SOURCE}"
     fi

@@ -215,7 +215,7 @@ def test_historical_adapter_uses_stable_numeric_types_and_resolution() -> None:
     assert record["values"]["sampleAverageMinutes"] == 60
     assert record["values"]["humidityPct"] == 31.5
     assert record["values"]["wifiRssiDbm"] == -65.5
-    assert record["values"]["uptimeSeconds"] == 615
+    assert record["values"]["uptimeSeconds"] == 10
 
 
 def test_apply_backfill_batches_both_sinks_and_retries_idempotently() -> None:
@@ -475,3 +475,65 @@ def test_influx_verification_retains_domain_http_error(monkeypatch) -> None:
             bucket="ihv",
             token="admin-token",
         )
+
+
+def test_source_history_uptime_preserves_elapsed_seconds_and_pm_values() -> None:
+    """Use retained API samples to distinguish seconds from a sixtyfold conversion."""
+    fixture = json.loads(
+        (Path(__file__).parent / "fixtures" / "purpleair_uptime_units.json").read_text()
+    )
+    records = [
+        api_telemetry.historical_telemetry_record(row, sensor_index=286076, average_minutes=10)
+        for row in fixture["history_rows"]
+    ]
+    assert [r["values"]["uptimeSeconds"] for r in records] == [394169, 394769, 395369]
+    assert [r["ts"] for r in records] == [1794207600000, 1794208200000, 1794208800000]
+    assert [r["values"]["pm2_5AtmA"] for r in records] == [0.5, 1.4, 1.4]
+    assert [r["values"]["pm2_5AtmB"] for r in records] == [3.5, 5.1, 6.4]
+    assert all(r["values"]["sampleAverageMinutes"] == 10 for r in records)
+    assert all(type(r["values"]["uptimeSeconds"]) is int for r in records)
+
+
+def test_live_uptime_minutes_still_match_independent_local_seconds() -> None:
+    """Keep the observed live endpoint contract separate from history and local JSON."""
+    fixture = json.loads(
+        (Path(__file__).parent / "fixtures" / "purpleair_uptime_units.json").read_text()
+    )
+    control = fixture["live_control"]
+    live = api_telemetry.api_telemetry_record(
+        dict(sensor_index=286076, last_seen=1794472854, uptime=control["uptime"])
+    )
+    assert live["values"]["uptimeSeconds"] == 659160
+    assert (
+        control["local_uptime_seconds"]
+        - live["values"]["uptimeSeconds"]
+        - control["source_elapsed_seconds"]
+    ) == 13
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        (0, 0),
+        (10.25, 10),
+        (10.75, 11),
+        (None, None),
+        (True, None),
+        ("10", None),
+        (float("nan"), None),
+        (float("inf"), None),
+    ],
+)
+def test_history_uptime_keeps_integer_sink_type_and_invalid_value_policy(value, expected):
+    """Round usable historical seconds and omit unavailable counters without losing data."""
+    record = api_telemetry.historical_telemetry_record(
+        {"time_stamp": 123, "uptime": value, "humidity": 31.5},
+        sensor_index=286076,
+        average_minutes=10,
+    )
+    assert record["values"]["humidityPct"] == 31.5
+    if expected is None:
+        assert "uptimeSeconds" not in record["values"]
+    else:
+        assert record["values"]["uptimeSeconds"] == expected
+        assert type(record["values"]["uptimeSeconds"]) is int

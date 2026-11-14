@@ -5,10 +5,19 @@
 > directory keeps integration guidance. The superseded staging application has been retired.
 
 The production Sage app subscribes H02A to the existing IHV-CENIC ChirpStack MQTT uplink topic
-and republishes decoded measurements through PyWaggle. ECR version `0.2.5` is active as job
-`5792`, with live physical units, canonical field metadata, and the complete documented sensor
-sentinel policy. The separate inventory-only Tracker deployment is also live on H02A and uses
-the same `0.2.5` image.
+and republishes decoded measurements through PyWaggle. ECR version `0.2.7` runs as job `5871`,
+with physical units, canonical field metadata, and the documented sensor sentinel policy. The
+November 13 readback confirms fresh cloud delivery. The separate inventory-only Tracker
+deployment also runs `0.2.7` after its separate native qualification on November 13.
+
+The captured local backlog recovery passes after native memory qualification. All 431,205
+originals reconcile to 110,641 cumulative database-verified source records and 320,564 older
+archived records. These counts are not a current database point count. All 8,955 remaining
+records pass exact readback. Independent checks verify 104 fresh local observations with
+complete effective tags, values and nanosecond timestamps. The queue is empty and helpers are
+removed. The database uses `GOGC=50` with unchanged image, claim, retention and limits. See the
+[local recovery guide](H02A_INFLUX_RECOVERY.md) and
+[recovery result](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/recovery.md).
 
 ## Current design
 
@@ -71,17 +80,104 @@ cd sage-lorawan
 make all
 ```
 
-The retired staging Dockerfile used the reviewed, digest-pinned IHV Python 3.14.7 Alpine base.
-Sync and validate that dependency update in the canonical repository before its next release.
-Build and publication belong to the canonical repository.
+The canonical Dockerfile uses the digest-pinned IHV Python 3.14.7 Alpine base. Jenkins build
+`9` publishes version `0.2.6` from reviewed source `df193ac`. Its manifest-list digest is
+`sha256:5b6844902e7d5c552e6b07d8cee2e39a1a4f36eb4da79b88eb2bdb7172fa4a42`. Both published
+images pass CLI checks and retain exact source hashes. ARM64 runs natively. AMD64 uses local
+Docker emulation. Hosted pipeline `92751` and all 36 source tests pass.
 
-Both deployments run ECR version `0.2.5`:
+The accepted `0.2.5` image remains unchanged. On November 12, the published `0.2.6` ARM64 image
+passes a native H02A dry-run canary. It runs for 664.5 uninterrupted seconds, with 62 decoded
+uplinks, 478 measurements and zero warnings, errors, invalid sentinels or restarts. The owned
+Pod and MQTT session are cleaned up. This qualifies forward mode, MQTT and filtering. It does
+not qualify cloud admission, production delivery or Tracker mode.
 
-- Production job `5792` is the sole forwarder. It publishes decoded measurements with live
-  physical units and canonical field metadata.
+At the November 12 check, activation remains blocked. The node InfluxDB repairs restore health,
+queries and scheduling. Job `5792` runs again in namespace `ses`, with zero restarts at the
+bounded readback. The public H02A query returns no recent records. Separately, the local loader
+fails on expired batches. Preserve all queues and require independent destination proof. No
+`0.2.6` production job is submitted. Build and publication belong to the canonical repository.
+See the [canary record](../tmp/tasks/dev/sage-canary-2026-11-12/README.md).
 
-- The Tracker deployment reconciled all 27 enabled ChirpStack devices at startup. It holds zero
-  restarts and current H02A connection timestamps.
+On November 13, fresh cloud readback passes on `0.2.5`: 46 measurements retain the required
+source identity. A one-minute window from the earlier empty period now returns 36 records. The
+historical cause remains unknown. This clears the cloud delivery blocker. The local loader's
+retention failure remains a separate issue.
+
+A separate November 13 check reproduces unsafe acknowledgements in the exact local loader image
+after rejected database writes. The loader is paused at zero replicas. Its queue retains
+408,716 records at the bounded readback. The database, production writer and Tracker keep their
+original containers. Follow the [local recovery gates](H02A_INFLUX_RECOVERY.md) before
+restoring a consumer. This containment does not block independent Sage cloud qualification.
+
+The fresh November 13 canary fails its zero-error gate. It processes 73 uplinks and 536 dry-run
+measurements, but logs two rejections for decoded objects without scalar measurements. It has
+zero restarts, invalid sentinels or warnings. The owned Pod and MQTT session are cleaned up.
+Keep activation blocked pending source-correlated evidence and a passing canary. Do not rerun
+the canary to seek a quiet interval. Production and Tracker remain on `0.2.5`.
+
+The archive identifies both canary rejections as deliberately empty SDI-12 device 4 FPort 6
+events. Canonical commit `ecbb0d2` fixes their filter ordering in candidate `0.2.7`. Both exact
+events now filter normally. Nearby FPort 2 outputs retain exact hashes. All 40 tests, lint,
+native image build and CLI smoke pass. Other empty objects remain invalid.
+
+Candidate `0.2.7` requires publication and a passing live canary before cutover. The canary
+must also exercise at least two known unsupported-port events without errors. Preserve the
+published `0.2.6` artifact, accepted `0.2.5` rollback and separate Tracker qualification. See
+the [repair record](../tmp/tasks/dev/sage-empty-uplinks-2026-11-13/README.md).
+
+Jenkins build `10` now publishes candidate `0.2.7` from reviewed source `ecbb0d2`. Hosted
+pipeline `92826` passes. Both published images pass CLI and unsupported-port checks. All six
+application files match the reviewed source. The manifest-list digest is
+`sha256:cd955af23fb6cc0f414341387a40e4f73be152e23fae153ba96e78823ea0ef25`. The earlier `0.2.5`
+and `0.2.6` digests remain unchanged. Live canary and cutover stay required. See the
+[publication record](../tmp/tasks/dev/sage-publication-2026-11-13/README.md).
+
+The user explicitly accepts the clean 3,019-second 0.2.7 live run and directs cutover. Its 266
+uplinks and 1,963 measurements have zero warnings, errors, invalid sentinels or restarts. It
+sees one source-correlated empty SDI-12 FPort 6 event. Preserve the original unmet two-event
+result. The acceptance applies to this exact run and does not change other runtime gates.
+
+Job 5792 is suspended. Native acknowledgement, goal withdrawal and old-writer absence are
+verified across 149 seconds and again before submission. New job 5871 is the sole API and
+runtime writer on the published 0.2.7 digest. Its Pod and container stay stable with zero
+restarts. At that cutover, Tracker retains its original 0.2.5 container. Fresh destination
+readback verifies 112 records from 12 events across nine devices, with complete identity,
+expected physical units and no invalid sentinels. The stable MQTT session and queued deliveries
+are preserved. See the
+[activation record](../tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
+
+Run the maintained destination check from the IHV repository root:
+
+```bash
+.venv/bin/python -m dev.check_sage_delivery \
+  --plugin registry.sagecontinuum.org/ordingj/ihv-cenic-chirpstack-devices:0.2.7
+```
+
+The command returns a value-free JSON summary and exits nonzero when delivery is unqualified.
+It uses the
+[official Sage query format](https://github.com/waggle-sensor/waggle-beehive-v2/blob/main/docs/querying-measurements.md).
+It checks a fixed two-minute window, source identity and the requested image reference. It
+keeps native canary, previous-writer shutdown and post-cutover delivery as separate gates. No
+monitoring schedule is added.
+
+The deployed versions have separate qualification:
+
+- Production job `5871` is the sole forwarder on `0.2.7`. Exact-version destination delivery
+  and physical-unit checks pass on November 13. Retain suspended job `5792` and its 0.2.5 spec
+  for rollback. Verify the new writer stops before restoring it.
+
+- Tracker now runs `0.2.7`. Its native canary reconciles all 27 devices at startup and 14 live
+  updates across ten devices in 171 seconds. Production reconciles all 27 at startup, then 45
+  live updates across 21 devices at the final check. Both have zero warnings, errors or
+  restarts. Three inventory audits retain every connection ID and hardware link, with no extra
+  registrations. The old Pod stops before the canary, which stops before production. The
+  existing credentials, settings and stable MQTT session are preserved. Both owned helpers are
+  removed. The forwarder keeps its original Pod and container, and 86 fresh cloud records pass
+  the destination check. Retain the
+  [immutable 0.2.5 manifest](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan/-/blob/e5f7d307aee4823a2b67ed48515fb05dd4e9b363/deploy/tracker-deployment.yaml)
+  for rollback. See the
+  [Tracker rollout record](../tmp/tasks/dev/sage-tracker-027-2026-11-13/README.md).
 
 [sensors/CHIRPSTACK.md](../sensors/CHIRPSTACK.md) records the digests, canary results, and
 cross-system audit behind that state.

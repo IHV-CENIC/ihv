@@ -1,0 +1,90 @@
+# Compile solver dependencies without allocating a GPU. The runtime probe verifies
+# compiled capabilities; a separate native benchmark must verify device execution.
+ARG COLMAP_BASE_IMAGE=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner@sha256:9db7cff03da9f1dc9bf227bb2e76dffdc39b251bd8711d3b36e9b4a2e2084458
+FROM nvidia/cuda:12.9.1-devel-ubuntu24.04@sha256:020bc241a628776338f4d4053fed4c38f6f7f3d7eb5919fecb8de313bb8ba47c AS solver-builder
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+ENV DEBIAN_FRONTEND=noninteractive
+ARG CERES_REVISION=e831bfef06ebd7a8daac7d76a1ca8bd33b47fa72
+ARG COLMAP_REVISION=9c23f6942fe69962e06030905e77067c8673382f
+ARG BUILD_JOBS=8
+ARG GPU_SOLVER_ARTIFACT_DIR=""
+ARG CUDA_ARCHITECTURES=70;75;80;86;89;90
+ARG CUDSS_ARCHIVE=libcudss/linux-x86_64/libcudss-linux-x86_64-1.0.0.35_cuda12-archive.tar.xz
+ARG CUDSS_SHA256=b8c882c3ebc8b319886f5a06e74311c5eea09846925ba5a19892de4921201746
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential ca-certificates cmake curl git ninja-build xz-utils \
+    libboost-graph-dev libboost-program-options-dev libboost-system-dev \
+    libeigen3-dev libopenimageio-dev openimageio-tools libmetis-dev libgoogle-glog-dev \
+    libsqlite3-dev libglew-dev libsuitesparse-dev liblapack-dev \
+    libcurl4-openssl-dev libssl-dev && \
+    mkdir -p /usr/include/opencv4 /opt/colmap-gpu && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN test "$(dpkg --print-architecture)" = amd64 && \
+    curl --fail --location --retry 3 \
+      "https://developer.download.nvidia.com/compute/cudss/redist/${CUDSS_ARCHIVE}" \
+      --output /tmp/cudss.tar.xz && \
+    echo "${CUDSS_SHA256}  /tmp/cudss.tar.xz" | sha256sum --check --strict && \
+    tar -xJf /tmp/cudss.tar.xz --strip-components=1 -C /opt/colmap-gpu && \
+    rm /tmp/cudss.tar.xz
+
+RUN git init /src/ceres && cd /src/ceres && \
+    git remote add origin https://github.com/ceres-solver/ceres-solver.git && \
+    git fetch --depth 1 origin "${CERES_REVISION}" && git checkout --detach FETCH_HEAD && \
+    test "$(git rev-parse HEAD)" = "${CERES_REVISION}" && \
+    git submodule update --init --depth 1 third_party/abseil-cpp && \
+    cmake -S . -B build -GNinja \
+      -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/colmap-gpu \
+      -DCMAKE_PREFIX_PATH=/opt/colmap-gpu \
+      -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES}" \
+      -DBUILD_SHARED_LIBS=ON -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF \
+      -DBUILD_BENCHMARKS=OFF -DWITH_CUDA=default -DWITH_CUDSS=ON \
+      -DWITH_SUITESPARSE=ON && \
+    cmake --build build --parallel "${BUILD_JOBS}" && cmake --install build && \
+    ! grep -E '^#define CERES_NO_(CUDA|CUDSS)( |$)' /opt/colmap-gpu/include/ceres/internal/config.h && \
+    if [ -n "${GPU_SOLVER_ARTIFACT_DIR}" ]; then \
+      mkdir -p "${GPU_SOLVER_ARTIFACT_DIR}" && \
+      tar -C /opt -czf "${GPU_SOLVER_ARTIFACT_DIR}/ceres-cudss.tgz" colmap-gpu; \
+    fi
+
+RUN git init /src/colmap && cd /src/colmap && \
+    git remote add origin https://github.com/colmap/colmap.git && \
+    git fetch --depth 1 origin "${COLMAP_REVISION}" && git checkout --detach FETCH_HEAD && \
+    test "$(git rev-parse HEAD)" = "${COLMAP_REVISION}" && \
+    cmake -S . -B build -GNinja \
+      -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/colmap-gpu \
+      -DCMAKE_PREFIX_PATH=/opt/colmap-gpu \
+      -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES}" \
+      -DGUI_ENABLED=OFF -DONNX_ENABLED=OFF -DCGAL_ENABLED=OFF \
+      -DTESTS_ENABLED=OFF -DCUDA_ENABLED=ON && \
+    cmake --build build --parallel "${BUILD_JOBS}" && cmake --install build && \
+    printf 'COLMAP_REVISION=%s\nCERES_REVISION=%s\nCUDSS_SHA256=%s\nCUDA_ARCHITECTURES=%s\n' \
+      "${COLMAP_REVISION}" "${CERES_REVISION}" "${CUDSS_SHA256}" "${CUDA_ARCHITECTURES}" \
+      > /opt/colmap-gpu/build-provenance.txt
+
+COPY images/colmap-runner/gpu_solver_capabilities.cc /src/probe/main.cc
+RUN printf '%s\n' \
+      'cmake_minimum_required(VERSION 3.22)' \
+      'project(gpu_solver_capabilities LANGUAGES CXX)' \
+      'find_package(Ceres REQUIRED)' \
+      'add_executable(gpu_solver_capabilities main.cc)' \
+      'target_link_libraries(gpu_solver_capabilities PRIVATE Ceres::ceres)' \
+      > /src/probe/CMakeLists.txt && \
+    cmake -S /src/probe -B /src/probe/build -GNinja \
+      -DCMAKE_PREFIX_PATH=/opt/colmap-gpu && \
+    cmake --build /src/probe/build && \
+    cp /src/probe/build/gpu_solver_capabilities /opt/colmap-gpu/bin/ && \
+    if [ -n "${GPU_SOLVER_ARTIFACT_DIR}" ]; then \
+      tar -C /opt -czf "${GPU_SOLVER_ARTIFACT_DIR}/gpu-solvers.tgz" colmap-gpu && \
+      sha256sum "${GPU_SOLVER_ARTIFACT_DIR}/gpu-solvers.tgz" \
+        > "${GPU_SOLVER_ARTIFACT_DIR}/gpu-solvers.sha256"; \
+    fi
+
+FROM ${COLMAP_BASE_IMAGE}
+COPY --from=solver-builder /opt/colmap-gpu /opt/colmap-gpu
+ENV PATH="/opt/colmap-gpu/bin:${PATH}"
+ENV LD_LIBRARY_PATH="/opt/colmap-gpu/lib:/opt/colmap-gpu/lib64:${LD_LIBRARY_PATH}"
+RUN ldconfig && gpu_solver_capabilities && colmap -h

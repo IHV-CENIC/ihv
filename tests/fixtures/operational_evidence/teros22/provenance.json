@@ -1,0 +1,10 @@
+{
+  "source_kind": "Tenant ChirpStack SDI-12-LS device profile codec",
+  "observed_at": "2026-11-12T15:33:16.545202+00:00",
+  "source_sha256": "f7b2785001930f07f871a6f83199238986d7dc4ccf4ad55b40d2b7c30e2caaa0",
+  "purpose": "Exact source baseline for an offline TEROS22 full-capture candidate",
+  "current_matric_devices_verified": 4,
+  "contents": "Codec source only; no credentials, calibration or installed logger settings",
+  "capture_kind": "Read-only tenant profile API",
+  "byte_preservation_required": true
+}

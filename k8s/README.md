@@ -156,6 +156,12 @@ compatibility limit remains open. Native recovery does not depend on replacing t
 
 ### Failure-alert delivery
 
+The Python command wrapper supports `PERSIST_COMMAND_LOGS_ONLY=1` for workloads without a
+Kubernetes token. This mode uploads the captured command output and target metadata without
+Kubernetes API capture. The persistence CLI exposes the same mode as `--command-logs-only` and
+requires an included bundle with `stdout.log` and `stderr.log`. The default mode retains
+Kubernetes resource capture. Callers must keep secrets out of command arguments and output.
+
 Seven modules own the alert path: `k8s.k8s_failure_alert_state`,
 `k8s.k8s_failure_alert_state_runtime`, `k8s.k8s_failure_alert_notification`,
 `k8s.k8s_failure_alert_smtp`, `k8s.k8s_failure_alert_audit`, `k8s.k8s_failure_alert_delivery`,

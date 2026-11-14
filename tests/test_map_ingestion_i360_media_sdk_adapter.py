@@ -233,3 +233,150 @@ def test_adapter_uses_model_parent_without_overriding_explicit_root(monkeypatch)
         "/opt/models",
         "/explicit",
     ]
+
+
+def test_adapter_exports_selected_stabilized_panorama_frames(monkeypatch, tmp_path):
+    commands = []
+
+    def export(command, *, check):
+        commands.append(command)
+        for index in (0, 30, 60):
+            (tmp_path / "panoramas" / f"{index}.jpg").write_bytes(f"image-{index}".encode())
+
+    monkeypatch.setattr(subprocess, "run", export)
+    monkeypatch.setattr(
+        subprocess, "check_output", lambda *args, **kwargs: bytes([20, 200] * 256)
+    )
+    assert (
+        adapter.run_adapter(
+            [
+                "--input",
+                "raw.insv",
+                "--image-sequence-dir",
+                str(tmp_path / "panoramas"),
+                "--frame-indices",
+                "0,30,60",
+                "--output-size",
+                "4096x2048",
+                "--stitch-type",
+                "optflow",
+                "--enable-flowstate",
+                "--software-decode",
+                "--image-processing-accel",
+                "cpu",
+            ]
+        )
+        == 0
+    )
+    command = commands[0]
+    assert command[command.index("-image_sequence_dir") + 1] == str(tmp_path / "panoramas")
+    assert command[command.index("-export_frame_index") + 1] == "0-30-60"
+    assert command[command.index("-image_type") + 1] == "jpg"
+    assert "-enable_flowstate" in command
+    assert "-output" not in command
+    assert "-disable_cuda" in command
+
+
+@pytest.mark.parametrize("indices", ["", "-1,30", "30,0", "0,0", "zero"])
+def test_frame_exports_reject_invalid_selection_before_sdk(monkeypatch, indices):
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda *args, **kwargs: pytest.fail("Invalid selection must not run SDK"),
+    )
+    with pytest.raises(ValueError, match="frame indices"):
+        adapter.run_adapter(
+            [
+                "--input",
+                "raw.insv",
+                "--image-sequence-dir",
+                "panoramas",
+                "--frame-indices",
+                indices,
+                "--output-size",
+                "4096x2048",
+                "--stitch-type",
+                "optflow",
+            ]
+        )
+
+
+def test_frame_exports_reject_zero_exit_without_output(monkeypatch, tmp_path):
+    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: None)
+    with pytest.raises(RuntimeError, match="frame export"):
+        adapter.run_adapter(
+            [
+                "--input",
+                "raw.insv",
+                "--image-sequence-dir",
+                str(tmp_path / "missing"),
+                "--frame-indices",
+                "0",
+                "--output-size",
+                "4096x2048",
+                "--stitch-type",
+                "optflow",
+            ]
+        )
+
+
+def test_frame_exports_reject_blank_images_despite_successful_sdk_exit(monkeypatch, tmp_path):
+    directory = tmp_path / "blank"
+
+    def export(command, *, check):
+        (directory / "0.jpg").write_bytes(b"blank jpeg")
+
+    monkeypatch.setattr(subprocess, "run", export)
+    monkeypatch.setattr(subprocess, "check_output", lambda *args, **kwargs: bytes([16] * 512))
+    with pytest.raises(RuntimeError, match="blank"):
+        adapter.run_adapter(
+            [
+                "--input",
+                "raw.insv",
+                "--image-sequence-dir",
+                str(directory),
+                "--frame-indices",
+                "0",
+                "--output-size",
+                "4096x2048",
+                "--stitch-type",
+                "optflow",
+            ]
+        )
+
+
+@pytest.mark.parametrize("missing", [60, 30])
+def test_only_the_native_terminal_frame_can_be_omitted_when_explicitly_allowed(
+    monkeypatch, tmp_path, missing
+):
+    directory = tmp_path / "panoramas"
+
+    def export(command, *, check):
+        for index in (0, 30, 60):
+            if index != missing:
+                (directory / f"{index}.jpg").write_bytes(f"image-{index}".encode())
+
+    monkeypatch.setattr(subprocess, "run", export)
+    monkeypatch.setattr(
+        subprocess, "check_output", lambda *args, **kwargs: bytes([20, 200] * 256)
+    )
+    args = [
+        "--input",
+        "raw.insv",
+        "--image-sequence-dir",
+        str(directory),
+        "--frame-indices",
+        "0,30,60",
+        "--output-size",
+        "4096x2048",
+        "--stitch-type",
+        "optflow",
+        "--source-frame-count",
+        "61",
+        "--allow-terminal-frame-missing",
+    ]
+    if missing == 60:
+        assert adapter.run_adapter(args) == 0
+    else:
+        with pytest.raises(RuntimeError, match="all requested"):
+            adapter.run_adapter(args)

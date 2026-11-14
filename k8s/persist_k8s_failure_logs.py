@@ -3,7 +3,8 @@
 This helper is the Python-native companion to the shell failure-log collector used by wrapped
 cluster jobs. It runs inside a Kubernetes pod, reads the mounted service-account token and CA,
 captures JSON resources plus container logs, writes a local bundle, and uploads that bundle to
-an S3-compatible endpoint with path-style SigV4 requests.
+an S3-compatible endpoint with path-style SigV4 requests. Explicit command-log-only capture
+uploads a wrapper bundle without reading Kubernetes credentials or resources.
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ def parse_args() -> argparse.Namespace:
     """Parse CLI arguments for the target resource and bundle options.
 
     Returns:
-        Parsed namespace with resource target, reason, log tail, and optional include-dir.
+        Parsed target, capture mode, reason, log tail, and optional wrapper bundle.
     """
 
     parser = argparse.ArgumentParser()
@@ -42,7 +43,22 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--reason", default="unknown")
     parser.add_argument("--tail", type=int, default=2000)
     parser.add_argument("--include-dir")
-    return parser.parse_args()
+    parser.add_argument(
+        "--command-logs-only",
+        action="store_true",
+        help="Upload included command logs without Kubernetes API capture.",
+    )
+    args = parser.parse_args()
+    if args.command_logs_only:
+        if not args.include_dir:
+            parser.error("--command-logs-only requires --include-dir.")
+        if not all(
+            (Path(args.include_dir) / name).is_file() for name in ("stdout.log", "stderr.log")
+        ):
+            parser.error(
+                "--command-logs-only requires stdout.log and stderr.log in --include-dir."
+            )
+    return args
 
 
 def main() -> int:
@@ -50,8 +66,9 @@ def main() -> int:
 
     The command writes ``metadata.env`` before resource capture starts, then uploads the bundle
     beneath ``<prefix>/<resource-type>/<namespace>/<resource-name>/<timestamp>/``.
-    Missing S3 credentials raise ``SystemExit``. Kubernetes and upload failures propagate so
-    the wrapping job can surface a failed persistence attempt.
+    Command-log-only capture requires existing stdout and stderr files in ``--include-dir``
+    and skips Kubernetes authentication and capture. Missing S3 credentials raise
+    ``SystemExit``. Capture and upload failures propagate to the wrapper helper process.
 
     Returns:
         Process exit code. ``0`` means capture and upload completed.
@@ -84,18 +101,21 @@ def main() -> int:
         + "\n",
     )
 
-    client = KubernetesServiceAccountClient.from_environment()
-    if args.resource_type == "pod":
-        capture_pod_bundle(client, bundle_dir, args.namespace, args.resource_name, args.tail)
-    else:
-        capture_workload_bundle(
-            client,
-            bundle_dir,
-            args.namespace,
-            resource_type=args.resource_type,
-            resource_name=args.resource_name,
-            tail_lines=args.tail,
-        )
+    if not args.command_logs_only:
+        client = KubernetesServiceAccountClient.from_environment()
+        if args.resource_type == "pod":
+            capture_pod_bundle(
+                client, bundle_dir, args.namespace, args.resource_name, args.tail
+            )
+        else:
+            capture_workload_bundle(
+                client,
+                bundle_dir,
+                args.namespace,
+                resource_type=args.resource_type,
+                resource_name=args.resource_name,
+                tail_lines=args.tail,
+            )
 
     upload_settings.require_credentials()
     uploader = S3Uploader(

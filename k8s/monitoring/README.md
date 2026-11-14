@@ -352,10 +352,21 @@ not modify production CronJob annotations or steady-state notification policy.
 ## Independent external cluster monitor
 
 `com.ihv.external-cluster-monitor` runs every minute on the Mac Studio, outside the Kubernetes
-failure domain. It directly checks the public Prometheus and Alertmanager health endpoints, IHV
+failure domain. It checks public Prometheus health, Alertmanager replica readiness, IHV
 rule-evaluation freshness and failures, and the Prometheus-observed last-success age. The
 bridge query retains five minutes of observed last-success samples. A short kube-state-metrics
 scrape gap therefore cannot become a false external-monitor failure.
+
+The default Alertmanager probe uses the public Prometheus query endpoint. It requires all three
+expected Pods to report ready and have successful process scrapes. Both metric inventories must
+match, and their source samples must be at most 120 seconds old. Missing, stale, nonfinite or
+malformed data fails the check. This observes replica readiness through Prometheus. It does not
+qualify external access to Alertmanager's API or notification delivery.
+
+Set `IHV_EXTERNAL_ALERTMANAGER_EXPECTED_REPLICAS` when the maintained replica count changes.
+`IHV_EXTERNAL_ALERTMANAGER_MAX_SAMPLE_AGE_SECONDS` controls the sample-age ceiling. An explicit
+`IHV_EXTERNAL_ALERTMANAGER_HEALTH_URL` retains direct HTTP probing and must return `OK`. An
+unrelated HTTP 200 response does not qualify Alertmanager health.
 
 It retains direct transition-aware SMTP because Prometheus and the namespace email bridge
 cannot reliably report their own total failure. A failure requires two consecutive
@@ -447,7 +458,9 @@ or production roles and grants.
 three hours, or its success metric is missing. Check source access and regional object
 readback. Keep prior versions while resolving a failure. Native restore qualification and
 activation evidence belong in the
-[recovery record](incidents/2026-10-03-alert-audit-recovery.md).
+[recovery record](incidents/2026-10-03-alert-audit-recovery.md). The
+[Central runtime recovery](incidents/2026-11-11-alert-audit-central-recovery.md) shows how a
+completed export can still block scheduled success during failed container cleanup.
 
 ## Retained OOM reasons
 
@@ -479,3 +492,65 @@ Replay the candidate with `promtool` on `PATH`:
 ```bash
 .venv/bin/python -m pytest -q tests/test_container_waiting_alert.py
 ```
+
+## Durable diagnostics for direct monitoring commands
+
+The CVAT import autoscaler, CVAT TLS check, Weather.gov sync, backup deadman and email bridge
+use the shared Python failure harness. Their existing images and application commands remain in
+place. The wrapper archives failed command output without Kubernetes resource capture. Existing
+application notification owners remain active. Wrapper notifications are disabled.
+
+Each retained stdout and stderr tail has a 1 MiB limit. Live console output is unchanged. The
+wrapper removes the configured secret environment values from retained output and command
+metadata. It does not archive the environment. Each logging helper has a thirty-second limit.
+The original Job deadline stays unchanged, so an exhausted deadline can still prevent complete
+diagnostic upload. Container termination is forwarded to the application.
+
+The immutable ZIP contains the canonical failure-logging assets. It runs in the existing
+application image. Helper subprocesses import the ZIP. The original child keeps its own Python
+path, working directory and arguments. The package uses a read-only ConfigMap mount. A bounded
+temporary volume is added only where the original container has no temporary mount.
+
+The CVAT deployer, Weather.gov deployment owner and monitoring reconciler bind the package name
+before applying their CronJobs. For a direct manifest deployment, render both resources:
+
+```bash
+python3 k8s/failure_logging_runtime.py --namespace ihv-cenic \
+  --manifest yolo/k8s/cvat-postgres-tls-health.yaml | kubectl apply -f -
+```
+
+The three archive keys come from the existing S3 credential. The monitoring reconciler copies
+only those keys into `nrp-thingsboard/ihv-monitoring-log-s3`. It does not rotate credentials.
+The collectors in `ihv-cenic` retain the existing `s3-credentials` reference. Provision those
+Secret references before deploying into another namespace. Keep role permissions unchanged.
+
+Diagnostic upload is a failure path. Native controls must disable application notifications and
+use isolated state. Private artifact readback is separate from natural schedule success.
+
+## Probe timeout evidence
+
+Use the read-only timeline command after a CVAT server or Kafka broker 2 probe timeout:
+
+```bash
+python -m k8s.diagnostics.probe_timeline \
+  --output tmp/ihv-health-evidence/probe-capture-UNIQUE --minutes 30
+```
+
+Choose a new output directory for every capture. To inspect an earlier incident, add `--end`
+with its UTC Unix timestamp. The window can cover 1 to 120 minutes. All queries share a
+thirty-second sample grid and twenty-second HTTP timeouts. CPU rates cover five minutes.
+
+The capture preserves probe counters by Pod identity, readiness, restarts, CPU use, throttling,
+memory and available database exporter signals. It includes replaced CVAT Pod series still
+retained by Prometheus. It uses the existing query tool and changes no workload or database.
+
+Read `manifest.json` before comparing the timelines. A failed query makes the command fail
+while preserving other results. Missing or nonfinite telemetry remains an explicit gap. Query
+coverage describes the whole result. Inspect each Pod and container for partial coverage. A
+complete capture does not prove health or identify a cause. The command runs on demand.
+
+The primary database signal selects `cvat-postgresql` exporter series. It requires a PostgreSQL
+exporter. If none is deployed, absent `pg_up` data is expected. Regional CNPG signals select
+the stable metrics Services, so versioned Pod names do not hide their samples. Missing series
+do not establish database failure. Preserve probe deadlines, database cache, requests and
+limits until evidence supports a change.

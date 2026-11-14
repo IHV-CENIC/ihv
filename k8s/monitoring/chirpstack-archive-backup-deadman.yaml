@@ -131,6 +131,9 @@ spec:
               workingDir: /opt/ihv-runtime
               command:
                 - python3
+                - /failure-code/failure-logging.pyz
+                - --
+                - python3
                 - -m
                 - sensors.chirpstack.chirpstack_archive_deadman
               env:
@@ -171,6 +174,41 @@ spec:
                   valueFrom:
                     fieldRef:
                       fieldPath: metadata.name
+                - name: PERSIST_COMMAND_LOGS_ONLY
+                  value: "1"
+                - name: PERSIST_FAILURE_LOGS
+                  value: "1"
+                - name: SEND_FAILURE_ALERTS
+                  value: "0"
+                - name: PERSIST_LOG_MAX_BYTES
+                  value: "1048576"
+                - name: PERSIST_LOG_REDACT_ENV
+                  value: AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,CVAT_REDIS_INMEM_PASSWORD,THINGSBOARD_DEVICE_TOKEN,SENSOR_INGESTION_TOKEN,FAILURE_ALERT_AUDIT_TOKEN,SMTP_USERNAME,SMTP_PASSWORD,SLACK_WEBHOOK_URL
+                - name: PERSIST_HELPER_TIMEOUT_SECONDS
+                  value: "30"
+                - name: LOG_S3_BUCKET
+                  value: ihv-cenic
+                - name: LOG_S3_PREFIX
+                  value: _logs
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: ihv-monitoring-log-s3
+                      key: AWS_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: ihv-monitoring-log-s3
+                      key: AWS_SECRET_ACCESS_KEY
+                - name: LOG_S3_ENDPOINT_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: ihv-monitoring-log-s3
+                      key: S3_ENDPOINT_URL
               envFrom:
                 - secretRef:
                     name: ihv-prometheus-email-smtp
@@ -195,7 +233,14 @@ spec:
               volumeMounts:
                 - name: temporary
                   mountPath: /tmp
+                - name: failure-code
+                  mountPath: /failure-code
+                  readOnly: true
           volumes:
             - name: temporary
               emptyDir:
                 sizeLimit: 16Mi
+            - name: failure-code
+              configMap:
+                name: ihv-direct-monitoring-failure-code
+                defaultMode: 292

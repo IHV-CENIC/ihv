@@ -9,6 +9,9 @@
 # Side effects: Reads the template through render_kaniko_job_template; performs no cluster writes.
 # Exit behavior: Propagates template rendering failures.
 
+# shellcheck source=../scripts/scene_node_policy.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)/scene_node_policy.sh"
+
 # render_splat_image_build_job writes a Kaniko Job manifest with the selected build context and
 # destination image. The template stays generic; this helper injects the repo/S3 source,
 # registry target, optional image-tar PVC, and build arguments.
@@ -56,5 +59,6 @@ render_splat_image_build_job() {
 		GIT_SSH_VOLUME_BLOCK="${git_ssh_volume_block}" \
 		GIT_SSH_VOLUME_MOUNT_BLOCK="${git_ssh_volume_mount_block}" \
 		KANIKO_BUILD_ARGS_BLOCK="${build_args_block}" \
-		render_kaniko_job_template "${src}" "${job_name}" "${destination_image}" "${dockerfile}"
+		render_kaniko_job_template "${src}" "${job_name}" "${destination_image}" "${dockerfile}" |
+		constrain_scene_job_nodes build
 }

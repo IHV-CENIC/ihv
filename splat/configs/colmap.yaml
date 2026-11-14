@@ -50,3 +50,18 @@ presets:
     match_use_gpu: true
     single_camera: true
     camera_model: OPENCV
+
+  balanced_video:
+    matching: sequential
+    sift_max_image_size: 1920
+    sift_max_num_features: 16384
+    sift_max_num_matches: 16384
+    sift_num_threads: 8
+    match_num_threads: 1
+    sift_use_gpu: true
+    match_use_gpu: true
+    single_camera: false
+    single_camera_per_folder: true
+    camera_model: OPENCV
+    guided_matching: true
+    sequential_overlap: 20

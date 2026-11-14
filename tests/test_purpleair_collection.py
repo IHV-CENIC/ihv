@@ -277,7 +277,7 @@ def test_sync_attempts_both_sinks_and_reports_a_partial_failure(monkeypatch) -> 
         lambda **kwargs: influx_calls.append(kwargs["records"]) or 1,
     )
 
-    with pytest.raises(RuntimeError, match="ThingsBoard: offline"):
+    with pytest.raises(RuntimeError, match="ThingsBoard: OSError"):
         sync.sync_sample(
             api_key="api-key",
             sensor_index=286076,

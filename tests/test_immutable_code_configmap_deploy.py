@@ -3,6 +3,7 @@
 import hashlib
 from pathlib import Path
 import shutil
+import subprocess
 
 import pytest
 
@@ -21,7 +22,23 @@ def _copied_checkout(tmp_path: Path, kind: str) -> tuple[Path, list[Path]]:
         source = Path(line.strip().removeprefix('"$repo_root/').removesuffix('"'))
         assert not source.is_absolute() and ".." not in source.parts
         sources.append(source)
+    assets = Path("k8s/failure_logging_asset_paths.sh")
+    if kind == "coordinated":
+        declared = subprocess.check_output(
+            [
+                "bash",
+                "-c",
+                'source "$1"; failure_logging_asset_paths',
+                "bash",
+                str(ROOT / assets),
+            ],
+            text=True,
+            timeout=5,
+        ).splitlines()
+        sources.extend(Path(path) for path in declared if Path(path) not in sources)
     files = [*sources, script, Path(f"storage/k8s/cvat-{kind}-backup.yaml")]
+    if kind == "coordinated":
+        files.append(assets)
     renderer = Path("k8s/immutable_code_configmap.py")
     if (ROOT / renderer).exists():
         files.append(renderer)

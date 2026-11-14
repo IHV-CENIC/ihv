@@ -44,7 +44,7 @@ MATRIC_DEVICES = tuple(f"SDI-12-LS-US915-{index}" for index in (1, 2, 4, 5))
 RAW_MEASUREMENT = ATMOS41_RAW_MEASUREMENT
 _NUMBER = r"(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
 _SIGNED = rf"[+-]{_NUMBER}"
-_ATMOS_RESPONSE = re.compile(rf"[0-9A-Za-z](?:{_SIGNED}){{17}}")
+_ATMOS_RESPONSE = re.compile(rf"([0-9A-Za-z](?:{_SIGNED}){{17}})(?:\\[rn])*")
 
 
 @dataclass(frozen=True)
@@ -77,9 +77,10 @@ def decode_reading(
         "temperature_quality": None,
     }
     if measurement.startswith("atmos_"):
-        if not _ATMOS_RESPONSE.fullmatch(payload):
+        match = _ATMOS_RESPONSE.fullmatch(payload)
+        if match is None:
             return None
-        value = decode_atmos41_response(payload).get(DECODED_FIELDS[measurement])
+        value = decode_atmos41_response(match[1]).get(DECODED_FIELDS[measurement])
     else:
         reading = decode_response(raw)
         if reading is None:

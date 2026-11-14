@@ -1,0 +1,38 @@
+{
+  "source": {
+    "sensor_index": 286076,
+    "history_endpoint": "https://api.purpleair.com/v1/sensors/286076/history",
+    "history_average_minutes": 10,
+    "history_source_sha256": "e8b08e7fd8c7c5ccdb04b805cb499669bc86520ac3812c525da90318602401d8",
+    "history_units_evidence": "Uptime advances by 600 or 601 per 600 elapsed seconds in the retained 36-row cohort.",
+    "live_units_evidence": "Separate live/local control: live uptime 10986 minutes, local uptime 659639 seconds 466 seconds later.",
+    "vendor_clarification": "https://community.purpleair.com/t/uptime-in-minutes-or-seconds/5552"
+  },
+  "history_rows": [
+    {
+      "time_stamp": 1794207600,
+      "uptime": 394169,
+      "pm2.5_atm_a": 0.5,
+      "pm2.5_atm_b": 3.5
+    },
+    {
+      "time_stamp": 1794208200,
+      "uptime": 394769,
+      "pm2.5_atm_a": 1.4,
+      "pm2.5_atm_b": 5.1
+    },
+    {
+      "time_stamp": 1794208800,
+      "uptime": 395369,
+      "pm2.5_atm_a": 1.4,
+      "pm2.5_atm_b": 6.4
+    }
+  ],
+  "live_control": {
+    "uptime": 10986,
+    "expected_uptime_seconds": 659160,
+    "local_uptime_seconds": 659639,
+    "source_elapsed_seconds": 466,
+    "quantization_residual_seconds": 13
+  }
+}

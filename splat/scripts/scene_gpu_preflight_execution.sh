@@ -12,6 +12,9 @@
 # Exit behavior: Returns 2 for invalid counts, 1 after failed/timed-out retries, and 0 for skipped
 #   or successful preflights; Kubernetes and rendering failures propagate.
 
+# shellcheck source=./scene_node_policy.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/scene_node_policy.sh"
+
 # print_gpu_preflight_job_diagnostics emits the describe/log tail used by failure handling.
 #
 # Args:
@@ -130,9 +133,6 @@ run_gpu_driver_preflight() {
 		manifest_path="${tmpdir}/gpu-preflight-${stage_name}-${attempt}.yaml"
 		node_selector_block="$(build_node_selector_block "$selector")"
 		avoid_node_block=""
-		if [[ -n "$avoid_node" ]]; then
-			avoid_node_block="$(build_node_avoidance_affinity_block "$avoid_node")"
-		fi
 
 		# Expand tabs before apply so heredoc YAML remains valid while shell control flow uses tabs.
 		build_gpu_preflight_manifest \
@@ -143,10 +143,14 @@ run_gpu_driver_preflight() {
 			"$avoid_node_block" \
 			"$stage_name" \
 			"${image_pull_secrets_block:-}" |
-			expand -t 2 >"$manifest_path"
+			expand -t 2 | constrain_scene_job_nodes "$stage_name" "$avoid_node" >"$manifest_path"
 		apply_staged_k8s_manifest "$manifest_path" "$namespace"
 
 		if wait_for_gpu_preflight_job_completion "$job_name" "$namespace"; then
+			case "$stage_name" in
+			colmap) COLMAP_AVOID_NODES="${COLMAP_AVOID_NODES:-},${avoid_node}" ;;
+			train) TRAIN_AVOID_NODES="${TRAIN_AVOID_NODES:-},${avoid_node}" ;;
+			esac
 			echo "GPU preflight passed for ${stage_name} on attempt ${attempt}" >&2
 			return 0
 		fi
@@ -156,7 +160,7 @@ run_gpu_driver_preflight() {
 		if [[ -n "$failed_node" ]]; then
 			# Avoid immediately rescheduling onto the same node after a worker-local driver failure.
 			echo "Retrying ${stage_name} GPU preflight on a different node after failure on ${failed_node}" >&2
-			avoid_node="$failed_node"
+			avoid_node="${avoid_node:+${avoid_node},}${failed_node}"
 		else
 			echo "Retrying ${stage_name} GPU preflight" >&2
 		fi

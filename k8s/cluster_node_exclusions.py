@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 from datetime import date
 import json
 from pathlib import Path
 import re
+import sys
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,6 +54,62 @@ def load_manifest(path: Path) -> dict[str, Any]:
         if Path(target).is_absolute() or ".." in Path(target).parts:
             raise ValueError(f"Invalid render target: {target}")
     return data
+
+
+def constrain_job_nodes(
+    job: dict[str, Any],
+    *,
+    profiles: list[str],
+    eligible_nodes: list[str] | None = None,
+    avoid_nodes: list[str] | None = None,
+    registry_path: Path = MANIFEST,
+) -> dict[str, Any]:
+    """AND registry exclusions and optional host pools with existing Job placement.
+
+    Read policy on each call so a registry update applies to the next submission.
+    Keep workload scopes explicit; registry review deadlines never release nodes.
+    """
+    registry = load_manifest(registry_path)
+    if not profiles or any(profile not in registry["profiles"] for profile in profiles):
+        raise ValueError("At least one known node exclusion profile is required")
+    excluded = set(avoid_nodes or [])
+    for profile in profiles:
+        excluded.update(registry["profiles"][profile])
+    pool = sorted(set(eligible_nodes or []) - excluded)
+    if eligible_nodes and not pool:
+        raise ValueError("No eligible nodes remain after exclusions")
+    for hostname in excluded | set(pool):
+        if not re.fullmatch(r"[a-z0-9][a-z0-9.-]*", hostname):
+            raise ValueError(f"Invalid hostname: {hostname}")
+    result = deepcopy(job)
+    if result.get("kind") != "Job":
+        return result
+    pod = result["spec"]["template"]["spec"]
+    if pod.get("nodeName"):
+        raise ValueError("nodeName bypasses node affinity; use a node selector or pool")
+    selected = pod.get("nodeSelector", {}).get("kubernetes.io/hostname")
+    if selected in excluded or (selected and pool and selected not in pool):
+        raise ValueError("Hostname selector has no eligible nodes under this policy")
+    node_affinity = pod.setdefault("affinity", {}).setdefault("nodeAffinity", {})
+    required = node_affinity.get("requiredDuringSchedulingIgnoredDuringExecution")
+    if required is None:
+        required = {"nodeSelectorTerms": [{"matchExpressions": []}]}
+        node_affinity["requiredDuringSchedulingIgnoredDuringExecution"] = required
+    else:
+        terms = required["nodeSelectorTerms"]
+        if not terms or any(
+            not (term.get("matchExpressions") or term.get("matchFields")) for term in terms
+        ):
+            raise ValueError("Cannot expand empty node selector terms")
+    terms = required["nodeSelectorTerms"]
+    expressions = [
+        {"key": "kubernetes.io/hostname", "operator": "NotIn", "values": sorted(excluded)}
+    ]
+    if pool:
+        expressions.append({"key": "kubernetes.io/hostname", "operator": "In", "values": pool})
+    for term in terms:
+        term.setdefault("matchExpressions", []).extend(deepcopy(expressions))
+    return result
 
 
 def render(text: str, profiles: dict[str, list[str]]) -> str:
@@ -112,11 +170,50 @@ def review(data: dict[str, Any], today: date) -> dict[str, Any]:
 def main() -> int:
     """Run the registry command and return a failing status for drift or due reviews."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("check", "sync", "review"))
+    parser.add_argument("command", choices=("check", "sync", "review", "constrain"))
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--as-of", type=date.fromisoformat, default=date.today())
+    parser.add_argument(
+        "--profiles", default="dagster-runs", help="Comma-separated registry profiles"
+    )
+    parser.add_argument(
+        "--eligible-nodes", default="", help="Optional comma-separated hostname pool"
+    )
+    parser.add_argument(
+        "--avoid-nodes", default="", help="Additional run-local hostname exclusions"
+    )
     args = parser.parse_args()
+    if args.command == "constrain":
+        import yaml
+
+        def csv_nodes(value: str) -> list[str]:
+            return [item.strip() for item in value.split(",") if item.strip()]
+
+        results = [
+            constrain_job_nodes(
+                job,
+                profiles=csv_nodes(args.profiles),
+                eligible_nodes=csv_nodes(args.eligible_nodes),
+                avoid_nodes=csv_nodes(args.avoid_nodes),
+                registry_path=args.manifest,
+            )
+            for job in yaml.safe_load_all(sys.stdin)
+            if job is not None
+        ]
+
+        class ManifestDumper(yaml.SafeDumper):
+            """Keep scripts readable and resource strings compatible with text checks."""
+
+        def manifest_string(dumper: Any, value: str) -> Any:
+            style = "|" if "\n" in value else None
+            if value and (value[0].isdigit() or value.lower() in {"true", "false"}):
+                style = '"'
+            return dumper.represent_scalar("tag:yaml.org,2002:str", value, style=style)
+
+        ManifestDumper.add_representer(str, manifest_string)
+        print(yaml.dump_all(results, Dumper=ManifestDumper, sort_keys=False), end="")
+        return 0
     data = load_manifest(args.manifest)
     if args.command == "review":
         report = review(data, args.as_of)

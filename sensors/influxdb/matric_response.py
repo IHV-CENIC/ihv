@@ -14,8 +14,9 @@ import re
 
 NUMBER = r"(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
 SIGNED = rf"[+-]{NUMBER}"
-PAIR = re.compile(rf"([+-]?{NUMBER})\s+([+-]?{NUMBER})")
-SDI = re.compile(rf"[0-9A-Za-z]({SIGNED})({SIGNED})")
+LINE_ENDINGS = r"(?:\\[rn])*"
+PAIR = re.compile(rf"([+-]?{NUMBER})\s+([+-]?{NUMBER}){LINE_ENDINGS}")
+SDI = re.compile(rf"[0-9A-Za-z]({SIGNED})({SIGNED}){LINE_ENDINGS}")
 FIELDS = rf"(?P<potential>[+-]?{NUMBER}) (?P<temperature>[+-]?{NUMBER})"
 METADATA = r"(?P<type>[kv])(?P<legacy>[\x20-\x5f])(?P<crc>[\x30-\x6f])"
 FULL = re.compile(rf"(?:[0-9A-Za-z])?\t{FIELDS}\r{METADATA}")
@@ -23,7 +24,7 @@ EXPORTED = re.compile(rf"(?:[0-9A-Za-z](?=[+-]))?{FIELDS}{METADATA}")
 EXPORTED_ADDRESSED = re.compile(rf"[0-9A-Za-z]{FIELDS}{METADATA}")
 PARTIAL = re.compile(rf"{FIELDS}(?P<type>v)(?P<legacy>[\x20-\x5f])")
 PARTIAL_ADDRESSED = re.compile(rf"[0-9A-Za-z]{FIELDS}(?P<type>v)(?P<legacy>[\x20-\x5f])")
-SHORT_V = re.compile(rf"(?:[0-9A-Za-z](?=[+-]))?{FIELDS}v")
+SHORT_V = re.compile(rf"(?:[0-9A-Za-z](?=[+-]))?{FIELDS}(?:\r|\\r)?v")
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,11 @@ class MatricReading:
     checksum_status: str
     sensor_type: str | None = None
     temperature_text: str = ""
+
+
+def has_early_cc_pair_shape(raw: str) -> bool:
+    """Identify the historical four-decimal pair without assigning device or units."""
+    return re.fullmatch(r"-?\d+\.\d{4} \d+(?:\\[rn])*", raw.strip()) is not None
 
 
 def legacy_checksum(payload):

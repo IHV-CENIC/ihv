@@ -28,6 +28,9 @@ def test_manifest_runs_bounded_cloud_collector_with_private_environment() -> Non
     container = pod["containers"][0]
     assert container["command"] == [
         "python",
+        "/failure-code/failure-logging.pyz",
+        "--",
+        "python",
         "-m",
         "sensors.purpleair.sync",
     ]
@@ -47,8 +50,21 @@ def test_manifest_runs_bounded_cloud_collector_with_private_environment() -> Non
             ],
         }
     ]
-    assert not pod.get("volumes")
-    assert not container.get("volumeMounts")
+    assert pod["automountServiceAccountToken"] is False
+    assert {v["name"] for v in pod["volumes"]} == {"failure-code", "failure-temporary"}
+    assert pod["volumes"][1]["emptyDir"]["sizeLimit"] == "8Mi"
+    assert len(container["volumeMounts"]) == 2
+    environment = {item["name"]: item for item in container["env"]}
+    assert environment["PERSIST_COMMAND_LOGS_ONLY"]["value"] == "1"
+    assert environment["PERSIST_HELPER_TIMEOUT_SECONDS"]["value"] == "30"
+    assert environment["SEND_FAILURE_ALERTS"]["value"] == "0"
+    assert environment["PERSIST_LOG_MAX_BYTES"]["value"] == "1048576"
+    assert "PURPLEAIR_API_KEY" in environment["PERSIST_LOG_REDACT_ENV"]["value"]
+    assert environment["POD_UID"]["valueFrom"]["fieldRef"]["fieldPath"] == "metadata.uid"
+    assert container["resources"] == {
+        "requests": {"cpu": "1", "memory": "2Gi"},
+        "limits": {"cpu": "1", "memory": "2Gi"},
+    }
     assert "ihv-environmental-collectors@sha256:" in container["image"]
 
 
@@ -75,13 +91,30 @@ def test_deploy_stages_secret_without_rendering_it_to_logs(
 
     monkeypatch.setattr(kubectl_transport, "run", run)
 
+    runtime_name = "ihv-monitor-failure-code-" + "1" * 64
+    monkeypatch.setattr(
+        deployment._failure_logging_runtime,
+        "build_runtime_configmap",
+        lambda namespace: {
+            "apiVersion": "v1",
+            "kind": "ConfigMap",
+            "metadata": {"name": runtime_name, "namespace": namespace},
+            "immutable": True,
+            "binaryData": {"failure-logging.pyz": "fixture"},
+        },
+    )
     deployment.deploy(env_file)
 
-    assert len(calls) == 3
-    assert all("configmap" not in args for args, _ in calls)
+    assert len(calls) == 4
     assert f"--from-env-file={env_file}" in calls[0][0]
     assert calls[1] == (["apply", "-f", "-"], "kind: Secret\n")
-    assert calls[2] == (
-        ["apply", "-f", str(deployment.CRONJOB_MANIFEST_PATH)],
-        None,
+    assert all(args == ["apply", "-f", "-"] for args, _ in calls[2:])
+    package = yaml.safe_load(calls[2][1])
+    bound = yaml.safe_load(calls[3][1])
+    assert package["immutable"] is True and package["metadata"]["name"] == runtime_name
+    assert (
+        bound["spec"]["jobTemplate"]["spec"]["template"]["spec"]["volumes"][0]["configMap"][
+            "name"
+        ]
+        == runtime_name
     )

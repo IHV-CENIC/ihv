@@ -48,6 +48,12 @@ if _asset is not None:
     from ingestion.dagster.dagster_sorted_extractor_assets import (
         SORTED_EXTRACTOR_ASSETS as _SORTED_EXTRACTOR_ASSETS,
     )
+    from ingestion.dagster.dagster_splat_assets import (
+        SPLAT_WORKFLOW_ASSETS as _SPLAT_WORKFLOW_ASSETS,
+    )
+    from ingestion.dagster.dagster_splat_sensors import (
+        build_splat_sensors as _build_splat_sensors,
+    )
     from ingestion.dagster.dagster_standalone_assets import (
         STANDALONE_DAGSTER_ASSET_SET as _STANDALONE_DAGSTER_ASSET_SET,
         STANDALONE_DAGSTER_ASSETS as _STANDALONE_DAGSTER_ASSETS,
@@ -64,6 +70,7 @@ if _asset is not None:
         sorted_odm_pipeline_assets=_SORTED_ODM_PIPELINE_ASSETS,
         sorted_extractor_assets=_SORTED_EXTRACTOR_ASSETS,
         direct_odm_batch_assets=_DIRECT_ODM_BATCH_ASSETS,
+        splat_workflow_assets=_SPLAT_WORKFLOW_ASSETS,
     )
     _dagster_schedules = _build_dagster_schedules(_dagster_asset_jobs.by_name)
 
@@ -74,12 +81,14 @@ if _asset is not None:
             *_SORTED_ODM_PIPELINE_ASSETS,
             *_SORTED_EXTRACTOR_ASSETS,
             *_DIRECT_ODM_BATCH_ASSETS,
+            *_SPLAT_WORKFLOW_ASSETS,
             _operator_review_actions,
             _operator_sorted_mismatch_corrections,
         ],
         jobs=_dagster_asset_jobs.jobs,
         schedules=_dagster_schedules,
         sensors=[
+            *_build_splat_sensors(_dagster_asset_jobs.by_name["map_splat_workflow_job"]),
             _build_media_report_queue_sensor(),
             _build_unified_upload_watcher_sensor(
                 _dagster_asset_jobs.by_name["map_ingestion_production_pipeline_job"]

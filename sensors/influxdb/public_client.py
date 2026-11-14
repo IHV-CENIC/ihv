@@ -109,5 +109,5 @@ def load_public_readings(
                 raise ValueError("Invalid public pagination offset.")
             offset = next_offset
     frame = pd.DataFrame.from_records(rows, columns=list(contract.columns))
-    frame["time"] = pd.to_datetime(frame["time"], utc=True)
+    frame["time"] = pd.to_datetime(frame["time"], utc=True, format="ISO8601")
     return frame.sort_values(["time", "sensor", "measurement"], ignore_index=True)

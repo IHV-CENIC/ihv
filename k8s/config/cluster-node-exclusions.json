@@ -143,7 +143,9 @@
     "audit-backup-east": ["nrp-fiona-001.sdmz.amnh.org"],
     "dagster-artifacts-east": ["k8s-chase-ci-07.calit2.optiputer.net"],
     "s3-cephfs-mirror": ["pas.hart2.net.internet2.edu", "nautilus-ext-gpu01.fullerton.edu"],
-    "thingsboard-kafka": ["nautilus-it-gpu06.fullerton.edu"]
+    "thingsboard-kafka": ["nautilus-it-gpu06.fullerton.edu"],
+    "audit-backup-central": ["gp-argo.usd.edu"],
+    "cvat-coordinated-backup": ["k8s-haosu-15.sdsc.optiputer.net"]
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
@@ -777,14 +779,15 @@
       "review_due": "2026-10-19"
     },
     "k8s-haosu-15.sdsc.optiputer.net": {
-      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence.",
+      "reason": "Retain after October 12 bounded review. Ready=True. The monitoring-heartbeat probe passes. Original full workload paths remain unqualified. The linked review retains prior reasons and native evidence. The November 11 coordinated-backup control reaches its twenty-minute deadline before container start. The same image passes on another allowed node. Exclude only this backup path under the tenant-scope decision. The node cause remains unknown. Existing review dates and other memberships remain unchanged.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-12-alert-investigation.md",
         "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
         "k8s/monitoring/incidents/2026-10-05-node-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-10-05-node-review.json",
-        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json"
+        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
+        "tmp/tasks/storage/cvat-backup-haosu-scope-2026-11-11/README.md"
       ],
       "last_reviewed": "2026-10-12",
       "review_due": "2026-10-19"
@@ -926,6 +929,15 @@
       ],
       "last_reviewed": "2026-10-08",
       "review_due": "2026-10-15"
+    },
+    "gp-argo.usd.edu": {
+      "reason": "Central audit backup publishes its verified archive, then runtime cleanup stalls. Repeated container and sandbox kill timeouts leave the expired Job active and block the hourly schedule. Node Ready does not qualify runtime completion. Require a normal backup and termination check before release.",
+      "evidence": [
+        "k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md",
+        "tmp/tasks/storage/alert-audit-central-stale-2026-11-11/evidence/pod-events.json"
+      ],
+      "last_reviewed": "2026-11-11",
+      "review_due": "2026-11-18"
     }
   },
   "targets": [

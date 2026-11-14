@@ -1,6 +1,7 @@
 """Contracts for the shared ThingsBoard and InfluxDB Prometheus alerts."""
 
 from pathlib import Path
+import re
 
 import yaml
 
@@ -55,9 +56,24 @@ def test_both_influx_replicas_are_scraped_for_live_metrics() -> None:
         endpoint = monitor["spec"]["endpoints"][0]
         assert endpoint["interval"] == "30s"
         assert endpoint["scrapeTimeout"] == "10s"
-        assert endpoint["metricRelabelings"][0]["regex"] == (
-            "http_api_requests_total|storage_compactions_queued"
-        )
+        pattern = endpoint["metricRelabelings"][0]["regex"]
+        for name in ("http_api_requests_total", "storage_compactions_queued"):
+            assert re.fullmatch(pattern, name)
+        if monitor["metadata"]["name"] == "ihv-influxdb-standby":
+            for name in (
+                "go_goroutines",
+                "go_threads",
+                "go_info",
+                "go_memstats_heap_alloc_bytes",
+                "go_memstats_heap_inuse_bytes",
+                "go_gc_duration_seconds_sum",
+                "go_gc_duration_seconds_count",
+                "http_api_request_duration_seconds_sum",
+                "http_api_request_duration_seconds_count",
+            ):
+                assert re.fullmatch(pattern, name), name
+            assert not re.fullmatch(pattern, "http_api_request_duration_seconds_bucket")
+            assert not re.fullmatch(pattern, "unreviewed_sensor_value")
 
 
 def test_memory_alerts_use_limits_and_exact_warning_and_critical_thresholds() -> None:
@@ -343,5 +359,58 @@ def test_oom_alert_expires_by_termination_time(tmp_path: Path) -> None:
     replay.write_text(yaml.safe_dump({"rule_files": [str(rules_path)], "tests": tests}))
     result = subprocess.run(
         [promtool, "test", "rules", str(replay)], capture_output=True, text=True, timeout=30
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_standby_probe_warning_with_real_prometheus(tmp_path: Path) -> None:
+    """Repeated standby liveness failures warn while unrelated probes stay separate."""
+    import shutil
+    import subprocess
+    import pytest
+
+    executable = shutil.which("promtool")
+    if executable is None:
+        pytest.skip("promtool is required for PromQL replay")
+    rule = _rules()["IHVInfluxStandbyProbeFailures"]
+    assert rule["labels"]["runbook"] == "ihv-monitoring"
+    rules_path = tmp_path / "probe-rules.yaml"
+    rules_path.write_text(yaml.safe_dump({"groups": [{"name": "probes", "rules": [rule]}]}))
+    expected = {"exp_labels": rule["labels"], "exp_annotations": rule["annotations"]}
+    scenarios = [
+        ("nrp-thingsboard", "influxdb-standby-0", "Liveness", "0 1 2 3 3+0x10", [expected]),
+        ("nrp-thingsboard", "influxdb-standby-0", "Liveness", "0 1 1 1 1+0x10", []),
+        ("nrp-thingsboard", "other-pod", "Liveness", "0+1x14", []),
+        ("other-namespace", "influxdb-standby-0", "Liveness", "0+1x14", []),
+        ("nrp-thingsboard", "influxdb-standby-0", "Readiness", "0+1x14", []),
+    ]
+    tests = []
+    for namespace, pod, kind, values, alerts in scenarios:
+        series = (
+            f'prober_probe_total{{namespace="{namespace}",pod="{pod}",'
+            f'probe_type="{kind}",result="failed"}}'
+        )
+        tests.append(
+            {
+                "interval": "1m",
+                "input_series": [{"series": series, "values": values}],
+                "alert_rule_test": [
+                    {"eval_time": "3m", "alertname": rule["alert"], "exp_alerts": alerts},
+                    {
+                        "eval_time": "12m",
+                        "alertname": rule["alert"],
+                        "exp_alerts": [],
+                    },
+                ],
+            }
+        )
+    path = tmp_path / "probe-tests.yaml"
+    path.write_text(
+        yaml.safe_dump(
+            {"rule_files": [str(rules_path)], "evaluation_interval": "1m", "tests": tests}
+        )
+    )
+    result = subprocess.run(
+        [executable, "test", "rules", str(path)], capture_output=True, text=True
     )
     assert result.returncode == 0, result.stdout + result.stderr

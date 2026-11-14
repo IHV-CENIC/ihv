@@ -24,6 +24,7 @@ from ingestion.sorting_candidates import (
     is_ready_sorting_candidate,
     sorting_candidate,
 )
+from ingestion.splat_capture_planning import build_splat_capture_plan
 from common.summary_values import sorted_string_counts
 from storage.s3_uri import s3_uri
 from common.text_values import stripped_text as _stripped_text
@@ -209,7 +210,10 @@ def plan_derivatives_for_report(report: Mapping[str, Any]) -> dict[str, Any]:
         report,
         sets=sets,
         summary_updates={"derivative_generation": _derivative_summary(events, jobs)},
-        extra_sections={"derivative_jobs": jobs},
+        extra_sections={
+            "derivative_jobs": jobs,
+            "splat_workflow": build_splat_capture_plan([report]),
+        },
     )
 
 

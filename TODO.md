@@ -1,73 +1,184 @@
-<!-- working-on: Diagnose reproduced local process-execution stalls affecting short shell checks. -->
-<!-- working-on: Review the 52 overdue node exclusions and verify the weekly review schedule. -->
-<!-- working-on: Clear the Studio archive delivery backlog and verify delivery by sink. -->
+<!-- working-on: Diagnose and repair readings API InfluxDB standby restarts during fresh downloads. -->
+<!-- working-on: Run the smallest same-day video 3DGS candidate end to end, then generate all three comparison candidates -->
 
 # IHV - TODO Tasklist
 
 ## Pending
 
+### Urgent
+
+- [ ] the textbox filter in <https://map-ihv-cenic.nrp-nautilus.io/sources/> does nothing; add
+      block and time-based filtering.
+
+- [/] Diagnose and repair readings API InfluxDB standby restarts during fresh downloads.
+  Preserve the two restart records and HTTP 502 evidence. Check probe, resource and query
+  context before selecting a repair. Keep completed source downloads and 3DGS work intact.
+
+- [x] Compare soil-sensor responses across rainfall events after October 31 and during the
+      previous winter and spring. Check 19 recorded storms and 20 soil-water channels, with
+      matching temperature and conductivity. Sixteen onsets pass the rain-coverage screen.
+      Verify repeated decreases at P upslope and F downslope channel 2. Keep probe, season and
+      response window separate. All 36 complete input files match their hashes. Eight numerical
+      controls and all 20 original October 31 comparisons pass. Preserve source values, quality
+      exclusions, dormant-device scope and Google reports. Historical matric coverage remains
+      incomplete. See the [comparison](tmp/tasks/sensors/rain-recurrence-2026-11-12/README.md).
+
+- [/] SKIP: Historical matric exports fail the duplicate-identity assertion before saving
+  complete fields. Investigate only from retained evidence or the next needed export. The
+  capture now saves rejected rows and duplicate counts before it fails. Do not rerun a long
+  query without a new need. Do not deduplicate or infer missing values. The completed soil
+  comparison reports this gap. See the
+  [comparison limits](tmp/tasks/sensors/rain-recurrence-2026-11-12/README.md).
+
+- [/] SKIP: Local logger command, cut and timing readbacks are needed. Diagnose incomplete
+  matric-temperature responses and recover only supported values. Scheduled radio bodies remain
+  limited to ten or eleven bytes. A nonpersistent LoRaWAN test identifies B North as TEROS22
+  firmware 1.00 and returns a complete 17.4-degree temperature with verified legacy and CRC6
+  checksums. The documented LoRaWAN interface cannot dump saved command, DATACUT and timing
+  settings. Obtain those settings through a supported local or separate diagnostic path before
+  a one-unit capture repair. Leave unrecoverable temperatures missing and preserve quality
+  flags. See the [remote proof](tmp/tasks/sensors/teros22-lora-probe-2026-11-11/README.md) and
+  [wire review](tmp/tasks/sensors/teros22-decoder-review-2026-11-11/README.md).
+
+- [/] SKIP: Four local configuration readbacks and one-unit bench qualification are needed.
+  Diagnose the existing TEROS22 logger and decoder setup, then prepare the capture fix before
+  configuring and deploying new matric sensors. The offline candidate, exact-base codec, packet
+  verifier, commissioning procedure and rollback requirements are prepared. All 104 focused
+  tests, types and both reviews pass. Replay preserves values and quality flags across 821
+  retained packets. No live codec, logger setting or source data changes. Obtain all four
+  installed-setting readbacks, verify power and radio capacity, pass release qualification and
+  prove complete scheduled capture on one unit before activation. Commission each new unit
+  before deployment. Preserve missing-temperature flags, calibration uncertainty and Google
+  reports. See the [commissioning procedure](sensors/chirpstack/TEROS22_COMMISSIONING.md) and
+  [preparation evidence](tmp/tasks/sensors/teros22-fix-preparation-2026-11-12/README.md).
+
+- [/] SKIP: Physical inspection and a reference comparison are needed. Investigate PurpleAir
+  A/B particulate disagreement. The 324 checked live samples match all four public PM2.5
+  estimate fields exactly. Channel B was downgraded in five October 17 observations, with
+  confidence of 16 to 18 percent. On-device and cloud values also disagree. Correction and
+  installation-condition validation require physical inspection and a reference comparison.
+  Keep both channels and estimate variants separate. Local agreement limits and figures are
+  retained without Google report edits. See the
+  [diagnosis](tmp/tasks/sensors/purpleair-channel-agreement-2026-11-12/README.md).
+
+- [/] SKIP: The remaining physical cause needs independent evidence from the event. Explain the
+  October 31 soil-moisture changes under confirmed site history. The user confirms no
+  installation changes, no irrigation and no sensor calibration since installation. No further
+  activity records are requested. All 176 checked packets and 1,059 values match source
+  decoding and public export. Recorded rain totals 3.825 mm and overlaps changes with opposite
+  signs across probes. The data show rain coincidence, not one proven physical mechanism. No
+  numerical correction is supported. Preserve source values, withheld history and Google
+  reports. See the
+  [site-history clarification](tmp/tasks/sensors/soil-site-history-2026-11-12/README.md) and
+  [original diagnosis](tmp/tasks/sensors/soil-step-2026-11-12/README.md).
+
+- [/] SKIP: Fresh NFC reads and colocated reference measurements are needed. Investigate
+  persistent CO2 offsets before interpreting slope effects. All 223 checked packets, including
+  all eight minima, match independent payload decoding and public values. P remains -103 ppm
+  across 1,005 paired hours. August NFC records do not establish November settings or
+  calibration history. Exposure validation and supported correction require fresh NFC reads and
+  a colocated reference comparison for P, B North and F. Preserve original values and Google
+  reports. See the [diagnosis](tmp/tasks/sensors/co2-offset-2026-11-12/README.md).
+
+- [/] SKIP: Exact installed-timer readbacks are needed. Diagnose unequal report counts hidden
+  by nearly complete hourly coverage. Add shared observation-count tables to both report paths
+  and preserve existing values and quality exclusions. All 17,911 selected public values match
+  retained archive reports. All three sink ledgers are complete for that cohort. Frame counters
+  contain 6,199 unobserved positions. Fresh gateway controls and dated received-frame
+  exceptions prevent a universal RF-loss claim. Exact installed-timer readback and unique
+  RF-versus-forwarding attribution remain unverified. No supported setting change is
+  identified. Retain count and sampling-sensitivity evidence without Google report edits. See
+  the [implementation and diagnosis](tmp/tasks/sensors/report-counts-2026-11-12/README.md).
+
 ### Priority
 
-- [ ] Sync and validate the reviewed Sage base image and fix README status before publication.
-      The read-only checkout still uses Python 3.12, while its release record names 0.2.5 and
-      the README opens with 0.2.4. Keep the standalone repository unchanged in this task. See
-      the
-      [retirement record](tmp/tasks/dev/simplify-2026-11-06/slice04-sage/verification.json).
+- [/] Run the smallest same-day video 3DGS candidate end to end, then generate all three
+  comparison candidates. Start with P on July 24 (32.22 GB). Then run B North on July 13 and
+  July 24. Reuse existing Dagster, stitching, COLMAP, trainer and storage elements. Keep
+  dataset choices and processing controls parameterized. Verify source identity, complete
+  reconstructions, renders, output readback and comparison artifacts. Group P recordings
+  0006–0008 as one continuous cross-grid flight. Use RGB only and exclude concurrent
+  multispectral recordings. Preserve distinct mission variants. See the
+  [active run record](tmp/tasks/splat/video-e2e-2026-11-13/README.md). The repaired P drone
+  model passes the unchanged camera-coverage gate. Its first complete 20,000-step splat fails
+  image quality: held-out PSNR is 10.1 dB, and renders lack detail. Diagnose camera/point
+  conversion and training behavior before expanding cohorts or activating Dagster workers. Use
+  GPU mapping and the shared node exclusions with configurable pools. Keep CPU-only preparation
+  off GPUs. See the [quality diagnosis](tmp/tasks/splat/training-quality-2026-11-14/) and
+  [runtime repairs](tmp/tasks/splat/runtime-compat-2026-11-14/README.md). Compare independent
+  splats for the parallel and perpendicular portions of P's flight. Split inside clip 0006 at
+  the verified direction change, retain 0007–0008 as perpendicular continuations, and preserve
+  the full cross-grid baseline. Reuse cached features and matches, reconstruct each subset
+  independently, and use identical training settings and comparison views. See the
+  [direction experiment](tmp/tasks/splat/drone-direction-split-2026-11-14/).
 
-- [ ] Review seven npm audit findings in the root documentation tools, including three high
-      findings. Check compatible dependency fixes and rerun the formatting and Markdown gates.
-      Preserve the package lock until the dependency repair is validated.
+- [ ] Extend the shared node exclusion registry with process and capability scope. Retain each
+      exclusion's reason, evidence, review date and affected workload. Distinguish transient
+      node faults from runtime or process incompatibilities, such as CUDA driver, GPU
+      architecture, storage or network requirements. A node excluded for one process must
+      remain eligible for other supported processes. Reuse the existing workload profiles and
+      apply the richer policy to discovery, preflight and worker placement. Test that unrelated
+      processes remain eligible and that confirmed faults still block affected jobs. The
+      registry currently records reasons and workload profiles, but does not model these
+      compatibility requirements explicitly.
 
-- [ ] Diagnose local macOS cold font discovery before qualifying cold notebook startup. A
-      minimal Matplotlib import waits past its 60-second bound in `system_profiler` font
-      enumeration. Capture bounded owned evidence. Keep fixture deadlines and unrelated
-      processes unchanged. See the
-      [font record](tmp/tasks/dev/simplify-25-2026-11-05/slice13/FONT_DIAGNOSTIC.md).
+- [ ] Qualify native Dagster video 3DGS workers and activate the scaffold. Build and verify the
+      code-location image. Measure planning memory before enabling the sensors. Select one
+      same-day sensor area. Qualify source readback, Insta360 stitching, frame preparation,
+      exact GPU images, baseline and joint outputs, alignment, export readback and
+      cancellation. Preserve source videos and splats. Keep publication withheld until the
+      required evidence passes.
 
-- [ ] Qualify the mounted report-readback bundle at the next authorized recovery boundary.
-      Stage its complete immutable ConfigMap and run the distinct native preflight before full
-      use. Preserve credentials, East-only guards, retained proof formats and original limits.
-      Local source closure and 77 focused checks pass. See the
-      [bundle record](tmp/tasks/dev/simplify-25-2026-11-05/slice09/verification.json).
+- [ ] Qualify frame selection for partial-field drone routes before 3DGS training. GPS points
+      inside a field can be transit footage. Select clip intervals and camera views that
+      actually cover the sensor rows. Keep the full source lineage and compare recording
+      breaks.
 
-- [ ] Resolve seven inherited explicit Mypy diagnostics in the exact source-selection tests.
-      Keep test assertions and root validation scope intact. See the
-      [type baseline](tmp/tasks/dev/simplify-25-2026-11-05/slice22/evidence/type-diagnostic-equivalence.json).
+- [ ] Compare InfiniSplat v3, Horizon-GS and SkySplat with the qualified 3DGS baseline. Verify
+      each input contract, runtime, weights and export quality. Record InfiniSplat project
+      registration before organizational activation. Keep larger capture-date differences
+      disabled until same-day visual trials pass. See the
+      [backend notes](splat/DAGSTER_VIDEO_WORKFLOW.md).
 
-- [/] Clear the Studio archive delivery backlog and verify delivery by sink. The approved
-  rule-engine replacement restores delivery. Two failed events now pass independent checks in
-  all three sinks. At 3:36 PM Pacific on November 5, 7,739 ThingsBoard deliveries remain.
-  Observe the existing worker without another restart, manual replay or setting change.
-  Preserve receipts, payloads and history. Require backlog clearance and a healthy watchdog
-  before completion. See the
-  [latest checkpoint](tmp/tasks/sensors/archive-backlog-2026-11-03/resume-10/evidence/summary.json)
-  and [recovery record](tmp/tasks/sensors/archive-backlog-2026-11-03/README.md).
+- [/] SKIP: The deployed central query path and raw stored-value readback are unavailable.
+  Investigate carriage-return omission in cloud text responses. Public Go CSV normalization
+  reproduces the CRLF class, but one standalone carriage return remains unexplained. Verify the
+  deployed image, parser version and escaped central values before selecting a repair. Preserve
+  source text, local values and exact comparisons. See the
+  [research and controls](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/cloud-text-research.md).
 
-- [/] Review the 52 overdue node exclusions and verify the weekly review schedule. The schedule
-  is active. The approved Kafka control reproduces its five-second body-read timeout. Preserve
-  the failed Job and evidence. Retain all exclusions and dates. Continue controls for the other
-  original workload paths. The approved PostGIS write and reopen controls pass within their
-  original deadlines. Only successful owned control resources are removed after evidence
-  capture. Keep production state, exclusions and dates unchanged. See the
-  [native result](tmp/tasks/k8s/node-review-2026-11-03/resume-01/README.md) and
-  [PostGIS result](tmp/tasks/k8s/node-review-2026-11-03/postgis-control/resume-01/README.md).
+- [x] Verify hosted CI for the canonical Sage recovery records. Pipeline 92960 and its
+      validation job pass for commit `004add1`. Both remotes hold the qualified records commit.
+      No application source or image changes accompany the records. Keep central cloud-text
+      access and recurrence diagnostics separate from completed local recovery. See the
+      [CI receipt](tmp/tasks/dev/non-3dgs-resume-2026-11-14/README.md).
 
-- [ ] Recheck the 14 retained scratch attachment warnings at the next authorized recovery
-      boundary. Require fresh tenant-visible evidence and a healthy alert evaluation before
-      claiming clearance. Preserve the scratch claim and recovery hold. Do not create a
-      consumer or delete CSI objects to silence the warnings. Retain the bounded Pod-list
-      access failure until a complete consumer read succeeds. See the
-      [follow-up record](tmp/ihv-health-evidence/scratch-attachments-2026-11-04/recheck-2218/summary.json).
+- [x] Add a bounded scheduler diagnostic collector for H02A. Capture stream error classes,
+      scheduler images and runtime identities, queue counters, database memory and configured
+      query access together. All 16 collector cases, lint, types and both reviews pass. The
+      native read-only capture passes with stable identities and HTTP 200 query access. Exclude
+      source values, log text, credentials and subscription URLs. Keep the isolated EOF cause
+      and recurrence-only diagnosis separate. See the
+      [collector qualification](tmp/tasks/dev/sage-scheduler-diagnostics-2026-11-14/README.md).
 
-- [/] Diagnose reproduced local process-execution stalls affecting short shell checks. The
-  latest scene case passes unchanged after its aggregate timeout. The bounded sampler reaches
-  its four-second limit and writes no stack file. Capture a bounded stack on a concrete
-  recurrence. Preserve fixture deadlines, two workers, warning failures and unrelated user
-  processes. The cause remains unknown. See the
-  [latest record](tmp/tasks/dev/process-stall-stack-2026-11-03/README.md).
+- [/] SKIP: Only an isolated scheduler subscription EOF is observed, without a known cause.
+  Investigate a recurrence only from useful diagnostic evidence. The configured rule query
+  works, and no rule-evaluation failure appears in the checked window. Preserve the first
+  event's timestamp, error classes and hash. On recurrence, capture the scheduler image,
+  subscription target class, runtime state and dependency health together. Do not change
+  timeouts or retry a production stream without repair evidence. See the
+  [diagnostic and bounded collector](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/recovery.md).
+
+- [/] SKIP: The next authorized recovery boundary is needed. Recheck the 14 retained scratch
+  attachment warnings at the next authorized recovery boundary. Require fresh tenant-visible
+  evidence and a healthy alert evaluation before claiming clearance. Preserve the scratch claim
+  and recovery hold. Do not create a consumer or delete CSI objects to silence the warnings.
+  Retain the bounded Pod-list access failure until a complete consumer read succeeds. See the
+  [follow-up record](tmp/ihv-health-evidence/scratch-attachments-2026-11-04/recheck-2218/summary.json).
 
 ### Maintenance
 
 ## Deferred
 
-- [/] Qualify direct-ODM recovery activation after the historical catalog reconciliation.
+- [/] SKIP: Exclusive writer and recovery activation evidence remain unqualified. Qualify
+  direct-ODM recovery activation after the historical catalog reconciliation.

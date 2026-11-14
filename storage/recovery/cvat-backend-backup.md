@@ -50,6 +50,19 @@ prove a consistent application recovery point. The receipts explicitly leave app
 restore qualification false. Preserve the separate database recovery work and qualify a
 coordinated application restore before claiming complete CVAT recovery.
 
+## Coordinated capture failure logs
+
+The coordinated backup uses the shared Python failure wrapper in command-log-only mode. It
+keeps its Kubernetes token disabled and its source mounts read-only. On failure, the wrapper
+uploads command output and target metadata beneath
+`_logs/pod/ihv-cenic/<pod-name>/<UTC-timestamp>/`. It preserves the child exit code and the
+existing timeout. Successful commands do not upload failure logs.
+
+The immutable code ConfigMap includes the wrapper package. The downward API supplies the Pod
+identity without an API request. The backup producer reports only sanitized failure details;
+the wrapper does not serialize environment credentials. Wrapper email alerts stay disabled. The
+existing Prometheus notification policy still applies.
+
 ## Deployment
 
 1. Install the reviewed code and suspend the new schedules:

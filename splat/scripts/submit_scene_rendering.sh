@@ -10,6 +10,9 @@
 # Side effects: Populates SCENE_RENDER_PLACEHOLDER_PAIRS for each render and writes staged YAML.
 # Exit behavior: Returns 2 for unsupported modes or malformed template/output pairs and propagates
 #   Perl and placeholder-rendering failures.
+# shellcheck source=./scene_node_policy.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/scene_node_policy.sh"
+
 build_scene_render_placeholder_pairs_common() {
 	# Centralize placeholder expansion so both local and server modes render from the same base set
 	# of scene/storage values before mode-specific substitutions are layered in.
@@ -70,6 +73,17 @@ build_scene_render_placeholder_pairs_common() {
 		IMAGE_PULL_SECRET_NAME "${IMAGE_PULL_SECRET_NAME:-}"
 		COLMAP_PRESET "${COLMAP_PRESET}"
 		COLMAP_MATCHING "${COLMAP_MATCHING:-}"
+		COLMAP_CAMERA_PARAMS "${COLMAP_CAMERA_PARAMS:-}"
+		COLMAP_MASK_PATH "${COLMAP_MASK_PATH:-}"
+		COLMAP_RIG_CONFIG "${COLMAP_RIG_CONFIG:-}"
+		COLMAP_EXTRA_PAIRS "${COLMAP_EXTRA_PAIRS:-}"
+		COLMAP_MAPPER_USE_GPU "${COLMAP_MAPPER_USE_GPU:-0}"
+		COLMAP_MAPPER_INPUT_PATH "${COLMAP_MAPPER_INPUT_PATH:-}"
+		COLMAP_MAPPER_IMAGE_LIST "${COLMAP_MAPPER_IMAGE_LIST:-}"
+		COLMAP_MAPPER_NUM_THREADS "${COLMAP_MAPPER_NUM_THREADS:-}"
+		COLMAP_SNAPSHOT_FRAMES_FREQ "${COLMAP_SNAPSHOT_FRAMES_FREQ:-0}"
+		COLMAP_SNAPSHOT_PATH "${COLMAP_SNAPSHOT_PATH:-}"
+		COLMAP_GPU_COUNT "${COLMAP_GPU_COUNT:-1}"
 		COLMAP_SFM_MODE "${COLMAP_SFM_MODE:-incremental}"
 		SKIP_SFM_IF_PRESENT "${SKIP_SFM_IF_PRESENT:-0}"
 		FORCE_SFM "${FORCE_SFM:-0}"
@@ -180,7 +194,12 @@ render_scene_manifest_for_mode() {
 	build_scene_render_placeholder_pairs_common
 	append_scene_render_placeholder_pairs_for_mode "$mode"
 	perl_script="$(build_scene_render_perl_script "$mode")"
-	render_scene_manifest_with_perl "$src" "$perl_script"
+	local stage="worker"
+	case "${src##*/}" in
+	colmap-sfm.job.yaml) stage="colmap" ;;
+	train-3dgs.job.yaml) stage="train" ;;
+	esac
+	render_scene_manifest_with_perl "$src" "$perl_script" | constrain_scene_job_nodes "$stage"
 }
 
 stage_submit_scene_manifests() {
