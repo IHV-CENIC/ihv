@@ -2,6 +2,15 @@
 
 ## 2026-11-13
 
+- Qualify the H02A loader safety patch against the real native broker and database. The
+  original image passes all failure and redelivery cases within its 100 MiB limit. A successful
+  250-record batch preserves exact values, timestamps and full tags. A disconnect after a
+  successful write redelivers exactly and replays to one destination point. Native prefetch
+  holds at 250. Remove all synthetic resources and verify API and runtime absence. Preserve the
+  production queue, retention and unchanged database, Tracker and forwarder. Keep the loader
+  paused pending durable backlog recovery and fresh ingestion proof. See the
+  [native qualification](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/native-qualification.md).
+
 - Scaffold the Dagster video 3DGS workflow with incoming and historical report discovery.
   Nominate same-day fields from canonical paths and observed GPS points. Preserve recording
   breaks, pair Insta360 lens files, and propose GPS continuation joins. Write baseline, joint

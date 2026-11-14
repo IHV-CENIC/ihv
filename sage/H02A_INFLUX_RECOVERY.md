@@ -47,6 +47,18 @@ qualifies the prepared source only. Require exact original and candidate hashes 
 or mounting it. Keep native redelivery, memory, destination and capacity gates required before
 rollout.
 
+## Native patch qualification
+
+The November 13 native check passes with the exact patched source and original published image.
+Rejected and partial writes remain unacknowledged and redeliver exactly. Successful writes
+preserve complete tags, values and timestamps. A controlled disconnect after a write redelivers
+the message and replays to one destination point. Native prefetch stays at 250. Measured memory
+fits the original 100 MiB limit. All synthetic resources are removed.
+
+This qualifies the stated synthetic workload. The production queue remains untouched, and
+backlog preservation, capacity, backfill and fresh ingestion gates stay required. See the
+[native qualification](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/native-qualification.md).
+
 ## Storage checks
 
 Read the declared claim capacity and the actual filesystem separately. Local-path storage can

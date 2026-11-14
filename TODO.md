@@ -1,3 +1,5 @@
+<!-- working-on: Recover the H02A local InfluxDB loader from batches beyond retention. -->
+
 # IHV - TODO Tasklist
 
 ## Pending
@@ -141,13 +143,20 @@
       Keep the live loader paused until native capacity, retention and delivery gates pass. See
       the [candidate record](tmp/tasks/dev/h02a-loader-safety-2026-11-13/README.md).
 
-- [/] SKIP: Native recovery storage, memory and redelivery remain unqualified. Recover the H02A
-  local InfluxDB loader from batches beyond retention. The unsafe loader remains paused.
-  Qualify bounded delivery and acknowledgements that require successful writes. Then qualify
-  backlog age, a durable destination, native replay capacity and complete delivery. The live
-  bucket retains two days. The local-path claim declares 5G and has no expansion support,
-  although its backing filesystem has substantial free space. Do not purge, discard rejected
-  batches or change retention without capacity proof. Follow the
+- [x] Qualify the patched H02A loader with the native broker and database. All failure cases
+      preserve exact redelivery. Successful writes retain full tags, values and timestamps.
+      Native prefetch stays at 250, and measured memory fits 100 MiB. Remove all synthetic
+      resources and preserve the production queue and workloads. Keep full recovery in
+      progress. See the
+      [qualification](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/native-qualification.md).
+
+- [/] Recover the H02A local InfluxDB loader from batches beyond retention. Native memory and
+  redelivery qualification passes. Preserve and verify the full queue before reset or replay.
+  The unsafe loader remains paused. Qualify bounded delivery and acknowledgements that require
+  successful writes. Then qualify backlog age, a durable destination, native replay capacity
+  and complete delivery. The live bucket retains two days. The local-path claim declares 5G and
+  has no expansion support, although its backing filesystem has substantial free space. Do not
+  purge, discard rejected batches or change retention without capacity proof. Follow the
   [recovery gates](sage/H02A_INFLUX_RECOVERY.md).
 
 - [x] Verify H02A cloud validation and destination delivery. Fresh readback returns 46
