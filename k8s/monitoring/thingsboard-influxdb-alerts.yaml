@@ -64,7 +64,7 @@ spec:
       metricRelabelings:
         - sourceLabels:
             - __name__
-          regex: http_api_requests_total|storage_compactions_queued
+          regex: http_api_requests_total|storage_compactions_queued|go_(info|goroutines|threads|memstats_heap_(alloc|inuse)_bytes|gc_duration_seconds_(sum|count))|http_api_request_duration_seconds_(sum|count)|query_influxdb_source_read_request_duration_seconds_(sum|count)
           action: keep
 ---
 apiVersion: monitoring.coreos.com/v1
@@ -268,3 +268,18 @@ spec:
             summary: InfluxDB compaction queue is critically backlogged
             description: >-
               {{ $labels.service }} has {{ printf "%.0f" $value }} queued compactions for five minutes.
+
+    - name: ihv-influxdb-standby.probes
+      interval: 30s
+      rules:
+        - alert: IHVInfluxStandbyProbeFailures
+          expr: sum(increase(prober_probe_total{namespace="nrp-thingsboard",pod="influxdb-standby-0",probe_type="Liveness",result="failed"}[5m])) >= 3
+          for: 0m
+          labels:
+            namespace: nrp-thingsboard
+            team: ihv
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: InfluxDB standby has repeated liveness probe failures
+            description: Three liveness failures occurred within five minutes. Preserve Pod state, previous logs, API failure-phase counters and runtime metrics before selecting a repair.

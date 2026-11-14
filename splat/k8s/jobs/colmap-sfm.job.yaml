@@ -68,6 +68,8 @@ spec:
               value: "__COLMAP_MAPPER_USE_GPU__"
             - name: COLMAP_MAPPER_INPUT_PATH
               value: "__COLMAP_MAPPER_INPUT_PATH__"
+            - name: COLMAP_MAPPER_IMAGE_LIST
+              value: "__COLMAP_MAPPER_IMAGE_LIST__"
             - name: COLMAP_MAPPER_NUM_THREADS
               value: "__COLMAP_MAPPER_NUM_THREADS__"
             - name: COLMAP_SNAPSHOT_FRAMES_FREQ

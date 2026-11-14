@@ -1,3 +1,4 @@
+<!-- working-on: Diagnose and repair readings API InfluxDB standby restarts during fresh downloads. -->
 <!-- working-on: Run the smallest same-day video 3DGS candidate end to end, then generate all three comparison candidates -->
 
 # IHV - TODO Tasklist
@@ -5,6 +6,13 @@
 ## Pending
 
 ### Urgent
+
+- [ ] the textbox filter in <https://map-ihv-cenic.nrp-nautilus.io/sources/> does nothing; add
+      block and time-based filtering.
+
+- [/] Diagnose and repair readings API InfluxDB standby restarts during fresh downloads.
+  Preserve the two restart records and HTTP 502 evidence. Check probe, resource and query
+  context before selecting a repair. Keep completed source downloads and 3DGS work intact.
 
 - [x] Compare soil-sensor responses across rainfall events after October 31 and during the
       previous winter and spring. Check 19 recorded storms and 20 soil-water channels, with
@@ -91,18 +99,18 @@
   reconstructions, renders, output readback and comparison artifacts. Group P recordings
   0006–0008 as one continuous cross-grid flight. Use RGB only and exclude concurrent
   multispectral recordings. Preserve distinct mission variants. See the
-  [active run record](tmp/tasks/splat/video-e2e-2026-11-13/README.md). The repaired P drone model
-  passes the unchanged camera-coverage gate. Its first complete 20,000-step splat fails image
-  quality: held-out PSNR is 10.1 dB, and renders lack detail. Diagnose camera/point conversion
-  and training behavior before expanding cohorts or activating Dagster workers. Use GPU
-  mapping and the shared node exclusions with configurable pools. Keep CPU-only preparation
+  [active run record](tmp/tasks/splat/video-e2e-2026-11-13/README.md). The repaired P drone
+  model passes the unchanged camera-coverage gate. Its first complete 20,000-step splat fails
+  image quality: held-out PSNR is 10.1 dB, and renders lack detail. Diagnose camera/point
+  conversion and training behavior before expanding cohorts or activating Dagster workers. Use
+  GPU mapping and the shared node exclusions with configurable pools. Keep CPU-only preparation
   off GPUs. See the [quality diagnosis](tmp/tasks/splat/training-quality-2026-11-14/) and
-  [runtime repairs](tmp/tasks/splat/runtime-compat-2026-11-14/README.md).
-  Compare independent splats for the parallel and perpendicular portions of P's flight.
-  Split inside clip 0006 at the verified direction change, retain 0007–0008 as perpendicular
-  continuations, and preserve the full cross-grid baseline. Reuse cached features and matches,
-  reconstruct each subset independently, and use identical training settings and comparison
-  views. See the [direction experiment](tmp/tasks/splat/drone-direction-split-2026-11-14/).
+  [runtime repairs](tmp/tasks/splat/runtime-compat-2026-11-14/README.md). Compare independent
+  splats for the parallel and perpendicular portions of P's flight. Split inside clip 0006 at
+  the verified direction change, retain 0007–0008 as perpendicular continuations, and preserve
+  the full cross-grid baseline. Reuse cached features and matches, reconstruct each subset
+  independently, and use identical training settings and comparison views. See the
+  [direction experiment](tmp/tasks/splat/drone-direction-split-2026-11-14/).
 
 - [ ] Extend the shared node exclusion registry with process and capability scope. Retain each
       exclusion's reason, evidence, review date and affected workload. Distinguish transient

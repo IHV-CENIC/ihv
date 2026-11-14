@@ -178,6 +178,17 @@ def test_scene_context_upload_uses_profile_in_both_modes(tmp_path: Path, tenant:
     ] == "/staged/bundle.tgz"
 
 
+def test_scene_mapping_image_selection_reaches_worker(tmp_path: Path) -> None:
+    """Preserve the optional selection path through public scene rendering."""
+    selected = "/work/direction comparisons/parallel.txt"
+    _, colmap_text, _ = render_submit_scene_templates(
+        tmp_path, placement={"COLMAP_MAPPER_IMAGE_LIST": selected}
+    )
+    pod = yaml.safe_load(colmap_text)["spec"]["template"]["spec"]
+    env = {item["name"]: item.get("value") for item in pod["containers"][0]["env"]}
+    assert env["COLMAP_MAPPER_IMAGE_LIST"] == selected
+
+
 def test_scene_stage_pools_keep_shared_exclusions(tmp_path: Path) -> None:
     """Changing pools leaves independent selectors and mandatory exclusions in place."""
     from k8s.cluster_node_exclusions import MANIFEST, load_manifest

@@ -57,6 +57,10 @@ class PublicAPI:
         self.lock = threading.Lock()
         self.slots = threading.BoundedSemaphore(concurrency)
         self.counts: Counter[int] = Counter()
+        self.upstream_failures: Counter[tuple[str, str]] = Counter()
+        self.upstream_active = 0
+        self.upstream_attempts = 0
+        self.upstream_seconds = 0.0
 
     def admit(self) -> bool:
         """Apply a global per-process bucket without trusting forwarded client headers."""
@@ -83,6 +87,31 @@ class PublicAPI:
                     f'ihv_influx_public_requests_total{{status="{status}"}} '
                     f"{self.counts[status]}"
                 )
+            lines.extend(
+                [
+                    "# TYPE ihv_influx_public_upstream_in_flight gauge",
+                    f"ihv_influx_public_upstream_in_flight {self.upstream_active}",
+                    "# TYPE ihv_influx_public_upstream_duration_seconds summary",
+                    f"ihv_influx_public_upstream_duration_seconds_sum {self.upstream_seconds}",
+                    "ihv_influx_public_upstream_duration_seconds_count "
+                    f"{self.upstream_attempts}",
+                    "# TYPE ihv_influx_public_upstream_failures_total counter",
+                ]
+            )
+            for stage in ("headers", "body", "decode"):
+                for reason in (
+                    "http",
+                    "timeout",
+                    "transport",
+                    "response_limit",
+                    "invalid_response",
+                    "unexpected",
+                ):
+                    count = self.upstream_failures[stage, reason]
+                    lines.append(
+                        "ihv_influx_public_upstream_failures_total"
+                        f'{{stage="{stage}",reason="{reason}"}} {count}'
+                    )
             return ("\n".join(lines) + "\n").encode()
 
     def query(self, selection: Selection) -> PublicResponse:
@@ -101,15 +130,44 @@ class PublicAPI:
                 "Accept": "application/csv",
             },
         )
+        started = time.monotonic()
+        stage, reason = "headers", None
+        with self.lock:
+            self.upstream_active += 1
         try:
-            with build_opener(NoRedirect()).open(request, timeout=60) as response:
-                raw = response.read(MAX_RESPONSE_BYTES + 1)
-        except HTTPError as error:
-            error.close()
-            raise ValueError("Standby query failed") from None
-        if len(raw) > MAX_RESPONSE_BYTES:
-            raise ValueError("Upstream response exceeded the response limit")
-        return public_rows(raw.decode(), selection, self.alias_key)
+            try:
+                with build_opener(NoRedirect()).open(request, timeout=60) as response:
+                    stage = "body"
+                    raw = response.read(MAX_RESPONSE_BYTES + 1)
+            except HTTPError as error:
+                error.close()
+                reason = "http"
+                raise ValueError("Standby query failed") from None
+            if len(raw) > MAX_RESPONSE_BYTES:
+                reason = "response_limit"
+                raise ValueError("Upstream response exceeded the response limit")
+            stage = "decode"
+            return public_rows(raw.decode(), selection, self.alias_key)
+        except Exception as error:
+            if reason is None:
+                underlying = error.reason if isinstance(error, URLError) else error
+                if isinstance(underlying, TimeoutError):
+                    reason = "timeout"
+                elif isinstance(error, (URLError, OSError)):
+                    reason = "transport"
+                elif isinstance(error, (ValueError, KeyError, csv.Error, OverflowError)):
+                    reason = "invalid_response"
+                else:
+                    reason = "unexpected"
+            with self.lock:
+                self.upstream_failures[stage, reason] += 1
+            raise
+        finally:
+            elapsed = max(0.0, time.monotonic() - started)
+            with self.lock:
+                self.upstream_active -= 1
+                self.upstream_attempts += 1
+                self.upstream_seconds += elapsed
 
     def get(self, path: str) -> tuple[int, object]:
         """Handle approved public routes and discard all upstream error details."""
