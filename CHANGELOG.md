@@ -2,6 +2,15 @@
 
 ## 2026-11-13
 
+- Preserve the complete H02A queue snapshot before local database recovery. Archive and verify
+  all 431,205 original records and 401,783,913 body bytes before acknowledgement. The complete
+  census finds 431,158 ChirpStack records and 47 Sage scheduler events, with no other external
+  sensor source. Retain original bodies, timestamps and AMQP properties. The compressed batches
+  total about 83.2 MiB. Keep 409 newer arrivals queued at the final readback. No purge,
+  retention change or production workload restart occurs. Remove the owned helper and keep
+  real-data backfill and fresh ingestion required. See the
+  [preservation record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/archive-preservation.md).
+
 - Qualify a durable Sage queue archive before backlog recovery. Fifteen warning-strict tests
   pass, including storage failures, corrupt batches and missing permits. A native pilot
   preserves all 25 test messages after a refused permit, then verifies every body and AMQP

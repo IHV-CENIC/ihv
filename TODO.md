@@ -156,6 +156,13 @@
       Keep production transfer, backfill and fresh ingestion required. See the
       [archive qualification](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/archive-qualification.md).
 
+- [x] Preserve and classify the complete H02A backlog before recovery. All 431,205 original
+      messages and body bytes match the verified durable archive. The full census identifies
+      431,158 ChirpStack measurements and 47 Sage scheduler events. Keep newer arrivals queued,
+      preserve original timestamps and AMQP properties, and remove the owned helper. No purge
+      or retention change. Backfill and fresh ingestion remain required. See the
+      [preservation record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/archive-preservation.md).
+
 - [/] Recover the H02A local InfluxDB loader from batches beyond retention. Native memory and
   redelivery qualification passes. Preserve and verify the full queue before reset or replay.
   The unsafe loader remains paused. Qualify bounded delivery and acknowledgements that require

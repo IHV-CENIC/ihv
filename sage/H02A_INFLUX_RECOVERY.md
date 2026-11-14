@@ -78,6 +78,12 @@ qualifies 25 synthetic messages, including refusal before acknowledgement. It do
 all queued history. See the
 [archive qualification](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/archive-qualification.md).
 
+The complete captured backlog now has a verified durable local archive. Keep every batch and
+receipt while recovery or historical checks need them. The original queue object and newer
+arrivals are preserved. This passes the preservation gate only. Require real-data backfill,
+capacity and fresh ingestion proof before closing recovery. See the
+[preservation record](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/archive-preservation.md).
+
 ## Storage checks
 
 Read the declared claim capacity and the actual filesystem separately. Local-path storage can
