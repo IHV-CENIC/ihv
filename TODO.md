@@ -163,6 +163,13 @@
       or retention change. Backfill and fresh ingestion remain required. See the
       [preservation record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/archive-preservation.md).
 
+- [x] Qualify a real-data H02A backfill pilot. All 1,000 observations pass exact value,
+      stored-tag and nanosecond readback. Eight actual-image regressions cover readback
+      escaping, empty tags and true conflicts. Per-batch storage and memory checks pass.
+      Preserve all raw originals and remove the helper. Full backfill and fresh ingestion
+      remain required. See the
+      [real-data pilot](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/real-pilot.md).
+
 - [/] Recover the H02A local InfluxDB loader from batches beyond retention. Native memory and
   redelivery qualification passes. Preserve and verify the full queue before reset or replay.
   The unsafe loader remains paused. Qualify bounded delivery and acknowledgements that require

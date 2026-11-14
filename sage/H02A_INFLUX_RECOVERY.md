@@ -84,6 +84,19 @@ arrivals are preserved. This passes the preservation gate only. Require real-dat
 capacity and fresh ingestion proof before closing recovery. See the
 [preservation record](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/archive-preservation.md).
 
+## Real-data pilot
+
+The real-data pilot verifies 1,000 archived observations against exact stored values, nonempty
+source tags and integer nanosecond timestamps. Eight actual-image regressions qualify the
+readback checks. Original empty tags remain in the archive. Server-side JSON encoding preserves
+string values during CSV transport. True value conflicts still stop recovery.
+
+Check capacity before and after each batch. The pilot projects 2.385 GB of disk use with a
+fourfold margin. Stop below 3 GB of disk use and 3 GiB of memory. Preserve the declared 5 GB
+claim and existing 4 GiB database limit. Do not change the two-day retention policy. Require
+full backfill and fresh ingestion proof before closing recovery. See the
+[real-data pilot](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/real-pilot.md).
+
 ## Storage checks
 
 Read the declared claim capacity and the actual filesystem separately. Local-path storage can

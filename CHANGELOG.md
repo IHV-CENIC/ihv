@@ -2,6 +2,14 @@
 
 ## 2026-11-13
 
+- Qualify the H02A real-data backfill pilot with 1,000 exact destination matches. Repair
+  readback checks for omitted empty tags and CSV string conversion without changing stored
+  values. Eight actual-image regressions and a 157-point read-only diagnostic pass. Bound every
+  batch with disk and memory checks. The projected disk use with a fourfold margin remains
+  below the 3 GB stop limit and 5 GB claim. Preserve all original records. Keep full recovery
+  and fresh ingestion required. See the
+  [real-data pilot](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/real-pilot.md).
+
 - Preserve the complete H02A queue snapshot before local database recovery. Archive and verify
   all 431,205 original records and 401,783,913 body bytes before acknowledgement. The complete
   census finds 431,158 ChirpStack records and 47 Sage scheduler events, with no other external
