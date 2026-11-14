@@ -10,14 +10,14 @@ with physical units, canonical field metadata, and the documented sensor sentine
 November 13 readback confirms fresh cloud delivery. The separate inventory-only Tracker
 deployment also runs `0.2.7` after its separate native qualification on November 13.
 
-The patched local loader remains active and healthy. Independent source checks verify 142 fresh
-local observations exactly. The historical backfill completes exact checks for 101,686 records
-before its memory guard stops it. A bounded resumption also stops at that guard. All 431,205
-originals remain archived. Keep 8,955 tail records outside the completion claim and qualify
-native memory headroom before replay. Both helpers are removed. The live queue is empty with
-unchanged containers and zero OOM events. See the
+The captured local backlog recovery passes after native memory qualification. All 431,205
+originals reconcile to 110,641 cumulative database-verified source records and 320,564 older
+archived records. These counts are not a current database point count. All 8,955 remaining
+records pass exact readback. Independent checks verify 104 fresh local observations with
+complete effective tags, values and nanosecond timestamps. The queue is empty and helpers are
+removed. The database uses `GOGC=50` with unchanged image, claim, retention and limits. See the
 [local recovery guide](H02A_INFLUX_RECOVERY.md) and
-[stop record](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/stop-record.md).
+[recovery result](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/recovery.md).
 
 ## Current design
 

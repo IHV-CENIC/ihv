@@ -3,12 +3,14 @@
 The local loader is separate from Sage cloud delivery. A successful cloud readback does not
 qualify the local database queue. Keep production Sage and Tracker unchanged during recovery.
 
-The memory strategy passes its native read-only gate with indexed source-identity filters
-and `GOGC=50`. The database and patched loader have new startup identities after a controlled
-restart. The image, PVC, claim, retention and memory limits remain unchanged. Tracker and
-forwarder keep their containers. The remaining 8,955 source records still require bounded
-replay and complete readback before recovery closes. See the
-[memory qualification](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/diagnosis.md).
+The captured backlog recovery passes. All 431,205 originals are accounted for: 110,641 receive
+cumulative exact database verification and 320,564 remain archived outside the live window.
+These counts do not state a current database point count. The final 8,955-record tail passes.
+All 104 fresh observations from 13 independent source events match local values, complete
+effective tags and nanosecond timestamps. The queue is empty, helpers are removed, and the
+configured rule query works. The database uses qualified `GOGC=50` with unchanged retention,
+image, claim and limits. Tracker and forwarder keep their containers. See the
+[recovery result](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/recovery.md).
 
 ## Preservation requirements
 
@@ -160,6 +162,15 @@ Require read-only exact control records and CPU headroom before replay. Keep the
 memory peak. A failed sampler or incomplete measurement window cannot qualify memory.
 Fence delayed requests before declaring rollback. Restore only the known collection setting
 and verify application health before resuming the safe loader.
+
+## Scheduler stream diagnostics
+
+A subscription stream error does not by itself prove a rule-query error. Keep both checks
+separate. Capture the event time, error class and line hash without payloads or credentials.
+Capture the scheduler image and subscription target class. Check configured query access, API
+and actual runtime state, queue counters and database capacity in the same bounded window.
+Preserve failed checks with their scope. Do not change stream timeouts without evidence for a
+cause and repair. Do not claim continuous health from one bounded check.
 
 ## Cloud text readback
 

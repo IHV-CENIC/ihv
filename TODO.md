@@ -1,4 +1,3 @@
-<!-- working-on: Recover the H02A local InfluxDB loader from batches beyond retention. -->
 <!-- working-on: Run the smallest same-day video 3DGS candidate end to end, then generate all three comparison candidates -->
 # IHV - TODO Tasklist
 
@@ -231,12 +230,23 @@
       runtime identities. Keep full backfill required. See the
       [qualification](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/diagnosis.md).
 
-- [/] Recover the H02A local InfluxDB loader from batches beyond retention. The native
-  memory strategy now passes its read-only gate. Complete the remaining 8,955 source records
-  under original disk, memory and exact-readback limits. All 431,205 originals remain
-  archived. Preserve the two-day retention and 5 GB claim. Require complete source accounting,
-  fresh local delivery, final health and helper cleanup before closing recovery. See the
-  [qualification and current work](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/diagnosis.md).
+- [x] Recover the H02A local InfluxDB loader from batches beyond retention. Complete exact
+      readback for all 8,955 remaining source records under the unchanged limits. The full
+      ledger accounts for all 431,205 originals: 110,641 receive cumulative database
+      verification and 320,564 remain archived outside the live window. This is not a current
+      database point count. Verify 104 fresh observations from 13 independent source events
+      with complete effective tags, exact values and nanosecond times. The queue is empty, and
+      all helpers are removed. Keep all raw originals, two-day retention and the 5 GB claim.
+      See the
+      [recovery result](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/recovery.md).
+
+- [/] SKIP: Only an isolated scheduler subscription EOF is observed, without a known cause.
+  Investigate a recurrence only from useful diagnostic evidence. The configured rule query
+  works, and no rule-evaluation failure appears in the checked window. Preserve the first
+  event's timestamp, error classes and hash. On recurrence, capture the scheduler image,
+  subscription target class, runtime state and dependency health together. Do not change
+  timeouts or retry a production stream without repair evidence. See the
+  [diagnostic and bounded collector](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/recovery.md).
 
 - [x] Verify H02A cloud validation and destination delivery. Fresh readback returns 46
       production 0.2.5 measurements with complete source identity. A previously empty

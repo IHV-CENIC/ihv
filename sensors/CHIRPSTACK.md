@@ -159,13 +159,14 @@ removed. The forwarder keeps its Pod and container, and 86 fresh cloud records p
 maintained destination check. See the
 [Tracker rollout record](../tmp/tasks/dev/sage-tracker-027-2026-11-13/README.md).
 
-The patched local loader is active and healthy. The historical backfill verifies 101,686
-records before the unchanged memory guard stops it. A bounded resumption also stops safely. All
-431,205 captured originals remain archived, with 8,955 tail records outside completed receipts.
-Both helpers are removed. Qualify native memory headroom before further replay. Preserve the
-live retention, claim and production applications. See the
+The captured local loader backlog recovery passes. All 431,205 originals remain archived.
+Cumulative database verification covers 110,641 source records, including the final 8,955.
+Another 320,564 older records remain outside the live window. These counts are not a current
+database point count. All 104 fresh observations from 13 source events match complete local
+tags, values and nanosecond timestamps. The queue is empty and helpers are removed. Preserve
+all raw history, live retention, the claim and production applications. See the
 [local recovery guide](../sage/H02A_INFLUX_RECOVERY.md) and
-[stop record](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/stop-record.md).
+[recovery result](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/recovery.md).
 
 ## Dragino Decoder and Sink Safety (Live)
 

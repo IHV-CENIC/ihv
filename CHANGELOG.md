@@ -2,6 +2,17 @@
 
 ## 2026-11-14
 
+- Complete the captured H02A backlog recovery after native memory qualification. Exact readback
+  passes for the remaining 8,955 records, including 8,705 missing writes. All 431,205 originals
+  reconcile to 110,641 cumulative database-verified source records and 320,564 older archived
+  records. Keep all raw history and unchanged retention and limits. Verify 104 fresh
+  observations from 13 source events with complete effective tags, values and nanosecond
+  timestamps. Close the earlier verifier's non-core-tag gap with four regressions. Remove both
+  helpers and verify an empty bounded queue, query access and zero database OOM events. Final
+  lifetime memory peak is 1.726 GB. Record one separate scheduler stream EOF without claiming
+  its cause or repair. See the
+  [recovery result](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/recovery.md).
+
 - Qualify the H02A database memory strategy with indexed source-identity readback and
   `GOGC=50`. All 250 native read-only control records match exactly with zero writes. The
   container lifetime peak is 1.525 GB under the unchanged 3 GiB recovery stop. A short CPU
