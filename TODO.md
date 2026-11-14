@@ -91,12 +91,18 @@
   reconstructions, renders, output readback and comparison artifacts. Group P recordings
   0006–0008 as one continuous cross-grid flight. Use RGB only and exclude concurrent
   multispectral recordings. Preserve distinct mission variants. See the
-  [active run record](tmp/tasks/splat/video-e2e-2026-11-13/README.md). Restore chronological
-  matching for held-out frames and qualify the trainer's CUDA extension before training. The
-  repaired P drone model passes the unchanged source-coverage gate. Use the qualified GPU
-  mapper by default; keep CPU-only preparation off GPUs. Integrate the shared workload node
-  exclusions and configurable placement pools before training submission. See the
-  [prepared runtime repairs](tmp/tasks/splat/runtime-compat-2026-11-14/README.md).
+  [active run record](tmp/tasks/splat/video-e2e-2026-11-13/README.md). The repaired P drone model
+  passes the unchanged camera-coverage gate. Its first complete 20,000-step splat fails image
+  quality: held-out PSNR is 10.1 dB, and renders lack detail. Diagnose camera/point conversion
+  and training behavior before expanding cohorts or activating Dagster workers. Use GPU
+  mapping and the shared node exclusions with configurable pools. Keep CPU-only preparation
+  off GPUs. See the [quality diagnosis](tmp/tasks/splat/training-quality-2026-11-14/) and
+  [runtime repairs](tmp/tasks/splat/runtime-compat-2026-11-14/README.md).
+  Compare independent splats for the parallel and perpendicular portions of P's flight.
+  Split inside clip 0006 at the verified direction change, retain 0007–0008 as perpendicular
+  continuations, and preserve the full cross-grid baseline. Reuse cached features and matches,
+  reconstruct each subset independently, and use identical training settings and comparison
+  views. See the [direction experiment](tmp/tasks/splat/drone-direction-split-2026-11-14/).
 
 - [ ] Extend the shared node exclusion registry with process and capability scope. Retain each
       exclusion's reason, evidence, review date and affected workload. Distinguish transient

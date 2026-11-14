@@ -138,7 +138,12 @@ runner rejects a missing capability probe or a reported CPU fallback. Explicit C
 set both `COLMAP_MAPPER_USE_GPU=0` and `COLMAP_GPU_COUNT=0`. Staging, compilation and checks
 that do not use CUDA keep zero GPU allocations. `run_colmap_mapping` accepts an existing
 matched database without repeating extraction or matching. `COLMAP_MAPPER_INPUT_PATH` selects a
-retained pose model. Use `COLMAP_SNAPSHOT_FRAMES_FREQ` and `COLMAP_SNAPSHOT_PATH` for periodic
+retained pose model. `COLMAP_MAPPER_IMAGE_LIST` restricts a new incremental reconstruction to
+the listed image names while reusing cached features and pair matches. Use one name per line,
+relative to the image root. An absent, empty or whitespace-only file stops the run. Leave the
+setting empty to use all database images. Direction comparisons must use independent mapping
+outputs and restrict each training dataset to its selected images. Use
+`COLMAP_SNAPSHOT_FRAMES_FREQ` and `COLMAP_SNAPSHOT_PATH` for periodic
 persistent snapshots. `COLMAP_MAPPER_NUM_THREADS` sets the mapper CPU thread count. These
 controls also pass through the existing scene configuration and Job renderer. GPU mapping
 promotion currently targets incremental mode. Keep CPU and GPU resource allocations separate in

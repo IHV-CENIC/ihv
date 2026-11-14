@@ -336,6 +336,12 @@ run_colmap_mapping() {
 		[[ "$COLMAP_RECONSTRUCTION_SFM_MODE" == "incremental" ]] || die "Input model resume requires incremental mode"
 		mapper_args+=(--input_path "$COLMAP_MAPPER_INPUT_PATH")
 	fi
+	if [[ -n "${COLMAP_MAPPER_IMAGE_LIST:-}" ]]; then
+		[[ "$COLMAP_RECONSTRUCTION_SFM_MODE" == "incremental" ]] || die "Image selection requires incremental mapping"
+		[[ -f "$COLMAP_MAPPER_IMAGE_LIST" && -s "$COLMAP_MAPPER_IMAGE_LIST" ]] &&
+			grep -q '[^[:space:]]' "$COLMAP_MAPPER_IMAGE_LIST" || die "COLMAP image list is missing or empty: $COLMAP_MAPPER_IMAGE_LIST"
+		mapper_args+=(--Mapper.image_list_path "$COLMAP_MAPPER_IMAGE_LIST")
+	fi
 	if [[ -n "${COLMAP_MAPPER_NUM_THREADS:-}" ]]; then
 		[[ "$COLMAP_MAPPER_NUM_THREADS" =~ ^[1-9][0-9]*$ ]] || die "COLMAP_MAPPER_NUM_THREADS must be a positive integer"
 		mapper_args+=(--Mapper.num_threads "$COLMAP_MAPPER_NUM_THREADS")

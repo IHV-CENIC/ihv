@@ -29,6 +29,7 @@ COLMAP_ENV_NAMES = (
     "COLMAP_GPU_COUNT",
     "COLMAP_MAPPER_USE_GPU",
     "COLMAP_MAPPER_INPUT_PATH",
+    "COLMAP_MAPPER_IMAGE_LIST",
     "COLMAP_MAPPER_NUM_THREADS",
     "COLMAP_SNAPSHOT_FRAMES_FREQ",
     "COLMAP_SNAPSHOT_PATH",
@@ -237,7 +238,57 @@ def test_mapping_can_resume_without_repeating_features_or_matches(
     assert args[args.index("--input_path") + 1] == str(snapshot)
     assert args[args.index("--Mapper.snapshot_frames_freq") + 1] == "100"
     assert args[args.index("--Mapper.num_threads") + 1] == "8"
+    assert "--Mapper.image_list_path" not in args
     assert ("GPU capabilities checked" in proc.stdout) == (use_gpu == "1")
+
+
+@pytest.mark.parametrize("selection", ["valid", "missing", "empty", "whitespace", "global"])
+def test_mapping_restricts_reconstruction_to_selected_images(
+    tmp_path: Path, selection: str
+) -> None:
+    """Use native image selection for independent models without repeating matching."""
+    config = tmp_path / "colmap.yaml"
+    write_preset(config)
+    image_list = tmp_path / "selected images.txt"
+    if selection != "missing":
+        image_list.write_text(
+            ""
+            if selection == "empty"
+            else " \n\t\n"
+            if selection == "whitespace"
+            else "scan/train_0001.jpg\n"
+        )
+    commands = tmp_path / "commands.log"
+    proc = run_reconstruction_shell(
+        'colmap() { if [[ "${2:-}" == "-h" || "$1" == "--version" ]]; '
+        'then echo "legacy CLI"; return; fi; '
+        'printf "%s\\n" "$@" >>"$COMMAND_LOG"; }\n'
+        "timing_log() { :; }; maybe_checkpoint_after_phase() { :; }\n"
+        f"run_colmap_mapping '{tmp_path / 'database.db'}' "
+        f"'{tmp_path / 'images'}' '{tmp_path / 'colmap'}'\n",
+        env={
+            "COLMAP_CONFIG_PATH": str(config),
+            "COLMAP_PRESET": "test",
+            "COMMAND_LOG": str(commands),
+            "COLMAP_MAPPER_IMAGE_LIST": str(image_list),
+            "COLMAP_SFM_MODE": "global" if selection == "global" else "incremental",
+        },
+    )
+    if selection != "valid":
+        assert proc.returncode != 0
+        assert not commands.exists()
+        assert (
+            "Image selection requires incremental mapping"
+            if selection == "global"
+            else "COLMAP image list is missing or empty"
+        ) in proc.stderr
+        return
+    assert proc.returncode == 0, proc.stderr
+    args = commands.read_text().splitlines()
+    assert args[0] == "mapper"
+    assert args[args.index("--Mapper.image_list_path") + 1] == str(image_list)
+    assert "feature_extractor" not in args
+    assert "matches_importer" not in args
 
 
 @pytest.mark.parametrize(
