@@ -150,6 +150,12 @@
       progress. See the
       [qualification](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/native-qualification.md).
 
+- [x] Qualify durable queue preservation for H02A recovery. All 15 focused tests and the native
+      25-message pilot pass. Require verified durable bodies, complete AMQP properties and
+      receipts before source acknowledgement. Sync all directory links and enforce deadlines.
+      Keep production transfer, backfill and fresh ingestion required. See the
+      [archive qualification](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/archive-qualification.md).
+
 - [/] Recover the H02A local InfluxDB loader from batches beyond retention. Native memory and
   redelivery qualification passes. Preserve and verify the full queue before reset or replay.
   The unsafe loader remains paused. Qualify bounded delivery and acknowledgements that require

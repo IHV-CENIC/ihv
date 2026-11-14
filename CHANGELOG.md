@@ -2,6 +2,14 @@
 
 ## 2026-11-13
 
+- Qualify a durable Sage queue archive before backlog recovery. Fifteen warning-strict tests
+  pass, including storage failures, corrupt batches and missing permits. A native pilot
+  preserves all 25 test messages after a refused permit, then verifies every body and AMQP
+  property before acknowledgement. Sync data, receipts and every ancestor directory. Bound
+  transfer inactivity and total duration. Remove all owned synthetic resources. Keep the real
+  queue untouched until its separate reviewed transfer. See the
+  [archive qualification](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/archive-qualification.md).
+
 - Qualify the H02A loader safety patch against the real native broker and database. The
   original image passes all failure and redelivery cases within its 100 MiB limit. A successful
   250-record batch preserves exact values, timestamps and full tags. A disconnect after a

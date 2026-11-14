@@ -59,6 +59,25 @@ This qualifies the stated synthetic workload. The production queue remains untou
 backlog preservation, capacity, backfill and fresh ingestion gates stay required. See the
 [native qualification](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/native-qualification.md).
 
+## Queue preservation
+
+The [archive receiver](../k8s/waggle_queue_archive.py) and
+[native agent](../k8s/waggle_queue_archive_agent.py) preserve original message bodies, routing
+metadata and complete AMQP properties. The agent holds at most 250 messages. It acknowledges
+them only after a matching permit from the receiver.
+
+The receiver verifies hashes and counts, saves owner-only data and receipt files, fully syncs
+file data and syncs every ancestor directory. It verifies readback before permitting an
+acknowledgement. Use a private duplex stream for credentials and payloads. Do not put them in
+command arguments, logs or saved manifests. Bound transfer size, inactivity and total duration.
+Retain the original queue until the corresponding durable archive gate passes.
+
+A transfer can change delivery flags or order. Original bodies and properties remain preserved.
+Keep archives until their observations have a verified durable destination. The native pilot
+qualifies 25 synthetic messages, including refusal before acknowledgement. It does not qualify
+all queued history. See the
+[archive qualification](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/archive-qualification.md).
+
 ## Storage checks
 
 Read the declared claim capacity and the actual filesystem separately. Local-path storage can
