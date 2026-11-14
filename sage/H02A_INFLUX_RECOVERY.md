@@ -151,17 +151,17 @@ collects temporary allocations sooner at the cost of more CPU work. Qualify that
 the actual node before accepting replay.
 
 Pause the qualified loader before restarting the database. Verify API and actual runtime
-absence. Preserve the controller and claim identities. Guard changes with UID, resource
-version and complete spec checks. Keep credentials out of saved request bodies and logs.
-Wait for HTTP application health before bucket queries. Require one actual database writer.
-Resume only the qualified loader source and bind subsequent checks to the new runtime
-identities. Preserve the original forwarder and Tracker containers.
+absence. Preserve the controller and claim identities. Guard changes with UID, resource version
+and complete spec checks. Keep credentials out of saved request bodies and logs. Wait for HTTP
+application health before bucket queries. Require one actual database writer. Resume only the
+qualified loader source and bind subsequent checks to the new runtime identities. Preserve the
+original forwarder and Tracker containers.
 
-Require read-only exact control records and CPU headroom before replay. Keep the original
-3 GB disk stop, 3 GiB memory stop and 4 GiB hard limit. Also check the new container's lifetime
-memory peak. A failed sampler or incomplete measurement window cannot qualify memory.
-Fence delayed requests before declaring rollback. Restore only the known collection setting
-and verify application health before resuming the safe loader.
+Require read-only exact control records and CPU headroom before replay. Keep the original 3 GB
+disk stop, 3 GiB memory stop and 4 GiB hard limit. Also check the new container's lifetime
+memory peak. A failed sampler or incomplete measurement window cannot qualify memory. Fence
+delayed requests before declaring rollback. Restore only the known collection setting and
+verify application health before resuming the safe loader.
 
 ## Scheduler stream diagnostics
 
@@ -172,20 +172,43 @@ and actual runtime state, queue counters and database capacity in the same bound
 Preserve failed checks with their scope. Do not change stream timeouts without evidence for a
 cause and repair. Do not claim continuous health from one bounded check.
 
+Run the maintained collector for one bounded sample:
+
+```bash
+.venv/bin/python -m k8s.waggle_scheduler_diagnostics --host waggle-dev-node-H02A
+```
+
+The collector reads production state without changing settings or creating consumers. It uses
+the rule checker's configured credential inside that container. It queries at most one recent
+IHV observation. The report contains counts, status codes and runtime identities. It excludes
+source values, raw log text, environment values and subscription URLs.
+
+Save the JSON report under `tmp/ihv-health-evidence/` with a new filename. Preserve failed
+captures. Exit status zero means the capture is complete. It does not prove that dependencies
+are healthy or that a fault is repaired. Check the reported HTTP statuses, data presence, error
+classes and queue counters separately.
+
+The default total deadline is 45 seconds. The maximum is 60 seconds. Each request uses the
+remaining deadline. The remote HTTP worker also has a 12-second deadline. Missing checks,
+failed requests or identity changes produce an incomplete capture. Logs cover at most ten
+minutes and 1,000 tail lines. This sample does not provide continuous observation or automatic
+capture on recurrence.
+
 ## Cloud text readback
 
 Seven cloud text values omit carriage returns that remain exact in the source and local
-database. The [public API backend](https://github.com/waggle-sensor/beehive-data-api/blob/87d460251579802795ee746d48d6a8d105cd5076/influx_backend.go#L29)
+database. The
+[public API backend](https://github.com/waggle-sensor/beehive-data-api/blob/87d460251579802795ee746d48d6a8d105cd5076/influx_backend.go#L29)
 uses an Influx Go query client. Its
 [CSV reader](https://github.com/golang/go/blob/db6097f8cbaceaed02051850d2411c88b763a0c3/src/encoding/csv/reader.go#L101-L109)
 normalizes CRLF even inside quoted values. Three synthetic controls qualify this source-level
 mechanism and an escaped-JSON transport alternative.
 
-The matched live cohort contains six CRLF cases and one standalone carriage return. The
-reader mechanism alone does not explain all seven changes. Do not infer central stored-value
-loss from the API response. Verify the deployed image, client version and raw escaped central
-values before selecting a repair. Preserve timestamps, metadata, numeric types and original
-text. Keep central rollout and destination proof required. See the
+The matched live cohort contains six CRLF cases and one standalone carriage return. The reader
+mechanism alone does not explain all seven changes. Do not infer central stored-value loss from
+the API response. Verify the deployed image, client version and raw escaped central values
+before selecting a repair. Preserve timestamps, metadata, numeric types and original text. Keep
+central rollout and destination proof required. See the
 [bounded research](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/cloud-text-research.md).
 
 ## Proof boundaries

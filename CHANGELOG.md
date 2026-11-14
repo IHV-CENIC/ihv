@@ -2,6 +2,14 @@
 
 ## 2026-11-14
 
+- Add a maintained, bounded Sage scheduler diagnostic collector. Capture safe stream-error
+  classes, runtime images and identities, queue counters, database memory and configured query
+  status together. Reject missing checks and identity drift. Bound the complete run and the
+  remote HTTP worker separately. All 16 collector controls, Ruff, Mypy, both review axes and
+  the native read-only capture pass. Preserve production settings and source data. The original
+  isolated EOF remains unexplained. See the
+  [qualification](tmp/tasks/dev/sage-scheduler-diagnostics-2026-11-14/README.md).
+
 - Verify canonical Sage recovery records commit `004add1` on GitLab and GitHub. Hosted pipeline
   92960 and its validation job pass. Close the recorded CI wait without changing application
   code, images or runtime state. Keep the remaining physical, central-access and

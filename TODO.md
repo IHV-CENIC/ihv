@@ -139,6 +139,14 @@
       access and recurrence diagnostics separate from completed local recovery. See the
       [CI receipt](tmp/tasks/dev/non-3dgs-resume-2026-11-14/README.md).
 
+- [x] Add a bounded scheduler diagnostic collector for H02A. Capture stream error classes,
+      scheduler images and runtime identities, queue counters, database memory and configured
+      query access together. All 16 collector cases, lint, types and both reviews pass. The
+      native read-only capture passes with stable identities and HTTP 200 query access. Exclude
+      source values, log text, credentials and subscription URLs. Keep the isolated EOF cause
+      and recurrence-only diagnosis separate. See the
+      [collector qualification](tmp/tasks/dev/sage-scheduler-diagnostics-2026-11-14/README.md).
+
 - [/] SKIP: Only an isolated scheduler subscription EOF is observed, without a known cause.
   Investigate a recurrence only from useful diagnostic evidence. The configured rule query
   works, and no rule-evaluation failure appears in the checked window. Preserve the first
