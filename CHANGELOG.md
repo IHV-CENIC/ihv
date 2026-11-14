@@ -2,6 +2,16 @@
 
 ## 2026-11-13
 
+- Verify fresh H02A local ingestion against 16 independent ChirpStack archive events. All 142
+  observations match original values, complete source identity and nanosecond times. The
+  existing read-only checker query returns HTTP 200. The patched loader has one consumer,
+  prefetch 250 and no observed warnings, errors or restarts. Close the earlier rule and
+  credential readiness gates. Classify seven cloud text responses that omit source carriage
+  returns, while the local database preserves them exactly. Keep that central service
+  investigation blocked on access. Historical backfill continues with per-batch exact readback
+  and capacity checks. See the
+  [fresh delivery record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/fresh-delivery.md).
+
 - Activate the patched H02A local loader with the original digest-pinned image and an immutable
   read-only source mount. Bound batches and prefetch to 250. The waiting queue clears, and the
   first health check has zero warnings, errors or restarts. Preserve existing credentials,

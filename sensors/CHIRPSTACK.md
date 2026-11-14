@@ -146,7 +146,7 @@ withdrawal and old-writer absence before new job 5871 starts. The published 0.2.
 sole API and runtime writer. Fresh destination readback verifies 112 records from 12 events
 across nine devices, with complete identity, expected units and no invalid sentinels. Tracker
 retains its original 0.2.5 container at that forwarder cutover. Preserve the stable MQTT
-session and suspended rollback. The local loader remains separately paused. See the
+session and suspended rollback. The local loader remains paused at that cutover. See the
 [activation record](../tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
 
 Tracker also runs 0.2.7 after separate native qualification on November 13. The old Tracker
@@ -158,6 +158,14 @@ Credentials, settings and the stable MQTT session remain unchanged. Both owned h
 removed. The forwarder keeps its Pod and container, and 86 fresh cloud records pass the
 maintained destination check. See the
 [Tracker rollout record](../tmp/tasks/dev/sage-tracker-027-2026-11-13/README.md).
+
+The patched local loader is now active. Independent source checks verify 142 fresh local
+observations exactly. All 431,205 captured backlog messages have a verified durable archive.
+Eligible-history backfill continues with unchanged retention and strict capacity stops. Keep
+older originals archived. The cloud response omits carriage returns in seven text values, while
+the local database preserves the original text. See the
+[local recovery guide](../sage/H02A_INFLUX_RECOVERY.md) and
+[fresh delivery record](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/fresh-delivery.md).
 
 ## Dragino Decoder and Sink Safety (Live)
 

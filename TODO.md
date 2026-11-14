@@ -118,17 +118,21 @@
       immutable 0.2.5 rollback. See the
       [rollout record](tmp/tasks/dev/sage-tracker-027-2026-11-13/README.md).
 
-- [/] SKIP: Local loader readiness remains blocked. Restore H02A rule evaluation after the node
-  InfluxDB OOM loop. The memory repair restores health with the same image and PVC. The
-  credential repair restores queries and scheduling. Job 5792 runs again on 0.2.5. Keep loader
-  readiness and independent writer/data proof required. See the
-  [repair record](tmp/tasks/dev/sage-rule-dependency-2026-11-12/README.md).
+- [x] Restore H02A rule evaluation after the node InfluxDB OOM loop. The database keeps its
+      image and PVC with the qualified memory repair. Queries and scheduling work. The patched
+      loader is ready, and independent source-to-local proof verifies 142 fresh observations.
+      The rule checker has zero restarts and no observed scheduler errors. Historical backfill
+      remains separate. See the
+      [fresh delivery record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/fresh-delivery.md)
+      and [original repair](tmp/tasks/dev/sage-rule-dependency-2026-11-12/README.md).
 
-- [/] SKIP: Local loader readiness remains blocked. Restore the H02A rule checker's existing
-  read-only InfluxDB credential. The configured query now passes. The checker uses the existing
-  read-only token, and the loader uses its existing read/write Secret. No database
-  authorization changes. Keep remaining gates required. See the
-  [credential repair](tmp/tasks/dev/sage-influx-auth-2026-11-12/README.md).
+- [x] Restore the H02A rule checker's existing read-only InfluxDB credential. Its actual
+      configured query returns HTTP 200 with fresh observations. The checker retains the
+      verified read-only authorization. The patched loader retains its existing read/write
+      Secret and is ready with fresh destination proof. No database authorization changes. See
+      the
+      [fresh delivery record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/fresh-delivery.md)
+      and [credential repair](tmp/tasks/dev/sage-influx-auth-2026-11-12/README.md).
 
 - [x] Contain unsafe H02A loader acknowledgements. The exact deployed image acknowledges
       synthetic records after a rejected database write. Pause only that loader at zero
@@ -176,14 +180,28 @@
       Keep backfill and fresh ingestion proof required. See the
       [activation record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/activation.md).
 
-- [/] Recover the H02A local InfluxDB loader from batches beyond retention. Native memory and
-  redelivery qualification passes. Preserve and verify the full queue before reset or replay.
-  The qualified loader is active. Backfill and fresh ingestion remain required. Qualify bounded
-  delivery and acknowledgements that require successful writes. Then qualify backlog age, a
-  durable destination, native replay capacity and complete delivery. The live bucket retains
-  two days. The local-path claim declares 5G and has no expansion support, although its backing
-  filesystem has substantial free space. Do not purge, discard rejected batches or change
-  retention without capacity proof. Follow the [recovery gates](sage/H02A_INFLUX_RECOVERY.md).
+- [x] Verify fresh H02A local ingestion against independent source records. All 142
+      observations from 16 ChirpStack events match exact original values, nanosecond timestamps
+      and source identity. The existing read-only query credential works. Remove the
+      verification helper. The primary loader remains ready with one bounded consumer and no
+      observed errors or restarts. Keep historical backfill required. See the
+      [fresh delivery record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/fresh-delivery.md).
+
+- [/] SKIP: Central Sage query service access is unavailable. Investigate carriage-return
+  omission in cloud text responses. Seven of 142 fresh values omit carriage returns that remain
+  exact in the original source and local database. Other values match. The responsible cloud
+  stage and central stored representation remain unknown. Keep source, cloud and local
+  diagnostic hashes for that service's owner. See the
+  [cloud text difference](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/fresh-delivery.md).
+
+- [/] WAIT: The bounded historical backfill is running. Recover the H02A local InfluxDB loader
+  from batches beyond retention. The qualified loader is active, the waiting queue clears, and
+  fresh local delivery passes. All 431,205 original messages have a verified durable archive.
+  Backfill only missing observations within the unchanged two-day window. Retain older
+  originals. Require exact batch readback, capacity checks, completion and helper cleanup
+  before closing recovery. Stop below 3 GB of disk use and 3 GiB of database memory. Preserve
+  the 5 GB claim, credentials and unchanged production applications. See the
+  [recovery status](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/README.md).
 
 - [x] Verify H02A cloud validation and destination delivery. Fresh readback returns 46
       production 0.2.5 measurements with complete source identity. A previously empty
