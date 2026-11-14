@@ -1,4 +1,3 @@
-<!-- working-on: Recover the H02A local InfluxDB loader from batches beyond retention. -->
 <!-- working-on: Run the smallest same-day video 3DGS candidate end to end, then generate all three comparison candidates -->
 # IHV - TODO Tasklist
 
@@ -208,14 +207,21 @@
   diagnostic hashes for that service's owner. See the
   [cloud text difference](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/fresh-delivery.md).
 
-- [/] WAIT: The bounded historical backfill is running. Recover the H02A local InfluxDB loader
-  from batches beyond retention. The qualified loader is active, the waiting queue clears, and
-  fresh local delivery passes. All 431,205 original messages have a verified durable archive.
-  Backfill only missing observations within the unchanged two-day window. Retain older
-  originals. Require exact batch readback, capacity checks, completion and helper cleanup
-  before closing recovery. Stop below 3 GB of disk use and 3 GiB of database memory. Preserve
-  the 5 GB claim, credentials and unchanged production applications. See the
-  [recovery status](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/README.md).
+- [x] Reconcile the H02A backfill memory stop and verify containment. The first run completes
+      exact checks for 101,686 records. A bounded 64-record resumption also stops at the
+      unchanged memory guard. Remove both helpers and verify the healthy primary loader, empty
+      queue and zero OOM events. Save measured capacity before future guard failures. Five
+      cursor and three diagnostic regressions pass. Preserve all originals and keep full
+      recovery blocked. See the
+      [stop record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/stop-record.md).
+
+- [/] SKIP: Native memory headroom remains unqualified. Recover the H02A local InfluxDB loader
+  from batches beyond retention. The first run verifies 101,686 records. Both guarded runs stop
+  at the unchanged 3 GiB memory limit. All 431,205 originals remain archived, and 8,955 records
+  remain outside completed receipts. Qualify a memory strategy before replay. Preserve exact
+  readback, the 4 GiB hard limit, two-day retention, 5 GB claim and healthy production
+  applications. Both helpers are removed. See the
+  [stop record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/stop-record.md).
 
 - [x] Verify H02A cloud validation and destination delivery. Fresh readback returns 46
       production 0.2.5 measurements with complete source identity. A previously empty

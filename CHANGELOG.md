@@ -2,6 +2,15 @@
 
 ## 2026-11-14
 
+- Reconcile the H02A historical backfill after its memory guard stops the run. Completed
+  receipts verify 101,686 records. A bounded resumption in groups of 64 also stops safely. Keep
+  8,955 tail records outside the completion claim and all 431,205 originals archived. Remove
+  both helpers and verify unchanged ready containers, an empty queue and zero OOM events. Save
+  measured capacity before guard assertions. Five cursor and three diagnostic regressions pass.
+  Keep replay blocked on qualified native memory headroom, with unchanged limits, retention and
+  claim. Canonical pipeline 92911 passes. See the
+  [stop record](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/stop-record.md).
+
 - Qualify a CUDA/cuDSS Ceres runner through the existing COLMAP image workflow. A same-host,
   1,102-frame comparison takes 120.0 seconds on the original CPU runner versus 42.4 seconds
   on GPU. All cameras, points and observations remain, and the geometry checks pass. Expose

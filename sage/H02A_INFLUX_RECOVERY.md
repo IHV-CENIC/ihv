@@ -3,12 +3,12 @@
 The local loader is separate from Sage cloud delivery. A successful cloud readback does not
 qualify the local database queue. Keep production Sage and Tracker unchanged during recovery.
 
-The qualified loader is active with one consumer and prefetch 250. Fresh local readback
-verifies 142 observations against 16 independent ChirpStack archive events. The complete
-431,205-message backlog has a verified durable raw archive. Eligible-history backfill is
-running. Keep its completion and helper cleanup required. Retain older originals outside the
-unchanged two-day bucket window. See the
-[current recovery status](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/README.md).
+Historical backfill is blocked on qualified native memory headroom. The first run completes
+exact readback for 101,686 records. A bounded resumption also reaches the unchanged memory
+stop. Keep all 431,205 originals archived and 8,955 tail records outside the completion claim.
+Both helpers are absent, and the primary loader remains healthy with an empty queue and no OOM
+events. Do not restart replay before the capacity gate passes. See the
+[stop record](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/stop-record.md).
 
 ## Preservation requirements
 

@@ -10,14 +10,14 @@ with physical units, canonical field metadata, and the documented sensor sentine
 November 13 readback confirms fresh cloud delivery. The separate inventory-only Tracker
 deployment also runs `0.2.7` after its separate native qualification on November 13.
 
-The patched local loader is now active with one consumer and prefetch 250. Independent
-ChirpStack source checks verify all 142 fresh local observations exactly. The waiting queue
-clears, and the configured rule query succeeds. All 431,205 captured backlog messages have a
-verified durable archive. Eligible-history backfill is running with unchanged two-day retention
-and strict capacity stops. Older originals remain archived. Seven cloud-returned text values
-omit source carriage returns, while the local database preserves them exactly. The central
-query stage remains unverified. See the [local recovery guide](H02A_INFLUX_RECOVERY.md) and
-[fresh delivery record](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/fresh-delivery.md).
+The patched local loader remains active and healthy. Independent source checks verify 142 fresh
+local observations exactly. The historical backfill completes exact checks for 101,686 records
+before its memory guard stops it. A bounded resumption also stops at that guard. All 431,205
+originals remain archived. Keep 8,955 tail records outside the completion claim and qualify
+native memory headroom before replay. Both helpers are removed. The live queue is empty with
+unchanged containers and zero OOM events. See the
+[local recovery guide](H02A_INFLUX_RECOVERY.md) and
+[stop record](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/stop-record.md).
 
 ## Current design
 
