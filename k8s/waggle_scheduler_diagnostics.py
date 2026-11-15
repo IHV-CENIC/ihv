@@ -102,10 +102,16 @@ def _identity(pod: dict[str, Any]) -> dict[str, Any]:
 def _logs(raw: str) -> dict[str, Any]:
     counts: Counter[str] = Counter()
     events = []
+    retries = 0
     for line in raw.splitlines():
+        if "Retrying to connect to" in line and "in 5 seconds" in line:
+            retries += 1
         kinds = []
-        if "Failed to subscribe" in line and "EOF" in line:
-            kinds.append("subscription_eof")
+        subscription = "Failed to subscribe" in line
+        if subscription:
+            kinds.append("subscription_error")
+            if "EOF" in line:
+                kinds.append("subscription_eof")
         if "Failed to evaluate" in line:
             kinds.append("rule_evaluation")
         if re.search(r"ERROR|CRITICAL|Traceback", line):
@@ -120,20 +126,50 @@ def _logs(raw: str) -> dict[str, Any]:
                 "timestamp": timestamp[0] if timestamp else None,
                 "classes": kinds,
                 "line_sha256": hashlib.sha256(line.encode()).hexdigest(),
-                "target_class": "https_stream"
+                "failure_class": next(
+                    (
+                        category
+                        for marker, category in (
+                            (
+                                "Streaming encountered EOF or an error "
+                                "and considered as closed",
+                                "stream_read_error_masked",
+                            ),
+                            ("context deadline exceeded", "deadline"),
+                            ("no such host", "dns"),
+                            ("x509:", "tls_certificate"),
+                            ("connection refused", "connection_refused"),
+                            ("dial tcp", "connect"),
+                        )
+                        if marker in line
+                    ),
+                    "unclassified",
+                )
+                if subscription
+                else None,
+                "target_class": "goals_stream"
+                if subscription
+                and re.search(r"""/goals/[^/\s"'?]+/stream(?:[?"'\s:]|$)""", line)
+                else "https_stream"
                 if re.search(r'["\x27]https://', line)
                 else "http_stream"
                 if re.search(r'["\x27]http://', line)
                 else "opaque_subscription"
-                if "subscription_eof" in kinds
+                if subscription
                 else None,
                 "source_location": location[0] if location else None,
             }
         )
-    return {"error_counts": dict(counts), "stream_events": events}
+    return {
+        "error_counts": dict(counts),
+        "stream_events": events,
+        "retry_notice_count": retries,
+    }
 
 
-def collect(run: Run, timeout_seconds: float = 45) -> dict[str, Any]:
+def collect(
+    run: Run, timeout_seconds: float = 45, *, since_minutes: int = 10
+) -> dict[str, Any]:
     """Collect one coherent diagnostic sample through a read-only command adapter.
 
     The adapter must enforce each supplied timeout. Missing, failed or replaced
@@ -141,6 +177,8 @@ def collect(run: Run, timeout_seconds: float = 45) -> dict[str, Any]:
     """
     if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
         raise ValueError("The capture deadline must be finite and positive.")
+    if type(since_minutes) is not int or not 1 <= since_minutes <= 1440:
+        raise ValueError("The log lookback must be 1 to 1440 whole minutes.")
     started = time.monotonic()
     failures: list[dict[str, str]] = []
     report: dict[str, Any] = {
@@ -149,9 +187,10 @@ def collect(run: Run, timeout_seconds: float = 45) -> dict[str, Any]:
         "identities_stable": False,
         "error_counts": None,
         "stream_events": [],
+        "retry_notice_count": None,
         "failures": failures,
         "log_scope": {
-            "since_minutes": 10,
+            "since_minutes": since_minutes,
             "tail_lines": 1000,
             "limit_bytes": 1048576,
             "continuous_observation": False,
@@ -211,7 +250,7 @@ def collect(run: Run, timeout_seconds: float = 45) -> dict[str, Any]:
                 "-n",
                 "default",
                 scheduler["metadata"]["name"],
-                "--since=10m",
+                f"--since={since_minutes}m",
                 "--tail=1000",
                 "--timestamps=true",
                 "--limit-bytes=1048576",
@@ -342,9 +381,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", help="SSH alias for a node with approved kubectl access.")
     parser.add_argument("--timeout-seconds", type=float, default=45)
+    parser.add_argument("--since-minutes", type=int, default=10)
     args = parser.parse_args(argv)
     if not math.isfinite(args.timeout_seconds) or not 0 < args.timeout_seconds <= 60:
         parser.error("--timeout-seconds must be positive and at most 60")
+    if not 1 <= args.since_minutes <= 1440:
+        parser.error("--since-minutes must be 1 to 1440")
     if args.host and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", args.host):
         parser.error("--host must be a plain SSH alias")
 
@@ -370,7 +412,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return result.stdout
 
-    report = collect(run, args.timeout_seconds)
+    report = collect(run, args.timeout_seconds, since_minutes=args.since_minutes)
     print(json.dumps(report, indent=2))
     return 0 if report["capture_complete"] else 1
 

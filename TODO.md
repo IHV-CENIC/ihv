@@ -144,13 +144,14 @@
       and recurrence-only diagnosis separate. See the
       [collector qualification](tmp/tasks/dev/sage-scheduler-diagnostics-2026-11-14/README.md).
 
-- [/] SKIP: Only an isolated scheduler subscription EOF is observed, without a known cause.
-  Investigate a recurrence only from useful diagnostic evidence. The configured rule query
-  works, and no rule-evaluation failure appears in the checked window. Preserve the first
-  event's timestamp, error classes and hash. On recurrence, capture the scheduler image,
-  subscription target class, runtime state and dependency health together. Do not change
-  timeouts or retry a production stream without repair evidence. See the
-  [diagnostic and bounded collector](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/recovery.md).
+- [/] SKIP: The upstream scheduler masks its underlying reader error. Qualify a safe diagnostic
+  build before selecting a goals-stream repair. A native 24-hour sample now records 84 masked
+  reader errors, seven connection errors and 91 retry notices. All targets are goals streams.
+  Stable identities, an empty queue and successful database query access do not prove goal
+  delivery. The bounded collector now supports retrospective capture and private error classes.
+  Preserve the first event, retries, deadlines and rule settings. Require actual goals-stream
+  recovery evidence. See the
+  [recurrence](tmp/tasks/dev/four-blockers-2026-11-15/scheduler-report.md).
 
 - [/] SKIP: Three scratch attachment warnings remain. Two fresh samples show eleven of the
   prior fourteen IDs absent from alerts and source metrics. Complete native Pod lists now

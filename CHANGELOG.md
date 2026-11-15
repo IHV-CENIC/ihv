@@ -2,6 +2,13 @@
 
 ## 2026-11-15
 
+- Capture the recurrent scheduler goals-stream failures and improve bounded diagnostics. Add a
+  one-minute to 24-hour retrospective option, fixed private error classes and retry-notice
+  counts. Keep existing deadlines and log limits. All 24 collector tests and native capture
+  pass. The sample has 84 masked reader errors and seven connection errors. Underlying cause
+  and goals-stream recovery remain unqualified. See the
+  [recurrence](tmp/tasks/dev/four-blockers-2026-11-15/scheduler-report.md).
+
 - Qualify the missing writer stage in the Sage cloud-text diagnosis. Flux's CSV writer drops
   bare CR with `UseCRLF` enabled; Go CSV reading also normalizes CRLF. Nine synthetic controls
   and a write-free native control pass. Escaping before CSV preserves both forms. Central image

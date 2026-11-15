@@ -4,10 +4,72 @@ import copy
 import json
 import subprocess
 
+import pytest
+
 from k8s.waggle_scheduler_diagnostics import collect
 
 
 PRIVATE = "PRIVATE_PAYLOAD_OR_TOKEN"
+
+
+def test_retrospective_capture_distinguishes_masked_reader_errors_and_goal_streams():
+    native = Native(
+        logs=(
+            "2026-11-15T17:55:08Z ERROR: http.go:185: Failed to subscribe "
+            f'"api/v1/goals/{PRIVATE}/stream?token={PRIVATE}": '
+            "Streaming encountered EOF or an error and considered as closed\n"
+            "2026-11-15T17:55:13Z INFO: Retrying to connect to "
+            f'"{PRIVATE}" in 5 seconds...\n'
+            "2026-11-15T17:56:08Z ERROR: http.go:185: Failed to subscribe "
+            f'"{PRIVATE}": context deadline exceeded\n'
+        )
+    )
+    result = collect(native, since_minutes=1440)
+    assert result["capture_complete"]
+    assert result["log_scope"]["since_minutes"] == 1440
+    log_call = next(args for args, _ in native.calls if args[0] == "logs")
+    assert "--since=1440m" in log_call
+    assert "--tail=1000" in log_call
+    assert result["error_counts"]["subscription_error"] == 2
+    assert result["stream_events"][0]["target_class"] == "goals_stream"
+    assert result["stream_events"][0]["failure_class"] == "stream_read_error_masked"
+    assert result["stream_events"][1]["failure_class"] == "deadline"
+    assert result["retry_notice_count"] == 1
+    assert PRIVATE not in json.dumps(result)
+
+
+@pytest.mark.parametrize("since_minutes", [0, -1, 1441, True, 1.5])
+def test_invalid_retrospective_window_fails_before_native_access(since_minutes):
+    native = Native()
+    with pytest.raises(ValueError, match="lookback"):
+        collect(native, since_minutes=since_minutes)
+    assert native.calls == []
+
+
+def test_connect_failure_retains_only_a_fixed_class_and_line_hash():
+    native = Native(
+        logs="2026-11-15T17:56:08Z ERROR: http.go:185: Failed to subscribe "
+        f'"api/v1/goals/{PRIVATE}/stream": Get "https://{PRIVATE}": '
+        f"dial tcp {PRIVATE}: network is unreachable\n"
+    )
+    result = collect(native)
+    event = result["stream_events"][0]
+    assert event["failure_class"] == "connect"
+    assert event["target_class"] == "goals_stream"
+    assert result["error_counts"]["subscription_error"] == 1
+    assert "subscription_eof" not in result["error_counts"]
+    assert PRIVATE not in json.dumps(result)
+
+
+def test_dns_failure_is_more_specific_than_its_dial_tcp_wrapper():
+    result = collect(
+        Native(
+            logs="2026-11-15T17:56:08Z ERROR: http.go:185: Failed to subscribe "
+            f'"{PRIVATE}": dial tcp: lookup {PRIVATE}: no such host\n'
+        )
+    )
+    assert result["stream_events"][0]["failure_class"] == "dns"
+    assert PRIVATE not in json.dumps(result)
 
 
 def pod(name, uid):

@@ -190,9 +190,16 @@ classes and queue counters separately.
 
 The default total deadline is 45 seconds. The maximum is 60 seconds. Each request uses the
 remaining deadline. The remote HTTP worker also has a 12-second deadline. Missing checks,
-failed requests or identity changes produce an incomplete capture. Logs cover at most ten
-minutes and 1,000 tail lines. This sample does not provide continuous observation or automatic
-capture on recurrence.
+failed requests or identity changes produce an incomplete capture. Logs cover ten minutes by
+default and at most 1,000 tail lines. This sample does not provide continuous observation or
+automatic capture on recurrence. Use `--since-minutes 1440` for a bounded 24-hour retrospective
+sample. The 1,000-line and 1 MiB limits still apply. Older logs can be missing.
+
+Inspect `failure_class` and the separate retry-notice count. The upstream scheduler can replace
+its reader error with a generic message containing EOF. The `subscription_eof` count identifies
+that text, not a proven clean stream close. Goal-stream classification does not prove receipt
+of new goals. A retry notice does not prove connection success. Preserve unknown classes. Never
+infer rule-query failure from a goals-stream error alone.
 
 ## Cloud text readback
 
