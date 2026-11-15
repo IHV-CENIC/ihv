@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
 
-from common import environment
 from common.environment import (
     FALSY_ENV_VALUES,
     TRUTHY_ENV_VALUES,
@@ -54,22 +52,6 @@ def test_raw_environment_parsers_preserve_mcp_value_contracts() -> None:
         parse_int("", default=12)
     with pytest.raises(ValueError):
         parse_float("", default=0.35)
-
-
-def test_mcp_configuration_uses_repository_environment_parsers() -> None:
-    """Retire the MCP-local parser module after migrating every direct consumer."""
-
-    from ihv import embedding_config, mcp_server_config, qdrant_transport
-
-    assert find_spec("ihv.env_helpers") is None
-    assert embedding_config._parse_bool is environment.parse_bool
-    assert embedding_config._parse_csv_ints is environment.parse_csv_ints
-    assert embedding_config._parse_positive_int is environment.parse_positive_int
-    assert mcp_server_config._parse_bool is environment.parse_bool
-    assert mcp_server_config._parse_csv is environment.parse_csv
-    assert mcp_server_config._parse_float is environment.parse_float
-    assert mcp_server_config._parse_int is environment.parse_int
-    assert qdrant_transport._parse_int is environment.parse_int
 
 
 def test_comma_separated_env_normalizes_defaults_and_explicit_values() -> None:

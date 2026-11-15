@@ -21,7 +21,7 @@ def test_python_wrapper_persists_with_the_canonical_package_module(
 
     runner = RecordingTextCommandRunner()
     monkeypatch.setattr(failure_commands.subprocess, "run", runner)
-    monkeypatch.setenv("PYTHONPATH", "mcp/src")
+    monkeypatch.setenv("PYTHONPATH", "external/package")
 
     failure_commands.persist_failure_logs(
         tmp_path,
@@ -45,7 +45,7 @@ def test_python_wrapper_persists_with_the_canonical_package_module(
     ]
     expected_environment = dict(os.environ)
     expected_environment["PYTHONPATH"] = (
-        f"{Path(failure_commands.__file__).resolve().parents[1]}:mcp/src"
+        f"{Path(failure_commands.__file__).resolve().parents[1]}:external/package"
     )
     assert runner.calls[0].kwargs == {
         "check": False,
@@ -199,7 +199,6 @@ def test_python_wrapper_manifest_consumers_use_the_package_entrypoint() -> None:
     repo_root = Path(__file__).resolve().parents[1]
     manifests = [
         repo_root / "ingestion/dagster/k8s/dagster-run-pod-health.yaml",
-        repo_root / "mcp" / "k8s" / "qdrant.yaml",
         repo_root / "notebooks" / "k8s" / "failure-log-validation-python-rclone.jobs.yaml",
         repo_root / "notebooks" / "k8s" / "jhub-hub-restart.yaml",
         repo_root / "storage" / "k8s" / "s3-to-cephfs-cronjob.yaml",
@@ -209,7 +208,7 @@ def test_python_wrapper_manifest_consumers_use_the_package_entrypoint() -> None:
         assert "/k8s/run_with_python_failure_logging.py" not in source
         assert "k8s.run_with_python_failure_logging" in source
 
-    for manifest in manifests[1:4:2]:
+    for manifest in [repo_root / "notebooks/k8s/jhub-hub-restart.yaml"]:
         source = manifest.read_text(encoding="utf-8")
         assert "from k8s.k8s_service_account import" in source
         assert "ctx = build_service_account_ssl_context()" in source

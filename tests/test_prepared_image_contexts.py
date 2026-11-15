@@ -17,7 +17,7 @@ from dev.image_push_pipeline import IMAGES
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize("key", ["api", "mcp", "dagster", "frontend", "cvat-server"])
+@pytest.mark.parametrize("key", ["api", "sorter", "dagster", "frontend", "cvat-server"])
 def test_native_builder_uploads_supplied_archive_without_staging(tmp_path, key):
     """Use the exact archive despite absent source trees, and retain caller ownership."""
     image = IMAGES[key]
@@ -35,7 +35,6 @@ def test_native_builder_uploads_supplied_archive_without_staging(tmp_path, key):
     # Source files used during context staging are deliberately absent.
     for relative in (
         "map/k8s/Dockerfile.field-capture",
-        "mcp/Dockerfile",
         "ingestion/dagster/k8s/Dockerfile.dagster",
         "map/k8s/Dockerfile.frontend",
         "yolo/k8s/Dockerfile.cvat-server",

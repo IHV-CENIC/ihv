@@ -44,7 +44,7 @@ def test_operator_help_loads_the_shared_batch_adapter(module):
     result = subprocess.run(
         [sys.executable, "-m", module, "--help"],
         cwd=root,
-        env={**os.environ, "PYTHONPATH": f"{root}:{root / 'mcp/src'}"},
+        env={**os.environ, "PYTHONPATH": str(root)},
         capture_output=True,
         text=True,
         timeout=10,

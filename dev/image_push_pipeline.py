@@ -58,9 +58,6 @@ IMAGES.update(
     frontend=Image("ihv-map-frontend", "map/scripts/build_frontend_image_in_k8s.sh"),
 )
 for key, dockerfile, name in (
-    ("mcp", "mcp/Dockerfile", "ihv-mcp"),
-    ("mcp-gpu", "mcp/Dockerfile.gpu", "ihv-mcp-gpu"),
-    ("mcp-combined", "mcp/Dockerfile.combined", "ihv-mcp-combined"),
     ("sorter", "ingestion/sorter/k8s/Dockerfile.sort-unsorted", "ihv-sort-unsorted"),
     (
         "publisher",

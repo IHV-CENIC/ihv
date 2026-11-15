@@ -2219,7 +2219,7 @@ The builder performs the registry verification automatically. To inspect the mut
 again before rollout:
 
 ```bash
-PYTHONPATH=mcp/src ./.venv/bin/python -m k8s.dev.gitlab_registry_v2_probe \
+./.venv/bin/python -m k8s.dev.gitlab_registry_v2_probe \
   --registry-repo ihv-cenic1/ihv/ihv-map-dagster \
   --tag "${MAP_DAGSTER_IMAGE_TAG##*:}" \
   --layer-limit 0
@@ -2550,7 +2550,8 @@ Map planning should reuse existing project assets instead of defining parallel s
   comparison source while map-owned `ingestion` modules become the reusable API
 - field data availability from the `storage/` local -> S3 -> CephFS flow
 - notebooks and experiments from `notebooks/`
-- retrieval/indexing concepts from `mcp/` where map search needs overlap
+- retrieval/indexing concepts from the standalone `../mcp/` repository where map search needs
+  overlap
 
 Keep this README as the map planning entrypoint. Put detailed product behavior in `MAP.md`,
 asset provenance in `ASSET_SOURCES.md`, schema decisions in `SCHEMA.md`, and implementation

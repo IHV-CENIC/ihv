@@ -55,7 +55,8 @@ Database services have setup links where no public browser endpoint exists.
 - `dev/` - development, validation, and regression-comparison tools.
 - `../coder/` - standalone NRP Coder Helm values, PostgreSQL and owner-bootstrap manifests,
   deployment automation, and runtime verification
-- `mcp/` - MCP/Qdrant services, retrieval indexers, Kubernetes manifests, and runbooks
+- `../mcp/` - Standalone MCP/Qdrant services, retrieval indexers, Kubernetes manifests, and
+  runbooks
 - [`sage/`](sage/README.md) - integration guidance for the standalone H02A forwarder
 - `storage/` - S3, CephFS, WebDAV, and macOS/Windows backup and mount resources
 - `splat/` - Gaussian splatting pipeline configs, jobs, scripts, and docs
@@ -81,7 +82,7 @@ Database services have setup links where no public browser endpoint exists.
 - ThingsBoard upgrade, backup, and rollback runbook:
   [sensors/thingsboard/UPGRADE.md](sensors/thingsboard/UPGRADE.md)
 - ChirpStack implementation and outage recovery: [sensors/CHIRPSTACK.md](sensors/CHIRPSTACK.md)
-- MCP stack: [mcp/README.md](mcp/README.md)
+- MCP stack: [mcp/README.md](../mcp/README.md)
 - Sage ChirpStack forwarder: [sage/README.md](sage/README.md)
 - Field data storage and backup flow: [storage/README.md](storage/README.md)
 - Shared scripts and operational helpers: [k8s/README.md](k8s/README.md)
@@ -241,13 +242,13 @@ first-party body errors or exclude any first-party modules. Runtime tests cover 
 with injected clients and models. The root type gate does not verify deployment-only package
 APIs.
 
-Open `ihv.code-workspace` for this repository alone. The local checkout is
-`/Users/josephording/Downloads/ihv-cenic/ihv`. Use `../ihv-cenic.code-workspace` for a local
-group workspace. List `ihv` and future sibling repositories as separate folders with relative
-paths. Each repository then loads its own `.vscode/settings.json`. Opening only the containing
-`ihv-cenic` folder does not load the settings in `ihv/.vscode/`. Keep the group workspace
-outside the individual repositories and keep interpreter and formatter settings with each
-owner.
+Open `ihv.code-workspace` for IHV and the sibling Coder and MCP repositories. The local
+checkout is `/Users/josephording/Downloads/ihv-cenic/ihv`. Use `../ihv-cenic.code-workspace`
+for a local group workspace. List `ihv` and future sibling repositories as separate folders
+with relative paths. Each repository then loads its own `.vscode/settings.json`. Opening only
+the containing `ihv-cenic` folder does not load the settings in `ihv/.vscode/`. Keep the group
+workspace outside the individual repositories and keep interpreter and formatter settings with
+each owner.
 
 Mypy uses a window-level import strategy. Set `mypy-type-checker.importStrategy` to
 `fromEnvironment` in each `.code-workspace` file, including a local group workspace. Folder
@@ -285,10 +286,10 @@ vendored sources. ShellCheck discovers only tracked first-party shell scripts.
   standalone Coder repository. That repository reads its own protected `.env`, fills an empty
   `CODER_PASS` with a generated password, and enforces mode `0600`. The extraction preserves
   the original shared environment file.
-- Create `mcp/.env` with the MCP/Qdrant settings we need when we want local MCP/Qdrant
+- Create `../mcp/.env` with the MCP/Qdrant settings we need when we want local MCP/Qdrant
   defaults.
-- Keep local `.env` files untracked. This repo ignores `.env`, `mcp/.env`, and
-  `notebooks/.env.notebook`.
+- Keep local `.env` files untracked. The sibling MCP repository ignores its local `.env`. This
+  repo ignores `.env` and `notebooks/.env.notebook`.
 
 Notebook-specific package setup, `.env.notebook` usage, and S3 examples live in
 [notebooks/README.md](notebooks/README.md).
@@ -301,7 +302,7 @@ files:
 
 - sensor integrations and fleet work in [sensors/README.md](sensors/README.md) and
   [sensors/TODO.md](sensors/TODO.md)
-- MCP and retrieval operations in `mcp/README.md`
+- MCP and retrieval operations in `../mcp/README.md`
 - storage and backup operations in `storage/README.md`
 - shared helper scripts in `k8s/README.md`
 - sorter behavior and run commands in `ingestion/sorter/README.md`

@@ -17,7 +17,6 @@ from sensors.thingsboard import (
     ksts_daily_summary_gaps,
     weather_gov_telemetry,
 )
-from ihv import index_papers, indexer_artifact_arguments, indexer_cli_runner
 from ingestion import (
     altitude_summaries,
     direct_odm_batch_profiles,
@@ -267,11 +266,8 @@ def test_source_adapters_use_repository_finite_numeric_owners() -> None:
     ):
         assert consumer._finite_number is numeric_values.finite_number
     assert not hasattr(purpleair_telemetry_values, "finite_number")
-    assert not hasattr(indexer_artifact_arguments, "positive_int_or_none")
     assert not hasattr(dagster_report_writers, "positive_int_or_none")
     for consumer in (
-        index_papers,
-        indexer_cli_runner,
         dagster_asset_payloads,
         dagster_production_payloads,
         dagster_sorted_registration,

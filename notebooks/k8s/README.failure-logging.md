@@ -346,7 +346,7 @@ aws --endpoint-url https://s3-west.nrp-nautilus.io s3 ls s3://ihv-cenic/_logs/
 
 - `storage/k8s/s3-to-cephfs-cronjob.yaml` - Nightly S3 to CephFS sync job via the rclone
   wrapper
-- `mcp/k8s/qdrant.yaml` - Qdrant safe restart via the Python wrapper
+- `../mcp/k8s/qdrant.yaml` - Qdrant safe restart via the Python wrapper
 - `notebooks/k8s/jhub-hub-restart.yaml` - Bi-daily JupyterHub hub restart via the Python
   wrapper
 - `storage/k8s/cephfs-webdav-restart.yaml` - Restart-tools image using the bash wrapper

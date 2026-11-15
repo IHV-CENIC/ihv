@@ -285,7 +285,7 @@ API key. Ask a project maintainer for the key. Configure an SSE client with
 `https://mcp-ihv-cenic.nrp-nautilus.io/sse/` and the `x-api-key` request header. The MCP
 service does not provide storage or database mutation tools.
 
-See [Connect an LLM client](mcp/README.md#connect-an-llm-client) for client settings, Claude
+See [Connect an LLM client](../mcp/README.md#connect-an-llm-client) for client settings, Claude
 Code configuration, a Python connection check, and tool usage.
 
 ## Access boundaries

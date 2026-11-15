@@ -17,7 +17,6 @@ from shell_script_test_support import write_executable
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_MANIFESTS = (
     "ingestion/dagster/k8s/dagster-run-pod-health.yaml",
-    "mcp/k8s/qdrant.yaml",
     "ingestion/sorter/k8s/sort-unsorted-cronjob.yaml",
     "ingestion/sorter/k8s/sort-unsorted-job.yaml",
     "notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml",
@@ -141,7 +140,7 @@ def test_failure_log_wrappers_map_the_dedicated_endpoint_from_the_s3_secret() ->
             secret_ref = endpoint["valueFrom"]["secretKeyRef"]
             assert secret_ref["key"] == "S3_ENDPOINT_URL"
 
-    assert wrapper_count == 9
+    assert wrapper_count == 8
 
 
 def test_failure_log_owners_do_not_read_generic_s3_environment_names() -> None:

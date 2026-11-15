@@ -12,7 +12,6 @@ DIRECTORIES = (
     "k8s/monitoring",
     "map/k8s",
     "ingestion/dagster/k8s",
-    "mcp/k8s",
     "notebooks/k8s",
     "storage/k8s",
     "ingestion/sorter",
@@ -40,8 +39,8 @@ def update_image(image: str, *, root: Path = ROOT, check: bool = False) -> int:
             count += matches
             if updated != source:
                 updates.append((path, updated))
-    if count != 23:
-        raise ValueError(f"Expected 23 failure runtime image references, found {count}.")
+    if count != 21:
+        raise ValueError(f"Expected 21 failure runtime image references, found {count}.")
     if not check:
         for path, updated in updates:
             path.write_text(updated)
@@ -59,7 +58,7 @@ def main() -> int:
     except ValueError as exc:
         parser.error(str(exc))
     action = "need updates" if args.check else "updated"
-    print(f"Validated 23 references; {changed} files {action}.")
+    print(f"Validated 21 references; {changed} files {action}.")
     return int(args.check and changed > 0)
 
 

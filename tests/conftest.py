@@ -1,6 +1,6 @@
 """Root pytest configuration for repo-local package imports.
 
-Pytest loads this module before collecting tests so the repository packages and MCP source tree
+Pytest loads this module before collecting tests so the repository packages
 are importable without requiring an editable install. The optional launcher fixture scopes its
 synthetic image and disables local or in-cluster configuration discovery before module loading.
 """
@@ -15,11 +15,7 @@ import pytest
 pytest_plugins = ["dev.pytest_timeout_policy"]
 
 repo_root = Path(__file__).resolve().parents[1]
-for path in (
-    repo_root / "mcp" / "src",
-    repo_root,
-):
-    sys.path.insert(0, str(path))
+sys.path.insert(0, str(repo_root))
 
 
 @pytest.fixture

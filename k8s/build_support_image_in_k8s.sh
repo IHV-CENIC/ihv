@@ -18,9 +18,9 @@ set -euo pipefail
 # Optional environment:
 #   K8S_NAMESPACE            Namespace for upload/build Jobs (default: ihv-cenic)
 #   REGISTRY_REPO            Destination registry repo prefix
-#   IMAGE_NAME               Destination image name (default: ihv-mcp-gpu)
+#   IMAGE_NAME               Destination image name (default: ihv-sort-unsorted)
 #   TAG                      Published image tag (default: yyyymmdd-hhmmss)
-#   DOCKERFILE               Dockerfile path in the build context (default: mcp/Dockerfile.gpu)
+#   DOCKERFILE               Dockerfile path in the build context (default: ingestion/sorter/k8s/Dockerfile.sort-unsorted)
 #   S3_SECRET_NAME           Secret used for S3 build-context upload
 #   S3_CONTEXT_BUCKET        Bucket for the temporary build-context tarball
 #   S3_CONTEXT_KEY_PREFIX    S3 key prefix for the uploaded build-context tarball
@@ -42,9 +42,9 @@ source "${root}/k8s/k8s_image_build_common.sh"
 
 : "${K8S_NAMESPACE:=ihv-cenic}"
 : "${REGISTRY_REPO:=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv}"
-: "${IMAGE_NAME:=ihv-mcp-gpu}"
+: "${IMAGE_NAME:=ihv-sort-unsorted}"
 : "${TAG:=$(date +%Y%m%d-%H%M%S)}"
-: "${DOCKERFILE:=mcp/Dockerfile.gpu}"
+: "${DOCKERFILE:=ingestion/sorter/k8s/Dockerfile.sort-unsorted}"
 : "${S3_SECRET_NAME:=s3-credentials}"
 : "${S3_CONTEXT_BUCKET:=ihv-cenic}"
 : "${S3_CONTEXT_KEY_PREFIX:=buildctx}"
@@ -57,18 +57,16 @@ k8s_image_require_cmd kubectl
 k8s_image_require_cmd python3
 k8s_image_require_cmd tar
 
-[[ -f "${root}/${DOCKERFILE}" ]] || {
-	echo "Missing Dockerfile: ${root}/${DOCKERFILE}" >&2
-	exit 2
-}
-[[ -f "${root}/requirements.txt" ]] || {
-	echo "Missing requirements.txt" >&2
-	exit 2
-}
-[[ "${DOCKERFILE}" != mcp/* || -d "${root}/mcp" ]] || {
-	echo "Missing mcp directory" >&2
-	exit 2
-}
+if [[ -z "${BUILD_CONTEXT_INPUT:-}" ]]; then
+    [[ -f "${root}/${DOCKERFILE}" ]] || {
+        echo "Missing Dockerfile: ${root}/${DOCKERFILE}" >&2
+        exit 2
+    }
+    [[ -f "${root}/requirements.txt" ]] || {
+        echo "Missing requirements.txt" >&2
+        exit 2
+    }
+fi
 [[ -f "${root}/k8s/jobs/build-support-image.job.yaml" ]] || {
 	echo "Missing Kaniko Job template" >&2
 	exit 2
@@ -96,18 +94,11 @@ if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
     k8s_image_require_build_context_input
     archive_path="${BUILD_CONTEXT_INPUT}"
 else
-    archive_path="${tmpdir}/mcp-context.tgz"
+    archive_path="${tmpdir}/support-context.tgz"
     mkdir -p "${tmpdir}/context"
     cp "${root}/requirements.txt" "${tmpdir}/context/requirements.txt"
     mkdir -p "${tmpdir}/context/$(dirname "${DOCKERFILE}")"
     cp "${root}/${DOCKERFILE}" "${tmpdir}/context/${DOCKERFILE}"
-    if [[ "${DOCKERFILE}" == mcp/* ]]; then
-        cp -R "${root}/mcp/src" "${tmpdir}/context/mcp/src"
-        cp -R "${root}/mcp/scripts" "${tmpdir}/context/mcp/scripts"
-        if [[ "${DOCKERFILE}" == "mcp/Dockerfile.combined" ]]; then
-            cp "${root}/mcp/supervisord.conf" "${tmpdir}/context/mcp/supervisord.conf"
-        fi
-    fi
     mkdir -p "${tmpdir}/context/common" "${tmpdir}/context/storage" "${tmpdir}/context/dev"
     cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
     cp "${root}/common/environment.py" "${tmpdir}/context/common/environment.py"
@@ -173,7 +164,7 @@ else
 	echo "Reusing existing S3 build context: s3://${S3_CONTEXT_BUCKET}/${s3_context_key}" >&2
 fi
 
-job_yaml="${tmpdir}/build-mcp-image.yaml"
+job_yaml="${tmpdir}/build-support-image.yaml"
 render_placeholder_template \
 	"${root}/k8s/jobs/build-support-image.job.yaml" \
 	JOB_NAME "${job_name}" \
@@ -200,10 +191,12 @@ if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then
 	published_image="${REGISTRY_REPO}/${IMAGE_NAME}@${image_digest}"
 	echo "Built and pushed immutable image: ${published_image}" >&2
 else
-	echo "Submitted in-cluster MCP image build: ${job_name}" >&2
+	echo "Submitted in-cluster support image build: ${job_name}" >&2
 	echo "Track it with: kubectl -n ${K8S_NAMESPACE} logs -l job-name=${job_name} --all-containers --tail=200" >&2
 fi
 
+echo "export SUPPORT_IMAGE=${published_image}"
+# Retain the original output for existing operator callers.
 echo "export MCP_IMAGE=${published_image}"
 echo "export MCP_IMAGE_TAG=${destination_image}"
 echo "export MCP_IMAGE_BUILD_JOB=${job_name}"

@@ -23,28 +23,6 @@ def test_dagster_copies_the_operator_cli_batch_transport() -> None:
     assert {"k8s/kubectl_batch_api.py", "k8s/kubectl_job_commands.py"} <= paths
 
 
-def test_mcp_images_reject_incompatible_installed_dependencies() -> None:
-    """Make each maintained MCP image fail its build on an inconsistent Python graph."""
-
-    for relative_path in (
-        "mcp/Dockerfile",
-        "mcp/Dockerfile.combined",
-        "mcp/Dockerfile.gpu",
-    ):
-        source = (REPOSITORY_ROOT / relative_path).read_text(encoding="utf-8")
-        assert "pip check" in source
-
-
-def test_mcp_gpu_build_prefetch_is_explicitly_cpu_only() -> None:
-    """Avoid probing a CUDA provider on the CPU-only image-builder node."""
-
-    source = (REPOSITORY_ROOT / "mcp/Dockerfile.gpu").read_text(encoding="utf-8")
-
-    assert "cuda=False" in source
-    assert "providers=['CPUExecutionProvider']" in source
-    assert "threads=1" in source
-
-
 def test_cvat_operator_checks_use_the_shared_curl_image_owner() -> None:
     """Keep CVAT smoke Pods on one immutable curl image default."""
 
@@ -217,7 +195,7 @@ def test_make_discovers_every_nested_dockerfile() -> None:
     }
 
     assert paths == expected
-    assert "mcp/Dockerfile" in paths
+    assert "ingestion/sorter/k8s/Dockerfile.sort-unsorted" in paths
     assert "notebooks/Dockerfile.yolo-jupyterhub" in paths
     assert "ingestion/sensors/k8s/Dockerfile.sensor-ingestion" in paths
     assert "map/k8s/Dockerfile.frontend.dockerignore" not in paths

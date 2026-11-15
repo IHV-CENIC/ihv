@@ -80,7 +80,6 @@ def test_current_utc_offset_rendering_has_one_shared_owner() -> None:
         "sensors/purpleair/atmos41_comparison.py",
         "ingestion/direct_odm_batch_approval.py",
         "ingestion/sorting_approval.py",
-        "mcp/src/ihv/indexing_state.py",
         "k8s/k8s_failure_alert_state.py",
         "ingestion/sorter/run_outputs.py",
         "ingestion/sorter/set_date_cache.py",
@@ -100,9 +99,6 @@ def test_current_utc_offset_rendering_has_one_shared_owner() -> None:
         assert "utc_now_iso_offset" in source
         assert all(expression not in source for expression in duplicate_expressions)
 
-    assert "def _iso_utc_now(" not in (ROOT / "mcp/src/ihv/indexing_state.py").read_text(
-        encoding="utf-8"
-    )
     for relative_path in (
         "ingestion/direct_odm_batch_approval.py",
         "ingestion/sorting_approval.py",

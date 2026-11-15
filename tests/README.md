@@ -478,8 +478,8 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_check_emojis.py`                                    | emoji package-command reporting boundary                                          |
 | `test_subprocess_helpers.py`                              | shared subprocess helper behavior                                                 |
 
-`conftest.py` adds `mcp/src` and the repo root to `sys.path` so repository tests can import
-package-owned helpers without requiring an editable install.
+`conftest.py` adds the repo root to `sys.path` so repository tests can import package-owned
+helpers without requiring an editable install.
 
 Grouped metric dashboard regressions import the exact-position and default-grid layout owners
 directly, preserve the generated layouts, and keep the removed mixed placement module absent.
@@ -920,3 +920,6 @@ helpers. Future-version fixtures retain an unused legacy volume to detect litera
 selection. Missing, ambiguous, remapped, or disagreeing inputs must stop before a ConfigMap
 read or mutation. Caller checks preserve release order, other instance settings, image
 artifacts, and guarded ConfigMap identity and data.
+
+Retrieval tests belong to the standalone `../mcp/tests` suite. Run `make -C ../mcp all` to
+validate that repository with its declared IHV source dependency.

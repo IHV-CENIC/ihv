@@ -187,7 +187,7 @@ eval "$(IMAGE_NAME=ihv-sort-unsorted TAG=sorter-<tag> \
 Then pass the emitted immutable digest when launching a Job or installing the CronJob:
 
 ```bash
-SORTER_IMAGE="$MCP_IMAGE" \
+SORTER_IMAGE="$SUPPORT_IMAGE" \
   bash ingestion/trigger_sort_unsorted_job.sh
 ```
 

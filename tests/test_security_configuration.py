@@ -14,20 +14,6 @@ def read_repo_file(relative_path: str) -> str:
     return (ROOT / relative_path).read_text(encoding="utf-8")
 
 
-def test_public_mcp_manifest_requires_a_secret_backed_api_key() -> None:
-    """Keep the canonical MCP deployment protected behind the public ingress."""
-    contents = read_repo_file("mcp/k8s/mcp-gpu.yaml")
-    assert "name: MCP_API_KEY" in contents
-    assert "name: ihv-mcp-api-key" in contents
-    assert "secretKeyRef:" in contents
-    assert "tcpSocket:" in contents
-
-
-def test_retired_mutable_cpu_mcp_manifest_stays_absent() -> None:
-    """Do not restore the duplicate Docker Hub ``latest`` deployment."""
-    assert not (ROOT / "mcp/k8s/mcp.yaml").exists()
-
-
 def test_sensitive_manifests_do_not_restore_checked_in_credentials() -> None:
     """Reject the known insecure credential patterns removed by the security audit."""
     assert 'POSTGRES_PASSWORD: "@' not in read_repo_file("map/docker-compose.yml")
@@ -86,19 +72,12 @@ def test_map_read_consumers_use_dedicated_postgres_roles() -> None:
 
 
 def test_s3_read_consumers_do_not_receive_write_credentials() -> None:
-    """Keep anonymous tiles credential-free and MCP sync on a read identity."""
-    for relative_path in (
-        "map/k8s/titiler.yaml",
-        "mcp/k8s/reference-ingest-cronjob.yaml",
-    ):
-        contents = read_repo_file(relative_path)
-        assert "name: s3-credentials" not in contents
-        if relative_path == "map/k8s/titiler.yaml":
-            assert "secretKeyRef:" not in contents
-            assert "secretName:" not in contents
-            assert "name: AWS_NO_SIGN_REQUEST" in contents
-        else:
-            assert "name: s3-readonly-credentials" in contents
+    """Keep anonymous tiles credential-free and shared S3 roles distinct."""
+    contents = read_repo_file("map/k8s/titiler.yaml")
+    assert "name: s3-credentials" not in contents
+    assert "secretKeyRef:" not in contents
+    assert "secretName:" not in contents
+    assert "name: AWS_NO_SIGN_REQUEST" in contents
 
     sync_script = read_repo_file("storage/scripts/sync_s3_access_secrets.sh")
     assert "\nsource " not in sync_script

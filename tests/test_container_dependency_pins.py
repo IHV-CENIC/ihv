@@ -15,19 +15,6 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
     ("relative_path", "expected_fragments"),
     [
         (
-            "mcp/Dockerfile.gpu",
-            (
-                "nvidia/cuda:12.9.1-cudnn-runtime-ubuntu24.04",
-                "pip==26.2.1",
-                "onnxruntime-gpu==1.29.0",
-            ),
-        ),
-        ("mcp/Dockerfile.combined", ("qdrant/qdrant:v1.19.0",)),
-        (
-            "mcp/k8s/qdrant.yaml",
-            ("qdrant/qdrant:v1.19.0", "memory: 2Gi"),
-        ),
-        (
             "splat/images/colmap-runner/Dockerfile",
             (
                 "colmap/colmap:20260427.6785@sha256:187ca5ec98e55ed8fbec5f43f9d8f78b7a322b3b7413356634191f7a43c1efcf",
@@ -137,7 +124,6 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             "yolo/k8s/cvat-sam3-shim.yaml",
             ("amazon/aws-cli:2.36.25", "busybox:1.37.0"),
         ),
-        ("k8s/apply_restart_failure_logging_manifests.sh", ("mcp/k8s/mcp-gpu.yaml",)),
         (
             "ingestion/direct_odm_batch_process_job.py",
             ("opendronemap/odm:3.6.2",),
@@ -166,13 +152,6 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
                 "huggingface-hub==1.28.0",
                 "nemo_toolkit[asr]==3.0.0",
                 "peft==0.20.0",
-            ),
-        ),
-        (
-            "mcp/Dockerfile",
-            (
-                "python:3.14.7-slim-trixie@"
-                "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4",
             ),
         ),
         (
@@ -241,8 +220,6 @@ def test_third_party_runtime_images_do_not_use_unreviewed_latest_tags() -> None:
     """Retain rolling tags only for first-party images published by this repository."""
 
     paths = (
-        "mcp/Dockerfile.combined",
-        "mcp/k8s/qdrant.yaml",
         "notebooks/Dockerfile.nerfstudio-jupyterhub",
         "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
         "splat/scripts/submit_nerfstudio_job.sh",
@@ -264,14 +241,11 @@ def test_python_dependency_roots_match_the_reviewed_stable_floors() -> None:
     """Keep root dependency upgrades and upstream compatibility holds explicit."""
 
     development = (REPOSITORY_ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
-    runtime = (REPOSITORY_ROOT / "requirements.txt").read_text(encoding="utf-8")
     dagster = (REPOSITORY_ROOT / "requirements-dagster.txt").read_text(encoding="utf-8")
 
     assert "mypy>=2.3.1" in development
     assert "types-psycopg2>=2.9.21.20260724" in development
     assert "httpx2>=2.12.0" in development
-    assert "portalocker <4" in runtime
-    assert "MCP SDK <2" in runtime
     assert "coloredlogs <=14" in dagster
     assert "grpcio-health-checking <1.82" in dagster
     assert "Protobuf <7" in dagster

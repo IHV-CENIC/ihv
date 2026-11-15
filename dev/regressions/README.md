@@ -8,7 +8,7 @@ files in their owning directories. Write reports to `tmp/` when a historical rec
 Compare a trusted baseline source file with a trusted candidate source file:
 
 ```sh
-python dev/regressions/compare_bm25.py /path/to/before.py mcp/src/ihv/bm25.py
+python ../mcp/dev/compare_bm25.py /path/to/before.py ../mcp/src/ihv/bm25.py
 ```
 
 The comparison uses 51 corpus sizes, three scoring configurations, six queries, and five result

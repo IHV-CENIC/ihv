@@ -104,7 +104,7 @@ def test_recipe_and_builder_override_changes_change_the_input_tag(tmp_path, monk
     assert pipeline.prepare(tmp_path, image, output).inputs_sha256 != changed
 
 
-@pytest.mark.parametrize("image_key", ["api", "mcp"])
+@pytest.mark.parametrize("image_key", ["api", "sorter"])
 def test_resource_inputs_only_affect_templates_that_consume_them(
     tmp_path, monkeypatch, image_key
 ):
@@ -112,7 +112,7 @@ def test_resource_inputs_only_affect_templates_that_consume_them(
     image = pipeline.IMAGES[image_key]
     template = (
         "k8s/jobs/build-support-image.job.yaml"
-        if image_key == "mcp"
+        if image_key == "sorter"
         else "splat/k8s/jobs/build-train-image.job.yaml"
     )
     for name in [
@@ -127,7 +127,7 @@ def test_resource_inputs_only_affect_templates_that_consume_them(
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("recipe")
-    if image_key != "mcp":
+    if image_key != "sorter":
         (tmp_path / template).write_text(
             "__IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY__ "
             "__K8S_AWS_CLI_IMAGE__ __K8S_BUILD_TOOLS_IMAGE__"
@@ -142,16 +142,16 @@ def test_resource_inputs_only_affect_templates_that_consume_them(
     policy = tmp_path / "k8s/k8s_image_build_resources.sh"
     policy.write_text("changed resource defaults")
     changed = pipeline.prepare(tmp_path, image, output).inputs_sha256
-    assert (changed != original) == (image_key != "mcp")
+    assert (changed != original) == (image_key != "sorter")
     monkeypatch.setenv("IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY", "40Gi")
     selected = pipeline.prepare(tmp_path, image, output).inputs_sha256
-    assert (selected != changed) == (image_key != "mcp")
+    assert (selected != changed) == (image_key != "sorter")
     monkeypatch.setenv("IMAGE_BUILD_RESOURCE_UNUSED_MEMORY", "20Gi")
     assert pipeline.prepare(tmp_path, image, output).inputs_sha256 == selected
     for key in ("K8S_AWS_CLI_IMAGE", "K8S_BUILD_TOOLS_IMAGE"):
         monkeypatch.setenv(key, "registry.example/tenant/helper:custom")
         changed_helper = pipeline.prepare(tmp_path, image, output).inputs_sha256
-        assert (changed_helper != selected) == (image_key != "mcp")
+        assert (changed_helper != selected) == (image_key != "sorter")
         assert pipeline.builder_environment(image)[key] == (
             "registry.example/tenant/helper:custom"
         )
@@ -159,7 +159,7 @@ def test_resource_inputs_only_affect_templates_that_consume_them(
     assert pipeline.builder_environment(image)["IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY"] == (
         "40Gi"
     )
-    if image_key == "mcp":
+    if image_key == "sorter":
         policy.unlink()
         assert pipeline.prepare(tmp_path, image, output).inputs_sha256 == selected
 

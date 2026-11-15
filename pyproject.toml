@@ -11,8 +11,6 @@ src = [
   "dev",
   "k8s",
   "map",
-  "mcp/src",
-  "mcp/scripts",
   "notebooks",
   "splat",
   "storage",

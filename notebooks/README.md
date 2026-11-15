@@ -704,4 +704,4 @@ These are the main patterns beginners usually need to understand before modifyin
 
 - See `../README.md` for the repository overview.
 - See `../splat/README.md` for the Gaussian splatting pipeline runbook.
-- See `../mcp/README.md` for the MCP and Qdrant operational runbook.
+- See `../../mcp/README.md` for the MCP and Qdrant operational runbook.

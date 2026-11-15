@@ -14,7 +14,7 @@ from dev import image_push_pipeline as pipeline
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize("image_key", ["api", "mcp"])
+@pytest.mark.parametrize("image_key", ["api", "sorter"])
 @pytest.mark.parametrize("persistent", [False, True], ids=["transient", "persistent"])
 def test_context_cleanup_handles_late_files_without_hiding_persistent_errors(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, image_key: str, persistent: bool

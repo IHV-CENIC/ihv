@@ -10,7 +10,7 @@
     },
     {
       "name": "mcp",
-      "path": "mcp",
+      "path": "../mcp",
     },
   ],
   "settings": {

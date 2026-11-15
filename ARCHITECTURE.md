@@ -8,7 +8,7 @@ configuration. Several device applications and services have separate repositori
 This guide describes the system structure and the boundaries between its components.
 [Storage](storage/ARCHITECTURE.md), [sensors](sensors/ARCHITECTURE.md),
 [ingestion](ingestion/ARCHITECTURE.md), [vision and annotation](yolo/ARCHITECTURE.md),
-[retrieval](mcp/ARCHITECTURE.md), [Map](map/ARCHITECTURE.md), and
+[retrieval](../mcp/ARCHITECTURE.md), [Map](map/ARCHITECTURE.md), and
 [3D reconstruction](splat/ARCHITECTURE.md) own their internal architecture. Use
 [README.md](README.md) for setup and service links, [ACCESS.md](ACCESS.md) for access, and the
 component TODO files for pending work.
@@ -61,7 +61,7 @@ flowchart TB
 
 The diagram groups related services. Its arrows show data relationships, not one shared
 transaction or a complete deployment manifest. MCP also indexes selected local documents and
-source files. The [retrieval guide](mcp/README.md) describes its source selection.
+source files. The [retrieval guide](../mcp/README.md) describes its source selection.
 
 ## Component boundaries
 
@@ -69,20 +69,20 @@ This is a repository of cooperating Python packages, web applications, and infra
 configuration. It is not one Python distribution or one application process. Domain packages
 own their behavior and deployment inputs. Shared packages supply reusable mechanisms.
 
-| Component             | Responsibility                                                                                                                            | Source and maintained guide                                                                   |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Storage               | Transfers, mounts, shared files, backups, and recovery across local disks, S3, and CephFS.                                                | [storage architecture](storage/ARCHITECTURE.md), [guide](storage/README.md)                   |
-| Sensors               | Device integration, telemetry collection, replay, exports, dashboards, and store reconciliation.                                          | [sensor architecture](sensors/ARCHITECTURE.md), [guide](sensors/README.md)                    |
-| Media ingestion       | Discovery, metadata extraction, spatial assignment, review, and approved derivative processing. Dagster owns orchestration and run state. | [ingestion architecture](ingestion/ARCHITECTURE.md), [guide](ingestion/README.md)             |
-| GIS                   | Sensor inventory, geometry imports and exports, QGIS assets, and field-capture planning inputs.                                           | [GIS/](GIS/README.md)                                                                         |
-| Map application       | Public spatial and imagery views, private field capture, and service integration. Its internal architecture stays in its guide.           | [map/](map/README.md), [Map architecture](map/ARCHITECTURE.md)                                |
-| Retrieval             | Document, code, image, and video indexing, hybrid search, and authenticated MCP search/fetch.                                             | [retrieval architecture](mcp/ARCHITECTURE.md), [guide](mcp/README.md), package `mcp/src/ihv/` |
-| Vision and annotation | CVAT integration, model adapters, semantic annotation, and human review.                                                                  | [vision architecture](yolo/ARCHITECTURE.md), [guide](yolo/README.md)                          |
-| 3D reconstruction     | Scene preparation, COLMAP reconstruction, and GPU Nerfstudio/Gaussian splatting workflows.                                                | [reconstruction architecture](splat/ARCHITECTURE.md), [guide](splat/README.md)                |
-| Interactive analysis  | Shared JupyterHub profiles and maintained notebooks that use the same processing tools as operator workflows.                             | [notebooks/](notebooks/README.md)                                                             |
-| Shared infrastructure | Kubernetes runtime images, build/publication contracts, node policy, failure capture, and monitoring.                                     | [k8s/](k8s/README.md), [monitoring/](k8s/monitoring/README.md)                                |
-| Shared development    | Validation and source-analysis tools. `common/` supplies cross-component Python primitives without owning domain policy.                  | [dev/](dev/README.md), [common/](common/README.md)                                            |
-| Supporting assets     | Optional Coder infrastructure, capture-device notes, and vendor SDK/reference assets.                                                     | [coder/](../coder/README.md), `glasses/`, [metadata/](metadata/README.md)                     |
+| Component             | Responsibility                                                                                                                            | Source and maintained guide                                                                            |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Storage               | Transfers, mounts, shared files, backups, and recovery across local disks, S3, and CephFS.                                                | [storage architecture](storage/ARCHITECTURE.md), [guide](storage/README.md)                            |
+| Sensors               | Device integration, telemetry collection, replay, exports, dashboards, and store reconciliation.                                          | [sensor architecture](sensors/ARCHITECTURE.md), [guide](sensors/README.md)                             |
+| Media ingestion       | Discovery, metadata extraction, spatial assignment, review, and approved derivative processing. Dagster owns orchestration and run state. | [ingestion architecture](ingestion/ARCHITECTURE.md), [guide](ingestion/README.md)                      |
+| GIS                   | Sensor inventory, geometry imports and exports, QGIS assets, and field-capture planning inputs.                                           | [GIS/](GIS/README.md)                                                                                  |
+| Map application       | Public spatial and imagery views, private field capture, and service integration. Its internal architecture stays in its guide.           | [map/](map/README.md), [Map architecture](map/ARCHITECTURE.md)                                         |
+| Retrieval             | Document, code, image, and video indexing, hybrid search, and authenticated MCP search/fetch.                                             | [retrieval architecture](../mcp/ARCHITECTURE.md), [guide](../mcp/README.md), package `../mcp/src/ihv/` |
+| Vision and annotation | CVAT integration, model adapters, semantic annotation, and human review.                                                                  | [vision architecture](yolo/ARCHITECTURE.md), [guide](yolo/README.md)                                   |
+| 3D reconstruction     | Scene preparation, COLMAP reconstruction, and GPU Nerfstudio/Gaussian splatting workflows.                                                | [reconstruction architecture](splat/ARCHITECTURE.md), [guide](splat/README.md)                         |
+| Interactive analysis  | Shared JupyterHub profiles and maintained notebooks that use the same processing tools as operator workflows.                             | [notebooks/](notebooks/README.md)                                                                      |
+| Shared infrastructure | Kubernetes runtime images, build/publication contracts, node policy, failure capture, and monitoring.                                     | [k8s/](k8s/README.md), [monitoring/](k8s/monitoring/README.md)                                         |
+| Shared development    | Validation and source-analysis tools. `common/` supplies cross-component Python primitives without owning domain policy.                  | [dev/](dev/README.md), [common/](common/README.md)                                                     |
+| Supporting assets     | Optional Coder infrastructure, capture-device notes, and vendor SDK/reference assets.                                                     | [coder/](../coder/README.md), `glasses/`, [metadata/](metadata/README.md)                              |
 
 The standalone [Sage repository](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan) owns
 H02A forwarder source, tests, build inputs and publication. This repository keeps
@@ -154,7 +154,7 @@ The files linked below own dependency versions and runtime configuration.
 | Orchestration               | Dagster with AWS, Kubernetes, and PostgreSQL integrations, plus SQLAlchemy.                                                                       | [Dagster requirements](requirements-dagster.txt), [runtime image](ingestion/dagster/k8s/Dockerfile.dagster)                                                                     |
 | Media and raster processing | OpenDroneMap, GDAL/Rasterio, ExifTool, FFmpeg, and the vendor Insta360 Media SDK.                                                                 | [Ingestion](ingestion/README.md), [ODM Jobs](ingestion/direct_odm_batch_process_job.py), [SDK image](map/k8s/Dockerfile.i360-media-sdk)                                         |
 | Spatial and web services    | PostgreSQL/PostGIS, pgSTAC, stac-fastapi, TiTiler, FastAPI, React, MapLibre GL, ECharts, and Better Auth.                                         | [Map architecture and dependency boundaries](map/ARCHITECTURE.md)                                                                                                               |
-| Retrieval                   | FastMCP, Qdrant and `qdrant-client`, FastEmbed, and pypdf. Optional image/video extraction adds separate OCR and model dependencies.              | [Root requirements](requirements.txt), [MCP images and optional extraction](mcp/README.md)                                                                                      |
+| Retrieval                   | FastMCP, Qdrant and `qdrant-client`, FastEmbed, and pypdf. Optional image/video extraction adds separate OCR and model dependencies.              | [MCP requirements](../mcp/requirements.txt), [MCP images and optional extraction](../mcp/README.md)                                                                             |
 | Annotation and inference    | CVAT, Ultralytics YOLO, SAM3, PyTorch, Transformers, OpenCV, and FastAPI model adapters.                                                          | [Vision guide](yolo/README.md), [SAM3 requirements](yolo/sam3_shim/requirements.txt), [YOLO adapter requirements](yolo/yolo26_shim/requirements.txt)                            |
 | Reconstruction              | COLMAP and Nerfstudio, with CUDA/PyTorch GPU runtimes.                                                                                            | [Splat images](splat/README.md), [COLMAP image](splat/images/colmap-runner/Dockerfile), [trainer image](splat/images/splat-trainer/Dockerfile)                                  |
 | Notebook analysis           | JupyterHub/JupyterLab, CILogon, pandas, Polars, Matplotlib, and openpyxl, plus profile-specific vision and 3D packages.                           | [Notebook profiles](notebooks/README.md), [sensor image](notebooks/Dockerfile.sensor-jupyterhub)                                                                                |
@@ -168,12 +168,12 @@ manifests determine each deployment's dependencies.
 
 ### Python environments
 
-Repository setup uses Python 3.14. Most first-party packages run from the checkout, with
-`mcp/src` added to the import path for the retrieval package.
+Repository setup uses Python 3.14. Most first-party packages run from the checkout, with the
+standalone MCP tests in `../mcp`. Core tests use only the IHV source tree.
 
 | Dependency contract                                  | Purpose                                                                                                                                             |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [requirements.txt](requirements.txt)                 | Shared retrieval and integration dependencies, including FastMCP, FastEmbed, Qdrant, pypdf, PyYAML, and the ChirpStack client.                      |
+| [requirements.txt](requirements.txt)                 | Core integration dependencies, including PyYAML and the ChirpStack client. Retrieval dependencies belong to `../mcp/requirements.txt`.              |
 | [requirements-dev.txt](requirements-dev.txt)         | Ruff, Mypy, pytest/pytest-xdist, type stubs, notebook execution tools, and dependencies needed to exercise integration code.                        |
 | [requirements-dagster.txt](requirements-dagster.txt) | Canonical Dagster service and plugin versions, with the SQLAlchemy compatibility pin. Local Dagster tests use the isolated `map/.venv` environment. |
 | Component requirements and Dockerfiles               | Service-specific clients, model libraries, native tools, and GPU dependencies. These remain separate from the general development environment.      |

@@ -131,7 +131,7 @@ lint:
 	git ls-files -z -- $(XML_PATHS) | xargs -0 xmllint --noout
 	git ls-files -z -- $(PLIST_TEMPLATE_PATHS) | \
 		xargs -0 sh -c 'for path; do [ ! -e "$$path" ] || plutil -lint "$$path" || exit; done' sh
-	$(PYTHON) -m dev.check_ini_files mypy.ini setup.cfg mcp/supervisord.conf
+	$(PYTHON) -m dev.check_ini_files mypy.ini setup.cfg
 	$(PYTHON) -m dev.check_nginx_config map/frontend/nginx.conf
 	git ls-files -z -- $(SHELLCHECK_PATHS) | \
 		xargs -0 sh -c 'for path; do [ ! -e "$$path" ] || shellcheck -x -P SCRIPTDIR --severity=warning "$$path" || exit; done' sh

@@ -130,9 +130,6 @@ def test_runtime_context_excludes_changing_finder_metadata(
             "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
             "ingestion/sorter/scan_discovery_policy.py",
         ),
-        ("mcp", "mcp/Dockerfile", "mcp/src/ihv/mcp_server.py"),
-        ("mcp", "mcp/Dockerfile.gpu", "mcp/src/ihv/mcp_server.py"),
-        ("mcp", "mcp/Dockerfile.combined", "mcp/supervisord.conf"),
     ],
 )
 def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, required):
@@ -153,7 +150,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
         "ingestion/dagster/build_dagster_image_in_k8s.sh"
         if component == "dagster"
         else "k8s/build_support_image_in_k8s.sh"
-        if component in {"mcp", "sorter"}
+        if component in {"sorter"}
         else "k8s/build_runtime_image_in_k8s.sh"
     )
     env["DOCKERFILE"] = dockerfile
@@ -165,7 +162,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
         member = bundle.extractfile("./" + dockerfile)
         assert member is not None
         source = member.read().decode()
-        if component in {"mcp", "sorter", "dagster"}:
+        if component in {"sorter", "dagster"}:
             helper = bundle.extractfile("./common/subprocess_helpers.py")
             assert helper is not None
             assert helper.read() == Path("common/subprocess_helpers.py").read_bytes()
@@ -214,7 +211,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
             } <= names
             assert "COPY sensors/influxdb/sensor_notebook_sources.py /app/" in source
         assert not any("__pycache__" in name or ".secret." in name for name in names)
-    if component in {"mcp", "sorter", "sensor-reconciliation", "dagster", "sensor-notebook"}:
+    if component in {"sorter", "sensor-reconciliation", "dagster", "sensor-notebook"}:
         payload = tmp_path / "payload"
         with tarfile.open(archive) as bundle:
             bundle.extractall(payload, filter="data")
@@ -224,7 +221,6 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
                 "-c",
                 "import "
                 + {
-                    "mcp": "ihv.video_extract, ihv.video_transcription",
                     "dagster": "ingestion.review_action_copy_requests",
                     "sorter": "ingestion.sorter.sort_unsorted_media_by_block",
                     "sensor-reconciliation": (
@@ -236,7 +232,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
             cwd=payload,
             env={
                 **os.environ,
-                "PYTHONPATH": str(payload) + os.pathsep + str(payload / "mcp/src"),
+                "PYTHONPATH": str(payload),
             },
             capture_output=True,
             text=True,
@@ -248,7 +244,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
                 cwd=payload,
                 env={
                     **os.environ,
-                    "PYTHONPATH": str(payload) + os.pathsep + str(payload / "mcp/src"),
+                    "PYTHONPATH": str(payload),
                 },
                 capture_output=True,
                 text=True,

@@ -77,7 +77,7 @@ processor output to
 name. It never writes to the source set's public derivative prefix.
 
 ```bash
-PYTHONPATH=mcp/src ./.venv/bin/python -m ingestion.diagnose_direct_odm_batch \
+./.venv/bin/python -m ingestion.diagnose_direct_odm_batch \
   --manifest <reviewed-approval-snapshot> \
   --report-root <audit-directory> \
   --dataset-id <failed-dataset-id> \
@@ -96,7 +96,7 @@ failed Job. It reuses the existing CephFS workspace. It records both the replace
 in the approval manifest/report directory:
 
 ```bash
-PYTHONPATH=mcp/src ./.venv/bin/python -m ingestion.retry_direct_odm_batch \
+./.venv/bin/python -m ingestion.retry_direct_odm_batch \
   --manifest ~/mnt/map-dagster-reports/direct-odm-batch-approval.json \
   --report-root ~/mnt/map-dagster-reports \
   --dataset-id <failed-dataset-id> \

@@ -25,7 +25,6 @@ manifest_paths=(
 	"ingestion/dagster/k8s/dagster-webdav-restart.yaml"
 	"map/k8s/postgis-restart.yaml"
 	"map/k8s/stac-api-restart.yaml"
-	"mcp/k8s/mcp-gpu.yaml"
 )
 
 command -v kubectl >/dev/null || { echo "Missing required command: kubectl" >&2; exit 2; }

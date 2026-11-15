@@ -2,6 +2,13 @@
 
 ## 2026-11-14
 
+- Extract MCP into the standalone sibling repository with filtered history. Move retrieval
+  tests, requirements and image recipes to that owner. Declare shared IHV source and native
+  build controls. Keep core CI and tests independent of the MCP checkout. Update both workspace
+  paths and preserve local state and running workloads. The standalone TODO tracks the later
+  container-layout migration and blocked CI activation. See the
+  [qualification](tmp/tasks/dev/extract-mcp-2026-11-14/README.md).
+
 - Move sorter image and launch assets from MCP to `ingestion/sorter`. Move the shared image
   builder and Job template to `k8s`, and project research to the IHV root. Keep release and
   resource-policy scans on the new paths. Add archive checks that exclude MCP source from core

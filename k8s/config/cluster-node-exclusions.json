@@ -954,7 +954,6 @@
     "ingestion/dagster/k8s/dagster.yaml",
     "ingestion/dagster/k8s/dagster-run-pod-health.yaml",
     "ingestion/sensors/k8s/sensor-ingestion.yaml",
-    "mcp/k8s/reference-ingest-cronjob.yaml",
     "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
     "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
     "notebooks/k8s/build-yolo-jupyterhub.job.yaml",

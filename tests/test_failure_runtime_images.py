@@ -30,7 +30,6 @@ def test_runtime_code_is_initialized_before_consumers() -> None:
         "k8s/monitoring",
         "map/k8s",
         "ingestion/dagster/k8s",
-        "mcp/k8s",
         "notebooks/k8s",
         "storage/k8s",
         "ingestion/sorter",
@@ -76,7 +75,7 @@ def test_runtime_code_is_initialized_before_consumers() -> None:
                         assert all(m["name"] in volumes for m in c.get("volumeMounts", [])), (
                             path
                         )
-    assert count == 19
+    assert count == 17
 
 
 def test_release_update_preserves_every_other_byte(tmp_path: Path) -> None:
@@ -95,9 +94,9 @@ def test_release_update_preserves_every_other_byte(tmp_path: Path) -> None:
         for path in (tmp_path / directory).glob("*.yaml"):
             before[path] = path.read_text()
     image = IMAGE_REPOSITORY + "@sha256:" + "a" * 64
-    assert update_image(image, root=tmp_path, check=True) == 19
+    assert update_image(image, root=tmp_path, check=True) == 17
     assert all(path.read_text() == source for path, source in before.items())
-    assert update_image(image, root=tmp_path) == 19
+    assert update_image(image, root=tmp_path) == 17
     for path, source in before.items():
         import re
 
@@ -175,14 +174,13 @@ def test_deadman_runs_from_one_image_without_copy_or_second_pull() -> None:
 
 
 def test_audited_consumers_pair_the_sender_runtime_with_archive_settings() -> None:
-    """Keep all fourteen audited consumers able to archive a future enabled notification."""
+    """Keep all twelve core consumers able to archive a future enabled notification."""
     from k8s.update_failure_runtime_image import DIRECTORIES
 
     expected = {
         "cephfs-webdav-restart",
         "dagster-webdav-restart",
         "ihv-cephfs-free-space-health",
-        "ihv-mcp-restart",
         "__CRONJOB_NAME__",
         "jhub-hub-restart",
         "jhub-proxy-restart",
@@ -190,7 +188,6 @@ def test_audited_consumers_pair_the_sender_runtime_with_archive_settings() -> No
         "map-dagster-run-pod-health",
         "map-postgis-restart",
         "map-stac-api-restart",
-        "qdrant-restart",
         "ihv-chirpstack-archive-backup-deadman",
         "ihv-chirpstack-archive-deadman",
     }
