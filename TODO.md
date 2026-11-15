@@ -100,15 +100,14 @@
 
 3DGS tasks are tracked in [splat/TODO.md](splat/TODO.md).
 
-- [ ] Extend the shared node exclusion registry with process and capability scope. Retain each
+- [x] Extend the shared node exclusion registry with process and capability scope. Retain each
       exclusion's reason, evidence, review date and affected workload. Distinguish transient
       node faults from runtime or process incompatibilities, such as CUDA driver, GPU
       architecture, storage or network requirements. A node excluded for one process must
       remain eligible for other supported processes. Reuse the existing workload profiles and
       apply the richer policy to discovery, preflight and worker placement. Test that unrelated
-      processes remain eligible and that confirmed faults still block affected jobs. The
-      registry currently records reasons and workload profiles, but does not model these
-      compatibility requirements explicitly.
+      processes remain eligible and that confirmed faults still block affected jobs. See the
+      [qualification](tmp/tasks/k8s/process-node-policy-2026-11-14/README.md).
 
 - [/] SKIP: The deployed central query path and raw stored-value readback are unavailable.
   Investigate carriage-return omission in cloud text responses. Public Go CSV normalization

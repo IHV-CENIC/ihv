@@ -2,6 +2,14 @@
 
 ## 2026-11-14
 
+- Extend shared node policy with process scope, dated fault and compatibility evidence, and
+  capability selectors. Share resolution across discovery, preflight and worker placement. Keep
+  all existing exclusions and require native evidence before adding a production process
+  contract. All 56 focused cases, both reviews, native controls and server dry run pass. The
+  isolated full gate passes 6,753 main and 157 Dagster cases, with nine main skips. Publish the
+  review script while preserving the live registry and CronJob settings. See the
+  [qualification](tmp/tasks/k8s/process-node-policy-2026-11-14/README.md).
+
 - Add a bounded public gallery delivery collector. Capture page, script, proxied manifest and
   direct-origin status, timing, byte count, hashes and manifest counts without bodies. Three
   focused cases, lint, types, both reviews and native readback pass. The native capture takes

@@ -2,6 +2,7 @@
   "schema_version": 1,
   "owner": "IHV cluster operators",
   "review_interval_days": 30,
+  "process_policies": {},
   "profiles": {
     "influx-snapshot-west": ["gpu-01.csusb.edu", "bw6600-01.ts.fresnostate.edu"],
     "monitoring": [

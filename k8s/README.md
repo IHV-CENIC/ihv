@@ -266,6 +266,43 @@ metadata check. The command owns authenticated acquisition and private evidence 
 rendering. It prints stable challenge, manifest, and bounded blob traces only after acquisition
 completes. Token and manifest readers remain shared with native image publishing.
 
+## Process and capability node policy
+
+`config/cluster-node-exclusions.json` retains the existing workload profiles and node review
+records. Optional `process_policies` add requirements for a named process. Existing profile
+exclusions always apply. A process exclusion affects only that process and its listed workload
+profiles.
+
+Each process policy has `profiles`, `requirements` and `exclusions` lists. Each requirement
+names a `capability` and a Kubernetes node-label `selector`. Each exclusion names a `hostname`
+and a `kind`: `fault` for a node fault, or `compatibility` for a process limit. Both rule types
+require a `reason`, `evidence`, `last_reviewed` and `review_due`. An overdue review reports the
+rule without releasing its restriction.
+
+Capability selectors support `In`, `NotIn`, `Exists`, `DoesNotExist`, `Gt` and `Lt`. They can
+express qualified CUDA driver, GPU architecture, storage and network requirements through
+published node labels. Missing required labels fail selection. These checks do not probe
+hardware or prove that an application runs. Use native qualification before adding a
+compatibility rule. The production process map starts empty because no new process contract has
+qualified evidence in this slice.
+
+Use the shared CLI for all three stages:
+
+```bash
+kubectl get nodes -o json > tmp/node-inventory.json
+python3 -m k8s.cluster_node_exclusions discover --process PROCESS < tmp/node-inventory.json
+python3 -m k8s.cluster_node_exclusions preflight --process PROCESS --node HOST < tmp/node-inventory.json
+python3 -m k8s.cluster_node_exclusions constrain --process PROCESS < tmp/worker-job.yaml
+```
+
+Replace `PROCESS` with a registered process and `HOST` with its exact hostname. Pass
+`--profiles` when the process requires a profile other than `dagster-runs`. Discovery and
+preflight use the same selectors that placement adds to every required affinity alternative.
+Discovery reports ready, schedulable candidates. Kubernetes still checks taints, free resources
+and other Job constraints. Preserve separate runtime and storage checks. Unknown processes and
+malformed rules fail closed. Omitting `--process` retains the existing workload policy. These
+commands do not submit a Job or change node labels.
+
 ## Maintenance Notes
 
 - Keep reusable command behavior documented here at the entrypoint level.

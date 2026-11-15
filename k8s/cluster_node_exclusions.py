@@ -23,6 +23,149 @@ CSV = re.compile(
 )
 
 
+_NAME = re.compile(r"[\w-]+")
+_HOST = re.compile(r"[a-z0-9][a-z0-9.-]*")
+_LABEL_NAME = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?")
+_DNS_PART = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
+
+
+def _label_key(value: str) -> bool:
+    """Validate the qualified label names accepted by Kubernetes node affinity."""
+    prefix, separator, name = value.rpartition("/")
+    if not separator:
+        name = value
+    elif len(prefix) > 253 or not all(_DNS_PART.fullmatch(p) for p in prefix.split(".")):
+        return False
+    return bool(_LABEL_NAME.fullmatch(name))
+
+
+def _evidence(rule: dict[str, Any], interval: int) -> None:
+    """Require dated evidence without treating expiry as permission to release a rule."""
+    if not isinstance(rule.get("reason"), str) or not rule["reason"].strip():
+        raise ValueError("Process policy requires a reason")
+    evidence = rule.get("evidence")
+    if (
+        not isinstance(evidence, list)
+        or not evidence
+        or any(not isinstance(item, str) or not item.strip() for item in evidence)
+    ):
+        raise ValueError("Process policy requires evidence")
+    try:
+        reviewed = date.fromisoformat(rule["last_reviewed"])
+        due = date.fromisoformat(rule["review_due"])
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError("Process policy requires review dates") from error
+    if not 0 < (due - reviewed).days <= interval:
+        raise ValueError("Invalid process policy review window")
+
+
+def validate_process_policies(data: dict[str, Any]) -> None:
+    """Reject unknown workloads, invalid capability selectors and undated exclusions."""
+    policies = data.get("process_policies", {})
+    if not isinstance(policies, dict):
+        raise ValueError("Process policies must be an object")
+    for process, policy in policies.items():
+        if not _NAME.fullmatch(process) or not isinstance(policy, dict):
+            raise ValueError("Invalid process policy")
+        profiles = policy.get("profiles")
+        if (
+            not isinstance(profiles, list)
+            or not profiles
+            or any(profile not in data["profiles"] for profile in profiles)
+            or len(profiles) != len(set(profiles))
+        ):
+            raise ValueError("Process policy requires known workload profiles")
+        for field in ("requirements", "exclusions"):
+            if not isinstance(policy.get(field), list):
+                raise ValueError("Process policy requires requirements and exclusions")
+            for rule in policy[field]:
+                if not isinstance(rule, dict):
+                    raise ValueError("Invalid process policy rule")
+                _evidence(rule, data["review_interval_days"])
+        for rule in policy["exclusions"]:
+            if rule.get("kind") not in {"fault", "compatibility"}:
+                raise ValueError("Process exclusion kind must be fault or compatibility")
+            if not isinstance(rule.get("hostname"), str) or not _HOST.fullmatch(
+                rule["hostname"]
+            ):
+                raise ValueError("Invalid process exclusion hostname")
+        for rule in policy["requirements"]:
+            if not isinstance(rule.get("capability"), str) or not _NAME.fullmatch(
+                rule["capability"]
+            ):
+                raise ValueError("Process requirement needs a capability name")
+            selector = rule.get("selector")
+            if not isinstance(selector, dict) or not isinstance(selector.get("key"), str):
+                raise ValueError("Process capability requires a label selector")
+            if set(selector) != {"key", "operator", "values"} or not _label_key(
+                selector["key"]
+            ):
+                raise ValueError("Invalid capability selector key or fields")
+            operator = selector["operator"]
+            values = selector["values"]
+            if not isinstance(values, list) or any(not isinstance(v, str) for v in values):
+                raise ValueError("Capability selector values must be strings")
+            if operator in {"In", "NotIn"}:
+                valid = bool(values) and all(
+                    v == "" or _LABEL_NAME.fullmatch(v) for v in values
+                )
+            elif operator in {"Exists", "DoesNotExist"}:
+                valid = not values
+            elif operator in {"Gt", "Lt"}:
+                valid = (
+                    len(values) == 1
+                    and bool(re.fullmatch(r"-?[0-9]+", values[0]))
+                    and -(2**63) <= int(values[0]) < 2**63
+                )
+            else:
+                valid = False
+            if not valid:
+                raise ValueError("Invalid capability selector operator or values")
+
+
+def process_constraints(
+    data: dict[str, Any], profiles: list[str], process: str | None
+) -> tuple[set[str], list[dict[str, Any]]]:
+    """Resolve one process without broadening its exclusions to unrelated workloads."""
+    if process is None:
+        return set(), []
+    policies = data.get("process_policies", {})
+    if process not in policies:
+        raise ValueError(f"Unknown process policy: {process}")
+    policy = policies[process]
+    if not set(policy["profiles"]).issubset(profiles):
+        raise ValueError("Process policy requires its workload profiles")
+    return (
+        {rule["hostname"] for rule in policy["exclusions"]},
+        [deepcopy(rule["selector"]) for rule in policy["requirements"]],
+    )
+
+
+def matches_capabilities(labels: dict[str, str], selectors: list[dict[str, Any]]) -> bool:
+    """Evaluate the same label expressions that Kubernetes receives for worker placement."""
+    for selector in selectors:
+        key, operator, values = selector["key"], selector["operator"], selector["values"]
+        value = labels.get(key)
+        if operator == "In" and value not in values:
+            return False
+        if operator == "NotIn" and value in values:
+            return False
+        if operator == "Exists" and key not in labels:
+            return False
+        if operator == "DoesNotExist" and key in labels:
+            return False
+        if operator in {"Gt", "Lt"}:
+            if value is None or re.fullmatch(r"-?[0-9]+", value) is None:
+                return False
+            if not -(2**63) <= int(value) < 2**63:
+                return False
+            if operator == "Gt" and int(value) <= int(values[0]):
+                return False
+            if operator == "Lt" and int(value) >= int(values[0]):
+                return False
+    return True
+
+
 def load_manifest(path: Path) -> dict[str, Any]:
     """Read the registry and reject unsafe or incomplete entries."""
     data = json.loads(path.read_text())
@@ -53,7 +196,20 @@ def load_manifest(path: Path) -> dict[str, Any]:
     for target in data["targets"]:
         if Path(target).is_absolute() or ".." in Path(target).parts:
             raise ValueError(f"Invalid render target: {target}")
+    validate_process_policies(data)
     return data
+
+
+def _constraints(
+    registry: dict[str, Any], profiles: list[str], process: str | None
+) -> tuple[set[str], list[dict[str, Any]]]:
+    """Resolve workload and process restrictions once for all placement stages."""
+    if not profiles or any(profile not in registry["profiles"] for profile in profiles):
+        raise ValueError("At least one known node exclusion profile is required")
+    excluded, requirements = process_constraints(registry, profiles, process)
+    for profile in profiles:
+        excluded.update(registry["profiles"][profile])
+    return excluded, requirements
 
 
 def constrain_job_nodes(
@@ -63,6 +219,7 @@ def constrain_job_nodes(
     eligible_nodes: list[str] | None = None,
     avoid_nodes: list[str] | None = None,
     registry_path: Path = MANIFEST,
+    process: str | None = None,
 ) -> dict[str, Any]:
     """AND registry exclusions and optional host pools with existing Job placement.
 
@@ -70,11 +227,8 @@ def constrain_job_nodes(
     Keep workload scopes explicit; registry review deadlines never release nodes.
     """
     registry = load_manifest(registry_path)
-    if not profiles or any(profile not in registry["profiles"] for profile in profiles):
-        raise ValueError("At least one known node exclusion profile is required")
-    excluded = set(avoid_nodes or [])
-    for profile in profiles:
-        excluded.update(registry["profiles"][profile])
+    excluded, requirements = _constraints(registry, profiles, process)
+    excluded.update(avoid_nodes or [])
     pool = sorted(set(eligible_nodes or []) - excluded)
     if eligible_nodes and not pool:
         raise ValueError("No eligible nodes remain after exclusions")
@@ -105,6 +259,7 @@ def constrain_job_nodes(
     expressions = [
         {"key": "kubernetes.io/hostname", "operator": "NotIn", "values": sorted(excluded)}
     ]
+    expressions.extend(requirements)
     if pool:
         expressions.append({"key": "kubernetes.io/hostname", "operator": "In", "values": pool})
     for term in terms:
@@ -119,6 +274,7 @@ def constrain_cpu_job_nodes(
     node_inventory: list[dict[str, Any]],
     avoid_nodes: list[str] | None = None,
     registry_path: Path = MANIFEST,
+    process: str | None = None,
 ) -> dict[str, Any]:
     """Place CPU work on ready hosts without accelerators, retaining health exclusions.
 
@@ -170,7 +326,35 @@ def constrain_cpu_job_nodes(
         eligible_nodes=eligible,
         avoid_nodes=avoid_nodes,
         registry_path=registry_path,
+        process=process,
     )
+
+
+def discover_nodes(
+    node_inventory: list[dict[str, Any]],
+    *,
+    profiles: list[str],
+    process: str | None = None,
+    registry_path: Path = MANIFEST,
+) -> list[str]:
+    """Select ready hosts through the same process policy used by worker placement."""
+    registry = load_manifest(registry_path)
+    excluded, requirements = _constraints(registry, profiles, process)
+    eligible = []
+    for node in node_inventory:
+        metadata = node["metadata"]
+        ready = any(
+            condition.get("type") == "Ready" and condition.get("status") == "True"
+            for condition in node.get("status", {}).get("conditions", [])
+        )
+        if (
+            ready
+            and not node.get("spec", {}).get("unschedulable")
+            and metadata["name"] not in excluded
+            and matches_capabilities(metadata.get("labels", {}), requirements)
+        ):
+            eligible.append(metadata["name"])
+    return sorted(set(eligible))
 
 
 def render(text: str, profiles: dict[str, list[str]]) -> str:
@@ -225,13 +409,33 @@ def review(data: dict[str, Any], today: date) -> dict[str, Any]:
                     ],
                 }
             )
-    return {"as_of": today.isoformat(), "owner": data["owner"], "due": due}
+    process_due = []
+    for process, policy in data.get("process_policies", {}).items():
+        for kind in ("requirements", "exclusions"):
+            for rule in policy[kind]:
+                if date.fromisoformat(rule["review_due"]) <= today:
+                    process_due.append(
+                        {
+                            "process": process,
+                            "profiles": policy["profiles"],
+                            "rule_type": kind,
+                            **rule,
+                        }
+                    )
+    return {
+        "as_of": today.isoformat(),
+        "owner": data["owner"],
+        "due": due,
+        "process_due": process_due,
+    }
 
 
 def main() -> int:
     """Run the registry command and return a failing status for drift or due reviews."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("check", "sync", "review", "constrain"))
+    parser.add_argument(
+        "command", choices=("check", "sync", "review", "constrain", "discover", "preflight")
+    )
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--as-of", type=date.fromisoformat, default=date.today())
@@ -244,7 +448,25 @@ def main() -> int:
     parser.add_argument(
         "--avoid-nodes", default="", help="Additional run-local hostname exclusions"
     )
+    parser.add_argument("--process", help="Optional named process policy")
+    parser.add_argument("--node", help="Exact hostname for read-only preflight")
     args = parser.parse_args()
+    if args.command in {"discover", "preflight"}:
+        inventory = json.load(sys.stdin)
+        eligible = discover_nodes(
+            inventory["items"],
+            profiles=[item.strip() for item in args.profiles.split(",") if item.strip()],
+            process=args.process,
+            registry_path=args.manifest,
+        )
+        if args.command == "preflight":
+            if not args.node:
+                parser.error("preflight requires --node")
+            passed = args.node in eligible
+            print(json.dumps({"node": args.node, "process": args.process, "eligible": passed}))
+            return int(not passed)
+        print(json.dumps({"process": args.process, "eligible_nodes": eligible}))
+        return 0
     if args.command == "constrain":
         import yaml
 
@@ -258,6 +480,7 @@ def main() -> int:
                 eligible_nodes=csv_nodes(args.eligible_nodes),
                 avoid_nodes=csv_nodes(args.avoid_nodes),
                 registry_path=args.manifest,
+                process=args.process,
             )
             for job in yaml.safe_load_all(sys.stdin)
             if job is not None
@@ -279,7 +502,7 @@ def main() -> int:
     if args.command == "review":
         report = review(data, args.as_of)
         print(json.dumps(report, indent=2))
-        return int(bool(report["due"]))
+        return int(bool(report["due"] or report["process_due"]))
     changed = sync(data, args.root, write=args.command == "sync")
     for target in changed:
         print(target)
