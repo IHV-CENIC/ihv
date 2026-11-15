@@ -35,9 +35,11 @@
   fixed-time frame sampling with an existing adaptive selector. Start with approximately 90%
   estimated visual overlap and validate the estimate on native footage. Compare native ODM
   selection with the existing tracked-point extractor by training all four selector/direction
-  combinations. Use the same held-out physical captures and 20,000-step training budget. Keep
-  source frame indices, timing and physical-capture evaluation splits. Do not force equal frame
-  counts or silently thin frames to meet a cap. Run extraction on CPU before allocating
+  combinations. Use the same held-out physical captures and 20,000-step training budget. Set
+  opacity culling to 0.005 for all four pending trainers, following the user's visual
+  preference for the lower-culling 20k reference. Preserve the earlier full-flight variants.
+  Keep source frame indices, timing and physical-capture evaluation splits. Do not force equal
+  frame counts or silently thin frames to meet a cap. Run extraction on CPU before allocating
   reconstruction GPUs. See the
   [selection qualification](../tmp/tasks/splat/distance-frame-sampling-2026-11-14/). Qualify
   native Caspar GPU bundle adjustment on a separately prepared calibrated model. Keep the four
@@ -75,8 +77,22 @@
   scratch. A separate mapping attempt freezes known panorama intrinsics and reuses cached
   matches. The raw drone pose bridge preserves all 1,348 cameras and 3.53 million observations.
   Raw RMS improves from 1.109 to 1.106 pixels, and the GPS path diagnostic passes at 0.50 m
-  RMS. Verify exact raw database feature binding and native mapper continuation before
-  adoption.
+  RMS. Exact binding of all 27.9 million raw feature rows and native mapper continuation now
+  pass. One dense ODM-parallel CPU/GPU cycle retains 1,257 of 3,285 cameras. Raw RMS improves
+  to 1.034 pixels; GPS diagnostics pass at 4.193 m RMS and 9.491 m p95. Continue bounded
+  registration from that checkpoint without changing the four controls. GPU input staging still
+  takes 14.46 seconds and needs refinement. The actual native training cache also passes an
+  audit spanning every camera, seed transforms, split indexing and six exact pixel targets. The
+  poor full-flight splat's quality cause remains unproven. The uncapped i360 CPU preview is
+  stopped after retaining 385 complete panoramas. Their partial overlap trial keeps 378
+  captures. One short native GPU stitch probe passes, but subsequent decoder failures require
+  per-assignment capability checks before a full export. Keep partial previews and disconnected
+  reconstructions held from whole-source training. A longer CPU batch adds 656 cameras,
+  reaching 1,913, but GPS disagreement grows to 11.217 m RMS and 25.927 m p95. Hold that
+  candidate before GPU refinement or training. Preserve the earlier passed checkpoint.
+  Investigate more frequent correction and same-direction keyframe reconstruction with native
+  dense-image registration. Full cross-grid geometry can serve as a diagnostic reference; it
+  must not seed an accepted independent direction comparison.
 
 - [x] Keep calibrated panorama intrinsics fixed during incremental reconstruction. Reuse the
       shared mapper owner, retain non-rig native defaults, and expose an explicit override.
