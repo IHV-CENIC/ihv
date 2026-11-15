@@ -1,5 +1,6 @@
 /** Refresh published capture records without resetting the reader's filters. */
 const filters = ["source", "state", "gps"];
+const inputs = [...filters, "search", "block", "from", "to"];
 let cards = [];
 let days = [];
 let revision = "";
@@ -8,12 +9,44 @@ const gpsLabels = {
   not_available_in_reports: "GPS absent",
   deferred_no_gps: "No GPS",
 };
+function searchText(value) {
+  return value
+    .toLowerCase()
+    .replace(/[-_+/\s]+/g, " ")
+    .trim();
+}
+function assignedBlocks(record) {
+  // Only the sorted BLOCKS namespace establishes a block assignment.
+  const match = /^IHV\/SORTED\/BLOCKS\/([^/]+)\//.exec(record.path);
+  return match ? match[1].split("+").map((block) => block.replace(/-/g, " ")) : [];
+}
+function updateBlocks(records) {
+  const select = document.getElementById("block");
+  const selected = select.value;
+  const blocks = new Set(records.flatMap(assignedBlocks));
+  if (selected) blocks.add(selected);
+  const options = ["", ...[...blocks].sort()].map((block) => {
+    const option = document.createElement("option");
+    option.value = block;
+    option.textContent = block || "All assigned blocks";
+    return option;
+  });
+  select.replaceChildren(...options);
+  select.value = selected;
+}
 function filter() {
   let count = 0;
-  const query = document.getElementById("search").value.toLowerCase();
+  const query = searchText(document.getElementById("search").value).split(" ").filter(Boolean);
+  const block = document.getElementById("block").value;
+  const from = document.getElementById("from").value;
+  const to = document.getElementById("to").value;
   for (const card of cards) {
     card.hidden =
-      !card.dataset.search.includes(query) ||
+      !query.every((word) => card.dataset.search.includes(word)) ||
+      (block && !JSON.parse(card.dataset.blocks).includes(block)) ||
+      ((from || to) && !card.dataset.date) ||
+      (from && card.dataset.date < from) ||
+      (to && card.dataset.date > to) ||
       filters.some(
         (key) =>
           document.getElementById(key).value &&
@@ -26,6 +59,7 @@ function filter() {
     day.element.hidden = visible === 0;
     day.heading.textContent = `${day.date || "Unknown Date"} · ${visible} ${visible === 1 ? "set" : "sets"}`;
   }
+  document.getElementById("empty").hidden = count !== 0;
   document.getElementById("count").textContent = `${count} / ${cards.length} sets`;
 }
 function cardFor(record) {
@@ -33,16 +67,19 @@ function cardFor(record) {
   card.dataset.source = record.source;
   card.dataset.state = record.state;
   card.dataset.gps = record.gps_status;
-  card.dataset.search = [
-    record.source,
-    record.state,
-    record.name,
-    record.date,
-    record.path,
-    gpsLabels[record.gps_status] || "GPS absent",
-  ]
-    .join(" ")
-    .toLowerCase();
+  card.dataset.date = /^\d{4}-\d{2}-\d{2}$/.test(record.date) ? record.date : "";
+  card.dataset.blocks = JSON.stringify(assignedBlocks(record));
+  card.dataset.search = searchText(
+    [
+      record.source,
+      record.state,
+      record.name,
+      record.date,
+      record.path,
+      ...assignedBlocks(record),
+      gpsLabels[record.gps_status] || "GPS absent",
+    ].join(" "),
+  );
   const link = document.createElement("a");
   // Only renderer-owned PNG paths can become image links.
   if (!/^images\/[a-f0-9]{16}-[a-f0-9]{64}\.png$/.test(record.image))
@@ -94,6 +131,7 @@ async function refresh() {
     const manifest = await response.json();
     if (manifest.generated_at !== revision) {
       const next = groupByDay(manifest.sets);
+      updateBlocks(manifest.sets);
       document.querySelector("main").replaceChildren(...next.map((day) => day.element));
       days = next;
       cards = next.flatMap((day) => day.cards);
@@ -105,7 +143,6 @@ async function refresh() {
     status.textContent = `Could not refresh captures (${error.message}). Retrying in one minute.`;
   }
 }
-for (const key of [...filters, "search"])
-  document.getElementById(key).addEventListener("input", filter);
+for (const key of inputs) document.getElementById(key).addEventListener("input", filter);
 void refresh();
 setInterval(refresh, 60000);

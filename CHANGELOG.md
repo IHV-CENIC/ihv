@@ -2,6 +2,14 @@
 
 ## 2026-11-14
 
+- Repair Capture Sources search and add assigned-block and inclusive capture-date filters.
+  Normalize text separators and preserve selections through manifest refresh. All 13 focused
+  cases, frontend checks, both reviews and the full shared-policy gate pass. Roll out the
+  verified immutable frontend image and confirm exact public assets. Live browser controls
+  return 53 normalized B North matches and the expected single September 6 capture. Preserve
+  the earlier publication wait timeout and separate transient delivery diagnostics. See the
+  [qualification](tmp/tasks/map/sources-filter-2026-11-14/README.md).
+
 - Extend shared node policy with process scope, dated fault and compatibility evidence, and
   capability selectors. Share resolution across discovery, preflight and worker placement. Keep
   all existing exclusions and require native evidence before adding a production process

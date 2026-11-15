@@ -2622,8 +2622,12 @@ failed-entry disposition.
 ### Capture Sources gallery
 
 The Imagery menu's **Sources** button opens `/sources/`. The gallery shows one GPS plot per
-physical M3M, Mini, or i360 capture. Filters select the source, inventory state, GPS status, or
-search text. The page checks for updates each minute and retains the filters.
+physical M3M, Mini, or i360 capture. Filters select the source, inventory state, GPS status,
+assigned block, inclusive capture-date range, or search text. Search ignores case and repeated
+spaces, treats path separators as spaces, and requires every word. Block choices come from
+explicit sorted BLOCKS assignments, including each block in a composite assignment. Unknown
+dates remain visible until a date filter is set. The page checks for updates each minute and
+retains the filters.
 
 Sorted and unsorted metadata steps publish each capture after saving its report. Complete
 reports at the canonical inventory root also remove stale entries. Scoped reports retain other

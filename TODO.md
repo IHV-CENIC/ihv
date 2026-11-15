@@ -4,8 +4,10 @@
 
 ### Urgent
 
-- [/] the textbox filter in <https://map-ihv-cenic.nrp-nautilus.io/sources/> does nothing; add
-  block and time-based filtering.
+- [x] Restore the Capture Sources textbox filter and add block and capture-date filtering.
+      Normalize case, spaces and path separators. Retain filter selections through refresh.
+      Verify exact public assets and browser behavior after the frontend rollout. See the
+      [qualification](tmp/tasks/map/sources-filter-2026-11-14/README.md).
 
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database

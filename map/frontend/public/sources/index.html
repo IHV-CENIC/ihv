@@ -33,6 +33,11 @@
       top: 0;
       z-index: 2;
     }
+    label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
     input,
     select {
       font: inherit;
@@ -128,8 +133,14 @@
       <option value="available">GPS available</option>
       <option value="not_available_in_reports">GPS absent</option>
       <option value="deferred_no_gps">No GPS</option></select
-    ><span id="count"></span>
+    ><select id="block" aria-label="Assigned block">
+      <option value="">All assigned blocks</option>
+    </select>
+    <label>From <input id="from" type="date" aria-label="Capture date from" /></label>
+    <label>Through <input id="to" type="date" aria-label="Capture date through" /></label>
+    <span id="count" role="status"></span>
   </nav>
+  <p id="empty" hidden>No captures match these filters. Clear or adjust the filters.</p>
   <main aria-live="polite"></main>
   <script src="gallery.js"></script>
 </html>
