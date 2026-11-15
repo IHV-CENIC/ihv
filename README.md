@@ -249,6 +249,20 @@ paths. Each repository then loads its own `.vscode/settings.json`. Opening only 
 outside the individual repositories and keep interpreter and formatter settings with each
 owner.
 
+Mypy uses a window-level import strategy. Set `mypy-type-checker.importStrategy` to
+`fromEnvironment` in each `.code-workspace` file, including a local group workspace. Folder
+settings cannot supply that window-level value. Assign the root project to `.venv` and the map
+project to `map/.venv` through the Python Projects view. Leave `ruff.configuration` unset for
+normal file discovery, or give it a configuration file path. An empty string resolves to the
+workspace directory and fails as a file path.
+
+For the GitLab checkout with a GitHub mirror, keep a named `github` fetch remote for the
+existing mirror at `https://github.com/joeording3/ihv.git`. Both workspace files select
+`github` through `githubPullRequests.remotes`. This allows the GitHub pull request list to load
+while GitLab remains the branch upstream. The extension can still issue a server mismatch
+warning when its branch review or Copilot PR watcher follows a GitLab upstream. Changing the
+pull request list setting does not change that branch lookup.
+
 The Python Environments extension manages both Python projects. After moving a checkout, check
 both `.venv` and `map/.venv` for old interpreter paths. Run `direnv allow` in the repository
 root and in `map` after reviewing their `.envrc` files. Check Git credential-helper paths and

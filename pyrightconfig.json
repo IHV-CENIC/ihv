@@ -1,20 +1,16 @@
 {
-  "include": ["mcp/src", "mcp/scripts", "scripts"],
+  "include": ["mcp/src", "mcp/scripts"],
   "extraPaths": ["mcp/src"],
   "venvPath": ".",
   "venv": ".venv",
   "executionEnvironments": [
     {
       "root": ".",
-      "extraPaths": ["mcp/src", "scripts"]
-    },
-    {
-      "root": "scripts",
-      "extraPaths": ["mcp/src", "."]
+      "extraPaths": ["mcp/src"]
     },
     {
       "root": "mcp/scripts",
-      "extraPaths": ["mcp/src", "scripts"]
+      "extraPaths": ["mcp/src"]
     }
   ]
 }

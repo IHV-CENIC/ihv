@@ -195,6 +195,17 @@
 
 ### Maintenance
 
+- [x] Repair VS Code extension configuration after the checkout move. Verify Ruff, Pylance,
+      environment Mypy, both Python selections and Copilot storage after reload. Restore the
+      GitHub mirror pull request list while preserving GitLab upstream and all 19 pinned tabs.
+      See the [local record](tmp/tasks/dev/vscode-extension-repair-2026-11-14/README.md).
+
+- [ ] Resolve the GitHub extension branch lookup warning with a GitLab upstream. The mirror
+      pull request list works, but review and Copilot PR branch checks still select GitLab.
+      Find a supported extension fix that preserves GitLab upstream and both push URLs. Keep
+      this separate from the repaired editor paths. See the
+      [diagnosis](tmp/tasks/dev/vscode-extension-repair-2026-11-14/README.md).
+
 - [x] Verify the moved checkout and repair local development paths. Both Python environments,
       direnv, Git helpers and all seven linked worktrees pass. Create the local group workspace
       and restore 19 pinned tabs in order. Lint, frontend build and all test targets pass. See

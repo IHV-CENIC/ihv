@@ -18,5 +18,6 @@
       "PROMPT_EOL_MARK": "",
     },
     "svn.ignoreMissingSvnWarning": true,
+    "githubPullRequests.remotes": ["github"],
   },
 }

@@ -2,6 +2,15 @@
 
 ## 2026-11-14
 
+- Repair moved-workspace extension settings. Remove the invalid empty Ruff configuration,
+  retire deleted Pylance paths, load project Mypy 2.4.0 through window settings, and retain
+  both Python environment selections. Restore Copilot database creation and repair the empty
+  toolsets document. Add the existing GitHub mirror as a fetch remote and select it in both
+  workspaces. Native reload, eight validation tests and full lint pass. Preserve all 19 pinned
+  tabs and unrelated staged work. Track the remaining GitHub branch lookup warning separately;
+  GitLab remains the upstream. See the
+  [local record](tmp/tasks/dev/vscode-extension-repair-2026-11-14/README.md).
+
 - Verify the checkout move to `ihv-cenic/ihv`. Repair 55 local map-environment path references
   and restore both direnv environments. Update Codex MCP and project paths, and verify a fresh
   MCP process. Create the local group workspace with `ihv` as its own folder. Restore 19 pinned
