@@ -37,12 +37,13 @@
       exclusions, dormant-device scope and Google reports. Historical matric coverage remains
       incomplete. See the [comparison](tmp/tasks/sensors/rain-recurrence-2026-11-12/README.md).
 
-- [/] SKIP: Historical matric exports fail the duplicate-identity assertion before saving
-  complete fields. Investigate only from retained evidence or the next needed export. The
-  capture now saves rejected rows and duplicate counts before it fails. Do not rerun a long
-  query without a new need. Do not deduplicate or infer missing values. The completed soil
-  comparison reports this gap. See the
-  [comparison limits](tmp/tasks/sensors/rain-recurrence-2026-11-12/README.md).
+- [x] Capture complete historical matric source responses with full source-tag identity. Save
+      all 125 windows and 757,142 source rows without deduplication. Retain four collisions
+      under the simpler public identity. Both decoded fields have 750,761 readings. Verify all
+      250 file hashes, source provenance and interval coverage. Keep unit and calibration
+      exclusions. A 6,371-row framing-sensitive cohort remains with TEROS22 qualification.
+      Source values, parser rules and Google reports are unchanged. See the
+      [source export](tmp/tasks/dev/four-blockers-2026-11-15/matric-report.md).
 
 - [/] SKIP: Local logger command, cut and timing readbacks are needed. Diagnose incomplete
   matric-temperature responses and recover only supported values. Scheduled radio bodies remain
@@ -51,7 +52,10 @@
   checksums. The documented LoRaWAN interface cannot dump saved command, DATACUT and timing
   settings. Obtain those settings through a supported local or separate diagnostic path before
   a one-unit capture repair. Leave unrecoverable temperatures missing and preserve quality
-  flags. See the [remote proof](tmp/tasks/sensors/teros22-lora-probe-2026-11-11/README.md) and
+  flags. Qualify the 6,371-row source-framing cohort before changing parser rules or
+  interpreting those values. See the
+  [source control](tmp/tasks/dev/four-blockers-2026-11-15/matric-report.md),
+  [remote proof](tmp/tasks/sensors/teros22-lora-probe-2026-11-11/README.md) and
   [wire review](tmp/tasks/sensors/teros22-decoder-review-2026-11-11/README.md).
 
 - [/] SKIP: Four local configuration readbacks and one-unit bench qualification are needed.

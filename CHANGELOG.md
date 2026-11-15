@@ -2,6 +2,14 @@
 
 ## 2026-11-15
 
+- Recover complete historical matric source fields across 125 windows. Preserve 757,142 raw
+  source rows, full tags and all four projected identity collisions. Both decoded fields have
+  750,761 readings. All 250 artifact hashes and 92 existing decoder and quality tests pass.
+  Retained public counts match on all 122 populated days after the CSV transport control. Keep
+  the 6,371-row framing cohort with the existing TEROS22 qualification work. Preserve original
+  values, parser rules, quality exclusions and Google reports. See the
+  [source export](tmp/tasks/dev/four-blockers-2026-11-15/matric-report.md).
+
 - Capture the recurrent scheduler goals-stream failures and improve bounded diagnostics. Add a
   one-minute to 24-hour retrospective option, fixed private error classes and retry-notice
   counts. Keep existing deadlines and log limits. All 24 collector tests and native capture
