@@ -1,3 +1,5 @@
+<!-- working-on: Run the smallest same-day video 3DGS candidate end to end, then generate all three comparison candidates -->
+
 # TODO - Gaussian Splatting on Nautilus (COLMAP → 3DGS)
 
 \***\*WRITE REUSABLE DEV SCRIPTS TO TMP/ INSTEAD OF PASTING TO CONSOLE\*\***
@@ -7,6 +9,63 @@
 \***\*DON'T BE LAZY!\*\***
 
 ## Priority Tasks
+
+- [/] Run the smallest same-day video 3DGS candidate end to end, then generate all three
+  comparison candidates. Start with P on July 24 (32.22 GB). Then run B North on July 13 and
+  July 24. Reuse existing Dagster, stitching, COLMAP, trainer and storage elements. Keep
+  dataset choices and processing controls parameterized. Verify source identity, complete
+  reconstructions, renders, output readback and comparison artifacts. Group P recordings
+  0006–0008 as one continuous cross-grid flight. Use RGB only and exclude concurrent
+  multispectral recordings. Preserve distinct mission variants. See the
+  [active run record](../tmp/tasks/splat/video-e2e-2026-11-13/README.md). The repaired P drone
+  model passes the unchanged camera-coverage gate. Its first complete 20,000-step splat fails
+  image quality: held-out PSNR is 10.1 dB, and renders lack detail. Diagnose camera/point
+  conversion and training behavior before expanding cohorts or activating Dagster workers. Use
+  verified GPU acceleration and the shared node exclusions with configurable pools. Keep
+  CPU-only preparation off GPU hosts. Match CPU and memory requests to measured work. Keep hot
+  I/O on local scratch and durable handoffs on the selected PVC. See the
+  [Kubernetes performance record](../tmp/tasks/splat/kubernetes-performance-2026-11-14/README.md).
+  See the [quality diagnosis](../tmp/tasks/splat/training-quality-2026-11-14/) and
+  [runtime repairs](../tmp/tasks/splat/runtime-compat-2026-11-14/README.md). Compare
+  independent splats for the parallel and perpendicular portions of P's flight. Split inside
+  clip 0006 at the verified direction change, retain 0007–0008 as perpendicular continuations,
+  and preserve the full cross-grid baseline. Reuse cached features and matches, reconstruct
+  each subset independently, and use identical training settings and comparison views. See the
+  [direction experiment](../tmp/tasks/splat/drone-direction-split-2026-11-14/). Replace
+  fixed-time frame sampling with an existing adaptive selector. Start with approximately 90%
+  estimated visual overlap and validate the estimate on native footage. Compare native ODM
+  selection with the existing tracked-point extractor by training all four selector/direction
+  combinations. Use the same held-out physical captures and 20,000-step training budget. Keep
+  source frame indices, timing and physical-capture evaluation splits. Do not force equal frame
+  counts or silently thin frames to meet a cap. Run extraction on CPU before allocating
+  reconstruction GPUs. See the
+  [selection qualification](../tmp/tasks/splat/distance-frame-sampling-2026-11-14/). Qualify
+  native Caspar GPU bundle adjustment on a separately prepared calibrated model. Keep the four
+  current comparisons unchanged. Run native undistortion, compilation and final model assembly
+  on CPU hosts. Verify solver activity, output geometry and exact checkpoint restoration before
+  activation. See the
+  [Caspar trial](../tmp/tasks/splat/caspar-qualification-2026-11-14/README.md).
+
+- [ ] Qualify native Dagster video 3DGS workers and activate the scaffold. Build and verify the
+      code-location image. Measure planning memory before enabling the sensors. Select one
+      same-day sensor area. Qualify source readback, Insta360 stitching, frame preparation,
+      exact GPU images, baseline and joint outputs, alignment, export readback and
+      cancellation. Preserve source videos and splats. Keep publication withheld until the
+      required evidence passes.
+
+- [ ] Qualify frame selection for partial-field drone routes before 3DGS training. GPS points
+      inside a field can be transit footage. Select clip intervals and camera views that
+      actually cover the sensor rows. Keep the full source lineage and compare recording
+      breaks.
+
+- [ ] Compare InfiniSplat v3, Horizon-GS and SkySplat with the qualified 3DGS baseline. Verify
+      each input contract, runtime, weights and export quality. Record InfiniSplat project
+      registration before organizational activation. Keep larger capture-date differences
+      disabled until same-day visual trials pass. See the
+      [backend notes](DAGSTER_VIDEO_WORKFLOW.md).
+
+The process and capability scope enhancement belongs to the
+[shared node-policy queue](../TODO.md#priority).
 
 - [ ] Qualify trainer publication and promote the qualified Splat images.
   - Build the thin trainer layer through `build_images_in_k8s.sh` against an explicitly

@@ -2,6 +2,10 @@
 
 ## 2026-11-14
 
+- Move the video 3DGS task queue into `splat/TODO.md`. Preserve task status, controls and
+  evidence links. Keep the shared node-policy enhancement and a Splat queue pointer in the root
+  TODO.
+
 - Add CPU-host placement to the shared node policy. Use current hardware inventory and retain
   workload health exclusions. Add the video 3DGS execution contract for local scratch, durable
   checkpoints, measured resource requests and GPU admission. The focused checks pass 37 cases.
