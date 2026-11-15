@@ -44,7 +44,29 @@
   current comparisons unchanged. Run native undistortion, compilation and final model assembly
   on CPU hosts. Verify solver activity, output geometry and exact checkpoint restoration before
   activation. See the
-  [Caspar trial](../tmp/tasks/splat/caspar-qualification-2026-11-14/README.md).
+  [Caspar trial](../tmp/tasks/splat/caspar-qualification-2026-11-14/README.md). Independent
+  projection checks pass for all 3.53 million observations in that fixed-calibration trial.
+  Compact input preserves every observation and restores original feature indices exactly. The
+  compact GPU worker takes 25 seconds, but its five-second staging target remains unmet.
+  Qualify calibration and pixel-coordinate handoffs before resuming a raw-image mapper from
+  undistorted output. Compare native global and hierarchical reconstruction on a separate
+  dataset copy. Keep all selected frames, camera-coverage gates and current comparison runs.
+  Use local scratch, CPU-only preparation and fresh shared node policy. Verify raw lens
+  distortion, complete geometry and GPU refinement before training. See the
+  [phase handoff record](../tmp/tasks/splat/gpu-ba-handoff-2026-11-14/README.md). The separate
+  global model retains every selected frame and passes pixel-error checks after native
+  filtering and GPU refinement. Its recorded-GPS path check fails with 44 m RMS disagreement.
+  Keep it held from training. Qualify a GPS-constrained Ceres/cuDSS refinement and require
+  trajectory checks before training known-GPS drone footage. Preserve the hierarchical trial
+  and all four controls. Compile and validate the native prior solver on CPU before allocating
+  a GPU. The standard CUDA Python wheel lacks the required cuDSS solver build. See the
+  [prior-solver findings](../tmp/tasks/splat/gpu-ba-handoff-2026-11-14/native-prior-harness-research.md).
+
+- [ ] Make hierarchical reconstruction resumable across Kubernetes Jobs. Reuse native scene
+      clustering, retain image identities and overlap, checkpoint completed leaf models, and
+      merge verified leaves. Parameterize workers, leaf size, overlap, limits and deadlines.
+      Reuse shared node health and local scratch. The current native command retains leaf
+      models in memory until all workers finish. Avoid losing those results to a job deadline.
 
 - [ ] Qualify native Dagster video 3DGS workers and activate the scaffold. Build and verify the
       code-location image. Measure planning memory before enabling the sensors. Select one
