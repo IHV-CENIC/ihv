@@ -159,13 +159,14 @@
   [activation and fresh audit](tmp/tasks/dev/skip-wait-audit-2026-11-15-r2/README.md) and
   [source qualification](tmp/tasks/dev/scheduler-reader-diagnostics-2026-11-15/README.md).
 
-- [/] SKIP: Three scratch attachment warnings remain. Two fresh samples show eleven of the
-  prior fourteen IDs absent from alerts and source metrics. Complete native Pod lists now
-  succeed and show no claim consumers. The claim UID, full spec and Bound state are unchanged.
-  Both scrapes are up and rule evaluation is healthy. Direct CSI-object access remains denied.
-  Preserve the claim and recovery hold. Recheck the three warnings at the next recovery
-  boundary without creating a consumer or deleting CSI objects. Metric absence does not prove
-  detachment. See the [recheck](tmp/tasks/dev/four-blockers-2026-11-15/scratch-report.md).
+- [/] SKIP: The Pacific scratch filesystem fails to mount read-only. A fresh inspection Pod
+  attaches the volume, but CSI MountDevice returns DeadlineExceeded and an existing-operation
+  error. The inspection code never starts, so no fresh file inventory is available. The owned
+  Pod is removed and the claim UID, full spec and Bound state are preserved. Keep the retained
+  data and recovery hold. Reconcile the filesystem mount failure before another inspection. The
+  prior three attachment warnings do not establish file contents or active use. See the
+  [native mount attempt](tmp/tasks/storage/scratch-inspection-2026-11-15/README.md) and
+  [earlier warning recheck](tmp/tasks/dev/four-blockers-2026-11-15/scratch-report.md).
 
 ### Maintenance
 

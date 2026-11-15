@@ -2,6 +2,13 @@
 
 ## 2026-11-15
 
+- Attempt a bounded read-only inspection of the retained Pacific ODM scratch claim. Native
+  attachment succeeds, but CSI filesystem mounting fails with DeadlineExceeded and an
+  existing-operation error. The non-root inspection code never starts. Preserve failure events,
+  remove the owned Pod, and verify the claim UID, spec and Bound state. File contents and
+  complete backup coverage remain unqualified. See the
+  [inspection result](tmp/tasks/storage/scratch-inspection-2026-11-15/README.md).
+
 - Record the video 3DGS baseline candidate and experiment matrix in [Splat](splat/BASELINE.md).
   Identify existing ingestion and worker owners, separate the four comparisons from diagnostic
   matching batches, and audit retained recovery artifacts. Record GPU solver adoption and
