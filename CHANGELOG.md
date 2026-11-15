@@ -2,6 +2,11 @@
 
 ## 2026-11-14
 
+- Recheck the GitHub extension branch lookup against installed and current official source.
+  Version 0.178.0 still selects the GitLab branch upstream. Mark the task SKIP pending a
+  supported remote-selection fix. Preserve GitLab upstream, both push URLs and the working
+  mirror list. See the [disposition](tmp/tasks/dev/github-branch-warning-2026-11-14/README.md).
+
 - Move the video 3DGS task queue into `splat/TODO.md`. Preserve task status, controls and
   evidence links. Keep the shared node-policy enhancement and a Splat queue pointer in the root
   TODO.
