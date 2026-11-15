@@ -92,13 +92,17 @@
   candidate before GPU refinement or training. Preserve the earlier passed checkpoint.
   Investigate more frequent correction and same-direction keyframe reconstruction with native
   dense-image registration. Full cross-grid geometry can serve as a diagnostic reference; it
-  must not seed an accepted independent direction comparison. A reversible local canopy-height
-  trial flags 14,893 of 807,447 original seed points and preserves unsupported regions. Qualify
-  this filter against real posts, sensors and terrain variation. Use a shared height envelope
-  for seed selection and training constraints after validation. Inspect exact source
-  observations and compare reconstructed camera heights with native altitude changes; the
-  existing GPS gate checks horizontal shape only. Keep source clouds and trained references.
-  See the [height-filter trial](../tmp/tasks/splat/seed-height-filter-2026-11-15/README.md).
+  must not seed an accepted independent direction comparison. Diagnose false point depths
+  before applying a height filter. Keep the local canopy-height trial diagnostic only. All
+  checked camera rays point down, which permits false depths on either side of the ground
+  while keeping points below the cameras. Camera altitude changes agree with native sidecars
+  to 0.525 m RMS. Eight traced outlier links fail global descriptor tests but pass guided
+  matching. A 0.75 ratio rejects those eight links and retains 164 of 185 verified reference
+  links in a frozen-geometry replay. Qualify native matching and independent reconstruction
+  before changing defaults or training. Check additional outliers, track support and camera
+  coverage. Preserve all source clouds, feature bytes and trained references. See the
+  [cause investigation](../tmp/tasks/splat/floater-cause-2026-11-15/README.md) and
+  [height diagnostic](../tmp/tasks/splat/seed-height-filter-2026-11-15/README.md).
 
 - [x] Keep calibrated panorama intrinsics fixed during incremental reconstruction. Reuse the
       shared mapper owner, retain non-rig native defaults, and expose an explicit override.
