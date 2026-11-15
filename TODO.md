@@ -120,14 +120,23 @@
   model passes the unchanged camera-coverage gate. Its first complete 20,000-step splat fails
   image quality: held-out PSNR is 10.1 dB, and renders lack detail. Diagnose camera/point
   conversion and training behavior before expanding cohorts or activating Dagster workers. Use
-  GPU mapping and the shared node exclusions with configurable pools. Keep CPU-only preparation
-  off GPUs. See the [quality diagnosis](tmp/tasks/splat/training-quality-2026-11-14/) and
+  verified GPU acceleration and the shared node exclusions with configurable pools. Keep CPU-only
+  preparation off GPU hosts. Match CPU and memory requests to measured work. Keep hot I/O on
+  local scratch and durable handoffs on the selected PVC. See the
+  [Kubernetes performance record](tmp/tasks/splat/kubernetes-performance-2026-11-14/README.md). See the [quality diagnosis](tmp/tasks/splat/training-quality-2026-11-14/) and
   [runtime repairs](tmp/tasks/splat/runtime-compat-2026-11-14/README.md). Compare independent
   splats for the parallel and perpendicular portions of P's flight. Split inside clip 0006 at
   the verified direction change, retain 0007–0008 as perpendicular continuations, and preserve
   the full cross-grid baseline. Reuse cached features and matches, reconstruct each subset
   independently, and use identical training settings and comparison views. See the
-  [direction experiment](tmp/tasks/splat/drone-direction-split-2026-11-14/).
+  [direction experiment](tmp/tasks/splat/drone-direction-split-2026-11-14/). Replace fixed-time
+  frame sampling with an existing adaptive selector. Start with approximately 90% estimated
+  visual overlap and validate the estimate on native footage. Compare native ODM selection with
+  the existing tracked-point extractor by training all four selector/direction combinations.
+  Use the same held-out physical captures and 20,000-step training budget. Keep source frame
+  indices, timing and physical-capture evaluation splits. Do not force equal frame counts or
+  silently thin frames to meet a cap. Run extraction on CPU before allocating reconstruction
+  GPUs. See the [selection qualification](tmp/tasks/splat/distance-frame-sampling-2026-11-14/).
 
 - [ ] Extend the shared node exclusion registry with process and capability scope. Retain each
       exclusion's reason, evidence, review date and affected workload. Distinguish transient

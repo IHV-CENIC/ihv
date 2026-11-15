@@ -8,7 +8,7 @@ permission problem does not block a size audit.
 
 from pathlib import Path
 
-root = Path("/Users/josephording/Downloads/ihv")
+root = Path(__file__).resolve().parents[1]
 results = []
 for p in root.rglob("*.py"):
     if "__pycache__" in p.parts:
