@@ -4,6 +4,10 @@ The ingestion definitions include `map_splat_workflow_job` in the `splat_workflo
 This scaffold writes capture plans and worker requests. It does not submit GPU Jobs or merge
 splats. A successful Dagster run proves that the request reports were written.
 
+The [baseline record](BASELINE.md) owns the current experiment matrix, candidate settings and
+integration status. Keep orchestration in the existing `ingestion/` assets and shared worker
+owners. Native experiment scripts are qualification tools, not another production pipeline.
+
 ## Capture discovery
 
 The first asset reads sorted metadata reports and organized intake reports. Production

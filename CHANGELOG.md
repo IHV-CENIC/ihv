@@ -2,6 +2,12 @@
 
 ## 2026-11-15
 
+- Record the video 3DGS baseline candidate and experiment matrix in [Splat](splat/BASELINE.md).
+  Identify existing ingestion and worker owners, separate the four comparisons from diagnostic
+  matching batches, and audit retained recovery artifacts. Record GPU solver adoption and
+  overlap-policy integration as incomplete. Preserve all running workers and checkpoints. This
+  record does not qualify automatic video execution.
+
 - Recheck all eleven SKIP and WAIT entries. Deploy the qualified scheduler diagnostic image
   after exact base-layer, binary, native startup and server checks. Verify one native runtime
   and restore the original rollout strategy with settings preserved. Twenty-two transaction and

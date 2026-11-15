@@ -10,6 +10,21 @@
 
 ## Priority Tasks
 
+- [/] Resume one parallel comparison through training, export and the existing preview.
+  Integrate proven stages into the existing `ingestion/` assets and shared worker owners. Keep
+  the parameter contract and experiment decisions in the [baseline record](BASELINE.md).
+  Parameterize overlap selection through the existing ingestion request identity. Its current
+  two-FPS, 500-frame policy does not match the uncapped comparison workers. Do not create a
+  second orchestrator or configuration loader. Reuse published extraction, features, matches
+  and model checkpoints. Preserve the other three running comparisons. Record each fix's actual
+  worker adoption before reporting it as integrated. The four comparisons still use CPU global
+  adjustment. The separate GPU path passes one cycle, but its longer continuation fails the
+  trajectory check. Resolve that handoff without restarting passed stages or weakening geometry
+  gates. Keep the guided-ratio diagnosis separate from the four requested outputs. See the
+  [recovery state](../tmp/tasks/splat/distance-frame-sampling-2026-11-14/run-recovery.md). GPU
+  idle limits are 300 seconds soft and 900 seconds hard. Shorter staging goals must not block
+  an otherwise qualified run.
+
 - [/] Run the smallest same-day video 3DGS candidate end to end, then generate all three
   comparison candidates. Start with P on July 24 (32.22 GB). Then run B North on July 13 and
   July 24. Reuse existing Dagster, stitching, COLMAP, trainer and storage elements. Keep
@@ -49,7 +64,7 @@
   [Caspar trial](../tmp/tasks/splat/caspar-qualification-2026-11-14/README.md). Independent
   projection checks pass for all 3.53 million observations in that fixed-calibration trial.
   Compact input preserves every observation and restores original feature indices exactly. The
-  compact GPU worker takes 25 seconds, but its five-second staging target remains unmet.
+  compact GPU worker takes 25 seconds. Its five-second staging goal is not an admission gate.
   Qualify calibration and pixel-coordinate handoffs before resuming a raw-image mapper from
   undistorted output. Compare native global and hierarchical reconstruction on a separate
   dataset copy. Keep all selected frames, camera-coverage gates and current comparison runs.
@@ -80,27 +95,27 @@
   RMS. Exact binding of all 27.9 million raw feature rows and native mapper continuation now
   pass. One dense ODM-parallel CPU/GPU cycle retains 1,257 of 3,285 cameras. Raw RMS improves
   to 1.034 pixels; GPS diagnostics pass at 4.193 m RMS and 9.491 m p95. Continue bounded
-  registration from that checkpoint without changing the four controls. GPU input staging still
-  takes 14.46 seconds and needs refinement. The actual native training cache also passes an
-  audit spanning every camera, seed transforms, split indexing and six exact pixel targets. The
-  poor full-flight splat's quality cause remains unproven. The uncapped i360 CPU preview is
-  stopped after retaining 385 complete panoramas. Their partial overlap trial keeps 378
-  captures. One short native GPU stitch probe passes, but subsequent decoder failures require
-  per-assignment capability checks before a full export. Keep partial previews and disconnected
-  reconstructions held from whole-source training. A longer CPU batch adds 656 cameras,
-  reaching 1,913, but GPS disagreement grows to 11.217 m RMS and 25.927 m p95. Hold that
-  candidate before GPU refinement or training. Preserve the earlier passed checkpoint.
+  registration from that checkpoint without changing the four controls. GPU input staging takes
+  14.46 seconds, within the user's 300-second soft limit. The actual native training cache also
+  passes an audit spanning every camera, seed transforms, split indexing and six exact pixel
+  targets. The poor full-flight splat's quality cause remains unproven. The uncapped i360 CPU
+  preview is stopped after retaining 385 complete panoramas. Their partial overlap trial keeps
+  378 captures. One short native GPU stitch probe passes, but subsequent decoder failures
+  require per-assignment capability checks before a full export. Keep partial previews and
+  disconnected reconstructions held from whole-source training. A longer CPU batch adds 656
+  cameras, reaching 1,913, but GPS disagreement grows to 11.217 m RMS and 25.927 m p95. Hold
+  that candidate before GPU refinement or training. Preserve the earlier passed checkpoint.
   Investigate more frequent correction and same-direction keyframe reconstruction with native
   dense-image registration. Full cross-grid geometry can serve as a diagnostic reference; it
   must not seed an accepted independent direction comparison. Diagnose false point depths
   before applying a height filter. Keep the local canopy-height trial diagnostic only. All
-  checked camera rays point down, which permits false depths on either side of the ground
-  while keeping points below the cameras. Camera altitude changes agree with native sidecars
-  to 0.525 m RMS. Eight traced outlier links fail global descriptor tests but pass guided
-  matching. A 0.75 ratio rejects those eight links and retains 164 of 185 verified reference
-  links in a frozen-geometry replay. Qualify native matching and independent reconstruction
-  before changing defaults or training. Check additional outliers, track support and camera
-  coverage. Preserve all source clouds, feature bytes and trained references. See the
+  checked camera rays point down, which permits false depths on either side of the ground while
+  keeping points below the cameras. Camera altitude changes agree with native sidecars to 0.525
+  m RMS. Eight traced outlier links fail global descriptor tests but pass guided matching. A
+  0.75 ratio rejects those eight links and retains 164 of 185 verified reference links in a
+  frozen-geometry replay. Qualify native matching and independent reconstruction before
+  changing defaults or training. Check additional outliers, track support and camera coverage.
+  Preserve all source clouds, feature bytes and trained references. See the
   [cause investigation](../tmp/tasks/splat/floater-cause-2026-11-15/README.md) and
   [height diagnostic](../tmp/tasks/splat/seed-height-filter-2026-11-15/README.md).
 

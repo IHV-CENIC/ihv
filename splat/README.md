@@ -5,6 +5,10 @@ separate Kubernetes Jobs. [ARCHITECTURE.md](ARCHITECTURE.md) owns scene identity
 boundaries, workspace state, checkpoints, and durable outputs. This guide owns setup,
 configuration, submission, and validation commands.
 
+The [video baseline record](BASELINE.md) tracks candidate settings, comparison results and
+integration gaps. The existing `ingestion/` pipeline owns video orchestration. Experiment
+scripts qualify changes before integration into its existing assets and shared workers.
+
 Calibrated panorama rigs keep their supplied focal lengths, principal points and distortion
 parameters fixed during incremental mapping. Set `COLMAP_MAPPER_FIX_INTRINSICS=0` to allow
 native calibration refinement for an experiment. Set it to `1` to freeze calibration for a
