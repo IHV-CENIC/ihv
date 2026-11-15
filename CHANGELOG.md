@@ -2,6 +2,13 @@
 
 ## 2026-11-15
 
+- Qualify a diagnostic-only scheduler patch from the exact running source and ARM64 base. Both
+  full host and native suites pass 49 test actions. Native reader race checks, startup help,
+  binary metadata and terminal Job success pass. Dependency versions and build settings match
+  production. Source preparation pins inputs and preserves module files. Keep image
+  publication, guarded activation and actual goals-stream recovery pending. See the
+  [qualification](tmp/tasks/dev/scheduler-reader-diagnostics-2026-11-15/README.md).
+
 - Extend the bounded scheduler collector for fixed reader diagnostic fields. Retain error class
   and type, timings, event counts and byte counts without source text. Reject embedded
   diagnostic-shaped payloads and alternate line separators. All 33 warning-strict tests, Ruff,

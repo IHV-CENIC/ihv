@@ -148,13 +148,13 @@
       and recurrence-only diagnosis separate. See the
       [collector qualification](tmp/tasks/dev/sage-scheduler-diagnostics-2026-11-14/README.md).
 
-- [/] WAIT: The isolated Linux ARM64 diagnostic build is running. Require its complete native
-  tests, reader race checks, binary metadata and terminal Job success before image publication.
-  The exact-source candidate preserves reader, parser, event delivery and retry behavior. The
-  collector passes all 33 warning-strict tests and both reviews. It retains fixed diagnostic
-  fields and rejects embedded payloads and alternate line separators. Preserve original
-  deadlines and rule settings. Keep actual goals-stream recovery open. See the
-  [build qualification](tmp/tasks/dev/scheduler-reader-diagnostics-2026-11-15/README.md) and
+- [/] Publish and activate the qualified scheduler diagnostic binary. The full host and native
+  ARM64 suites pass all 49 test actions. Native reader race checks, binary metadata, startup
+  help and the original build Job's terminal success also pass. Preserve reader, parser, event
+  delivery, retry behavior, original deadlines and rule settings. Verify the immutable image's
+  platform, base layers and binary before a guarded single-controller activation. Require
+  actual diagnostic capture and goals-stream recovery evidence. See the
+  [qualification](tmp/tasks/dev/scheduler-reader-diagnostics-2026-11-15/README.md) and
   [recurrence](tmp/tasks/dev/four-blockers-2026-11-15/scheduler-report.md).
 
 - [/] SKIP: Three scratch attachment warnings remain. Two fresh samples show eleven of the

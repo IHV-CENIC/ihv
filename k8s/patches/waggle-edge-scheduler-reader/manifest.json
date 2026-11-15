@@ -1,0 +1,24 @@
+{
+  "source_commit": "d119a000032c0531a0e32de554941197278c5139",
+  "source_archive_sha256": "4d3f31bba0325d9f6e270f77fa23dfefe483db6a1bd7f1fc6403fc3786e21674",
+  "source_root": "edge-scheduler-d119a000032c0531a0e32de554941197278c5139",
+  "source_url": "https://codeload.github.com/waggle-sensor/edge-scheduler/tar.gz/d119a000032c0531a0e32de554941197278c5139",
+  "platform": "linux/arm64",
+  "base_image": "docker.io/waggle/edge-scheduler@sha256:3cf9c65f79f7e33c1f918597d541d9f4a582d490b3146aae4643c2f63b608e41",
+  "go_version": "go1.27.3",
+  "patch": "reader-error.patch",
+  "injected_files": {
+    "pkg/interfacing/ihv_stream_diagnostics.go": "ihv_stream_diagnostics.go",
+    "pkg/interfacing/ihv_stream_diagnostics_test.go": "ihv_stream_diagnostics_test.go"
+  },
+  "input_hashes": {
+    "pkg/interfacing/http.go": "c357ab6a0f8db9a8581794159ada28efcdb999f393cf3aec42fa6b1a460f7216",
+    "go.mod": "cd41cc87bb1facb8ce790ae680fe608d1a23b691c6cb9b7354cc15ea7ad29bf1",
+    "go.sum": "7c4d3ffdb3fbea8182c2d0587dc7d63b3c1a2feb7da78593e17fe410dd093669"
+  },
+  "output_hashes": {
+    "pkg/interfacing/http.go": "963dca6ca7d115e86c0ce26ff6fa4350b2e902f048b7c73c9d2e40cf31d48bbd",
+    "pkg/interfacing/ihv_stream_diagnostics.go": "24b4c14796b7259df91122a70b5738895c3e7728f98a4b066a6b31c2a5d78abc",
+    "pkg/interfacing/ihv_stream_diagnostics_test.go": "a56c19f2e82ff7d3f240c3e5c086143dab1b5a87a61fdba7f232613630c7f7a0"
+  }
+}
