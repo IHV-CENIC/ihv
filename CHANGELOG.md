@@ -2,6 +2,11 @@
 
 ## 2026-11-14
 
+- Retain MCP extraction as SKIP because the active 3DGS build reads two package files from its
+  current path. Preserve the tree and workloads while the separate owner works. The standalone
+  move requires a safe handoff for those inputs. See the
+  [boundary](tmp/tasks/dev/extract-mcp-2026-11-14/README.md).
+
 - Repair Capture Sources search and add assigned-block and inclusive capture-date filters.
   Normalize text separators and preserve selections through manifest refresh. All 13 focused
   cases, frontend checks, both reviews and the full shared-policy gate pass. Roll out the
