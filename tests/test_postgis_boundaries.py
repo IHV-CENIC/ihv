@@ -139,8 +139,8 @@ def test_boundary_owners_keep_current_runtime_directly_on_postgis() -> None:
         "postgis_reference": "ingestion/postgis_reference.py",
         "geojson_geometry": "ingestion/geojson_polygon_geometry.py",
         "ugcs_summary": "GIS/scripts/extract_ugcs_route_summaries.py",
-        "manual_job": "mcp/k8s/sort-unsorted-job.yaml",
-        "nightly_job": "mcp/k8s/sort-unsorted-cronjob.yaml",
+        "manual_job": "ingestion/sorter/k8s/sort-unsorted-job.yaml",
+        "nightly_job": "ingestion/sorter/k8s/sort-unsorted-cronjob.yaml",
     }
     sources = {
         name: (repo_root / relative_path).read_text(encoding="utf-8")

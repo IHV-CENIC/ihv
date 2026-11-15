@@ -24,9 +24,8 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
     """Stage the minimal repo layout needed by the sort-unsorted wrapper scripts."""
     temp_repo = tmp_path / "repo"
     for relative_dir in (
-        "mcp/scripts",
-        "mcp/src/ihv",
-        "mcp/k8s",
+        "ingestion/sorter/scripts",
+        "ingestion/sorter/k8s",
         "GIS/scripts",
         "GIS/kmz",
         "ingestion",
@@ -40,23 +39,23 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         (temp_repo / relative_dir).mkdir(parents=True, exist_ok=True)
 
     copy_executable(
-        REPO_ROOT / "mcp" / "scripts" / "sort_unsorted_common.sh",
-        temp_repo / "mcp" / "scripts" / "sort_unsorted_common.sh",
+        REPO_ROOT / "ingestion" / "sorter" / "scripts" / "sort_unsorted_common.sh",
+        temp_repo / "ingestion" / "sorter" / "scripts" / "sort_unsorted_common.sh",
     )
     copy_executable(
-        REPO_ROOT / "mcp" / "scripts" / "sort_unsorted_manifest.sh",
-        temp_repo / "mcp" / "scripts" / "sort_unsorted_manifest.sh",
+        REPO_ROOT / "ingestion" / "sorter" / "scripts" / "sort_unsorted_manifest.sh",
+        temp_repo / "ingestion" / "sorter" / "scripts" / "sort_unsorted_manifest.sh",
     )
     copy_executable(
-        REPO_ROOT / "mcp" / "scripts" / "install_sort_unsorted_cronjob.sh",
-        temp_repo / "mcp" / "scripts" / "install_sort_unsorted_cronjob.sh",
+        REPO_ROOT / "ingestion" / "sorter" / "scripts" / "install_sort_unsorted_cronjob.sh",
+        temp_repo / "ingestion" / "sorter" / "scripts" / "install_sort_unsorted_cronjob.sh",
     )
     copy_executable(
         REPO_ROOT / "ingestion/trigger_sort_unsorted_job.sh",
         temp_repo / "ingestion/trigger_sort_unsorted_job.sh",
     )
 
-    (temp_repo / "mcp" / "k8s" / "sort-unsorted-cronjob.yaml").write_text(
+    (temp_repo / "ingestion" / "sorter" / "k8s" / "sort-unsorted-cronjob.yaml").write_text(
         "kind: CronJob\n"
         "metadata:\n"
         "  name: __CRONJOB_NAME__\n"
@@ -69,7 +68,7 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "            kubernetes.io/arch: amd64\n",
         encoding="utf-8",
     )
-    (temp_repo / "mcp" / "k8s" / "sort-unsorted-job.yaml").write_text(
+    (temp_repo / "ingestion" / "sorter" / "k8s" / "sort-unsorted-job.yaml").write_text(
         "kind: Job\n"
         "metadata:\n"
         "  name: __JOB_NAME__\n"
@@ -104,10 +103,6 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
     (temp_repo / "common/text_values.py").write_text(
         "def collapsed_text(value):\n"
         "    return ' '.join(str(value).strip().split()) if value is not None else ''\n",
-        encoding="utf-8",
-    )
-    (temp_repo / "mcp" / "src" / "ihv" / "__init__.py").write_text(
-        "",
         encoding="utf-8",
     )
     (temp_repo / "common" / "subprocess_helpers.py").write_text(

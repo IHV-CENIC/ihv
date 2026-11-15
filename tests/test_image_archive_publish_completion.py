@@ -15,7 +15,7 @@ PUBLISH_TEMPLATES = (
         "/workspace/image.tar",
         "30m",
     ),
-    (Path("mcp/k8s/build-mcp-image.kaniko.job.yaml"), "/image-tar/image.tar", "2h"),
+    (Path("k8s/jobs/build-support-image.job.yaml"), "/image-tar/image.tar", "2h"),
     (Path("notebooks/k8s/build-yolo-jupyterhub.job.yaml"), "/workspace/image.tar", "30m"),
     (Path("notebooks/k8s/build-sam3-jupyterhub.job.yaml"), "/workspace/image.tar", "60m"),
     (
@@ -83,7 +83,7 @@ def test_chunked_publisher_uses_distribution_resumable_uploads() -> None:
     publisher_dockerfile = Path("k8s/images/Dockerfile.image-archive-publisher").read_text(
         encoding="utf-8"
     )
-    mcp_builder = Path("mcp/scripts/build_mcp_image_in_k8s.sh").read_text(encoding="utf-8")
+    mcp_builder = Path("k8s/build_support_image_in_k8s.sh").read_text(encoding="utf-8")
 
     assert 'IMAGE_PUBLISH_CHUNK_SIZE_BYTES="${' in chunked_publisher
     assert 'IMAGE_PUBLISH_REQUEST_TIMEOUT="${IMAGE_PUBLISH_REQUEST_TIMEOUT:-600}"' in (
@@ -156,8 +156,8 @@ def test_splat_train_builder_has_memory_for_cuda_layer_snapshots() -> None:
 def test_mcp_builder_uses_kaniko_without_rootless_user_namespaces() -> None:
     """Keep MCP builds independent of nodes' rootless-user-namespace configuration."""
 
-    template = Path("mcp/k8s/build-mcp-image.kaniko.job.yaml").read_text(encoding="utf-8")
-    build_script = Path("mcp/scripts/build_mcp_image_in_k8s.sh").read_text(encoding="utf-8")
+    template = Path("k8s/jobs/build-support-image.job.yaml").read_text(encoding="utf-8")
+    build_script = Path("k8s/build_support_image_in_k8s.sh").read_text(encoding="utf-8")
 
     assert "name: kaniko-build" in template
     assert "__KANIKO_IMAGE__" in template

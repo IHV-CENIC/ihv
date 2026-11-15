@@ -127,7 +127,7 @@ def test_runtime_context_excludes_changing_finder_metadata(
         ),
         (
             "sorter",
-            "mcp/Dockerfile.sort-unsorted",
+            "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
             "ingestion/sorter/scan_discovery_policy.py",
         ),
         ("mcp", "mcp/Dockerfile", "mcp/src/ihv/mcp_server.py"),
@@ -152,7 +152,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
     builder = (
         "ingestion/dagster/build_dagster_image_in_k8s.sh"
         if component == "dagster"
-        else "mcp/scripts/build_mcp_image_in_k8s.sh"
+        else "k8s/build_support_image_in_k8s.sh"
         if component in {"mcp", "sorter"}
         else "k8s/build_runtime_image_in_k8s.sh"
     )

@@ -307,3 +307,6 @@ files:
 - sorter behavior and run commands in `ingestion/sorter/README.md`
 - map planning context in `map/README.md`
 - testing conventions in `tests/README.md`
+
+Project-wide vineyard research is retained in the
+[IHV Background Research Overview](<IHV Background Research Overview.md>).

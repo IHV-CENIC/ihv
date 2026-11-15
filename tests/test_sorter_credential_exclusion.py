@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 )
 def test_sorter_keeps_wrapper_credentials_isolated(template: str, sender_digest: str) -> None:
     """Preserve the wrapper repair while the scheduled sender receives paired updates."""
-    document = yaml.safe_load((ROOT / "mcp/k8s" / template).read_text())
+    document = yaml.safe_load((ROOT / "ingestion/sorter/k8s" / template).read_text())
     job = document["spec"].get("jobTemplate", document)
     pod = job["spec"]["template"]["spec"]
     installers = pod["initContainers"]

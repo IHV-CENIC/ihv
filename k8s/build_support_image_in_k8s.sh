@@ -4,14 +4,14 @@ set -euo pipefail
 # Set BUILD_CONTEXT_INPUT to use a prepared archive. Keep it unchanged until this command
 # returns. The caller owns the archive. Do not also set BUILD_CONTEXT_OUTPUT.
 
-# Build and push an MCP-family image inside Kubernetes from a minimal repo context.
+# Build and push support images from their declared source contexts inside Kubernetes.
 #
 # Usage:
-#   TAG=20260609-mcp-gpu bash mcp/scripts/build_mcp_image_in_k8s.sh
+#   TAG=20260609-mcp-gpu bash k8s/build_support_image_in_k8s.sh
 #
 # Sorter runtime image example:
 #   IMAGE_NAME=ihv-sort-unsorted TAG=20260616-rclone2 \
-#     DOCKERFILE=mcp/Dockerfile.sort-unsorted bash mcp/scripts/build_mcp_image_in_k8s.sh
+#     DOCKERFILE=ingestion/sorter/k8s/Dockerfile.sort-unsorted bash k8s/build_support_image_in_k8s.sh
 #
 # Set BUILD_CONTEXT_OUTPUT to a new path to export the context without upload or publication.
 #
@@ -31,13 +31,13 @@ set -euo pipefail
 #   WAIT_FOR_COMPLETION      Set to 0 to submit the build and return immediately
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-root="$(cd "${here}/../.." && pwd)"
+root="$(cd "${here}/.." && pwd)"
 
-# shellcheck source=../../splat/scripts/manifest_rendering.sh
+# shellcheck source=../splat/scripts/manifest_rendering.sh
 source "${root}/splat/scripts/manifest_rendering.sh"
-# shellcheck source=../../k8s/k8s_runtime_images.sh
+# shellcheck source=./k8s_runtime_images.sh
 source "${root}/k8s/k8s_runtime_images.sh"
-# shellcheck source=../../k8s/k8s_image_build_common.sh
+# shellcheck source=./k8s_image_build_common.sh
 source "${root}/k8s/k8s_image_build_common.sh"
 
 : "${K8S_NAMESPACE:=ihv-cenic}"
@@ -65,11 +65,11 @@ k8s_image_require_cmd tar
 	echo "Missing requirements.txt" >&2
 	exit 2
 }
-[[ -d "${root}/mcp" ]] || {
+[[ "${DOCKERFILE}" != mcp/* || -d "${root}/mcp" ]] || {
 	echo "Missing mcp directory" >&2
 	exit 2
 }
-[[ -f "${root}/mcp/k8s/build-mcp-image.kaniko.job.yaml" ]] || {
+[[ -f "${root}/k8s/jobs/build-support-image.job.yaml" ]] || {
 	echo "Missing Kaniko Job template" >&2
 	exit 2
 }
@@ -99,15 +99,14 @@ else
     archive_path="${tmpdir}/mcp-context.tgz"
     mkdir -p "${tmpdir}/context"
     cp "${root}/requirements.txt" "${tmpdir}/context/requirements.txt"
-    mkdir -p "${tmpdir}/context/mcp"
-    cp "${root}/mcp/Dockerfile" "${tmpdir}/context/mcp/Dockerfile"
-    cp "${root}/mcp/Dockerfile.gpu" "${tmpdir}/context/mcp/Dockerfile.gpu"
     mkdir -p "${tmpdir}/context/$(dirname "${DOCKERFILE}")"
     cp "${root}/${DOCKERFILE}" "${tmpdir}/context/${DOCKERFILE}"
-    cp -R "${root}/mcp/src" "${tmpdir}/context/mcp/src"
-    cp -R "${root}/mcp/scripts" "${tmpdir}/context/mcp/scripts"
-    if [[ "${DOCKERFILE}" == "mcp/Dockerfile.combined" ]]; then
-        cp "${root}/mcp/supervisord.conf" "${tmpdir}/context/mcp/supervisord.conf"
+    if [[ "${DOCKERFILE}" == mcp/* ]]; then
+        cp -R "${root}/mcp/src" "${tmpdir}/context/mcp/src"
+        cp -R "${root}/mcp/scripts" "${tmpdir}/context/mcp/scripts"
+        if [[ "${DOCKERFILE}" == "mcp/Dockerfile.combined" ]]; then
+            cp "${root}/mcp/supervisord.conf" "${tmpdir}/context/mcp/supervisord.conf"
+        fi
     fi
     mkdir -p "${tmpdir}/context/common" "${tmpdir}/context/storage" "${tmpdir}/context/dev"
     cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
@@ -122,8 +121,8 @@ else
         cp "${root}/k8s/images/publish_image_directory_chunks.sh" \
             "${tmpdir}/context/k8s/images/publish_image_directory_chunks.sh"
     fi
-    if [[ "${DOCKERFILE}" == "mcp/Dockerfile.sort-unsorted" ]]; then
-        # shellcheck source=../../k8s/failure_logging_asset_paths.sh
+    if [[ "${DOCKERFILE}" == "ingestion/sorter/k8s/Dockerfile.sort-unsorted" ]]; then
+        # shellcheck source=./failure_logging_asset_paths.sh
         source "${root}/k8s/failure_logging_asset_paths.sh"
         mkdir -p \
             "${tmpdir}/context/GIS" \
@@ -132,7 +131,7 @@ else
         cp -R "${root}/GIS/scripts" "${tmpdir}/context/GIS/scripts"
         cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
         cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
-        cp -R "${root}/ingestion" "${tmpdir}/context/ingestion"
+        cp -R "${root}/ingestion/." "${tmpdir}/context/ingestion"
         cp "${root}/dev/install_aws_cli.sh" "${tmpdir}/context/dev/install_aws_cli.sh"
         cp "${root}/dev/install_exiftool.sh" "${tmpdir}/context/dev/install_exiftool.sh"
         cp "${root}/dev/install_rclone.sh" "${tmpdir}/context/dev/install_rclone.sh"
@@ -176,7 +175,7 @@ fi
 
 job_yaml="${tmpdir}/build-mcp-image.yaml"
 render_placeholder_template \
-	"${root}/mcp/k8s/build-mcp-image.kaniko.job.yaml" \
+	"${root}/k8s/jobs/build-support-image.job.yaml" \
 	JOB_NAME "${job_name}" \
 	DESTINATION_IMAGE "${destination_image}" \
 	DOCKERFILE "${DOCKERFILE}" \

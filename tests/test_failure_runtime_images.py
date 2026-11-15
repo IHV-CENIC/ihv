@@ -34,6 +34,7 @@ def test_runtime_code_is_initialized_before_consumers() -> None:
         "notebooks/k8s",
         "storage/k8s",
         "ingestion/sorter",
+        "ingestion/sorter/k8s",
     ):
         for path in (ROOT / directory).glob("*.yaml"):
             if path.name.endswith(".configmap.yaml"):
@@ -90,7 +91,7 @@ def test_release_update_preserves_every_other_byte(tmp_path: Path) -> None:
 
     before = {}
     for directory in DIRECTORIES:
-        shutil.copytree(ROOT / directory, tmp_path / directory)
+        shutil.copytree(ROOT / directory, tmp_path / directory, dirs_exist_ok=True)
         for path in (tmp_path / directory).glob("*.yaml"):
             before[path] = path.read_text()
     image = IMAGE_REPOSITORY + "@sha256:" + "a" * 64
@@ -236,7 +237,7 @@ def test_sorter_selects_the_staged_sender_before_its_baked_package(tmp_path: Pat
     import subprocess
     import sys
 
-    manifest = ROOT / "mcp/k8s/sort-unsorted-cronjob.yaml"
+    manifest = ROOT / "ingestion/sorter/k8s/sort-unsorted-cronjob.yaml"
     job = next(d for d in yaml.safe_load_all(manifest.read_text()) if d["kind"] == "CronJob")
     container = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
     assert container["workingDir"] == "/scripts"

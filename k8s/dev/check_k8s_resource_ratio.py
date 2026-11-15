@@ -21,6 +21,7 @@ DEFAULT_MANIFEST_DIRS = (
     "coder",
     "dashboard",
     "k8s",
+    "ingestion/sorter/k8s",
     "map/k8s",
     "mcp/k8s",
     "notebooks",

@@ -16,6 +16,7 @@ DIRECTORIES = (
     "notebooks/k8s",
     "storage/k8s",
     "ingestion/sorter",
+    "ingestion/sorter/k8s",
 )
 IMAGE_PATTERN = re.compile(
     rf"(?m)^(\s*image: ){re.escape(IMAGE_REPOSITORY)}@sha256:[0-9a-f]{{64}}(?=\s*$)"

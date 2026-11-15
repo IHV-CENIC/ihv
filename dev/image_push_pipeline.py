@@ -61,7 +61,7 @@ for key, dockerfile, name in (
     ("mcp", "mcp/Dockerfile", "ihv-mcp"),
     ("mcp-gpu", "mcp/Dockerfile.gpu", "ihv-mcp-gpu"),
     ("mcp-combined", "mcp/Dockerfile.combined", "ihv-mcp-combined"),
-    ("sorter", "mcp/Dockerfile.sort-unsorted", "ihv-sort-unsorted"),
+    ("sorter", "ingestion/sorter/k8s/Dockerfile.sort-unsorted", "ihv-sort-unsorted"),
     (
         "publisher",
         "k8s/images/Dockerfile.image-archive-publisher",
@@ -69,7 +69,7 @@ for key, dockerfile, name in (
     ),
 ):
     IMAGES[key] = Image(
-        name, "mcp/scripts/build_mcp_image_in_k8s.sh", (("DOCKERFILE", dockerfile),)
+        name, "k8s/build_support_image_in_k8s.sh", (("DOCKERFILE", dockerfile),)
     )
 IMAGES.update(
     {
@@ -119,8 +119,8 @@ def prepare(root: Path, image: Image, archive: Path) -> PreparedImage:
         check=True,
     )
     template = (
-        "mcp/k8s/build-mcp-image.kaniko.job.yaml"
-        if image.builder.startswith("mcp/")
+        "k8s/jobs/build-support-image.job.yaml"
+        if image.builder == "k8s/build_support_image_in_k8s.sh"
         else "splat/k8s/jobs/build-train-image.job.yaml"
     )
     recipes = [

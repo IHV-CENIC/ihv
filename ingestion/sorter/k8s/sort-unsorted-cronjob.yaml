@@ -4,7 +4,7 @@
 # from there instead of syncing from S3. Block geometry comes from the live PostGIS catalog;
 # S3 is used for report state and artifact upload.
 #
-# Template placeholders replaced by mcp/scripts/install_sort_unsorted_cronjob.sh:
+# Template placeholders replaced by ingestion/sorter/scripts/install_sort_unsorted_cronjob.sh:
 # - __CRONJOB_NAME__
 # - __NAMESPACE__
 # - __SORTER_IMAGE__

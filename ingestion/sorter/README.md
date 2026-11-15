@@ -62,15 +62,15 @@ bash ingestion/trigger_sort_unsorted_job.sh
 
 The launcher uses:
 
-- Job template: `mcp/k8s/sort-unsorted-job.yaml`
-- CronJob template: `mcp/k8s/sort-unsorted-cronjob.yaml`
-- CronJob installer: `mcp/scripts/install_sort_unsorted_cronjob.sh`
-- sorter image: `mcp/Dockerfile.sort-unsorted`
+- Job template: `ingestion/sorter/k8s/sort-unsorted-job.yaml`
+- CronJob template: `ingestion/sorter/k8s/sort-unsorted-cronjob.yaml`
+- CronJob installer: `ingestion/sorter/scripts/install_sort_unsorted_cronjob.sh`
+- sorter image: `ingestion/sorter/k8s/Dockerfile.sort-unsorted`
 
 To install the nightly CronJob with the default namespace and output prefix:
 
 ```bash
-bash mcp/scripts/install_sort_unsorted_cronjob.sh
+bash ingestion/sorter/scripts/install_sort_unsorted_cronjob.sh
 ```
 
 The CronJob runs at 01:00 Pacific time and follows daylight-saving changes through Kubernetes
@@ -181,7 +181,7 @@ Build and push the sorter image only in Kubernetes:
 
 ```bash
 eval "$(IMAGE_NAME=ihv-sort-unsorted TAG=sorter-<tag> \
-  DOCKERFILE=mcp/Dockerfile.sort-unsorted bash mcp/scripts/build_mcp_image_in_k8s.sh)"
+  DOCKERFILE=ingestion/sorter/k8s/Dockerfile.sort-unsorted bash k8s/build_support_image_in_k8s.sh)"
 ```
 
 Then pass the emitted immutable digest when launching a Job or installing the CronJob:
@@ -192,7 +192,7 @@ SORTER_IMAGE="$MCP_IMAGE" \
 ```
 
 The image installs a current `Image::ExifTool` from CPAN plus `psycopg2-binary` for the PostGIS
-boundary query. It packages the sorter plus its shared `ihv`, GIS, and map-ingestion imports.
+boundary query. It packages the sorter plus its shared common, GIS, and map-ingestion imports.
 The `PYTHONPATH=/work/repo` value selects those image-owned packages. The Job mounts no source
 ConfigMap.
 

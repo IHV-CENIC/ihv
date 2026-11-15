@@ -100,7 +100,7 @@ def test_publisher_fails_before_upload_when_required_inputs_are_missing() -> Non
 def test_mcp_budget_allows_healthy_multichunk_publication(tmp_path, chunk_count):
     """Exercise the configured timeout through the real chunked publisher owner."""
     template = yaml.safe_load(
-        (REPOSITORY_ROOT / "mcp/k8s/build-mcp-image.kaniko.job.yaml").read_text()
+        (REPOSITORY_ROOT / "k8s/jobs/build-support-image.job.yaml").read_text()
     )
     container = next(
         c

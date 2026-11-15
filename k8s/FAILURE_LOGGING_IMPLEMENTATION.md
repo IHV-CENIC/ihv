@@ -117,7 +117,7 @@ These CronJobs include failure logging:
 
 1. **storage/k8s/s3-to-cephfs-cronjob.yaml** - Nightly S3 to CephFS sync
 2. **notebooks/k8s/jhub-hub-restart.yaml** - Bi-daily JupyterHub hub restart
-3. **mcp/k8s/sort-unsorted-cronjob.yaml** - Nightly media sorting job
+3. **ingestion/sorter/k8s/sort-unsorted-cronjob.yaml** - Nightly media sorting job
 4. **ingestion/dagster/k8s/dagster-restart.yaml** - Bi-daily Dagster webserver/daemon restart
 5. **map/k8s/stac-api-restart.yaml** - Bi-daily STAC API restart
 6. **map/k8s/postgis-restart.yaml** - Bi-daily PostGIS restart

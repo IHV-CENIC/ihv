@@ -96,7 +96,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             ),
         ),
         (
-            "mcp/k8s/build-mcp-image.kaniko.job.yaml",
+            "k8s/jobs/build-support-image.job.yaml",
             (
                 "public.ecr.aws/aws-cli/aws-cli:2.36.25",
                 "alpine:3.24",
@@ -108,7 +108,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             ("gcr.io/kaniko-project/executor:v1.24.0-slim",),
         ),
         (
-            "mcp/scripts/build_mcp_image_in_k8s.sh",
+            "k8s/build_support_image_in_k8s.sh",
             ('source "${root}/k8s/k8s_runtime_images.sh"',),
         ),
         (
@@ -176,7 +176,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             ),
         ),
         (
-            "mcp/Dockerfile.sort-unsorted",
+            "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
             (
                 "python:3.14.7-slim-trixie@"
                 "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4",

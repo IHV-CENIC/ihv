@@ -111,7 +111,7 @@ def test_resource_inputs_only_affect_templates_that_consume_them(
     """Hash the shared policy and consumed overrides without changing legacy templates."""
     image = pipeline.IMAGES[image_key]
     template = (
-        "mcp/k8s/build-mcp-image.kaniko.job.yaml"
+        "k8s/jobs/build-support-image.job.yaml"
         if image_key == "mcp"
         else "splat/k8s/jobs/build-train-image.job.yaml"
     )
@@ -212,12 +212,12 @@ def test_absent_content_tag_builds_and_requires_readback(tmp_path, monkeypatch):
         tmp_path / "r.json",
     )
     assert result["status"] == "published"
-    assert calls[0][0][0] == ["bash", "mcp/scripts/build_mcp_image_in_k8s.sh"]
+    assert calls[0][0][0] == ["bash", "k8s/build_support_image_in_k8s.sh"]
     env = calls[0][1]["env"]
     assert env["TAG"] == "inputs-" + "b" * 64
     assert env["WAIT_FOR_COMPLETION"] == "1"
     assert env["BUILD_CONTEXT_UPLOAD_MODE"] == "local"
-    assert env["DOCKERFILE"] == "mcp/Dockerfile.sort-unsorted"
+    assert env["DOCKERFILE"] == "ingestion/sorter/k8s/Dockerfile.sort-unsorted"
     assert "BUILD_CONTEXT_OUTPUT" not in env
     assert env["BUILD_CONTEXT_INPUT"] == str(tmp_path / "context.tgz")
 

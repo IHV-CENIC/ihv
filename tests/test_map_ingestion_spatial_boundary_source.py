@@ -110,8 +110,8 @@ def test_current_gis_runtime_has_no_kmz_reference_adapter() -> None:
         "ingestion/sorter/orchestration_run_setup.py",
         "ingestion/sorter/sorter_cli.py",
         "ingestion/sorter/sort_unsorted_media_by_block.py",
-        "mcp/k8s/sort-unsorted-job.yaml",
-        "mcp/k8s/sort-unsorted-cronjob.yaml",
+        "ingestion/sorter/k8s/sort-unsorted-job.yaml",
+        "ingestion/sorter/k8s/sort-unsorted-cronjob.yaml",
     )
     forbidden = (
         ".kmz",

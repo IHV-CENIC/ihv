@@ -1,4 +1,4 @@
-# In-cluster Kaniko Job for building the MCP image archive, then pushing it with Skopeo.
+# In-cluster Kaniko Job for building a support image archive, then pushing it with Skopeo.
 apiVersion: batch/v1
 kind: Job
 metadata:

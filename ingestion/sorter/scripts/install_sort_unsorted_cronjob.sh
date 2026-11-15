@@ -12,9 +12,9 @@
 #   CRON_SCHEDULE, CRON_TIME_ZONE, SORTER_IMAGE, S3_SECRET_NAME
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=mcp/scripts/sort_unsorted_common.sh
+# shellcheck source=ingestion/sorter/scripts/sort_unsorted_common.sh
 source "${HERE}/sort_unsorted_common.sh"
-# shellcheck source=mcp/scripts/sort_unsorted_manifest.sh
+# shellcheck source=ingestion/sorter/scripts/sort_unsorted_manifest.sh
 source "${HERE}/sort_unsorted_manifest.sh"
 
 sort_unsorted_load_common_env_defaults
@@ -25,7 +25,7 @@ sort_unsorted_load_common_env_defaults
 
 sort_unsorted_require_cmd kubectl || exit 1
 
-sort_unsorted_resolve_repo_paths "mcp/k8s/sort-unsorted-cronjob.yaml"
+sort_unsorted_resolve_repo_paths "ingestion/sorter/k8s/sort-unsorted-cronjob.yaml"
 
 sort_unsorted_build_template_args
 

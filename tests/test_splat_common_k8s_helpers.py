@@ -51,7 +51,7 @@ def test_splat_build_templates_select_configured_executor(template, custom_image
     [
         "splat/images/build_images_in_k8s.sh",
         "k8s/build_runtime_image_in_k8s.sh",
-        "mcp/scripts/build_mcp_image_in_k8s.sh",
+        "k8s/build_support_image_in_k8s.sh",
     ],
 )
 @pytest.mark.parametrize("custom_image", [None, "registry.example/tenant/executor:custom"])
@@ -133,7 +133,7 @@ def test_public_builders_propagate_executor_before_cluster_apply(
     builder = next(c for c in spec["initContainers"] if c["name"] == "kaniko-build")
     assert builder["image"] == (custom_image or "gcr.io/kaniko-project/executor:v1.24.0-slim")
     stages = {c["name"]: c for c in spec["initContainers"]}
-    legacy = entrypoint.startswith("mcp/")
+    legacy = entrypoint == "k8s/build_support_image_in_k8s.sh"
     assert stages["fetch-context"]["image"] == (
         "public.ecr.aws/aws-cli/aws-cli:2.36.25"
         if legacy
@@ -145,9 +145,9 @@ def test_public_builders_propagate_executor_before_cluster_apply(
         )
     for section in ["requests", "limits"]:
         assert spec["containers"][0]["resources"][section]["cpu"] == (
-            "2" if entrypoint.startswith("mcp/") else "700m"
+            "2" if entrypoint == "k8s/build_support_image_in_k8s.sh" else "700m"
         )
-        if not entrypoint.startswith("mcp/"):
+        if entrypoint != "k8s/build_support_image_in_k8s.sh":
             assert builder["resources"][section]["memory"] == (
                 "3Gi" if entrypoint.startswith("splat/") else "40Gi"
             )

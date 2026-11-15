@@ -43,8 +43,9 @@ def test_trigger_sort_unsorted_job_uses_shared_render_apply_helper(
     assert proc.returncode == 0, proc.stderr
     assert f"Creating Job ihv-sort-unsorted-{SORT_UNSORTED_TRIGGER_RUN_ID}" in proc.stdout
     assert "Streaming logs from pod demo-pod" in proc.stdout
+    template = harness.temp_repo / "ingestion/sorter/k8s/sort-unsorted-job.yaml"
     assert read_lines(harness.logs_dir / "render.log") == [
-        f"template={harness.temp_repo / 'mcp' / 'k8s' / 'sort-unsorted-job.yaml'}",
+        f"template={template}",
         f"JOB_NAME=ihv-sort-unsorted-{SORT_UNSORTED_TRIGGER_RUN_ID}",
         "NAMESPACE=demo-ns",
         "S3_BUCKET=demo-bucket",

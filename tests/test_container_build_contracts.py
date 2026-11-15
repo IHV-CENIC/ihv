@@ -78,7 +78,7 @@ def test_splat_images_have_no_alternate_github_publisher() -> None:
 @pytest.mark.parametrize(
     "relative_path",
     (
-        "mcp/Dockerfile.sort-unsorted",
+        "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
         "ingestion/dagster/k8s/Dockerfile.dagster",
         "splat/images/splat-trainer/Dockerfile",
     ),
@@ -110,7 +110,9 @@ def test_service_images_share_checksum_verified_exiftool_installer() -> None:
     dagster = (REPOSITORY_ROOT / "ingestion/dagster/k8s/Dockerfile.dagster").read_text(
         encoding="utf-8"
     )
-    sorter = (REPOSITORY_ROOT / "mcp/Dockerfile.sort-unsorted").read_text(encoding="utf-8")
+    sorter = (REPOSITORY_ROOT / "ingestion/sorter/k8s/Dockerfile.sort-unsorted").read_text(
+        encoding="utf-8"
+    )
     build_script = (
         REPOSITORY_ROOT / "ingestion/dagster/build_dagster_image_in_k8s.sh"
     ).read_text(encoding="utf-8")
@@ -129,7 +131,9 @@ def test_service_images_share_checksum_verified_aws_cli_installer() -> None:
     dagster = (REPOSITORY_ROOT / "ingestion/dagster/k8s/Dockerfile.dagster").read_text(
         encoding="utf-8"
     )
-    sorter = (REPOSITORY_ROOT / "mcp/Dockerfile.sort-unsorted").read_text(encoding="utf-8")
+    sorter = (REPOSITORY_ROOT / "ingestion/sorter/k8s/Dockerfile.sort-unsorted").read_text(
+        encoding="utf-8"
+    )
 
     assert "sha256sum --check --strict" in installer
     assert dagster.count("dev/install_aws_cli.sh") == 1
@@ -142,7 +146,7 @@ def test_service_image_build_contexts_stage_every_shared_installer() -> None:
     dagster_builder = (
         REPOSITORY_ROOT / "ingestion/dagster/build_dagster_image_in_k8s.sh"
     ).read_text(encoding="utf-8")
-    sorter_builder = (REPOSITORY_ROOT / "mcp/scripts/build_mcp_image_in_k8s.sh").read_text(
+    sorter_builder = (REPOSITORY_ROOT / "k8s/build_support_image_in_k8s.sh").read_text(
         encoding="utf-8"
     )
 
@@ -167,7 +171,9 @@ def test_sorter_uses_checksum_verified_current_rclone_installer() -> None:
     """Keep the sorter independent from Debian's lagging rclone package."""
 
     installer = (REPOSITORY_ROOT / "dev/install_rclone.sh").read_text(encoding="utf-8")
-    sorter = (REPOSITORY_ROOT / "mcp/Dockerfile.sort-unsorted").read_text(encoding="utf-8")
+    sorter = (REPOSITORY_ROOT / "ingestion/sorter/k8s/Dockerfile.sort-unsorted").read_text(
+        encoding="utf-8"
+    )
 
     assert "sha256sum --check --strict" in installer
     assert sorter.count("dev/install_rclone.sh") == 1

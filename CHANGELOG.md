@@ -2,6 +2,12 @@
 
 ## 2026-11-14
 
+- Move sorter image and launch assets from MCP to `ingestion/sorter`. Move the shared image
+  builder and Job template to `k8s`, and project research to the IHV root. Keep release and
+  resource-policy scans on the new paths. Add archive checks that exclude MCP source from core
+  sorter and publisher contexts. Keep the remaining retrieval modules in MCP. See the
+  [ownership audit](tmp/tasks/ingestion/sorter-ownership-2026-11-14/README.md).
+
 - Move the shared subprocess helper from MCP to `common/subprocess_helpers.py`. Keep its
   implementation unchanged and update every maintained consumer. Stage the common dependency in
   MCP images and remove MCP source inputs from COLMAP and Dagster builds. Verify isolated

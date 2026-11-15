@@ -44,7 +44,7 @@ def test_native_builder_uploads_supplied_archive_without_staging(tmp_path, key):
         "map/frontend/package.json",
         "map/frontend/package-lock.json",
         "map/frontend/nginx.conf",
-        "mcp/k8s/build-mcp-image.kaniko.job.yaml",
+        "k8s/jobs/build-support-image.job.yaml",
         "splat/k8s/jobs/build-train-image.job.yaml",
     ):
         path = root / relative

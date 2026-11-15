@@ -44,7 +44,7 @@ def test_mcp_scripts_do_not_restore_path_mutating_bootstrap() -> None:
 def test_mcp_image_builder_allows_large_bounded_publishes_to_finish() -> None:
     """Keep the caller wait aligned with large CUDA image publication time."""
 
-    source = (REPO_ROOT / "mcp/scripts/build_mcp_image_in_k8s.sh").read_text(encoding="utf-8")
+    source = (REPO_ROOT / "k8s/build_support_image_in_k8s.sh").read_text(encoding="utf-8")
 
     assert (
         'WAIT_TIMEOUT=2h "${root}/k8s/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"' in source
@@ -65,7 +65,7 @@ def test_mcp_images_stage_shared_runtime_owners() -> None:
     ):
         assert copy_contract in (REPO_ROOT / relative_path).read_text(encoding="utf-8")
 
-    builder = (REPO_ROOT / "mcp/scripts/build_mcp_image_in_k8s.sh").read_text(encoding="utf-8")
+    builder = (REPO_ROOT / "k8s/build_support_image_in_k8s.sh").read_text(encoding="utf-8")
     assert 'cp "${root}/common/__init__.py"' in builder
     assert 'cp "${root}/common/environment.py"' in builder
     assert 'cp "${root}/common/numeric_values.py"' in builder

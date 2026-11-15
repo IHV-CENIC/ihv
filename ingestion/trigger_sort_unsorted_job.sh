@@ -5,21 +5,21 @@
 # Usage:
 #   ingestion/trigger_sort_unsorted_job.sh
 #
-# This script creates a one-off Job from `mcp/k8s/sort-unsorted-job.yaml` with the requested
-# immutable sorter image, streams logs, and leaves the Job for inspection. The Job reads block
+# This script uses `sorter/k8s/sort-unsorted-job.yaml` to create a one-off Job with the
+# requested immutable sorter image, streams logs, and leaves the Job for inspection. The Job reads block
 # geometry from PostGIS and publishes the dated text report plus the persistent JSON state
 # snapshot under the configured S3 output prefix, making it the manual counterpart to the
 # recurring sorter automation.
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=mcp/scripts/sort_unsorted_common.sh
-source "${HERE}/../mcp/scripts/sort_unsorted_common.sh"
-# shellcheck source=mcp/scripts/sort_unsorted_manifest.sh
-source "${HERE}/../mcp/scripts/sort_unsorted_manifest.sh"
+# shellcheck source=ingestion/sorter/scripts/sort_unsorted_common.sh
+source "${HERE}/sorter/scripts/sort_unsorted_common.sh"
+# shellcheck source=ingestion/sorter/scripts/sort_unsorted_manifest.sh
+source "${HERE}/sorter/scripts/sort_unsorted_manifest.sh"
 
 sort_unsorted_load_common_env_defaults
 sort_unsorted_require_cmd kubectl || exit 1
-sort_unsorted_resolve_repo_paths "mcp/k8s/sort-unsorted-job.yaml"
+sort_unsorted_resolve_repo_paths "ingestion/sorter/k8s/sort-unsorted-job.yaml"
 
 stamp="$(date -u +%Y%m%d%H%M%S)"
 job_name="ihv-sort-unsorted-${stamp}"

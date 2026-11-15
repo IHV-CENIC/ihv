@@ -14,7 +14,9 @@
   repo beside `ihv` and retain it in this VS Code workspace. Preserve the current tree and live
   workloads. Update both workspace paths at cutover. See the
   [dependency handoff](tmp/tasks/common/subprocess-ownership-2026-11-14/README.md) and
-  [extraction boundary](tmp/tasks/dev/extract-mcp-2026-11-14/README.md).
+  [extraction boundary](tmp/tasks/dev/extract-mcp-2026-11-14/README.md). Core sorter assets,
+  shared image-build tooling and project research now belong to IHV. See the
+  [ownership audit](tmp/tasks/ingestion/sorter-ownership-2026-11-14/README.md).
 
 - [x] Restore the Capture Sources textbox filter and add block and capture-date filtering.
       Normalize case, spaces and path separators. Retain filter selections through refresh.
