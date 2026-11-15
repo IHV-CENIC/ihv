@@ -259,3 +259,77 @@ into worker manifests. They do not change the registry. Builds accept `BUILD_ELI
 and `BUILD_AVOID_NODES` through the same policy owner. Changing pools requires no image
 rebuild. Warm and qualify a runtime on candidate hosts without a GPU allocation before adding
 those hosts to a GPU training pool.
+
+## Performance and Kubernetes execution contract
+
+Prefer verified GPU implementations and useful parallel work. Resource requests must follow
+measured phase behavior on representative inputs. A GPU-enabled solver flag, a CUDA context, a
+successful build, or a node's advertised capacity does not establish useful acceleration.
+Record wall time, effective CPU cores, throttling, GPU utilization and VRAM, bytes transferred,
+scratch use, I/O waits, peak memory and checkpoint time for each phase. Compare quality and
+coverage as well as throughput. Increase workers and resources together, then measure again.
+
+Each adapter must declare its compute and storage behavior before activation:
+
+| Phase                                                               | Placement and allocation                                                    | Working storage and handoff                                                             |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Ingest, inventory, verification, extraction planning                | CPU/I/O hosts, zero GPUs                                                    | Local scratch; fetch required sources once and retain source identities                 |
+| Frame selection, stitching/projection, normalization, pair planning | CPU workers, or a separately qualified GPU implementation                   | Local media and metadata; preserve physical-capture splits and recording continuations  |
+| Feature extraction and pair matching                                | Qualified GPU workers where measured faster                                 | Local feature databases; shard independent work with explicit merge and identity checks |
+| Camera reconstruction and adjustment                                | Qualified accelerated backend; CPU allocation for CPU-bound implementations | Local SQLite and models; periodic durable pose snapshots                                |
+| Image/data preparation                                              | CPU/I/O hosts, zero GPUs                                                    | Compare compact local inputs and bounded prefetch with full decoded caches              |
+| Gaussian optimization and image rendering                           | Qualified GPU workers; scale within a scene only after a measured benefit   | Ready inputs, compiled extensions, bounded loading and reusable local data              |
+| PLY serialization, reports and artifact publication                 | CPU/I/O hosts, zero GPUs when the exporter permits                          | Local output first, then one verified durable publication                               |
+
+Use `k8s.cluster_node_exclusions.constrain_cpu_job_nodes` with a current node inventory for
+bulk CPU work. It retains workload health exclusions and rejects accelerator reservations. It
+excludes accelerator hosts, including hosts reporting zero usable devices. Setting a GPU
+request to zero alone does not keep a Pod off scarce GPU hosts. Compute compatibility and
+transient health remain separate decisions; a CPU placement rule is not a global node fault.
+GPU submissions must also apply the current shared health registry and their qualified
+runtime/hardware pool. Preserve region, architecture, storage and topology constraints.
+
+Use node-local scratch for working video, repeated image access, SQLite, temporary tensors and
+intermediate models. Use object storage or the selected PVC for source durability, immutable
+checkpoints and completed artifacts. Pack large collections of small files when measurements
+justify it. Bound transfer concurrency and in-flight buffers. Preserve explicit byte counts,
+hashes and source manifests. Do not copy an entire flight when a phase needs only a prepared
+subset or feature shard, and do not repeat bulk transfers for each downstream command.
+
+A PVC describes a claim, not a performance guarantee. Node-local persistent volumes can retain
+prepared data between Pods when verified capacity and topology permit. `emptyDir` belongs to
+one Pod and cannot provide a cross-Job cache. CPU init containers in a GPU Pod still leave the
+Pod's GPU allocation reserved during initialization. Do not use them to disguise a bulk staging
+phase. Check actual local-volume availability, attachment behavior and failure recovery before
+relying on a shared cache. Where transfer to a GPU host is necessary, use only prepared inputs,
+measure the transfer cost and choose adequate I/O and scratch capacity. Keep bulk ingest and
+filtering off scarce GPU hosts.
+
+Size working sets from actual shapes and representation. For example, 8,804 RGB images at 1920
+by 1080 require about 54.8 GB before metadata when decoded to uint8. Writing, verifying,
+rehashing and rereading that cache can multiply I/O. Compare it against compressed local images
+and bounded parallel loading before committing to that representation. A larger memory request
+cannot cure serial I/O. A larger CPU request cannot accelerate a single serial worker.
+
+Before GPU admission, finish downloads, dependency compilation, source verification and other
+independent CPU preparation. Validate that the selected data path can feed compute within its
+measured budget. Separate final serialization/publication from training. Record GPU phase start
+and finish times and investigate sustained inactivity; preserve a checkpoint and release the
+allocation rather than leaving a CPU-bound phase on it. Short initialization and
+synchronization costs must remain visible in timing and scaling results.
+
+Scale independent captures, flights, image/pair shards and spatial blocks before introducing
+coupled distributed training. Shards require stable identities, duplicate/conflict handling,
+rig and camera consistency, boundary overlap, deterministic assembly and the unchanged
+registration/evaluation gates. Distributed ranks additionally require compatible devices,
+collective-network qualification, coordinated checkpointing and whole-group recovery. Compare
+multi-GPU jobs at matched training exposure and quality; more images per iteration change the
+optimization budget. Wide-area nodes are not automatically a useful collective-training pool.
+
+The current Ceres CUDA mapper and prospective Caspar, hierarchical/global, distributed SfM and
+multi-GPU Gaussian adapters require separate representative qualification. Caspar's camera and
+hardware restrictions must be checked before use; unsupported observations must never be
+silently dropped. Keep the existing baseline and isolated trial outputs until geometry,
+coverage, rendering quality, resource efficiency and restart behavior all pass. This contract
+is an activation gate for Dagster execution adapters, not evidence that those adapters are
+already active.

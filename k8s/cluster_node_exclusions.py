@@ -112,6 +112,67 @@ def constrain_job_nodes(
     return result
 
 
+def constrain_cpu_job_nodes(
+    job: dict[str, Any],
+    *,
+    profiles: list[str],
+    node_inventory: list[dict[str, Any]],
+    avoid_nodes: list[str] | None = None,
+    registry_path: Path = MANIFEST,
+) -> dict[str, Any]:
+    """Place CPU work on ready hosts without accelerators, retaining health exclusions.
+
+    Supply a current node inventory at submission time. Zero allocatable GPUs still
+    identify an accelerator host: a failed device plugin must not turn it into a bulk
+    staging target. Hardware placement is scoped to this Job, not a global exclusion.
+    """
+    if job.get("kind") != "Job":
+        raise ValueError("CPU-only placement requires a Job")
+
+    def accelerator_resource(name: str) -> bool:
+        return "gpu" in name.lower() or "/mig-" in name.lower()
+
+    pod = job["spec"]["template"]["spec"]
+    for container in [*pod.get("containers", []), *pod.get("initContainers", [])]:
+        allocation = container.get("resources", {})
+        if allocation.get("claims"):
+            raise ValueError("CPU-only placement cannot reserve accelerator resource claims")
+        for target in ("requests", "limits"):
+            resources = allocation.get(target, {})
+            if any(
+                accelerator_resource(key) and int(value) > 0
+                for key, value in resources.items()
+            ):
+                raise ValueError("CPU-only placement conflicts with accelerator resources")
+
+    eligible = []
+    for node in node_inventory:
+        status = node.get("status", {})
+        labels = node["metadata"].get("labels", {})
+        resources = {**status.get("capacity", {}), **status.get("allocatable", {})}
+        has_accelerator = (
+            any(accelerator_resource(key) for key in resources)
+            or labels.get("nvidia.com/gpu.present") == "true"
+            or bool(labels.get("nvidia.com/gpu.product"))
+            or labels.get("feature.node.kubernetes.io/pci-10de.present") == "true"
+        )
+        ready = any(
+            condition.get("type") == "Ready" and condition.get("status") == "True"
+            for condition in status.get("conditions", [])
+        )
+        if ready and not node.get("spec", {}).get("unschedulable") and not has_accelerator:
+            eligible.append(node["metadata"]["name"])
+    if not eligible:
+        raise ValueError("No ready CPU-only hosts in the current node inventory")
+    return constrain_job_nodes(
+        job,
+        profiles=profiles,
+        eligible_nodes=eligible,
+        avoid_nodes=avoid_nodes,
+        registry_path=registry_path,
+    )
+
+
 def render(text: str, profiles: dict[str, list[str]]) -> str:
     """Replace marked hostname values without changing other YAML content."""
 

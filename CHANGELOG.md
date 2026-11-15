@@ -2,6 +2,12 @@
 
 ## 2026-11-14
 
+- Add CPU-host placement to the shared node policy. Use current hardware inventory and retain
+  workload health exclusions. Add the video 3DGS execution contract for local scratch, durable
+  checkpoints, measured resource requests and GPU admission. The focused checks pass 37 cases.
+  Native comparison runs and Dagster activation remain in progress. See the
+  [performance record](tmp/tasks/splat/kubernetes-performance-2026-11-14/README.md).
+
 - Repair moved-workspace extension settings. Remove the invalid empty Ruff configuration,
   retire deleted Pylance paths, load project Mypy 2.4.0 through window settings, and retain
   both Python environment selections. Restore Copilot database creation and repair the empty

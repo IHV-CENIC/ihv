@@ -201,3 +201,124 @@ def test_review_cli_exit_status_and_cronjob_contract():
     pod = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
     assert pod["automountServiceAccountToken"] is False
     assert pod["containers"][0]["command"][4] == "--manifest"
+
+
+def _capability_node(name, *, resources=None, labels=None, ready=True):
+    return {
+        "metadata": {"name": name, "labels": labels or {}},
+        "spec": {},
+        "status": {
+            "allocatable": {"cpu": "16", **(resources or {})},
+            "conditions": [{"type": "Ready", "status": "True" if ready else "False"}],
+        },
+    }
+
+
+def test_cpu_placement_excludes_accelerator_hosts_and_retains_shared_health_policy():
+    from k8s.cluster_node_exclusions import constrain_cpu_job_nodes
+
+    excluded = load_manifest(MANIFEST)["profiles"]["dagster-runs"][0]
+    nodes = [
+        _capability_node("cpu.example"),
+        _capability_node(excluded),
+        _capability_node("nvidia.example", resources={"nvidia.com/gpu": "2"}),
+        _capability_node("unhealthy-gpu.example", resources={"nvidia.com/gpu": "0"}),
+        _capability_node("amd.example", resources={"amd.com/gpu": "1"}),
+        _capability_node("labelled.example", labels={"nvidia.com/gpu.present": "true"}),
+        _capability_node("down.example", ready=False),
+    ]
+    job = {
+        "kind": "Job",
+        "spec": {
+            "template": {
+                "spec": {
+                    "nodeSelector": {"topology.kubernetes.io/region": "us-west"},
+                    "containers": [
+                        {
+                            "name": "stage",
+                            "resources": {"requests": {"cpu": "2", "nvidia.com/gpu": "0"}},
+                        }
+                    ],
+                }
+            }
+        },
+    }
+    original = deepcopy(job)
+    result = constrain_cpu_job_nodes(job, profiles=["dagster-runs"], node_inventory=nodes)
+    pod = result["spec"]["template"]["spec"]
+    terms = pod["affinity"]["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][
+        "nodeSelectorTerms"
+    ]
+    assert {
+        tuple(e["values"]) for e in terms[0]["matchExpressions"] if e["operator"] == "In"
+    } == {("cpu.example",)}
+    assert any(
+        e["operator"] == "NotIn" and excluded in e["values"]
+        for e in terms[0]["matchExpressions"]
+    )
+    assert pod["nodeSelector"] == original["spec"]["template"]["spec"]["nodeSelector"]
+    assert job == original
+
+
+@pytest.mark.parametrize(
+    "resource",
+    ["nvidia.com/gpu", "nvidia.com/mig-1g.5gb", "amd.com/gpu", "gpu.intel.com/i915"],
+)
+@pytest.mark.parametrize("container_key", ["containers", "initContainers"])
+def test_cpu_placement_rejects_accelerator_reservations(resource, container_key):
+    from k8s.cluster_node_exclusions import constrain_cpu_job_nodes
+
+    job = {
+        "kind": "Job",
+        "spec": {
+            "template": {
+                "spec": {
+                    container_key: [{"resources": {"limits": {resource: "1"}}}],
+                }
+            }
+        },
+    }
+    with pytest.raises(ValueError, match="accelerator"):
+        constrain_cpu_job_nodes(
+            job, profiles=["dagster-runs"], node_inventory=[_capability_node("cpu.example")]
+        )
+
+
+def test_cpu_placement_fails_closed_without_cpu_capacity():
+    from k8s.cluster_node_exclusions import constrain_cpu_job_nodes
+
+    job = {"kind": "Job", "spec": {"template": {"spec": {"containers": []}}}}
+    with pytest.raises(ValueError, match="CPU-only"):
+        constrain_cpu_job_nodes(
+            job,
+            profiles=["dagster-runs"],
+            node_inventory=[
+                _capability_node("gpu.example", resources={"nvidia.com/gpu": "8"})
+            ],
+        )
+
+
+def test_cpu_placement_rejects_dynamic_device_claims():
+    from k8s.cluster_node_exclusions import constrain_cpu_job_nodes
+
+    job = {
+        "kind": "Job",
+        "spec": {
+            "template": {
+                "spec": {
+                    "containers": [{"resources": {"claims": [{"name": "device"}]}}],
+                }
+            }
+        },
+    }
+    with pytest.raises(ValueError, match="accelerator"):
+        constrain_cpu_job_nodes(job, profiles=["dagster-runs"], node_inventory=[])
+
+
+def test_cpu_placement_requires_a_job():
+    from k8s.cluster_node_exclusions import constrain_cpu_job_nodes
+
+    with pytest.raises(ValueError, match="requires a Job"):
+        constrain_cpu_job_nodes(
+            {"kind": "Deployment"}, profiles=["dagster-runs"], node_inventory=[]
+        )
