@@ -2,6 +2,11 @@
 
 ## 2026-11-14
 
+- Keep Coder visible after extraction. Add its sibling checkout and the existing MCP folder to
+  both VS Code workspace definitions. Verify all folder targets and the live Explorer. Retain
+  MCP at `ihv/mcp` until its separate repository move can proceed. Preserve workspace settings,
+  open tabs and editor contents.
+
 - Move Coder into the standalone sibling repository with all nine filtered history commits.
   Commit `334068b` owns its scripts, manifests, local credential path, Make targets and tests.
   Keep root Make entrypoints through delegation and update current documentation links. All 13

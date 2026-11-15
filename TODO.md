@@ -10,7 +10,8 @@
 
 - [/] SKIP: Active 3DGS build inputs depend on the current MCP path, and that owner is excluded
   from this run. Move ihv-cenic/ihv/mcp to a standalone repo ihv-cenic/mcp after a safe
-  dependency handoff. Preserve the current tree and live workloads. See the
+  dependency handoff. Keep the new repo beside `ihv` and retain it in this VS Code workspace.
+  Preserve the current tree and live workloads. Update both workspace paths at cutover. See the
   [boundary](tmp/tasks/dev/extract-mcp-2026-11-14/README.md).
 
 - [x] Restore the Capture Sources textbox filter and add block and capture-date filtering.

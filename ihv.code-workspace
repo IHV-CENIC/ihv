@@ -1,7 +1,16 @@
 {
   "folders": [
     {
+      "name": "ihv",
       "path": ".",
+    },
+    {
+      "name": "coder",
+      "path": "../coder",
+    },
+    {
+      "name": "mcp",
+      "path": "mcp",
     },
   ],
   "settings": {
