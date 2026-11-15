@@ -2,6 +2,13 @@
 
 ## 2026-11-15
 
+- Prepare a source-pinned CSV adapter for the Sage central backend. Restore escaped strings
+  while preserving numeric types, nulls, timestamps and metadata. All 54 upstream and
+  regression checks and the full race run pass. A native synthetic Flux fixture verifies
+  producer and Go client conversion. Keep central deployment identity, stored-value access and
+  production activation unqualified. See the
+  [candidate qualification](tmp/tasks/dev/central-csv-adapter-2026-11-15/README.md).
+
 - Recover complete historical matric source fields across 125 windows. Preserve 757,142 raw
   source rows, full tags and all four projected identity collisions. Both decoded fields have
   750,761 readings. All 250 artifact hashes and 92 existing decoder and quality tests pass.

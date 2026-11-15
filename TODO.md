@@ -127,12 +127,12 @@
       [qualification](tmp/tasks/k8s/process-node-policy-2026-11-14/README.md).
 
 - [/] SKIP: Central deployment identity and escaped stored-value access remain unavailable.
-  Qualify a string-preserving CSV adapter on the central backend. Flux's CSV writer setting
-  drops bare carriage returns; the Go reader normalizes CRLF. Nine synthetic controls and a
-  write-free native control now explain both retained mismatch forms. Require exact central
-  image and parser identity, mixed-type regressions and deployed readback before repair.
-  Preserve source text and local values. See the
-  [transport qualification](tmp/tasks/dev/four-blockers-2026-11-15/central-report.md).
+  Match the actual backend, database and parser before activating the prepared CSV adapter. The
+  pinned-source candidate passes all 54 upstream and regression tests plus the full race run. A
+  native nine-value Flux fixture preserves string bytes, native types, metadata and nanosecond
+  timestamps through the real Go client. Require exact central source-record comparisons and
+  deployed readback. Preserve source text and local values. See the
+  [adapter qualification](tmp/tasks/dev/central-csv-adapter-2026-11-15/README.md).
 
 - [x] Verify hosted CI for the canonical Sage recovery records. Pipeline 92960 and its
       validation job pass for commit `004add1`. Both remotes hold the qualified records commit.

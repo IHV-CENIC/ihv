@@ -217,6 +217,11 @@ native types and original text. Require the central backend's full regression su
 deployed readback before repair. See the
 [transport qualification](../tmp/tasks/dev/four-blockers-2026-11-15/central-report.md).
 
+A [source-pinned adapter candidate](patches/beehive-data-api-csv/README.md) now passes the full
+upstream suite and race checks. Native synthetic Flux results also pass real Go-client
+conversion. The candidate preserves empty strings, numeric types, timestamps and metadata.
+Central deployment identity and exact stored-value access remain required before activation.
+
 ## Proof boundaries
 
 A broker count does not prove how many points reached the database. A smaller queue does not

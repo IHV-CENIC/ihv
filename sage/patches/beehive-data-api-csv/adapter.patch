@@ -1,0 +1,45 @@
+--- a/influx_backend.go
++++ b/influx_backend.go
+@@ -2,6 +2,7 @@
+ 
+ import (
+ 	"context"
++	"encoding/json"
+ 	"fmt"
+ 	"regexp"
+ 	"sort"
+@@ -25,6 +26,10 @@
+ 	if err != nil {
+ 		return nil, err
+ 	}
++
++	// Escape strings before Flux CSV serialization can normalize control characters.
++	fluxQuery = "import \"json\"\nimport \"types\"\n" + fluxQuery +
++		` |> map(fn: (r) => ({r with _ihv_value_json: if exists r._value and types.isType(v: r._value, type: "string") then string(v: json.encode(v: r._value)) else ""}))`
+ 
+ 	queryAPI := backend.Client.QueryAPI(backend.Org)
+ 
+@@ -79,6 +84,23 @@
+ 		apirec.Timestamp = rec.Time()
+ 	}
+ 	apirec.Value = rec.Values()["_value"]
++	encoded, encodedOK := rec.Values()["_ihv_value_json"].(string)
++	_, stringValue := apirec.Value.(string)
++	// Empty native strings can arrive as nil through the CSV client.
++	if stringValue || (apirec.Value == nil && encodedOK && encoded != "") {
++		if !encodedOK {
++			return nil, fmt.Errorf("missing escaped string value")
++		}
++		var restored interface{}
++		if err := json.Unmarshal([]byte(encoded), &restored); err != nil {
++			return nil, fmt.Errorf("invalid escaped string value")
++		}
++		value, ok := restored.(string)
++		if !ok {
++			return nil, fmt.Errorf("invalid escaped string type")
++		}
++		apirec.Value = value
++	}
+ 	apirec.Meta = buildMetaFromRecord(rec)
+ 	return apirec, nil
+ }

@@ -1,0 +1,20 @@
+{
+  "source_commit": "87d460251579802795ee746d48d6a8d105cd5076",
+  "source_url": "https://codeload.github.com/waggle-sensor/beehive-data-api/tar.gz/87d460251579802795ee746d48d6a8d105cd5076",
+  "archive_sha256": "02a2a242fe235e7052d5a770b0983992d45bd534940019862f08f369e68066f6",
+  "input_hashes": {
+    "influx_backend.go": "e66e5e8efca83e72d7f2871e830911cd1c45873f2d2c441c1e4828635b66d443",
+    "go.mod": "8b6200454e508ba7b4f5049c5952d07884079003e726cc35e136e7207192ccdf",
+    "go.sum": "3fc0b7594a0c4ef54c484e795c5d46953b6b97af5781a7d1f277386f93e7dacb"
+  },
+  "output_hashes": {
+    "influx_backend.go": "3081f3cb9e3157ca8d1c8e7cea0a26d112cef0ceb63c520a8f6fc10a1dce16a4"
+  },
+  "test_file": "ihv_csv_transport_test.go",
+  "fixture_source": "tests/fixtures/operational_evidence/sage-csv-transport/native-producer.json",
+  "fixture_target": "testdata/ihv-native-transport.json",
+  "fixture_sha256": "9560c60b4d474ebe6cfaa7e87640d678f93e158e021de0b472fbed87630ea5b8",
+  "go_client": "v2.13.0",
+  "verified_toolchain": "go1.22.10",
+  "central_deployment_verified": false
+}
