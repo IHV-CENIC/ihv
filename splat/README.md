@@ -5,6 +5,12 @@ separate Kubernetes Jobs. [ARCHITECTURE.md](ARCHITECTURE.md) owns scene identity
 boundaries, workspace state, checkpoints, and durable outputs. This guide owns setup,
 configuration, submission, and validation commands.
 
+Calibrated panorama rigs keep their supplied focal lengths, principal points and distortion
+parameters fixed during incremental mapping. Set `COLMAP_MAPPER_FIX_INTRINSICS=0` to allow
+native calibration refinement for an experiment. Set it to `1` to freeze calibration for a
+non-rig incremental reconstruction. Non-rig runs otherwise keep COLMAP's refinement defaults.
+Fixed calibration requires incremental mapping.
+
 ## Goals
 
 - Fast turnaround vs. local runs by using cluster CPU/GPU resources

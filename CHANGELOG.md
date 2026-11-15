@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-15
+
+- Keep calibrated panorama intrinsics fixed during COLMAP incremental reconstruction. Add
+  `COLMAP_MAPPER_FIX_INTRINSICS` to control this policy explicitly. Preserve native refinement
+  defaults for non-rig runs and permit an explicit opt-out for calibration experiments. Reject
+  invalid values before native processing. Verify both supported CLI option families.
+
 ## 2026-11-14
 
 - Extract MCP into the standalone sibling repository with filtered history. Move retrieval

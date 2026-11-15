@@ -13,8 +13,9 @@ ROOT = Path(__file__).parents[1]
 
 @pytest.mark.parametrize("modern", [False, True])
 @pytest.mark.parametrize("calibrated", [False, True])
+@pytest.mark.parametrize("fix_intrinsics", [None, "0", "1", "invalid"])
 def test_colmap_runner_uses_native_option_family_and_balanced_video_preset(
-    tmp_path, modern, calibrated
+    tmp_path, modern, calibrated, fix_intrinsics
 ):
     python = tmp_path / "python3"
     python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
@@ -53,6 +54,9 @@ run_colmap_reconstruction "$WORK_DIR/database.db" "$WORK_DIR/images" "$WORK_DIR/
         "COLMAP_CONFIG_PATH": str(ROOT / "splat/configs/colmap.yaml"),
         "WORK_DIR": str(work),
     }
+    env.pop("COLMAP_MAPPER_FIX_INTRINSICS", None)
+    if fix_intrinsics is not None:
+        env["COLMAP_MAPPER_FIX_INTRINSICS"] = fix_intrinsics
     if calibrated:
         env.update(
             COLMAP_MASK_PATH=str(work / "masks"),
@@ -60,6 +64,11 @@ run_colmap_reconstruction "$WORK_DIR/database.db" "$WORK_DIR/images" "$WORK_DIR/
             COLMAP_EXTRA_PAIRS=str(work / "pairs.txt"),
         )
     result = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True)
+    if fix_intrinsics == "invalid":
+        assert result.returncode != 0
+        assert "COLMAP_MAPPER_FIX_INTRINSICS must be 0 or 1" in result.stderr
+        assert not capture.exists(), "Invalid calibration policy started native processing"
+        return
     assert result.returncode == 0, result.stderr
     commands = [json.loads(line) for line in capture.read_text().splitlines()]
     features = next(c for c in commands if c[0] == "feature_extractor")
@@ -81,6 +90,12 @@ run_colmap_reconstruction "$WORK_DIR/database.db" "$WORK_DIR/images" "$WORK_DIR/
         == "1280,1280,960,540,0,0,0,0"
     )
     mapper = next(c for c in commands if c[0] == "mapper")
+    fixed = calibrated if fix_intrinsics is None else fix_intrinsics == "1"
+    for setting in ["focal_length", "principal_point", "extra_params"]:
+        flag = "--Mapper.ba_refine_" + setting
+        assert (flag in mapper) == fixed
+        if fixed:
+            assert mapper[mapper.index(flag) + 1] == "0"
     assert ("--Mapper.ba_use_gpu" in mapper) == modern
     if modern:
         assert mapper[mapper.index("--Mapper.ba_use_gpu") + 1] == "0"

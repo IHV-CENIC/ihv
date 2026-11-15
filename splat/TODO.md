@@ -56,11 +56,36 @@
   [phase handoff record](../tmp/tasks/splat/gpu-ba-handoff-2026-11-14/README.md). The separate
   global model retains every selected frame and passes pixel-error checks after native
   filtering and GPU refinement. Its recorded-GPS path check fails with 44 m RMS disagreement.
-  Keep it held from training. Qualify a GPS-constrained Ceres/cuDSS refinement and require
-  trajectory checks before training known-GPS drone footage. Preserve the hierarchical trial
-  and all four controls. Compile and validate the native prior solver on CPU before allocating
-  a GPU. The standard CUDA Python wheel lacks the required cuDSS solver build. See the
+  Keep it held from training. The native GPS-prior refinement also fails the trajectory check,
+  with 41.8 m RMS disagreement. Its CUDA solve averages 4.8% GPU use. Keep this configuration
+  on CPU and use the qualified Caspar path for ordinary GPU bundle adjustment. Require
+  trajectory checks before training known-GPS drone footage. Preserve all four controls.
+  Validate the separate twelve-worker hierarchical trial before training. The native prior
+  checkpoint now passes solver-to-restoration controls. The standard CUDA Python wheel lacks
+  the required cuDSS solver build. See the
   [prior-solver findings](../tmp/tasks/splat/gpu-ba-handoff-2026-11-14/native-prior-harness-research.md).
+  Run the standalone i360 reconstruction alongside the drone trials. Reuse its prepared images,
+  person masks, calibrated four-camera rig and capture-level evaluation split. Prepare archives
+  on CPU, run features and matching on GPU, and release the GPU before CPU mapping. Reject
+  stale telemetry and sustained GPU inactivity. See the
+  [ground run](../tmp/tasks/splat/ground-reconstruction-2026-11-15/README.md). Its first native
+  mapping produces 27 disconnected models. The largest retains 60 of 499 physical captures;
+  whole-source coverage fails. Preserve this baseline. Its frame cap produces a median 1.87 s
+  sampling interval. Prepare an uncapped dense preview for overlap selection on CPU local
+  scratch. A separate mapping attempt freezes known panorama intrinsics and reuses cached
+  matches. The raw drone pose bridge preserves all 1,348 cameras and 3.53 million observations.
+  Raw RMS improves from 1.109 to 1.106 pixels, and the GPS path diagnostic passes at 0.50 m
+  RMS. Verify exact raw database feature binding and native mapper continuation before
+  adoption.
+
+- [x] Keep calibrated panorama intrinsics fixed during incremental reconstruction. Reuse the
+      shared mapper owner, retain non-rig native defaults, and expose an explicit override.
+      Both CLI families and invalid-value admission pass focused checks. Publish and verify a
+      helper-only image layer with the original native solver unchanged. Both reviews pass.
+      Lint, build, 6,579 main cases and 157 Dagster cases pass with prose scoped to owned
+      files; unrelated root TODO prose fails the unscoped gate. The native fixed-calibration
+      remap remains a quality experiment. See the
+      [qualification](../tmp/tasks/splat/ground-reconstruction-2026-11-15/calibration-fix.md).
 
 - [ ] Make hierarchical reconstruction resumable across Kubernetes Jobs. Reuse native scene
       clustering, retain image identities and overlap, checkpoint completed leaf models, and

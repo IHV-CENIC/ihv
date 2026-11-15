@@ -5,6 +5,8 @@
 #   run_colmap_reconstruction from the public COLMAP pipeline root.
 # Environment: COLMAP_PRESET, COLMAP_CONFIG_PATH, COLMAP_MATCHING, COLMAP_SFM_MODE, COLMAP_IMAGE, COLMAP_CAMERA_PARAMS,
 #   and RUN_UNDISTORT select preset, runtime strategy, provenance, and optional dense output.
+#   COLMAP_MAPPER_FIX_INTRINSICS defaults to 1 for calibrated rigs and 0 otherwise.
+#   An explicit 0 retains native camera-refinement defaults.
 # Inputs/outputs: Reads one YAML preset, image tree, and database path; writes sparse and optional
 #   dense COLMAP artifacts plus phase logs under /work/logs.
 # Side effects: Detects the allocated NVIDIA device, invokes COLMAP reconstruction commands,
@@ -19,6 +21,10 @@
 #   COLMAP_RECONSTRUCTION_*: validated camera, SIFT, GPU, and thread settings for execution.
 configure_colmap_reconstruction() {
 	require COLMAP_PRESET
+	case "${COLMAP_MAPPER_FIX_INTRINSICS:-}" in
+	"" | 0 | 1) ;;
+	*) die "COLMAP_MAPPER_FIX_INTRINSICS must be 0 or 1" ;;
+	esac
 
 	local config="${COLMAP_CONFIG_PATH:-/opt/splat/configs/colmap.yaml}"
 	[[ -f "$config" ]] || die "COLMAP config missing: ${config}"
@@ -330,6 +336,12 @@ run_colmap_mapping() {
 	if [[ -n "${COLMAP_RIG_CONFIG:-}" ]]; then
 		[[ "$COLMAP_RECONSTRUCTION_SFM_MODE" == "incremental" ]] || die "Calibrated panorama rigs require incremental mapping"
 		mapper_args+=(--Mapper.ba_refine_sensor_from_rig 0)
+	fi
+	local fixed_intrinsics_default=0
+	if [[ -n "${COLMAP_RIG_CONFIG:-}" ]]; then fixed_intrinsics_default=1; fi
+	if [[ "${COLMAP_MAPPER_FIX_INTRINSICS:-$fixed_intrinsics_default}" == "1" ]]; then
+		[[ "$COLMAP_RECONSTRUCTION_SFM_MODE" == "incremental" ]] || die "Fixed camera intrinsics require incremental mapping"
+		mapper_args+=(--Mapper.ba_refine_focal_length 0 --Mapper.ba_refine_principal_point 0 --Mapper.ba_refine_extra_params 0)
 	fi
 	if [[ -n "${COLMAP_MAPPER_INPUT_PATH:-}" ]]; then
 		[[ -d "$COLMAP_MAPPER_INPUT_PATH" ]] || die "COLMAP input model directory is missing: $COLMAP_MAPPER_INPUT_PATH"
