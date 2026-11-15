@@ -34,8 +34,10 @@
       Verify repeated decreases at P upslope and F downslope channel 2. Keep probe, season and
       response window separate. All 36 complete input files match their hashes. Eight numerical
       controls and all 20 original October 31 comparisons pass. Preserve source values, quality
-      exclusions, dormant-device scope and Google reports. Historical matric coverage remains
-      incomplete. See the [comparison](tmp/tasks/sensors/rain-recurrence-2026-11-12/README.md).
+      exclusions, dormant-device scope and Google reports. Separate historical matric source
+      capture is now complete. Calibration and framing exclusions remain. The existing rainfall
+      analysis is unchanged. See the
+      [comparison](tmp/tasks/sensors/rain-recurrence-2026-11-12/README.md).
 
 - [x] Capture complete historical matric source responses with full source-tag identity. Save
       all 125 windows and 757,142 source rows without deduplication. Retain four collisions
@@ -148,14 +150,14 @@
       and recurrence-only diagnosis separate. See the
       [collector qualification](tmp/tasks/dev/sage-scheduler-diagnostics-2026-11-14/README.md).
 
-- [/] Publish and activate the qualified scheduler diagnostic binary. The full host and native
-  ARM64 suites pass all 49 test actions. Native reader race checks, binary metadata, startup
-  help and the original build Job's terminal success also pass. Preserve reader, parser, event
-  delivery, retry behavior, original deadlines and rule settings. Verify the immutable image's
-  platform, base layers and binary before a guarded single-controller activation. Require
-  actual diagnostic capture and goals-stream recovery evidence. See the
-  [qualification](tmp/tasks/dev/scheduler-reader-diagnostics-2026-11-15/README.md) and
-  [recurrence](tmp/tasks/dev/four-blockers-2026-11-15/scheduler-report.md).
+- [/] Diagnose recurring HTTP/2 goals-stream errors. The qualified diagnostic image is active
+  with one verified native runtime and the original rollout strategy restored. Reader, parser,
+  retry behavior, deadlines, rule settings and credentials are preserved. Eleven captured
+  `http2.StreamError` failures occur near 60 seconds, each after one accepted 882-byte event.
+  Capture the protocol error code and compare endpoint behavior before choosing a repair.
+  Initial event acceptance does not prove continuous goal delivery. See the
+  [activation and fresh audit](tmp/tasks/dev/skip-wait-audit-2026-11-15-r2/README.md) and
+  [source qualification](tmp/tasks/dev/scheduler-reader-diagnostics-2026-11-15/README.md).
 
 - [/] SKIP: Three scratch attachment warnings remain. Two fresh samples show eleven of the
   prior fourteen IDs absent from alerts and source metrics. Complete native Pod lists now
@@ -187,5 +189,9 @@
 
 ## Deferred
 
-- [/] SKIP: Exclusive writer and recovery activation evidence remain unqualified. Qualify
-  direct-ODM recovery activation after the historical catalog reconciliation.
+- [/] SKIP: A selected recovery journal and native activation proof remain unqualified. Qualify
+  direct-ODM recovery after historical catalog reconciliation. No matching Job or scratch
+  consumer is active. Select a digest-bound journal and verify native bytes, geometry, coverage
+  and exclusive publication before activation. Preserve the recovery hold. Follow the
+  [maintained recovery owner](ingestion/README.md#publish-verified-recovery-cogs) and
+  [fresh audit](tmp/tasks/dev/skip-wait-audit-2026-11-15-r2/README.md).

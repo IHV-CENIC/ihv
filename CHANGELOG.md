@@ -2,6 +2,15 @@
 
 ## 2026-11-15
 
+- Recheck all eleven SKIP and WAIT entries. Deploy the qualified scheduler diagnostic image
+  after exact base-layer, binary, native startup and server checks. Verify one native runtime
+  and restore the original rollout strategy with settings preserved. Twenty-two transaction and
+  archive controls and both review axes pass. Capture eleven recurring HTTP/2 stream errors
+  near 60 seconds. Goal delivery remains unqualified. Correct stale historical-source wording
+  and clarify direct-ODM qualification. The ten other entries retain evidence-based blockers or
+  monitoring holds. See the
+  [fresh audit](tmp/tasks/dev/skip-wait-audit-2026-11-15-r2/README.md).
+
 - Qualify a diagnostic-only scheduler patch from the exact running source and ARM64 base. Both
   full host and native suites pass 49 test actions. Native reader race checks, startup help,
   binary metadata and terminal Job success pass. Dependency versions and build settings match
