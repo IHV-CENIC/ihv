@@ -151,12 +151,13 @@
   timeouts or retry a production stream without repair evidence. See the
   [diagnostic and bounded collector](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/memory-qualification-2026-11-14/recovery.md).
 
-- [/] SKIP: The next authorized recovery boundary is needed. Recheck the 14 retained scratch
-  attachment warnings at the next authorized recovery boundary. Require fresh tenant-visible
-  evidence and a healthy alert evaluation before claiming clearance. Preserve the scratch claim
-  and recovery hold. Do not create a consumer or delete CSI objects to silence the warnings.
-  Retain the bounded Pod-list access failure until a complete consumer read succeeds. See the
-  [follow-up record](tmp/ihv-health-evidence/scratch-attachments-2026-11-04/recheck-2218/summary.json).
+- [/] SKIP: Three scratch attachment warnings remain. Two fresh samples show eleven of the
+  prior fourteen IDs absent from alerts and source metrics. Complete native Pod lists now
+  succeed and show no claim consumers. The claim UID, full spec and Bound state are unchanged.
+  Both scrapes are up and rule evaluation is healthy. Direct CSI-object access remains denied.
+  Preserve the claim and recovery hold. Recheck the three warnings at the next recovery
+  boundary without creating a consumer or deleting CSI objects. Metric absence does not prove
+  detachment. See the [recheck](tmp/tasks/dev/four-blockers-2026-11-15/scratch-report.md).
 
 ### Maintenance
 

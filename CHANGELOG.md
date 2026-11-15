@@ -2,6 +2,12 @@
 
 ## 2026-11-15
 
+- Recheck the fourteen retained scratch attachment warnings. Two fresh samples retain three
+  warnings and show eleven absent from both alerts and source metrics. Complete native Pod
+  lists close the old consumer-read access gap. Preserve the unchanged claim and recovery hold.
+  Direct CSI state and recovery activation remain unqualified. See the
+  [recheck](tmp/tasks/dev/four-blockers-2026-11-15/scratch-report.md).
+
 - Record a lost-GPU allocation failure in the shared process policy. Exclude the affected host
   from Splat GPU stages, retain CPU and build policy scopes, and preserve existing placement
   constraints. Select the policy from actual GPU requests or limits, including init containers.
