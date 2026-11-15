@@ -122,12 +122,13 @@
       processes remain eligible and that confirmed faults still block affected jobs. See the
       [qualification](tmp/tasks/k8s/process-node-policy-2026-11-14/README.md).
 
-- [/] SKIP: The deployed central query path and raw stored-value readback are unavailable.
-  Investigate carriage-return omission in cloud text responses. Public Go CSV normalization
-  reproduces the CRLF class, but one standalone carriage return remains unexplained. Verify the
-  deployed image, parser version and escaped central values before selecting a repair. Preserve
-  source text, local values and exact comparisons. See the
-  [research and controls](tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/cloud-text-research.md).
+- [/] SKIP: Central deployment identity and escaped stored-value access remain unavailable.
+  Qualify a string-preserving CSV adapter on the central backend. Flux's CSV writer setting
+  drops bare carriage returns; the Go reader normalizes CRLF. Nine synthetic controls and a
+  write-free native control now explain both retained mismatch forms. Require exact central
+  image and parser identity, mixed-type regressions and deployed readback before repair.
+  Preserve source text and local values. See the
+  [transport qualification](tmp/tasks/dev/four-blockers-2026-11-15/central-report.md).
 
 - [x] Verify hosted CI for the canonical Sage recovery records. Pipeline 92960 and its
       validation job pass for commit `004add1`. Both remotes hold the qualified records commit.

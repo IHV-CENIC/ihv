@@ -197,19 +197,18 @@ capture on recurrence.
 ## Cloud text readback
 
 Seven cloud text values omit carriage returns that remain exact in the source and local
-database. The
-[public API backend](https://github.com/waggle-sensor/beehive-data-api/blob/87d460251579802795ee746d48d6a8d105cd5076/influx_backend.go#L29)
-uses an Influx Go query client. Its
-[CSV reader](https://github.com/golang/go/blob/db6097f8cbaceaed02051850d2411c88b763a0c3/src/encoding/csv/reader.go#L101-L109)
-normalizes CRLF even inside quoted values. Three synthetic controls qualify this source-level
-mechanism and an escaped-JSON transport alternative.
+database. The public Sage backend uses an Influx Go query client. Flux's CSV writer enables
+`UseCRLF`, which drops bare CR characters. Go's CSV reader also normalizes CRLF. Together these
+steps can explain both retained mismatch forms: six CRLF cases and one bare CR.
 
-The matched live cohort contains six CRLF cases and one standalone carriage return. The reader
-mechanism alone does not explain all seven changes. Do not infer central stored-value loss from
-the API response. Verify the deployed image, client version and raw escaped central values
-before selecting a repair. Preserve timestamps, metadata, numeric types and original text. Keep
-central rollout and destination proof required. See the
-[bounded research](../tmp/tasks/dev/h02a-loader-recovery-2026-11-13/resume-2026-11-14/cloud-text-research.md).
+Nine synthetic controls and a write-free native IHV control qualify the transport mechanism.
+JSON encoding before CSV and decoding afterward preserves both forms. These controls do not
+identify the central deployment or prove stored-value loss. The central metrics endpoint
+reports its Go runtime only. Verify backend and database images, client version and escaped
+values before CSV serialization for the exact original records. Preserve timestamps, metadata,
+native types and original text. Require the central backend's full regression suite and
+deployed readback before repair. See the
+[transport qualification](../tmp/tasks/dev/four-blockers-2026-11-15/central-report.md).
 
 ## Proof boundaries
 

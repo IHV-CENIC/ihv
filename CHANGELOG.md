@@ -2,6 +2,12 @@
 
 ## 2026-11-15
 
+- Qualify the missing writer stage in the Sage cloud-text diagnosis. Flux's CSV writer drops
+  bare CR with `UseCRLF` enabled; Go CSV reading also normalizes CRLF. Nine synthetic controls
+  and a write-free native control pass. Escaping before CSV preserves both forms. Central image
+  identity, stored-value readback and production repair remain unqualified. See the
+  [transport evidence](tmp/tasks/dev/four-blockers-2026-11-15/central-report.md).
+
 - Recheck the fourteen retained scratch attachment warnings. Two fresh samples retain three
   warnings and show eleven absent from both alerts and source metrics. Complete native Pod
   lists close the old consumer-read access gap. Preserve the unchanged claim and recovery hold.
