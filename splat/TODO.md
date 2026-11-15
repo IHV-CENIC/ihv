@@ -92,7 +92,13 @@
   candidate before GPU refinement or training. Preserve the earlier passed checkpoint.
   Investigate more frequent correction and same-direction keyframe reconstruction with native
   dense-image registration. Full cross-grid geometry can serve as a diagnostic reference; it
-  must not seed an accepted independent direction comparison.
+  must not seed an accepted independent direction comparison. A reversible local canopy-height
+  trial flags 14,893 of 807,447 original seed points and preserves unsupported regions. Qualify
+  this filter against real posts, sensors and terrain variation. Use a shared height envelope
+  for seed selection and training constraints after validation. Inspect exact source
+  observations and compare reconstructed camera heights with native altitude changes; the
+  existing GPS gate checks horizontal shape only. Keep source clouds and trained references.
+  See the [height-filter trial](../tmp/tasks/splat/seed-height-filter-2026-11-15/README.md).
 
 - [x] Keep calibrated panorama intrinsics fixed during incremental reconstruction. Reuse the
       shared mapper owner, retain non-rig native defaults, and expose an explicit override.
