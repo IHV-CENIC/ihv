@@ -148,13 +148,13 @@
       and recurrence-only diagnosis separate. See the
       [collector qualification](tmp/tasks/dev/sage-scheduler-diagnostics-2026-11-14/README.md).
 
-- [/] SKIP: The upstream scheduler masks its underlying reader error. Qualify a safe diagnostic
-  build before selecting a goals-stream repair. A native 24-hour sample now records 84 masked
-  reader errors, seven connection errors and 91 retry notices. All targets are goals streams.
-  Stable identities, an empty queue and successful database query access do not prove goal
-  delivery. The bounded collector now supports retrospective capture and private error classes.
-  Preserve the first event, retries, deadlines and rule settings. Require actual goals-stream
-  recovery evidence. See the
+- [/] WAIT: The isolated Linux ARM64 diagnostic build is running. Require its complete native
+  tests, reader race checks, binary metadata and terminal Job success before image publication.
+  The exact-source candidate preserves reader, parser, event delivery and retry behavior. The
+  collector passes all 33 warning-strict tests and both reviews. It retains fixed diagnostic
+  fields and rejects embedded payloads and alternate line separators. Preserve original
+  deadlines and rule settings. Keep actual goals-stream recovery open. See the
+  [build qualification](tmp/tasks/dev/scheduler-reader-diagnostics-2026-11-15/README.md) and
   [recurrence](tmp/tasks/dev/four-blockers-2026-11-15/scheduler-report.md).
 
 - [/] SKIP: Three scratch attachment warnings remain. Two fresh samples show eleven of the

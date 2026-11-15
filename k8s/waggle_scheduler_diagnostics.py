@@ -103,7 +103,40 @@ def _logs(raw: str) -> dict[str, Any]:
     counts: Counter[str] = Counter()
     events = []
     retries = 0
-    for line in raw.splitlines():
+    reader_diagnostics = []
+    rejected_diagnostics = 0
+    for line in raw.split("\n"):
+        if "[IHV_STREAM_DIAGNOSTIC]" in line:
+            diagnostic = re.fullmatch(
+                r"\d{4}-\d\d-\d\dT[0-9:.]+Z ERROR: "
+                r"\d{4}/\d\d/\d\d \d\d:\d\d:\d\d "
+                r"ihv_stream_diagnostics\.go:\d+: "
+                r"\[IHV_STREAM_DIAGNOSTIC\] phase=read "
+                r"error_class=(scanner_token_limit|unexpected_eof|deadline|canceled|"
+                r"connection_reset|timeout|other) "
+                r"error_type=(\*?[A-Za-z_][A-Za-z0-9_.]{0,63}) "
+                r"elapsed_ms=(\d{1,19}) headers_ms=(\d{1,19}) "
+                r"events=(\d{1,19}) bytes=(\d{1,19})$",
+                line,
+            )
+            if diagnostic and int(diagnostic[4]) <= int(diagnostic[3]):
+                timestamp = re.match(r"\d{4}-\d\d-\d\dT[0-9:.]+Z(?=\s)", line)
+                reader_diagnostics.append(
+                    {
+                        "timestamp": timestamp[0] if timestamp else None,
+                        "error_class": diagnostic[1],
+                        "error_type": diagnostic[2],
+                        **dict(
+                            zip(
+                                ("elapsed_ms", "headers_ms", "events", "bytes"),
+                                map(int, diagnostic.group(3, 4, 5, 6)),
+                                strict=True,
+                            )
+                        ),
+                    }
+                )
+            else:
+                rejected_diagnostics += 1
         if "Retrying to connect to" in line and "in 5 seconds" in line:
             retries += 1
         kinds = []
@@ -164,6 +197,8 @@ def _logs(raw: str) -> dict[str, Any]:
         "error_counts": dict(counts),
         "stream_events": events,
         "retry_notice_count": retries,
+        "reader_diagnostics": reader_diagnostics,
+        "reader_diagnostics_rejected": rejected_diagnostics,
     }
 
 
@@ -188,6 +223,8 @@ def collect(
         "error_counts": None,
         "stream_events": [],
         "retry_notice_count": None,
+        "reader_diagnostics": [],
+        "reader_diagnostics_rejected": None,
         "failures": failures,
         "log_scope": {
             "since_minutes": since_minutes,

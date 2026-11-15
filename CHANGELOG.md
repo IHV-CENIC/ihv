@@ -2,6 +2,12 @@
 
 ## 2026-11-15
 
+- Extend the bounded scheduler collector for fixed reader diagnostic fields. Retain error class
+  and type, timings, event counts and byte counts without source text. Reject embedded
+  diagnostic-shaped payloads and alternate line separators. All 33 warning-strict tests, Ruff,
+  Mypy and both reviews pass. Keep native binary qualification and activation pending. See the
+  [qualification](tmp/tasks/dev/scheduler-reader-diagnostics-2026-11-15/README.md).
+
 - Prepare a source-pinned CSV adapter for the Sage central backend. Restore escaped strings
   while preserving numeric types, nulls, timestamps and metadata. All 54 upstream and
   regression checks and the full race run pass. A native synthetic Flux fixture verifies

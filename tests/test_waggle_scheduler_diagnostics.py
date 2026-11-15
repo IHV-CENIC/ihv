@@ -12,6 +12,86 @@ from k8s.waggle_scheduler_diagnostics import collect
 PRIVATE = "PRIVATE_PAYLOAD_OR_TOKEN"
 
 
+def test_reader_diagnostic_retains_fixed_fields_without_private_log_text():
+    line = (
+        "2026-11-15T18:00:00Z ERROR: 2026/11/15 18:00:00 "
+        "ihv_stream_diagnostics.go:49: [IHV_STREAM_DIAGNOSTIC] phase=read "
+        "error_class=scanner_token_limit error_type=*errors.errorString "
+        "elapsed_ms=41 headers_ms=20 events=0 bytes=65536\n"
+    )
+    result = collect(Native(logs=line))
+    assert result["reader_diagnostics"] == [
+        {
+            "timestamp": "2026-11-15T18:00:00Z",
+            "error_class": "scanner_token_limit",
+            "error_type": "*errors.errorString",
+            "elapsed_ms": 41,
+            "headers_ms": 20,
+            "events": 0,
+            "bytes": 65536,
+        }
+    ]
+    assert result["reader_diagnostics_rejected"] == 0
+    invalid = line.replace("*errors.errorString", PRIVATE + "/path?token=" + PRIVATE)
+    rejected = collect(Native(logs=invalid))
+    assert rejected["reader_diagnostics"] == []
+    assert rejected["reader_diagnostics_rejected"] == 1
+    assert PRIVATE not in json.dumps(rejected)
+
+
+def test_reader_diagnostic_rejects_embedded_payload_that_looks_like_a_diagnostic():
+    diagnostic = (
+        "ihv_stream_diagnostics.go:49: [IHV_STREAM_DIAGNOSTIC] phase=read "
+        f"error_class=other error_type={PRIVATE} "
+        "elapsed_ms=1 headers_ms=0 events=0 bytes=0"
+    )
+    raw = (
+        "2026-11-15T18:00:00Z DEBUG: 2026/11/15 18:00:00 "
+        "http.go:160: received event payload " + diagnostic + "\n"
+    )
+    result = collect(Native(logs=raw))
+    assert result["reader_diagnostics"] == []
+    assert result["reader_diagnostics_rejected"] == 1
+    assert PRIVATE not in json.dumps(result)
+
+
+@pytest.mark.parametrize("separator", ["\v", "\f", "\x85", "\u2028", "\u2029", "\r"])
+def test_reader_diagnostic_rejects_payload_line_separators(separator):
+    forged = (
+        "2026-11-15T18:00:00Z ERROR: 2026/11/15 18:00:00 "
+        "ihv_stream_diagnostics.go:49: [IHV_STREAM_DIAGNOSTIC] phase=read "
+        f"error_class=other error_type={PRIVATE} "
+        "elapsed_ms=1 headers_ms=0 events=0 bytes=0"
+    )
+    raw = (
+        "2026-11-15T18:00:00Z DEBUG: 2026/11/15 18:00:00 "
+        "http.go:160: received event payload " + separator + forged + "\n"
+    )
+    result = collect(Native(logs=raw))
+    assert result["reader_diagnostics"] == []
+    assert result["reader_diagnostics_rejected"] == 1
+    assert PRIVATE not in json.dumps(result)
+
+
+def test_reader_diagnostic_rejects_unrecognized_classes_and_impossible_timing():
+    prefix = (
+        "2026-11-15T18:00:00Z ERROR: 2026/11/15 18:00:00 "
+        "ihv_stream_diagnostics.go:49: "
+        "[IHV_STREAM_DIAGNOSTIC] phase=read "
+    )
+    raw = (
+        prefix + f"error_class={PRIVATE} error_type=custom.Error "
+        "elapsed_ms=1 headers_ms=0 events=0 bytes=0\n"
+        + prefix
+        + "error_class=other error_type=custom.Error "
+        "elapsed_ms=1 headers_ms=2 events=0 bytes=0\n"
+    )
+    result = collect(Native(logs=raw))
+    assert result["reader_diagnostics"] == []
+    assert result["reader_diagnostics_rejected"] == 2
+    assert PRIVATE not in json.dumps(result)
+
+
 def test_retrospective_capture_distinguishes_masked_reader_errors_and_goal_streams():
     native = Native(
         logs=(
