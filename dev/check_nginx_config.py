@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
 
-from ihv.subprocess_helpers import require_binary, run_text_command
+from common.subprocess_helpers import require_binary, run_text_command
 from dev.path_validation import (
     run_path_validation_command as _run_path_validation_command,
 )

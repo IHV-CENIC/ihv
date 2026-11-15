@@ -131,6 +131,7 @@ def test_runtime_context_excludes_changing_finder_metadata(
             "ingestion/sorter/scan_discovery_policy.py",
         ),
         ("mcp", "mcp/Dockerfile", "mcp/src/ihv/mcp_server.py"),
+        ("mcp", "mcp/Dockerfile.gpu", "mcp/src/ihv/mcp_server.py"),
         ("mcp", "mcp/Dockerfile.combined", "mcp/supervisord.conf"),
     ],
 )
@@ -164,10 +165,15 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
         member = bundle.extractfile("./" + dockerfile)
         assert member is not None
         source = member.read().decode()
+        if component in {"mcp", "sorter", "dagster"}:
+            helper = bundle.extractfile("./common/subprocess_helpers.py")
+            assert helper is not None
+            assert helper.read() == Path("common/subprocess_helpers.py").read_bytes()
         if component == "sorter":
             assert {"common/geographic_distance.py", "common/summary_values.py"} <= names
         if component == "dagster":
             assert {"k8s/kubectl_batch_api.py", "k8s/kubectl_job_commands.py"} <= names
+            assert not any(name.startswith("mcp/") for name in names)
         if component == "sensor-reconciliation":
             for package in ("sensors", "map", "common", "k8s", "ingestion"):
                 assert (
@@ -208,7 +214,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
             } <= names
             assert "COPY sensors/influxdb/sensor_notebook_sources.py /app/" in source
         assert not any("__pycache__" in name or ".secret." in name for name in names)
-    if component in {"sorter", "sensor-reconciliation", "dagster", "sensor-notebook"}:
+    if component in {"mcp", "sorter", "sensor-reconciliation", "dagster", "sensor-notebook"}:
         payload = tmp_path / "payload"
         with tarfile.open(archive) as bundle:
             bundle.extractall(payload, filter="data")
@@ -218,6 +224,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
                 "-c",
                 "import "
                 + {
+                    "mcp": "ihv.video_extract, ihv.video_transcription",
                     "dagster": "ingestion.review_action_copy_requests",
                     "sorter": "ingestion.sorter.sort_unsorted_media_by_block",
                     "sensor-reconciliation": (

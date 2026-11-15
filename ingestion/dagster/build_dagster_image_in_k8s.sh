@@ -51,7 +51,7 @@ set -euo pipefail
 # Useful verification after a successful run:
 #   eval "$(TAG=20260622-sorted-set-pods-ps bash ingestion/dagster/build_dagster_image_in_k8s.sh)"
 #   kubectl -n ihv-cenic get job "$MAP_DAGSTER_BUILD_JOB"
-#   PYTHONPATH=mcp/src ./.venv/bin/python -m k8s.dev.gitlab_registry_v2_probe \
+#   ./.venv/bin/python -m k8s.dev.gitlab_registry_v2_probe \
 #     --registry-repo ihv-cenic1/ihv/ihv-map-dagster \
 #     --tag "${MAP_DAGSTER_IMAGE##*:}" \
 #     --layer-limit 0
@@ -165,7 +165,6 @@ else
         "${tmpdir}/context/map/k8s" \
         "${tmpdir}/context/map/fixtures" \
         "${tmpdir}/context/map" \
-        "${tmpdir}/context/mcp/src" \
         "${tmpdir}/context/common" \
         "${tmpdir}/context/dev" \
         "${tmpdir}/context/k8s" \
@@ -177,7 +176,7 @@ else
     cp "${root}/storage/s3_client.py" "${tmpdir}/context/storage/s3_client.py"
     cp -R "${root}/ingestion/." "${tmpdir}/context/ingestion/"
     cp -R "${root}/map/fixtures/datasets" "${tmpdir}/context/map/fixtures/datasets"
-    cp -R "${root}/mcp/src/ihv" "${tmpdir}/context/mcp/src/ihv"
+    cp "${root}/common/subprocess_helpers.py" "${tmpdir}/context/common/subprocess_helpers.py"
     cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
     cp "${root}/common/environment.py" "${tmpdir}/context/common/environment.py"
     cp "${root}/common/file_hashes.py" "${tmpdir}/context/common/file_hashes.py"

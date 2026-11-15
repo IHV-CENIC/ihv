@@ -20,9 +20,9 @@ archive_tmp="$(mktemp "${archive_path}.XXXXXX")"
 trap 'rm -rf "$staging"; rm -f "$archive_tmp"' EXIT
 bash "$here/stage_colmap_context.sh" "$source_root" "$staging/splat"
 # The native builder also needs these source owners when expanding the minimal archive.
-mkdir -p "$staging/mcp/src/ihv"
-cp "$staging/splat/python/ihv/"*.py "$staging/mcp/src/ihv/"
+mkdir -p "$staging/common"
+cp "$staging/splat/python/common/"*.py "$staging/common/"
 cp "$here/stage_colmap_context.sh" "$staging/splat/scripts/"
-COPYFILE_DISABLE=1 tar -C "$staging" -czf "$archive_tmp" splat mcp
+COPYFILE_DISABLE=1 tar -C "$staging" -czf "$archive_tmp" splat common
 mv -f "$archive_tmp" "$archive_path"
 ls -lh "$archive_path"

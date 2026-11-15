@@ -2,7 +2,7 @@
 """Clone a failed Kubernetes Job into a new Job name for manual retry.
 
 Usage:
-    PYTHONPATH=mcp/src python -m k8s.retry_k8s_job <job-name> <new-job> [--namespace NS]
+    python -m k8s.retry_k8s_job <job-name> <new-job> [--namespace NS]
 
 Reads the existing Job spec, strips cluster-managed fields, and submits a
 fresh Job under a new name so the failed run can be replayed without editing

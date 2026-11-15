@@ -133,7 +133,7 @@ def test_registry_digest_preserves_probe_contract(
         )
     assert proc.stderr == expected_error
     assert log.read_text().splitlines() == [
-        f"{checkout}:{checkout}/mcp/src" + (f":{inherited_path}" if inherited_path else ""),
+        str(checkout) + (f":{inherited_path}" if inherited_path else ""),
         "-m",
         "k8s.dev.gitlab_registry_v2_probe",
         "--registry-host",

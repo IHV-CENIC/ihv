@@ -6,7 +6,7 @@ exchange advertised by the registry challenge, fetches one manifest, and prints 
 trace for the config blob plus a configurable number of layer blobs.
 
 Examples:
-    PYTHONPATH=mcp/src python3 -m k8s.dev.gitlab_registry_v2_probe \
+    python3 -m k8s.dev.gitlab_registry_v2_probe \
       --registry-repo ihv-cenic1/ihv/colmap-runner \
       --tag 20260414-rebuild3
 """
@@ -23,7 +23,7 @@ import urllib.error
 import urllib.request
 from typing import Any, cast
 
-from ihv.subprocess_helpers import run_text_command
+from common.subprocess_helpers import run_text_command
 from k8s.dev.gitlab_registry_v2_probe_helpers import (
     build_basic_auth_header,
     build_manifest_url,

@@ -67,7 +67,7 @@ outside this directory.
   to status values. ODM retry and diagnostic commands import this shared adapter directly.
 
 - `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec. Run it as
-  `PYTHONPATH=mcp/src python3 -m k8s.retry_k8s_job` from the repo root.
+  `python3 -m k8s.retry_k8s_job` from the repo root.
 
 ### Alert state storage
 
@@ -198,13 +198,12 @@ Three modules own the Prometheus path:
 
 ## Cluster diagnostics
 
-Use
-`PYTHONPATH=mcp/src python3 -m k8s.dev.audit_cluster --namespace ihv-cenic --threshold-days 3`
-to list pods, jobs, deployments, cronjobs, and statefulsets. Each row shows computed UTC age
-plus an `OLD` marker for resources at or above the configured threshold. The complete
-`k8s.dev.audit_cluster` command owns private timestamp normalization, future-time clamping,
-status projection, stale-row construction, and table rendering. Kubectl runs through the shared
-subprocess adapter. Source order, errors, and table output stay unchanged.
+Use `python3 -m k8s.dev.audit_cluster --namespace ihv-cenic --threshold-days 3` to list pods,
+jobs, deployments, cronjobs, and statefulsets. Each row shows computed UTC age plus an `OLD`
+marker for resources at or above the configured threshold. The complete `k8s.dev.audit_cluster`
+command owns private timestamp normalization, future-time clamping, status projection,
+stale-row construction, and table rendering. Kubectl runs through the shared subprocess
+adapter. Source order, errors, and table output stay unchanged.
 
 Use `make k8s-resource-ratio-advisory` to report CPU and memory limit/request ratios above the
 cluster policy threshold across maintained deployment manifests. Use `make k8s-resource-ratio`
@@ -246,7 +245,7 @@ capture before it could upload.
 For registry-specific diagnostics, use:
 
 ```bash
-PYTHONPATH=mcp/src python3 -m k8s.dev.gitlab_registry_diagnose \
+python3 -m k8s.dev.gitlab_registry_diagnose \
   --project-path <group>/<repo> \
   --registry-repo <group>/<repo>/<image> \
   --tag <tag>
@@ -259,7 +258,7 @@ private-token metadata lookup. The command owns only arguments, operator guidanc
 combined line-oriented summary. It does not expose either transport API.
 
 Use
-`PYTHONPATH=mcp/src python3 -m k8s.dev.gitlab_registry_v2_probe --registry-repo <group>/<repo>/<image> --tag <tag>`
+`python3 -m k8s.dev.gitlab_registry_v2_probe --registry-repo <group>/<repo>/<image> --tag <tag>`
 when we need the live Bearer-token exchange, manifest fetch, and blob redirect/header trace.
 That probe reads the `gitlab-registry-push` Secret instead of the higher-level GitLab API
 metadata check. The command owns authenticated acquisition and private evidence with bound

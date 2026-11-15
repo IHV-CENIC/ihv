@@ -56,7 +56,7 @@ def test_mcp_images_stage_shared_runtime_owners() -> None:
 
     copy_contract = (
         "COPY common/__init__.py common/environment.py common/numeric_values.py "
-        "common/time_helpers.py ./common/"
+        "common/subprocess_helpers.py common/time_helpers.py ./common/"
     )
     for relative_path in (
         "mcp/Dockerfile",
@@ -69,6 +69,7 @@ def test_mcp_images_stage_shared_runtime_owners() -> None:
     assert 'cp "${root}/common/__init__.py"' in builder
     assert 'cp "${root}/common/environment.py"' in builder
     assert 'cp "${root}/common/numeric_values.py"' in builder
+    assert 'cp "${root}/common/subprocess_helpers.py"' in builder
     assert 'cp "${root}/common/time_helpers.py"' in builder
 
 

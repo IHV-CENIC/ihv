@@ -2,7 +2,7 @@
 """Prepare orientation evidence or submit one explicit direct-ODM processor retry.
 
 Example:
-    PYTHONPATH=mcp/src ./.venv/bin/python -m ingestion.retry_direct_odm_batch \
+    ./.venv/bin/python -m ingestion.retry_direct_odm_batch \
       --manifest ~/mnt/map-dagster-reports/direct-odm-batch-approval.json \
       --report-root ~/mnt/map-dagster-reports \
       --dataset-id drone-multispectral-20251216-h4-dji-202512161333-007 \

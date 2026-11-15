@@ -193,7 +193,7 @@ def builder_environment(image: Image) -> dict[str, str]:
 
 def registry_digest(reference: str) -> str | None:
     """Return an authenticated digest. Only a manifest 404 means an absent image."""
-    from ihv.subprocess_helpers import run_text_command
+    from common.subprocess_helpers import run_text_command
     from k8s.dev.gitlab_registry_v2_probe import fetch_manifest, fetch_registry_token
     from k8s.dev.gitlab_registry_v2_probe_helpers import build_manifest_url
     from k8s.dev.registry_secret_helpers import extract_registry_credentials, load_secret

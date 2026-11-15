@@ -110,7 +110,7 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "",
         encoding="utf-8",
     )
-    (temp_repo / "mcp" / "src" / "ihv" / "subprocess_helpers.py").write_text(
+    (temp_repo / "common" / "subprocess_helpers.py").write_text(
         "def run_text_command(*args, **kwargs):\n    raise NotImplementedError\n",
         encoding="utf-8",
     )

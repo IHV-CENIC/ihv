@@ -7,8 +7,8 @@ hygiene checks use one complete report. Time normalization, status projection, a
 rendering stay private to this command. Kubectl runs through the shared subprocess adapter.
 
 Examples:
-    PYTHONPATH=mcp/src python3 -m k8s.dev.audit_cluster
-    PYTHONPATH=mcp/src python3 -m k8s.dev.audit_cluster \
+    python3 -m k8s.dev.audit_cluster
+    python3 -m k8s.dev.audit_cluster \
         --namespace ihv-cenic --threshold-days 7
 """
 
@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, cast
 
-from ihv.subprocess_helpers import run_text_command
+from common.subprocess_helpers import run_text_command
 from common.time_helpers import parse_rfc3339_utc
 
 

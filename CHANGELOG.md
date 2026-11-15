@@ -2,6 +2,13 @@
 
 ## 2026-11-14
 
+- Move the shared subprocess helper from MCP to `common/subprocess_helpers.py`. Keep its
+  implementation unchanged and update every maintained consumer. Stage the common dependency in
+  MCP images and remove MCP source inputs from COLMAP and Dagster builds. Verify isolated
+  source archives and image contexts. Preserve running jobs and published artifacts. The MCP
+  extraction no longer depends on 3DGS build paths. See the
+  [handoff](tmp/tasks/common/subprocess-ownership-2026-11-14/README.md).
+
 - Keep Coder visible after extraction. Add its sibling checkout and the existing MCP folder to
   both VS Code workspace definitions. Verify all folder targets and the live Explorer. Retain
   MCP at `ihv/mcp` until its separate repository move can proceed. Preserve workspace settings,

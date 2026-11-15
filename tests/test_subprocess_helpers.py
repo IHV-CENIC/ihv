@@ -11,7 +11,7 @@ import zipfile
 
 import pytest
 
-from ihv.subprocess_helpers import require_binary, run_text_command
+from common.subprocess_helpers import require_binary, run_text_command
 from subprocess_test_support import RecordingTextCommandRunner
 
 
@@ -20,14 +20,16 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 def test_require_binary_returns_the_resolved_path(monkeypatch):
     """Return the executable location resolved from the caller's path."""
-    monkeypatch.setattr("ihv.subprocess_helpers.shutil.which", lambda _name: "/usr/bin/tool")
+    monkeypatch.setattr(
+        "common.subprocess_helpers.shutil.which", lambda _name: "/usr/bin/tool"
+    )
 
     assert require_binary("tool") == "/usr/bin/tool"
 
 
 def test_require_binary_reports_a_missing_executable(monkeypatch):
     """Raise a clear error when the requested executable is unavailable."""
-    monkeypatch.setattr("ihv.subprocess_helpers.shutil.which", lambda _name: None)
+    monkeypatch.setattr("common.subprocess_helpers.shutil.which", lambda _name: None)
 
     with pytest.raises(FileNotFoundError, match="tool"):
         require_binary("tool")

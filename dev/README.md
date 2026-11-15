@@ -161,7 +161,7 @@ project's tagged jobs on protected refs only.
 Prepare one context without publication:
 
 ```sh
-PYTHONPATH=.:mcp/src python3 -m dev.image_push_pipeline \
+python3 -m dev.image_push_pipeline \
   --image operations --report tmp/image-review/operations.json
 ```
 

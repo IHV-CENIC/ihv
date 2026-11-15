@@ -8,11 +8,13 @@
       operator settings and stopped runtime. Verify standalone tests and delegated root
       commands. See the [qualification](tmp/tasks/dev/extract-coder-2026-11-14/README.md).
 
-- [/] SKIP: Active 3DGS build inputs depend on the current MCP path, and that owner is excluded
-  from this run. Move ihv-cenic/ihv/mcp to a standalone repo ihv-cenic/mcp after a safe
-  dependency handoff. Keep the new repo beside `ihv` and retain it in this VS Code workspace.
-  Preserve the current tree and live workloads. Update both workspace paths at cutover. See the
-  [boundary](tmp/tasks/dev/extract-mcp-2026-11-14/README.md).
+- [/] Move ihv-cenic/ihv/mcp to a standalone repo ihv-cenic/mcp. The subprocess helper now
+  belongs to `common/`; COLMAP and Dagster build without the MCP source tree. Keep MCP's
+  declared shared IHV dependencies in its standalone source and image contexts. Keep the new
+  repo beside `ihv` and retain it in this VS Code workspace. Preserve the current tree and live
+  workloads. Update both workspace paths at cutover. See the
+  [dependency handoff](tmp/tasks/common/subprocess-ownership-2026-11-14/README.md) and
+  [extraction boundary](tmp/tasks/dev/extract-mcp-2026-11-14/README.md).
 
 - [x] Restore the Capture Sources textbox filter and add block and capture-date filtering.
       Normalize case, spaces and path separators. Retain filter selections through refresh.

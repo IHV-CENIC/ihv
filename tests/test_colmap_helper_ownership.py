@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tarfile
 
 
@@ -135,3 +136,44 @@ def test_colmap_root_delegates_preset_decoding_and_reconstruction_commands() -> 
     assert "colmap feature_extractor" not in runner
     assert "preset_json" not in runner
     assert reconstruction_source.count("python3 - ") == 1
+
+
+def test_colmap_archive_restages_and_runs_without_mcp(tmp_path: Path) -> None:
+    """Exercise the cluster source archive with only its own declared runtime inputs."""
+
+    archive_path = tmp_path / "context.tgz"
+    result = subprocess.run(
+        ["bash", str(PREPARE_CONTEXT)],
+        env={**os.environ, "ARCHIVE_PATH": str(archive_path), "CTX_ROOT": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    source = tmp_path / "source"
+    with tarfile.open(archive_path) as archive:
+        assert not any(name.startswith("mcp/") for name in archive.getnames())
+        archive.extractall(source, filter="data")
+    staged = tmp_path / "runtime/splat"
+    restage = subprocess.run(
+        [
+            "bash",
+            str(source / "splat/scripts/stage_colmap_context.sh"),
+            str(source),
+            str(staged),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert restage.returncode == 0, restage.stderr
+    cli = subprocess.run(
+        [sys.executable, "-m", "splat.scripts.extract_video_frames", "--help"],
+        cwd=staged.parent,
+        env={**os.environ, "PYTHONPATH": str(staged / "python")},
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert cli.returncode == 0, cli.stderr
+    assert "--frame-indices" in cli.stdout

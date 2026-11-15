@@ -60,7 +60,7 @@ def test_retired_nextcloud_client_paths_stay_absent() -> None:
 def test_build_probe_scripts_declare_operator_package_paths() -> None:
     """Keep image builders on the registry probe's package-owned module command."""
 
-    expected_path = 'PYTHONPATH="${root}:${root}/mcp/src${PYTHONPATH:+:${PYTHONPATH}}"'
+    expected_path = 'PYTHONPATH="${root}${PYTHONPATH:+:${PYTHONPATH}}"'
     common = (REPO_ROOT / "k8s/k8s_image_build_common.sh").read_text(encoding="utf-8")
     assert expected_path in common
     assert "python3 -m k8s.dev.gitlab_registry_v2_probe" in common

@@ -97,7 +97,6 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
         "COPY ingestion/ /workspace/ingestion/",
         "COPY map/postgres_json.py /workspace/map/postgres_json.py",
         "COPY storage/s3_client.py /workspace/storage/s3_client.py",
-        "COPY mcp/src/ihv/ /workspace/ihv/",
         "COPY storage/__init__.py /workspace/storage/__init__.py",
         "COPY storage/scripts/__init__.py storage/scripts/s3_operation_lock.py "
         "storage/scripts/s3_operation_lock_stores.py /workspace/storage/scripts/",
@@ -147,7 +146,10 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     assert 'cp "${root}/common/environment.py"' in build_script
     assert 'cp "${root}/map/postgres_json.py"' in build_script
     assert 'cp "${root}/storage/s3_client.py"' in build_script
-    assert 'cp -R "${root}/mcp/src/ihv"' in build_script
+    assert 'cp "${root}/common/subprocess_helpers.py"' in build_script
+    assert "common/subprocess_helpers.py" in dockerfile
+    assert "mcp/src/ihv" not in dockerfile
+    assert "mcp/src/ihv" not in build_script
 
 
 def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None:

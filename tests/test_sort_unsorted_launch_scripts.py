@@ -101,7 +101,8 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     assert 'cp "${root}/common/numeric_values.py"' in build_script
     assert 'cp "${root}/common/text_values.py"' in build_script
     assert 'cp "${root}/common/time_helpers.py"' in build_script
-    assert "COPY mcp/src/ihv/ /work/repo/ihv/" in dockerfile
+    assert "test -f /work/repo/common/subprocess_helpers.py" in dockerfile
+    assert "COPY mcp/src/ihv/" not in dockerfile
     assert "COPY GIS/kmz/ /work/repo/GIS/kmz/" in dockerfile
     assert "test -f /work/repo/GIS/kmz/kml_tree_queries.py" in dockerfile
     assert "test -f /work/repo/GIS/kmz/kml_tree_mutations.py" in dockerfile

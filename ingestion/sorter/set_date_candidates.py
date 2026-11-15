@@ -9,7 +9,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from ihv.subprocess_helpers import run_text_command
+from common.subprocess_helpers import run_text_command
 from ingestion.sorter.field_extraction import as_dict
 
 METADATA_DATE_TAGS = (

@@ -354,7 +354,7 @@ If a `/v2` request returns `401`, check the `WWW-Authenticate` header before con
 registry secret is wrong. A Bearer challenge from `https://gitlab.nrp-nautilus.io/jwt/auth`
 means the registry wants a scoped token exchange. It is not proof of bad credentials. The
 helper
-`PYTHONPATH=mcp/src python3 -m k8s.dev.gitlab_registry_diagnose --project-path <group>/<repo> --registry-repo <group>/<repo>/<image> --tag <tag>`
+`python3 -m k8s.dev.gitlab_registry_diagnose --project-path <group>/<repo> --registry-repo <group>/<repo>/<image> --tag <tag>`
 checks GitLab API v4 metadata first and then classifies the registry challenge.
 
 If we see a push log like `POST https://gitlab-registry.nrp-nautilus.io/v2/...`, that is the
@@ -920,19 +920,19 @@ The pipeline supports automatic frame extraction from video files. Videos can be
 
 ```bash
 # Extract 1 frame per second from a video
-PYTHONPATH=mcp/src python3 -m splat.scripts.extract_video_frames \
+python3 -m splat.scripts.extract_video_frames \
   --input my-video.mp4 \
   --output frames/ \
   --fps 1
 
 # Extract every 30th frame
-PYTHONPATH=mcp/src python3 -m splat.scripts.extract_video_frames \
+python3 -m splat.scripts.extract_video_frames \
   --input my-video.mp4 \
   --output frames/ \
   --interval 30
 
 # Extract from multiple videos with custom quality
-PYTHONPATH=mcp/src python3 -m splat.scripts.extract_video_frames \
+python3 -m splat.scripts.extract_video_frames \
   --input vid1.mp4 vid2.mov vid3.avi \
   --output frames/ \
   --fps 2 \

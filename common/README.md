@@ -174,3 +174,12 @@ whole-second catalog, retry, and alert events. The `utc_now_compact` helper supp
 filename-safe failure-log, map-alignment, archive, ThingsBoard-backup, and pre-upload
 reconciliation identities. Standalone ConfigMap commands retain colocated rendering when the
 shared package is not staged. Multi-format SigV4 signing remains with its direct owner.
+
+## `common.subprocess_helpers`
+
+It resolves required CLI binaries and runs commands with captured UTF-8 output, optional input,
+strict exit checking and optional timeouts. COLMAP frame extraction, ingestion, cluster and
+registry tools, development checks, and MCP video tools import this owner directly. COLMAP,
+Dagster, sorter and MCP image contexts stage it under `common/`. Building COLMAP or Dagster
+requires no MCP source tree. MCP consumes this shared IHV dependency, as it does the existing
+common environment and time helpers.

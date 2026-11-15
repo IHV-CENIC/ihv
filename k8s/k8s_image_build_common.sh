@@ -109,7 +109,7 @@ k8s_image_registry_digest() {
 	local image_repository="${destination_image%:*}"
 	local tag="${destination_image##*:}" probe_output image_digest
 	probe_output="$(
-		PYTHONPATH="${root}:${root}/mcp/src${PYTHONPATH:+:${PYTHONPATH}}" python3 -m k8s.dev.gitlab_registry_v2_probe \
+		PYTHONPATH="${root}${PYTHONPATH:+:${PYTHONPATH}}" python3 -m k8s.dev.gitlab_registry_v2_probe \
 			--registry-host "${image_repository%%/*}" \
 			--registry-repo "${image_repository#*/}" \
 			--tag "${tag}" \

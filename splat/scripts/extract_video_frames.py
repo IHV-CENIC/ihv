@@ -5,9 +5,9 @@ This owner validates selection once, probes each source, builds ffmpeg commands,
 reports extraction results. In-cluster jobs invoke their own runtime wrapper.
 
 Examples:
-    PYTHONPATH=mcp/src python3 -m splat.scripts.extract_video_frames \
+    python3 -m splat.scripts.extract_video_frames \
         --input video.mp4 --output frames/ --fps 1
-    PYTHONPATH=mcp/src python3 -m splat.scripts.extract_video_frames \
+    python3 -m splat.scripts.extract_video_frames \
         --input video.mp4 --output frames/ --interval 30
 """
 
@@ -19,7 +19,7 @@ from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
 
-from ihv.subprocess_helpers import run_text_command
+from common.subprocess_helpers import run_text_command
 from splat.scripts.cli_utils import prefixed_stderr_logger, run_cli as _run_cli
 
 

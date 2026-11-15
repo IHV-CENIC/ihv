@@ -12,7 +12,7 @@ import json
 import subprocess
 from typing import Any
 
-from ihv.subprocess_helpers import run_text_command
+from common.subprocess_helpers import run_text_command
 
 
 def run_kubectl_job_get(
