@@ -41,7 +41,7 @@ The main workstreams are:
 | CephFS WebDAV       | [Open WebDAV](https://cephfs-ihv-cenic.nrp-nautilus.io/) · [Storage guide](storage/README.md)                                                   | Project credentials                                                            |
 | Dagster reports     | [Open reports](https://ihv-dagster-webdav.nrp-nautilus.io/) · [Map operations](map/README.md#quick-access)                                      | Project credentials                                                            |
 | Prometheus          | [Open Prometheus](https://prometheus.nrp-nautilus.io/) · [Monitoring guide](k8s/monitoring/README.md)                                           | Cluster monitoring access                                                      |
-| Coder               | [Endpoint](https://ihv-cenic-coder.nrp-nautilus.io/) · [Deployment guide](coder/README.md)                                                      | Intentionally off. Application and database stopped. Storage retained.         |
+| Coder               | [Endpoint](https://ihv-cenic-coder.nrp-nautilus.io/) · [Deployment guide](../coder/README.md)                                                   | Intentionally off. Application and database stopped. Storage retained.         |
 
 Database services have setup links where no public browser endpoint exists.
 
@@ -53,8 +53,8 @@ Database services have setup links where no public browser endpoint exists.
   `ingestion/dagster/`.
 - `common/` - Python primitives shared by multiple subsystems.
 - `dev/` - development, validation, and regression-comparison tools.
-- `coder/` - NRP Coder Helm values, PostgreSQL and owner-bootstrap manifests, deployment
-  automation, and runtime verification
+- `../coder/` - standalone NRP Coder Helm values, PostgreSQL and owner-bootstrap manifests,
+  deployment automation, and runtime verification
 - `mcp/` - MCP/Qdrant services, retrieval indexers, Kubernetes manifests, and runbooks
 - [`sage/`](sage/README.md) - integration guidance for the standalone H02A forwarder
 - `storage/` - S3, CephFS, WebDAV, and macOS/Windows backup and mount resources
@@ -91,7 +91,7 @@ Database services have setup links where no public browser endpoint exists.
 - CVAT cloud recovery copies:
   [storage/recovery/cvat-cloud-recovery.md](storage/recovery/cvat-cloud-recovery.md)
 - Notebook setup and JupyterHub access: [notebooks/README.md](notebooks/README.md)
-- NRP Coder deployment and access: [coder/README.md](coder/README.md)
+- NRP Coder deployment and access: [coder/README.md](../coder/README.md)
 - Map application planning: [map/README.md](map/README.md)
 - Test suite notes: [tests/README.md](tests/README.md)
 - Security audit and deployment credential rules: [SECURITY.md](SECURITY.md)
@@ -279,11 +279,12 @@ vendored sources. ShellCheck discovers only tracked first-party shell scripts.
 ## Local Environment Files
 
 - Copy `.env.example` to `.env` to start. The template covers the Qdrant, MCP, embedding,
-  S3/Ceph, and GitLab keys. One `.env` serves every subsystem, so add the SMTP, ChirpStack,
-  PurpleAir, and InfluxDB keys that each subsystem README documents when we need them.
-  `dev/gitlab_push_https.sh` also needs `GITLAB_TOKEN`, which the template does not carry.
-  `make coder-deploy` reads `CODER_USER` and `CODER_EMAIL`, generates `CODER_PASS` when that
-  key is empty, and restricts the file to mode `0600`.
+  S3/Ceph, and GitLab keys. Add the SMTP, ChirpStack, PurpleAir, and InfluxDB keys that each
+  subsystem README documents when we need them. `dev/gitlab_push_https.sh` also needs
+  `GITLAB_TOKEN`, which the template does not carry. `make coder-deploy` delegates to the
+  standalone Coder repository. That repository reads its own protected `.env`, fills an empty
+  `CODER_PASS` with a generated password, and enforces mode `0600`. The extraction preserves
+  the original shared environment file.
 - Create `mcp/.env` with the MCP/Qdrant settings we need when we want local MCP/Qdrant
   defaults.
 - Keep local `.env` files untracked. This repo ignores `.env`, `mcp/.env`, and

@@ -1,5 +1,6 @@
 # IHV Makefile: operational helper targets
 
+CODER_DIR ?= ../coder
 S3_MOUNT_SCRIPT = ./storage/scripts/mount_s3_local.sh
 S3_UNMOUNT_SCRIPT = ./storage/scripts/unmount_s3_local.sh
 S3_BUCKET ?= ihv-s3
@@ -181,20 +182,19 @@ s3-unmount:
 	$(S3_UNMOUNT_SCRIPT) $(S3_MOUNT_POINT)
 
 coder-deploy:
-	./coder/scripts/deploy.sh
+	$(MAKE) -C $(CODER_DIR) deploy
 
 coder-deploy-wildcard:
-	./coder/scripts/deploy.sh --wildcard
+	$(MAKE) -C $(CODER_DIR) deploy-wildcard
 
 coder-stop:
-	./coder/scripts/stop.sh
+	$(MAKE) -C $(CODER_DIR) stop
 
 coder-status:
-	kubectl get postgresql,deploy,statefulset,pods,service,ingress,pvc,job \
-		-n ihv-cenic-coder -o wide
+	$(MAKE) -C $(CODER_DIR) status
 
 coder-verify:
-	./coder/scripts/verify.sh
+	$(MAKE) -C $(CODER_DIR) verify
 
 k8s-resource-ratio:
 	$(K8S_RESOURCE_RATIO_CHECK)

@@ -2,6 +2,14 @@
 
 ## 2026-11-14
 
+- Move Coder into the standalone sibling repository with all nine filtered history commits.
+  Commit `334068b` owns its scripts, manifests, local credential path, Make targets and tests.
+  Keep root Make entrypoints through delegation and update current documentation links. All 13
+  standalone cases, types, native controls and both reviews pass. The root full gate passes
+  6,744 main and 157 Dagster cases, with nine main skips. Preserve the stopped service, stopped
+  database, storage identities and original shared settings. See the
+  [qualification](tmp/tasks/dev/extract-coder-2026-11-14/README.md).
+
 - Retain MCP extraction as SKIP because the active 3DGS build reads two package files from its
   current path. Preserve the tree and workloads while the separate owner works. The standalone
   move requires a safe handoff for those inputs. See the

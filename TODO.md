@@ -4,6 +4,10 @@
 
 ### Urgent
 
+- [x] Move ihv-cenic/ihv/coder to a standalone repo ihv-cenic/coder. Preserve its history,
+      operator settings and stopped runtime. Verify standalone tests and delegated root
+      commands. See the [qualification](tmp/tasks/dev/extract-coder-2026-11-14/README.md).
+
 - [/] SKIP: Active 3DGS build inputs depend on the current MCP path, and that owner is excluded
   from this run. Move ihv-cenic/ihv/mcp to a standalone repo ihv-cenic/mcp after a safe
   dependency handoff. Preserve the current tree and live workloads. See the
