@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import argparse as _argparse
-from collections.abc import Callable as _Callable
 from typing import Any as _Any
 
+from ingestion.cli_command_specs import DirectCommand as _DirectCommand
 from ingestion.cli_output import report_command_result as _report_command_result
 from ingestion.media_inspection_options import (
     MediaInspectionOptions as _MediaInspectionOptions,
@@ -21,8 +21,6 @@ from ingestion.unsorted_intake_options import (
 )
 
 _Subcommands = _argparse._SubParsersAction
-_ParserBuilder = _Callable[[_Subcommands], None]
-_CommandHandler = _Callable[[_argparse.Namespace], dict[str, _Any]]
 
 
 def _add_unsorted_intake_parser(subcommands: _Subcommands) -> None:
@@ -72,13 +70,11 @@ def _unsorted_intake_options(args: _argparse.Namespace) -> _UnsortedIntakeOption
     )
 
 
-COMMAND_PARSERS: dict[str, _ParserBuilder] = {
-    "unsorted-intake": _add_unsorted_intake_parser,
-}
-
-POST_CATALOG_COMMANDS: dict[str, _CommandHandler] = {
-    "unsorted-intake": _run_unsorted_intake_command,
-}
+COMMANDS: tuple[_DirectCommand, ...] = (
+    _DirectCommand(
+        "unsorted-intake", _add_unsorted_intake_parser, _run_unsorted_intake_command
+    ),
+)
 
 
-__all__ = ["COMMAND_PARSERS", "POST_CATALOG_COMMANDS"]
+__all__ = ["COMMANDS"]

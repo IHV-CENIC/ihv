@@ -95,6 +95,9 @@ else
         cp "${root}/yolo/semantic_launcher/cvat-plugin.js" "${tmpdir}/context/yolo/semantic_launcher/cvat-plugin.js"
         ;;
     semantic-launcher)
+        mkdir -p "${tmpdir}/context/storage"
+        cp "${root}/storage/__init__.py" "${tmpdir}/context/storage/__init__.py"
+        cp "${root}/storage/s3_client.py" "${tmpdir}/context/storage/s3_client.py"
         cp -R "${root}/yolo/semantic_launcher" "${tmpdir}/context/yolo/semantic_launcher"
         ;;
     esac

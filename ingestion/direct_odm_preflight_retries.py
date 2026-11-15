@@ -14,13 +14,12 @@ from ingestion import direct_odm_batch_kubernetes as _kubernetes
 from ingestion.direct_odm_batch_job_support import (
     DIRECT_ODM_JOB_NAMESPACE as _DIRECT_ODM_JOB_NAMESPACE,
 )
-from ingestion.direct_odm_local_job import build_local_odm_metadata_job
 from ingestion.direct_odm_metadata_job import (
     ORIENTATION_PREFLIGHT_VERSION,
-    build_odm_metadata_job,
     odm_retry_metadata_job_name,
 )
 from ingestion import direct_odm_retry_policy as retry_policy
+from ingestion.direct_odm_retry_jobs import build_retry_metadata_job
 
 
 def preflight_failed_direct_odm_entry(
@@ -86,25 +85,7 @@ def preflight_failed_direct_odm_entry(
     if previous_stage == "direct_odm" and previous_state == "running":
         raise ValueError("orientation preflight requires a terminal direct ODM Job")
     metadata_name = odm_retry_metadata_job_name(dataset_id, retry_token)
-    builder = (
-        build_local_odm_metadata_job
-        if entry.get("workspace_mode") == "node_local"
-        else build_odm_metadata_job
-    )
-    job = builder(entry, batch_id="orientation-retry-preflight", job_name=metadata_name)
-    if excluded_node is not None:
-        pod = job["spec"]["template"]["spec"]
-        affinity = pod.setdefault("affinity", {}).setdefault("nodeAffinity", {})
-        required = affinity.setdefault("requiredDuringSchedulingIgnoredDuringExecution", {})
-        terms = required.setdefault("nodeSelectorTerms", [{}])
-        for term in terms:
-            term.setdefault("matchExpressions", []).append(
-                {
-                    "key": "kubernetes.io/hostname",
-                    "operator": "NotIn",
-                    "values": [excluded_node],
-                }
-            )
+    job = build_retry_metadata_job(entry, job_name=metadata_name, excluded_node=excluded_node)
     preflight_at = submitted_at or _utc_now_iso(timespec="seconds")
     audit_timestamp = preflight_at.replace(":", "").replace("+00:00", "Z")
     audit_path = (

@@ -13,12 +13,12 @@ import json
 import os
 from typing import Any
 
-from map.s3_client import S3ClientRuntime as _S3ClientRuntime
-from map.s3_client import build_s3_client as _build_s3_client
+from storage.s3_client import S3ClientRuntime as _S3ClientRuntime
+from storage.s3_client import build_s3_client as _build_s3_client
 from common.environment import positive_int_env as _positive_int_env
+from storage.s3_client import is_missing_object_error
 from storage.s3_uri import parse_s3_uri as _parse_s3_uri
 
-_S3_CACHE_MISSING_CODES = frozenset({"404", "NoSuchKey", "NotFound"})
 _DEFAULT_S3_CONNECT_TIMEOUT_SECONDS = 5
 _DEFAULT_S3_READ_TIMEOUT_SECONDS = 30
 _DEFAULT_S3_MAX_ATTEMPTS = 5
@@ -53,8 +53,7 @@ def read_s3_cache_payload(uri: str) -> dict[str, Any] | None:
             raise RuntimeError(f"embedded-GPS cache response has no body: {uri}")
         content = body.read()
     except ClientError as exc:
-        error_code = str(exc.response.get("Error", {}).get("Code") or "")
-        if error_code in _S3_CACHE_MISSING_CODES:
+        if is_missing_object_error(exc):
             return None
         raise RuntimeError(f"embedded-GPS cache read failed for {uri}: {exc}") from exc
     except BotoCoreError as exc:

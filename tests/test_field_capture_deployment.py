@@ -401,7 +401,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     assert "COPY common/__init__.py common/environment.py /workspace/common/" in dockerfile
     assert "COPY map/postgres_json.py /workspace/map/postgres_json.py" in dockerfile
     assert "COPY map/postgres_runtime.py /workspace/map/postgres_runtime.py" in dockerfile
-    assert "COPY map/s3_client.py /workspace/map/s3_client.py" in dockerfile
+    assert "COPY storage/s3_client.py /workspace/storage/s3_client.py" in dockerfile
     assert 'app.post("/v1/media/presign"' in media_routes
     assert 'app.post("/v1/media/{media_id}/complete"' in media_routes
     assert 'app.get("/healthz"' in api
@@ -413,7 +413,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     assert "COPY common/__init__.py common/environment.py /workspace/common/" in stt_dockerfile
     assert "COPY map/postgres_json.py /workspace/map/postgres_json.py" in stt_dockerfile
     assert "COPY map/postgres_runtime.py /workspace/map/postgres_runtime.py" in stt_dockerfile
-    assert "COPY map/s3_client.py /workspace/map/s3_client.py" in stt_dockerfile
+    assert "COPY storage/s3_client.py /workspace/storage/s3_client.py" in stt_dockerfile
     assert '"/v1/audio/transcriptions"' in stt_server
     assert "response_model=None" in stt_server
     assert "openapi_url=None" in stt_server
@@ -426,7 +426,7 @@ def test_field_capture_images_use_kaniko_tar_and_shared_publisher() -> None:
     assert 'cp "${root}/common/environment.py"' in builder
     assert 'cp "${root}/map/postgres_json.py"' in builder
     assert 'cp "${root}/map/postgres_runtime.py"' in builder
-    assert 'cp "${root}/map/s3_client.py"' in builder
+    assert 'cp "${root}/storage/s3_client.py"' in builder
     assert 'IMAGE_PUBLISH_PARALLEL_COPIES="${IMAGE_PUBLISH_PARALLEL_COPIES}"' in builder
     template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(encoding="utf-8")
     renderer = Path("splat/scripts/manifest_rendering.sh").read_text(encoding="utf-8")

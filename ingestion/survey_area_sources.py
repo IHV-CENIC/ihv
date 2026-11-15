@@ -17,25 +17,7 @@ from typing import Any
 from common.json_helpers import write_json_object_atomically
 from ingestion.survey_source_qualification import qualify_survey_source
 from ingestion.survey_source_inventory import native_objects
-
-_TAGS = (
-    "ExifImageWidth",
-    "ExifImageHeight",
-    "Model",
-    "ImageWidth",
-    "ImageHeight",
-    "GimbalPitchDegree",
-    "GPSLatitude",
-    "GPSLongitude",
-    "GPSLatitudeRef",
-    "GPSLongitudeRef",
-    "CaptureUuid",
-    "BandName",
-    "DateTimeOriginal",
-    "RelativeAltitude",
-    "SerialNumber",
-    "ImageSource",
-)
+from ingestion.survey_source_headers import NATIVE_HEADER_TAGS
 
 
 def _read_object(client: Any, bucket: str, obj: Mapping[str, Any], *, header: bool) -> bytes:
@@ -212,7 +194,7 @@ def advance_survey_source_review(
                 "-j",
                 "-n",
                 "-G1",
-                *("-" + t for t in _TAGS),
+                *("-" + t for t in NATIVE_HEADER_TAGS),
                 *(str(f[0]) for f in files),
             ]
             parsed = subprocess.run(
@@ -233,7 +215,7 @@ def advance_survey_source_review(
                         (v for k, v in tags.items() if k.split(":")[-1].lower() == t.lower()),
                         None,
                     )
-                    for t in _TAGS
+                    for t in NATIVE_HEADER_TAGS
                 }
                 for dimension in ("Width", "Height"):
                     values_by_name["Image" + dimension] = (

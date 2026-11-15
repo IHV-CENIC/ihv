@@ -81,7 +81,7 @@ PY
 # a pinned image with independently updated ConfigMap source trees.
 COPY ingestion/ /workspace/ingestion/
 COPY map/postgres_json.py /workspace/map/postgres_json.py
-COPY map/s3_client.py /workspace/map/s3_client.py
+COPY storage/s3_client.py /workspace/storage/s3_client.py
 COPY mcp/src/ihv/ /workspace/ihv/
 COPY common/__init__.py common/environment.py common/file_hashes.py common/geographic_distance.py common/json_helpers.py common/numeric_values.py common/summary_values.py common/text_values.py common/time_helpers.py /workspace/common/
 COPY k8s/k8s_service_account.py k8s/incluster_runtime.py k8s/kubectl_batch_api.py k8s/kubectl_job_commands.py /workspace/k8s/

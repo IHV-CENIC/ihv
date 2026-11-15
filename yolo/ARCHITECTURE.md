@@ -119,10 +119,13 @@ read runtime settings from the Job owner directly.
 
 `semantic_launcher/candidates.py` owns candidate markers, packed-array reads, dirt derivation,
 and complete pre-import verification. `semantic_launcher/postprocess.py` dispatches derivation
-and owns CVAT task imports, resume checks, and sampled pixel readback. It verifies all prepared
-inputs before publishing the verification summary and making CVAT writes. Both media and
-candidate stages hash files through `common/file_hashes.py`. The launcher Dockerfile and
-maintained build context include that shared owner.
+and owns verification and completion publication. `semantic_launcher/review_tasks.py` owns CVAT
+task readiness, safe empty-task recovery and frame contracts.
+`semantic_launcher/review_masks.py` binds each stream for missing-mask preparation and sampled
+pixel readback. The workflow verifies all prepared inputs before publishing its verification
+summary and making CVAT writes. Both media and candidate stages hash files through
+`common/file_hashes.py`. The launcher Dockerfile and maintained build context include that
+shared owner.
 
 The launcher composes the [run identity contract](semantic_launcher/contracts.py),
 [Job builder](semantic_launcher/jobs.py), and [controller](semantic_launcher/controller.py).

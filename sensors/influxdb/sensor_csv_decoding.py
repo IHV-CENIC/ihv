@@ -28,6 +28,15 @@ WEATHER_CHANNELS = (
 )
 
 
+def _weather_fields(raw: str) -> dict[str, float | None]:
+    """Decode one ATMOS response and select canonical CSV weather channels.
+
+    Missing and rejected fields remain null. Channel order follows ``WEATHER_CHANNELS``.
+    """
+    decoded = decode_atmos41_response(raw)
+    return {name: decoded.get(name) for name in WEATHER_CHANNELS}
+
+
 def _matric_fields(raw: str, device: str, time: pd.Timestamp) -> dict[str, object]:
     """Decode one matric response while retaining raw values and temperature limits.
 
@@ -295,9 +304,7 @@ def decode_observations(raw: pl.LazyFrame) -> pl.LazyFrame:
         .with_columns(
             pl.col("value")
             .map_elements(
-                lambda value: {
-                    name: decode_atmos41_response(value).get(name) for name in WEATHER_CHANNELS
-                },
+                _weather_fields,
                 return_dtype=pl.Struct({name: pl.Float64 for name in WEATHER_CHANNELS}),
             )
             .alias("decoded")

@@ -12,7 +12,8 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from sensors.influxdb.public_api.server import PublicAPI, handler_for
-from sensors.influxdb.public_client import COLUMNS, METADATA_COLUMNS, load_public_readings
+from sensors.influxdb.public_client import load_public_readings
+from sensors.influxdb.public_readings import COLUMNS, METADATA_COLUMNS
 
 QUALITY = ("response_format", "checksum_status", "potential_quality", "temperature_quality")
 

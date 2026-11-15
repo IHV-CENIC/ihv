@@ -820,6 +820,89 @@
 
 ## 2026-11-06
 
+- Restore both maintained references after the user supplied the local Studio access guide.
+  Close the missing-guidance follow-up. The guide stays outside Git. Preserve connection
+  safeguards.
+
+- Replace dangling Studio guide links with the verified checkout gap and the required approved
+  guidance prerequisite. Track restoration without inventing VPN instructions. Preserve source
+  binding, other VPN sessions and strict saved host keys. Link the historical credential review
+  to its retained Git revision. Correct CLI ownership validation to distinguish bound command
+  callbacks from inline argparse registration. Check parser and handler owners for every
+  command. Complete all 25 slices with a separate commit for each slice. The final full gate
+  passes 6,347 main Python tests and 152 Dagster tests, with nine expected Python skips. The
+  run has no inconclusive results and keeps all tracked inputs unchanged.
+
+- Decode each ATMOS weather response once before selecting its five CSV channels. Preserve
+  nulls, sentinel rejection, channel order and exact-key quality. All 48 focused checks pass.
+  All 220 collected channel rows match the baseline across 44 payloads. Decoder evaluations
+  fall from 215 to 43 for that corpus.
+
+- Remove two redundant PDF constructor retries. The declared pypdf 6.16.1 floor and installed
+  7.0.0 both accept `strict=False` and use it as the default. All 48 valid and malformed
+  constructor outcomes match the former retry path, including 14 real floor-version `TypeError`
+  failures. Preserve per-page Poppler recovery and metadata error handling.
+
+- Bind CLI parsers, handlers and catalog requirements in one inventory across seven ingestion
+  command owners. Remove parallel parser and phase registries. Preserve all 20 command help
+  texts, defaults, choices and startup paths. All 66 focused checks pass. All 42 parser and
+  handler function bodies match the baseline.
+
+- Separate reviewed capture-source verification from SQL coverage aggregation. Bind the source
+  reader to one bucket and checked boundary snapshot. Preserve inventory hashes, relocated
+  listings, sidecar selection, MRK clocks and same-day decisions. All 22 focused checks pass,
+  including eight real SRT and listing guard cases that pass before and after the refactor.
+
+- Share missing-object classification across five CVAT launcher flows. Preserve each caller
+  outcome, access-denied failures and missing-version rejection. Include the Storage owner in
+  the launcher image and native context. All 57 focused checks pass, including isolated
+  projected imports. The full twenty-slice gate passes 6,336 main Python tests and 152 Dagster
+  tests, with nine expected skips and no inconclusive results. All tracked inputs stay
+  unchanged during the gate.
+
+- Give manual and admitted ODM retries a direct pure Job renderer. Remove their command-module
+  dependency and repeated node-exclusion logic. Preserve approval fingerprints and both
+  workspace modes. All 120 focused checks pass. All 52 real Job and error comparisons match the
+  baseline.
+
+- Separate CVAT review task readiness, stream mask preparation and completion publication.
+  Preserve asynchronous recovery, frame and label checks, annotation order and completion
+  seals. All 50 focused checks pass, including real packed-array and CVAT codec paths. Retained
+  corrupt pixels prevent sealing. Moved task and mask algorithms retain their executable ASTs.
+
+- Give requested native survey tags, header validation and spectral grouping one owner. Share
+  it between source extraction and qualification. Preserve MRK checks, image order, auxiliary
+  evidence and failure diagnostics. All 94 focused checks pass. All 980 qualification-report
+  and error comparisons match the baseline.
+
+- Bind upload-baseline carry inputs in one request and separate read-only receipt planning from
+  remote verification, audit backups and insert-only database transactions. Update the
+  reconciliation caller and installed nightly package. All 53 focused checks pass, including
+  local-change rollback, concurrent identity failure and isolated installed imports.
+
+- Separate capture-map drawing from gallery figure composition and file output. Preserve track
+  separation, boundary labels, GPS gaps, file paths and figure cleanup. All nine focused checks
+  pass. All 20 PNG byte comparisons match the baseline.
+
+- Share public sensor response types, export fields and strict row validation across the API
+  and notebook reader. Preserve pagination, field rejection, quality checks and nanoseconds.
+  Repair the reproduced missing quality-module import in the notebook image payload. All 56
+  focused checks pass, including isolated imports and real anonymous HTTP boundaries.
+
+- Reconcile Map classification and extraction guides with their current owners. Repair ten
+  source links. Correct Mini grouping, destination reuse, typed PostGIS inputs, job lookup and
+  the two-sensor definition count. All 42 focused checks pass. Preserve all implementation
+  code.
+
+- Give shared boto3 construction and missing-object classification to Storage. Remove Map
+  transport coupling across ingestion and Field Capture. Update native image contexts and
+  direct callers. Preserve credentials, retries, timeouts and missing-version rejection. All
+  198 focused checks pass.
+
+- Consolidate discovery, configuration and execution across all four MCP indexers. Remove the
+  duplicate runtime request and entrypoint helper module. Preserve incremental saves, extension
+  policy, per-file failures and PDF parent writes. All 57 focused checks pass.
+
 - Build immutable code ConfigMap names and payloads from one read of each source in both CVAT
   deploy scripts. Remove the reproduced source-edit race while preserving stable names, source
   hashes, CronJob objects and deployment policy. All 56 focused checks pass, and both reviews

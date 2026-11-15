@@ -10,6 +10,7 @@ import sqlite3
 import pytest
 
 from storage.scripts.upload_baseline_carry import carry_baselines
+from storage.scripts.upload_baseline_plan import BaselineCarryRequest
 from storage.scripts.upload_baseline_paths import baseline_path, upload_identity
 from storage.scripts.upload_metadata import select_uploads
 
@@ -110,7 +111,7 @@ def test_persisted_carry_prevents_reupload_with_fresh_cache(case):
     """A real persisted carry preserves the old approval and survives a cache-free next run."""
     report, options, destination, target_db, source_db = case
     before = source_db.read_bytes()
-    result = carry_baselines(report, **options)
+    result = carry_baselines(BaselineCarryRequest(report=report, **options))
     assert result["carried"] == 1
     assert source_db.read_bytes() == before
     assert Path(result["backups"][0]).exists()
@@ -133,7 +134,12 @@ def test_persisted_carry_prevents_reupload_with_fresh_cache(case):
             baseline=baseline,
         )
     assert selected == []
-    assert carry_baselines(report, **options)["counts"]["already_carried"] == 1
+    assert (
+        carry_baselines(BaselineCarryRequest(report=report, **options))["counts"][
+            "already_carried"
+        ]
+        == 1
+    )
 
 
 @pytest.mark.parametrize(
@@ -163,7 +169,7 @@ def test_changed_evidence_never_creates_or_replaces_baseline(case, change):
             )
     before = target_db.read_bytes() if target_db.exists() else None
     with pytest.raises(ValueError):
-        carry_baselines(report, **options)
+        carry_baselines(BaselineCarryRequest(report=report, **options))
     assert (target_db.read_bytes() if target_db.exists() else None) == before
 
 
@@ -186,7 +192,7 @@ def test_stale_source_approval_stays_unapproved_without_blocking_valid_carry(cas
             "INSERT INTO baseline VALUES (?, ?, ?)",
             ("_unsorted/stale.tif", '[4, "old", "2025-01-01"]', "1"),
         )
-    result = carry_baselines(report, **options)
+    result = carry_baselines(BaselineCarryRequest(report=report, **options))
     assert result["carried"] == 1
     assert result["counts"]["source_baseline_changed"] == 1
     local = {"Path": "BLOCKS/H4/stale.tif", "Size": 4, "ModTime": "2025-01-01T00:00:00Z"}
@@ -210,12 +216,17 @@ def test_stale_source_approval_stays_unapproved_without_blocking_valid_carry(cas
 def test_dry_run_and_legacy_receipts_do_not_establish_baselines(case):
     """Dry runs and old reports cannot silently create new legacy approvals."""
     report, options, _, target_db, _ = case
-    assert carry_baselines(report, **options, dry_run=True)["planned"] == 1
+    assert (
+        carry_baselines(BaselineCarryRequest(report=report, **options, dry_run=True))[
+            "planned"
+        ]
+        == 1
+    )
     assert not target_db.exists()
     payload = json.loads(report.read_text())
     del payload["operations"][0]["verified_copy"]
     report.write_text(json.dumps(payload))
-    result = carry_baselines(report, **options)
+    result = carry_baselines(BaselineCarryRequest(report=report, **options))
     assert result["counts"]["legacy_receipt_without_identity"] == 1
     assert not target_db.exists()
 
@@ -227,15 +238,15 @@ def test_retry_after_uncommitted_first_database_creation(case):
         db.execute("BEGIN IMMEDIATE")
         db.execute("CREATE TABLE baseline(path TEXT PRIMARY KEY, identity TEXT, mtime TEXT)")
         db.rollback()
-    assert carry_baselines(report, **options)["carried"] == 1
+    assert carry_baselines(BaselineCarryRequest(report=report, **options))["carried"] == 1
 
 
 def test_retry_after_local_change_rolls_back_and_keeps_each_audit(case, monkeypatch):
     """A failed first transaction leaves no approval and a retry retains its own backup."""
-    from storage.scripts import upload_baseline_carry as owner
+    from storage.scripts import upload_baseline_plan as owner
 
     report, options, _, target_db, _ = case
-    actual = owner._local_snapshot
+    actual = owner.local_snapshot
     calls = 0
 
     def changed_during_commit(root, name):
@@ -245,11 +256,11 @@ def test_retry_after_local_change_rolls_back_and_keeps_each_audit(case, monkeypa
             raise ValueError("changed during transaction")
         return actual(root, name)
 
-    monkeypatch.setattr(owner, "_local_snapshot", changed_during_commit)
+    monkeypatch.setattr(owner, "local_snapshot", changed_during_commit)
     with pytest.raises(ValueError, match="changed during transaction"):
-        carry_baselines(report, **options)
-    monkeypatch.setattr(owner, "_local_snapshot", actual)
-    assert carry_baselines(report, **options)["carried"] == 1
+        carry_baselines(BaselineCarryRequest(report=report, **options))
+    monkeypatch.setattr(owner, "local_snapshot", actual)
+    assert carry_baselines(BaselineCarryRequest(report=report, **options))["carried"] == 1
     assert len(list(options["audit_dir"].glob("*/*.before.sqlite"))) == 2
 
 
@@ -290,7 +301,7 @@ def test_executor_report_receipt_drives_persisted_carry(case, monkeypatch):
     assert receipt["destination_identity"][1] != original[1]
     report.write_text(json.dumps(result))
     options["client"] = client
-    assert carry_baselines(report, **options)["carried"] == 1
+    assert carry_baselines(BaselineCarryRequest(report=report, **options))["carried"] == 1
     with closing(sqlite3.connect(target_db)) as db, db:
         assert (
             json.loads(db.execute("SELECT identity FROM baseline").fetchone()[0])
@@ -333,6 +344,6 @@ def test_parallel_identity_failure_preserves_all_prior_approvals(case, monkeypat
 
     monkeypatch.setattr(owner, "listed_identity", remote_identity)
     with pytest.raises(ValueError, match="Destination changed"):
-        carry_baselines(report, **options)
+        carry_baselines(BaselineCarryRequest(report=report, **options))
     assert not target_db.exists()
     assert source_db.read_bytes() == before

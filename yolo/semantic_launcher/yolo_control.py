@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from storage.s3_client import is_missing_object_error
+
 from botocore.exceptions import ClientError
 from kubernetes import client
 
@@ -42,7 +44,7 @@ def staged_model(role: str) -> dict:
         raw = s3.get_object(Bucket=BUCKET, Key=profile["prefix"] + "model.json")["Body"].read()
         checkpoint = s3.head_object(Bucket=BUCKET, Key=profile["prefix"] + "best.pt")
     except ClientError as exc:
-        if exc.response.get("Error", {}).get("Code") in ("404", "NoSuchKey", "NotFound"):
+        if is_missing_object_error(exc):
             return {"available": False, "reason": "No checkpoint and model record are staged."}
         raise
     try:

@@ -17,7 +17,7 @@ from ingestion import direct_odm_batch_kubernetes as transport
 from ingestion.direct_odm_batch_job_support import (
     DIRECT_ODM_JOB_NAMESPACE,
 )
-from ingestion.direct_odm_batch_retries import build_retry_processor
+from ingestion.direct_odm_retry_jobs import build_retry_processor
 from ingestion.direct_odm_metadata_job import (
     ORIENTATION_PREFLIGHT_VERSION,
     odm_retry_metadata_job_name,

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import argparse
 import os
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from ingestion.cli_command_specs import DirectCommand as _DirectCommand
 from ingestion.cli_output import report_command_result
 from ingestion.cli_report_parser import add_report_command_parser
 from ingestion.derivative_planning import build_derivative_generation_report
@@ -17,8 +17,6 @@ from ingestion.i360_stitch_runner import run_i360_stitch_jobs
 from common.json_helpers import load_json_object
 
 _Subcommands = argparse._SubParsersAction
-_ParserBuilder = Callable[[_Subcommands], None]
-_CommandHandler = Callable[[argparse.Namespace], dict[str, Any]]
 
 
 def _add_derivative_plan_parser(subcommands: _Subcommands) -> None:
@@ -110,18 +108,17 @@ def _run_i360_stitch_jobs_command(args: argparse.Namespace) -> dict[str, Any]:
     return result
 
 
-COMMAND_PARSERS: dict[str, _ParserBuilder] = {
-    "derivative-plan": _add_derivative_plan_parser,
-    "i360-stitch-jobs": _add_i360_stitch_jobs_parser,
-}
+COMMANDS: tuple[_DirectCommand, ...] = (
+    _DirectCommand(
+        "derivative-plan", _add_derivative_plan_parser, _run_derivative_plan_command
+    ),
+    _DirectCommand(
+        "i360-stitch-jobs",
+        _add_i360_stitch_jobs_parser,
+        _run_i360_stitch_jobs_command,
+        requires_catalog=False,
+    ),
+)
 
-EARLY_COMMANDS: dict[str, _CommandHandler] = {
-    "i360-stitch-jobs": _run_i360_stitch_jobs_command,
-}
 
-POST_CATALOG_COMMANDS: dict[str, _CommandHandler] = {
-    "derivative-plan": _run_derivative_plan_command,
-}
-
-
-__all__ = ["COMMAND_PARSERS", "EARLY_COMMANDS", "POST_CATALOG_COMMANDS"]
+__all__ = ["COMMANDS"]

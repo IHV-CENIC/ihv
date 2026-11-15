@@ -15,7 +15,14 @@ from ingestion import (
     cli_sorted_media_commands,
     cli_unsorted_intake_commands,
 )
-from ingestion import cli_commands, cli_output, cli_parser, cli_report_parser
+from ingestion import (
+    cli_command_registry,
+    cli_commands,
+    cli_output,
+    cli_parser,
+    cli_report_parser,
+)
+from ingestion.cli_command_specs import CatalogCommand, DirectCommand
 
 
 def test_cli_exposes_only_entrypoint_operations() -> None:
@@ -42,71 +49,9 @@ def test_cli_exposes_only_entrypoint_operations() -> None:
 def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
     """Protect direct parser and dispatcher ownership for every CLI command."""
 
-    command_groups = (
-        cli_commands._EARLY_COMMANDS,
-        cli_commands._LIVE_SOURCE_COMMANDS,
-        cli_commands._CATALOG_COMMANDS,
-        cli_commands._POST_CATALOG_COMMANDS,
-    )
-    registered_commands = set().union(*(set(group) for group in command_groups))
-    parser_groups = (
-        cli_dataset_commands.COMMAND_PARSERS,
-        cli_catalog_report_commands.COMMAND_PARSERS,
-        cli_sorted_media_commands.COMMAND_PARSERS,
-        cli_unsorted_intake_commands.COMMAND_PARSERS,
-        cli_intake_workflow_commands.COMMAND_PARSERS,
-        cli_derivative_commands.COMMAND_PARSERS,
-        cli_reference_commands.COMMAND_PARSERS,
-    )
-    parser_commands = set().union(*(set(group) for group in parser_groups))
-
-    assert sum(len(group) for group in command_groups) == len(registered_commands)
-    assert sum(len(group) for group in parser_groups) == len(parser_commands)
-    assert registered_commands == {
-        "asset-organize",
-        "assets",
-        "derivative-plan",
-        "i360-stitch-jobs",
-        "ingest-sorted-s3",
-        "load-boundaries",
-        "load-sensors",
-        "migrate-gis-reference",
-        "metadata-report",
-        "process",
-        "publish",
-        "publish-report",
-        "register",
-        "scan-s3",
-        "search",
-        "sorting-approval-plan",
-        "spatial-classify",
-        "stac-register",
-        "storage-locations",
-        "unsorted-intake",
-    }
-    assert parser_commands == registered_commands
-    assert cli_parser.__all__ == ["build_parser"]
-    assert cli_output.__all__ == ["json_command_result", "report_command_result"]
-    assert cli_reference_commands.__all__ == ["COMMAND_PARSERS", "LIVE_SOURCE_COMMANDS"]
-
-    catalog_owners = (
-        (
-            cli_dataset_commands,
-            {"assets", "process", "publish", "register", "search"},
-        ),
-        (
-            cli_catalog_report_commands,
-            {"ingest-sorted-s3", "publish-report", "stac-register"},
-        ),
-    )
-    for owner, expected_commands in catalog_owners:
-        assert owner.__all__ == ["CATALOG_COMMANDS", "COMMAND_PARSERS"]
-        assert set(owner.CATALOG_COMMANDS) == expected_commands
-        assert set(owner.COMMAND_PARSERS) == expected_commands
-        assert "LIVE_SOURCE_COMMANDS" not in owner.__dict__
-        assert all(name not in owner.__dict__ for name in ("Any", "Callable", "argparse"))
-
-    post_catalog_owners = (
+    owners = (
+        (cli_dataset_commands, {"assets", "process", "publish", "register", "search"}),
+        (cli_catalog_report_commands, {"ingest-sorted-s3", "publish-report", "stac-register"}),
         (cli_sorted_media_commands, {"metadata-report", "scan-s3"}),
         (cli_unsorted_intake_commands, {"unsorted-intake"}),
         (
@@ -118,12 +63,54 @@ def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
                 "storage-locations",
             },
         ),
+        (cli_derivative_commands, {"derivative-plan", "i360-stitch-jobs"}),
+        (cli_reference_commands, {"load-boundaries", "load-sensors", "migrate-gis-reference"}),
     )
-    for owner, expected_commands in post_catalog_owners:
-        assert owner.__all__ == ["COMMAND_PARSERS", "POST_CATALOG_COMMANDS"]
-        assert set(owner.COMMAND_PARSERS) == expected_commands
-        assert set(owner.POST_CATALOG_COMMANDS) == expected_commands
-        assert all(name not in owner.__dict__ for name in ("Any", "Callable", "argparse"))
+    registered = cli_command_registry.COMMANDS
+    assert sum(len(owner.COMMANDS) for owner, _ in owners) == len(registered) == 20
+    for owner, expected_names in owners:
+        assert owner.__all__ == ["COMMANDS"]
+        assert {command.name for command in owner.COMMANDS} == expected_names
+        assert all(registered[command.name] is command for command in owner.COMMANDS)
+        assert all(
+            command.add_parser.__module__ == owner.__name__ for command in owner.COMMANDS
+        )
+        assert all(command.run.__module__ == owner.__name__ for command in owner.COMMANDS)
+        assert all(
+            name not in owner.__dict__
+            for name in (
+                "COMMAND_PARSERS",
+                "CATALOG_COMMANDS",
+                "POST_CATALOG_COMMANDS",
+                "EARLY_COMMANDS",
+                "LIVE_SOURCE_COMMANDS",
+            )
+        )
+    assert {
+        name for name, command in registered.items() if isinstance(command, CatalogCommand)
+    } == {
+        "assets",
+        "process",
+        "publish",
+        "register",
+        "search",
+        "ingest-sorted-s3",
+        "publish-report",
+        "stac-register",
+    }
+    assert {
+        name
+        for name, command in registered.items()
+        if isinstance(command, DirectCommand) and not command.requires_catalog
+    } == {"i360-stitch-jobs", "load-boundaries", "load-sensors", "migrate-gis-reference"}
+    parser = cli_parser.build_parser()
+    subcommands = next(
+        action for action in parser._actions if isinstance(action, argparse._SubParsersAction)
+    )
+    assert tuple(subcommands.choices) == cli_command_registry.COMMAND_ORDER
+    assert set(subcommands.choices) == set(registered)
+    assert cli_parser.__all__ == ["build_parser"]
+    assert cli_output.__all__ == ["json_command_result", "report_command_result"]
 
     assert not Path("ingestion/cli_catalog_commands.py").exists()
     assert not Path("ingestion/cli_intake_commands.py").exists()
@@ -132,7 +119,7 @@ def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
     parser_source = Path(cli_parser.__file__).read_text(encoding="utf-8")
     assert "if args.command" not in cli_source
     assert "run_with_args" not in cli_source
-    assert "add_parser(" not in parser_source
+    assert "subcommands.add_parser(" not in parser_source
 
 
 def test_report_command_parsers_have_one_shared_owner() -> None:

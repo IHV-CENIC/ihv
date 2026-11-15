@@ -100,7 +100,7 @@ access. Three local watchdog observations at 16:36, 16:37, and 16:38 passed ever
 latest application receipt was 6.3 seconds old, four deliveries remained with an oldest age of
 30 seconds, and no deliveries were blocked. The cluster accepted each heartbeat with HTTP 204.
 No further Mac restart or alert suppression was needed. See the
-[credential-maintenance record](../../chirpstack/credential-transport-review-2026-09-09.md).
+[credential-maintenance record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/99e5d44bef810ee113c160c21c763a877e1b69a5/sensors/chirpstack/credential-transport-review-2026-09-09.md).
 
 ## Dagster run waiting for a lost step
 

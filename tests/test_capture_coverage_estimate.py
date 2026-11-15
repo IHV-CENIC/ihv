@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from hashlib import sha256
+from io import BytesIO
 import json
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 import ingestion.capture_coverage_review as coverage_review
+import ingestion.capture_coverage_sources as coverage_sources
 
 from ingestion.capture_coverage_estimate import (
     measure_footprint_area,
@@ -221,9 +223,9 @@ def test_reviewed_same_day_group_unions_only_shared_date_and_boundary(
             polygons=SimpleNamespace(vineyard_blocks=None, ugcs_route_boundaries=None),
         ),
     )
-    monkeypatch.setattr(coverage_review, "_verify_source_inventory", lambda *_args: [])
+    monkeypatch.setattr(coverage_sources, "_verify_source_inventory", lambda *_args: [])
     monkeypatch.setattr(
-        coverage_review,
+        coverage_sources,
         "reviewed_scan_footprint",
         lambda _blob, _extension, sidecar, **_kwargs: (
             {"type": "Polygon", "scan": sidecar["key"]},
@@ -297,3 +299,133 @@ def test_coverage_threshold_keeps_group_exception_strict() -> None:
     assert coverage_review._coverage_decision(area, 0.85, group=False) == "complete"
     assert coverage_review._coverage_decision(area, 0.85, group=True) == "incomplete"
     assert coverage_review._coverage_decision(None, 0.85, group=True) == "unknown"
+
+
+@pytest.mark.parametrize("relocated", [False, True])
+@pytest.mark.parametrize("failure", [None, "inventory", "sidecar", "outside-prefix"])
+def test_reviewed_source_guards_before_area_estimation(
+    monkeypatch: pytest.MonkeyPatch, relocated: bool, failure: str | None
+) -> None:
+    """Verify live listings and real SRT geometry before emitting a coverage decision."""
+
+    from ingestion.spatial_boundary_source import _snapshot
+    from ingestion.postgis_reference import spatial_boundary_polygons_from_records
+
+    content = _srt(
+        [(1.0, 1.0, -35.0), (1.1, 1.0, -35.0), (1.1, 1.1, -35.0), (1.0, 1.1, -35.0)]
+    )
+    polygon = {
+        "type": "Polygon",
+        "coordinates": [[[1.0, 1.0], [1.1, 1.0], [1.1, 1.1], [1.0, 1.0]]],
+    }
+    snapshot = _snapshot(
+        spatial_boundary_polygons_from_records(
+            [{"boundary_name": "P", "boundary_type": "vineyard_block", "geometry": polygon}]
+        ),
+        coverage_review.POSTGIS_BOUNDARY_SOURCE,
+    )
+    review_prefix = "review/source"
+    current_prefix = "sorted/source" if relocated else review_prefix
+    inventory = [(current_prefix + "/track.srt", len(content), '"etag"')]
+    capture = {
+        "set_id": "a",
+        "capture_date": "2026-07-14",
+        "source_prefix": review_prefix,
+        "current_source_prefix": current_prefix,
+        "source_manifest_sha256": sha256(json.dumps(inventory).encode()).hexdigest(),
+        "source_shape_sha256": sha256(
+            json.dumps([("track.srt", len(content))]).encode()
+        ).hexdigest(),
+        "sidecars": [{"key": review_prefix + "/track.srt", **_selection(content, [[0, 3]])}],
+        "boundary_scope": [{"type": "vineyard_block", "id": "P"}],
+    }
+    if failure == "inventory":
+        inventory[0] = (inventory[0][0], len(content) + 1, '"etag"')
+    elif failure == "sidecar":
+        content += b"\n"
+    elif failure == "outside-prefix":
+        capture["sidecars"][0]["key"] = "other/track.srt"
+    reads: list[str] = []
+    queries: list[str] = []
+    closed: list[bool] = []
+
+    class S3:
+        def get_paginator(self, name: str):
+            assert name == "list_objects_v2"
+            return self
+
+        def paginate(self, **kwargs: object):
+            assert kwargs == {"Bucket": "bucket", "Prefix": current_prefix + "/"}
+            return [
+                {
+                    "Contents": [
+                        {"Key": key, "Size": size, "ETag": etag}
+                        for key, size, etag in inventory
+                    ]
+                }
+            ]
+
+        def get_object(self, **kwargs: str):
+            assert kwargs["Bucket"] == "bucket"
+            reads.append(kwargs["Key"])
+            return {"Body": BytesIO(content)}
+
+    class Cursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+        def execute(self, query: str, parameters: tuple[str, str] | None = None) -> None:
+            queries.append(query)
+            if parameters is not None:
+                footprints = json.loads(parameters[0])["geometries"]
+                assert footprints[0]["type"] == "Polygon"
+                assert max(lon for lon, _ in footprints[0]["coordinates"][0]) == 1.1
+
+        def fetchall(self):
+            return [("P", "vineyard_block", json.dumps(polygon))]
+
+        def fetchone(self):
+            return 100.0, 90.0
+
+    class Store:
+        schema = "gis"
+        connection = SimpleNamespace(cursor=Cursor)
+
+        def close(self) -> None:
+            closed.append(True)
+
+    monkeypatch.setattr(coverage_review, "LiveCatalogStore", SimpleNamespace(from_env=Store))
+    monkeypatch.setattr(coverage_review, "review_action_s3_client", lambda _config: S3())
+    manifest = {
+        "schema_version": 1,
+        "source_bucket": "bucket",
+        "boundary_revision": snapshot.revision,
+        "sets": [capture],
+    }
+    errors = {
+        "inventory": "source (inventory|listing) changed",
+        "sidecar": "SHA-256",
+        "outside-prefix": "sidecar outside source prefix",
+    }
+    if failure:
+        with pytest.raises(ValueError, match=errors[failure]):
+            coverage_review.estimate_reviewed_sets(manifest)
+        assert not any("ST_UnaryUnion" in query for query in queries)
+    else:
+        report = coverage_review.estimate_reviewed_sets(manifest)
+        result = report["sets"][0]
+        assert result["current_source_prefix"] == current_prefix
+        assert result["sidecars"][0]["retained_ranges"] == [[0, 3]]
+        assert result["clock_alignment"] is None
+        assert result["associations"][0]["decision"] == "complete"
+    assert reads == (
+        [] if failure in {"inventory", "outside-prefix"} else [current_prefix + "/track.srt"]
+    )
+    assert queries[:2] == [
+        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ",
+        "SET TRANSACTION READ ONLY",
+    ]
+    assert closed == [True]

@@ -11,6 +11,8 @@ import json
 import threading
 import time
 
+from storage.s3_client import is_missing_object_error
+
 from botocore.exceptions import ClientError
 from kubernetes import client
 from kubernetes.client.exceptions import ApiException
@@ -24,7 +26,7 @@ def read_json(key: str) -> dict | None:
     try:
         return read_s3_json(s3_client(), key)
     except ClientError as exc:
-        if exc.response.get("Error", {}).get("Code") in ("404", "NoSuchKey", "NotFound"):
+        if is_missing_object_error(exc):
             return None
         raise
 

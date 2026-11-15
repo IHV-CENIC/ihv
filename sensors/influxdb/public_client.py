@@ -4,33 +4,16 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 import json
-import math
-import re
 from typing import Any
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 import pandas as pd
 
-from sensors.influxdb.public_quality import QUALITY_VALUES
+from sensors.influxdb.public_readings import PublicReadingsContract, SENSOR_ALIAS
 
 
 DEFAULT_URL = "https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1"
-COLUMNS = ("time", "sensor", "measurement", "value")
-METADATA_COLUMNS = (
-    "device_name",
-    "dev_eui",
-    "block",
-    "label",
-    "slope",
-    "fix",
-    "description",
-    "application_name",
-    "latitude",
-    "longitude",
-    "altitude_asl_m",
-)
-_ALIAS = re.compile(r"sensor-[0-9a-f]{24}")
 _RESPONSE_LIMIT = 16 * 1024 * 1024
 
 
@@ -93,13 +76,10 @@ def load_public_readings(
         raise ValueError("Select a positive public window of at most 31 days.")
     if not measurements or len(set(measurements)) != len(measurements):
         raise ValueError("Select distinct public measurements.")
-    if any(not _ALIAS.fullmatch(alias) for alias in sensors):
+    if any(not SENSOR_ALIAS.fullmatch(alias) for alias in sensors):
         raise ValueError("Select public sensor aliases, not device identifiers.")
     rows = []
-    selected_columns = COLUMNS + (tuple(QUALITY_VALUES) if include_quality else ())
-    schemas = [set(selected_columns)]
-    if include_metadata:
-        schemas.append(set(selected_columns + METADATA_COLUMNS))
+    contract = PublicReadingsContract(include_metadata, include_quality)
     for measurement in measurements:
         offset = 0
         while True:
@@ -115,43 +95,7 @@ def load_public_readings(
             if include_quality:
                 params["include_quality"] = "true"
             page = _get_json(base_url, "readings", params)
-            readings = page.get("readings")
-            if not isinstance(readings, list):
-                raise ValueError("Invalid public readings response.")
-            for row in readings:
-                if not isinstance(row, dict) or set(row) not in schemas:
-                    raise ValueError("Unexpected fields in public readings response.")
-                value = row["value"]
-                if (
-                    row["measurement"] != measurement
-                    or not isinstance(row["sensor"], str)
-                    or not _ALIAS.fullmatch(row["sensor"])
-                    or isinstance(value, bool)
-                    or not isinstance(value, (int, float))
-                    or not math.isfinite(value)
-                ):
-                    raise ValueError("Invalid public reading values.")
-                for key in METADATA_COLUMNS:
-                    item = row.get(key)
-                    if item is None:
-                        continue
-                    if key in {"latitude", "longitude", "altitude_asl_m"}:
-                        if (
-                            isinstance(item, bool)
-                            or not isinstance(item, (int, float))
-                            or not math.isfinite(item)
-                        ):
-                            raise ValueError("Invalid public metadata values.")
-                    elif not isinstance(item, str):
-                        raise ValueError("Invalid public metadata values.")
-                if include_quality:
-                    for key, allowed in QUALITY_VALUES.items():
-                        item = row[key]
-                        if measurement.startswith("matric_"):
-                            if not isinstance(item, str) or item not in allowed:
-                                raise ValueError("Invalid public quality values.")
-                        elif item is not None:
-                            raise ValueError("Invalid public quality values.")
+            for row in contract.readings(page, measurement):
                 if not sensors or row["sensor"] in sensors:
                     rows.append(row)
             next_offset = page.get("next_offset")
@@ -164,11 +108,6 @@ def load_public_readings(
             ):
                 raise ValueError("Invalid public pagination offset.")
             offset = next_offset
-    columns = (
-        COLUMNS
-        + (METADATA_COLUMNS if include_metadata else ())
-        + (tuple(QUALITY_VALUES) if include_quality else ())
-    )
-    frame = pd.DataFrame.from_records(rows, columns=list(columns))
+    frame = pd.DataFrame.from_records(rows, columns=list(contract.columns))
     frame["time"] = pd.to_datetime(frame["time"], utc=True, format="ISO8601")
     return frame.sort_values(["time", "sensor", "measurement"], ignore_index=True)

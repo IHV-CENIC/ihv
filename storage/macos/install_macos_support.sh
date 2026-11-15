@@ -213,6 +213,7 @@ macos_install_nightly_payload() {
         scripts/upload_metadata.py \
         scripts/upload_baseline_paths.py \
         scripts/upload_baseline_carry.py \
+        scripts/upload_baseline_plan.py \
         s3_copy_receipt.py \
         scripts/s3_operation_lock.py \
         scripts/s3_operation_lock_stores.py \

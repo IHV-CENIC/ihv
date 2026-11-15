@@ -174,7 +174,7 @@ else
     cp "${dockerfile_path}" "${tmpdir}/context/ingestion/dagster/k8s/Dockerfile.dagster"
     cp "${dagster_requirements_path}" "${tmpdir}/context/requirements-dagster.txt"
     cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
-    cp "${root}/map/s3_client.py" "${tmpdir}/context/map/s3_client.py"
+    cp "${root}/storage/s3_client.py" "${tmpdir}/context/storage/s3_client.py"
     cp -R "${root}/ingestion/." "${tmpdir}/context/ingestion/"
     cp -R "${root}/map/fixtures/datasets" "${tmpdir}/context/map/fixtures/datasets"
     cp -R "${root}/mcp/src/ihv" "${tmpdir}/context/mcp/src/ihv"

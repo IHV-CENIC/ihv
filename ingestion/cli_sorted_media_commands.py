@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import argparse as _argparse
-from collections.abc import Callable as _Callable
 from typing import Any as _Any
 
+from ingestion.cli_command_specs import DirectCommand as _DirectCommand
 from ingestion.cli_output import report_command_result as _report_command_result
 from ingestion.metadata_report import (
     build_sorted_media_metadata_report as _build_sorted_media_metadata_report,
@@ -23,8 +23,6 @@ from ingestion.sorted_media_scan_contracts import (
 )
 
 _Subcommands = _argparse._SubParsersAction
-_ParserBuilder = _Callable[[_Subcommands], None]
-_CommandHandler = _Callable[[_argparse.Namespace], dict[str, _Any]]
 
 
 def _add_scan_s3_parser(subcommands: _Subcommands) -> None:
@@ -84,15 +82,12 @@ def _metadata_report_options(args: _argparse.Namespace) -> _MetadataReportOption
     )
 
 
-COMMAND_PARSERS: dict[str, _ParserBuilder] = {
-    "metadata-report": _add_metadata_report_parser,
-    "scan-s3": _add_scan_s3_parser,
-}
-
-POST_CATALOG_COMMANDS: dict[str, _CommandHandler] = {
-    "metadata-report": _run_metadata_report_command,
-    "scan-s3": _run_scan_s3_command,
-}
+COMMANDS: tuple[_DirectCommand, ...] = (
+    _DirectCommand(
+        "metadata-report", _add_metadata_report_parser, _run_metadata_report_command
+    ),
+    _DirectCommand("scan-s3", _add_scan_s3_parser, _run_scan_s3_command),
+)
 
 
-__all__ = ["COMMAND_PARSERS", "POST_CATALOG_COMMANDS"]
+__all__ = ["COMMANDS"]

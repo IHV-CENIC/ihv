@@ -16,9 +16,9 @@ from typing import Any
 from botocore.exceptions import BotoCoreError, ClientError
 
 from common.json_helpers import write_json_object_atomically
+from storage.s3_client import is_missing_object_error
 from ingestion.media_storage_paths import published_set_prefix
 from ingestion.review_action_s3_transport import (
-    is_missing_object_error,
     review_action_s3_client,
 )
 

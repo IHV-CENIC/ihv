@@ -26,6 +26,10 @@ flowchart LR
     Reports --> Artifacts[Retained reports and evidence]
 ```
 
+Reviewed coverage uses `capture_coverage_sources.py` to verify S3 inventories and sidecar
+footprints against one checked boundary snapshot. `capture_coverage_review.py` owns the
+read-only SQL snapshot, area measurements and same-day group decisions.
+
 A report is evidence for a decision. It is not authority to copy, remove, process, or publish
 source objects. S3 retains durable media. CephFS supplies shared intake and working space. The
 [storage guide](../storage/README.md) owns transfer and replica behavior.
@@ -59,6 +63,10 @@ See [exact-family admission](README.md#exact-whole-family-processing) and
 [versioned products](README.md#plan-versioned-big-area-products).
 
 ## Triggers and approval
+
+The ingestion CLI command families declare each parser, handler and catalog requirement once.
+`cli_command_registry.py` supplies the same inventory to parser composition and dispatch. Live
+reference loaders and I360 execution retain their separate startup paths.
 
 The ordinary map intake path is a scheduled Dagster inventory/report refresh or an intentional
 manual run. The current schedules refresh sorted-media metadata at `03:00 UTC` and the unsorted
@@ -256,9 +264,9 @@ separate account can scale the two configured Scout worker/STT Deployments. That
 does not extend to the webserver or launched run Pods. Secrets enter through runtime manifests,
 not reports, image source, or run configuration.
 
-Shared `common` primitives normalize environment values and artifacts. `map.s3_client` supplies
-resolved boto3 clients. Ingestion retains source-specific credentials, timeouts, and mutation
-policy. Build contexts package direct dependencies under their canonical import paths.
+Shared `common` primitives normalize environment values and artifacts. `storage.s3_client`
+supplies resolved boto3 clients. Ingestion retains source-specific credentials, timeouts, and
+mutation policy. Build contexts package direct dependencies under their canonical import paths.
 [Implementation contracts](README.md#implementation-contracts) retain the detailed owner map.
 
 ## Related guides
@@ -269,15 +277,19 @@ policy. Build contexts package direct dependencies under their canonical import 
 - [Map schemas and catalog/application architecture](../map/ARCHITECTURE.md)
 - [Sorting rules](../map/SORTING.md) and [raster quality gates](../map/ODM_QUALITY.md)
 
-Native survey qualification lives in `survey_source_qualification.py`. It binds complete image
-families to headers, MRK positions, clocks and one local capture day. `survey_area_sources.py`
-owns conditional S3 reads, multipart evidence and resumable source checkpoints. Both the
-reviewer and retained-evidence import call the same qualification.
+`survey_source_headers.py` owns requested native tags, header validation and image grouping.
+`survey_source_qualification.py` binds complete families to MRK positions, clocks and one local
+capture day. `survey_area_sources.py` owns conditional S3 reads, multipart evidence and
+resumable source checkpoints. Both the reviewer and retained-evidence import call the same
+qualification.
 
 `survey_source_inventory.py` owns approved physical prefixes and native-image inventory rules.
 Policy validation and source listing use the same prefix check. `survey_source_collection.py`
 owns bounded crawling, stable-upload checks and fair review turns. The survey pipeline owns
 catalog registration, admission and product progress.
+
+`direct_odm_retry_jobs.py` owns pure processor and metadata retry rendering. Manual retry,
+preflight and prepared admission workflows use that owner without sharing approval mutation.
 
 ## Video Gaussian reconstruction
 
