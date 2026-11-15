@@ -2,6 +2,13 @@
 
 ## 2026-11-14
 
+- Add a bounded public gallery delivery collector. Capture page, script, proxied manifest and
+  direct-origin status, timing, byte count, hashes and manifest counts without bodies. Three
+  focused cases, lint, types, both reviews and native readback pass. The native capture takes
+  1.823 seconds and both manifests match. Earlier HTTP 504 and S3 throughput failures retain
+  unknown causes. See the
+  [qualification](tmp/tasks/map/gallery-delivery-diagnostics-2026-11-14/README.md).
+
 - Recheck the GitHub extension branch lookup against installed and current official source.
   Version 0.178.0 still selects the GitLab branch upstream. Mark the task SKIP pending a
   supported remote-selection fix. Preserve GitLab upstream, both push URLs and the working

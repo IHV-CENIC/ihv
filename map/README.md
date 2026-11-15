@@ -2642,6 +2642,19 @@ fails the metadata step so its retry can finish the update. The webapp proxies t
 prefix through `/sources/data/` with read-only access. The source reports and extraction caches
 remain separate.
 
+For bounded delivery diagnostics, run this command from the repository root:
+
+```bash
+python3 -m map.scripts.check_gallery_delivery > tmp/gallery-delivery.json
+```
+
+The collector checks the page, script, proxied manifest and direct S3 manifest separately. Each
+worker has a six-second total deadline and reads at most 4 MiB. The report retains HTTP status,
+MIME type, latency, byte count, hashes and manifest counts. It saves no response body, source
+values or raw error text. A failing endpoint does not prevent later checks. Exit status one
+means at least one endpoint is unhealthy. A later successful capture does not establish the
+cause of an earlier failure or prove a repair.
+
 ## Architecture operations
 
 These procedures support [the Map architecture](ARCHITECTURE.md). Run image-build helpers from

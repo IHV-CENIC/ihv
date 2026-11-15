@@ -93,6 +93,11 @@
 
 ### Priority
 
+- [x] Add bounded diagnostics for public gallery delivery failures. Capture independent page,
+      script, proxied manifest and direct-origin results without source bodies. Preserve HTTP
+      status, MIME type, latency, byte count and hashes. Keep gallery rollout and upstream
+      repair separate from diagnostic qualification.
+
 3DGS tasks are tracked in [splat/TODO.md](splat/TODO.md).
 
 - [ ] Extend the shared node exclusion registry with process and capability scope. Retain each
