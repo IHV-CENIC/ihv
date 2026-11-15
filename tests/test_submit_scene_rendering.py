@@ -213,7 +213,14 @@ def test_scene_stage_pools_keep_shared_exclusions(tmp_path: Path) -> None:
         assert expressions[0]["operator"] == "NotIn"
         assert (
             set(expressions[0]["values"])
-            == set(load_manifest(MANIFEST)["profiles"]["dagster-runs"]) | extra
+            == set(load_manifest(MANIFEST)["profiles"]["dagster-runs"])
+            | {
+                rule["hostname"]
+                for rule in load_manifest(MANIFEST)["process_policies"]["video-splat-gpu"][
+                    "exclusions"
+                ]
+            }
+            | extra
         )
         assert expressions[1]["values"] == pool
     assert (

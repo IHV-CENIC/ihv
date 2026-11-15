@@ -212,6 +212,18 @@ def _constraints(
     return excluded, requirements
 
 
+def _job_requests_gpu(job: dict[str, Any]) -> bool:
+    """Include init containers and limit-only GPU declarations when selecting a policy."""
+    if job.get("kind") != "Job":
+        return False
+    pod = job["spec"]["template"]["spec"]
+    return any(
+        int(container.get("resources", {}).get(section, {}).get("nvidia.com/gpu", 0)) > 0
+        for container in [*pod.get("containers", []), *pod.get("initContainers", [])]
+        for section in ("requests", "limits")
+    )
+
+
 def constrain_job_nodes(
     job: dict[str, Any],
     *,
@@ -220,13 +232,20 @@ def constrain_job_nodes(
     avoid_nodes: list[str] | None = None,
     registry_path: Path = MANIFEST,
     process: str | None = None,
+    gpu_process: str | None = None,
 ) -> dict[str, Any]:
     """AND registry exclusions and optional host pools with existing Job placement.
 
     Read policy on each call so a registry update applies to the next submission.
     Keep workload scopes explicit; registry review deadlines never release nodes.
+    Apply gpu_process only to Jobs that reserve a GPU, independent of caller environment.
     """
     registry = load_manifest(registry_path)
+    if gpu_process is not None:
+        if process is not None:
+            raise ValueError("Select either process or gpu_process")
+        process_constraints(registry, profiles, gpu_process)
+        process = gpu_process if _job_requests_gpu(job) else None
     excluded, requirements = _constraints(registry, profiles, process)
     excluded.update(avoid_nodes or [])
     pool = sorted(set(eligible_nodes or []) - excluded)
@@ -448,9 +467,15 @@ def main() -> int:
     parser.add_argument(
         "--avoid-nodes", default="", help="Additional run-local hostname exclusions"
     )
-    parser.add_argument("--process", help="Optional named process policy")
+    process_group = parser.add_mutually_exclusive_group()
+    process_group.add_argument("--process", help="Optional named process policy")
+    process_group.add_argument(
+        "--gpu-process", help="Named policy for constrain Jobs that reserve NVIDIA GPUs"
+    )
     parser.add_argument("--node", help="Exact hostname for read-only preflight")
     args = parser.parse_args()
+    if args.gpu_process and args.command != "constrain":
+        parser.error("gpu-process requires constrain")
     if args.command in {"discover", "preflight"}:
         inventory = json.load(sys.stdin)
         eligible = discover_nodes(
@@ -481,6 +506,7 @@ def main() -> int:
                 avoid_nodes=csv_nodes(args.avoid_nodes),
                 registry_path=args.manifest,
                 process=args.process,
+                gpu_process=args.gpu_process,
             )
             for job in yaml.safe_load_all(sys.stdin)
             if job is not None

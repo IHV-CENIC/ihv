@@ -2,7 +2,24 @@
   "schema_version": 1,
   "owner": "IHV cluster operators",
   "review_interval_days": 30,
-  "process_policies": {},
+  "process_policies": {
+    "video-splat-gpu": {
+      "profiles": ["dagster-runs"],
+      "requirements": [],
+      "exclusions": [
+        {
+          "hostname": "ry-gpu-08.sdsc.optiputer.net",
+          "kind": "fault",
+          "reason": "GPU allocation failed in the NVIDIA device plugin because NVLink topology inspection reported a lost GPU. Scope this fault to Splat GPU workers; retain CPU eligibility under its own health checks.",
+          "evidence": [
+            "tmp/tasks/splat/ground-reconstruction-2026-11-15/ry-gpu08-device-allocation-fault.json"
+          ],
+          "last_reviewed": "2026-11-15",
+          "review_due": "2026-11-22"
+        }
+      ]
+    }
+  },
   "profiles": {
     "influx-snapshot-west": ["gpu-01.csusb.edu", "bw6600-01.ts.fresnostate.edu"],
     "monitoring": [

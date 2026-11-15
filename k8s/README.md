@@ -282,8 +282,10 @@ Capability selectors support `In`, `NotIn`, `Exists`, `DoesNotExist`, `Gt` and `
 express qualified CUDA driver, GPU architecture, storage and network requirements through
 published node labels. Missing required labels fail selection. These checks do not probe
 hardware or prove that an application runs. Use native qualification before adding a
-compatibility rule. The production process map starts empty because no new process contract has
-qualified evidence in this slice.
+compatibility rule. The `video-splat-gpu` policy records an observed GPU allocation fault
+separately from CPU eligibility. Splat submissions use `--gpu-process` to select this policy
+from actual NVIDIA GPU requests or limits, including init containers. Zero-GPU and build stages
+retain their own policies.
 
 Use the shared CLI for all three stages:
 

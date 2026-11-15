@@ -281,3 +281,31 @@ def test_due_process_reviews_retain_scope_and_never_release_placement(registry):
         job(), profiles=["dagster-runs"], process="cuda-worker", registry_path=registry
     )
     assert "scoped.example" in json.dumps(constrained)
+
+
+@pytest.mark.parametrize("container_kind", ["containers", "initContainers"])
+@pytest.mark.parametrize("resource_kind", ["requests", "limits"])
+@pytest.mark.parametrize("gpus", [0, 1])
+def test_gpu_conditional_policy_uses_actual_reservations(
+    registry, container_kind, resource_kind, gpus
+):
+    """Apply GPU scope to init and limit-only reservations while preserving CPU scope."""
+    original = job()
+    original["spec"]["template"]["spec"][container_kind] = [
+        {"resources": {resource_kind: {"nvidia.com/gpu": str(gpus)}}}
+    ]
+    result = constrain_job_nodes(
+        original,
+        profiles=["dagster-runs"],
+        eligible_nodes=["scoped.example", "good.example"],
+        gpu_process="cuda-worker",
+        registry_path=registry,
+    )
+    terms = result["spec"]["template"]["spec"]["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"]
+    for term in terms:
+        rules = term["matchExpressions"]
+        pool = next(rule["values"] for rule in rules if rule["operator"] == "In")
+        assert ("scoped.example" in pool) == (gpus == 0)
+        assert any(rule["key"] == "driver-major" for rule in rules) == bool(gpus)

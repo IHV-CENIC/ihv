@@ -184,7 +184,11 @@ printf '%s' "$TRAIN_AVOID_NODES" > '{tmp_path}/avoided'
     env["PATH"] = f"{fake_bin}:" + env["PATH"]
     proc = run_shell(script, env)
     assert proc.returncode == 0, proc.stderr
-    registry = set(load_manifest(MANIFEST)["profiles"]["dagster-runs"])
+    policy = load_manifest(MANIFEST)
+    registry = set(policy["profiles"]["dagster-runs"]) | {
+        rule["hostname"]
+        for rule in policy["process_policies"]["video-splat-gpu"]["exclusions"]
+    }
     for attempt, failures in [
         (1, set()),
         (2, {"failed-one"}),

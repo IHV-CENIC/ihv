@@ -2,6 +2,10 @@
 
 ## 2026-11-15
 
+- Record a lost-GPU allocation failure in the shared process policy. Exclude the affected host
+  from Splat GPU stages, retain CPU and build policy scopes, and preserve existing placement
+  constraints. Select the policy from actual GPU requests or limits, including init containers.
+
 - Keep calibrated panorama intrinsics fixed during COLMAP incremental reconstruction. Add
   `COLMAP_MAPPER_FIX_INTRINSICS` to control this policy explicitly. Preserve native refinement
   defaults for non-rig runs and permit an explicit opt-out for calibration experiments. Reject
