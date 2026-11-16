@@ -5,6 +5,7 @@ metadata:
   namespace: nrp-thingsboard
   labels:
     prometheus: k8s
+    role: alert-rules
     app.kubernetes.io/part-of: ihv-observability
 spec:
   groups:
@@ -18,6 +19,7 @@ spec:
             or absent(up{namespace="nrp-thingsboard",service="thingsboard-timescaledb-pacific-metrics"})
           for: 5m
           labels:
+            team: ihv
             severity: warning
             runbook: ihv-monitoring
           annotations:
@@ -36,6 +38,7 @@ spec:
             or (up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"} == 1 unless on (namespace, pod) patroni_postgres_timeline{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"})
           for: 5m
           labels:
+            team: ihv
             severity: warning
             runbook: ihv-monitoring
           annotations:
@@ -48,6 +51,7 @@ spec:
             up{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics",ihv_expected_role!~"writer|standby"} == 1
           for: 3m
           labels:
+            team: ihv
             severity: warning
             runbook: ihv-monitoring
           annotations:
@@ -62,6 +66,7 @@ spec:
             or (patroni_postgres_running{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"} != 1)
           for: 3m
           labels:
+            team: ihv
             severity: warning
             runbook: ihv-monitoring
           annotations:
@@ -74,6 +79,7 @@ spec:
             sum by (namespace) (patroni_primary{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics"}) > 1
           for: 1m
           labels:
+            team: ihv
             severity: warning
             runbook: ihv-monitoring
           annotations:
@@ -87,6 +93,7 @@ spec:
             or (patroni_xlog_paused{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics",ihv_expected_role="standby"} == 1)
           for: 3m
           labels:
+            team: ihv
             severity: warning
             runbook: ihv-monitoring
           annotations:
@@ -100,6 +107,7 @@ spec:
             - on (namespace) group_right() patroni_xlog_replayed_location{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics",ihv_expected_role="standby"}) > 67108864
           for: 5m
           labels:
+            team: ihv
             severity: warning
             runbook: ihv-monitoring
           annotations:
@@ -112,6 +120,7 @@ spec:
             max by (namespace) (patroni_postgres_timeline{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics",ihv_expected_role="writer"}) != on (namespace) group_right() patroni_postgres_timeline{namespace="nrp-thingsboard",service=~"thingsboard-timescaledb(-east|-pacific)?-metrics",ihv_expected_role="standby"}
           for: 3m
           labels:
+            team: ihv
             severity: warning
             runbook: ihv-monitoring
           annotations:
@@ -125,6 +134,7 @@ spec:
             / kubelet_volume_stats_capacity_bytes{namespace="nrp-thingsboard",persistentvolumeclaim=~"pgdata-thingsboard-timescaledb(-east|-pacific)?-[0-9]+"} < 0.20
           for: 5m
           labels:
+            team: ihv
             severity: warning
             runbook: ihv-monitoring
           annotations:
@@ -142,6 +152,7 @@ spec:
             or absent(kubelet_volume_stats_capacity_bytes{namespace="nrp-thingsboard",persistentvolumeclaim="pgdata-thingsboard-timescaledb-pacific-0"})
           for: 5m
           labels:
+            team: ihv
             severity: warning
             runbook: ihv-monitoring
           annotations:

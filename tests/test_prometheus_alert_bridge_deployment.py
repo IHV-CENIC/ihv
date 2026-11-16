@@ -5,8 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 import subprocess
 
+import pytest
 import yaml
 
+from k8s import prometheus_alert_contract
 from k8s.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
 from k8s.cluster_node_exclusions import load_manifest
 
@@ -18,6 +20,38 @@ MAKEFILE = ROOT / "Makefile"
 ASSET_OWNER = ROOT / "k8s/failure_logging_asset_paths.sh"
 AUDIT_QUERY = ROOT / "k8s/monitoring/query_alert_delivery_audit.sh"
 AUDIT_QUERY_OWNER = ROOT / "k8s/alert_delivery_audit_query.py"
+
+
+@pytest.mark.parametrize(
+    "manifest",
+    [
+        "map/k8s/postgis-regional-alerts.yaml",
+        "sensors/thingsboard/k8s/regional/postgres-alerts.yaml",
+        "sensors/influxdb/runtime/timescaledb-alerts.yaml",
+    ],
+)
+def test_database_alerts_enter_the_owned_email_delivery_scope(manifest: str) -> None:
+    """Route every database alert through the existing namespace and team selector."""
+
+    document = yaml.safe_load((ROOT / manifest).read_text())
+    namespace = document["metadata"]["namespace"]
+    alerts = [
+        {
+            "state": "firing",
+            "labels": {"namespace": namespace, "alertname": rule["alert"], **rule["labels"]},
+        }
+        for group in document["spec"]["groups"]
+        for rule in group["rules"]
+        if "alert" in rule
+    ]
+
+    assert alerts
+    selected = prometheus_alert_contract.firing_alerts(
+        alerts, namespaces=("ihv-cenic", "nrp-thingsboard"), team="ihv"
+    )
+    assert list(selected.values()) == alerts
+    assert document["metadata"]["labels"]["prometheus"] == "k8s"
+    assert document["metadata"]["labels"]["role"] == "alert-rules"
 
 
 def _documents() -> list[dict[str, object]]:

@@ -206,6 +206,12 @@ The InfluxDB watchdog runs at minutes 7 and 37. That offset gives the quarter-ho
 snapshot time to write its verification marker before the watchdog evaluates the newest
 directory.
 
+Database alert rules for Map, regional ThingsBoard PostgreSQL and TimescaleDB carry the
+`team=ihv` routing label. Their rule objects carry both central discovery labels. The bridge
+retains its namespace and team filters. A missing routing label excludes an alert from email
+delivery even when Prometheus shows it firing. The deployment regression checks every alert in
+these three manifests against the real bridge selector.
+
 ## Alert delivery audit
 
 The Prometheus email bridge and independent Mac monitor require the same authenticated audit

@@ -4,6 +4,24 @@
 
 ### Urgent
 
+- [x] Restore email routing for all maintained IHV database alerts and verify natural delivery.
+      All 25 rules carry the routing label. All 131 focused tests and both reviews pass.
+      Prometheus loads every rule with healthy evaluations. A normal bridge run records SMTP
+      acceptance for the Pacific WAL-receiver alert. Detection thresholds and transition state
+      are unchanged. See the
+      [qualification](tmp/tasks/k8s/database-alert-routing-2026-11-16/README.md).
+
+- [ ] Recover Map PostgreSQL replication after timeline divergence. Verify the current writer,
+      retain each original claim, and recover West, East and Pacific replicas through the
+      managed database owner. Require SQL streaming checks and fresh regional metrics before
+      completion. Preserve existing writes and do not promote another writer. See the
+      [audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json).
+
+- [ ] Restore the ChirpStack East archive copy after its free-space failure. Measure claim
+      capacity and archive usage, preserve unverified backup history, and recover a natural
+      hourly copy with independent readback. See the
+      [audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json).
+
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
   repair. Historical metrics show no OOM or sustained CPU or memory exhaustion. Private
@@ -77,6 +95,35 @@
 
 ### Priority
 
+- [ ] Restore Map STAC API readiness. Verify its configured database route and ready endpoints,
+      then qualify the native readiness check and a read-only API request. See the
+      [audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json).
+
+- [ ] Restore three ready ThingsBoard Kafka brokers. Diagnose broker 1 readiness and
+      controller-heartbeat timeouts before changing placement, probes or resources. Preserve
+      broker data and topic durability. See the
+      [audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json).
+
+- [ ] Review overdue cluster node exclusions and restore the weekly review Job. Verify each
+      retained decision from current project evidence. Keep exclusions whose original workload
+      qualification remains incomplete. See the
+      [audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json).
+
+- [ ] Restore the Map Dagster restart schedule. Inspect the missed maintenance run while
+      preserving the currently ready daemon, webserver and active runs. Verify normal schedule
+      completion and alert recovery. See the
+      [audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json).
+
+- [ ] Reconcile retained failed experiment Jobs and reduce stale alert volume. Identify each
+      owner and preserve required diagnostics, checkpoints and active work before scoped
+      cleanup. Include the retained workspace-reader completion alert. See the
+      [audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json).
+
+- [ ] Correct the bridge deployment test fixture's existing Mypy annotation errors. Fix the
+      object-typed YAML helper while preserving all assertions. Direct checking finds the same
+      five errors in the unchanged baseline. The documented source gate excludes tests. See the
+      [baseline result](tmp/tasks/k8s/database-alert-routing-2026-11-16/mypy-baseline.log).
+
 - [/] SKIP: Central deployment identity and escaped stored-value access remain unavailable.
   Match the actual backend, database and parser before activating the prepared CSV adapter. The
   pinned-source candidate passes all 54 upstream and regression tests plus the full race run. A
@@ -100,7 +147,10 @@
   error. The inspection code never starts, so no fresh file inventory is available. The owned
   Pod is removed and the claim UID, full spec and Bound state are preserved. Keep the retained
   data and recovery hold. Reconcile the filesystem mount failure before another inspection. The
-  prior three attachment warnings do not establish file contents or active use. See the
+  prior three attachment warnings do not establish file contents or active use. Reconcile the
+  November 16 critical attachment alert for `map-direct-odm-scratch` without deleting retained
+  data. See the
+  [alert audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json),
   [native mount attempt](tmp/tasks/storage/scratch-inspection-2026-11-15/README.md) and
   [earlier warning recheck](tmp/tasks/dev/four-blockers-2026-11-15/scratch-report.md).
 

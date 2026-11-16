@@ -10,6 +10,14 @@
   unchanged. Service-side route and backend evidence remain required for a repair. See the
   [diagnosis](tmp/tasks/dev/scheduler-http2-2026-11-16/README.md).
 
+- Restore email routing for all 25 Map, regional PostgreSQL and TimescaleDB alerts. Add the
+  required team and central discovery labels. All 131 focused tests and both review axes pass.
+  Prometheus loads every rule with healthy evaluations. A normal bridge run records SMTP
+  acceptance for the Pacific WAL-receiver alert at 18:34:43 UTC. Preserve detection thresholds,
+  transition state and notification ownership. Record eight audit tasks, update the existing
+  scratch task, and retain a separate baseline fixture-typing follow-up. See the
+  [qualification](tmp/tasks/k8s/database-alert-routing-2026-11-16/README.md).
+
 ## 2026-11-15
 
 - Attempt a bounded read-only inspection of the retained Pacific ODM scratch claim. Native

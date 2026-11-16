@@ -5,6 +5,7 @@ metadata:
   namespace: nrp-thingsboard
   labels:
     prometheus: k8s
+    role: alert-rules
     app.kubernetes.io/part-of: ihv-observability
 spec:
   groups:
@@ -20,6 +21,7 @@ spec:
             or absent(up{namespace="nrp-thingsboard",service="thingsboard-postgres-pacific-metrics"})
           for: 5m
           labels:
+            team: ihv
             severity: warning
             runbook: ihv-monitoring
           annotations:
@@ -32,6 +34,7 @@ spec:
             cnpg_pg_replication_in_recovery{namespace="nrp-thingsboard"} == 1
           for: 5m
           labels:
+            team: ihv
             severity: warning
             runbook: ihv-monitoring
           annotations:
@@ -44,6 +47,7 @@ spec:
             cnpg_pg_replication_in_recovery{namespace="nrp-thingsboard"} == 1
           for: 3m
           labels:
+            team: ihv
             severity: warning
             runbook: ihv-monitoring
           annotations:
@@ -54,6 +58,7 @@ spec:
             cnpg_collector_pg_wal{value="size",namespace="nrp-thingsboard",service=~"thingsboard-(native-postgres|postgres-east|postgres-south-east|postgres-pacific)-metrics"} > 7516192768
           for: 5m
           labels:
+            team: ihv
             severity: warning
             runbook: ihv-monitoring
           annotations:
@@ -65,6 +70,7 @@ spec:
             / kubelet_volume_stats_capacity_bytes{namespace="nrp-thingsboard",persistentvolumeclaim=~"thingsboard-(native-postgres|postgres-east|postgres-south-east|postgres-pacific)-[0-9]+(-wal)?"} < 0.20
           for: 5m
           labels:
+            team: ihv
             severity: warning
             runbook: ihv-monitoring
           annotations:
