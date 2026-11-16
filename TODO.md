@@ -85,15 +85,15 @@
   deployed readback. Preserve source text and local values. See the
   [adapter qualification](tmp/tasks/dev/central-csv-adapter-2026-11-15/README.md).
 
-<!-- working-on: Diagnose recurring HTTP/2 goals-stream errors. -->
-- [/] Diagnose recurring HTTP/2 goals-stream errors. The qualified diagnostic image is active
-  with one verified native runtime and the original rollout strategy restored. Reader, parser,
-  retry behavior, deadlines, rule settings and credentials are preserved. Eleven captured
-  `http2.StreamError` failures occur near 60 seconds, each after one accepted 882-byte event.
-  Capture the protocol error code and compare endpoint behavior before choosing a repair.
-  Initial event acceptance does not prove continuous goal delivery. See the
-  [activation and fresh audit](tmp/tasks/dev/skip-wait-audit-2026-11-15-r2/README.md) and
-  [source qualification](tmp/tasks/dev/scheduler-reader-diagnostics-2026-11-15/README.md).
+- [/] SKIP: The goals-stream cutoff needs service-side route and backend evidence. Independent
+  H02A and workstation clients receive HTTP 200 and 882 bytes, then fail about 60 seconds after
+  headers on both HTTP/1.1 and HTTP/2. HTTP/2 reports INTERNAL_ERROR. Changing protocol or user
+  agent does not fix the reproduced failure. A shared service idle cutoff is a candidate, but
+  the deployed proxy and backend remain unidentified. Inspect effective timeouts and correlate
+  service logs before selecting a repair. Preserve local deadlines, retry behavior, rules and
+  the qualified image. Require a sustained idle stream and actual subsequent goal delivery
+  after repair. See the
+  [protocol and client controls](tmp/tasks/dev/scheduler-http2-2026-11-16/README.md).
 
 - [/] SKIP: The Pacific scratch filesystem fails to mount read-only. A fresh inspection Pod
   attaches the volume, but CSI MountDevice returns DeadlineExceeded and an existing-operation

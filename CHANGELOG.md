@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-16
+
+- Reproduce the goals-stream cutoff with independent clients on H02A and the workstation.
+  HTTP/1.1 and HTTP/2 both receive 882 bytes and fail about 60 seconds after headers from the
+  same peer. Capture HTTP/2 INTERNAL_ERROR and an incomplete HTTP/1.1 response. Protocol and
+  user-agent controls reject those local workarounds. Preserve the earlier unexplained
+  75-second counterexample. Keep the Deployment, runtime, deadlines, retry behavior and rules
+  unchanged. Service-side route and backend evidence remain required for a repair. See the
+  [diagnosis](tmp/tasks/dev/scheduler-http2-2026-11-16/README.md).
+
 ## 2026-11-15
 
 - Attempt a bounded read-only inspection of the retained Pacific ODM scratch claim. Native
