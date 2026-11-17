@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import time
 import zlib
 from typing import Any
 
@@ -111,7 +112,7 @@ class KubernetesAnnotationStateStore:
         *,
         payload: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Perform one authenticated Kubernetes JSON request.
+        """Read with bounded throttling retries or perform one authenticated state write.
 
         Args:
             method: HTTP method, either ``GET`` or ``PATCH``.
@@ -126,18 +127,26 @@ class KubernetesAnnotationStateStore:
             json.JSONDecodeError: If the response body is malformed.
         """
 
-        try:
-            return self.client.request(
-                self.resource_path,
-                method=method,
-                payload=payload,
-                content_type="application/merge-patch+json" if payload is not None else None,
-            )
-        except KubernetesApiError as exc:
-            raise RuntimeError(
-                f"Kubernetes alert-state {method} failed with HTTP "
-                f"{exc.status_code}: {exc.detail}"
-            ) from exc
+        retries = 0
+        while True:
+            try:
+                return self.client.request(
+                    self.resource_path,
+                    method=method,
+                    payload=payload,
+                    content_type="application/merge-patch+json"
+                    if payload is not None
+                    else None,
+                )
+            except KubernetesApiError as exc:
+                if method == "GET" and exc.status_code == 429 and retries < 2:
+                    retries += 1
+                    time.sleep(retries)
+                    continue
+                raise RuntimeError(
+                    f"Kubernetes alert-state {method} failed with HTTP "
+                    f"{exc.status_code}: {exc.detail}"
+                ) from exc
 
     def load(self) -> dict[str, Any]:
         """Load versioned transition state from the CronJob annotation.

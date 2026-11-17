@@ -151,6 +151,11 @@ mail for that case. The bridge sends a confirmed query outage through the same p
 not falsely resolve the last known alerts. The poll then completes rather than creating a
 failed Kubernetes Job every minute.
 
+The annotation state backend retries a throttled GET up to twice, after one and two seconds.
+Each request keeps its 20-second timeout. Three rejected reads fail the Job with the original
+HTTP error. Other read errors and state writes keep their single-attempt behavior. The retry
+path preserves the loaded annotation and sends no notification by itself.
+
 Before SMTP, the sender writes a uniquely identified `prepared` delivery to the authenticated
 sensor-ingestion PostgreSQL event archive. After SMTP accepts the message, that same record
 becomes `smtp-accepted`. An accepted-record outbox remains in the transition store until the

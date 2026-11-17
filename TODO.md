@@ -127,17 +127,26 @@
       recovery hold. No runtime changes. See the
       [audit](k8s/monitoring/incidents/2026-11-17-alert-state-audit.md).
 
-- [ ] Qualify consistent alert state across both public Prometheus replicas. Investigate the
-      main scrape gap and differing pending conditions with the monitoring owner. Monitoring
-      Pod and EndpointSlice reads are denied. Preserve global rules, routing and notification
-      state until a consistent source passes qualification. See the
-      [audit](k8s/monitoring/incidents/2026-11-17-alert-state-audit.md).
+- [ ] Qualify consistent alert state across both public Prometheus replicas. Direct internal
+      reads reach both replicas and match 60 pending conditions in one paired observation.
+      Repeated main scrape failures still reset alert timers. Successful scrapes take 31 to 46
+      seconds under a 60-second timeout. Establish sustained scrape health and matching
+      fixed-time results with the monitoring owner. Preserve global rules, routing and
+      notification state. Monitoring Pod and EndpointSlice reads remain denied. See the
+      [native evidence](tmp/tasks/k8s/alert-state-read-retry-2026-11-17/internal-prometheus-targets.json).
 
-- [ ] Add bounded retries for Kubernetes alert-state reads rejected with HTTP 429. Reproduce
-      the observed GET failure without sending notifications. Preserve request timeouts, Job
-      deadlines, mutation semantics and transition state. Qualify the deployed runtime. Later
-      scheduled successes do not prove retry protection. See the
-      [failure](tmp/tasks/k8s/alert-feed-consistency-2026-11-16/bridge-failure.log).
+- [ ] Configure trusted CA discovery for local registry probes. The runtime build publishes its
+      image, but the default local Python trust lookup fails. A scoped certifi bundle verifies
+      registry TLS and the image digest. Keep certificate and hostname checks enabled. Choose a
+      maintained local trust configuration before the next release. See the
+      [probe](tmp/tasks/k8s/alert-state-read-retry-2026-11-17/registry-probe.log).
+
+- [x] Add bounded retries for Kubernetes alert-state reads rejected with HTTP 429. Use three
+      GET attempts with one-second and two-second waits. Keep the original request timeout,
+      state document and single-attempt writes. The native fault check passes in 144 seconds. A
+      normal scheduled bridge run passes in 80 seconds under the original 360-second limit. All
+      6,842 Python tests pass with nine skips. Both reviews have no findings. See the
+      [qualification](tmp/tasks/k8s/alert-state-read-retry-2026-11-17/natural-schedule-qualified.json).
 
 - [ ] Review retained failed or retried Jobs and the failed Splat workspace reader. The prior
       inventory retained 60 histories. Preserve Pods, claims and unpublished checkpoints. The

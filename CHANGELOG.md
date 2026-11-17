@@ -2,6 +2,18 @@
 
 ## 2026-11-16
 
+- Recover throttled annotation-state reads with at most three GET attempts and waits of one and
+  two seconds. Keep the 20-second request timeout and single-attempt state writes. Preserve
+  transition data, authorization and the bridge's 360-second Job deadline.
+
+  Publish and qualify the runtime through the bridge's original copy step. The native HTTP
+  fault check passes in 144 seconds without notifications or production writes. It verifies
+  transient recovery, exhausted retries, forbidden reads and one-attempt PATCH rejection. The
+  normal scheduled bridge then passes in 80 seconds. All 6,842 Python tests pass with nine
+  skips. Both reviews have no findings. The API throttling cause and shared scrape failures
+  remain separate work. See the
+  [qualification](tmp/tasks/k8s/alert-state-read-retry-2026-11-17/natural-schedule-qualified.json).
+
 - Correct eight existing Mypy errors in the annotation-state test fixture. Change only request
   typing and the deliberate budget-client type exception. All helper bodies and assertions
   remain unchanged. All 12 original tests, 18 current tests, direct Mypy and Ruff pass. Keep

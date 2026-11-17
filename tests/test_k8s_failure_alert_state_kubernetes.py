@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+from email.message import Message
+
+import io
 import json
 from pathlib import Path
 import ssl
+import time
+import urllib.error
 from typing import Any
 
 import pytest
@@ -292,3 +297,104 @@ def test_compressed_reader_rejects_incomplete_or_out_of_budget_documents(
     )
     assert store.load() == {"version": 1, "resources": {}}
     assert "invalid JSON or encoding" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("throttled_reads", [1, 2])
+def test_state_read_recovers_from_throttling_without_changing_state(
+    monkeypatch, throttled_reads
+):
+    """Recover the existing annotation after bounded read-only API throttling."""
+    state = {
+        "version": 1,
+        "resources": {"original": {"status": "failing", "last_reason": "retained"}},
+        "prometheus_alert_recovery_candidates": {"original": 2},
+        "accepted_delivery_outbox": [{"delivery_id": "original-delivery"}],
+    }
+    requests = []
+    sleeps = []
+    errors = []
+    context = ssl.create_default_context()
+
+    def api(request, *, context: object, timeout: int):
+        assert context is tls_context
+        assert timeout == 20
+        assert request.method == "GET"
+        assert request.data is None
+        assert request.get_header("Authorization") == "Bearer projected-token"
+        requests.append(request.full_url)
+        if len(requests) <= throttled_reads:
+            error = urllib.error.HTTPError(
+                request.full_url, 429, "Too Many Requests", Message(), io.BytesIO(b"throttled")
+            )
+            errors.append(error)
+            raise error
+        return _Response(
+            {"metadata": {"annotations": {kubernetes_state.ANNOTATION_KEY: json.dumps(state)}}}
+        )
+
+    tls_context = context
+    monkeypatch.setattr(k8s_service_account.urllib.request, "urlopen", api)
+    monkeypatch.setattr(time, "sleep", sleeps.append)
+    store = kubernetes_state.KubernetesAnnotationStateStore(
+        client=k8s_service_account.KubernetesServiceAccountClient(
+            base_url="https://10.0.0.1:443", token="projected-token", context=context
+        ),
+        namespace="nrp-thingsboard",
+        resource_name="ihv-prometheus-alert-email",
+    )
+    assert store.load() == state
+    assert len(requests) == throttled_reads + 1
+    assert len(set(requests)) == 1
+    assert sleeps == [1, 2][:throttled_reads]
+    assert all(error.fp.closed for error in errors)
+
+
+@pytest.mark.parametrize(
+    ("operation", "status", "attempts", "delays"),
+    [("GET", 429, 3, [1, 2]), ("GET", 403, 1, []), ("GET", 500, 1, []), ("PATCH", 429, 1, [])],
+)
+def test_state_rejections_keep_the_retry_bound_and_never_repeat_writes(
+    monkeypatch, operation, status, attempts, delays
+):
+    """Fail closed after throttled reads and preserve one-attempt mutation semantics."""
+    requests = []
+    sleeps = []
+
+    def api(request, **_kwargs):
+        requests.append(request)
+        raise urllib.error.HTTPError(
+            request.full_url, status, "rejected", Message(), io.BytesIO(b"retained rejection")
+        )
+
+    monkeypatch.setattr(k8s_service_account.urllib.request, "urlopen", api)
+    monkeypatch.setattr(time, "sleep", sleeps.append)
+    store = kubernetes_state.KubernetesAnnotationStateStore(
+        client=k8s_service_account.KubernetesServiceAccountClient(
+            base_url="https://10.0.0.1:443",
+            token="projected-token",
+            context=ssl.create_default_context(),
+        ),
+        namespace="nrp-thingsboard",
+        resource_name="ihv-prometheus-alert-email",
+    )
+    with pytest.raises(
+        RuntimeError,
+        match=f"alert-state {operation} failed with HTTP {status}: retained rejection",
+    ):
+        if operation == "GET":
+            store.load()
+        else:
+            store.write({"version": 1, "resources": {"original": {"status": "failing"}}})
+    assert len(requests) == attempts
+    assert sleeps == delays
+    assert all(request.method == operation for request in requests)
+    if operation == "PATCH":
+        assert json.loads(requests[0].data) == {
+            "metadata": {
+                "annotations": {
+                    kubernetes_state.ANNOTATION_KEY: (
+                        '{"resources":{"original":{"status":"failing"}},"version":1}'
+                    )
+                }
+            }
+        }
