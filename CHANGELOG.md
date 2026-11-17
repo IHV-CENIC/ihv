@@ -2,6 +2,11 @@
 
 ## 2026-11-17
 
+- Record the Adaptive checkpoint's measured camera-path shape disagreement despite low pixel
+  error. Complete recovered ODM CPU registration, GPU adjustment and CPU restoration. All 1,270
+  cameras pass the unchanged pixel and GPS checks. Full coverage and training remain pending.
+  See the [baseline](splat/BASELINE.md).
+
 - Add independent Splat batch failures, missing outcomes and deadline warnings to the standard
   monitoring bridge. Reuse the existing Kubernetes collector, S3 archive and delivery state.
   Persist pending captures before execution and retry them fairly after collector loss or alert

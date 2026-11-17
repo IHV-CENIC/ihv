@@ -25,13 +25,14 @@
   two-FPS, 500-frame policy does not match the uncapped comparison workers. Do not create a
   second orchestrator or configuration loader. Reuse published extraction, features, matches
   and model checkpoints. Preserve the other three comparison cohorts. Record each fix's actual
-  worker adoption before reporting it as integrated. The four comparisons still use CPU global
-  adjustment. The separate GPU path passes one cycle, but its longer continuation fails the
-  trajectory check. Resolve that handoff without restarting passed stages or weakening geometry
-  gates. Keep the guided-ratio diagnosis separate from the four requested outputs. See the
-  [recovery state](../tmp/tasks/splat/distance-frame-sampling-2026-11-14/run-recovery.md). GPU
-  idle limits are 300 seconds soft and 900 seconds hard. Shorter staging goals must not block
-  an otherwise qualified run.
+  worker adoption before reporting it as integrated. The recovered ODM parallel cycle reaches
+  1,270 cameras after GPU refinement and CPU restoration, passing unchanged pixel and GPS
+  checks. Qualify repeated bounded cycles and complete cohort coverage before training. Keep
+  the rejected Adaptive checkpoint held. Continue without restarting passed stages or weakening
+  geometry gates. Keep the guided-ratio diagnosis separate from the four requested outputs. See
+  the [recovery state](../tmp/tasks/splat/distance-frame-sampling-2026-11-14/run-recovery.md).
+  GPU idle limits are 300 seconds soft and 900 seconds hard. Shorter staging goals must not
+  block an otherwise qualified run.
 
 - [/] Run the smallest same-day video 3DGS candidate end to end, then generate all three
   comparison candidates. Start with P on July 24 (32.22 GB). Then run B North on July 13 and

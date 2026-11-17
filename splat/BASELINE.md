@@ -4,7 +4,7 @@ November 17 status: the four original comparison Jobs are absent. Historical met
 deadline failures for all four Job names. Their deleted Pod logs remain unavailable, while
 saved model checkpoints and matched databases remain available. Recovery resumes the earlier
 qualified ODM checkpoint. A short registration batch adds 13 cameras, reaching 1,270, and
-passes the unchanged pixel and GPS checks. GPU input preparation has passed native checks. The
+passes the unchanged pixel and GPS checks after GPU refinement and CPU raw restoration. The
 newer 2,002-camera Adaptive checkpoint passes pixel geometry but fails the GPS check. Keep it
 out of training. The standard monitor now archives independent Job failures outside their
 workers. A real recovery failure passes automatic S3 archive readback. See [TODO.md](TODO.md).
@@ -92,16 +92,28 @@ full-flight outputs.
 
 ## Integration gaps and acceptance
 
+The recovered Adaptive parallel model has 0.925-pixel reprojection RMS but 10.04-meter GPS
+trajectory RMS after proper similarity alignment. For the matched camera positions, the central
+90-percent span is 173.1 meters along rows and 12.4 meters across rows in GPS. The aligned
+model spans 167.4 and 33.6 meters, respectively. This is shape disagreement, not a translation
+or uniform scale offset. The comparison mapper uses image-only adjustment. GPS matching
+proposals do not impose position priors during that adjustment. Repeated texture, weak
+cross-pass constraints and camera calibration remain hypotheses, not established causes. The
+[shape diagnostic](../tmp/tasks/splat/recovery-monitoring-20261117/adaptive-shape-diagnostic.json)
+retains the source hashes and method. No affine correction is admitted.
+
 The current ingestion worker contract still specifies two frames per second and a 500-frame
 cap. The four comparison workers use uncapped overlap selection instead. Parameterize that
 policy through the existing ingestion assets and request identity before calling it integrated.
 Do not introduce a second configuration loader or silently change existing request identities.
 
-The four live comparison mappers explicitly disable GPU bundle adjustment. The isolated GPU
-cycle passes raw-coordinate restoration and trajectory checks. A longer continuation fails
-trajectory checks and remains held. Resolve the bounded registration interval before adopting
-that handoff in active ingestion workers. Preserve complete feature and match databases while
-replacing only the affected reconstruction phase.
+The original comparison mappers explicitly disable GPU bundle adjustment. The recovered ODM
+cycle separates CPU registration, GPU adjustment and CPU raw restoration. Its 1,270 cameras
+pass the unchanged GPS bounds: 4.24-meter RMS and 9.62-meter 95th-percentile error. GPU compute
+finishes in 48.2 seconds and releases the GPU before CPU restoration. The rejected Adaptive
+model and earlier failed continuation remain held. Qualify repeated bounded cycles before
+adopting that handoff in active ingestion workers. Preserve complete feature and match
+databases while replacing only the affected reconstruction phase.
 
 A baseline becomes accepted after its existing ingestion path can complete these checks:
 
