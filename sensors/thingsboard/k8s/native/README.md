@@ -108,6 +108,17 @@ and requires a separate guarded replacement of the affected member. Valkey gener
 requires West compute and uses a fresh West block claim. Host separation and required node
 exclusions remain enforced. Placement rules do not create independent regional data copies.
 
+### Kafka readiness client
+
+Each Kafka member reserves two CPUs for broker work and readiness client startup. CPU requests
+equal limits. The 3 GiB memory allocation and 1 GiB broker heap stay unchanged. The readiness
+probe keeps the same broker API command, 10-second timeout, 15-second period and six-failure
+threshold. Its shell uses `exec` so the probe owns the client process. A timeout must stop that
+client without leaving an orphan process.
+
+Keep the guarded, one-member replacement procedure below when applying this template. Retain
+each claim and require complete topic replication before replacing another member.
+
 For a placement rollout, capture controller UIDs, complete specifications, Pod ownership, and
 bound PVC identities before changes. Reject unexpected identity or specification drift. Record
 each requested mutation and completed member so an interrupted rollout can resume from

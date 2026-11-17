@@ -155,7 +155,7 @@ spec:
                 [
                   sh,
                   -c,
-                  "/opt/bitnami/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server 127.0.0.1:9092 >/dev/null",
+                  "exec /opt/bitnami/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server 127.0.0.1:9092 >/dev/null",
                 ]
             periodSeconds: 15
             timeoutSeconds: 10
@@ -168,12 +168,12 @@ spec:
             failureThreshold: 3
           resources:
             requests:
-              cpu: "1000m"
+              cpu: "2000m"
               # Leave native and page-cache headroom above the fixed 1 GiB JVM heap.
               memory: 3Gi
               ephemeral-storage: 512Mi
             limits:
-              cpu: "1000m"
+              cpu: "2000m"
               memory: 3Gi
               ephemeral-storage: 2Gi
           volumeMounts:

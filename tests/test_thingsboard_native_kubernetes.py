@@ -492,3 +492,45 @@ def test_valkey_probes_require_successful_pong(tmp_path, probe_name, reply, cli_
         timeout=5,
     )
     assert (result.returncode == 0) is healthy, result.stderr
+
+
+def test_kafka_readiness_probe_owns_the_client_process(tmp_path):
+    """Let the probe timeout stop its client instead of leaving an orphan process."""
+    from contextlib import suppress
+    import os
+    import shlex
+    import signal
+    import subprocess
+    import time
+
+    documents = {
+        (document["kind"], document["metadata"]["name"]): document
+        for _, document in _documents()
+    }
+    kafka = documents[("StatefulSet", "thingsboard-native-kafka")]
+    command = kafka["spec"]["template"]["spec"]["containers"][0]["readinessProbe"]["exec"][
+        "command"
+    ]
+    pid_file = tmp_path / "client.pid"
+    client = tmp_path / "probe-client.sh"
+    client.write_text(f'#!/bin/sh\necho $$ > "{pid_file}"\nexec sleep 60\n')
+    client.chmod(0o700)
+    probe = command[-1].replace(
+        "/opt/bitnami/kafka/bin/kafka-broker-api-versions.sh", shlex.quote(str(client))
+    )
+    process = subprocess.Popen([*command[:-1], probe])
+    client_pid = None
+    try:
+        deadline = time.monotonic() + 2
+        while not pid_file.exists() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert pid_file.exists()
+        client_pid = int(pid_file.read_text())
+        assert client_pid == process.pid
+    finally:
+        if client_pid is not None:
+            with suppress(ProcessLookupError):
+                os.kill(client_pid, signal.SIGTERM)
+        with suppress(ProcessLookupError):
+            process.terminate()
+        process.wait(timeout=2)

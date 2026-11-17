@@ -2,6 +2,19 @@
 
 ## 2026-11-16
 
+- Restore three ready Kafka members through guarded, one-member replacement. Keep the original
+  claims, cluster identity, image, memory, heap, probe deadlines and durability settings.
+  Reserve two CPUs for broker work and readiness client startup. Use `exec` so the probe owns
+  its client process. Keep full replication between replacements and resume observations from
+  checkpoints without another eviction.
+
+  All three members pass the original 10-second API probe and two minutes of natural readiness.
+  No new defunct probe clients remain. All 435 original topics and 610 partitions have three
+  in-sync replicas. Fresh Kafka alerts are clear. The full gate passes 6,836 Python tests with
+  nine skips. Nodes changed during replacement, so CPU-only causation is unproved. The
+  historical heartbeat cause remains unknown. See the
+  [qualification](tmp/tasks/k8s/thingsboard-kafka-readiness-2026-11-16/final-native-qualified.json).
+
 - Reduce stale experiment alerts through guarded metadata cleanup. Audit 107 failed or retried
   Jobs and the separate active workspace reader. Preserve complete encrypted Job and Pod
   snapshots with verified decryption hashes. Remove 46 terminal Job records with no Pods.

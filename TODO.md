@@ -125,10 +125,12 @@
       version 1.0.0 and seven collections. See the
       [readback](tmp/tasks/k8s/map-replication-recovery-2026-11-16/stac-public-readback-qualified.json).
 
-- [ ] Restore three ready ThingsBoard Kafka brokers. Diagnose broker 1 readiness and
-      controller-heartbeat timeouts before changing placement, probes or resources. Preserve
-      broker data and topic durability. See the
-      [audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json).
+- [x] Restore three ready ThingsBoard Kafka brokers. Give broker work and its existing
+      readiness client two CPUs. Keep memory, heap, image, probe deadlines and durability
+      settings. The probe owns its client process. All three replacement members pass natural
+      readiness and the original 10-second API command. All 435 topics and 610 partitions have
+      three in-sync replicas. Claims and cluster identity are preserved. See the
+      [qualification](tmp/tasks/k8s/thingsboard-kafka-readiness-2026-11-16/final-native-qualified.json).
 
 - [x] Review overdue cluster node exclusions and restore the weekly review Job. Retain all 52
       overdue exclusions with current node evidence. Preserve profile membership and the
