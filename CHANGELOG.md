@@ -2,6 +2,19 @@
 
 ## 2026-11-16
 
+- Reduce stale experiment alerts through guarded metadata cleanup. Audit 107 failed or retried
+  Jobs and the separate active workspace reader. Preserve complete encrypted Job and Pod
+  snapshots with verified decryption hashes. Remove 46 terminal Job records with no Pods.
+  Confirm one earlier target is absent after a version conflict, without retrying that
+  mutation. All 47 selected names have no firing alerts, with fresh metrics and a healthy
+  exporter.
+
+  Preserve every dependent resource through orphan propagation. All six data claim UIDs and
+  specifications remain unchanged. The active v2 reader and its Pod keep their UIDs. Retain 60
+  other histories and record the active reader's completion warning for owner review.
+  Checkpoint contents remain unqualified. See the
+  [accounting](tmp/tasks/k8s/retained-failed-jobs-2026-11-16/cleanup-results.json).
+
 - Bound full East archive readback with one fixed inventory, byte-limited batches and complete
   receipt checks. Read every ciphertext once. Preserve the 900-second Job deadline, original
   claim and destination-only read access. Require every database group and stop submissions

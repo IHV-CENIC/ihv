@@ -147,10 +147,19 @@
       completion and alert recovery. See the
       [audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json).
 
-- [ ] Reconcile retained failed experiment Jobs and reduce stale alert volume. Identify each
-      owner and preserve required diagnostics, checkpoints and active work before scoped
-      cleanup. Include the retained workspace-reader completion alert. See the
-      [audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json).
+- [x] Reconcile retained failed experiment Jobs and reduce stale alert volume. Audit 107 failed
+      or retried Jobs and the separate active workspace reader. Remove 46 terminal Job records
+      with no Pods. Confirm one earlier target is already absent after its guarded request.
+      Preserve verified encrypted metadata, all six data claims and the active reader. All 47
+      selected names have no firing alerts. See the
+      [accounting](tmp/tasks/k8s/retained-failed-jobs-2026-11-16/cleanup-results.json).
+
+- [ ] Review the 60 retained failed or retried Jobs and the active Splat workspace reader.
+      Preserve remaining Pods and unpublished checkpoints. Check each CronJob's current health
+      before pruning its failure history. Keep `video-splat-workspace-reader-v2-20261114`
+      active until owner `video-e2e-20261113` completes the lifecycle review. Its current
+      `KubeJobNotCompleted` warning remains. See the
+      [audit](tmp/tasks/k8s/retained-failed-jobs-2026-11-16/active-reader-current-alert.json).
 
 - [x] Correct the bridge deployment test fixture's existing Mypy annotation errors. Use the
       YAML mapping type for nested values. Preserve every assertion and the helper body. Direct
