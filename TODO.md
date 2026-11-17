@@ -20,6 +20,15 @@
       limit. Both reviews pass. Existing holds remain active. See the
       [verification](tmp/tasks/k8s/node-review-registry-sync-2026-11-17/qualified.json).
 
+- [x] Diagnose Central audit-backup retention redirects. Retry exact self-redirects for Central
+      reads within a fixed bound. Check the exact stored version after an uncertain delete
+      before repeating it. The normal 23:21 UTC run completes in 30 seconds under its unchanged
+      900-second limit. Independent reads verify the private archive and receipt. All 720
+      complete pairs remain, and only four policy candidates are removed. All protected prior
+      versions remain. All 105 focused tests and 6,867 Python tests pass, with nine skips in
+      the full gate. Both reviews pass. Restore and decryption remain unqualified. See the
+      [readback](tmp/tasks/storage/alert-audit-retention-redirect-2026-11-17/independent-qualified.json).
+
 - [x] Restore email routing for all maintained IHV database alerts and verify natural delivery.
       All 25 rules carry the routing label. All 131 focused tests and both reviews pass.
       Prometheus loads every rule with healthy evaluations. A normal bridge run records SMTP

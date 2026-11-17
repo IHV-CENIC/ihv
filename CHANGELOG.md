@@ -2,6 +2,19 @@
 
 ## 2026-11-17
 
+- Restore Central alert-audit backup reads and retention after HTTP 302 self-redirects. Bound
+  read retries and verify the exact stored version after an uncertain delete. Repeat a delete
+  only after the same version remains present. Reject foreign redirects and unknown readback
+  results. Preserve the 720-pair policy, other regions and all other CronJob settings.
+
+  The rebuilt immutable image passes seven native SDK fault checks. The normal 23:21 UTC run
+  completes in 30 seconds under its original 900-second limit. Independent exact-version reads
+  verify the private archive and receipt. All protected prior versions remain, and only four
+  policy candidates are removed. All 720 complete pairs remain. All 105 focused tests and 6,867
+  Python tests pass, with nine skips in the full gate. Both reviews pass. Restore and
+  decryption remain unqualified. See the
+  [readback](tmp/tasks/storage/alert-audit-retention-redirect-2026-11-17/independent-qualified.json).
+
 - Reconcile the weekly node-review ConfigMap with the maintained registry. Update 46 evidence
   lists, add the two maintained profiles and reconcile render targets. Preserve all 54 node
   records, review dates, process policies and script bytes. Preserve the CronJob identity, full

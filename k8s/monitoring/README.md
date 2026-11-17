@@ -465,6 +465,16 @@ and incomplete files remain intact. A failed destination does not block the othe
 receipt records source snapshot counts and fingerprints. It does not claim restore verification
 or production roles and grants.
 
+Central reads retry at most twice after HTTP 302 responses that name the exact request URL. The
+HTTPS endpoint, request parameters, timeouts and normal SDK retry settings stay unchanged.
+Other HTTP 302 targets fail without forwarding the signed request. Central HTTP 302 writes stop
+before SDK redirect handling.
+
+Central retention checks the selected version after each delete. An explicit not-found result
+confirms removal. A self-redirect permits another delete only after readback confirms that the
+same version is still present. At most three explicit delete calls occur. Unknown readbacks and
+mismatched version identities stop retention. Retention never issues an unversioned delete.
+
 `IHVAlertAuditBackupStale` alerts after ten minutes when a region has no scheduled success in
 three hours, or its success metric is missing. Check source access and regional object
 readback. Keep prior versions while resolving a failure. Native restore qualification and
