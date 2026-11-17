@@ -2,6 +2,17 @@
 
 ## 2026-11-17
 
+- Reconcile the weekly node-review ConfigMap with the maintained registry. Update 46 evidence
+  lists, add the two maintained profiles and reconcile render targets. Preserve all 54 node
+  records, review dates, process policies and script bytes. Preserve the CronJob identity, full
+  specification and original 120-second limit.
+
+  The read-only native review verifies the mounted registry and script hashes. Its original
+  command passes in 11 seconds. No reviews are due at the check time. Existing holds remain
+  active. Keep the November 18 Central deadline and the November 22 GPU deadline. Both reviews
+  pass. Reuse the current passing repository gate because product source is unchanged. See the
+  [verification](tmp/tasks/k8s/node-review-registry-sync-2026-11-17/qualified.json).
+
 - Reproduce the direct-ODM Python loader failure on its original node with the same immutable
   image and no data mounts or credentials. The same startup check passes in West. Add a node
   exclusion only for this resubmitter and a maintained CronJob manifest. Preserve its image,

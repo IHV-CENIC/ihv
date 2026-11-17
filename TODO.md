@@ -13,11 +13,12 @@
       [incident](k8s/monitoring/incidents/2026-11-17-odm-python-startup.md) and
       [native run](tmp/tasks/k8s/odm-python-loader-2026-11-17/natural-qualified.json).
 
-- [ ] Reconcile the weekly node-review ConfigMap with the maintained registry. The live data
-      has 49 prior differences in evidence paths, two profiles and render targets. Check each
-      difference before deployment. Preserve every hold, process policy and review deadline.
-      See the
-      [comparison](tmp/tasks/k8s/odm-python-loader-2026-11-17/registry-live-drift.json).
+- [x] Reconcile the weekly node-review ConfigMap with the maintained registry. Update 46
+      evidence lists, add two maintained profiles and reconcile render targets. Preserve all 54
+      node records, review dates, process policies and script bytes. The native read-only
+      review verifies mounted hashes and passes in 11 seconds under the original 120-second
+      limit. Both reviews pass. Existing holds remain active. See the
+      [verification](tmp/tasks/k8s/node-review-registry-sync-2026-11-17/qualified.json).
 
 - [x] Restore email routing for all maintained IHV database alerts and verify natural delivery.
       All 25 rules carry the routing label. All 131 focused tests and both reviews pass.
