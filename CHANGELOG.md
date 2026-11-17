@@ -2,6 +2,31 @@
 
 ## 2026-11-17
 
+- Define the checkpoint publication contract and document it from the Splat guide. Create a
+  dedicated private West recovery bucket with versioning. A disposable control at the proposed
+  shared prefix allows anonymous access, so no scientific files are uploaded there. Existing
+  bucket settings remain unchanged.
+
+  Publish all nine selected files, totaling 5,332,857,771 bytes, and the final manifest. Verify
+  every complete stored object at its exact version against the source byte count and SHA-256.
+  Verify anonymous current and version access is denied. Preserve the source claim and original
+  files. Model resume, complete training output and scientific validity remain unqualified.
+
+  Native controls also reject a wrong source checksum before writing and preserve a conflicting
+  stored object. All 6,844 Python tests pass with nine skips. Both final reviews have no
+  findings. See the [contract](splat/CHECKPOINT_PUBLICATION.md) and
+  [verification](tmp/tasks/k8s/checkpoint-publication-manifest-2026-11-17/final-native-verification.json).
+
+  The verified manifest locator is:
+
+  ```text
+  endpoint: https://s3-west.nrp-nautilus.io
+  bucket: ihv-splat-recovery-d4e2d14f5dbf
+  prefix: IHV/RECOVERY/SPLAT/video-e2e-20261113/20261117T165822Z-d4e2d14f5dbf/manifests/
+  manifest: 827b3fbc18716f5501531bd165476079beacbc95a464548e797c4db2c6a7c09e.json
+  version: itSh7rkBCoL5jPxOOrZqvm81DBjarUL
+  ```
+
 - Correct the Central node-review deadline in TODO and the November 17 incident note. The
   registry requires November 18. The Splat GPU date remains November 22. No registry,
   exclusion, resource or release-gate change.

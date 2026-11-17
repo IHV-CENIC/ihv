@@ -1215,6 +1215,10 @@ When `UPLOAD_S3=1`, exports are uploaded under the `exports/` sub-prefix:
 For S3 uploads, the training container syncs the output directory to
 `s3://$S3_BUCKET/$S3_PREFIX_OUT` when `UPLOAD_S3=1`.
 
+Use the [checkpoint publication contract](CHECKPOINT_PUBLICATION.md) when a retained run has no
+documented destination. Keep its source files until full readback and private access checks
+pass.
+
 Validation (2026-01-21): H4 sample exports under `~/mnt/ihv-cenic/BLOCKS/H4/2026-1-7/splat/`
 include `exports/splat.ply` files with standard Nerfstudio PLY headers (`binary_little_endian`,
 `end_header`). No block-specific fixes were required based on header inspection. Open in our

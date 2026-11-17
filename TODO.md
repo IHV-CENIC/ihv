@@ -120,6 +120,14 @@
       review date to November 18. Keep the Splat GPU review date at November 22. Preserve
       exclusions and all workload qualification gates.
 
+- [x] Create a verified checkpoint publication manifest for retained Splat runs. Publish nine
+      selected files, totaling 5,332,857,771 bytes, to a new private West bucket. Verify
+      complete readbacks at exact versions and reject anonymous access. Publish and verify the
+      manifest last. Preserve the original claim and files. Model restore and scientific
+      validity remain unqualified. Both reviews and the full repository gate pass. See the
+      [contract](splat/CHECKPOINT_PUBLICATION.md) and
+      [manifest locator](tmp/tasks/k8s/checkpoint-publication-manifest-2026-11-17/publication-qualified.json).
+
 - [x] Include init-container logs in native Kubernetes failure bundles. Capture regular logs
       first so an init-log transport error preserves their artifacts. Keep capture limits and
       HTTP error artifacts. The built runtime passes native checks. Update 21 references in 17
