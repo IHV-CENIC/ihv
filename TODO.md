@@ -116,6 +116,30 @@
 
 ### Priority
 
+- [x] Reconcile changing public alert counts with current rule state and native resources.
+      Eight identical fixed-time queries return two result sets. Both Prometheus replicas serve
+      the public endpoint. A brief main scrape gap also resets alert timers. Keep the scratch
+      recovery hold. No runtime changes. See the
+      [audit](k8s/monitoring/incidents/2026-11-17-alert-state-audit.md).
+
+- [ ] Qualify consistent alert state across both public Prometheus replicas. Investigate the
+      main scrape gap and differing pending conditions with the monitoring owner. Monitoring
+      Pod and EndpointSlice reads are denied. Preserve global rules, routing and notification
+      state until a consistent source passes qualification. See the
+      [audit](k8s/monitoring/incidents/2026-11-17-alert-state-audit.md).
+
+- [ ] Add bounded retries for Kubernetes alert-state reads rejected with HTTP 429. Reproduce
+      the observed GET failure without sending notifications. Preserve request timeouts, Job
+      deadlines, mutation semantics and transition state. Qualify the deployed runtime. Later
+      scheduled successes do not prove retry protection. See the
+      [failure](tmp/tasks/k8s/alert-feed-consistency-2026-11-16/bridge-failure.log).
+
+- [ ] Review retained failed or retried Jobs and the failed Splat workspace reader. The prior
+      inventory retained 60 histories. Preserve Pods, claims and unpublished checkpoints. The
+      reader now has a native deadline failure at 05:08:31 UTC. Keep lifecycle changes with
+      owner `video-e2e-20261113`. Check current CronJob health before pruning failure history.
+      See the [audit](k8s/monitoring/incidents/2026-11-17-alert-state-audit.md).
+
 - [x] Bound the full ChirpStack East archive readback as retained data grows. Verify all 150
       ciphertexts through 25 fixed batches. Each batch stays below 2 GiB and its original
       900-second deadline. Preserve the claim, read-only mounts and independent checksums. The
@@ -158,13 +182,6 @@
       Preserve verified encrypted metadata, all six data claims and the active reader. All 47
       selected names have no firing alerts. See the
       [accounting](tmp/tasks/k8s/retained-failed-jobs-2026-11-16/cleanup-results.json).
-
-- [ ] Review the 60 retained failed or retried Jobs and the active Splat workspace reader.
-      Preserve remaining Pods and unpublished checkpoints. Check each CronJob's current health
-      before pruning its failure history. Keep `video-splat-workspace-reader-v2-20261114`
-      active until owner `video-e2e-20261113` completes the lifecycle review. Its current
-      `KubeJobNotCompleted` warning remains. See the
-      [audit](tmp/tasks/k8s/retained-failed-jobs-2026-11-16/active-reader-current-alert.json).
 
 - [x] Correct the bridge deployment test fixture's existing Mypy annotation errors. Use the
       YAML mapping type for nested values. Preserve every assertion and the helper body. Direct

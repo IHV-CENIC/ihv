@@ -2,6 +2,15 @@
 
 ## 2026-11-16
 
+- Audit changing public alert counts. Eight identical fixed-time queries return either 50
+  pending series or none. Both Prometheus replicas serve the public endpoint. A brief main
+  scrape gap also resets rule timers. Keep the scratch recovery hold. No runtime changes.
+
+  Record the Splat reader's new native deadline failure and a bridge GET rejected with
+  HTTP 429. Two later scheduled bridge runs succeed. Queue replica qualification and bounded
+  read retries. Keep remaining Pods, claims, checkpoints and notification state. See the
+  [audit](k8s/monitoring/incidents/2026-11-17-alert-state-audit.md).
+
 - Restore the Map Dagster maintenance schedule. Pin its live image to the maintained digest
   already observed in the preflight. The 54-second manual check disables notifications. The
   original 05:00 UTC Job then succeeds in 82 seconds under the unchanged 2,400-second deadline
