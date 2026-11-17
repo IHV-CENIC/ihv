@@ -2,6 +2,18 @@
 
 ## 2026-11-17
 
+- Reproduce the direct-ODM Python loader failure on its original node with the same immutable
+  image and no data mounts or credentials. The same startup check passes in West. Add a node
+  exclusion only for this resubmitter and a maintained CronJob manifest. Preserve its image,
+  command, mounts, resources, selectors, ten-minute schedule and 120-second deadline.
+
+  Guard the live CronJob and weekly-review registry updates with their identities, resource
+  versions and current contents. Preserve all prior source and live registry entries. The
+  normal 19:32 UTC run passes in 17 seconds. All 40 focused tests and 6,844 Python tests pass,
+  with nine skips in the full gate. Both final reviews have no findings. Review the scoped
+  exclusion by November 24. The underlying node fault and scientific outputs remain
+  unqualified. See the [incident](k8s/monitoring/incidents/2026-11-17-odm-python-startup.md).
+
 - Preserve all 120 persisted log candidates, totaling 223,250,625 bytes, from the retained run
   roots. Use a read-only source mount. Restore every file and compare its checksum against the
   embedded manifest. Verify the complete stored archive at its exact version in the private

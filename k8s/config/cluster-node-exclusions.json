@@ -163,7 +163,8 @@
     "s3-cephfs-mirror": ["pas.hart2.net.internet2.edu", "nautilus-ext-gpu01.fullerton.edu"],
     "thingsboard-kafka": ["nautilus-it-gpu06.fullerton.edu"],
     "audit-backup-central": ["gp-argo.usd.edu"],
-    "cvat-coordinated-backup": ["k8s-haosu-15.sdsc.optiputer.net"]
+    "cvat-coordinated-backup": ["k8s-haosu-15.sdsc.optiputer.net"],
+    "direct-odm-resubmitter": ["k8s-haosu-06.sdsc.optiputer.net"]
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
@@ -1060,6 +1061,16 @@
       ],
       "last_reviewed": "2026-11-11",
       "review_due": "2026-11-18"
+    },
+    "k8s-haosu-06.sdsc.optiputer.net": {
+      "reason": "The direct-ODM resubmitter and a separate startup check fail before Python starts with a truncated libpython shared library. The same immutable image passes its West control. Exclude only this resubmitter. Require original image startup and the original bounded workload on this node before release. The underlying node fault remains unknown.",
+      "evidence": [
+        "k8s/monitoring/incidents/2026-11-17-odm-python-startup.md",
+        "tmp/tasks/k8s/odm-python-loader-2026-11-17/native-evidence.json",
+        "tmp/tasks/k8s/odm-python-loader-2026-11-17/control-west-native-evidence.json"
+      ],
+      "last_reviewed": "2026-11-17",
+      "review_due": "2026-11-24"
     }
   },
   "targets": [
@@ -1110,6 +1121,7 @@
     "storage/k8s/cvat-backend-backup.yaml",
     "storage/k8s/dagster-artifacts-east.yaml",
     "storage/k8s/cvat-coordinated-backup.yaml",
-    "sensors/thingsboard/k8s/native/02-kafka.yaml"
+    "sensors/thingsboard/k8s/native/02-kafka.yaml",
+    "map/k8s/direct-odm-big-sets-resubmitter.yaml"
   ]
 }

@@ -4,6 +4,21 @@
 
 ### Urgent
 
+- [x] Recheck the direct-ODM Python loader failure on its original node. Reproduce the
+      truncated library error without data mounts or credentials. The same pinned image passes
+      its West control. Exclude the node only from this resubmitter. The normal 19:32 UTC run
+      passes in 17 seconds under the unchanged 120-second limit. All 40 focused tests and 6,844
+      Python tests pass, with nine skips in the full gate. Both reviews pass. Keep the scoped
+      exclusion for review by November 24. The underlying node fault remains unknown. See the
+      [incident](k8s/monitoring/incidents/2026-11-17-odm-python-startup.md) and
+      [native run](tmp/tasks/k8s/odm-python-loader-2026-11-17/natural-qualified.json).
+
+- [ ] Reconcile the weekly node-review ConfigMap with the maintained registry. The live data
+      has 49 prior differences in evidence paths, two profiles and render targets. Check each
+      difference before deployment. Preserve every hold, process policy and review deadline.
+      See the
+      [comparison](tmp/tasks/k8s/odm-python-loader-2026-11-17/registry-live-drift.json).
+
 - [x] Restore email routing for all maintained IHV database alerts and verify natural delivery.
       All 25 rules carry the routing label. All 131 focused tests and both reviews pass.
       Prometheus loads every rule with healthy evaluations. A normal bridge run records SMTP
