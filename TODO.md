@@ -155,11 +155,19 @@
       6,842 Python tests pass with nine skips. Both reviews have no findings. See the
       [qualification](tmp/tasks/k8s/alert-state-read-retry-2026-11-17/natural-schedule-qualified.json).
 
-- [ ] Review retained failed or retried Jobs and the failed Splat workspace reader. The prior
-      inventory retained 60 histories. Preserve Pods, claims and unpublished checkpoints. The
-      reader now has a native deadline failure at 05:08:31 UTC. Keep lifecycle changes with
-      owner `video-e2e-20261113`. Check current CronJob health before pruning failure history.
-      See the [audit](k8s/monitoring/incidents/2026-11-17-alert-state-audit.md).
+- [x] Review retained failed or retried Jobs and the failed Splat workspace reader. Account for
+      all 60 prior UIDs. Preserve verified encrypted metadata and remove six terminal CronJob
+      records with no Pods and newer successful runs. Both replicas show no selected Job series
+      with fresh exporter data. Keep 43 other records and the separate failed reader. Eleven
+      original UIDs were absent before this cleanup. Claims remain unchanged. See the
+      [accounting](tmp/tasks/k8s/retained-job-owner-review-2026-11-17/final-accounting.json).
+
+- [ ] Qualify retained Job logs and unpublished checkpoints before further cleanup. Keep the 34
+      standalone records, nine other CronJob histories and separate failed Splat reader. Its
+      original Pod is not returned by name or UID. Locate execution logs and validate
+      checkpoint publication on the original West claim with owner `video-e2e-20261113`.
+      Preserve remaining Pods, claims and data. See the
+      [review](tmp/tasks/k8s/retained-job-owner-review-2026-11-17/final-accounting.json).
 
 - [x] Bound the full ChirpStack East archive readback as retained data grows. Verify all 150
       ciphertexts through 25 fixed batches. Each batch stays below 2 GiB and its original

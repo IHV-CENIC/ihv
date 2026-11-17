@@ -2,6 +2,19 @@
 
 ## 2026-11-16
 
+- Review all 60 retained Job UIDs and the separate failed Splat reader. Eleven prior CronJob
+  UIDs are absent before this cleanup. Preserve full encrypted metadata for six terminal
+  CronJob records with no Pods and newer successful runs. Remove only those records through
+  guarded orphan propagation. All 19 unsafe guard cases are rejected. Both reviews have no
+  findings.
+
+  Both direct replicas show the selected Job and firing-alert series absent. Each has fresh
+  successful exporter data and coverage of 1,079 Jobs. The three referenced claims and failed
+  reader retain their UIDs and full specifications. No Pod or data deletion. Keep 43 other
+  original records and the reader. Its original Pod is already absent. Logs and checkpoint
+  contents remain unqualified. See the
+  [accounting](tmp/tasks/k8s/retained-job-owner-review-2026-11-17/final-accounting.json).
+
 - Close the direct-ODM resubmitter timeout diagnosis as unreproduced. The original 06:22 UTC
   scheduled Job completes in nine seconds under its unchanged 120-second deadline. Its full Pod
   template and retry limit match the failed Job and current CronJob. Server-side dry run
