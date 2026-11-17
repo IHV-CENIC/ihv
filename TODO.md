@@ -34,10 +34,12 @@
   scaling thresholds and other deployed code. See the
   [qualification](tmp/tasks/k8s/dagster-queue-count-privacy-2026-11-16/README.md).
 
-- [ ] Restore the ChirpStack East archive copy after its free-space failure. Measure claim
-      capacity and archive usage, preserve unverified backup history, and recover a natural
-      hourly copy with independent readback. See the
-      [audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json).
+- [x] Restore the ChirpStack East archive copy after its free-space failure. Expand the
+      original claim to 100 GiB and retain its UID and bound volume. Verify every retention
+      candidate before removal and independently hash all 15 new ciphertexts. Account for every
+      original entry and preserve unverified original history. The original hourly copy
+      succeeds with its unchanged schedule and deadline. See the
+      [qualification](tmp/tasks/k8s/chirpstack-east-archive-capacity-2026-11-16/README.md).
 
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
@@ -111,6 +113,12 @@
   the [implementation and diagnosis](tmp/tasks/sensors/report-counts-2026-11-12/README.md).
 
 ### Priority
+
+- [ ] Bound the full ChirpStack East archive readback as retained data grows. The current
+      command hashes the whole archive twice. Use complete fixed-inventory batches and retain
+      the 900-second deadline, read-only mounts and independent checksum proof. The broad
+      diagnostic remains unqualified. See the
+      [evidence](tmp/tasks/k8s/chirpstack-east-archive-capacity-2026-11-16/README.md).
 
 - [x] Restore Map STAC API readiness. Replica recovery restores its database route and ready
       endpoints. The deployment is ready. TLS-verified API requests return HTTP 200, STAC

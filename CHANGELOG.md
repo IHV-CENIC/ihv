@@ -2,6 +2,16 @@
 
 ## 2026-11-16
 
+- Recover East ChirpStack archive copying with 100 GiB on the original claim. Keep its UID,
+  bound volume, safety floor, copy code, schedule and deadlines. Verify all 15 expired copies
+  before unchanged retention removes files.
+
+  Independently check all 15 new ciphertexts and account for every original entry. The original
+  scheduled copy succeeds and its stale alert clears. The initial manual catch-up remains
+  unqualified after its original deadline. The broad full-archive diagnostic remains
+  unqualified, with bounded readback work queued separately. See the
+  [qualification](tmp/tasks/k8s/chirpstack-east-archive-capacity-2026-11-16/README.md).
+
 - Restore the Dagster upload watcher's private queue counts through a restricted database
   function. Its dedicated owner has no login and can read only four queue columns. Keep raw
   records denied to the runtime role. Preserve credentials, scaling rules, image pins and other

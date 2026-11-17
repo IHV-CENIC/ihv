@@ -21,7 +21,7 @@ def test_east_copy_keeps_completed_files_and_verifies_new_bytes() -> None:
     script = container["args"][0]
 
     assert claim["spec"]["storageClassName"] == "rook-cephfs-east"
-    assert claim["spec"]["resources"]["requests"]["storage"] == "50Gi"
+    assert claim["spec"]["resources"]["requests"]["storage"] == "100Gi"
     assert cronjob["spec"]["schedule"] == "30 * * * *"
     assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
     assert pod["volumes"][0]["persistentVolumeClaim"]["claimName"] == claim["metadata"]["name"]
