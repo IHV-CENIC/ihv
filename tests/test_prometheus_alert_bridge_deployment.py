@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import subprocess
+from typing import Any
 
 import pytest
 import yaml
@@ -54,7 +55,7 @@ def test_database_alerts_enter_the_owned_email_delivery_scope(manifest: str) -> 
     assert document["metadata"]["labels"]["role"] == "alert-rules"
 
 
-def _documents() -> list[dict[str, object]]:
+def _documents() -> list[dict[str, Any]]:
     """Return every non-empty YAML document in the deployed bridge manifest."""
 
     return [document for document in yaml.safe_load_all(MANIFEST.read_text()) if document]

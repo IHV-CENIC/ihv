@@ -145,10 +145,10 @@
       cleanup. Include the retained workspace-reader completion alert. See the
       [audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json).
 
-- [ ] Correct the bridge deployment test fixture's existing Mypy annotation errors. Fix the
-      object-typed YAML helper while preserving all assertions. Direct checking finds the same
-      five errors in the unchanged baseline. The documented source gate excludes tests. See the
-      [baseline result](tmp/tasks/k8s/database-alert-routing-2026-11-16/mypy-baseline.log).
+- [x] Correct the bridge deployment test fixture's existing Mypy annotation errors. Use the
+      YAML mapping type for nested values. Preserve every assertion and the helper body. Direct
+      Mypy, Ruff and all seven fixture tests pass. See the
+      [proof](tmp/tasks/k8s/bridge-fixture-types-2026-11-16/ast-preservation.json).
 
 - [/] SKIP: Central deployment identity and escaped stored-value access remain unavailable.
   Match the actual backend, database and parser before activating the prepared CSV adapter. The

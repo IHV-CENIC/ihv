@@ -2,6 +2,11 @@
 
 ## 2026-11-16
 
+- Correct the alert bridge test helper's YAML return type. Preserve the helper body and every
+  assertion. Direct Mypy, Ruff and all seven fixture tests pass. An AST comparison confirms
+  that only the type annotation and its import change. See the
+  [proof](tmp/tasks/k8s/bridge-fixture-types-2026-11-16/ast-preservation.json).
+
 - Recover East ChirpStack archive copying with 100 GiB on the original claim. Keep its UID,
   bound volume, safety floor, copy code, schedule and deadlines. Verify all 15 expired copies
   before unchanged retention removes files.
