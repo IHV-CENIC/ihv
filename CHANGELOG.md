@@ -2,6 +2,16 @@
 
 ## 2026-11-16
 
+- Reconcile the old bridge Pod's waiting warning without mutation. The first fresh cleanup read
+  returns `NotFound`. Native reads confirm that the original Pod and failed Job are absent.
+  Both replicas show no matching Pod or waiting-alert series, with fresh successful scrapes and
+  coverage of more than 900 Pods.
+
+  The original live CronJob has a new scheduled success. No archive or deletion occurs in this
+  task. Keep the historical init failure cause and removal actor unknown. See the
+  [native readback](tmp/tasks/k8s/terminal-bridge-pod-2026-11-17/native-absence.json) and
+  [paired metrics](tmp/tasks/k8s/terminal-bridge-pod-2026-11-17/paired-metrics.json).
+
 - Restore Python 3.14's missing default CA file through its bundled certificate installer.
   Install the base certifi bundle and its standard relative link. Preserve verification flags,
   hostname checks and user environment settings. No project dependency changes.

@@ -116,12 +116,12 @@
 
 ### Priority
 
-- [ ] Reconcile the old bridge Pod's waiting warning after its native failure. The Pod is
-      Failed, while its application container still reports `PodInitializing`. Its init
-      container exited with code 255. Archive complete metadata and available init logs before
-      terminal cleanup. Preserve the live CronJob and unrelated Pods, claims and notification
-      settings. See the
-      [native status](tmp/tasks/k8s/local-python-trust-2026-11-17/old-bridge-pod-status.json).
+- [x] Reconcile the old bridge Pod's waiting warning after its native failure. The Pod and its
+      failed Job are absent before cleanup can start. Both replicas show no matching Pod or
+      waiting-alert series, with fresh exporter data. The original live CronJob has a recent
+      scheduled success. Make no mutation. The initial failure cause and removal actor remain
+      unknown. See the
+      [readback](tmp/tasks/k8s/terminal-bridge-pod-2026-11-17/native-absence.json).
 
 - [ ] Review the Kafka CPU sizing advisory against the qualified readiness headroom. All three
       brokers are ready with two CPUs each. Keep the allocation until bounded probes and quorum
