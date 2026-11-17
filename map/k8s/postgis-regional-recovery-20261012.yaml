@@ -1,7 +1,7 @@
 # Retained timeline-9 copies after the November 16 writer failover.
 # Preserve original claims and keep these copies fenced and paused.
 # Active replacements use postgis-regional-recovery-20261116.yaml.
-# Active regional copies on new claims. Retain the fenced original histories.
+# Retain these October histories on their existing claims.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:

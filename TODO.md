@@ -19,10 +19,12 @@
       and standalone bridges restore all six original addresses with verified TLS. See the
       [qualification](tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md).
 
-- [ ] Review retained Map regional address bridges before retirement. Prove that no client
-      needs the six original ClusterIPs before removing their compatibility Services. Clarify
-      the historical active-copy comment in the paused October regional manifest. See the
-      [qualification](tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md).
+- [x] Review retained Map regional address bridges before retirement. Keep all six original
+      addresses. Eight native TLS paths pass. Cached addresses, private settings and external
+      clients remain outside the source scan. The original Service UID check still fails.
+
+  Update the paused October comment with the resource values unchanged. See the
+  [review](tmp/tasks/k8s/map-address-bridge-review-2026-11-16/retention-decision.json).
 
 - [x] Restore the Dagster upload watcher's queue-count read without exposing private
       field-capture records. A restricted function returns exact worker/STT counts. Its owner

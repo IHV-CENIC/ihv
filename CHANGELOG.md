@@ -2,6 +2,16 @@
 
 ## 2026-11-16
 
+- Review the Map address bridges and keep all six original ClusterIPs. Eight native TLS paths
+  pass from the application Pod. The source scan finds no address use outside the bridge
+  definition. External clients and cached addresses remain unknown. Keep the bridges until
+  client migration passes its own checks. The original Service UID check still fails.
+
+  Update the paused October manifest's historical comment. Its decoded resources match the
+  baseline. Both focused tests and the generated-output check pass. No Service or database
+  changes. See the
+  [review](tmp/tasks/k8s/map-address-bridge-review-2026-11-16/retention-decision.json).
+
 - Restore three ready Kafka members through guarded, one-member replacement. Keep the original
   claims, cluster identity, image, memory, heap, probe deadlines and durability settings.
   Reserve two CPUs for broker work and readiness client startup. Use `exec` so the probe owns
