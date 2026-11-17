@@ -2,6 +2,17 @@
 
 ## 2026-11-16
 
+- Bound full East archive readback with one fixed inventory, byte-limited batches and complete
+  receipt checks. Read every ciphertext once. Preserve the 900-second Job deadline, original
+  claim and destination-only read access. Require every database group and stop submissions
+  after a failed batch.
+
+  All 150 ciphertexts, totaling 45,154,656,074 bytes, pass 25 native batches. Both inventories
+  match all 300 file entries. All 27 native Jobs finish within the original deadline. The full
+  gate passes 6,836 Python tests with nine skips. Both review fixes pass regression checks. The
+  earlier broad and first batched attempts remain unqualified. See the
+  [qualification](tmp/tasks/k8s/archive-batched-readback-2026-11-16/native-run-2/qualified.json).
+
 - Review all 52 overdue node exclusions and retain each hold. Use current node reads, 32
   passing startup probes, four deadline results and two passing controls. Preserve each
   original qualification gap, all placement memberships and unrelated live registry fields. The

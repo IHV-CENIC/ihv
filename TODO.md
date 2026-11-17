@@ -114,11 +114,11 @@
 
 ### Priority
 
-- [ ] Bound the full ChirpStack East archive readback as retained data grows. The current
-      command hashes the whole archive twice. Use complete fixed-inventory batches and retain
-      the 900-second deadline, read-only mounts and independent checksum proof. The broad
-      diagnostic remains unqualified. See the
-      [evidence](tmp/tasks/k8s/chirpstack-east-archive-capacity-2026-11-16/README.md).
+- [x] Bound the full ChirpStack East archive readback as retained data grows. Verify all 150
+      ciphertexts through 25 fixed batches. Each batch stays below 2 GiB and its original
+      900-second deadline. Preserve the claim, read-only mounts and independent checksums. The
+      final inventory matches all 300 frozen file entries. See the
+      [qualification](tmp/tasks/k8s/archive-batched-readback-2026-11-16/native-run-2/qualified.json).
 
 - [x] Restore Map STAC API readiness. Replica recovery restores its database route and ready
       endpoints. The deployment is ready. TLS-verified API requests return HTTP 200, STAC

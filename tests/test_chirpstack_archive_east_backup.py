@@ -63,11 +63,24 @@ def test_readback_uses_only_the_east_claim() -> None:
         "readOnly": True,
     }
     assert container["volumeMounts"][0]["readOnly"] is True
-    assert "sha256sum -c" in container["args"][0]
-    assert (
-        "for database in chirpstack_integration chirpstack chirpstack_state; do"
-        in container["args"][0]
+    assert job["spec"]["activeDeadlineSeconds"] == 900
+    assert container["image"].endswith(
+        "@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4"
     )
+    assert container["command"] == [
+        "python3",
+        "-B",
+        "/readback/archive_readback.py",
+        "verify",
+        "--root",
+        "/archive",
+        "--plan",
+        "/readback/plan.json",
+        "--batch",
+        "$(READBACK_BATCH_INDEX)",
+    ]
+    assert container["volumeMounts"][1]["readOnly"] is True
+    assert pod["volumes"][1]["configMap"]["name"] == "chirpstack-archive-readback-input"
 
 
 def test_east_copy_rejects_a_mixed_day_recovery_set() -> None:
