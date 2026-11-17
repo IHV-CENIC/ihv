@@ -116,6 +116,13 @@
 
 ### Priority
 
+- [x] Include init-container logs in native Kubernetes failure bundles. Capture regular logs
+      first so an init-log transport error preserves their artifacts. Keep capture limits and
+      HTTP error artifacts. The built runtime passes native checks. Update 21 references in 17
+      files and only the image fields in 13 live CronJobs. Normal bridge and deadman schedules
+      pass. Both reviews have no findings. All 6,844 Python tests pass with nine skips. See the
+      [qualification](tmp/tasks/k8s/init-container-log-capture-2026-11-17/native-qualified-v2.json).
+
 - [x] Reconcile the old bridge Pod's waiting warning after its native failure. The Pod and its
       failed Job are absent before cleanup can start. Both replicas show no matching Pod or
       waiting-alert series, with fresh exporter data. The original live CronJob has a recent

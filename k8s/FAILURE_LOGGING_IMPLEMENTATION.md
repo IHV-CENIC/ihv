@@ -134,7 +134,8 @@ Each failure bundle includes:
 
 - resource-specific `*-describe.txt` outputs
 - `rollout-status.txt` for deployment/statefulset targets
-- `pods.txt` plus per-pod `*-logs.txt` and `*-previous-logs.txt` files
+- `pods.txt` plus current and previous logs for each init and regular container in `*-logs.txt`
+  and `*-previous-logs.txt` files
 - `metadata.txt` - Resource metadata and failure context
 
 ## Environment Variables
@@ -225,7 +226,7 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
    FIELD_CAPTURE_COMPONENT=failure-runtime TAG=<release-tag> bash k8s/build_runtime_image_in_k8s.sh
    ```
 
-2. Update all 23 shared runtime image references with the published image reference:
+2. Update all 21 shared runtime image references with the published image reference:
 
    ```bash
    python3 -m k8s.update_failure_runtime_image "$FAILURE_RUNTIME_IMAGE"

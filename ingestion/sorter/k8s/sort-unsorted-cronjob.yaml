@@ -59,7 +59,7 @@ spec:
                           - us-west
           initContainers:
             - name: install-runtime-scripts
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:c6dfe4dcbad21efc83d4cd380dff887813c2b70f4e97340b3b97b6b3383571f6
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:206ede7a08497fe91c57dd6c7031e87a3ef2ea0bdd04e83363971d84a6da9885
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
@@ -85,7 +85,7 @@ spec:
                 - name: scripts-volume
                   mountPath: /runtime
             - name: secure-rclone-failure-wrapper
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:c6dfe4dcbad21efc83d4cd380dff887813c2b70f4e97340b3b97b6b3383571f6
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:206ede7a08497fe91c57dd6c7031e87a3ef2ea0bdd04e83363971d84a6da9885
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh

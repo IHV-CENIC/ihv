@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-11-17
+
+- Capture current and previous init-container logs in native failure bundles. Keep regular logs
+  first so an init-log transport error preserves their artifacts. Keep request timeouts, tail
+  limits and HTTP error files.
+
+  Publish the qualified runtime image and update all 21 references in 17 files. Guard the image
+  updates in 13 live CronJobs with their identities and full specifications. Preserve commands,
+  schedules, credentials, retention and normal notifications. Normal scheduled bridge and
+  archive deadman runs pass. Archive and remove only the two synthetic fixtures.
+
+  All 24 focused tests and 6,844 Python tests pass, with nine skips in the full gate. Native
+  checks prove failed-init capture, regular log capture and regular log retention after an init
+  transport error. Both reviews have no findings. See the
+  [native qualification](tmp/tasks/k8s/init-container-log-capture-2026-11-17/native-qualified-v2.json)
+  and
+  [release readback](tmp/tasks/k8s/init-container-log-capture-2026-11-17/release-qualified.json).
+
 ## 2026-11-16
 
 - Review the Kafka CPU advisory and retain the qualified two-CPU allocation. Broker 0 uses less

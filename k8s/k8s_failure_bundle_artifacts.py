@@ -40,7 +40,7 @@ def capture_pod_logs(
     pod_payload: dict[str, Any],
     tail_lines: int,
 ) -> None:
-    """Materialize Pod JSON plus current and previous logs for each container.
+    """Materialize Pod JSON plus current and previous init and regular container logs.
 
     Log-request HTTP errors become artifact text so one missing previous log does not abort the
     remaining bundle. Filesystem and non-HTTP transport errors still propagate.
@@ -60,7 +60,8 @@ def capture_pod_logs(
         create_parents=True,
         sort_keys=True,
     )
-    for container in pod_payload.get("spec", {}).get("containers", []):
+    spec = pod_payload.get("spec", {})
+    for container in [*spec.get("containers", []), *spec.get("initContainers", [])]:
         container_name = container.get("name", "container")
         base_name = (
             f"{slugify_path_component(pod_name)}-{slugify_path_component(container_name)}"

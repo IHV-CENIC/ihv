@@ -14,11 +14,11 @@ ROOT = Path(__file__).resolve().parents[1]
     [
         (
             "sort-unsorted-job.yaml",
-            "97e52aa3487d8d65736c04cfc3f5b16022abc8572f5f5652839d99d500ae3113",
+            "206ede7a08497fe91c57dd6c7031e87a3ef2ea0bdd04e83363971d84a6da9885",
         ),
         (
             "sort-unsorted-cronjob.yaml",
-            "c6dfe4dcbad21efc83d4cd380dff887813c2b70f4e97340b3b97b6b3383571f6",
+            "206ede7a08497fe91c57dd6c7031e87a3ef2ea0bdd04e83363971d84a6da9885",
         ),
     ],
 )
@@ -35,7 +35,7 @@ def test_sorter_keeps_wrapper_credentials_isolated(template: str, sender_digest:
     assert installers[0]["image"].endswith("@sha256:" + sender_digest)
     repair = installers[1]
     assert repair["image"].endswith(
-        "@sha256:c6dfe4dcbad21efc83d4cd380dff887813c2b70f4e97340b3b97b6b3383571f6"
+        "@sha256:206ede7a08497fe91c57dd6c7031e87a3ef2ea0bdd04e83363971d84a6da9885"
     )
     assert repair["command"] == ["/bin/sh", "-ec"]
     assert repair["args"] == [

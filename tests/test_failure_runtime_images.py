@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 QUALIFIED_IMAGE = (
     "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
-    "c6dfe4dcbad21efc83d4cd380dff887813c2b70f4e97340b3b97b6b3383571f6"
+    "206ede7a08497fe91c57dd6c7031e87a3ef2ea0bdd04e83363971d84a6da9885"
 )
 
 

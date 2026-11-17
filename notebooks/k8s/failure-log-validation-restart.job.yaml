@@ -14,7 +14,7 @@ spec:
       restartPolicy: Never
       initContainers:
         - name: install-runtime-scripts
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:97e52aa3487d8d65736c04cfc3f5b16022abc8572f5f5652839d99d500ae3113
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:206ede7a08497fe91c57dd6c7031e87a3ef2ea0bdd04e83363971d84a6da9885
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh
