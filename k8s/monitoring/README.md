@@ -114,6 +114,36 @@ direnv exec . python -m pytest -q tests/test_pod_resource_alerts.py tests/test_t
 
 ## Prometheus email bridge
 
+### Independent batch Jobs
+
+`batch-job-alerts.yaml` adds Splat batch failures, missing outcomes and deadline warnings to
+the existing bridge. It does not require a CronJob owner. New terminal failures remain eligible
+for 30 minutes. Previously failed Jobs do not replay as new notifications. An active Job whose
+metrics disappear has an unknown outcome. A completed or failed Job does not also trigger that
+missing-outcome alert. Complete namespace metric loss suppresses the disappearance rule rather
+than classifying every Job as missing.
+
+With `PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES=1`, the bridge reuses the shared Kubernetes
+collector and S3 uploader. It retains the alert, Job JSON, Pod termination state, recent events
+and current and previous logs under the standard `_logs/job/ihv-cenic/` prefix. The collector
+runs outside the failed worker, so an OOM kill does not kill its collector. Capture uses
+namespace read permissions and cannot change workloads or read Secrets. The immutable failure
+package supplies the bridge and capture code in the existing image.
+
+The bridge attempts at most two captures per poll, each with a 45-second limit. It publishes a
+completion marker only after all artifact uploads succeed. Failed captures retry independently
+of notification delivery. Pending captures are saved before helper execution and remain queued
+after their alerts expire. Retries rotate so a failed destination cannot starve later Jobs.
+Safe API or object-store error classes and HTTP status codes remain in retry state. A capture
+failure also fails the scheduled monitor run. Existing monitor-health checks retain that
+failure signal. The alert details contain the archived bundle location after successful
+capture.
+
+If the Job is already absent, the bundle preserves the alert and an explicit unknown outcome.
+It cannot reconstruct deleted logs or prove why the Job disappeared. Retain Jobs and
+checkpoints until evidence is archived. A cleared alert does not qualify the failed
+reconstruction as successful.
+
 Recovery requires three missing-series polls and a successful scoped rule read. A firing or
 pending rule blocks recovery. A failed rule read defers recovery without clearing the saved
 failure status. This prevents missing query samples from creating false recovery messages.

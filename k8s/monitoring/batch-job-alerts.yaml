@@ -15,7 +15,10 @@ spec:
         - alert: IHVBatchJobFailed
           expr: >-
             max by (namespace, job_name)
-            (max_over_time(kube_job_failed{namespace="ihv-cenic", job_name=~"video-splat-.+", condition="true"}[30m])) == 1
+            (max_over_time(kube_job_failed{namespace="ihv-cenic", job_name=~"(video-splat|colmap-sfm|train-3dgs|export-splat)-.+", condition="true"}[30m])) == 1
+            unless on (namespace, job_name)
+            max by (namespace, job_name)
+            (kube_job_failed{namespace="ihv-cenic", job_name=~"(video-splat|colmap-sfm|train-3dgs|export-splat)-.+", condition="true"} offset 30m == 1)
           labels:
             severity: critical
             team: ihv
@@ -23,24 +26,27 @@ spec:
           annotations:
             summary: An independent Splat batch Job failed
             description: >-
-              A terminal failure was observed in the last 30 minutes. The standard alert
+              A new terminal failure was observed in the last 30 minutes. The standard alert
               bridge archives Job state, Pod termination details, events and logs to S3.
               Resume verified checkpoints before repeating upstream work.
         - alert: IHVBatchJobDisappeared
           expr: >-
             (
               max by (namespace, job_name)
-              (max_over_time(kube_job_status_active{namespace="ihv-cenic", job_name=~"video-splat-.+"}[30m])) > 0
+              (max_over_time(kube_job_status_active{namespace="ihv-cenic", job_name=~"(video-splat|colmap-sfm|train-3dgs|export-splat)-.+"}[30m])) > 0
             )
             unless on (namespace, job_name)
             max by (namespace, job_name)
-            (kube_job_info{namespace="ihv-cenic", job_name=~"video-splat-.+"})
+            (kube_job_info{namespace="ihv-cenic", job_name=~"(video-splat|colmap-sfm|train-3dgs|export-splat)-.+"})
             unless on (namespace, job_name)
             max by (namespace, job_name)
-            (max_over_time(kube_job_complete{namespace="ihv-cenic", job_name=~"video-splat-.+", condition="true"}[30m]) == 1)
+            (max_over_time(kube_job_complete{namespace="ihv-cenic", job_name=~"(video-splat|colmap-sfm|train-3dgs|export-splat)-.+", condition="true"}[30m]) == 1)
             unless on (namespace, job_name)
             max by (namespace, job_name)
-            (max_over_time(kube_job_failed{namespace="ihv-cenic", job_name=~"video-splat-.+", condition="true"}[30m]) == 1)
+            (max_over_time(kube_job_failed{namespace="ihv-cenic", job_name=~"(video-splat|colmap-sfm|train-3dgs|export-splat)-.+", condition="true"}[30m]) == 1)
+            and on ()
+            (count(kube_job_info{namespace="ihv-cenic"}) > 0)
+          for: 1m
           labels:
             severity: critical
             team: ihv
@@ -54,13 +60,13 @@ spec:
         - alert: IHVBatchJobNearDeadline
           expr: >-
             (max by (namespace, job_name)
-            (kube_job_status_active{namespace="ihv-cenic", job_name=~"video-splat-.+"}) > 0)
+            (kube_job_status_active{namespace="ihv-cenic", job_name=~"(video-splat|colmap-sfm|train-3dgs|export-splat)-.+"}) > 0)
             and on (namespace, job_name)
             ((time() - max by (namespace, job_name)
-            (kube_job_status_start_time{namespace="ihv-cenic", job_name=~"video-splat-.+"}))
+            (kube_job_status_start_time{namespace="ihv-cenic", job_name=~"(video-splat|colmap-sfm|train-3dgs|export-splat)-.+"}))
             > on (namespace, job_name)
             (0.8 * max by (namespace, job_name)
-            (kube_job_spec_active_deadline_seconds{namespace="ihv-cenic", job_name=~"video-splat-.+"})))
+            (kube_job_spec_active_deadline_seconds{namespace="ihv-cenic", job_name=~"(video-splat|colmap-sfm|train-3dgs|export-splat)-.+"})))
           for: 1m
           labels:
             severity: warning

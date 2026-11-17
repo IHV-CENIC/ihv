@@ -1,9 +1,18 @@
 # Video 3DGS baseline qualification
 
+November 17 status: the four original comparison Jobs are absent. Historical metrics record
+deadline failures for all four Job names. Their deleted Pod logs remain unavailable, while
+saved model checkpoints and matched databases remain available. Recovery resumes the earlier
+qualified ODM checkpoint. A short registration batch adds 13 cameras, reaching 1,270, and
+passes the unchanged pixel and GPS checks. GPU input preparation has passed native checks. The
+newer 2,002-camera Adaptive checkpoint passes pixel geometry but fails the GPS check. Keep it
+out of training. The standard monitor now archives independent Job failures outside their
+workers. A real recovery failure passes automatic S3 archive readback. See [TODO.md](TODO.md).
+
 The goal is a parameterized ingestion pipeline that produces verified splats from new captures.
 The baseline is still unqualified. A completed experiment does not establish repeatable
 pipeline execution. The next completion target is one parallel comparison through
-reconstruction, training, export and preview. Preserve the other three running comparisons and
+reconstruction, training, export and preview. Preserve the other three comparison cohorts and
 their artifacts.
 
 ## Implementation owners
@@ -65,10 +74,10 @@ resources alone does not invalidate completed extraction or matching.
 | Full-flight 20k reference       | Original settings                                          | Trained and exported, poor image quality                        | Retain as reference                        |
 | Full-flight lower culling 20k   | Opacity threshold only                                     | User's preferred visible result, poor measured quality remains  | Candidate culling setting                  |
 | Full-flight fixed poses 5k      | Camera optimizer disabled, shorter diagnostic budget       | Trained and exported                                            | Diagnostic only                            |
-| ODM parallel                    | Native ODM selection, parallel direction                   | CPU reconstruction running, no trained output                   | Pending                                    |
-| Adaptive parallel               | Adaptive selection, parallel direction                     | CPU reconstruction running, no trained output                   | Pending                                    |
-| ODM perpendicular               | Native ODM selection, perpendicular direction              | CPU reconstruction running, no trained output                   | Pending                                    |
-| Adaptive perpendicular          | Adaptive selection, perpendicular direction                | CPU reconstruction running, no trained output                   | Pending                                    |
+| ODM parallel                    | Native ODM selection, parallel direction                   | Original worker absent, checkpoints retained                    | Pending                                    |
+| Adaptive parallel               | Adaptive selection, parallel direction                     | Original worker absent, checkpoints retained                    | Pending                                    |
+| ODM perpendicular               | Native ODM selection, perpendicular direction              | Original worker absent, checkpoints retained                    | Pending                                    |
+| Adaptive perpendicular          | Adaptive selection, perpendicular direction                | Original worker absent, checkpoints retained                    | Pending                                    |
 | GPU adjustment handoff          | Phase-separated CPU registration and GPU global adjustment | One dense cycle passes, longer CPU continuation fails GPS check | Integration incomplete                     |
 | Guided ratio 0.75               | Guided descriptor threshold, with fresh 0.80 control       | Small native test rejects eight traced outlier links            | Full trial pending, no default change      |
 | Ground and joint reconstruction | Prepared Insta360 rig, then drone alignment                | Ground reconstruction is disconnected                           | Whole-source training and combination held |

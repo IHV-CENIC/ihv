@@ -331,9 +331,9 @@ def run_bridge() -> int:
         namespaces=namespaces,
         team=_team(),
     )
-    capture_changed, capture_failed = capture_job_failure_alerts(current, state)
-    if capture_changed:
-        store.write(state)
+    capture_failed = False
+    if text_env("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES") == "1":
+        _, capture_failed = capture_job_failure_alerts(current, state, persist=store.write)
     previous = prometheus_alert_contract.previous_firing_alerts(
         state,
         namespaces=namespaces,

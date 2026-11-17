@@ -10,13 +10,21 @@
 
 ## Priority Tasks
 
+- [x] Monitor independent Splat and canonical scene Jobs through the standard alert bridge.
+      Cover terminal failures, missing outcomes and deadlines. Retain queued captures across
+      collector failure and alert expiry. Both reviews, native S3 readback and the full gate
+      pass. A real recovery failure triggers delivery and automatic archive after transient
+      timeouts. Preserve source checkpoints and keep reconstruction recovery separate from
+      monitoring completion. See the
+      [recovery work](../tmp/tasks/splat/recovery-monitoring-20261117/).
+
 - [/] Resume one parallel comparison through training, export and the existing preview.
   Integrate proven stages into the existing `ingestion/` assets and shared worker owners. Keep
   the parameter contract and experiment decisions in the [baseline record](BASELINE.md).
   Parameterize overlap selection through the existing ingestion request identity. Its current
   two-FPS, 500-frame policy does not match the uncapped comparison workers. Do not create a
   second orchestrator or configuration loader. Reuse published extraction, features, matches
-  and model checkpoints. Preserve the other three running comparisons. Record each fix's actual
+  and model checkpoints. Preserve the other three comparison cohorts. Record each fix's actual
   worker adoption before reporting it as integrated. The four comparisons still use CPU global
   adjustment. The separate GPU path passes one cycle, but its longer continuation fails the
   trajectory check. Resolve that handoff without restarting passed stages or weakening geometry

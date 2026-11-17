@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-11-17
+
+- Add independent Splat batch failures, missing outcomes and deadline warnings to the standard
+  monitoring bridge. Reuse the existing Kubernetes collector, S3 archive and delivery state.
+  Persist pending captures before execution and retry them fairly after collector loss or alert
+  expiry. Both reviews, native archive readback, lint, build, 6,662 main tests and 157 Dagster
+  tests pass. Retain nine skipped cases and one inconclusive case. A real recovery failure
+  verifies automatic delivery and durable archive after transient capture timeouts. Recover a
+  qualified ODM checkpoint and add 13 cameras without repeating extraction or matching.
+  Reconstruction and baseline quality remain open. See the [baseline](splat/BASELINE.md) and
+  [monitoring contract](k8s/monitoring/README.md#independent-batch-jobs).
+
 ## 2026-11-16
 
 - Reproduce the goals-stream cutoff with independent clients on H02A and the workstation.
