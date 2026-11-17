@@ -16,6 +16,14 @@
           ],
           "last_reviewed": "2026-11-15",
           "review_due": "2026-11-22"
+        },
+        {
+          "hostname": "suncave-12",
+          "kind": "fault",
+          "reason": "Node Problem Detector reports CperHardwareErrorFatal=True while Ready=True. Hold Splat GPU qualification until the fatal hardware condition is reviewed. Other workloads retain their own health policies.",
+          "evidence": ["tmp/tasks/splat/node-health-20261117/node-evidence.json"],
+          "last_reviewed": "2026-11-17",
+          "review_due": "2026-11-24"
         }
       ]
     }

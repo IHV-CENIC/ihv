@@ -2,6 +2,11 @@
 
 ## 2026-11-17
 
+- Hold `suncave-12` for Splat GPU workers through the existing process-scoped registry. Current
+  Node Problem Detector evidence reports a fatal hardware condition despite readiness. Preserve
+  other workload policies and set a November 24 review. Registry validation, both reviews and
+  15 placement checks pass.
+
 - Add container CPU-budget detection and nested reconstruction time limits. The existing
   recovery launcher carries the shared helper into its native worker. Record phase/resource
   measurements and retain snapshots. Require build, command and scaling evidence for every
