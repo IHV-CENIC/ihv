@@ -116,6 +116,19 @@
 
 ### Priority
 
+- [ ] Reconcile the old bridge Pod's waiting warning after its native failure. The Pod is
+      Failed, while its application container still reports `PodInitializing`. Its init
+      container exited with code 255. Archive complete metadata and available init logs before
+      terminal cleanup. Preserve the live CronJob and unrelated Pods, claims and notification
+      settings. See the
+      [native status](tmp/tasks/k8s/local-python-trust-2026-11-17/old-bridge-pod-status.json).
+
+- [ ] Review the Kafka CPU sizing advisory against the qualified readiness headroom. All three
+      brokers are ready with two CPUs each. Keep the allocation until bounded probes and quorum
+      checks qualify a smaller reservation. Low average use alone does not qualify that change.
+      Preserve the alert rule and its review threshold. See the
+      [health readback](tmp/tasks/k8s/local-python-trust-2026-11-17/nonhistorical-alerts.json).
+
 - [x] Recheck the direct-ODM resubmitter's deadline failure under its original bounds. The next
       scheduled Job completes in nine seconds under the unchanged 120-second limit. Both Jobs
       have identical full Pod templates and retry limits. Server-side dry run confirms their
@@ -142,11 +155,12 @@
       notification state. Monitoring Pod and EndpointSlice reads remain denied. See the
       [native evidence](tmp/tasks/k8s/alert-state-read-retry-2026-11-17/internal-prometheus-targets.json).
 
-- [ ] Configure trusted CA discovery for local registry probes. The runtime build publishes its
-      image, but the default local Python trust lookup fails. A scoped certifi bundle verifies
-      registry TLS and the image digest. Keep certificate and hostname checks enabled. Choose a
-      maintained local trust configuration before the next release. See the
-      [probe](tmp/tasks/k8s/alert-state-read-retry-2026-11-17/registry-probe.log).
+- [x] Configure trusted CA discovery for local registry probes. The bundled Python 3.14
+      installer restores its missing default CA file. The registry probe verifies the original
+      image digest without an override. Wrong-hostname rejection and the existing Kubernetes
+      identity check pass. Verification flags remain unchanged. All 6,842 Python tests pass
+      with nine skips in the repaired environment. See the
+      [qualification](tmp/tasks/k8s/local-python-trust-2026-11-17/tls-qualified.json).
 
 - [x] Add bounded retries for Kubernetes alert-state reads rejected with HTTP 429. Use three
       GET attempts with one-second and two-second waits. Keep the original request timeout,

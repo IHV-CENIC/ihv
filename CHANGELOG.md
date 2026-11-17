@@ -2,6 +2,15 @@
 
 ## 2026-11-16
 
+- Restore Python 3.14's missing default CA file through its bundled certificate installer.
+  Install the base certifi bundle and its standard relative link. Preserve verification flags,
+  hostname checks and user environment settings. No project dependency changes.
+
+  The default registry probe verifies the original runtime digest without a CA override. A
+  wrong hostname is rejected, and the existing Kubernetes identity still works. The new full
+  gate passes 6,842 Python tests with nine skips. Both reviews have no findings. See the
+  [qualification](tmp/tasks/k8s/local-python-trust-2026-11-17/tls-qualified.json).
+
 - Review all 60 retained Job UIDs and the separate failed Splat reader. Eleven prior CronJob
   UIDs are absent before this cleanup. Preserve full encrypted metadata for six terminal
   CronJob records with no Pods and newer successful runs. Remove only those records through
