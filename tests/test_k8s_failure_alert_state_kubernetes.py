@@ -56,7 +56,7 @@ def test_kubernetes_annotation_store_reads_and_patches_state(monkeypatch) -> Non
         },
         {},
     ]
-    requests: list[object] = []
+    requests: list[Any] = []
 
     def fake_urlopen(request, *, context, timeout):
         """Capture one API request and return the next fake response."""
@@ -227,7 +227,9 @@ def test_large_state_roundtrips_within_the_shared_annotation_budget() -> None:
             return {"metadata": {"annotations": dict(annotations)}}
 
     store = kubernetes_state.KubernetesAnnotationStateStore(
-        client=BudgetClient(), namespace="nrp-thingsboard", resource_name="email"
+        client=BudgetClient(),  # type: ignore[arg-type]
+        namespace="nrp-thingsboard",
+        resource_name="email",
     )
     store.write(state)
     assert store.load() == state

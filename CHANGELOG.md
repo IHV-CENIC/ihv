@@ -2,6 +2,12 @@
 
 ## 2026-11-16
 
+- Correct eight existing Mypy errors in the annotation-state test fixture. Change only request
+  typing and the deliberate budget-client type exception. All helper bodies and assertions
+  remain unchanged. All 12 original tests, 18 current tests, direct Mypy and Ruff pass. Keep
+  the retry repair separate. See the
+  [evidence](tmp/tasks/k8s/annotation-fixture-types-2026-11-17/).
+
 - Audit changing public alert counts. Eight identical fixed-time queries return either 50
   pending series or none. Both Prometheus replicas serve the public endpoint. A brief main
   scrape gap also resets rule timers. Keep the scratch recovery hold. No runtime changes.

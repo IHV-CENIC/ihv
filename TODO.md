@@ -116,6 +116,11 @@
 
 ### Priority
 
+- [x] Correct the annotation-state test fixture's existing Mypy errors. Update two type
+      declarations. Preserve all helper bodies and assertions. All 12 original tests and 18
+      current tests pass. Direct Mypy and Ruff pass. The retry repair remains separate. See the
+      [evidence](tmp/tasks/k8s/annotation-fixture-types-2026-11-17/).
+
 - [x] Reconcile changing public alert counts with current rule state and native resources.
       Eight identical fixed-time queries return two result sets. Both Prometheus replicas serve
       the public endpoint. A brief main scrape gap also resets alert timers. Keep the scratch
