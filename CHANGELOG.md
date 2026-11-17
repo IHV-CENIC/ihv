@@ -2,6 +2,16 @@
 
 ## 2026-11-16
 
+- Restore the Dagster upload watcher's private queue counts through a restricted database
+  function. Its dedicated owner has no login and can read only four queue columns. Keep raw
+  records denied to the runtime role. Preserve credentials, scaling rules, image pins and other
+  deployed modules.
+
+  Native privacy tests and 6,809 full-gate Python tests pass, with nine skips. Both services
+  are ready, and two natural watcher ticks complete. Both source reviews have no remaining
+  findings. See the
+  [qualification](tmp/tasks/k8s/dagster-queue-count-privacy-2026-11-16/README.md).
+
 - Reconcile Map's divergent database histories and recover all three replicas on timeline 10.
   Restore 614 terminal Dagster runs, 37,544 event rows, 44,483 raw sensor events and 32,897
   uplinks. Preserve newer writer records, scientific values, quality metadata and all 15

@@ -34,6 +34,66 @@ secondary_indexes snapshots
 )
 
 
+MEDIA_QUEUE_ACCESS_SQL = """
+DO $guard$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ihv_media_queue_aggregate') THEN
+        CREATE ROLE ihv_media_queue_aggregate NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
+            NOREPLICATION NOBYPASSRLS NOINHERIT;
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ihv_media_queue_aggregate'
+               AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole
+                    OR rolreplication OR rolbypassrls))
+       OR EXISTS (SELECT 1 FROM pg_auth_members
+                  WHERE member = 'ihv_media_queue_aggregate'::regrole)
+       OR pg_has_role('ihv_dagster_runtime', 'ihv_media_queue_aggregate', 'MEMBER') THEN
+        RAISE EXCEPTION 'The queue aggregate owner has unsafe privileges';
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'ihv_runtime_api'
+               AND nspowner <> 'ihv_media_queue_aggregate'::regrole)
+       OR EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                  WHERE n.nspname = 'ihv_runtime_api' AND p.proname = 'media_queue_counts'
+                    AND p.proowner <> 'ihv_media_queue_aggregate'::regrole) THEN
+        RAISE EXCEPTION 'The queue aggregate schema or function has a different owner';
+    END IF;
+END;
+$guard$;
+CREATE SCHEMA IF NOT EXISTS ihv_runtime_api AUTHORIZATION ihv_media_queue_aggregate;
+REVOKE ALL ON SCHEMA ihv_runtime_api FROM PUBLIC, ihv_dagster_runtime;
+GRANT USAGE ON SCHEMA gis TO ihv_media_queue_aggregate;
+GRANT SELECT (media_id, status) ON gis.field_capture_media_jobs TO ihv_media_queue_aggregate;
+GRANT SELECT (media_id, media_kind) ON gis.field_capture_media TO ihv_media_queue_aggregate;
+CREATE OR REPLACE FUNCTION ihv_runtime_api.media_queue_counts()
+RETURNS TABLE(worker_jobs bigint, stt_jobs bigint)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog
+AS $counts$
+    SELECT COUNT(*) FILTER (WHERE job.status IN ('queued', 'running')),
+           COUNT(*) FILTER (WHERE job.status IN ('queued', 'running')
+                             AND media.media_kind IN ('audio', 'video'))
+    FROM gis.field_capture_media_jobs AS job
+    JOIN gis.field_capture_media AS media ON media.media_id = job.media_id
+$counts$;
+ALTER FUNCTION ihv_runtime_api.media_queue_counts() OWNER TO ihv_media_queue_aggregate;
+REVOKE ALL ON FUNCTION ihv_runtime_api.media_queue_counts() FROM PUBLIC;
+GRANT USAGE ON SCHEMA ihv_runtime_api TO ihv_dagster_runtime;
+GRANT EXECUTE ON FUNCTION ihv_runtime_api.media_queue_counts() TO ihv_dagster_runtime;
+"""
+
+
+def configure_media_queue_access(connection: Any) -> None:
+    """Expose two pending-work counts without access to private backing rows.
+
+    Args:
+        connection: Operator transaction that can create the separate aggregate owner.
+
+    Raises:
+        psycopg2.Error: The installer owns a different schema or has an unsafe role.
+    """
+    with connection.cursor() as cursor:
+        cursor.execute(MEDIA_QUEUE_ACCESS_SQL)
+
+
 def runtime_secret_data(existing: dict[str, str], database: str) -> dict[str, str]:
     """Preserve complete runtime credentials or fill missing fields with safe defaults.
 
@@ -124,6 +184,7 @@ def configure_role(connection: Any, password: str) -> int:
                     "GRANT SELECT ON TABLES TO ihv_map_readonly"
                 ).format(role)
             )
+    configure_media_queue_access(connection)
     return len(tables)
 
 

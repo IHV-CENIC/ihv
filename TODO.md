@@ -24,12 +24,15 @@
       the historical active-copy comment in the paused October regional manifest. See the
       [qualification](tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md).
 
-- [ ] Restore the Dagster upload watcher's queue-count read without exposing private
-      field-capture records. The deployed runtime role receives repeated permission errors on
-      `gis.field_capture_media_jobs`. Its role owner deliberately excludes those records. Use a
-      scoped aggregate interface and verify exact worker/STT counts with denied raw-row access.
-      Preserve credentials, field values, scaling thresholds and unrelated deployed code. See
-      the [diagnosis](tmp/tasks/k8s/dagster-queue-count-privacy-2026-11-16/README.md).
+- [x] Restore the Dagster upload watcher's queue-count read without exposing private
+      field-capture records. A restricted function returns exact worker/STT counts. Its owner
+      cannot log in. Raw-row reads and owner membership remain denied. Both services change
+      only the count query.
+
+  Two natural watcher ticks complete after readiness. All 6,809 Python tests pass with nine
+  skips, and both reviews have no remaining findings. Preserve credentials, field values,
+  scaling thresholds and other deployed code. See the
+  [qualification](tmp/tasks/k8s/dagster-queue-count-privacy-2026-11-16/README.md).
 
 - [ ] Restore the ChirpStack East archive copy after its free-space failure. Measure claim
       capacity and archive usage, preserve unverified backup history, and recover a natural

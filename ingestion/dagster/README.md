@@ -28,6 +28,18 @@ and uses the pgSTAC ingestion role. It cannot read authentication or private fie
 tables. Future database migrations must preserve that separation. See
 [ADMIN.md](../../ADMIN.md).
 
+The upload watcher reads only `worker_jobs` and `stt_jobs` through
+`ihv_runtime_api.media_queue_counts()`. The operator installs this fixed aggregate under a
+dedicated owner without login rights and with access to only the four required queue columns.
+It lives in a schema that the runtime cannot change. Public execution is denied. Private
+field-capture table access remains denied. The function uses a fixed search path and qualified
+table names.
+
+The initializer also creates `map-dagster-queue-count-code` from the maintained scaling module.
+The webserver and daemon mount that one file. Their pinned images and other definitions remain
+unchanged. After a count-module change, run the initializer and restart both Deployments to
+refresh the file mounts. The normal bootstrap must run before a fresh service deployment.
+
 - [Service manifest](k8s/dagster.yaml) defines the webserver, daemon, instance configuration,
   and run launcher.
 - [Report service](k8s/dagster-pvc-webdav.yaml) exposes retained files through authenticated

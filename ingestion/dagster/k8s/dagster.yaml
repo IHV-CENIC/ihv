@@ -464,6 +464,10 @@ spec:
               cpu: "1"
               memory: 2Gi
           volumeMounts:
+            - name: queue-count-code
+              mountPath: /workspace/ingestion/dagster/dagster_upload_watcher_scaling.py
+              subPath: dagster_upload_watcher_scaling.py
+              readOnly: true
             - name: dagster-home
               mountPath: /dagster-home
             - name: dagster-instance
@@ -477,6 +481,9 @@ spec:
               subPath: workspace.yaml
               readOnly: true
       volumes:
+        - name: queue-count-code
+          configMap:
+            name: map-dagster-queue-count-code
         - name: dagster-home
           emptyDir: {}
         - name: dagster-instance
@@ -655,6 +662,10 @@ spec:
               cpu: "1"
               memory: 2Gi
           volumeMounts:
+            - name: queue-count-code
+              mountPath: /workspace/ingestion/dagster/dagster_upload_watcher_scaling.py
+              subPath: dagster_upload_watcher_scaling.py
+              readOnly: true
             - name: dagster-home
               mountPath: /dagster-home
             - name: dagster-instance
@@ -668,6 +679,9 @@ spec:
               subPath: workspace.yaml
               readOnly: true
       volumes:
+        - name: queue-count-code
+          configMap:
+            name: map-dagster-queue-count-code
         - name: dagster-home
           emptyDir: {}
         - name: dagster-instance

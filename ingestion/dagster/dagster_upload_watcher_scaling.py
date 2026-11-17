@@ -53,16 +53,7 @@ def read_media_queue_counts() -> _MediaQueueCounts:
     ) as connection:
         with connection.cursor() as cursor:
             cursor.execute(
-                """
-                SELECT
-                    COUNT(*) FILTER (WHERE job.status IN ('queued', 'running')),
-                    COUNT(*) FILTER (
-                        WHERE job.status IN ('queued', 'running')
-                          AND media.media_kind IN ('audio', 'video')
-                    )
-                FROM gis.field_capture_media_jobs AS job
-                JOIN gis.field_capture_media AS media ON media.media_id = job.media_id
-                """
+                "SELECT worker_jobs, stt_jobs FROM ihv_runtime_api.media_queue_counts()"
             )
             row = cursor.fetchone()
             assert row is not None  # COUNT always returns one row.
