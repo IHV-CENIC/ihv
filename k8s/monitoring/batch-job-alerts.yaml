@@ -1,0 +1,101 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ihv-batch-job-reliability
+  namespace: nrp-thingsboard
+  labels:
+    prometheus: k8s
+    role: alert-rules
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  groups:
+    - name: ihv-batch-jobs.reliability
+      interval: 30s
+      rules:
+        - alert: IHVBatchJobFailed
+          expr: >-
+            max by (namespace, job_name)
+            (max_over_time(kube_job_failed{namespace="ihv-cenic", job_name=~"video-splat-.+", condition="true"}[30m])) == 1
+          labels:
+            severity: critical
+            team: ihv
+            runbook: ihv-monitoring
+          annotations:
+            summary: An independent Splat batch Job failed
+            description: >-
+              A terminal failure was observed in the last 30 minutes. The standard alert
+              bridge archives Job state, Pod termination details, events and logs to S3.
+              Resume verified checkpoints before repeating upstream work.
+        - alert: IHVBatchJobDisappeared
+          expr: >-
+            (
+              max by (namespace, job_name)
+              (max_over_time(kube_job_status_active{namespace="ihv-cenic", job_name=~"video-splat-.+"}[30m])) > 0
+            )
+            unless on (namespace, job_name)
+            max by (namespace, job_name)
+            (kube_job_info{namespace="ihv-cenic", job_name=~"video-splat-.+"})
+            unless on (namespace, job_name)
+            max by (namespace, job_name)
+            (max_over_time(kube_job_complete{namespace="ihv-cenic", job_name=~"video-splat-.+", condition="true"}[30m]) == 1)
+            unless on (namespace, job_name)
+            max by (namespace, job_name)
+            (max_over_time(kube_job_failed{namespace="ihv-cenic", job_name=~"video-splat-.+", condition="true"}[30m]) == 1)
+          labels:
+            severity: critical
+            team: ihv
+            runbook: ihv-monitoring
+          annotations:
+            summary: An active Splat batch Job disappeared without an observed outcome
+            description: >-
+              Prometheus observed an active Job in the last 30 minutes, but its current Job
+              metric and terminal result are absent. Preserve this unknown outcome in the standard
+              S3 diagnostics. Metric absence does not establish success or a failure cause.
+        - alert: IHVBatchJobNearDeadline
+          expr: >-
+            (max by (namespace, job_name)
+            (kube_job_status_active{namespace="ihv-cenic", job_name=~"video-splat-.+"}) > 0)
+            and on (namespace, job_name)
+            ((time() - max by (namespace, job_name)
+            (kube_job_status_start_time{namespace="ihv-cenic", job_name=~"video-splat-.+"}))
+            > on (namespace, job_name)
+            (0.8 * max by (namespace, job_name)
+            (kube_job_spec_active_deadline_seconds{namespace="ihv-cenic", job_name=~"video-splat-.+"})))
+          for: 1m
+          labels:
+            severity: warning
+            team: ihv
+            runbook: ihv-monitoring
+          annotations:
+            summary: A Splat batch Job is approaching its deadline
+            description: >-
+              An active Job has used more than 80 percent of its deadline. Check progress
+              and durable checkpoints before its worker is terminated. Do not restart
+              valid upstream stages when resuming.
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ihv-batch-failure-capture
+  namespace: ihv-cenic
+rules:
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [pods, pods/log, events]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ihv-batch-failure-capture
+  namespace: ihv-cenic
+subjects:
+  - kind: ServiceAccount
+    name: ihv-prometheus-alert-email
+    namespace: nrp-thingsboard
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ihv-batch-failure-capture

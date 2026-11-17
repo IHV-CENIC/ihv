@@ -25,6 +25,7 @@ k8s/check_delivery_validation.py
 k8s/prometheus_alert_contract.py
 k8s/prometheus_alert_query.py
 k8s/prometheus_alert_email_bridge.py
+k8s/prometheus_failure_capture.py
 EOF
 }
 

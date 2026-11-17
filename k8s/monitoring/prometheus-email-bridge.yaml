@@ -162,7 +162,9 @@ spec:
                 - k8s.prometheus_alert_email_bridge
               env:
                 - name: PYTHONPATH
-                  value: /app/scripts
+                  value: /failure-code/failure-logging.pyz:/app/scripts
+                - name: PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES
+                  value: "1"
                 - name: PYTHONDONTWRITEBYTECODE
                   value: "1"
                 - name: PROMETHEUS_ALERT_QUERY_URL

@@ -13,6 +13,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_DIR
 readonly MANIFEST="${SCRIPT_DIR}/thingsboard-influxdb-alerts.yaml"
 readonly CRONJOB_MONITOR_MANIFEST="${SCRIPT_DIR}/ihv-cronjob-alerts.yaml"
+readonly BATCH_MONITOR_MANIFEST="${SCRIPT_DIR}/batch-job-alerts.yaml"
 readonly PUBLIC_API_MANIFEST="${SCRIPT_DIR}/influx-public-api.yaml"
 readonly RESOURCE_MANIFEST="${SCRIPT_DIR}/pod-resource-alerts.yaml"
 readonly BRIDGE_MANIFEST="${SCRIPT_DIR}/prometheus-email-bridge.yaml"
@@ -116,6 +117,7 @@ kubectl apply --dry-run=server -f "${RESOURCE_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${PUBLIC_API_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${CRONJOB_MONITOR_MANIFEST}" >/dev/null
+kubectl apply --dry-run=server -f "${BATCH_MONITOR_MANIFEST}" >/dev/null
 kubectl apply --dry-run=client -f "${BRIDGE_MANIFEST}" >/dev/null
 kubectl apply --dry-run=client -f "${DEADMAN_MANIFEST}" >/dev/null
 kubectl apply --dry-run=client -f "${BACKUP_DEADMAN_MANIFEST}" >/dev/null
@@ -129,6 +131,7 @@ apply_logged_monitor "${BRIDGE_MANIFEST}"
 kubectl apply -f "${DEADMAN_MANIFEST}"
 apply_logged_monitor "${BACKUP_DEADMAN_MANIFEST}"
 kubectl apply -f "${CRONJOB_MONITOR_MANIFEST}"
+kubectl apply -f "${BATCH_MONITOR_MANIFEST}"
 kubectl apply --dry-run=server -f "${BRIDGE_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${DEADMAN_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${BACKUP_DEADMAN_MANIFEST}" >/dev/null

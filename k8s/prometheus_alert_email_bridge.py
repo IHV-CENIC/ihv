@@ -19,6 +19,7 @@ from k8s.k8s_failure_alert_state_kubernetes import KubernetesAnnotationStateStor
 from common.environment import comma_separated_env, positive_int_env, text_env
 from k8s import prometheus_alert_contract
 from k8s import prometheus_alert_query
+from k8s.prometheus_failure_capture import capture_job_failure_alerts
 from k8s.send_k8s_failure_alert import (
     AlertTransition,
     delivery_validation_requested as _delivery_validation_requested,
@@ -330,6 +331,9 @@ def run_bridge() -> int:
         namespaces=namespaces,
         team=_team(),
     )
+    capture_changed, capture_failed = capture_job_failure_alerts(current, state)
+    if capture_changed:
+        store.write(state)
     previous = prometheus_alert_contract.previous_firing_alerts(
         state,
         namespaces=namespaces,
@@ -375,7 +379,7 @@ def run_bridge() -> int:
         )
 
     print(f"Prometheus email bridge reconciled {len(current)} firing IHV alert series.")
-    return 0
+    return int(capture_failed)
 
 
 def main(argv: list[str] | None = None) -> int:
