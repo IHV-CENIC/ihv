@@ -123,11 +123,12 @@
       unknown. See the
       [readback](tmp/tasks/k8s/terminal-bridge-pod-2026-11-17/native-absence.json).
 
-- [ ] Review the Kafka CPU sizing advisory against the qualified readiness headroom. All three
-      brokers are ready with two CPUs each. Keep the allocation until bounded probes and quorum
-      checks qualify a smaller reservation. Low average use alone does not qualify that change.
-      Preserve the alert rule and its review threshold. See the
-      [health readback](tmp/tasks/k8s/local-python-trust-2026-11-17/nonhistorical-alerts.json).
+- [x] Review the Kafka CPU sizing advisory against the qualified readiness headroom. Retain two
+      CPUs per broker. All three original 10-second API commands pass. All 435 topics have
+      three replicas in sync. The three-voter metadata quorum has zero lag. Pod UIDs, resource
+      settings and probes remain unchanged. A smaller reservation is unqualified. Keep the
+      advisory rule. See the
+      [review](tmp/tasks/k8s/kafka-cpu-sizing-review-2026-11-17/native-qualified.json).
 
 - [x] Recheck the direct-ODM resubmitter's deadline failure under its original bounds. The next
       scheduled Job completes in nine seconds under the unchanged 120-second limit. Both Jobs

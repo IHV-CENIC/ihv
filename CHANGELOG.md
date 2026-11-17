@@ -2,6 +2,16 @@
 
 ## 2026-11-16
 
+- Review the Kafka CPU advisory and retain the qualified two-CPU allocation. Broker 0 uses less
+  CPU on average than its peers. That observation does not qualify a smaller reservation. Keep
+  the existing advisory rule and its threshold.
+
+  All three brokers pass the original 10-second API command. All 435 topics have three replicas
+  in sync. The metadata quorum has three voters and zero lag. All Pod UIDs, resource settings
+  and probes match before and after the read-only review. No resource, message or alert-rule
+  change. See the
+  [qualification](tmp/tasks/k8s/kafka-cpu-sizing-review-2026-11-17/native-qualified.json).
+
 - Reconcile the old bridge Pod's waiting warning without mutation. The first fresh cleanup read
   returns `NotFound`. Native reads confirm that the original Pod and failed Job are absent.
   Both replicas show no matching Pod or waiting-alert series, with fresh successful scrapes and
