@@ -130,10 +130,17 @@
       broker data and topic durability. See the
       [audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json).
 
-- [ ] Review overdue cluster node exclusions and restore the weekly review Job. Verify each
-      retained decision from current project evidence. Keep exclusions whose original workload
-      qualification remains incomplete. See the
-      [audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json).
+- [x] Review overdue cluster node exclusions and restore the weekly review Job. Retain all 52
+      overdue exclusions with current node evidence. Preserve profile membership and the
+      original workload qualification limits. The unchanged 120-second review Job succeeds in
+      20 seconds. Its stale alert clears. See the
+      [review](k8s/monitoring/incidents/2026-11-17-node-review.md).
+
+- [ ] Review the next node exclusion deadlines before November 20 and November 22 UTC. Check
+      the Central archive hold on `gp-argo.usd.edu` and the separate Splat GPU fault on
+      `ry-gpu-08.sdsc.optiputer.net`. Preserve their current exclusions until the original
+      workloads and controls qualify. The November 17 review does not extend either date. See
+      the [review](k8s/monitoring/incidents/2026-11-17-node-review.md).
 
 - [ ] Restore the Map Dagster restart schedule. Inspect the missed maintenance run while
       preserving the currently ready daemon, webserver and active runs. Verify normal schedule

@@ -2,6 +2,13 @@
 
 ## 2026-11-16
 
+- Review all 52 overdue node exclusions and retain each hold. Use current node reads, 32
+  passing startup probes, four deadline results and two passing controls. Preserve each
+  original qualification gap, all placement memberships and unrelated live registry fields. The
+  fresh original-template review succeeds in 20 seconds under its 120-second deadline. Its
+  stale alert clears. Keep the November 20 and November 22 deadlines as separate work. See the
+  [review](k8s/monitoring/incidents/2026-11-17-node-review.md).
+
 - Correct the alert bridge test helper's YAML return type. Preserve the helper body and every
   assertion. Direct Mypy, Ruff and all seven fixture tests pass. An AST comparison confirms
   that only the type annotation and its import change. See the
