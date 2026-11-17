@@ -203,12 +203,25 @@
       original UIDs were absent before this cleanup. Claims remain unchanged. See the
       [accounting](tmp/tasks/k8s/retained-job-owner-review-2026-11-17/final-accounting.json).
 
-- [ ] Qualify retained Job logs and unpublished checkpoints before further cleanup. Keep the 34
-      standalone records, nine other CronJob histories and separate failed Splat reader. Its
-      original Pod is not returned by name or UID. Locate execution logs and validate
-      checkpoint publication on the original West claim with owner `video-e2e-20261113`.
-      Preserve remaining Pods, claims and data. See the
-      [review](tmp/tasks/k8s/retained-job-owner-review-2026-11-17/final-accounting.json).
+- [x] Preserve persisted log candidates from the retained run roots. Archive all 120 files,
+      totaling 223,250,625 bytes, from a read-only mount. Restore every file and compare its
+      checksum. Verify the private stored archive at its exact version. Anonymous current and
+      version access is denied. Original files and workloads remain unchanged. See the
+      [verification](tmp/tasks/k8s/retained-log-checkpoint-qualification-2026-11-17/persisted-log-archive-qualified.json).
+
+<!-- working-on: Qualify retained Job logs and unpublished checkpoints before further cleanup. -->
+
+- [/] Qualify retained Job logs and unpublished checkpoints before further cleanup. Preserve 31
+  encrypted Pod archives and 23 available current streams. Ten current execution streams remain
+  missing. All 33 absent previous streams have zero recorded restarts. Four other Pods were
+  absent before export. Publish all nine selected checkpoint candidates with private
+  exact-version readbacks. Preserve 120 persisted log files in a verified private archive.
+  Their paths do not yet prove execution identity. The one default S3 log bundle contains
+  unavailable-log errors. Keep the original Jobs, Pods, claims and data. See the
+  [gap classification](tmp/tasks/k8s/retained-log-checkpoint-qualification-2026-11-17/log-gap-classification.json),
+  [path map](tmp/tasks/k8s/retained-log-checkpoint-qualification-2026-11-17/persisted-log-job-path-map.json)
+  and
+  [publication](tmp/tasks/k8s/checkpoint-publication-manifest-2026-11-17/publication-qualified.json).
 
 - [x] Bound the full ChirpStack East archive readback as retained data grows. Verify all 150
       ciphertexts through 25 fixed batches. Each batch stays below 2 GiB and its original

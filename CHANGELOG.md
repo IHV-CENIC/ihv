@@ -2,6 +2,18 @@
 
 ## 2026-11-17
 
+- Preserve all 120 persisted log candidates, totaling 223,250,625 bytes, from the retained run
+  roots. Use a read-only source mount. Restore every file and compare its checksum against the
+  embedded manifest. Verify the complete stored archive at its exact version in the private
+  recovery bucket. Anonymous current and version access is denied.
+
+  Original files, Jobs, Pods and the claim remain unchanged. Both reviews have no findings.
+  Reuse the current passing repository gate because product source is unchanged. The execution
+  log audit still has ten missing current streams and four Pods absent before export. All 33
+  absent previous streams have zero recorded restarts. The persisted files do not yet prove
+  execution identity. See the
+  [archive verification](tmp/tasks/k8s/retained-log-checkpoint-qualification-2026-11-17/persisted-log-archive-qualified.json).
+
 - Archive and remove nine temporary audit Job records and four remaining Pods. The encrypted
   archive preserves full metadata and all available current, previous, init and regular log
   responses. Exact UID, resource version, specification and owner-reference checks guard each
