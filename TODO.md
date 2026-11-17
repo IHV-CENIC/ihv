@@ -116,6 +116,13 @@
 
 ### Priority
 
+- [x] Archive and remove failed audit diagnostics created in this session. Verify encrypted
+      metadata and all available log responses. Remove nine temporary Job records and four
+      remaining Pods with exact identity and specification guards. Preserve all prior claim
+      identities and specifications. Keep original workload records and stored objects. Both
+      reviews pass. Reuse the current full repository gate. See the
+      [readback](tmp/tasks/k8s/owned-audit-diagnostic-cleanup-2026-11-17/cleanup-qualified.json).
+
 - [x] Align upcoming node-review deadlines with the exclusion registry. Correct the Central
       review date to November 18. Keep the Splat GPU review date at November 22. Preserve
       exclusions and all workload qualification gates.

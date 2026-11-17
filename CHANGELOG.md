@@ -2,6 +2,16 @@
 
 ## 2026-11-17
 
+- Archive and remove nine temporary audit Job records and four remaining Pods. The encrypted
+  archive preserves full metadata and all available current, previous, init and regular log
+  responses. Exact UID, resource version, specification and owner-reference checks guard each
+  foreground deletion. Disable transport retries and preserve normal deletion bounds.
+
+  All prior claim UIDs and specifications match after cleanup. Protected original workloads,
+  source data and stored objects remain unchanged. Both reviews pass. Reuse the current passing
+  repository gate because no product source changes. See the
+  [readback](tmp/tasks/k8s/owned-audit-diagnostic-cleanup-2026-11-17/cleanup-qualified.json).
+
 - Define the checkpoint publication contract and document it from the Splat guide. Create a
   dedicated private West recovery bucket with versioning. A disposable control at the proposed
   shared prefix allows anonymous access, so no scientific files are uploaded there. Existing
