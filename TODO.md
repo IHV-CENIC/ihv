@@ -146,10 +146,11 @@
       workloads and controls qualify. The November 17 review does not extend either date. See
       the [review](k8s/monitoring/incidents/2026-11-17-node-review.md).
 
-- [ ] Restore the Map Dagster restart schedule. Inspect the missed maintenance run while
-      preserving the currently ready daemon, webserver and active runs. Verify normal schedule
-      completion and alert recovery. See the
-      [audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json).
+- [x] Restore the Map Dagster restart schedule. The original 05:00 UTC run succeeds in 82
+      seconds. Both services are ready with the same images, mounts and runtime files. No runs
+      are active at its start. The normal notification settings and original deadlines remain
+      unchanged. The fresh success metric advances and its stale alert clears. See the
+      [qualification](tmp/tasks/k8s/dagster-restart-recovery-2026-11-16/normal-schedule-qualified.json).
 
 - [x] Reconcile retained failed experiment Jobs and reduce stale alert volume. Audit 107 failed
       or retried Jobs and the separate active workspace reader. Remove 46 terminal Job records

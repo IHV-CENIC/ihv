@@ -2,6 +2,17 @@
 
 ## 2026-11-16
 
+- Restore the Map Dagster maintenance schedule. Pin its live image to the maintained digest
+  already observed in the preflight. The 54-second manual check disables notifications. The
+  original 05:00 UTC Job then succeeds in 82 seconds under the unchanged 2,400-second deadline
+  and 900-second per-service timeout.
+
+  Both services retain their UIDs, images, mounts, replica counts and all 86 runtime files.
+  Only their restart annotations change. No runs are active at the natural run's start. Normal
+  notification settings remain intact. The fresh success metric includes the original scheduled
+  run, and its stale alert is clear. The historical failure cause remains unknown. See the
+  [qualification](tmp/tasks/k8s/dagster-restart-recovery-2026-11-16/normal-schedule-qualified.json).
+
 - Review the Map address bridges and keep all six original ClusterIPs. Eight native TLS paths
   pass from the application Pod. The source scan finds no address use outside the bridge
   definition. External clients and cached addresses remain unknown. Keep the bridges until
