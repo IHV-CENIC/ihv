@@ -89,7 +89,7 @@ Update only the 52 reviewed node records. Preserve the live script, profiles, ta
 process policy. A fresh bounded review Job must read that ConfigMap and return zero before this
 task can close. The Monday schedule and its 120-second deadline stay unchanged.
 
-The `gp-argo.usd.edu` review remains due November 20. The separate Splat GPU process fault on
+The `gp-argo.usd.edu` review remains due November 18. The separate Splat GPU process fault on
 `ry-gpu-08.sdsc.optiputer.net` remains due November 22. This review does not extend either
 date. Review both before their deadlines. A current successful review cannot prove the next
 Monday run will pass after those dates.

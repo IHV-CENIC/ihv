@@ -116,6 +116,10 @@
 
 ### Priority
 
+- [x] Align upcoming node-review deadlines with the exclusion registry. Correct the Central
+      review date to November 18. Keep the Splat GPU review date at November 22. Preserve
+      exclusions and all workload qualification gates.
+
 - [x] Include init-container logs in native Kubernetes failure bundles. Capture regular logs
       first so an init-log transport error preserves their artifacts. Keep capture limits and
       HTTP error artifacts. The built runtime passes native checks. Update 21 references in 17
@@ -215,7 +219,7 @@
       20 seconds. Its stale alert clears. See the
       [review](k8s/monitoring/incidents/2026-11-17-node-review.md).
 
-- [ ] Review the next node exclusion deadlines before November 20 and November 22 UTC. Check
+- [ ] Review the next node exclusion deadlines before November 18 and November 22 UTC. Check
       the Central archive hold on `gp-argo.usd.edu` and the separate Splat GPU fault on
       `ry-gpu-08.sdsc.optiputer.net`. Preserve their current exclusions until the original
       workloads and controls qualify. The November 17 review does not extend either date. See

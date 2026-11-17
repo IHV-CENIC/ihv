@@ -2,6 +2,10 @@
 
 ## 2026-11-17
 
+- Correct the Central node-review deadline in TODO and the November 17 incident note. The
+  registry requires November 18. The Splat GPU date remains November 22. No registry,
+  exclusion, resource or release-gate change.
+
 - Capture current and previous init-container logs in native failure bundles. Keep regular logs
   first so an init-log transport error preserves their artifacts. Keep request timeouts, tail
   limits and HTTP error files.
