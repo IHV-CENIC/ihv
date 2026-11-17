@@ -1,0 +1,119 @@
+"""Plan container CPU capacity and nested limits for incremental Splat reconstruction.
+
+A native registration interval is a cooperative stop request. Model finalization, staging,
+validation and Kubernetes scheduling need separate time. These limits do not alter solver
+iterations, frame selection or geometry acceptance. Callers retain shared Job construction.
+"""
+
+from __future__ import annotations
+
+import math
+import os
+from pathlib import Path
+from typing import Any
+
+
+def incremental_mapping_budget(
+    *,
+    registration_seconds: int = 300,
+    finalization_seconds: int = 1800,
+    observed_overhead_seconds: float = 300,
+    scheduling_seconds: int = 1800,
+    job_deadline_seconds: int | None = None,
+) -> dict[str, int]:
+    """Keep the Job deadline outside the native interval and durable handoff budget.
+
+    Args:
+        registration_seconds: Native cooperative registration interval, in seconds.
+        finalization_seconds: Additional native cleanup time, at least 300 seconds.
+        observed_overhead_seconds: Measured staging, validation and publication wall time.
+        scheduling_seconds: Allowance for scheduling and container startup.
+        job_deadline_seconds: Optional explicit outer cap, never below the computed minimum.
+
+    Returns:
+        Native timeout, outer deadline and each allowance in seconds. Overhead receives
+        threefold headroom with a 900-second floor. The default outer cap rounds up to
+        15 minutes. These are initial conservative allowances, not completion estimates.
+
+    Raises:
+        ValueError: A duration is invalid or the explicit deadline truncates the budget.
+    """
+    for name, value, minimum in (
+        ("registration_seconds", registration_seconds, 1),
+        ("finalization_seconds", finalization_seconds, 300),
+        ("scheduling_seconds", scheduling_seconds, 0),
+    ):
+        if type(value) is not int or value < minimum:
+            raise ValueError(f"{name} must be an integer of at least {minimum}")
+    if (
+        isinstance(observed_overhead_seconds, bool)
+        or not math.isfinite(observed_overhead_seconds)
+        or observed_overhead_seconds < 0
+    ):
+        raise ValueError("observed_overhead_seconds must be finite and nonnegative")
+    overhead = max(900, math.ceil(3 * observed_overhead_seconds))
+    native = registration_seconds + finalization_seconds
+    minimum_deadline = native + overhead + scheduling_seconds
+    if job_deadline_seconds is not None and (
+        type(job_deadline_seconds) is not int or job_deadline_seconds < minimum_deadline
+    ):
+        raise ValueError(
+            f"job_deadline_seconds must be an integer of at least {minimum_deadline}"
+        )
+    return {
+        "registration_seconds": registration_seconds,
+        "finalization_seconds": finalization_seconds,
+        "mapper_timeout_seconds": native,
+        "staging_validation_publication_seconds": overhead,
+        "scheduling_seconds": scheduling_seconds,
+        "job_deadline_seconds": (
+            job_deadline_seconds
+            if job_deadline_seconds is not None
+            else math.ceil(minimum_deadline / 900) * 900
+        ),
+    }
+
+
+def container_cpu_budget(*, cgroup_root: Path = Path("/sys/fs/cgroup")) -> dict[str, Any]:
+    """Read the visible Linux cgroup-v2 quota and process affinity before CPU work.
+
+    Args:
+        cgroup_root: Mounted container cgroup directory containing ``cpu.max``.
+
+    Returns:
+        Host visibility, allowed CPUs, quota and a conservative CPU-bound thread budget.
+        Fractional quotas round down, with one worker as the minimum. This is a starting
+        budget for all active CPU-bound pools, not a limit on thread creation or a scaling
+        guarantee. Ancestor limits outside the visible mount can impose further restrictions.
+
+    Raises:
+        ValueError: Linux affinity or a valid visible cgroup-v2 quota is unavailable.
+    """
+    try:
+        affinity_reader = getattr(os, "sched_getaffinity", None)
+        if affinity_reader is None:
+            raise ValueError("Linux process affinity is unavailable")
+        affinity = sorted(affinity_reader(0))
+        quota_text = (cgroup_root / "cpu.max").read_text().strip()
+        quota, period_text = quota_text.split()
+        period = int(period_text)
+        quota_cores = None if quota == "max" else int(quota) / period
+        if not affinity or period <= 0 or (quota_cores is not None and quota_cores <= 0):
+            raise ValueError("Invalid CPU quota or affinity")
+    except (AttributeError, OSError, ValueError, ZeroDivisionError) as error:
+        raise ValueError("Cannot establish the visible container CPU budget") from error
+    capacity = min(len(affinity), quota_cores) if quota_cores is not None else len(affinity)
+    return {
+        "host_logical_cpus": os.cpu_count(),
+        "affinity_cpus": affinity,
+        "quota_cores": quota_cores,
+        "cpu_max": quota_text,
+        "thread_budget": max(1, math.floor(capacity)),
+        "scope": "visible_container_cpu_limits_not_measured_scaling",
+    }
+
+
+if __name__ == "__main__":
+    import json
+
+    print(json.dumps(container_cpu_budget(), sort_keys=True))

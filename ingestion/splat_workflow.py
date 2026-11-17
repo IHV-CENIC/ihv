@@ -28,6 +28,31 @@ BACKENDS = {
 }
 
 
+def _execution_qualification() -> dict[str, Any]:
+    """Require evidence for each process before activating or accepting a worker.
+
+    This planning contract does not claim that an execution adapter enforces the gate yet.
+    Reuse prior measured evidence only while its build, command, resources and data scale fit.
+    """
+    return {
+        "status": "required_before_worker_activation",
+        "scope": "every_actual_worker_phase_including_nested_tools",
+        "before_allocation": [
+            "exact_image_binary_build_and_supported_backends",
+            "effective_command_and_all_thread_pools",
+            "measured_scaling_profile_applicable_to_input_size",
+            "cpu_gpu_memory_and_local_scratch_requests",
+            "phase_deadlines_and_durable_checkpoint_handoff",
+        ],
+        "before_completion": [
+            "cpu_gpu_memory_io_and_throughput_by_phase",
+            "loaded_backend_and_effective_parallelism",
+            "unchanged_source_and_quality_acceptance",
+        ],
+        "requalify_on": ["build", "command", "resources", "data_scale"],
+    }
+
+
 def build_splat_reconstruction_requests(
     plan: Mapping[str, Any],
     *,
@@ -192,6 +217,7 @@ def build_splat_reconstruction_requests(
                     "provenance.json",
                 ],
                 "output_relative_prefix": f"splat/{request_id}/",
+                "execution_qualification": _execution_qualification(),
                 "publication_status": "withheld",
             }
         )
@@ -267,6 +293,7 @@ def build_splat_combination_requests(
                     "combined_artifact_readback",
                 ],
                 "preserve_source_splats": True,
+                "execution_qualification": _execution_qualification(),
                 "publication_status": "withheld",
             }
         )

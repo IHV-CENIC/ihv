@@ -39,6 +39,57 @@ not add another scheduler, Job factory, node list or recovery controller for Spl
 [Dagster workflow guide](DAGSTER_VIDEO_WORKFLOW.md) describes the current planning scaffold. It
 does not yet launch qualified video workers automatically.
 
+## Execution qualification for every phase
+
+Before worker activation, verify each actual process, including nested tools. Record the exact
+image and binary build, supported CPU/GPU backends, effective command, all thread pools and
+applicable scaling measurements. Use container CPU affinity, CPU sets and quota when sizing
+thread pools. Host CPU count alone does not establish the container's capacity. After
+execution, record phase wall time, CPU seconds, peak memory, GPU activity, I/O and useful
+throughput. Requalify after build, command, allocation or data-scale changes. The existing
+ingestion requests now carry this evidence requirement. Automatic execution enforcement remains
+unqualified because the worker adapters are not yet active.
+
+| Phase                                         | Current evidence or required next check                                                                                                                                            |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source staging and checkpoint publication     | CPU-only allocation and verified copies. Measure transfer throughput and queue/startup separately.                                                                                 |
+| Video extraction and image normalization      | Existing comparison normalization uses eight isolated workers with one FFmpeg thread each. Audit decoder build and extraction worker settings before new captures.                 |
+| Insta360 stitching and perspective projection | Existing stitching owner remains required. Verify SDK/backend capabilities and FFmpeg thread controls. Parallel view scaling remains unqualified.                                  |
+| Feature extraction and matching               | Reuse published GPU-stage receipts and exact source bindings. Recheck native backend execution and batch memory at changed input scales.                                           |
+| Registration and local adjustment             | Native mapper receives explicit thread count. Live eight-thread process loads reference BLAS/LAPACK. Test its small-problem multithreading threshold before changing the build.    |
+| Global adjustment                             | Qualified Caspar GPU cycle uses one GPU. Preserve CPU preparation and raw restoration as separate allocations.                                                                     |
+| Geometry validation and cache preparation     | Native reprojection audit and exact feature binding remain mandatory. Python audit time is measured separately from native solving.                                                |
+| Training, export and combination              | Retain qualified trainer image/extension identities and full-flight references. Verify each actual phase's GPU/CPU use before admitting new comparisons. Combination remains held. |
+
+The reusable CPU preflight reads Linux process affinity and the visible cgroup-v2 quota. It
+records a conservative CPU-bound thread budget and rejects unavailable or invalid quota
+information. The recovery worker checks its explicit solver thread count against that budget
+before staging. Native probes confirm a 64-CPU host can expose only one allowed CPU to a
+one-CPU container, or eight allowed CPUs to the eight-CPU trial. This does not establish the
+best thread count, physical-core scaling or limits outside the visible cgroup mount. Other
+worker adapters still need this preflight when they become active.
+
+The three-minute registration trials retain all selected images, solver iterations and quality
+gates. Two threads add 37 cameras and pass the pre-refinement GPS check. Eight threads add 78
+cameras, but fail the unchanged GPS bound. On that same eight-CPU host, removing the
+small-problem multithreading threshold adds 74 cameras with similar mean CPU use and also fails
+the GPS check. Do not promote that override. The earlier two-thread trial used another host, so
+it does not establish a causal scaling comparison. Retain its accepted 1,307-camera candidate
+for GPU refinement. The
+[performance record](../tmp/tasks/splat/execution-performance-20261117/) retains exact
+commands, loaded-library identities, resource budgets and phase timings.
+
+Recovery registration uses native cooperative time limits, rather than killing a whole capture
+at an arbitrary wall time. The shared
+[execution budget](../ingestion/splat_execution_budget.py) separates native registration,
+finalization, measured staging/validation/publication overhead and scheduling. Defaults allow
+30 minutes for native finalization and three times measured overhead, with a 15-minute minimum.
+The default Job deadline rounds up to 15 minutes. Explicit deadlines cannot truncate those
+allowances. These are conservative initial budgets, not progress-aware extensions or completion
+estimates. Standard deadline and failure monitoring remains active. Preserve periodic native
+snapshots and complete published checkpoints. Retire the old 24-hour whole-cohort CPU
+comparison launchers rather than resubmitting them unchanged.
+
 ## Baseline candidate
 
 The initial data is P on July 24, 2026. Drone recordings 0006–0008 form one continuous

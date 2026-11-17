@@ -1,0 +1,84 @@
+"""Keep outer Splat deadlines longer than native work and durable handoff."""
+
+import pytest
+
+from ingestion.splat_execution_budget import incremental_mapping_budget
+
+
+def test_short_registration_batch_keeps_time_for_finalization_and_handoff():
+    """A short native interval must not shorten staging or finalization allowances."""
+    budget = incremental_mapping_budget(registration_seconds=180)
+    assert budget["mapper_timeout_seconds"] == 1980
+    assert budget["job_deadline_seconds"] >= 180 + 1800 + 900 + 1800
+    assert budget["job_deadline_seconds"] % 900 == 0
+
+
+def test_slow_measured_io_expands_deadline_without_changing_native_work():
+    """Measured staging and audit cost receives threefold headroom outside native work."""
+    budget = incremental_mapping_budget(
+        registration_seconds=300, observed_overhead_seconds=1200
+    )
+    assert budget["mapper_timeout_seconds"] == 2100
+    assert budget["job_deadline_seconds"] >= 300 + 1800 + 3600 + 1800
+
+
+def test_explicit_deadline_can_extend_but_cannot_truncate_a_phase():
+    """Reject an explicit Job cap that leaves no time for the accepted native interval."""
+    with pytest.raises(ValueError, match="at least"):
+        incremental_mapping_budget(registration_seconds=1800, job_deadline_seconds=1800)
+    assert (
+        incremental_mapping_budget(job_deadline_seconds=14400)["job_deadline_seconds"] == 14400
+    )
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {"registration_seconds": 0},
+        {"registration_seconds": True},
+        {"finalization_seconds": 299},
+        {"observed_overhead_seconds": -1},
+        {"observed_overhead_seconds": float("nan")},
+        {"observed_overhead_seconds": float("inf")},
+        {"scheduling_seconds": -1},
+        {"job_deadline_seconds": 2.5},
+    ],
+)
+def test_invalid_budgets_fail_before_job_submission(settings):
+    """Reject invalid durations rather than submitting an unsafe or unbounded Job."""
+    with pytest.raises(ValueError):
+        incremental_mapping_budget(**settings)
+
+
+def test_cpu_budget_uses_container_affinity_instead_of_host_count(tmp_path, monkeypatch):
+    """A pod with eight allowed CPUs must not derive 64 workers from the host count."""
+    from ingestion.splat_execution_budget import container_cpu_budget
+
+    monkeypatch.setattr("os.cpu_count", lambda: 64)
+    monkeypatch.setattr("os.sched_getaffinity", lambda _: set(range(8)), raising=False)
+    (tmp_path / "cpu.max").write_text("max 100000\n")
+    result = container_cpu_budget(cgroup_root=tmp_path)
+    assert result["host_logical_cpus"] == 64
+    assert result["thread_budget"] == 8
+    assert result["quota_cores"] is None
+
+
+@pytest.mark.parametrize("quota,expected", [("200000 100000", 2), ("50000 100000", 1)])
+def test_cpu_quota_restricts_a_wider_affinity(tmp_path, monkeypatch, quota, expected):
+    """Quota is shared CPU time, so cap CPU-bound workers despite wider CPU visibility."""
+    from ingestion.splat_execution_budget import container_cpu_budget
+
+    monkeypatch.setattr("os.sched_getaffinity", lambda _: set(range(64)), raising=False)
+    (tmp_path / "cpu.max").write_text(quota)
+    assert container_cpu_budget(cgroup_root=tmp_path)["thread_budget"] == expected
+
+
+@pytest.mark.parametrize("quota", ["nonsense", "0 100000", "100000 0", "-1 100000"])
+def test_invalid_visible_cpu_quota_is_not_treated_as_unlimited(tmp_path, monkeypatch, quota):
+    """Fail before work if a visible quota cannot establish a valid CPU budget."""
+    from ingestion.splat_execution_budget import container_cpu_budget
+
+    monkeypatch.setattr("os.sched_getaffinity", lambda _: set(range(8)), raising=False)
+    (tmp_path / "cpu.max").write_text(quota)
+    with pytest.raises(ValueError):
+        container_cpu_budget(cgroup_root=tmp_path)

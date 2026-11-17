@@ -10,6 +10,18 @@
 
 ## Priority Tasks
 
+- [/] Qualify faster reconstruction and realistic phase deadlines without reducing quality.
+  Verify the exact build, command, thread controls, accelerator support and measured use for
+  every worker phase. Recheck after tool, command, resource or data-scale changes. Keep GPU
+  work separate from CPU preparation and preserve durable checkpoints. Compare native thread
+  settings before changing allocations. Adopt the shared nested timeout budget in the recovery
+  launcher, then promote qualified behavior through existing ingestion owners. The CPU budget
+  probe and nested timeout guards pass. The faster eight-thread candidates fail the unchanged
+  GPS bound and remain held. Keep the default local multithreading threshold. Qualify
+  image-count or distance-based adjustment cadence and faster validation without dropping
+  checks. Audit thread control in any CPU global-adjustment fallback before adopting a build.
+  See the [performance qualification](../tmp/tasks/splat/execution-performance-20261117/).
+
 - [x] Monitor independent Splat and canonical scene Jobs through the standard alert bridge.
       Cover terminal failures, missing outcomes and deadlines. Retain queued captures across
       collector failure and alert expiry. Both reviews, native S3 readback and the full gate

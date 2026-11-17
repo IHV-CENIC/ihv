@@ -2,6 +2,13 @@
 
 ## 2026-11-17
 
+- Add container CPU-budget detection and nested reconstruction time limits. The existing
+  recovery launcher carries the shared helper into its native worker. Record phase/resource
+  measurements and retain snapshots. Require build, command and scaling evidence for every
+  actual phase in existing Splat request plans. This contract does not activate worker
+  adapters. Retire the old whole-cohort CPU comparison submission paths. Reject faster
+  candidates that fail unchanged GPS checks. See the [baseline](splat/BASELINE.md).
+
 - Repair gateway MQTT session expiry and preserve per-address receipt order during queued
   uplink processing. Deploy the qualified ChirpStack image and fixed QoS-1 region subscribers.
   Enable CRC-invalid capture in both Kona forwarding filters while excluding those receptions

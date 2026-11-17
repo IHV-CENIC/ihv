@@ -573,3 +573,21 @@ def test_excluded_ms_object_does_not_require_rgb_source_readback():
     source = build_splat_capture_plan([report(drone)])["sources"][0]
     assert source["holds"] == []
     assert len(source["objects"]) == 1
+
+
+def test_every_splat_worker_request_requires_actual_phase_execution_qualification():
+    """Carry the build, parallelism and measured-resource gate through both Dagster plans."""
+    plan = build_splat_capture_plan([report(video_set(), video_set("i360"))])
+    reconstruction = build_splat_reconstruction_requests(plan)
+    combination = build_splat_combination_requests(plan, reconstruction)
+    for request in reconstruction["requests"] + combination["requests"]:
+        policy = request["execution_qualification"]
+        assert policy["status"] == "required_before_worker_activation"
+        assert policy["scope"] == "every_actual_worker_phase_including_nested_tools"
+        assert "exact_image_binary_build_and_supported_backends" in policy["before_allocation"]
+        assert "effective_command_and_all_thread_pools" in policy["before_allocation"]
+        assert "cpu_gpu_memory_io_and_throughput_by_phase" in policy["before_completion"]
+        assert "unchanged_source_and_quality_acceptance" in policy["before_completion"]
+        assert policy["requalify_on"] == ["build", "command", "resources", "data_scale"]
+    assert reconstruction["summary"]["submitted_count"] == 0
+    assert combination["summary"]["merged_count"] == 0
