@@ -116,6 +116,13 @@
 
 ### Priority
 
+- [x] Recheck the direct-ODM resubmitter's deadline failure under its original bounds. The next
+      scheduled Job completes in nine seconds under the unchanged 120-second limit. Both Jobs
+      have identical full Pod templates and retry limits. Server-side dry run confirms their
+      unchanged retention default. Close only the timeout diagnosis as unreproduced. Its
+      historical cause remains unknown. Scientific results remain unqualified. See the
+      [readback](tmp/tasks/k8s/odm-resubmitter-timeout-2026-11-17/native-qualified.json).
+
 - [x] Correct the annotation-state test fixture's existing Mypy errors. Update two type
       declarations. Preserve all helper bodies and assertions. All 12 original tests and 18
       current tests pass. Direct Mypy and Ruff pass. The retry repair remains separate. See the

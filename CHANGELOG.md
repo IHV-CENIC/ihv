@@ -2,6 +2,15 @@
 
 ## 2026-11-16
 
+- Close the direct-ODM resubmitter timeout diagnosis as unreproduced. The original 06:22 UTC
+  scheduled Job completes in nine seconds under its unchanged 120-second deadline. Its full Pod
+  template and retry limit match the failed Job and current CronJob. Server-side dry run
+  confirms the unchanged retention default on both Jobs.
+
+  Keep the historical cause unknown. This read-only check does not qualify the scientific work
+  or reproduce the historical set of live Jobs. No production mutation. See the
+  [readback](tmp/tasks/k8s/odm-resubmitter-timeout-2026-11-17/native-qualified.json).
+
 - Recover throttled annotation-state reads with at most three GET attempts and waits of one and
   two seconds. Keep the 20-second request timeout and single-attempt state writes. Preserve
   transition data, authorization and the bridge's 360-second Job deadline.
