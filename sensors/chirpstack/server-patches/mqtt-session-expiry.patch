@@ -19,3 +19,24 @@ index 2115b8b..05c963e 100644
 +#[cfg(test)]
 +#[path = "ihv_mqtt_sessions.rs"]
 +mod ihv_mqtt_sessions;
+diff --git a/chirpstack/src/gateway/backend/mqtt.rs b/chirpstack/src/gateway/backend/mqtt.rs
+index 7d4aac3..3851224 100644
+--- a/chirpstack/src/gateway/backend/mqtt.rs
++++ b/chirpstack/src/gateway/backend/mqtt.rs
+@@ -122,6 +122,8 @@ impl<'a> MqttBackend<'a> {
+         let mut mqtt_opts =
+             MqttOptions::parse_url(format!("{}?client_id={}", conf.server, client_id))?;
+         mqtt_opts.set_clean_start(conf.clean_session);
++        // MQTT 5 defaults to zero expiry even when Clean Start is false.
++        mqtt_opts.set_session_expiry_interval(Some(if conf.clean_session { 0 } else { u32::MAX }));
+         mqtt_opts.set_keep_alive(conf.keep_alive_interval);
+         if !conf.username.is_empty() || !conf.password.is_empty() {
+             mqtt_opts.set_credentials(&conf.username, &conf.password);
+@@ -476,3 +478,7 @@ fn set_gateway_json(gateway_id: &str, is_json: bool) {
+ fn payload_is_json(b: &[u8]) -> bool {
+     String::from_utf8_lossy(b).contains("gatewayId")
+ }
++
++#[cfg(test)]
++#[path = "ihv_gateway_mqtt_sessions.rs"]
++mod ihv_gateway_mqtt_sessions;

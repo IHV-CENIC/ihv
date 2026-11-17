@@ -4,6 +4,21 @@
 
 ### Urgent
 
+- [x] Repair reproduced gateway MQTT session expiry and queued-uplink ordering failures. Deploy
+      the qualified ChirpStack image with fixed QoS-1 subscriber identities in both enabled
+      regions. Retain CRC-invalid Kona receptions through both forwarding filters and exclude
+      them from application processing. Verify native backlog, duplicate, broker-restart and
+      CRC controls, saved settings and live traffic. Preserve measurements and unrelated
+      services. See the [repair evidence](tmp/tasks/sensors/atmos-gap-fix-20261117/README.md).
+
+- [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
+  positions absent from searched gateway frames. The timing contains repeated five-minute
+  spacing, with 696 positions before October 22 and ten afterward. New CRC-invalid capture
+  supports future diagnosis but cannot recover previously discarded frames. Keep RF,
+  transmission and gateway forwarding causes separate. The seven authenticated historical
+  application omissions remain preserved without backfill. See the
+  [timing and limits](tmp/tasks/sensors/atmos-gap-fix-20261117/README.md).
+
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
   repair. Historical metrics show no OOM or sustained CPU or memory exhaustion. Private

@@ -19,6 +19,8 @@ RUN --mount=type=cache,id=ihv-chirpstack-registry,target=/usr/local/cargo/regist
     cp -r /usr/include/google/protobuf /src/api/proto/google/ \
     && cargo test --locked -p lrwn --features crypto --test ihv_dev_status \
     && cargo test --locked -p chirpstack ihv_mqtt_sessions -- --test-threads=1 \
+    && cargo test --locked -p chirpstack ihv_gateway_mqtt_sessions -- --test-threads=1 \
+    && cargo test --locked -p chirpstack ihv_reception_order -- --test-threads=1 \
     && cargo build --locked --release -p chirpstack \
     && cp /src/target/release/chirpstack /usr/local/bin/ihv-chirpstack
 

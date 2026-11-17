@@ -22,19 +22,20 @@ repository does not impose extra lower bounds on its generated-stub runtime depe
 
 ## Server Deployment
 
-The live server runs ChirpStack Docker Compose on the Mac Studio. On 2026-08-04, the main
-service moved from ChirpStack 4.13.0 to 4.19.0. Its schema migration completed successfully.
-All seven containers, Docker Desktop, the Docker socket and disk, the Compose checkout, and
-every bind mount now run under the admin account `ihv`. None of the live container paths depend
-on `johngraham`. The main image is pinned to `ihv/chirpstack:4.19.0-devstatus-1`, built from
-4.19.0 with the tested signed-margin parser repair. See
-[build and rollback](chirpstack/server-patches/README.md). Related major-version image pins
-were left unchanged.
+The live server runs ChirpStack Docker Compose on the Mac Studio under account `ihv`. The main
+image is `ihv/chirpstack:4.19.2-ihv.3`. It includes the signed-margin parser repair, persistent
+MQTT 5 sessions and ordered processing of queued gateway uplinks. Both enabled US915 regions
+use QoS 1, fixed client IDs and the persistent `ihv-local-gateway` shared group. The server
+excludes receptions explicitly marked BAD_CRC from application processing. The independent
+gateway archive can retain those receptions for diagnosis.
 
-The full archive deployer also refreshes the complete shared failure-alert package used by the
-bundled watchdog. This keeps `watchdog.py` and its transition API in one deployment closure.
-Deploying new archive code cannot leave an older alert sender behind for the minute
-LaunchAgent.
+See [build and rollback](chirpstack/server-patches/README.md) and the
+[activation evidence](../tmp/tasks/sensors/atmos-gap-fix-20261117/README.md). The main-service
+handoff preserved the other nine container identities. The Compose checkout, bind mounts and
+Docker runtime remain under `ihv`. The full archive deployer also refreshes the complete shared
+failure-alert package used by the bundled watchdog. This keeps `watchdog.py` and its transition
+API in one deployment closure. Deploying new archive code cannot leave an older alert sender
+behind for the minute LaunchAgent.
 
 Docker Desktop has `AutoStart=true`, the Compose services retain `unless-stopped`, and macOS
 automatic login is configured for `ihv`. FileVault is off, as macOS requires for automatic

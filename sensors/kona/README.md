@@ -1,14 +1,42 @@
 # Kona gateway
 
-The Kona is the existing vineyard LoRaWAN gateway. Keep its firmware, configuration, services,
-channel plan and forwarding path unchanged. This is the user's current instruction for the
-repeater work. No further Kona access is planned. Use the saved local captures for
-documentation and offline analysis.
+The Kona is the existing vineyard LoRaWAN gateway. The authorized 2026-11-17 diagnostic change
+enables CRC-invalid reception forwarding at both packet and MQTT filters. Firmware, channels,
+radio power and forwarding destinations remain unchanged. Repeater work still uses the existing
+channel plan and forwarding path.
+
+## CRC-invalid reception retention
+
+Both installed filters now retain CRC-invalid receptions:
+
+| Configuration                                                   | Setting                               | Value   |
+| --------------------------------------------------------------- | ------------------------------------- | ------- |
+| `/etc/default/config.json`                                      | `gateway_conf.forward_crc_valid`      | `true`  |
+| `/etc/default/config.json`                                      | `gateway_conf.forward_crc_error`      | `true`  |
+| `/etc/default/config.json`                                      | `gateway_conf.forward_crc_disabled`   | `false` |
+| `/etc/chirpstack-mqtt-forwarder/chirpstack-mqtt-forwarder.toml` | `backend.filters.forward_crc_ok`      | `true`  |
+| Same MQTT configuration                                         | `backend.filters.forward_crc_invalid` | `true`  |
+| Same MQTT configuration                                         | `backend.filters.forward_crc_missing` | `false` |
+
+The independent PostgreSQL gateway archive retains the original Protobuf and its CRC flag.
+ChirpStack image `ihv/chirpstack:4.19.2-ihv.3` excludes explicit BAD_CRC receptions before
+application processing. MIC and frame-counter validation remain active for application traffic.
+Corrupt headers, addresses and counters are untrusted diagnostic bytes.
+
+Back up both configurations privately before a change. Stop the packet forwarder and wait for
+its process to exit. Stage and verify both files. Stop the MQTT forwarder, wait for its process
+to exit, then start it. Start the packet forwarder. Verify both processes, saved hashes and
+fresh archived traffic. The shipped MQTT init script's `restart` does not wait for process
+exit.
+
+The [diagnostic record](../../tmp/tasks/sensors/atmos-gap-fix-20261117/README.md) contains
+activation, rollback and native CRC controls. Capture begins with this change. It cannot
+recover receptions discarded by the earlier filters.
 
 ## Recorded access
 
 Authenticated read-only access succeeded on 2026-10-20. These details identify the endpoint for
-future authorized work. They do not authorize changes or another connection now.
+authorized diagnostic work. Keep each later operation within its requested scope.
 
 | Field                          | Recorded value                                       |
 | ------------------------------ | ---------------------------------------------------- |
@@ -31,8 +59,9 @@ for this host. It retained strict saved-host-key checking.
 
 Keep passwords out of commands, Git, screenshots and shared captures. The inspection used a
 temporary SSH askpass helper with an in-memory environment value. The account has UID 1000.
-Some process links and the opkg signing configuration were unreadable. No privilege escalation
-occurred. Version claims below use readable package control records.
+Some process links and the opkg signing configuration were unreadable. The October inspection
+used no privilege escalation. The November filter change used the existing passwordless sudo
+policy. Version claims below use readable package control records.
 
 ## Verified software and configured radio path
 
@@ -88,6 +117,6 @@ not a complete gateway backup. Raw configuration and credentials remain outside 
 
 The 91228-byte packet-forwarder copy has SHA-256
 `6051efee3f8e0aa96022d461ee542bdfaae895bc6fb080cef9c1df5cfc497910`. The private reference
-archive has SHA-256 `e7eebc1f6f03ac26cce0b5a76fdd8bcf7ea448a30d316c8b3bad285da1b6a4dd`. No
-radio command, file upload, service restart or configuration change occurred. All further Kona
-access stopped after the user's instruction.
+archive has SHA-256 `e7eebc1f6f03ac26cce0b5a76fdd8bcf7ea448a30d316c8b3bad285da1b6a4dd`. The
+October inspection made no radio command, file upload, service restart or configuration change.
+The separately authorized November filter change is recorded above.

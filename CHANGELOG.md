@@ -2,6 +2,14 @@
 
 ## 2026-11-17
 
+- Repair gateway MQTT session expiry and preserve per-address receipt order during queued
+  uplink processing. Deploy the qualified ChirpStack image and fixed QoS-1 region subscribers.
+  Enable CRC-invalid capture in both Kona forwarding filters while excluding those receptions
+  from application measurements. Verify native backlog, duplicate, broker-restart and CRC
+  controls, configuration readback and live traffic. Preserve the other nine services and all
+  historical source data. The 706 unobserved historical counter positions retain an unresolved
+  physical cause. See the [evidence](tmp/tasks/sensors/atmos-gap-fix-20261117/README.md).
+
 - Record the Adaptive checkpoint's measured camera-path shape disagreement despite low pixel
   error. Complete recovered ODM CPU registration, GPU adjustment and CPU restoration. All 1,270
   cameras pass the unchanged pixel and GPS checks. Full coverage and training remain pending.

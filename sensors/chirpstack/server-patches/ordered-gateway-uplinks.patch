@@ -1,0 +1,72 @@
+--- a/chirpstack/src/gateway/backend/mqtt.rs
++++ b/chirpstack/src/gateway/backend/mqtt.rs
+@@ -388,10 +388,21 @@
+                 rx_info.ns_time = Some(Utc::now().into());
+             }
+
++            // Explicit CRC failures belong in the raw gateway archive, not application telemetry.
++            if event
++                .rx_info
++                .as_ref()
++                .is_some_and(|rx| rx.crc_status == chirpstack_api::gw::CrcStatus::BadCrc as i32)
++            {
++                trace!("Ignoring CRC-invalid gateway uplink");
++                return Ok(());
++            }
++            let order = uplink::ihv_reception_order::reserve(region_config_id, &event);
+             tokio::spawn(uplink::deduplicate_uplink(
+                 region_common_name,
+                 region_config_id.to_string(),
+                 event,
++                order,
+             ));
+         } else if topic.ends_with("/stats") {
+             EVENT_COUNTER
+diff --git a/chirpstack/src/uplink/mod.rs b/chirpstack/src/uplink/mod.rs
+index f78a640..aa3230a 100644
+--- a/chirpstack/src/uplink/mod.rs
++++ b/chirpstack/src/uplink/mod.rs
+@@ -31,6 +31,7 @@ mod data_fns;
+ pub mod data_sns;
+ pub mod error;
+ pub mod helpers;
++pub mod ihv_reception_order;
+ pub mod join;
+ pub mod join_fns;
+ pub mod join_sns;
+@@ -160,8 +161,9 @@ pub async fn deduplicate_uplink(
+     region_common_name: CommonName,
+     region_config_id: String,
+     event: gw::UplinkFrame,
++    order: Option<std::sync::Arc<ihv_reception_order::ReceptionOrder>>,
+ ) {
+-    if let Err(e) = _deduplicate_uplink(region_common_name, &region_config_id, event).await {
++    if let Err(e) = _deduplicate_uplink(region_common_name, &region_config_id, event, order).await {
+         error!(error = %e.full(), "Deduplication error");
+     }
+ }
+@@ -170,6 +172,7 @@ async fn _deduplicate_uplink(
+     region_common_name: CommonName,
+     region_config_id: &str,
+     event: gw::UplinkFrame,
++    order: Option<std::sync::Arc<ihv_reception_order::ReceptionOrder>>,
+ ) -> Result<()> {
+     let phy_str = hex::encode(&event.phy_payload);
+     let tx_info_str = match &event.tx_info {
+@@ -219,6 +222,16 @@ async fn _deduplicate_uplink(
+     trace!(key = key.as_str(), "Collecting received uplink events");
+     let uplink = deduplicate_collect(&key).await?;
+
++    // Collect while the original TTL is live, then await the reception-order reservation.
++    let _order_guard = if let Some(order) = &order {
++        let Some(guard) = order.acquire().await else {
++            return Ok(());
++        };
++        Some(guard)
++    } else {
++        None
++    };
++
+     let deduplication_id = Uuid::new_v4();
+     let span = span!(Level::INFO, "up", deduplication_id = %deduplication_id);
+     handle_uplink(

@@ -55,6 +55,13 @@ The archive has complementary receipt and delivery layers:
   gateway uplink topics at QoS 1 into a private `mosquitto-archive` broker. This preserves
   every matching publish accepted by the primary broker across either the subscriber or
   private-broker restart without exposing another listener.
+- ChirpStack's gateway subscribers use fixed persistent MQTT 5 sessions and QoS 1 in each
+  enabled region. The server processes queued data frames in per-address MQTT receipt order.
+  Concurrent deduplication preserves the earliest reservation for duplicate source copies. MIC
+  validation and frame-counter checks remain active. This protects broker-accepted source
+  messages during subscriber outages and preserves ordering during backlog processing. Explicit
+  BAD_CRC receptions remain available to the independent raw archive and are excluded from
+  application processing. See [the repair owner](chirpstack/server-patches/README.md).
 - `chirpstack-local-archive` holds a fixed persistent MQTT session and acknowledges QoS-1
   messages only after the local PostgreSQL transaction commits. It stores the exact JSON
   application envelope, including the nanosecond timestamp that PostgreSQL `timestamptz` alone

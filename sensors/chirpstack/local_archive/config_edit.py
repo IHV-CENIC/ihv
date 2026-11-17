@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import tomllib
 
 
 ARCHIVE_DSN = (
@@ -56,6 +57,41 @@ def patch_gateway_bridge_config(source: str, *, client_id: str) -> str:
         "client_id",
         f'"{client_id}"',
     )
+    return result.rstrip() + "\n"
+
+
+def patch_gateway_backend_config(source: str, *, client_id: str, share_name: str) -> str:
+    """Give one region's gateway subscriber a stable QoS-1 session.
+
+    Args:
+        source: Complete TOML file containing exactly one region.
+        client_id: Stable MQTT identity for this network-server region.
+        share_name: Shared subscription group for this server deployment.
+
+    Returns:
+        Configuration with only the gateway MQTT delivery policy changed.
+
+    Raises:
+        ValueError: If identities are unsafe or the file contains several regions.
+
+    The server must also request a nonzero MQTT 5 session expiry. A separate
+    shared group can preserve queued uplinks during a guarded server handoff.
+    """
+
+    for identity in (client_id, share_name):
+        if re.fullmatch(r"[A-Za-z0-9_-]{1,64}", identity) is None:
+            raise ValueError("MQTT identity must contain 1-64 letters, digits, _ or -")
+    regions = tomllib.loads(source).get("regions", [])
+    if not isinstance(regions, list) or len(regions) != 1:
+        raise ValueError("gateway backend configuration must contain one region")
+    result = source
+    for key, value in (
+        ("qos", "1"),
+        ("clean_session", "false"),
+        ("client_id", f'"{client_id}"'),
+        ("share_name", f'"{share_name}"'),
+    ):
+        result = _set_section_key(result, "regions.gateway.backend.mqtt", key, value)
     return result.rstrip() + "\n"
 
 
