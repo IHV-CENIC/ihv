@@ -9,14 +9,23 @@ This area describes the intended product surface, available data sources, initia
 implementation backlog for a vineyard map. The map combines block geometry, field imagery,
 sensor readings, notes, and time-aware exploration.
 
-The active regional copies are `map-postgis-east-recovery-20261012` and
-`map-postgis-pacific-recovery-20261012`. Their
-[managed aliases](k8s/postgis-regional-recovery-20261012.yaml) retain the existing regional
-service names and TLS identities. The original copies remain fenced and paused on retained
-claims after their histories diverged. The
-[legacy manifest](k8s/postgis-regional-replicas.yaml) records that hold. Never route clients to
-those original copies or reuse their claims before history reconciliation. See the
-[recovery record](../tmp/tasks/k8s/four-service-recovery-2026-10-12.md).
+The active regional copies are `map-postgis-east-recovery-20261116` and
+`map-postgis-pacific-recovery-20261116`. Their
+[managed aliases](k8s/postgis-regional-recovery-20261116.yaml) retain the existing regional
+service names and TLS identities. The West writer remains on timeline 10. The
+[October 12 copies](k8s/postgis-regional-recovery-20261012.yaml) remain fenced and paused on
+retained claims after their timeline-9 histories diverged. The
+[original copies](k8s/postgis-regional-replicas.yaml) retain their earlier hold. Never route
+clients to retained copies or reuse their claims without a separate recovery task. Protected
+logical exports and native restores preserve both histories. The guarded history repair
+restores missing terminal Dagster records and raw sensor rows while preserving newer writer
+records. See the
+[recovery record](../tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md).
+
+The [retained-address Services](k8s/postgis-regional-retained-addresses-20261116.yaml) preserve
+the six original regional IPs. Keep them until direct-address clients are separately retired.
+The alias objects received new UIDs during transfer. The recovery record documents the failed
+identity check and the verified address, endpoint and TLS compatibility.
 
 ## Quick Access
 

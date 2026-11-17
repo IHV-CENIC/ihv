@@ -11,11 +11,25 @@
       are unchanged. See the
       [qualification](tmp/tasks/k8s/database-alert-routing-2026-11-16/README.md).
 
-- [ ] Recover Map PostgreSQL replication after timeline divergence. Verify the current writer,
-      retain each original claim, and recover West, East and Pacific replicas through the
-      managed database owner. Require SQL streaming checks and fresh regional metrics before
-      completion. Preserve existing writes and do not promote another writer. See the
-      [audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json).
+- [x] Recover Map PostgreSQL replication after timeline divergence. Preserve both histories and
+      all 15 original claims. Restore 614 terminal runs, 37,544 Dagster events, 44,483 raw
+      sensor events and 32,897 uplinks with exact readback. All three replicas stream timeline
+      10 from the unchanged writer. Fresh Map alerts are clear. The frozen full gate passes
+      6,802 Python tests with nine skips. Both reviews have no blockers. Service UIDs changed,
+      and standalone bridges restore all six original addresses with verified TLS. See the
+      [qualification](tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md).
+
+- [ ] Review retained Map regional address bridges before retirement. Prove that no client
+      needs the six original ClusterIPs before removing their compatibility Services. Clarify
+      the historical active-copy comment in the paused October regional manifest. See the
+      [qualification](tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md).
+
+- [ ] Restore the Dagster upload watcher's queue-count read without exposing private
+      field-capture records. The deployed runtime role receives repeated permission errors on
+      `gis.field_capture_media_jobs`. Its role owner deliberately excludes those records. Use a
+      scoped aggregate interface and verify exact worker/STT counts with denied raw-row access.
+      Preserve credentials, field values, scaling thresholds and unrelated deployed code. See
+      the [diagnosis](tmp/tasks/k8s/dagster-queue-count-privacy-2026-11-16/README.md).
 
 - [ ] Restore the ChirpStack East archive copy after its free-space failure. Measure claim
       capacity and archive usage, preserve unverified backup history, and recover a natural
@@ -95,9 +109,10 @@
 
 ### Priority
 
-- [ ] Restore Map STAC API readiness. Verify its configured database route and ready endpoints,
-      then qualify the native readiness check and a read-only API request. See the
-      [audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json).
+- [x] Restore Map STAC API readiness. Replica recovery restores its database route and ready
+      endpoints. The deployment is ready. TLS-verified API requests return HTTP 200, STAC
+      version 1.0.0 and seven collections. See the
+      [readback](tmp/tasks/k8s/map-replication-recovery-2026-11-16/stac-public-readback-qualified.json).
 
 - [ ] Restore three ready ThingsBoard Kafka brokers. Diagnose broker 1 readiness and
       controller-heartbeat timeouts before changing placement, probes or resources. Preserve

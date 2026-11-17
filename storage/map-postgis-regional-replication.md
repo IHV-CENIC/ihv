@@ -1,12 +1,16 @@
 # Map PostGIS regional replication
 
-CNPG `map-postgis-west-recovery-20261002` is the active writer. Native SQL on October 10
-confirms timeline 5. West, East, and Pacific stream from that replacement using independent
-data and WAL volumes. The canonical `map-postgis` Service selects the replacement. Keep the
-unavailable original CNPG writer, its claims, stop request, and client quarantine separate. Its
-shutdown remains unknown. Native `map-postgis` remains scaled to zero with its fenced claim.
-See the [cutover record](../tmp/tasks/storage/map-postgis-controlled-cutover.md) and
-[extension rehearsal](../tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md).
+CNPG `map-postgis-west-recovery-20261002` is the active writer on timeline 10 after the
+November 16 failover. The
+[regional replacements](../map/k8s/postgis-regional-recovery-20261116.yaml) use independent
+data and WAL volumes. Stable regional aliases retain their existing TLS identities. The
+canonical `map-postgis` Service selects the West writer. Keep retained timeline-9 copies fenced
+and paused. Preserve every original claim and the separate legacy client quarantine. See the
+[November 16 record](../tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md) for native
+history, streaming and metric qualification. The
+[October cutover](../tmp/tasks/storage/map-postgis-controlled-cutover.md) and
+[extension rehearsal](../tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md)
+retain their earlier scope.
 
 The Map/ThingsBoard regional recovery task closes under our October 12 acceptance scope.
 Qualified regional copies and isolated recovery remain the accepted result. Production
@@ -19,6 +23,53 @@ read-only. Preserve the separate legacy quarantine and history requirements. See
 This database also contains Dagster state and archived ChirpStack records. Preserve every
 schema and database in physical copies. The dated sections below retain implementation history.
 Their deployment states describe those earlier stages.
+
+## November 16 history and replica recovery
+
+A stale West failover creates timeline 10 while the retained replicas keep timeline 9. The
+recovery preserves the current writer and every original PostgreSQL claim. The
+[November 16 regional copies](../map/k8s/postgis-regional-recovery-20261116.yaml) use fresh
+claims. The [October copies](../map/k8s/postgis-regional-recovery-20261012.yaml) remain fenced
+and paused. The divergent West instance's claims retain their UIDs, full specs and volumes.
+Their controller ownership and discovery labels are removed before native instance 3 creation.
+Never scale down to preserve an instance's claims. This operator deletes its PVC group first.
+
+Protected snapshot parts retain both histories. Full archive parsing and native restores
+qualify the affected Dagster and ChirpStack schemas. This affected-scope proof does not replace
+the earlier complete database recovery qualification. Independent physical copies remain
+retained. Every durable heap table in the former primary matches the preserved Pacific source.
+Four unlogged standby caches are outside that comparison.
+
+Guarded SQL restores 614 terminal runs and 37,544 event rows. It preserves the newer shared
+writer run and tags. Event IDs and data-version pointers are remapped. Independent readback
+checks event content, multiplicity, tags, snapshots and terminal history. The existing daemon
+purges 715 restored skipped sensor ticks that are already older than seven days. Their full
+history remains in the protected exports. No retention settings or active sensor states change.
+
+The archive repair restores 44,483 events and 32,897 uplinks through bounded atomic batches.
+Each batch has an independent full-row readback. A direct native JSONB comparison also verifies
+original numeric values without a Python number conversion. Source values, quality metadata,
+provenance and timestamps are preserved.
+
+The first alias transfer moves managed labels too early. Operator cleanup recreates the six
+Service objects, changing their UIDs and ClusterIPs. That identity check remains failed. The
+stable DNS names, ports and certificates remain valid. The
+[standalone address bridges](../map/k8s/postgis-regional-retained-addresses-20261116.yaml)
+restore all six original IPs against the current read-only replicas. Native TLS checks from
+STAC verify both DNS and original-IP paths. Keep these bridges until a separate retirement task
+confirms that direct-address clients no longer need them.
+
+Use this order for a later alias transfer. A disposable live probe preserves its UID and IP.
+
+1. Keep the source Cluster paused and capture each Service's UID, IP and role.
+2. Declare the alias in the destination Cluster's managed service list.
+3. Transfer only the controller owner and backend selector.
+4. Keep the old cluster label until the destination operator applies its declared spec.
+5. Verify UID, IP, ports, endpoint identity and TLS before closing the transfer.
+
+Require native streaming and replay checks for all three replicas before closing recovery. Keep
+the West writer and canonical writer Service unchanged. See the
+[qualification record](../tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md).
 
 ## Image compatibility
 

@@ -985,6 +985,7 @@
     "map/k8s/postgis-tls-health.yaml",
     "map/k8s/postgis-regional-replicas.yaml",
     "map/k8s/postgis-regional-recovery-20261012.yaml",
+    "map/k8s/postgis-regional-recovery-20261116.yaml",
     "map/k8s/postgis-west-replica.yaml",
     "yolo/k8s/cvat-postgres-tls-health.yaml",
     "yolo/k8s/cvat-postgres-regional-replicas.yaml",

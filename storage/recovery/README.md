@@ -53,3 +53,15 @@ Content verification also uses the shared SSH transfer, with its prepared input 
 report paths supplied explicitly. It retains inherited stderr and raises
 `RuntimeError("remote content checks exited N")` for a nonzero remote exit. The path scanners
 continue to return that exit code from their commands.
+
+The Map history SQL files restore verified incident bundles into the current writer.
+`map-dagster-history-reconcile.sql` requires one temporary `map_recovery_bundle(payload jsonb)`
+row. It restores terminal history, remaps event IDs and preserves current writer records and
+asset wipes. Its returned event mapping supports independent durable readback.
+`map-sensor-history-reconcile.sql` requires one temporary
+`map_sensor_recovery_bundle(payload jsonb)` row. It inserts exact missing archive rows and
+rejects conflicting content. Both files bind the bundle to the writer's database, system
+identifier and timeline. Each file owns its transaction and bounded statement and lock limits.
+Use protected exports and native rehearsal before a live repair. Keep raw bundle values and
+database error details out of logs. Retain original claims. See the
+[November 16 qualification](../../tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md).

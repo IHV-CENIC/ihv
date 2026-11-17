@@ -1,0 +1,193 @@
+# Retain the original regional alias addresses after the November 16 transfer.
+# Keep these standalone Services until direct-address clients are separately retired.
+apiVersion: v1
+kind: Service
+metadata:
+  name: map-postgis-east-retained-address-rw-20261116
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: map-postgis-retained-address
+    ihv-recovery-incident: "2026-11-16"
+    ihv-storage-region: east
+    ihv-service-role: rw
+  annotations:
+    ihv-original-service: map-postgis-east-rw
+    ihv-original-service-uid: 4bfef3de-e86e-43a7-9023-025d7ba91802
+spec:
+  clusterIP: 10.101.224.196
+  clusterIPs:
+    - 10.101.224.196
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+    - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+    - name: postgresql
+      port: 5432
+      protocol: TCP
+      targetPort: 5432
+  selector:
+    cnpg.io/cluster: map-postgis-east-recovery-20261116
+    cnpg.io/instanceRole: primary
+  sessionAffinity: None
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: map-postgis-east-retained-address-r-20261116
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: map-postgis-retained-address
+    ihv-recovery-incident: "2026-11-16"
+    ihv-storage-region: east
+    ihv-service-role: r
+  annotations:
+    ihv-original-service: map-postgis-east-r
+    ihv-original-service-uid: 24be26d9-1d90-4b3f-ae0a-ef40e2e0abff
+spec:
+  clusterIP: 10.107.216.94
+  clusterIPs:
+    - 10.107.216.94
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+    - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+    - name: postgresql
+      port: 5432
+      protocol: TCP
+      targetPort: 5432
+  selector:
+    cnpg.io/cluster: map-postgis-east-recovery-20261116
+    cnpg.io/podRole: instance
+  sessionAffinity: None
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: map-postgis-east-retained-address-ro-20261116
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: map-postgis-retained-address
+    ihv-recovery-incident: "2026-11-16"
+    ihv-storage-region: east
+    ihv-service-role: ro
+  annotations:
+    ihv-original-service: map-postgis-east-ro
+    ihv-original-service-uid: 4a80f717-0eb8-4c6f-af19-267672e6c223
+spec:
+  clusterIP: 10.101.239.119
+  clusterIPs:
+    - 10.101.239.119
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+    - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+    - name: postgresql
+      port: 5432
+      protocol: TCP
+      targetPort: 5432
+  selector:
+    cnpg.io/cluster: map-postgis-east-recovery-20261116
+    cnpg.io/instanceRole: replica
+  sessionAffinity: None
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: map-postgis-pacific-retained-address-rw-20261116
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: map-postgis-retained-address
+    ihv-recovery-incident: "2026-11-16"
+    ihv-storage-region: pacific
+    ihv-service-role: rw
+  annotations:
+    ihv-original-service: map-postgis-pacific-rw
+    ihv-original-service-uid: 9cef9e39-c2cc-41c2-bb0f-7710de38b2bb
+spec:
+  clusterIP: 10.106.96.220
+  clusterIPs:
+    - 10.106.96.220
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+    - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+    - name: postgresql
+      port: 5432
+      protocol: TCP
+      targetPort: 5432
+  selector:
+    cnpg.io/cluster: map-postgis-pacific-recovery-20261116
+    cnpg.io/instanceRole: primary
+  sessionAffinity: None
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: map-postgis-pacific-retained-address-r-20261116
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: map-postgis-retained-address
+    ihv-recovery-incident: "2026-11-16"
+    ihv-storage-region: pacific
+    ihv-service-role: r
+  annotations:
+    ihv-original-service: map-postgis-pacific-r
+    ihv-original-service-uid: fcf10726-5caa-4fde-9a99-52f93d23df3f
+spec:
+  clusterIP: 10.96.9.119
+  clusterIPs:
+    - 10.96.9.119
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+    - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+    - name: postgresql
+      port: 5432
+      protocol: TCP
+      targetPort: 5432
+  selector:
+    cnpg.io/cluster: map-postgis-pacific-recovery-20261116
+    cnpg.io/podRole: instance
+  sessionAffinity: None
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: map-postgis-pacific-retained-address-ro-20261116
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: map-postgis-retained-address
+    ihv-recovery-incident: "2026-11-16"
+    ihv-storage-region: pacific
+    ihv-service-role: ro
+  annotations:
+    ihv-original-service: map-postgis-pacific-ro
+    ihv-original-service-uid: fa1d571f-3dd2-4d66-b396-2235ee7f3bd7
+spec:
+  clusterIP: 10.97.100.122
+  clusterIPs:
+    - 10.97.100.122
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+    - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+    - name: postgresql
+      port: 5432
+      protocol: TCP
+      targetPort: 5432
+  selector:
+    cnpg.io/cluster: map-postgis-pacific-recovery-20261116
+    cnpg.io/instanceRole: replica
+  sessionAffinity: None
+  type: ClusterIP

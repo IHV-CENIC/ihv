@@ -2,6 +2,16 @@
 
 ## 2026-11-16
 
+- Reconcile Map's divergent database histories and recover all three replicas on timeline 10.
+  Restore 614 terminal Dagster runs, 37,544 event rows, 44,483 raw sensor events and 32,897
+  uplinks. Preserve newer writer records, scientific values, quality metadata and all 15
+  original claims. Keep the existing tick-retention policy and protected full history. Verify
+  native replay, exact batch readback, TLS, healthy metrics and STAC's seven collections.
+  Record the failed alias UID-retention check and restore all six original addresses through
+  standalone bridges. The frozen full gate passes 6,802 Python tests with nine skips. Queue the
+  separate private queue-count repair without broadening field-capture grants. See the
+  [qualification](tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md).
+
 - Reproduce the goals-stream cutoff with independent clients on H02A and the workstation.
   HTTP/1.1 and HTTP/2 both receive 882 bytes and fail about 60 seconds after headers from the
   same peer. Capture HTTP/2 INTERNAL_ERROR and an incomplete HTTP/1.1 response. Protocol and

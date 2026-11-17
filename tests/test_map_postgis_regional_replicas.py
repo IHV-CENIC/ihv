@@ -88,7 +88,11 @@ def test_recovery_copies_preserve_identity_and_move_stable_aliases():
             '["' + old_name + '-1"]'
         )
         assert old["spec"]["enablePDB"] is False
-        assert new["spec"]["enablePDB"] is True
+        assert new["spec"]["enablePDB"] is False
+        assert new["metadata"]["annotations"]["cnpg.io/reconciliationLoop"] == "disabled"
+        assert new["metadata"]["annotations"]["cnpg.io/fencedInstances"] == (
+            '["' + new["metadata"]["name"] + '-1"]'
+        )
         for key in (
             "imageName",
             "certificates",

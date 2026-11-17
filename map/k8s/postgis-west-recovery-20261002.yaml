@@ -49,6 +49,8 @@ kind: Cluster
 metadata:
   name: map-postgis-west-recovery-20261002
   namespace: ihv-cenic
+  annotations:
+    cnpg.io/fencedInstances: '["map-postgis-west-recovery-20261002-2"]'
   labels:
     app.kubernetes.io/name: map-postgis
     ihv-storage-region: west
