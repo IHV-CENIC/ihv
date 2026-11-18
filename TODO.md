@@ -4,102 +4,39 @@
 
 ### Urgent
 
-- [x] Organize project folders and tests by purpose. Move 1,329 files into named owner folders
-      and update callers, build inputs and links. Preserve existing test definitions and data.
-      Keep the requested roots for documents and subfolders.
+<!-- working-on: Restore failure-log uploads rejected with HTTP 507. -->
 
-  Both rebuilt runtimes pass their native checks, and their source references use qualified
-  images. The moved Compose file resolves to its original settings. The local Coder and MCP
-  remnants contain only metadata and caches. Both reviews pass. All 6,885 Python tests pass
-  with nine skips in the full repository gate. See the [layout](README.md#folder-organization)
-  and [verification](tmp/tasks/repository-layout-2026-11-17/verification.json).
+- [/] Restore failure-log uploads rejected with HTTP 507. Six captured uploads failed at the
+  internal S3 gateway. Fresh West pool metrics report 99.99% usage. The 24-hour range reaches
+  100% usage and zero available bytes. Ceph administration reads are forbidden. Restore
+  capacity or qualify a private target and its readers and retention before changing routes.
+  Preserve stored objects, credentials and notification policy. See the
+  [upload evidence](tmp/tasks/k8s/cvat-autoscaler-failures-2026-11-17/failure-upload-summary.json)
+  and
+  [capacity evidence](tmp/tasks/k8s/cvat-autoscaler-failures-2026-11-17/failure-upload-capacity-20261118T0524Z/capacity-qualified.json).
 
-- [x] Isolate concurrent native build-context uploads. Use unique default names, immutable
-      archive ConfigMaps and create-only Jobs. Reject existing custom names without
-      replacement. Preserve local uploads, S3 destinations and workload settings. Two
-      concurrent native uploads pass with exact-version S3 readback. Both reviews pass. All 26
-      focused tests and 6,890 Python tests pass, with nine skips in the full gate. See the
-      [verification](tmp/tasks/build-context-isolation-2026-11-17/verification.json).
+<!-- working-on: Diagnose three consecutive CVAT import-worker autoscaler failures. -->
 
-- [x] Check the isolated uploader startup timeout on haosu. The retained events show 413
-      seconds for image pull and waiting, beyond the original 300-second wait. A same-node
-      cached-image control passes in 24 seconds. Exact-version S3 readback matches the frozen
-      archive. All 1,030 protected Jobs and 80 claims retain their identities and
-      specifications. Keep node exclusions and deadlines unchanged. Cold-cache startup and the
-      later runtime termination error remain unqualified. See the
-      [diagnosis](tmp/tasks/k8s/haosu-uploader-startup-2026-11-17/qualified.json).
+- [/] Diagnose three consecutive CVAT import-worker autoscaler failures. Preserve six failed
+  Pod logs. Redis connections fail during liveness-triggered restarts. Its previous log reports
+  a slow AOF fsync. Current CPU checks show no throttling.
 
-- [x] Record safe S3 response identifiers for failed CVAT autoscaler log uploads. Add bounded
-      HTTP status and request IDs without credentials, URLs or response bodies. Preserve the
-      original error and upload behavior. All 56 focused tests and 6,874 Python tests pass,
-      with nine skips in the full gate. Both reviews pass. A native HTTP 507 fixture passes,
-      and two natural autoscaler runs pass after the code-reference-only update. The underlying
-      intermittent upload failure remains open. See the
-      [verification](tmp/tasks/k8s/failure-log-response-metadata-2026-11-17/verification.json).
+  New runs still fail between successful runs. Verify stable Redis reads and persistence before
+  choosing a repair. Preserve scaling rules, probes, resources, credentials and stored data.
+  See the
+  [native evidence](tmp/tasks/k8s/cvat-autoscaler-failures-2026-11-17/redis-events.json).
 
-- [x] Recheck the direct-ODM Python loader failure on its original node. Reproduce the
-      truncated library error without data mounts or credentials. The same pinned image passes
-      its West control. Exclude the node only from this resubmitter. The normal 19:32 UTC run
-      passes in 17 seconds under the unchanged 120-second limit. All 40 focused tests and 6,844
-      Python tests pass, with nine skips in the full gate. Both reviews pass. Keep the scoped
-      exclusion for review by November 24. The underlying node fault remains unknown. See the
-      [incident](k8s/monitoring/incidents/2026-11-17-odm-python-startup.md) and
-      [native run](tmp/tasks/k8s/odm-python-loader-2026-11-17/natural-qualified.json).
+<!-- working-on: Recover the failed CVAT East backend backup. -->
 
-- [x] Reconcile the weekly node-review ConfigMap with the maintained registry. Update 46
-      evidence lists, add two maintained profiles and reconcile render targets. Preserve all 54
-      node records, review dates, process policies and script bytes. The native read-only
-      review verifies mounted hashes and passes in 11 seconds under the original 120-second
-      limit. Both reviews pass. Existing holds remain active. See the
-      [verification](tmp/tasks/k8s/node-review-registry-sync-2026-11-17/qualified.json).
+- [/] Recover the failed CVAT East backend backup. A retry with the original template passes in
+  24 seconds under its 900-second limit. Independent exact-version reads verify the new private
+  archive and receipt. Only two policy candidates are removed, and all protected prior versions
+  remain. The run preserves the source claim and daily schedule.
 
-- [x] Diagnose Central audit-backup retention redirects. Retry exact self-redirects for Central
-      reads within a fixed bound. Check the exact stored version after an uncertain delete
-      before repeating it. The normal 23:21 UTC run completes in 30 seconds under its unchanged
-      900-second limit. Independent reads verify the private archive and receipt. All 720
-      complete pairs remain, and only four policy candidates are removed. All protected prior
-      versions remain. All 105 focused tests and 6,867 Python tests pass, with nine skips in
-      the full gate. Both reviews pass. Restore and decryption remain unqualified. See the
-      [readback](tmp/tasks/storage/alert-audit-retention-redirect-2026-11-17/independent-qualified.json).
-
-- [x] Restore email routing for all maintained IHV database alerts and verify natural delivery.
-      All 25 rules carry the routing label. All 131 focused tests and both reviews pass.
-      Prometheus loads every rule with healthy evaluations. A normal bridge run records SMTP
-      acceptance for the Pacific WAL-receiver alert. Detection thresholds and transition state
-      are unchanged. See the
-      [qualification](tmp/tasks/k8s/database-alert-routing-2026-11-16/README.md).
-
-- [x] Recover Map PostgreSQL replication after timeline divergence. Preserve both histories and
-      all 15 original claims. Restore 614 terminal runs, 37,544 Dagster events, 44,483 raw
-      sensor events and 32,897 uplinks with exact readback. All three replicas stream timeline
-      10 from the unchanged writer. Fresh Map alerts are clear. The frozen full gate passes
-      6,802 Python tests with nine skips. Both reviews have no blockers. Service UIDs changed,
-      and standalone bridges restore all six original addresses with verified TLS. See the
-      [qualification](tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md).
-
-- [x] Review retained Map regional address bridges before retirement. Keep all six original
-      addresses. Eight native TLS paths pass. Cached addresses, private settings and external
-      clients remain outside the source scan. The original Service UID check still fails.
-
-  Update the paused October comment with the resource values unchanged. See the
-  [review](tmp/tasks/k8s/map-address-bridge-review-2026-11-16/retention-decision.json).
-
-- [x] Restore the Dagster upload watcher's queue-count read without exposing private
-      field-capture records. A restricted function returns exact worker/STT counts. Its owner
-      cannot log in. Raw-row reads and owner membership remain denied. Both services change
-      only the count query.
-
-  Two natural watcher ticks complete after readiness. All 6,809 Python tests pass with nine
-  skips, and both reviews have no remaining findings. Preserve credentials, field values,
-  scaling thresholds and other deployed code. See the
-  [qualification](tmp/tasks/k8s/dagster-queue-count-privacy-2026-11-16/README.md).
-
-- [x] Restore the ChirpStack East archive copy after its free-space failure. Expand the
-      original claim to 100 GiB and retain its UID and bound volume. Verify every retention
-      candidate before removal and independently hash all 15 new ciphertexts. Account for every
-      original entry and preserve unverified original history. The original hourly copy
-      succeeds with its unchanged schedule and deadline. See the
-      [qualification](tmp/tasks/k8s/chirpstack-east-archive-capacity-2026-11-16/README.md).
+  A separate observer awaits the normal November 18 run at 06:27 UTC. The earlier timeout and
+  capture error remain unexplained. Keep this task open for natural completion and its
+  independent readback. See the
+  [verified copy](tmp/tasks/storage/cvat-east-backup-2026-11-17/post-readback/readback-qualified.json).
 
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
@@ -174,98 +111,14 @@
 
 ### Priority
 
-- [x] Archive and remove failed audit diagnostics created in this session. Verify encrypted
-      metadata and all available log responses. Remove nine temporary Job records and four
-      remaining Pods with exact identity and specification guards. Preserve all prior claim
-      identities and specifications. Keep original workload records and stored objects. Both
-      reviews pass. Reuse the current full repository gate. See the
-      [readback](tmp/tasks/k8s/owned-audit-diagnostic-cleanup-2026-11-17/cleanup-qualified.json).
+<!-- working-on: Qualify consistent alert state across both public Prometheus replicas. -->
 
-- [x] Align upcoming node-review deadlines with the exclusion registry. Correct the Central
-      review date to November 18. Keep the Splat GPU review date at November 22. Preserve
-      exclusions and all workload qualification gates.
-
-- [x] Create a verified checkpoint publication manifest for retained Splat runs. Publish nine
-      selected files, totaling 5,332,857,771 bytes, to a new private West bucket. Verify
-      complete readbacks at exact versions and reject anonymous access. Publish and verify the
-      manifest last. Preserve the original claim and files. Model restore and scientific
-      validity remain unqualified. Both reviews and the full repository gate pass. See the
-      [contract](splat/CHECKPOINT_PUBLICATION.md) and
-      [manifest locator](tmp/tasks/k8s/checkpoint-publication-manifest-2026-11-17/publication-qualified.json).
-
-- [x] Include init-container logs in native Kubernetes failure bundles. Capture regular logs
-      first so an init-log transport error preserves their artifacts. Keep capture limits and
-      HTTP error artifacts. The built runtime passes native checks. Update 21 references in 17
-      files and only the image fields in 13 live CronJobs. Normal bridge and deadman schedules
-      pass. Both reviews have no findings. All 6,844 Python tests pass with nine skips. See the
-      [qualification](tmp/tasks/k8s/init-container-log-capture-2026-11-17/native-qualified-v2.json).
-
-- [x] Reconcile the old bridge Pod's waiting warning after its native failure. The Pod and its
-      failed Job are absent before cleanup can start. Both replicas show no matching Pod or
-      waiting-alert series, with fresh exporter data. The original live CronJob has a recent
-      scheduled success. Make no mutation. The initial failure cause and removal actor remain
-      unknown. See the
-      [readback](tmp/tasks/k8s/terminal-bridge-pod-2026-11-17/native-absence.json).
-
-- [x] Review the Kafka CPU sizing advisory against the qualified readiness headroom. Retain two
-      CPUs per broker. All three original 10-second API commands pass. All 435 topics have
-      three replicas in sync. The three-voter metadata quorum has zero lag. Pod UIDs, resource
-      settings and probes remain unchanged. A smaller reservation is unqualified. Keep the
-      advisory rule. See the
-      [review](tmp/tasks/k8s/kafka-cpu-sizing-review-2026-11-17/native-qualified.json).
-
-- [x] Recheck the direct-ODM resubmitter's deadline failure under its original bounds. The next
-      scheduled Job completes in nine seconds under the unchanged 120-second limit. Both Jobs
-      have identical full Pod templates and retry limits. Server-side dry run confirms their
-      unchanged retention default. Close only the timeout diagnosis as unreproduced. Its
-      historical cause remains unknown. Scientific results remain unqualified. See the
-      [readback](tmp/tasks/k8s/odm-resubmitter-timeout-2026-11-17/native-qualified.json).
-
-- [x] Correct the annotation-state test fixture's existing Mypy errors. Update two type
-      declarations. Preserve all helper bodies and assertions. All 12 original tests and 18
-      current tests pass. Direct Mypy and Ruff pass. The retry repair remains separate. See the
-      [evidence](tmp/tasks/k8s/annotation-fixture-types-2026-11-17/).
-
-- [x] Reconcile changing public alert counts with current rule state and native resources.
-      Eight identical fixed-time queries return two result sets. Both Prometheus replicas serve
-      the public endpoint. A brief main scrape gap also resets alert timers. Keep the scratch
-      recovery hold. No runtime changes. See the
-      [audit](k8s/monitoring/incidents/2026-11-17-alert-state-audit.md).
-
-- [ ] Qualify consistent alert state across both public Prometheus replicas. Direct internal
-      reads reach both replicas and match 60 pending conditions in one paired observation.
-      Repeated main scrape failures still reset alert timers. Successful scrapes take 31 to 46
-      seconds under a 60-second timeout. Establish sustained scrape health and matching
-      fixed-time results with the monitoring owner. Preserve global rules, routing and
-      notification state. Monitoring Pod and EndpointSlice reads remain denied. See the
-      [native evidence](tmp/tasks/k8s/alert-state-read-retry-2026-11-17/internal-prometheus-targets.json).
-
-- [x] Configure trusted CA discovery for local registry probes. The bundled Python 3.14
-      installer restores its missing default CA file. The registry probe verifies the original
-      image digest without an override. Wrong-hostname rejection and the existing Kubernetes
-      identity check pass. Verification flags remain unchanged. All 6,842 Python tests pass
-      with nine skips in the repaired environment. See the
-      [qualification](tmp/tasks/k8s/local-python-trust-2026-11-17/tls-qualified.json).
-
-- [x] Add bounded retries for Kubernetes alert-state reads rejected with HTTP 429. Use three
-      GET attempts with one-second and two-second waits. Keep the original request timeout,
-      state document and single-attempt writes. The native fault check passes in 144 seconds. A
-      normal scheduled bridge run passes in 80 seconds under the original 360-second limit. All
-      6,842 Python tests pass with nine skips. Both reviews have no findings. See the
-      [qualification](tmp/tasks/k8s/alert-state-read-retry-2026-11-17/natural-schedule-qualified.json).
-
-- [x] Review retained failed or retried Jobs and the failed Splat workspace reader. Account for
-      all 60 prior UIDs. Preserve verified encrypted metadata and remove six terminal CronJob
-      records with no Pods and newer successful runs. Both replicas show no selected Job series
-      with fresh exporter data. Keep 43 other records and the separate failed reader. Eleven
-      original UIDs were absent before this cleanup. Claims remain unchanged. See the
-      [accounting](tmp/tasks/k8s/retained-job-owner-review-2026-11-17/final-accounting.json).
-
-- [x] Preserve persisted log candidates from the retained run roots. Archive all 120 files,
-      totaling 223,250,625 bytes, from a read-only mount. Restore every file and compare its
-      checksum. Verify the private stored archive at its exact version. Anonymous current and
-      version access is denied. Original files and workloads remain unchanged. See the
-      [verification](tmp/tasks/k8s/retained-log-checkpoint-qualification-2026-11-17/persisted-log-archive-qualified.json).
+- [/] Qualify consistent alert state across both public Prometheus replicas. The latest
+  22-sample window fails sustained main-scrape and broad alert checks. A fresh paired read has
+  84 and 79 pending alerts. Both replicas report two firing CVAT East backup alerts. A separate
+  Urgent task owns that recovery. Monitoring Pod and EndpointSlice reads remain denied.
+  Preserve rules, routing and notification state. See the
+  [fresh comparison](tmp/tasks/k8s/prometheus-replica-qualification-2026-11-17/fresh-2335-summary.json).
 
 <!-- working-on: Qualify retained Job logs and unpublished checkpoints before further cleanup. -->
 
@@ -281,53 +134,14 @@
   and
   [publication](tmp/tasks/k8s/checkpoint-publication-manifest-2026-11-17/publication-qualified.json).
 
-- [x] Bound the full ChirpStack East archive readback as retained data grows. Verify all 150
-      ciphertexts through 25 fixed batches. Each batch stays below 2 GiB and its original
-      900-second deadline. Preserve the claim, read-only mounts and independent checksums. The
-      final inventory matches all 300 frozen file entries. See the
-      [qualification](tmp/tasks/k8s/archive-batched-readback-2026-11-16/native-run-2/qualified.json).
+<!-- working-on: Review the next node exclusion deadlines before November 18 and November 22 UTC. -->
 
-- [x] Restore Map STAC API readiness. Replica recovery restores its database route and ready
-      endpoints. The deployment is ready. TLS-verified API requests return HTTP 200, STAC
-      version 1.0.0 and seven collections. See the
-      [readback](tmp/tasks/k8s/map-replication-recovery-2026-11-16/stac-public-readback-qualified.json).
-
-- [x] Restore three ready ThingsBoard Kafka brokers. Give broker work and its existing
-      readiness client two CPUs. Keep memory, heap, image, probe deadlines and durability
-      settings. The probe owns its client process. All three replacement members pass natural
-      readiness and the original 10-second API command. All 435 topics and 610 partitions have
-      three in-sync replicas. Claims and cluster identity are preserved. See the
-      [qualification](tmp/tasks/k8s/thingsboard-kafka-readiness-2026-11-16/final-native-qualified.json).
-
-- [x] Review overdue cluster node exclusions and restore the weekly review Job. Retain all 52
-      overdue exclusions with current node evidence. Preserve profile membership and the
-      original workload qualification limits. The unchanged 120-second review Job succeeds in
-      20 seconds. Its stale alert clears. See the
-      [review](k8s/monitoring/incidents/2026-11-17-node-review.md).
-
-- [ ] Review the next node exclusion deadlines before November 18 and November 22 UTC. Check
-      the Central archive hold on `gp-argo.usd.edu` and the separate Splat GPU fault on
-      `ry-gpu-08.sdsc.optiputer.net`. Preserve their current exclusions until the original
-      workloads and controls qualify. The November 17 review does not extend either date. See
-      the [review](k8s/monitoring/incidents/2026-11-17-node-review.md).
-
-- [x] Restore the Map Dagster restart schedule. The original 05:00 UTC run succeeds in 82
-      seconds. Both services are ready with the same images, mounts and runtime files. No runs
-      are active at its start. The normal notification settings and original deadlines remain
-      unchanged. The fresh success metric advances and its stale alert clears. See the
-      [qualification](tmp/tasks/k8s/dagster-restart-recovery-2026-11-16/normal-schedule-qualified.json).
-
-- [x] Reconcile retained failed experiment Jobs and reduce stale alert volume. Audit 107 failed
-      or retried Jobs and the separate active workspace reader. Remove 46 terminal Job records
-      with no Pods. Confirm one earlier target is already absent after its guarded request.
-      Preserve verified encrypted metadata, all six data claims and the active reader. All 47
-      selected names have no firing alerts. See the
-      [accounting](tmp/tasks/k8s/retained-failed-jobs-2026-11-16/cleanup-results.json).
-
-- [x] Correct the bridge deployment test fixture's existing Mypy annotation errors. Use the
-      YAML mapping type for nested values. Preserve every assertion and the helper body. Direct
-      Mypy, Ruff and all seven fixture tests pass. See the
-      [proof](tmp/tasks/k8s/bridge-fixture-types-2026-11-16/ast-preservation.json).
+- [/] Review the next node exclusion deadlines before November 18 and November 22 UTC. Keep the
+  Central hold on `gp-argo.usd.edu` and the Splat GPU hold on `ry-gpu-08.sdsc.optiputer.net`.
+  Current reads find no Pods on either node in the two project namespaces. Direct node reads
+  are denied. Neither original workload has a verified successful control. Preserve both
+  exclusions and review dates. Node administration remains outside tenant scope. See the
+  [current check](tmp/tasks/k8s/node-deadline-review-2026-11-17/decision-pending.json).
 
 - [/] SKIP: Central deployment identity and escaped stored-value access remain unavailable.
   Match the actual backend, database and parser before activating the prepared CSV adapter. The
