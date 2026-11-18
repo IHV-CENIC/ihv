@@ -422,3 +422,42 @@ Their output audits remain required before repaired-geometry training.
 
 See the [fast-test record](../tmp/tasks/splat/fast-iteration-20261118/) for exact selection,
 parameters, profiles, native results, artifact hashes, viewer links and repeat instructions.
+
+## User review and clean overlay controls, November 18
+
+The user finds all four fast patch trials good and sees little difference between them. Use
+fixed cameras without scale regularization as the simpler, faster control for further tests.
+This accepts the fast profile for iteration. It does not accept the full-flight geometry.
+
+The fast cohort differs from the larger direction cohorts in several ways. It mixes both flight
+directions in 36 selected views and starts with 20,969 supported points. The direction cohorts
+have 330 or 1,010 views and 197,415 or 626,728 seed points. The fast profile also uses a
+shorter refinement schedule and half-resolution training from the start. All four fast trials
+inherit the original SfM model. They do not yet isolate view selection, point support, mixed
+angles or training schedule as the reason for their appearance. No height filtering is used.
+
+The user describes parallel 3k as mostly a point cloud with many stray points. Perpendicular 2k
+is low fidelity. These intermediate exports remain diagnostics. Parallel 23k looks good on the
+end past the road, but its center remains bad. Perpendicular 20k looks acceptable on the
+downslope, but remains bad near the flight path. Preserve this spatial pattern as the target
+for the next geometry comparison.
+
+The user also finds the camera path visible in Trained splat mode. The overlay started enabled
+independently of the reference selector. The maintained [review modules](review/README.md) now
+hide it initially and clear it when selecting Trained splat, including the reference-error
+fallback. The checkbox can still enable it explicitly. The generated reviewer links to these
+modules instead of keeping another source copy. Versioned module imports bypass the older
+cached controls. Native verification uses the existing Chrome tab and confirms the checkbox is
+cleared after leaving the combined view. No browser instance or tab is created, and no PLY is
+changed.
+
+Both fresh point reconstructions complete with all 1,348 solved cameras, zero negative-depth
+observations and maximum pose delta below 1e-12. Ratio 0.80 produces 994,036 points at pixel
+RMS 1.2491. Ratio 0.75 produces 853,020 points at RMS 1.2107. Both reject all eight traced bad
+feature tracks, so that observation alone does not establish an advantage for 0.75. Broader
+stray geometry and free-view appearance remain unqualified.
+
+The same 36-view subsets and CPU image caches are prepared for both rebuilt models through the
+existing owners. They contain 22,944 and 19,815 seed points. Source-pixel identity and camera
+normalization checks precede GPU admission. No larger quality run is submitted from this
+review. See the [review record](../tmp/tasks/splat/review-feedback-20261118/USER-REVIEW.md).

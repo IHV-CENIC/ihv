@@ -2,6 +2,12 @@
 
 ## 2026-11-18
 
+- Fix the local Splat reviewer so the camera path starts hidden and clears when selecting
+  Trained splat. Maintain the existing overlay modules in `splat/review/` and verify the
+  controls in the user's existing Chrome tab. Record the accepted fast-test appearance, the
+  remaining central defects and the completed geometry audits in
+  [the Splat baseline](splat/BASELINE.md#user-review-and-clean-overlay-controls-november-18).
+
 - Recover a saved epoch-20 public trunk-training checkpoint and preserve failed-run evidence.
   Add dedicated shared memory after leaf/cluster data-loader allocation errors. Exclude the
   single node that rejected all three retries with a lost-GPU device-plugin error. Submit

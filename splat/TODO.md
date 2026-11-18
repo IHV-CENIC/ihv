@@ -10,6 +10,13 @@
 
 ## Priority Tasks
 
+- [x] Keep the flight-path overlay out of the default Trained splat view. Maintain the existing
+      overlay modules under `splat/review/` and link them into the generated reviewer. Start
+      the path hidden and clear its checkbox when selecting Trained splat. Native checks pass
+      in the existing Chrome tab, including the transition from a combined reference view. No
+      new browser or tab is opened. See the
+      [review record](../tmp/tasks/splat/review-feedback-20261118/USER-REVIEW.md).
+
 - [x] Complete four fast patch comparisons through the existing native phase owners. All cases
       train for 2,000 steps at half resolution on the same 36 views. They retain known suspect
       seeds and use local scratch. Every case passes held-out evaluation and verified viewer
@@ -17,10 +24,18 @@
       the best PSNR and SSIM. Regularization has no clear overall benefit. Visual acceptance
       remains open. See the [fast-test record](../tmp/tasks/splat/fast-iteration-20261118/).
 
-- [ ] Compare repaired geometry with the inherited geometry on the same fast patch. Audit both
-      new point models first. Reuse the exact 36-view cohort, fixed-camera control, held-out
-      views and 2k profile. Review free-view blobs before increasing quality. Keep full-capture
-      acceptance and production ingestion adoption separate.
+- [/] Compare repaired geometry with the inherited geometry on the same fast patch. Both full
+  point audits pass, and the two 36-view subsets and CPU caches are prepared. Verify matching
+  pixels and camera normalization before GPU admission. Use fixed cameras without scale
+  regularization, since the user sees little difference among the four first fast trials. Keep
+  held-out views and the 2k profile fixed. Review free-view blobs before increasing quality.
+  Separate this geometry comparison from a later test of patch size and view mix.
+
+- [ ] Isolate why the fast patch looks better than the large captures. Freeze the fast training
+      schedule and vary patch extent and view mix separately. Report the supported seed points
+      and training visits per view. Keep source geometry and height-filter policy explicit. The
+      first four fast trials changed several inputs relative to the large runs, so their
+      appearance does not identify one cause.
 
 - [/] Diagnose the unchanged central blobs before baseline adoption. User review finds the same
   artifact in both completed direction splats. They inherit the original suspect SfM geometry.
