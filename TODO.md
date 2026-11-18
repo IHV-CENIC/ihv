@@ -21,11 +21,13 @@
       focused tests and 6,890 Python tests pass, with nine skips in the full gate. See the
       [verification](tmp/tasks/build-context-isolation-2026-11-17/verification.json).
 
-- [ ] Check the isolated uploader startup timeout on haosu. Its Pod stayed in
-      `ContainerCreating` through the original 300-second wait. The same archive uploads on
-      Fiona. Check the retained Pod identity and startup events before choosing a repair.
-      Preserve node exclusions and all original scientific workloads and claims. See the
-      [owned control](tmp/tasks/repository-layout-2026-11-17/owned-upload-retry-proof.json).
+- [x] Check the isolated uploader startup timeout on haosu. The retained events show 413
+      seconds for image pull and waiting, beyond the original 300-second wait. A same-node
+      cached-image control passes in 24 seconds. Exact-version S3 readback matches the frozen
+      archive. All 1,030 protected Jobs and 80 claims retain their identities and
+      specifications. Keep node exclusions and deadlines unchanged. Cold-cache startup and the
+      later runtime termination error remain unqualified. See the
+      [diagnosis](tmp/tasks/k8s/haosu-uploader-startup-2026-11-17/qualified.json).
 
 - [x] Record safe S3 response identifiers for failed CVAT autoscaler log uploads. Add bounded
       HTTP status and request IDs without credentials, URLs or response bodies. Preserve the

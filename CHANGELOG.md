@@ -2,6 +2,13 @@
 
 ## 2026-11-17
 
+- Diagnose the retained haosu uploader startup timeout. Image pull and waiting took 413
+  seconds, beyond the original 300-second wait. A same-node control with the cached image
+  passes in 24 seconds. Exact-version S3 readback matches the frozen archive. Preserve 1,030
+  protected Jobs, 80 claims, node exclusions and deadlines. Cold-cache startup and the later
+  runtime termination error remain unqualified. See the
+  [diagnosis](tmp/tasks/k8s/haosu-uploader-startup-2026-11-17/qualified.json).
+
 - Isolate concurrent Kubernetes build-context uploads with unique default Job and ConfigMap
   names. Create immutable archive ConfigMaps and reject existing custom resource names.
   Preserve local uploads, S3 destinations, credentials and workload settings. Two concurrent
