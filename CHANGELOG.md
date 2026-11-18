@@ -2,6 +2,13 @@
 
 ## 2026-11-18
 
+- Define
+  [scout-aligned CVAT/YOLO trials](yolo/TRIALS.md#planned-scout-report-trials-november-18-2026)
+  and their execution queue. Specify reviewed data, independent evaluation, SAM3 labeling
+  comparisons, scene and object models, symptom and color-change pilots, and report acceptance.
+  Set proposed accuracy and coverage targets. Preserve historical results. All trials remain
+  planned; no training is submitted or checkpoint promoted.
+
 - Restore 3,861 historical field records to Timescale across the two audited October hours.
   Verify all 7,782 frozen identities, mapped values and tags. Preserve the 3,921 existing rows,
   source data and live bridge configuration. Both watermarks advance, and repeated application

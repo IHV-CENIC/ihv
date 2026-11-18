@@ -5,6 +5,243 @@ IDs, storage IDs, Job names, and S3 keys identify those trials. They are not def
 dataset. Use [README.md](README.md) for active methods and generic command syntax. Track
 remaining work in [TODO.md](TODO.md). Dated observations do not prove current live state.
 
+## Planned scout-report trials, November 18, 2026
+
+This plan implements the vision goals in the
+[IHV-CENIC Vineyard Data Analysis report](https://docs.google.com/document/d/1bQvjROnJy6dh29QKt2C_ILJaKQtkqzmzKNYvpvTP8lw).
+Every trial below is **planned**. No training, annotation approval, or model promotion is
+recorded by this plan. The November 18 check found no newer CVAT/YOLO training result in the
+trial records or retained cluster Jobs. Backup, import, and infrastructure Jobs are not
+training experiments. The September technical checkpoint remains the last documented YOLO
+training result.
+
+### Goal and first milestone
+
+Produce block/date reports comparable to the consultant's reports, then cover more vineyard
+with the same or better measured quality. Link findings to supporting evidence: imagery, sensor
+readings, field observations, and source records. A mask score alone cannot qualify a scouting
+report.
+
+The first deliverable is a paired pilot report covering **20 surveyed row segments of 20 m**,
+or 400 m of unique row length. Match existing imagery to scout visits where possible. New
+paired captures should occur within 24 hours of the reference visit, with intervening work or
+weather changes recorded. An unmatched capture cannot establish agreement with that visit.
+
+The values below are proposed pilot targets, not achieved results or established agronomic
+tolerances. Freeze the field definitions and targets with the domain reviewer before scoring.
+Changing them creates a new protocol version and retains the earlier outcome.
+
+| Output                              | Proposed pilot target                                                                                                                                                   |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Canopy and ground coverage          | Per-class IoU at least 0.75. Mean absolute coverage error at most 5 percentage points within the visible, labeled region.                                               |
+| Visible cluster and trunk detection | Precision and recall each at least 0.90 at box IoU 0.50. Report each class and hard-condition stratum separately.                                                       |
+| Reviewed instance outlines          | Mean mask IoU at least 0.75 for matched objects. Report missed and extra objects separately.                                                                            |
+| Visible cluster count               | Mean absolute error at most 2 clusters per 20 m segment, after repeated-view deduplication. This is visible count, not total yield.                                     |
+| Visible symptom flags               | Precision and recall each at least 0.90. Target at least 0.95 recall for expert-defined high-priority findings.                                                         |
+| Visible color-change fraction       | Mean absolute error at most 10 percentage points against the agreed expert reference. Do not equate color alone with physiological maturity.                            |
+| Report traceability                 | Every factual finding has a source reference, place, time, and measurement/observation status. No invented diagnoses, quantities, or missing readings.                  |
+| Report agreement                    | Compare precision and recall with the adjudicated scout baseline. Proposed noninferiority margin: 5 percentage points. Report uncertainty and all high-priority misses. |
+| Expanded coverage                   | After the matched pilot passes, analyze at least 800 m with the same quality targets. Measure unique usable row length, not image count or overlapping footage.         |
+
+The small pilot provides descriptive estimates. It cannot establish statistical equivalence
+across a season. A broader accuracy claim needs more independent block/date groups and a
+sample-size plan based on observed variation. Missing classes or insufficient reference cases
+remain unevaluated, rather than passing by default.
+
+### Shared data, labels, and evaluation rules
+
+Start with **600 rectilinear ground-view RGB images**: 360 training, 120 validation, and 120
+sealed test images. Collect the training portion from at least six capture groups spanning
+three blocks and three dates. Use at least two separate capture groups for validation. The test
+portion should cover four block/date groups: two different blocks on two dates, with those test
+blocks and dates absent from both training and validation. If that cohort is unavailable, keep
+data assembly open rather than substituting adjacent frames or the other camera stream.
+
+Use six representative test images for each of the 20 surveyed segments. Spread them across the
+segment and available canopy views. Record what each view can actually observe. Frame sampling
+alone does not establish complete segment coverage.
+
+- Group whole source captures before splitting. Keep both streams, projections, crops, repeated
+  views of the same vine, and augmentations together. Exclude duplicate physical scenes across
+  splits, including public-data derivatives.
+- Use one recorded projection, field of view, and image geometry for this first cohort. Keep
+  raw fisheye and overhead drone images in separate experiments. Existing CVAT tasks `13`–`18`
+  provide candidate references, not an independent test set or automatically valid masks for
+  projected images.
+- Double-label 60 training/validation images to resolve the annotation guide and reviewer
+  disagreements. Create test references independently, seal them, and keep them outside prompt,
+  threshold, checkpoint, and model selection.
+- Proposed core scene classes are `canopy`, `bare_soil`, `ground_cover`, and `sky`. Keep object
+  IDs for `grape_cluster` and `vine_trunk`. Store green/purple/mixed/unknown color as
+  attributes, not new cluster classes. Distinguish vine trunks from support posts.
+- Version the new pilot profiles before export. Do not overwrite the maintained scene or
+  11-label candidate schemas. The current semantic converter checks exactly 11 labels. A
+  configurable pilot-schema/export path is a prerequisite, not an existing capability.
+- Keep uncertain, occluded, and unannotated pixels ignored at 255. Define overlap priority and
+  background explicitly. Derive semantic maps from reviewed masks without discarding the
+  original instances. Image class labels and boxes are not pixel-level truth.
+
+Use validation data for all selection. Freeze all pilot arms before opening the test results.
+CVYO-06 performs the sealed evaluations and reuses those predictions for report scoring. Record
+per-class results and lighting, occlusion, color, camera, and date strata. Report denominators
+and uncertainty by independent capture/segment group. If test errors enter training or guide
+selection, retire that test version and collect a new holdout.
+
+### Trial sequence
+
+#### CVYO-00: Report contract and reviewed cohort
+
+**Question:** Can our captures and reference observations support each proposed report field?
+
+Create a crosswalk for block/variety, growth stage, visible symptoms, severity, canopy
+condition, and suspected causes. Record each field's unit, denominator, spatial support,
+source, and confirmation requirement. Unsupported fields stay absent or unknown. Define a
+high-priority finding with the domain reviewer before labeling.
+
+Assemble the 600-image manifest and 20-segment reference survey. Freeze the profile IDs,
+projection settings, overlap rules, and train/validation/test group lists. Record source
+hashes, parent captures, CVAT task/job IDs, label revisions, and reviewer decisions. Add the
+required pilot export support through the existing converter and validation owners before
+training.
+
+**Exit:** Every selected image has source/location/time lineage and a split. Every report field
+has an observable reference or an explicit exclusion. All masks are reviewed, and leakage,
+geometry, label-map, and export checks pass. Do not reuse the as-is September trial acceptance
+as evidence of corrected labels.
+
+#### CVYO-01: SAM3 annotation-efficiency comparison
+
+**Question:** Which prompt workflow produces accurate labels with the least correction time?
+
+Use the same 60 validation images and unchanged SAM3 checkpoint. Compare selected-label text, a
+fixed natural-language prompt map, and box-assisted proposals. Use the same starting state for
+each arm and counterbalance reviewer order. Measure missed/extra objects, mask IoU, and active
+human seconds per accepted mask. Keep dataset assembly and test images separate.
+
+**Exit:** At least 25% lower median correction time than box-assisted labeling, with no worse
+final label quality. Score accepted masks against an independent reviewer reference. Record
+per-class failures even if no arm wins. This is an annotation trial, not SAM3 fine-tuning.
+
+#### CVYO-02: Core scene segmentation baseline
+
+**Question:** Can reviewed IHV labels produce useful canopy and ground measurements?
+
+Train the pinned `YOLO26m-sem` architecture on the 360 training images and versioned four-class
+pilot profile. Use 1024-pixel inputs, a maximum of 100 epochs, validation early stopping with
+patience 20, and seeds 17, 29, and 43. Record resolved batch size, augmentation,
+initialization, and runtime versions. Select each checkpoint by validation mIoU, then select
+the candidate by validation results. Compare with the frozen SAM3 core-scene baseline on the
+same validation images before the sealed test evaluation.
+
+**Exit:** Meet the scene targets on validation and freeze the candidate for CVYO-06 test
+scoring. Report the spread across seeds on validation. Coverage is the visible region's class
+fraction, not a claim about unseen vines or an entire block. Unsupported target overrides in
+the current training wrapper must be implemented and checked before submission.
+
+#### CVYO-03: Cluster/trunk instances and public-data ablation
+
+**Question:** Does public-data initialization improve IHV detection and crop extraction?
+
+Review all visible target instances in the shared cohort. Target at least 1,000 cluster masks
+and 500 trunk masks overall, including empty scenes. Require at least 100 test instances per
+class for the initial comparison. Keep touching/occluded-object rules explicit.
+
+Compare two `YOLO26m-seg` arms: IHV-only fine-tuning and public-data initialization followed by
+the same IHV fine-tuning. Each fine-tuning arm uses 1024-pixel inputs, at most 100 epochs,
+patience 20, and the same three seeds. Record the public initialization budget separately.
+Select thresholds on validation data and keep the detector's box and mask metrics separate.
+
+Use VineSet for vine trunks and bunch-condition data for clusters. Collapse optimal/damaged
+bunch boxes to the object class without inventing disease or color labels. Filter TRIBE by
+source and vineyard relevance, excluding forest trunks. Audit overlaps across all sources.
+Boxes can initialize detection or guide reviewed masks. They cannot become ground-truth masks.
+For box-only sources, qualify a compatible detector-to-segmenter backbone transfer and record
+the transferred parameters. Train segmentation heads on reviewed masks. If that transfer is
+unsupported, keep the public arm pending rather than feeding boxes to a mask-training task.
+
+**Exit:** Meet detection, mask, and segment count targets on validation, then freeze the arm.
+Record duplicate counts, missed clusters, support-post errors, and crop usefulness. Select
+public initialization only if the validation gain justifies its added compute. Final acceptance
+still requires the CVYO-06 sealed test targets.
+
+#### CVYO-04: Visible-symptom crop classifier
+
+**Question:** Can we flag observable abnormalities without overclaiming a diagnosis?
+
+Create at least 400 reviewed training/validation leaf crops from their parent split groups. Use
+a separate sealed crop test with at least 30 abnormal and 30 normal independent vines across
+the held-out block/date groups. Additional crops of one vine do not increase the independent
+sample count.
+
+Start with normal versus visibly abnormal foliage. Add spotting, yellowing/reddening, and
+necrosis attributes only with adequate expert agreement and test support. Compare IHV-only
+initialization with a PlantVillage-derived classification pretraining arm, using the same
+classifier, 224-pixel crop inputs, 50-epoch fine-tuning cap, patience 10, and three seeds.
+Record pretraining work separately and remove source-family leakage.
+
+**Exit:** Meet symptom targets on validation and freeze the arm for CVYO-06 test scoring.
+Retain explicit case counts. Treat named disease, nutrient deficiency, and water-stress causes
+as separate confirmation tasks. A crop classifier does not measure affected area. Severity
+percentages need reviewed symptom-region masks or an independently validated extent method.
+Sparse high-priority cases remain unevaluated.
+
+#### CVYO-05: Growth-stage and visible color-change pilot
+
+**Question:** Which phenology statements can the available imagery support?
+
+Begin with expert-reviewed Pinot Noir cluster crops from the same split groups. Target 200
+training/validation crops, plus ten test crops per surveyed segment where visible fruit
+permits. Annotators record the visible berry denominator, color-change fraction, cultivar,
+lighting, occlusion, and unknown status. Compare a simple color baseline with a crop classifier
+using the same 224-pixel inputs, 50-epoch cap, patience 10, and three seeds. Freeze five
+equal-width fraction bins before labeling, with the upper bin including 100%. Use their 10%,
+30%, 50%, 70%, and 90% midpoints for the classifier's fraction estimate.
+
+**Exit:** Meet the fraction-error target on validation and freeze the arm for CVYO-06 scoring.
+Report abstention and usable coverage as well as error. Do not label green grapes unripe by
+default, transfer the red-fruit rule to white cultivars, or call color a maturity measurement.
+Use the term veraison only after the domain reviewer qualifies that interpretation. Defer this
+field if image detail or reference agreement is inadequate.
+
+#### CVYO-06: Evidence-linked report and coverage trial
+
+**Question:** Do model outputs produce useful reports comparable to the consultant's findings?
+
+Freeze the candidate models, evaluate their sealed test sets, and generate reports for the 20
+matched segments. Use only fields that pass their recorded test targets. Retain failures and
+excluded fields in the result. Aggregate detections using source time, route, and
+physical-object identity so repeated views do not become extra vines or clusters. Retain the
+raw predictions. Join sensor observations using verified location, source time, units,
+freshness, and quality flags. Missing readings stay missing.
+
+Have an independent reviewer score model and consultant reports without knowing their origin.
+Adjudicate disagreements against the available field evidence rather than assuming either
+report is always correct. Measure finding precision/recall, high-priority misses, severity and
+count errors, false alerts per 100 m, unsupported statements, and review minutes per 100 m.
+Target at most one false alert per 100 m and at least 25% less report-review time than the
+manual pilot baseline. Report all unobservable fields and coverage gaps.
+
+**Exit:** Meet the applicable output and report-agreement targets with complete traceability.
+Then expand to 40 segments, or 800 m, and independently survey all 20 additional segments. Keep
+the same targets. Record unique usable coverage, camera-side visibility, and quality by
+block/date. New blocks, sensor types, activities, and crops enter versioned later trials rather
+than inheriting the first pilot's accuracy claim.
+
+### Execution order and retained result record
+
+Start with CVYO-00 and CVYO-01. Run CVYO-02 next, then CVYO-03 and CVYO-04 as labels permit.
+CVYO-05 is conditional on fruit detail and expert references. CVYO-06 can begin with qualified
+scene/object fields, but cannot claim full consultant-report coverage while other fields remain
+unevaluated. See [the execution queue](TODO.md#scout-report-trial-execution).
+
+For every arm, retain the protocol version, status, hypothesis, cohort/split hashes, label-map
+version, source licenses, CVAT export revision, code/image/checkpoint hashes, hyperparameters,
+seed, Job identity, and resource/time use. Record validation selection, test case counts,
+per-class metrics, uncertainty, failure examples, review decisions, and report evidence links.
+Use `planned`, `labeling`, `training`, `evaluated`, `reviewed`, or `rejected` explicitly.
+Export completion alone does not mean the model met a target. Keep model activation behind the
+existing `reviewed_approved` provenance check.
+
 ## M3M semantic seeds and source reorganization
 
 The historical seed was CVAT task `6`, named

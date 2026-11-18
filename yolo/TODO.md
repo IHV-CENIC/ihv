@@ -8,6 +8,11 @@
 
 ## Priority Tasks
 
+- [x] Define scout-aligned CVAT/YOLO goals and trials from the vineyard report. The
+      [November 18 plan](TRIALS.md#planned-scout-report-trials-november-18-2026) records
+      independent evaluation, proposed pilot targets, budgets, and report acceptance. The
+      experiments remain planned. Follow the execution queue below.
+
 - [x] Separate active README methods from dated trial records. Document reusable seed-import
       and export arguments in [README.md](README.md). Preserve specific inputs and outcomes in
       [TRIALS.md](TRIALS.md).
@@ -283,3 +288,28 @@
   - [x] deployed the profile through the live `jhub` Helm release
   - [x] validated the image packages, AutoModel/AutoProcessor imports, mounted paths, and token
         file with `pod/sam3-jh-env-check`
+
+## Scout-report trial execution
+
+All trials below remain planned. Use the protocol, proposed targets, and result-record rules in
+[TRIALS.md](TRIALS.md#planned-scout-report-trials-november-18-2026).
+
+- [ ] **CVYO-00:** Agree report fields and expert references. Assemble the reviewed 600-image
+      cohort and 20 surveyed segments. Version the pilot label profiles, implement compatible
+      exports, and freeze independent split groups before training.
+- [ ] **CVYO-01:** Compare selected-label text, fixed natural-language prompts, and
+      box-assisted SAM3 proposals on 60 validation images. Measure correction time and
+      accepted-mask quality.
+- [ ] **CVYO-02:** Train the core scene-segmentation baseline with three seeds. Measure canopy
+      and ground coverage against the frozen SAM3 baseline. Select on validation data only.
+- [ ] **CVYO-03:** Compare IHV-only and public-initialized cluster/trunk instance models.
+      Review instance masks, qualify public-data transfer, and measure counts after
+      deduplication.
+- [ ] **CVYO-04:** Compare visible-symptom crop classifiers with and without public
+      pretraining. Keep visual findings separate from confirmed causes and retain unsupported
+      fields as unknown.
+- [ ] **CVYO-05:** If fruit detail and expert references permit, compare visible color-change
+      estimates for Pinot Noir. Measure error and abstention without equating color with
+      maturity.
+- [ ] **CVYO-06:** Freeze the candidates, score sealed test sets, and compare evidence-linked
+      reports with the scout on 400 m. Expand to 800 m only after the applicable targets pass.
