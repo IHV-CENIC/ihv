@@ -19,16 +19,12 @@
   application omissions remain preserved without backfill. See the
   [timing and limits](tmp/tasks/sensors/atmos-gap-fix-20261117/README.md).
 
-<!-- working-on: Restore failure-log uploads rejected with HTTP 507. -->
-
-- [/] Restore failure-log uploads rejected with HTTP 507. Six captured uploads failed at the
-  internal S3 gateway. Fresh West pool metrics report 99.99% usage. The 24-hour range reaches
-  100% usage and zero available bytes. Ceph administration reads are forbidden. Restore
-  capacity or qualify a private target and its readers and retention before changing routes.
-  Preserve stored objects, credentials and notification policy. See the
-  [upload evidence](tmp/tasks/k8s/cvat-autoscaler-failures-2026-11-17/failure-upload-summary.json)
-  and
-  [capacity evidence](tmp/tasks/k8s/cvat-autoscaler-failures-2026-11-17/failure-upload-capacity-20261118T0524Z/capacity-qualified.json).
+- [x] Restore failure-log uploads rejected with HTTP 507. West pool usage falls to 97.01% after
+      reaching 100%. The existing uploader passes all four artifact writes. Independent
+      exact-version reads match every checksum and deny all eight anonymous reads. Preserve the
+      six original failed-upload logs. Routes, credentials and notification policy remain
+      unchanged. The server-side cause of individual failures remains unverified. See the
+      [recovery evidence](tmp/tasks/k8s/failure-upload-resume-20261117/upload-qualified.json).
 
 <!-- working-on: Diagnose three consecutive CVAT import-worker autoscaler failures. -->
 
@@ -125,6 +121,12 @@
   the [implementation and diagnosis](tmp/tasks/sensors/report-counts-2026-11-12/README.md).
 
 ### Priority
+
+- [ ] Diagnose the failed normal CVAT Central backend backup from November 18 at 06:17 UTC.
+      Capture and encryption complete, then publication reports `ClientError`. Determine the
+      exact S3 error before choosing a repair. Preserve the original Job, Pod, source claim,
+      schedule and stored versions. See the
+      [retained log](tmp/tasks/k8s/failure-upload-resume-20261117/central-backup-output.log).
 
 <!-- working-on: Qualify consistent alert state across both public Prometheus replicas. -->
 

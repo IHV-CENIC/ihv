@@ -2,6 +2,15 @@
 
 ## 2026-11-17
 
+- Verify failure-log upload recovery after West S3 pool capacity improves. Current usage is
+  97.01%, versus the earlier 100% peak. The existing packaged uploader writes all four
+  artifacts through its original internal endpoint. Independent public-endpoint reads match
+  each complete stored version and checksum. All eight anonymous reads are denied. Preserve the
+  original failure logs, routes, credentials and notification policy. No project storage change
+  explains the capacity recovery. The individual server-side cause remains unverified. Record
+  the separate Central backup publication failure for diagnosis. See the
+  [recovery evidence](tmp/tasks/k8s/failure-upload-resume-20261117/upload-qualified.json).
+
 - Reuse hash-bound native validation receipts and accelerate projection arithmetic on CPU. A
   controlled fresh audit improves from 66.8 to 58.2 seconds. Final native input checks take
   9.11 seconds with receipts versus 76.57 seconds forced fresh, preserving every metric and
