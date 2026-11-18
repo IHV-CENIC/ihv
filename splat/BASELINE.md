@@ -46,12 +46,30 @@ execution orchestration. Reuse these owners when integrating qualified experimen
 | Scene configuration                              | [Scene defaults](configs/scene_defaults.yaml), [resource defaults](configs/scene_resources.yaml) and [COLMAP presets](configs/colmap.yaml) |
 
 Experiment scripts under `tmp/` qualify behavior. They are not a second production pipeline.
+The [maintained feature checker](../ingestion/splat_feature_binding.py) owns exact raw pixel
+binding. Existing recovery workers package this helper through their current launcher.
+Dagster worker activation remains unqualified.
 Promote a proven change into its existing owner and update that owner's callers and tests. Do
 not add another scheduler, Job factory, node list or recovery controller for Splat. The
 [Dagster workflow guide](DAGSTER_VIDEO_WORKFLOW.md) describes the current planning scaffold. It
 does not yet launch qualified video workers automatically.
 
 ## Execution qualification for every phase
+
+The feature-binding speedup passes a native differential benchmark on 24,851,507 feature rows
+from the 1,309-camera checkpoint. On identical scratch inputs in one single-core Pod, the
+original checker takes 21.404 seconds without profiling. The maintained bulk checker takes
+3.117 seconds at the median of two runs. This is a 6.87-fold speedup for feature binding.
+Complete result dictionaries and proof hashes match. The checker uses only the standard
+library and bounds binary processing to 65,536 rows per chunk. SQLite still returns one image's
+feature blob at a time. Peak benchmark memory is 205 MiB. Exclude the profiled first reference
+run from performance claims. All 308 Splat tests pass, including 26 feature-binding controls.
+Both reviews pass. See the [benchmark evidence](../tmp/tasks/splat/validation-performance-20261118/).
+
+This benchmark does not establish a whole-cycle speedup across different hosts. Full geometry
+audits remain unchanged. Next, qualify reuse of accepted input receipts bound to exact file,
+normalized-database, validator and policy hashes. Profile geometry before selecting compiled
+or parallel execution. Keep every changed-output acceptance check.
 
 Before worker activation, verify each actual process, including nested tools. Record the exact
 image and binary build, supported CPU/GPU backends, effective command, all thread pools and

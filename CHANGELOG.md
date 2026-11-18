@@ -2,6 +2,13 @@
 
 ## 2026-11-17
 
+- Accelerate exact raw feature binding through a maintained ingestion helper and existing
+  recovery packaging. The same single-core native benchmark checks 24.85 million rows in
+  3.1 seconds versus 21.4 seconds, preserving complete proofs. No runtime dependency is added.
+  Both reviews, 308 Splat tests and packaged-worker controls pass. Full geometry and trajectory
+  gates remain required. Receipt reuse and geometry acceleration remain pending. See the
+  [baseline](splat/BASELINE.md).
+
 - Qualify a continuous GPU worker idle clock and separate productive solve limits. Preserve
   typed failure evidence and reap native children after monitoring faults. Correct fractional
   Kubernetes CPU quantities before setting native thread counts. Both reviews, five runner
