@@ -1016,6 +1016,10 @@ data:
 
     import hashlib
     import hmac
+    import json
+    import re
+    import sys
+    import urllib.error
     import urllib.parse
     import urllib.request
     from dataclasses import dataclass
@@ -1123,8 +1127,41 @@ data:
                     "x-amz-date": amz_date,
                 },
             )
-            with urllib.request.urlopen(request, timeout=60):
-                return
+            try:
+                with urllib.request.urlopen(request, timeout=60):
+                    return
+            except urllib.error.HTTPError as error:
+                self._report_http_failure(error)
+                raise
+
+        def _report_http_failure(self, error: urllib.error.HTTPError) -> None:
+            """Report safe response fields without reading the body or replacing the error."""
+            request_id = (
+                error.headers.get("x-amz-request-id") if error.headers is not None else None
+            )
+            if (
+                not isinstance(request_id, str)
+                or not re.fullmatch(r"[A-Za-z0-9._:-]{1,192}", request_id)
+                or any(
+                    secret and secret in request_id
+                    for secret in (self.access_key_id, self.secret_access_key)
+                )
+            ):
+                request_id = None
+            try:
+                print(
+                    json.dumps(
+                        {
+                            "event": "failure_log_s3_upload_failed",
+                            "http_status": error.code,
+                            "request_id": request_id,
+                        }
+                    ),
+                    file=sys.stderr,
+                    flush=True,
+                )
+            except (OSError, ValueError):
+                pass
 
         def _signing_key(self, date_stamp: str) -> bytes:
             """Return the derived AWS SigV4 signing key for one request date.

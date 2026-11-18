@@ -2,6 +2,12 @@
 
 ## 2026-11-17
 
+- Add bounded HTTP status and S3 request IDs to rejected Python failure-log uploads. Exclude
+  credentials, URLs and response bodies. Preserve the original HTTP error and upload behavior.
+  All 56 focused tests and 6,874 Python tests pass, with nine skips in the full gate. Both
+  reviews pass. The packaged native HTTP 507 check and two natural autoscaler runs pass. Update
+  only the autoscaler failure-code reference. Keep the intermittent S3 fault open.
+
 - Restore Central alert-audit backup reads and retention after HTTP 302 self-redirects. Bound
   read retries and verify the exact stored version after an uncertain delete. Repeat a delete
   only after the same version remains present. Reject foreign redirects and unknown readback

@@ -227,6 +227,11 @@ An explicit `LOG_S3_ENDPOINT_URL` always takes precedence. Unknown endpoints sta
 failed upload retains the local bundle. Reconcile the original native Job after an observer
 timeout before repeating preparation.
 
+Python upload errors include the HTTP status and a bounded S3 request ID in one JSON line. The
+record excludes credentials, URLs and response bodies. The record uses null for invalid IDs or
+IDs that contain its credential values. The helper raises the original HTTP error without
+consuming its body.
+
 For restart-family rollouts, apply the pinned manifests and run their controlled validation:
 
 ```bash

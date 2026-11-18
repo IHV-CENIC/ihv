@@ -4,6 +4,14 @@
 
 ### Urgent
 
+- [x] Record safe S3 response identifiers for failed CVAT autoscaler log uploads. Add bounded
+      HTTP status and request IDs without credentials, URLs or response bodies. Preserve the
+      original error and upload behavior. All 56 focused tests and 6,874 Python tests pass,
+      with nine skips in the full gate. Both reviews pass. A native HTTP 507 fixture passes,
+      and two natural autoscaler runs pass after the code-reference-only update. The underlying
+      intermittent upload failure remains open. See the
+      [verification](tmp/tasks/k8s/failure-log-response-metadata-2026-11-17/verification.json).
+
 - [x] Recheck the direct-ODM Python loader failure on its original node. Reproduce the
       truncated library error without data mounts or credentials. The same pinned image passes
       its West control. Exclude the node only from this resubmitter. The normal 19:32 UTC run

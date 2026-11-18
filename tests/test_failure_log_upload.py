@@ -6,6 +6,7 @@ from email.message import Message
 import io
 import json
 import ssl
+import sys
 import urllib.error
 import urllib.parse
 from pathlib import Path
@@ -17,6 +18,122 @@ from k8s import failure_log_upload_settings
 from k8s import k8s_failure_bundle_artifacts
 from k8s import k8s_failure_capture
 from k8s import k8s_service_account
+
+
+def test_rejected_put_reports_safe_request_identity_without_reading_body(
+    tmp_path, monkeypatch, capsys, request
+) -> None:
+    """Report the response identity and preserve the exact HTTP error for callers."""
+    path = tmp_path / "stderr.log"
+    path.write_bytes(b"captured command failure")
+    headers = Message()
+    headers["x-amz-request-id"] = "tx-fixture-capacity-001"
+    headers["Authorization"] = "private-header-value"
+    failure = urllib.error.HTTPError(
+        "https://private.example.test/do-not-log",
+        507,
+        "private response message",
+        headers,
+        io.BytesIO(b"private response body"),
+    )
+    request.addfinalizer(failure.close)
+    calls = []
+
+    def reject(request, *, timeout):
+        calls.append((request, timeout))
+        raise failure
+
+    monkeypatch.setattr(failure_log_upload.urllib.request, "urlopen", reject)
+    uploader = failure_log_upload.S3Uploader(
+        "https://s3.example.test", "bucket", "fixture-access", "fixture-secret"
+    )
+    with pytest.raises(urllib.error.HTTPError) as caught:
+        uploader.upload_file(path, "private-object-key")
+
+    assert caught.value is failure
+    assert failure.read() == b"private response body"
+    assert len(calls) == 1 and calls[0][1] == 60
+    assert calls[0][0].data == b"captured command failure"
+    output = capsys.readouterr()
+    assert output.err, "Rejected S3 PUT lacks response identity diagnostics"
+    assert output.out == ""
+    assert json.loads(output.err) == {
+        "event": "failure_log_s3_upload_failed",
+        "http_status": 507,
+        "request_id": "tx-fixture-capacity-001",
+    }
+
+
+@pytest.mark.parametrize(
+    "request_id",
+    [None, "unsafe\nheader", "r" * 193, "tx-fixture-access-tail", "tx-fixture-secret-tail"],
+)
+def test_rejected_put_omits_invalid_or_credential_containing_request_ids(
+    tmp_path, monkeypatch, capsys, request_id, request
+) -> None:
+    """Keep unsafe response headers and credential values out of diagnostics."""
+    path = tmp_path / "stderr.log"
+    path.write_bytes(b"failure")
+    headers = Message()
+    if request_id is not None:
+        headers["x-amz-request-id"] = request_id
+    failure = urllib.error.HTTPError(
+        "https://s3.example.test/key", 507, "private message", headers, io.BytesIO(b"body")
+    )
+
+    request.addfinalizer(failure.close)
+
+    def reject(request, *, timeout):
+        raise failure
+
+    monkeypatch.setattr(failure_log_upload.urllib.request, "urlopen", reject)
+    uploader = failure_log_upload.S3Uploader(
+        "https://s3.example.test", "bucket", "fixture-access", "fixture-secret"
+    )
+    with pytest.raises(urllib.error.HTTPError) as caught:
+        uploader.upload_file(path, "key")
+    assert caught.value is failure and failure.read() == b"body"
+    output = capsys.readouterr().err
+    assert output, "Rejected S3 PUT lacks response identity diagnostics"
+    assert json.loads(output) == {
+        "event": "failure_log_s3_upload_failed",
+        "http_status": 507,
+        "request_id": None,
+    }
+
+
+def test_failed_diagnostic_sink_preserves_original_upload_error(
+    tmp_path, monkeypatch, request
+) -> None:
+    """A closed error stream must not replace the original S3 error."""
+    path = tmp_path / "stderr.log"
+    path.write_bytes(b"failure")
+    failure = urllib.error.HTTPError(
+        "https://s3.example.test/key", 507, "failure", Message(), io.BytesIO(b"body")
+    )
+
+    request.addfinalizer(failure.close)
+
+    def reject(request, *, timeout):
+        raise failure
+
+    class ClosedStream:
+        """Reject writes as a closed process error stream does."""
+
+        def write(self, value):
+            raise OSError("closed diagnostic stream")
+
+        def flush(self):
+            raise OSError("closed diagnostic stream")
+
+    monkeypatch.setattr(failure_log_upload.urllib.request, "urlopen", reject)
+    monkeypatch.setattr(sys, "stderr", ClosedStream())
+    uploader = failure_log_upload.S3Uploader(
+        "https://s3.example.test", "bucket", "fixture-access", "fixture-secret"
+    )
+    with pytest.raises(urllib.error.HTTPError) as caught:
+        uploader.upload_file(path, "key")
+    assert caught.value is failure and failure.read() == b"body"
 
 
 def test_failure_log_upload_owners_expose_only_their_direct_contracts() -> None:
