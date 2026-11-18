@@ -26,6 +26,14 @@
       constraint. Both reviews and the complete local checks pass. See the
       [checkpoint evidence](../tmp/tasks/splat/shared-pose-direction-20261118/).
 
+- [x] Keep resumed native training within its configured total iteration target. The pinned
+      loop added the target to its restored start step. The maintained checkpoint owner now
+      preserves the total bound and unchanged scheduler settings. Exact-target retries finalize
+      the saved step without another optimizer step. Over-target retries fail explicitly.
+      Native CPU controls and both reviews pass. The overrun parallel checkpoint remains
+      available as a 23k diagnostic, with its intended 20k target explicit. See the
+      [resume qualification](../tmp/tasks/splat/shared-pose-direction-20261118/).
+
 - [x] Support named NVIDIA GPU resources in the shared Job resource owner. Keep the default
       resource name and CPU behavior. Apply process-specific exclusions to positive NVIDIA
       requests and limits in main and init containers. Product-resource controls, both reviews
@@ -77,6 +85,14 @@
       native run takes 225 seconds with integer thread controls. This qualifies the worker
       guard, not a fractional-CPU performance default. See the
       [GPU guard repair](../tmp/tasks/splat/gpu-time-budget-20261117/).
+
+- [ ] Reduce GPU startup I/O through the existing native cache owner. The perpendicular
+      continuation spends more than five minutes loading verified tensors from the PVC before
+      training starts. Profile parser work, shard hashing, reads and pinning separately. Stage
+      verified inputs on local scratch with measured headroom. Qualify exact parser-output reuse
+      and concurrent reads before adoption. Preserve pixels, poses, source hashes and the
+      300-second soft and 900-second hard idle limits. See the
+      [startup evidence](../tmp/tasks/splat/shared-pose-direction-20261118/).
 
 - [ ] Enforce GPU idle limits before the container starts through existing monitoring and
       ingestion owners. The worker clock cannot observe image pulls or volume mounts before

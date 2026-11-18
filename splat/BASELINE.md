@@ -320,3 +320,24 @@ main and init containers, so product resources retain process-specific fault exc
 review axes, 79 focused controls and all local checks pass: 6,892 main tests and 171 Dagster
 tests, with nine existing skips. The rendered native requirements match the running RTX 8000
 workers. Automatic product-resource discovery through ingestion remains a separate task.
+
+The pinned native trainer counts `max_num_iterations` as additional steps after checkpoint
+restore. The first larger-card parallel continuation therefore finishes at step 23,000. The
+exact 20k checkpoint gate holds it before evaluation. Its durable checkpoint and completed
+training log remain. Export and evaluation continue from that checkpoint without another
+training pass. This output must retain its 23k label and intended 20k target.
+
+The existing checkpoint repair owner now preserves the configured total iteration bound. Native
+CPU controls exercise the actual training loop and native final save. Fresh and partial runs
+stop at the target's last step. An exact-target retry finalizes that step without another
+optimizer step. An over-target retry fails before finalization. Scheduler settings remain. Both
+review axes and 23 focused controls pass. Full training, evaluation and viewer acceptance
+remain separate checks for each output.
+
+The completed parallel 23k diagnostic is exported and hash-verified in the existing viewer.
+Its PLY contains 3,000,924 Gaussians and 744,230,746 bytes. Evaluation and visual acceptance
+remain open. CPU-only export uses the declared final checkpoint instead of the config's old
+resume step. Canonical native entrypoints avoid the diagnostic wrapper's annotation error.
+The perpendicular worker keeps its active optimizer state and selects step 19,999 for later
+phases. Its verified native cache loading exceeds five minutes before productive GPU training.
+Profile and reduce that startup cost through the existing cache owner.
