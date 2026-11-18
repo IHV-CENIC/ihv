@@ -2,6 +2,15 @@
 
 ## 2026-11-17
 
+- Close CVAT East backend backup recovery after the normal November 18 run at 06:27 UTC. The
+  unchanged producer completes in 33 seconds under its original 900-second limit. Independent
+  complete reads verify the exact archive and receipt versions. Their checksums match,
+  owner-only access holds, and all four anonymous reads are denied. Only two policy candidates
+  are removed. All protected prior versions remain. Preserve the source claim, daily schedule,
+  regional CronJobs and backup code. The earlier timeout and capture error remain unexplained.
+  Application restore remains unqualified. See the
+  [verification](tmp/tasks/k8s/failure-upload-resume-20261117/backup-qualified.json).
+
 - Verify failure-log upload recovery after West S3 pool capacity improves. Current usage is
   97.01%, versus the earlier 100% peak. The existing packaged uploader writes all four
   artifacts through its original internal endpoint. Independent public-endpoint reads match

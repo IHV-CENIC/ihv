@@ -37,17 +37,14 @@
   See the
   [native evidence](tmp/tasks/k8s/cvat-autoscaler-failures-2026-11-17/redis-events.json).
 
-<!-- working-on: Recover the failed CVAT East backend backup. -->
-
-- [/] Recover the failed CVAT East backend backup. A retry with the original template passes in
-  24 seconds under its 900-second limit. Independent exact-version reads verify the new private
-  archive and receipt. Only two policy candidates are removed, and all protected prior versions
-  remain. The run preserves the source claim and daily schedule.
-
-  A separate observer awaits the normal November 18 run at 06:27 UTC. The earlier timeout and
-  capture error remain unexplained. Keep this task open for natural completion and its
-  independent readback. See the
-  [verified copy](tmp/tasks/storage/cvat-east-backup-2026-11-17/post-readback/readback-qualified.json).
+- [x] Recover the failed CVAT East backend backup. The original-template retry passes in 24
+      seconds. The normal November 18 run at 06:27 UTC passes in 33 seconds under the original
+      900-second limit. Independent exact-version reads verify its private archive and receipt.
+      All four anonymous reads are denied. Only two policy candidates are removed, and all
+      protected prior versions remain. Preserve the source claim and daily schedule. The
+      earlier timeout and capture error remain unexplained. Application restore remains
+      unqualified. See the
+      [natural-run verification](tmp/tasks/k8s/failure-upload-resume-20261117/backup-qualified.json).
 
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
