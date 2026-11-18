@@ -237,12 +237,14 @@ def test_upload_buildctx_job_uses_isolated_configuration(
         "args=sys.argv[1:]\n"
         "with Path(os.environ['KUBECTL_LOG']).open('a') as log:\n"
         "    log.write(json.dumps(args)+'\\n')\n"
-        "if 'create' in args:\n"
+        "if 'configmap' in args:\n"
         "    print('apiVersion: v1\\nkind: ConfigMap')\n"
-        "elif 'apply' in args:\n"
+        "elif 'create' in args:\n"
         "    path=args[args.index('-f')+1]\n"
         "    if path=='-':\n"
-        "        sys.stdin.read()\n"
+        "        content = sys.stdin.read()\n"
+        "        if 'kind: Job' in content:\n"
+        "            Path(os.environ['MANIFEST']).write_text(content)\n"
         "    else:\n"
         "        Path(os.environ['MANIFEST']).write_text(Path(path).read_text())\n"
         "elif 'wait' in args:\n"
@@ -312,16 +314,7 @@ def test_upload_buildctx_job_uses_isolated_configuration(
     assert values["BUILD_CONTEXT_ARCHIVE_PATH"] == "/input/bundle.tgz"
     calls = [json.loads(line) for line in log.read_text().splitlines()]
     assert all(call[:2] == ["-n", f"{tenant}-namespace"] for call in calls)
-    assert [call for call in calls if "delete" in call] == [
-        [
-            "-n",
-            f"{tenant}-namespace",
-            "delete",
-            "job",
-            job_name,
-            "--ignore-not-found",
-        ]
-    ]
+    assert not any("delete" in call or "apply" in call for call in calls)
     assert [call for call in calls if "wait" in call] == [
         [
             "-n",

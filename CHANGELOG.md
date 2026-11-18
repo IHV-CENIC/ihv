@@ -2,6 +2,13 @@
 
 ## 2026-11-17
 
+- Isolate concurrent Kubernetes build-context uploads with unique default Job and ConfigMap
+  names. Create immutable archive ConfigMaps and reject existing custom resource names.
+  Preserve local uploads, S3 destinations, credentials and workload settings. Two concurrent
+  native uploads pass with exact-version S3 readback. All 26 focused tests and 6,890 Python
+  tests pass, with nine skips in the full repository gate. Both independent reviews pass. See
+  the [verification](tmp/tasks/build-context-isolation-2026-11-17/verification.json).
+
 - Organize code, configuration, data and tests under named owner folders. Move 1,329 files and
   update their callers, package inputs and links. Keep documents at the requested project
   roots. Preserve existing test definitions and stored data. Keep Coder and MCP in their

@@ -122,8 +122,15 @@ fails before upload.
 | `LOCAL_S3_ENDPOINT_URL`, `AWS_DEFAULT_REGION`                                           | Set local AWS endpoint fallback and region.                     |
 | `BUILD_CONTEXT_MULTIPART_THRESHOLD`, `BUILD_CONTEXT_MULTIPART_CHUNKSIZE`                | Set local AWS multipart sizes.                                  |
 
-The archive uploader retains `JOB_NAME` and `CONFIGMAP_NAME` as resource-name overrides. Scene
-submission uses the shared `BUILD_CONTEXT_*` names in both local and server modes.
+The archive uploader adds a unique suffix to the shared defaults `upload-buildctx` and
+`buildctx-latest` for each Kubernetes upload. Each archive ConfigMap is immutable. The uploader
+creates both resources and retains them after success or failure. It never replaces an existing
+resource. Concurrent callers must select distinct S3 object keys if their archives differ.
+
+Custom `BUILD_CONTEXT_JOB_NAME` and `BUILD_CONTEXT_CONFIGMAP_NAME` values select exact names.
+The archive uploader also retains `JOB_NAME` and `CONFIGMAP_NAME` as exact resource-name
+overrides. An existing custom name causes an error. Scene submission uses the shared
+`BUILD_CONTEXT_*` names in both local and server modes and keeps its existing lifecycle.
 
 ## Image build helpers
 

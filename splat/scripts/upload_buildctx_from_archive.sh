@@ -11,7 +11,7 @@
 #            default and is the preferred path for normal operator use.
 #   - local: Upload directly with the local aws CLI. Credentials are read from the Kubernetes
 #            S3 Secret when AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY are not already set.
-#   - k8s:   Preserve the historical path by putting the archive into a ConfigMap and running
+#   - k8s:   Put the archive into an immutable ConfigMap and run
 #            splat/k8s/jobs/upload-buildctx.job.yaml inside the target namespace.
 #
 # The local path rewrites in-cluster RGW endpoints such as rook service names to the public NRP
@@ -37,6 +37,8 @@
 #                     (default: buildctx/splat-buildctx-latest.tgz).
 #   CONFIGMAP_NAME    Legacy override for BUILD_CONTEXT_CONFIGMAP_NAME in Kubernetes mode.
 #   JOB_NAME          Legacy override for BUILD_CONTEXT_JOB_NAME in Kubernetes mode.
+#                     Custom names are exact. Existing resources cause an error.
+#                     Default names receive a unique suffix for each invocation.
 #   BUILD_CONTEXT_UPLOAD_MODE
 #                     auto, local, or k8s (default: auto). The local path uses aws CLI and the
 #                     repo storage config; k8s preserves the historical upload Job path.
@@ -155,10 +157,18 @@ upload_buildctx_with_local_aws() {
 }
 
 upload_buildctx_with_k8s_job() {
-	apply_file_configmap "$namespace" "$configmap_name" --from-file="${BUILD_CONTEXT_ARCHIVE_KEY}=$archive_path"
+	local attempt
+	attempt="$("${PYTHON_BIN:-${PYTHON:-python3}}" -c 'import uuid; print(uuid.uuid4().hex)')"
+	if [[ -z "${JOB_NAME:-}" && "$job_name" == "upload-buildctx" ]]; then
+		job_name="${job_name}-${attempt}"
+	fi
+	if [[ -z "${CONFIGMAP_NAME:-}" && "$configmap_name" == "buildctx-latest" ]]; then
+		configmap_name="${configmap_name}-${attempt}"
+	fi
+	echo "Build-context upload: job/$job_name configmap/$configmap_name" >&2
+	create_immutable_file_configmap "$namespace" "$configmap_name" --from-file="${BUILD_CONTEXT_ARCHIVE_KEY}=$archive_path"
 
-	delete_k8s_job_if_present "$namespace" "$job_name"
-	apply_rendered_k8s_manifest \
+	create_rendered_k8s_manifest \
 		"$repo_root/splat/k8s/jobs/upload-buildctx.job.yaml" \
 		"$namespace" \
 		BUILD_CONTEXT_JOB_NAME "$job_name" \

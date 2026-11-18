@@ -14,10 +14,12 @@
   with nine skips in the full repository gate. See the [layout](README.md#folder-organization)
   and [verification](tmp/tasks/repository-layout-2026-11-17/verification.json).
 
-- [ ] Isolate concurrent native build-context uploads. Default Job and ConfigMap names collide
-      between builders. Use the retained attempts to add a concurrency check before changing
-      the defaults. Preserve stored versions and existing workload settings. See the
-      [build evidence](tmp/tasks/repository-layout-2026-11-17/native-images/).
+- [x] Isolate concurrent native build-context uploads. Use unique default names, immutable
+      archive ConfigMaps and create-only Jobs. Reject existing custom names without
+      replacement. Preserve local uploads, S3 destinations and workload settings. Two
+      concurrent native uploads pass with exact-version S3 readback. Both reviews pass. All 26
+      focused tests and 6,890 Python tests pass, with nine skips in the full gate. See the
+      [verification](tmp/tasks/build-context-isolation-2026-11-17/verification.json).
 
 - [ ] Check the isolated uploader startup timeout on haosu. Its Pod stayed in
       `ContainerCreating` through the original 300-second wait. The same archive uploads on
