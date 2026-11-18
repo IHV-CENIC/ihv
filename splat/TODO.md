@@ -48,6 +48,11 @@
   Preserve saved checkpoints and do not add reservation tolerations without authorization.
   Automatic selection and efficient phase profiles remain open.
 
+- [ ] Record Splat node exclusions with the failure reason, phase, runtime and memory needs.
+      Keep capability limits distinct from transient faults. An 11 GB card fails training
+      growth but completes inference, so one phase's capacity limit must not exclude another
+      supported phase. Preserve existing policy until finer records are qualified.
+
 - [x] Accelerate exact raw feature binding through the existing ingestion owner. The maintained
       bulk checker validates 24.85 million rows in 3.1 seconds versus 21.4 seconds for the
       original checker on the same single-core Pod. Complete proof hashes match. Existing
