@@ -82,3 +82,44 @@ def test_invalid_visible_cpu_quota_is_not_treated_as_unlimited(tmp_path, monkeyp
     (tmp_path / "cpu.max").write_text(quota)
     with pytest.raises(ValueError):
         container_cpu_budget(cgroup_root=tmp_path)
+
+
+def test_gpu_idle_clock_does_not_restart_between_staging_and_native_solver():
+    """A phase transition must not grant another idle interval to an allocated GPU."""
+    from ingestion.splat_execution_budget import GpuIdleBudget
+
+    watch = GpuIdleBudget(started_at=0)
+    assert watch.observe(now=214, gpu_active=False) == "within_budget"
+    assert watch.observe(now=300, gpu_active=False) == "soft_limit"
+    assert watch.observe(now=899, gpu_active=False) == "soft_limit"
+    assert watch.observe(now=900, gpu_active=False) == "hard_limit"
+
+
+def test_actual_gpu_activity_resets_only_the_continuous_idle_clock():
+    """Productive GPU computation can continue while later idle work remains bounded."""
+    from ingestion.splat_execution_budget import GpuIdleBudget
+
+    watch = GpuIdleBudget(started_at=10)
+    assert watch.observe(now=5000, gpu_active=True) == "within_budget"
+    assert watch.observe(now=5299, gpu_active=False) == "within_budget"
+    assert watch.observe(now=5300, gpu_active=False) == "soft_limit"
+    assert watch.observe(now=5900, gpu_active=False) == "hard_limit"
+
+
+def test_gpu_outer_budget_covers_queue_input_solver_and_publication():
+    """The outer cap must not cut off the accepted native compute interval."""
+    from ingestion.splat_execution_budget import gpu_compute_budget
+
+    budget = gpu_compute_budget()
+    assert budget["input_timeout_seconds"] == 900
+    assert budget["solver_timeout_seconds"] == 3600
+    assert budget["job_deadline_seconds"] >= sum(
+        budget[key]
+        for key in (
+            "scheduling_seconds",
+            "input_timeout_seconds",
+            "solver_timeout_seconds",
+            "publication_seconds",
+            "cleanup_seconds",
+        )
+    )

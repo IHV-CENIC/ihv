@@ -7,6 +7,7 @@ iterations, frame selection or geometry acceptance. Callers retain shared Job co
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 import math
 import os
 from pathlib import Path
@@ -110,6 +111,77 @@ def container_cpu_budget(*, cgroup_root: Path = Path("/sys/fs/cgroup")) -> dict[
         "cpu_max": quota_text,
         "thread_budget": max(1, math.floor(capacity)),
         "scope": "visible_container_cpu_limits_not_measured_scaling",
+    }
+
+
+@dataclass
+class GpuIdleBudget:
+    """Track continuous GPU inactivity across all phases of one allocation.
+
+    Args:
+        started_at: Monotonic start time of the allocated worker.
+        soft_seconds: Warning threshold, default 300 seconds.
+        hard_seconds: Stop threshold, at most the user's 900-second hard policy.
+    """
+
+    started_at: float
+    soft_seconds: float = 300
+    hard_seconds: float = 900
+    last_active_at: float = field(init=False)
+    _last_observed_at: float = field(init=False)
+
+    def __post_init__(self) -> None:
+        """Reject invalid policy and initialize one clock for the entire allocation."""
+        if not all(
+            math.isfinite(v) for v in (self.started_at, self.soft_seconds, self.hard_seconds)
+        ):
+            raise ValueError("GPU idle times must be finite")
+        if not 0 < self.soft_seconds < self.hard_seconds <= 900:
+            raise ValueError("GPU idle policy requires 0 < soft < hard <= 900 seconds")
+        self.last_active_at = self._last_observed_at = self.started_at
+
+    def observe(self, *, now: float, gpu_active: bool) -> str:
+        """Return the idle state; only observed GPU activity resets the clock.
+
+        Args:
+            now: Current monotonic time, never before the previous observation.
+            gpu_active: Whether the allocated GPU reports positive utilization.
+
+        Returns:
+            ``within_budget``, ``soft_limit`` or ``hard_limit``.
+
+        Raises:
+            ValueError: Time is nonfinite or moves backwards.
+        """
+        if not math.isfinite(now) or now < self._last_observed_at:
+            raise ValueError("GPU idle observations must use increasing finite time")
+        self._last_observed_at = now
+        if gpu_active:
+            self.last_active_at = now
+        idle = now - self.last_active_at
+        if idle >= self.hard_seconds:
+            return "hard_limit"
+        if idle >= self.soft_seconds:
+            return "soft_limit"
+        return "within_budget"
+
+
+def gpu_compute_budget() -> dict[str, int]:
+    """Allow queueing and productive GPU work without extending continuous idle limits.
+
+    Returns:
+        Separate scheduling, staging, solver and publication allowances with a 135-minute
+        outer Job cap. The productive solve can exceed the 900-second idle limit.
+    """
+    return {
+        "scheduling_seconds": 1800,
+        "input_timeout_seconds": 900,
+        "solver_timeout_seconds": 3600,
+        "publication_seconds": 900,
+        "cleanup_seconds": 300,
+        "job_deadline_seconds": 8100,
+        "gpu_idle_soft_seconds": 300,
+        "gpu_idle_hard_seconds": 900,
     }
 
 

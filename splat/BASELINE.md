@@ -3,11 +3,20 @@
 November 17 status: the four original comparison Jobs are absent. Historical metrics record
 deadline failures for all four Job names. Their deleted Pod logs remain unavailable, while
 saved model checkpoints and matched databases remain available. Recovery resumes the earlier
-qualified ODM checkpoint. A short registration batch adds 13 cameras, reaching 1,270, and
-passes the unchanged pixel and GPS checks after GPU refinement and CPU raw restoration. The
-newer 2,002-camera Adaptive checkpoint passes pixel geometry but fails the GPS check. Keep it
-out of training. The standard monitor now archives independent Job failures outside their
-workers. A real recovery failure passes automatic S3 archive readback. See [TODO.md](TODO.md).
+qualified ODM checkpoint. Registration recovery reaches 1,307 cameras and passes the unchanged
+pixel and GPS checks after GPU refinement and CPU raw restoration. The newer 2,002-camera
+Adaptive checkpoint passes pixel geometry but fails the GPS check. Keep it out of training. The
+standard monitor now archives independent Job failures outside their workers. A real recovery
+failure passes automatic S3 archive readback. See [TODO.md](TODO.md).
+
+Recovery now advances each comparison independently. The 1,802-camera ODM perpendicular and
+1,302-camera Adaptive perpendicular checkpoints pass full geometry audits and the GPS check.
+Their GPS RMS errors are 2.24 m and 0.92 m. Adaptive parallel passes a trajectory-only screen
+at 902 cameras, before later checkpoints drift. Its full audit is active. The next ODM parallel
+worker fails before mapping with a shared-workspace write error. A read-only capacity probe
+reports 3.6 TiB available under the 4 TiB quota. The storage cause remains unknown. One CPU-only
+retry is active. No new comparison splat has completed. See the
+[recovery evidence](../tmp/tasks/splat/comparison-resume-20261117/).
 
 The goal is a parameterized ingestion pipeline that produces verified splats from new captures.
 The baseline is still unqualified. A completed experiment does not establish repeatable
@@ -89,6 +98,19 @@ allowances. These are conservative initial budgets, not progress-aware extension
 estimates. Standard deadline and failure monitoring remains active. Preserve periodic native
 snapshots and complete published checkpoints. Retire the old 24-hour whole-cohort CPU
 comparison launchers rather than resubmitting them unchanged.
+
+The GPU compute runner uses one continuous idle clock across initialization, staging, solving
+and publication. Warn after 300 seconds and stop after 900 seconds without observed GPU
+activity. Phase transitions do not reset that clock. Staging allows up to 900 seconds, while
+productive solving allows 3,600 seconds. Scheduling, publication and cleanup have separate
+allowances under a 135-minute outer Job cap. Monitoring faults interrupt the worker and reap
+its native child. On a guard failure, container logs retain the typed cause and recent samples
+without waiting for a failed PVC. Kubernetes CPU quantities remain separate from integer native
+thread counts. This policy does not promote a fractional-CPU performance default.
+The corrected native worker completes in 225 seconds with integer thread controls. Both
+reviews, five accelerated runner controls and the full validation gate pass. The idle clock
+starts inside the worker. Image pulls and volume mounts before container startup still need
+an allocation-level guard through existing monitoring and ingestion owners.
 
 ## Baseline candidate
 

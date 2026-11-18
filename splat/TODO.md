@@ -10,6 +10,28 @@
 
 ## Priority Tasks
 
+- [x] Align GPU worker timeouts with the 300-second soft and 900-second hard idle policy.
+  Replace stale one-minute staging and idle guards. Keep one idle clock across every phase,
+  including metadata and publication. Fail closed if monitoring fails, preserve failure
+  evidence and keep resource quantities separate from native thread counts. Unit and
+  accelerated runner controls pass. Both reviews and the corrected native worker pass.
+  The native run takes 225 seconds with integer thread controls. This qualifies the worker
+  guard, not a fractional-CPU performance default. See the
+  [GPU guard repair](../tmp/tasks/splat/gpu-time-budget-20261117/).
+
+- [ ] Enforce GPU idle limits before the container starts through existing monitoring and
+  ingestion owners. The worker clock cannot observe image pulls or volume mounts before Python
+  starts. Keep the 300-second soft and 900-second hard policy across the whole GPU allocation.
+  Record the storage mount delay and preserve checkpoints when releasing stalled allocations.
+
+- [/] Recover all four comparisons independently. Both perpendicular checkpoints pass full
+  geometry audits and the GPS check. Audit the earlier 902-camera Adaptive parallel checkpoint
+  before resuming it. Its later checkpoints fail the GPS bound. The ODM parallel retry fails
+  before mapping with a shared-workspace write error. The claim reports 3.6 TiB available, so
+  its quota does not explain that failure. One CPU-only retry is active. Preserve the accepted
+  1,307-camera model and all source databases. See the
+  [recovery evidence](../tmp/tasks/splat/comparison-resume-20261117/).
+
 - [/] Qualify faster reconstruction and realistic phase deadlines without reducing quality.
   Verify the exact build, command, thread controls, accelerator support and measured use for
   every worker phase. Recheck after tool, command, resource or data-scale changes. Keep GPU

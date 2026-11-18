@@ -2,6 +2,13 @@
 
 ## 2026-11-17
 
+- Qualify a continuous GPU worker idle clock and separate productive solve limits. Preserve
+  typed failure evidence and reap native children after monitoring faults. Correct fractional
+  Kubernetes CPU quantities before setting native thread counts. Both reviews, five runner
+  controls, 6,692 main tests and 157 Dagster tests pass, with nine skips. The corrected native
+  worker completes in 225 seconds. Pre-start GPU allocation monitoring remains pending. See
+  the [baseline](splat/BASELINE.md).
+
 - Hold `suncave-12` for Splat GPU workers through the existing process-scoped registry. Current
   Node Problem Detector evidence reports a fatal hardware condition despite readiness. Preserve
   other workload policies and set a November 24 review. Registry validation, both reviews and
