@@ -10,11 +10,12 @@
 
 ## Priority Tasks
 
-- [/] Deliver shared-pose parallel and perpendicular splats from the completed P July 24
-  baseline. Reuse original registered cameras and RGB images, the verified direction boundary,
-  existing trainer and preview. Preserve parent artifacts and independent overlap experiments.
-  Verify unchanged retained poses, coverage, geometry and source identities before training.
-  Use 20,000 steps and opacity culling 0.005. Label outputs as shared-pose comparisons. See the
+- [/] Qualify the delivered shared-pose direction diagnostics before baseline adoption. Both P
+  July 24 outputs finish training, evaluation, export and verified viewer delivery. Parallel is
+  labeled 23k after the repaired resume overrun. Perpendicular stops at the 20k target. Obtain
+  visual review and preserve the original poses, RGB files, references and independent dense
+  cohorts. An exact 20k parallel comparison and automatic ingestion execution remain open.
+  Reuse existing owners for adoption. See the
   [delivery record](../tmp/tasks/splat/shared-pose-direction-20261118/).
 
 - [x] Repair native Gaussian checkpoint restoration without losing optimizer bindings. The
@@ -40,14 +41,12 @@
       and all local checks pass: 6,892 main tests and 171 Dagster tests, with nine existing
       skips. Automatic capacity selection remains a separate qualification task.
 
-- [/] Qualify larger GPU resources through the existing placement and worker owners. Include
-  NRP product resources such as `nvidia.com/rtx8000`, `nvidia.com/a100` and `nvidia.com/h100`.
-  Capacity checks must include effective init-container requests. Keep process-specific fault
-  exclusions and runtime compatibility checks. The 11 GiB direction trials exceed VRAM during
-  densification. Preserve their 3k and 2k checkpoints and viewable CPU exports. Runtime warming
-  passes for an untainted 48 GiB RTX 8000, and the repaired continuation passes 4k. Promote
-  qualified resource selection through existing ingestion and Splat owners. Do not add
-  reservation tolerations without authorization.
+- [/] Promote qualified GPU resource selection through existing placement and ingestion owners.
+  Named resources and process exclusions now work through the shared Job helpers. Completed
+  training is qualified on the 48 GB RTX 8000. Separate inference succeeds on an 11 GB card.
+  Keep effective init requests, native compatibility checks and current fault exclusions.
+  Preserve saved checkpoints and do not add reservation tolerations without authorization.
+  Automatic selection and efficient phase profiles remain open.
 
 - [x] Accelerate exact raw feature binding through the existing ingestion owner. The maintained
       bulk checker validates 24.85 million rows in 3.1 seconds versus 21.4 seconds for the
@@ -89,10 +88,18 @@
 - [ ] Reduce GPU startup I/O through the existing native cache owner. The perpendicular
       continuation spends more than five minutes loading verified tensors from the PVC before
       training starts. Profile parser work, shard hashing, reads and pinning separately. Stage
-      verified inputs on local scratch with measured headroom. Qualify exact parser-output reuse
-      and concurrent reads before adoption. Preserve pixels, poses, source hashes and the
+      verified inputs on local scratch with measured headroom. Qualify exact parser-output
+      reuse and concurrent reads before adoption. Preserve pixels, poses, source hashes and the
       300-second soft and 900-second hard idle limits. See the
       [startup evidence](../tmp/tasks/splat/shared-pose-direction-20261118/).
+
+- [ ] Profile checkpoint writes and native evaluation before changing phase boundaries.
+      Perpendicular averages 49.3% GPU use across startup, training, evaluation and export. The
+      CPU-limited parallel evaluation averages 1.1%. Measure durable checkpoint I/O, parsing,
+      metrics and PNG encoding separately. Use local scratch and existing publication owners
+      for qualified changes. Preserve optimizer state, checkpoint recovery and quality. Promote
+      complete PLY payload checks through required export owners. See the
+      [completed GPU profiles](../tmp/tasks/splat/shared-pose-direction-20261118/completed-gpu-profiles.json).
 
 - [ ] Enforce GPU idle limits before the container starts through existing monitoring and
       ingestion owners. The worker clock cannot observe image pulls or volume mounts before

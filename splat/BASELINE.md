@@ -260,12 +260,28 @@ splat or automatic incoming-video execution is claimed by this record. Follow
 
 ## Shared-pose direction diagnostics, November 18
 
-Two checkpoint previews are exported and hash-verified in the existing local viewer. The
-parallel preview is step 3,000; perpendicular is step 2,000. These are incomplete diagnostic
-runs. Neither is an accepted 20k comparison. Their initial camera poses come from the original
-completed full-flight reconstruction. Native image deletion derives copies without another SfM
-solve. Exact retained poses, source-image hashes and complete native geometry checks pass. The
-parent model, RGB files, three prior PLY references and independent dense cohorts remain.
+Two completed diagnostic splats are available in the existing local viewer:
+[parallel 23k](http://127.0.0.1:63100/?model=parallel23k) and
+[perpendicular 20k](http://127.0.0.1:63100/?model=perpendicular20k). Both finish native
+training, held-out evaluation and Gaussian export. Local readback verifies byte counts, SHA-256
+hashes, Gaussian properties and complete binary PLY payloads before publication. Original
+reference PLY hashes remain unchanged. No new browser instance opens.
+
+| Direction     | Saved checkpoint step | Held-out frames | Exported Gaussians |   PLY bytes | PSNR |  SSIM |
+| ------------- | --------------------: | --------------: | -----------------: | ----------: | ---: | ----: |
+| Parallel      |                23,000 |              28 |          3,000,924 | 744,230,746 | 8.64 | 0.108 |
+| Perpendicular |                19,999 |             101 |          2,080,882 | 516,060,330 | 9.84 | 0.104 |
+
+The parallel run exceeds its intended 20k target before the resume-bound repair. It keeps its
+23k label. Perpendicular stops at step 19,999 after 20,000 total steps. An exact 20k parallel
+comparison remains open. Both quality scores remain poor. The held-out views differ, so these
+metrics do not rank the directions on matched cameras. Visual acceptance remains open.
+
+Initial poses come from the original completed full-flight reconstruction. Native image
+deletion derives copies without another SfM solve. Exact retained poses, source-image hashes
+and complete native geometry checks pass. The parent model, RGB files, original three PLYs and
+independent dense cohorts remain. These outputs do not qualify independent reconstruction or
+automatic incoming-video execution through Dagster.
 
 | Direction     | Original selected frames | Retained solved cameras | Train | Held out | Seed points |
 | ------------- | -----------------------: | ----------------------: | ----: | -------: | ----------: |
@@ -273,71 +289,50 @@ parent model, RGB files, three prior PLY references and independent dense cohort
 | Perpendicular |                    1,013 |                   1,010 |   909 |      101 |     626,728 |
 
 All 15 missing parallel and 3 missing perpendicular parent poses stay explicit in manifests.
-Subset checks use the retained solved-camera cohort. In particular, the parallel subset has 28
-of the original 35 held-out poses. Do not confuse complete retained-cohort registration with
-full source-selection coverage. The independent dense comparisons retain their 85% source and
-split gate. The two diagnostic held-out sets differ, so their image metrics alone will not
-provide a matched-view quality ranking.
+Subset checks use the retained solved-camera cohort. Parallel retains 28 of 35 original
+held-out poses. Complete retained-cohort registration does not prove full source coverage. The
+independent dense comparisons retain their 85% source and split gate.
 
-Use the original 20k, opacity-0.005, SO3xR3 recipe and original image resolution. CPU workers
-verify source and model hashes before decoding, after decoding and after cache creation. The
-existing prepared-cache owner saves exact native uint8 image and camera tensors. GPU workers
-check the same manifest, source inventory, native model and serialized-cache binding. No height
-filter, point cap or lower-resolution replacement is admitted.
+Both runs use opacity culling 0.005, SO3xR3 camera optimization and original image resolution.
+CPU workers verify source and model hashes around native cache creation. The existing cache
+owner saves exact native uint8 image and camera tensors. GPU workers check the same manifest,
+source inventory, model and cache binding. No height filter or point cap is introduced.
 
-The first direction workers exhaust 11 GiB cards during densification. Saved checkpoints remain
-valid. Existing CPU-only native export produces both previews. Local readback verifies complete
-byte counts and SHA-256 hashes before adding viewer entries. The viewer applies the known
-parser-coordinate transform and labels the intermediate checkpoints. No new browser instance
-opens.
+The first direction workers exhaust 11 GB cards during densification. Their 3k and 2k
+checkpoints and CPU exports remain. The maintained checkpoint repair preserves Parameter
+identity, restored optimizer momentum and subsequent Gaussian growth. Both trainer image
+sources apply it. A second repair preserves the total resumed iteration target. Native CPU
+controls exercise the actual loop and final-save method. Exact-target retries finalize the
+saved step without another optimizer step. Over-target retries fail before finalization.
+Scheduler settings remain unchanged.
 
-A separate native resume defect is reproduced: the pinned Splatfacto loader replaces Gaussian
-Parameter objects after optimizers are constructed. Restored optimizer groups keep the old
-references. The maintained trainer repair resizes each existing parameter's data instead.
-Native CPU controls prove momentum restoration, successful Gaussian growth and a subsequent
-optimizer step. Both image definitions apply the repair. The repaired GPU continuation passes
-the previously failing growth operation at step 3,500, then reaches the physical VRAM limit at
-about step 3,700. It does not complete 20k. The async allocator remains a diagnostic setting,
-not a qualified memory-size guarantee.
+Both review axes and all local checks pass: 6,899 main tests and 171 Dagster tests, with nine
+existing skips. Native controls pass for the repaired workers. New image publication and
+production ingestion adoption remain separate tasks.
 
-Both code-review axes and all required local checks pass: 6,866 main tests, 171 Dagster tests,
-with nine existing skips. The GIS type check uses the documented installed GDAL interpreter.
-The repair is exercised through the actual controlled worker. A newly built image and a
-complete automatic incoming-video run are not claimed.
+The shared Job resource owner accepts named NVIDIA resources while preserving its default. The
+placement owner applies process exclusions to positive NVIDIA requests and limits in main and
+init containers. Capacity discovery includes effective init-container requests. CPU-only
+workers warm runtime and inputs before GPU admission. The corrected worker generator parses and
+renders both cases with unchanged native resource requirements and all resume repairs.
 
-GPU discovery previously queried only `nvidia.com/gpu` and regular-container requests. NRP also
-advertises product-specific resource names. Init-container maxima also affect scheduling. The
-corrected diagnostic lookup finds an untainted 48 GiB RTX 8000. CPU-only runtime and input
-warming pass there. The existing eight-worker ordered reader warms 14.35 GB in 202.6 seconds
-without reserving a GPU. The larger-card continuation passes 4k. Full 20k evaluation/export
-stays open. Use the
-[delivery and qualification record](../tmp/tasks/splat/shared-pose-direction-20261118/) for
-manifests, exact digests, failure logs, native controls and viewer receipts.
+The completed training uses a 48 GB RTX 8000. Perpendicular reserves four CPU cores, limits CPU
+to 4.8 cores and uses four native threads. Its Job takes 44 minutes 50 seconds, including
+startup, evaluation and export. Recorded peak GPU memory is 48,398 MiB. Async allocator
+reservations do not establish a minimum VRAM requirement for another card.
 
-The shared Job resource owner now accepts a selected NVIDIA resource name. The default remains
-`nvidia.com/gpu`. The shared placement owner detects positive NVIDIA requests and limits in
-main and init containers, so product resources retain process-specific fault exclusions. Both
-review axes, 79 focused controls and all local checks pass: 6,892 main tests and 171 Dagster
-tests, with nine existing skips. The rendered native requirements match the running RTX 8000
-workers. Automatic product-resource discovery through ingestion remains a separate task.
+Parallel evaluation runs separately on an 11 GB 2080 Ti and reuses the completed CPU export.
+Only 614m CPU was available in that pool. The worker requests 500m, limits CPU to 600m and uses
+one native thread. The Job finishes in 4 minutes 46 seconds, but mean GPU use is only 1.1%.
+This is an availability fallback, not an efficient default. Profile parsing, checkpoint reads,
+metrics and PNG encoding before changing phase boundaries or resource profiles.
 
-The pinned native trainer counts `max_num_iterations` as additional steps after checkpoint
-restore. The first larger-card parallel continuation therefore finishes at step 23,000. The
-exact 20k checkpoint gate holds it before evaluation. Its durable checkpoint and completed
-training log remain. Export and evaluation continue from that checkpoint without another
-training pass. This output must retain its 23k label and intended 20k target.
+Perpendicular cache loading exceeds the 300-second soft idle limit, then begins training before
+the 900-second hard limit. One unused CPU-only image pull remains cold for over thirty minutes.
+Its evidence is saved before cancellation, with zero GPU allocation. Improve local scratch,
+input loading and image staging through the existing owners. Preserve the shared fault policy
+and process-specific exclusions when changing nodes.
 
-The existing checkpoint repair owner now preserves the configured total iteration bound. Native
-CPU controls exercise the actual training loop and native final save. Fresh and partial runs
-stop at the target's last step. An exact-target retry finalizes that step without another
-optimizer step. An over-target retry fails before finalization. Scheduler settings remain. Both
-review axes and 23 focused controls pass. Full training, evaluation and viewer acceptance
-remain separate checks for each output.
-
-The completed parallel 23k diagnostic is exported and hash-verified in the existing viewer.
-Its PLY contains 3,000,924 Gaussians and 744,230,746 bytes. Evaluation and visual acceptance
-remain open. CPU-only export uses the declared final checkpoint instead of the config's old
-resume step. Canonical native entrypoints avoid the diagnostic wrapper's annotation error.
-The perpendicular worker keeps its active optimizer state and selects step 19,999 for later
-phases. Its verified native cache loading exceeds five minutes before productive GPU training.
-Profile and reduce that startup cost through the existing cache owner.
+See the [delivery and qualification record](../tmp/tasks/splat/shared-pose-direction-20261118/)
+for native results, exact hashes, manifests, failed attempts, runtime controls and viewer
+receipts. Keep visual review, equal-iteration comparison and ingestion integration open.
