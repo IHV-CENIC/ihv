@@ -126,6 +126,12 @@
 
 ### Priority
 
+- [x] Recheck the COLMAP GPU-fallback assertion from the sensor repair's full suite. All three
+      unchanged rejection cases pass without altered inputs, environment policy or assertions.
+      Close this occurrence as unreproduced, with cause unknown. Preserve the failed aggregate
+      receipt and require the sensor repair's complete gate to pass separately. See the
+      [bounded recheck](tmp/tasks/dev/colmap-fallback-check-20261117/README.md).
+
 <!-- working-on: Qualify consistent alert state across both public Prometheus replicas. -->
 
 - [/] Qualify consistent alert state across both public Prometheus replicas. The latest

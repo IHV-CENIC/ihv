@@ -2,6 +2,12 @@
 
 ## 2026-11-17
 
+- Recheck the unchanged COLMAP GPU-fallback rejection cases after an unrelated sensor-repair
+  aggregate failure. All three pass. Close this occurrence as unreproduced with cause unknown.
+  Preserve assertions and failed evidence. No COLMAP source or test changes. The sensor
+  repair's full quality gate remains separate. See the
+  [recheck](tmp/tasks/dev/colmap-fallback-check-20261117/README.md).
+
 - Reuse hash-bound native validation receipts and accelerate projection arithmetic on CPU. A
   controlled fresh audit improves from 66.8 to 58.2 seconds. Final native input checks take
   9.11 seconds with receipts versus 76.57 seconds forced fresh, preserving every metric and
