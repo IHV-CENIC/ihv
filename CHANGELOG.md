@@ -2,6 +2,13 @@
 
 ## 2026-11-18
 
+- Prepare public-only VineSet trunk, grape-cluster, and PlantVillage leaf datasets. Freeze
+  grouped splits and archive hashes, preserve source attribution, and submit three bounded
+  training Jobs. Keep IHV fine-tuning separate. Prepare a 24-frame image-only IHV transfer
+  screen. Record absent healthy-leaf evaluation support and Pending GPU capacity in
+  [the trial record](yolo/TRIALS.md#public-only-transfer-trials-november-18-2026). Training and
+  prediction review remain in progress. No model accuracy or activation is claimed.
+
 - Define
   [scout-aligned CVAT/YOLO trials](yolo/TRIALS.md#planned-scout-report-trials-november-18-2026)
   and their execution queue. Specify reviewed data, independent evaluation, SAM3 labeling

@@ -8,6 +8,24 @@
 
 ## Priority Tasks
 
+- Working on: Train public-only trunk, cluster, and leaf baselines, then inspect IHV transfer.
+
+- [/] Train public-only models from the downloaded labeled datasets, then evaluate on IHV data
+  before IHV fine-tuning. See
+  [public transfer trials](TRIALS.md#public-only-transfer-trials-november-18-2026).
+  - [x] Prepare source manifests, remove augmented copies, and group duplicates before
+        splitting. Retain the frozen dataset hashes and corrected physical-leaf grouping.
+  - [/] Train separate VineSet trunk and bunch-condition cluster detectors. WAIT: compatible
+    GPU capacity for `yolo-public-trunk-20261118-v1` and `yolo-public-bunch-20261118-v1`.
+  - [/] Train a canonical PlantVillage grape-leaf crop classifier. WAIT: compatible GPU
+    capacity for `yolo-public-leaf-20261118-v1`. Keep unknown physical-leaf groups out of
+    source evaluation and disclose unsupported source metrics. Healthy source leaves are
+    training-only.
+  - [ ] Save untouched IHV predictions and review false positives and misses. Quantitative IHV
+        accuracy requires reviewed references. Keep these images out of IHV fine-tuning. The
+        fixed 24-frame fisheye preview is one capture. Add suitable fruit views, reviewed leaf
+        crops, and other block/date groups before claiming broader IHV performance.
+
 - [x] Define scout-aligned CVAT/YOLO goals and trials from the vineyard report. The
       [November 18 plan](TRIALS.md#planned-scout-report-trials-november-18-2026) records
       independent evaluation, proposed pilot targets, budgets, and report acceptance. The

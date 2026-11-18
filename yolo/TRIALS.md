@@ -5,6 +5,102 @@ IDs, storage IDs, Job names, and S3 keys identify those trials. They are not def
 dataset. Use [README.md](README.md) for active methods and generic command syntax. Track
 remaining work in [TODO.md](TODO.md). Dated observations do not prove current live state.
 
+## Public-only transfer trials, November 18, 2026
+
+The next experiments train on downloaded public labels, then examine transfer to IHV imagery
+**before IHV fine-tuning**. They precede the larger reviewed-IHV program below. The 600-image
+cohort is not a prerequisite for source-only training or exploratory IHV predictions.
+
+Live storage checks confirmed the VineSet and bunch-condition archives and the canonical
+PlantVillage raw-color grape subset. The earlier inventory counted about 9,500 trunk images,
+10,000 bunch images, and 4,062 grape-leaf images. Augmentation and repeated representations
+make those counts larger than the independent populations. Preparation records the selected
+originals and actual split counts rather than treating all copies as new observations.
+
+| Trial  | Public supervision                   | First model and transfer question                                                                                                                                                      |
+| ------ | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PUB-01 | VineSet Pascal VOC trunk boxes       | A separate `YOLO26n` detector. Does it find visible vine trunks in IHV frames, including difficult views and support posts?                                                            |
+| PUB-02 | Bunch-condition YOLO boxes           | A separate `YOLO26n` detector with optimal/damaged collapsed to `grape_cluster`. Does it find whole clusters in IHV imagery? These are not individual-berry labels.                    |
+| PUB-03 | PlantVillage grape class directories | A `YOLO26n-cls` crop classifier with the four source classes. Do source label predictions transfer to reviewed IHV leaf crops? It does not locate leaves or confirm a field diagnosis. |
+
+The initial budget is one seed, 17, and up to 30 epochs per model. Use 960-pixel detector
+inputs and 224-pixel leaf crops, then retain the actual resolved runtime, batch size, and
+stopping point. This is a first transfer screen, not the three-seed IHV fine-tuning comparison.
+
+Keep the detectors separate. A source that labels trunks does not necessarily label clusters,
+and vice versa. Merging those images into one exhaustively labeled two-class dataset would turn
+unlabeled target objects into false background.
+
+Use unaugmented RGB originals for the first detector baselines. Keep VineSet capture-number
+groups together, with the Figueiredo filename family held out. Keep bunch capture-time groups
+together instead of trusting the archive's augmented train/test folders. Check decoded-image
+duplicates across groups. Record source-validation limits because these groups do not prove
+independent vineyard sites or seasons.
+
+Use one PlantVillage representation, with its physical-leaf mapping. Quarantine unmapped images
+of classes that enter source validation/test. Keep an entire class training-only if too few
+mapped physical leaves support independent splits. If a source class lacks validation/test
+examples, report that gap and avoid a complete four-class accuracy claim. Keep source license
+and attribution attached to each prepared dataset and model.
+
+The transfer sequence is:
+
+1. Freeze source manifests and splits, train, and retain source validation/test results.
+2. Run the frozen weights on a fixed IHV sample without updating them. Record source capture,
+   projection, frame/crop coordinates, thresholds, and predictions. Include empty scenes and
+   difficult lighting, occlusion, and camera conditions.
+3. Inspect overlays and crop predictions. Treat them as qualitative transfer evidence until
+   independent IHV boxes and leaf references are reviewed. Leaf inference requires suitable
+   crops, not whole vineyard scenes.
+4. Measure IHV precision/recall, count errors, leaf-class confusion, and abstention where the
+   references support them. Retain the unchanged source-only results before any fine-tuning.
+5. Use failures to design a separate IHV adaptation trial. Reserve a new final holdout if these
+   inspected images guide training or selection. Do not spend the sealed report-pilot test set
+   on exploratory frame selection.
+
+### Prepared sources and submitted runs
+
+CPU preparation completed as `yolo-public-prepare-20261118-v2`. The initial CPU Job was
+cancelled while pulling the larger training image. The corrected leaf preparation completed as
+`yolo-public-leaf-prepare-20261118-v3`, with a separate `source-leaf-v2/leaf/` dataset prefix.
+The earlier leaf preparation remains unused by training.
+
+| Trial  | Training images | Validation images | Test images | Submitted GPU Job               |
+| ------ | --------------: | ----------------: | ----------: | ------------------------------- |
+| PUB-01 |             294 |                10 |         110 | `yolo-public-trunk-20261118-v1` |
+| PUB-02 |             489 |                41 |         115 | `yolo-public-bunch-20261118-v1` |
+| PUB-03 |           3,342 |               332 |         388 | `yolo-public-leaf-20261118-v1`  |
+
+All three GPU Jobs were Pending at the recorded check. The scheduler reported no available
+compatible GPU capacity. Submission is not completed training, and no source or IHV model
+accuracy result is available yet. The small trunk validation portion is one capture-number
+group, so checkpoint selection and source scores will need cautious interpretation.
+
+The leaf split includes 423 healthy images in training and zero in validation/test. Its source
+evaluation can assess the three represented disease classes, not healthy-leaf recall or full
+four-class performance. Retain the class counts with every source score.
+
+Each submitted Job checks a frozen prepared-archive SHA256:
+
+- PUB-01: `cbae4e559ac42637802918eadca1d7aa74ad9353a67d7793c806d3f16d23eed8`.
+- PUB-02: `b5adcd6260bbfa7cdc6e7949fab2e96cfbeb6f8e73c0e469982de50b4f607d8b`.
+- PUB-03: `05666fb49bab3769ab390cbaee7921617336132e8480415c8784cafb66cd29da`.
+
+The image-only IHV preflight also completed. It preserved 24 frames from the earlier July 17
+archive, using both camera streams without their annotation labels. This is a qualitative
+fisheye transfer screen from one capture, not an independent block/date benchmark. A viewed
+frame contains useful trunk context but insufficient leaf detail for disease classification.
+Fruit visibility and leaf-crop suitability need review. Do not infer those fields from an
+unsuitable whole scene.
+
+Dated inputs and evidence are under `tmp/tasks/yolo/public-transfer-2026-11-18/`. Prepared
+data, runtime inputs, and experiment outputs use
+`s3://ihv-cenic/_cvat/yolo/trials/public-transfer-20261118-v1/`. The `ihv-inputs/manifest.json`
+records image lineage and hashes. The `runtime/` inputs retain the dated scripts and submitted
+manifests. This prefix is separate from active CVAT models. No checkpoint is promoted by these
+trials. Runtime training, IHV inference, and prediction review remain open in the execution
+queue.
+
 ## Planned scout-report trials, November 18, 2026
 
 This plan implements the vision goals in the
