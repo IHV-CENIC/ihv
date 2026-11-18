@@ -16,11 +16,15 @@
   - [x] Prepare source manifests, remove augmented copies, and group duplicates before
         splitting. Retain the frozen dataset hashes and corrected physical-leaf grouping.
   - [/] Train separate VineSet trunk and bunch-condition cluster detectors. WAIT: compatible
-    GPU capacity for `yolo-public-trunk-20261118-v1` and `yolo-public-bunch-20261118-v1`.
+    GPU capacity for `yolo-public-trunk-20261118-v3` and `yolo-public-bunch-20261118-v3`.
+    Resume the saved epoch-20 trunk checkpoint. Retain the qualified recovery selection and
+    prior failed attempts in the trial record.
   - [/] Train a canonical PlantVillage grape-leaf crop classifier. WAIT: compatible GPU
-    capacity for `yolo-public-leaf-20261118-v1`. Keep unknown physical-leaf groups out of
+    capacity for `yolo-public-leaf-20261118-v3`. Keep unknown physical-leaf groups out of
     source evaluation and disclose unsupported source metrics. Healthy source leaves are
-    training-only.
+    training-only. Version 3 gives all runs 2 GiB of shared memory and excludes the node that
+    rejected version 2 with a lost-GPU device-plugin error. Verify actual training before
+    closing.
   - [ ] Save untouched IHV predictions and review false positives and misses. Quantitative IHV
         accuracy requires reviewed references. Keep these images out of IHV fine-tuning. The
         fixed 24-frame fisheye preview is one capture. Add suitable fruit views, reviewed leaf

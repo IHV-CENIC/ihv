@@ -2,6 +2,14 @@
 
 ## 2026-11-18
 
+- Recover a saved epoch-20 public trunk-training checkpoint and preserve failed-run evidence.
+  Add dedicated shared memory after leaf/cluster data-loader allocation errors. Exclude the
+  single node that rejected all three retries with a lost-GPU device-plugin error. Submit
+  version-3 trials with unchanged datasets and budgets, separate outputs, pinned resume
+  history, and explicit selection among recoverable checkpoints. Training and IHV evaluation
+  remain in progress. See
+  [the recovery record](yolo/TRIALS.md#recovery-status-check-november-18-2026).
+
 - Complete four fast Splat patch comparisons using the existing native phase owners. Keep
   shared views and known suspect geometry, use half resolution and 2,000 steps, and verify all
   held-out renders plus viewer exports. GPU workers take 271 to 311 seconds and peak below 0.9

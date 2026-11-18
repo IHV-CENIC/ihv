@@ -101,6 +101,46 @@ manifests. This prefix is separate from active CVAT models. No checkpoint is pro
 trials. Runtime training, IHV inference, and prediction review remain open in the execution
 queue.
 
+### Recovery status check, November 18, 2026
+
+The initial trunk run saved 20 of its 30 planned epochs before the Job failed. The Pod and
+application failure record were unavailable at this check, so its termination cause remains
+unknown. The saved source-validation CSV reports precision 0.94326, recall 0.90, mAP50 0.96324,
+and mAP50-95 0.54601 at epoch 20. These scores use only 10 public validation images from one
+capture-number group. They are neither a completed source-test result nor IHV accuracy.
+
+The initial leaf run failed allocating PyTorch shared memory. The cluster run stalled with the
+same worker error before a saved epoch. Its container had the default 64 MiB `/dev/shm`. The
+retry templates mount a dedicated 2 GiB memory volume there. This configuration change still
+needs qualification by successful training.
+
+All three version-2 Pods were rejected before their containers started on
+`nautilus-ext-gpu01.fullerton.edu`. The device plugin reported a lost GPU while allocating
+devices. The version-3 Jobs exclude that exact node through required node affinity. No shared
+node configuration or unrelated workload was changed.
+
+The latest submissions are `yolo-public-trunk-20261118-v3`, `yolo-public-bunch-20261118-v3`,
+and `yolo-public-leaf-20261118-v3`. All were Pending at the latest check. Source dataset
+hashes, seed, model sizes, input sizes, and 30-epoch budgets remain unchanged. Output goes to
+each class's `attempt-v3/` prefix, preserving prior attempt artifacts.
+
+The trunk continuation pins the saved epoch-20 checkpoint SHA256
+`11aed9a1ce157122f681393a5c3f4608cb0bedd6c55aa316bb68b003ababe305` and the corresponding CSV
+SHA256 `c4dfacc8d10c26493364edd2093e787d0e11b9a709b12801965394295e1ff5e3`. It checks that both
+represent epoch 20 before resuming the remaining budget.
+
+The earlier best-validation checkpoint was not archived. Recovery therefore compares the
+available epoch-20 checkpoint, resumed final checkpoint, and any new best checkpoint using
+source validation mAP50-95. It records every candidate's hash and score, then publishes
+`selected.pt` before source-test scoring. This recovers a qualified choice among available
+weights, not the missing historical winner. Future progress uploads retain both last and best
+weights.
+
+Recovery inputs and evidence are under `tmp/tasks/yolo/public-transfer-2026-11-18/retry-v2/`.
+Version-3 runtime inputs are also retained under the experiment's `runtime/` prefix. Training
+completion, resumed epoch count, checkpoint selection, source-test scores, and IHV prediction
+review remain pending.
+
 ## Planned scout-report trials, November 18, 2026
 
 This plan implements the vision goals in the
